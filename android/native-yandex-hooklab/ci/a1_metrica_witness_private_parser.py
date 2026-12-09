@@ -37,7 +37,10 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
         "AUDIO_ISSUER_PROXY_HOOK","AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_REQUEST",
         "AUDIO_FCK_RESPONSE","AUDIO_FCK_RESPONSE_TRACK",
-        "AUDIO_FCK_RESPONSE_JOIN",
+        "AUDIO_FCK_RESPONSE_JOIN","AUDIO_FCK_PARSE_RESPONSE_HOOK",
+        "AUDIO_FCK_PARSE_RESPONSE","AUDIO_FCK_PARSE_RESPONSE_CALLS",
+        "AUDIO_FCK_RESPONSE_BODY_HOOK","AUDIO_FCK_RESPONSE_BODY_GETTER",
+        "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
         "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
         "AUDIO_ORIGINAL_MEDIAITEM_HOOK","AUDIO_CHROMA120_MODE1_HOOK",
@@ -275,7 +278,11 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         if event=="AUDIO_FCK_REQUEST" and len(fck_request_events)<64:
             fck_request_events.append((event,origin,error))
         if event in ("AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_RESPONSE",
-                      "AUDIO_FCK_RESPONSE_TRACK","AUDIO_FCK_RESPONSE_JOIN") and len(fck_response_events)<64:
+                      "AUDIO_FCK_RESPONSE_TRACK","AUDIO_FCK_RESPONSE_JOIN",
+                      "AUDIO_FCK_PARSE_RESPONSE_HOOK","AUDIO_FCK_PARSE_RESPONSE",
+                      "AUDIO_FCK_PARSE_RESPONSE_CALLS","AUDIO_FCK_RESPONSE_BODY_HOOK",
+                      "AUDIO_FCK_RESPONSE_BODY_GETTER",
+                      "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS") and len(fck_response_events)<96:
             fck_response_events.append((event,origin,error))
         if (event in ("AUDIO_FILEINFO_HOOK","AUDIO_DOWNLOADINFO_HOOK",
                       "AUDIO_EXO_FACTORY_HOOK","AUDIO_EXO_OPEN_HOOK",
@@ -455,22 +462,82 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         "fck_response_hook_status":(
             "REGISTERED" if any(
                 event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
-                    "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
-                    "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
                 } and error=="REGISTERED"
                 for event,origin,error in fck_response_events) else
             "NO_HOOK" if any(
                 event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
-                    "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
-                    "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
                 }
                 for event,origin,_ in fck_response_events) else "NOT_SEEN"),
         "fck_response_hook_failure_reasons":sorted({
             error for event,origin,error in fck_response_events
             if event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
-                "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
-                "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+                "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
             } and error not in ("REGISTERED","NO_HOOK")}),
+        "fck_parse_response_hook_status":(
+            "REGISTERED" if any(
+                event=="AUDIO_FCK_PARSE_RESPONSE_HOOK" and origin in {
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                } and error=="REGISTERED"
+                for event,origin,error in fck_response_events) else
+            "NO_HOOK" if any(
+                event=="AUDIO_FCK_PARSE_RESPONSE_HOOK" and origin in {
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                }
+                for event,origin,_ in fck_response_events) else "NOT_SEEN"),
+        "fck_parse_response_hook_failure_reasons":sorted({
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_PARSE_RESPONSE_HOOK" and origin in {
+                "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+            } and error not in ("REGISTERED","NO_HOOK")}),
+        "fck_parse_response_call_count":sum(
+            event=="AUDIO_FCK_PARSE_RESPONSE" for event,_,_ in fck_response_events),
+        "fck_parse_response_calls_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_PARSE_RESPONSE_CALLS" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_response_body_hook_status":(
+            "REGISTERED" if any(
+                event=="AUDIO_FCK_RESPONSE_BODY_HOOK" and origin in {
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                } and error=="REGISTERED"
+                for event,origin,error in fck_response_events) else
+            "NO_HOOK" if any(
+                event=="AUDIO_FCK_RESPONSE_BODY_HOOK" and origin in {
+                    "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                    "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                }
+                for event,origin,_ in fck_response_events) else "NOT_SEEN"),
+        "fck_response_body_hook_failure_reasons":sorted({
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE_BODY_HOOK" and origin in {
+                "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
+                "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
+                "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+            } and error not in ("REGISTERED","NO_HOOK")}),
+        "fck_response_body_getter_call_count":sum(
+            event=="AUDIO_FCK_RESPONSE_BODY_GETTER"
+            for event,_,_ in fck_response_events),
+        "fck_response_body_getter_calls_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
         "fck_file_info_request_count":sum(
             event=="AUDIO_FCK_REQUEST" for event,_,_ in fck_request_events),
         "fck_file_info_request_trackid_recorded_count":sum(

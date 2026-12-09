@@ -79,7 +79,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final Map<javax.crypto.Cipher,Boolean> FCK_PASSTHROUGH_CIPHERS =
         Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
     // The owner export carries the exact response-rewrite experiment marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V110_FCK_FILEINFO_ANY_TRACKID_SHAPE_20261209";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V111_FCK_FILEINFO_PARSE_RESPONSE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
     // The only owner replacement route in BETA112 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
@@ -95,7 +95,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA112_FCK_FILEINFO_CIPHER_ANY_TRACKID_20261209";
+    private static final String BETA_BUILD = "A1_BETA113_FCK_FILEINFO_CIPHER_PARSE_RESPONSE_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -309,10 +309,24 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean nativeTrackContinuationHookReady;
     private boolean nativeTrackWrapperHookReady;
     private boolean issuerTrackIdProxyHookReady;
-    // A1-311: independent LibXposed API-102 witness for F_ckCensor's #120
-    // Retrofit Response boundary. It observes only; never rewrites response,
-    // error status, URL, codec, key, cache or Cipher behavior.
+    // BETA113: retain the F_ckCensor-compatible Response constructor hook and
+    // add the actual Retrofit OkHttpCall.parseResponse return boundary. The
+    // latter sees the materialized Response before Retrofit delivers it.
     private volatile boolean fckResponseConstructorHookReady;
+    private volatile boolean fckResponseBodyGetterHookReady;
+    private final java.util.Set<Method> fckResponseBodyGetterHookedMethods =
+        new java.util.HashSet<>();
+    private final java.util.concurrent.atomic.AtomicInteger fckResponseBodyGetterCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private volatile boolean fckOkHttpParseResponseHookReady;
+    private final java.util.Set<Method> fckOkHttpParseResponseHookedMethods =
+        new java.util.HashSet<>();
+    private final java.util.concurrent.atomic.AtomicInteger fckOkHttpParseResponseCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.IdentityHashMap<Object,Boolean> fckProcessedRawResponses =
+        new java.util.IdentityHashMap<>();
+    private final java.util.ArrayDeque<Object> fckProcessedRawResponseOrder =
+        new java.util.ArrayDeque<>();
     private volatile boolean fckCipherHooksReady;
     private final java.util.Set<Method> fckCipherHookedMethods =
         new java.util.HashSet<>();
@@ -4375,11 +4389,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     /**
-     * Independent API-102 experiment for the exact F_ckCensor #120 response
-     * boundary. The original module uses legacy Xposed API 82; this witness
-     * does NOT load or copy that module. It hooks only the exact Retrofit
-     * Response(okhttp3.Response,Object,okhttp3.ResponseBody) constructor in
-     * the pinned disposable #120 clone and always proceeds unchanged.
+     * Independent API-102 reproduction of the F_ckCensor #120 response
+     * boundary. The constructor hook is retained, with an additional
+     * OkHttpCall.parseResponse return hook for runtimes that materialize the
+     * Retrofit response through a different constructor/loader path.
      */
     private synchronized void installFckFileInfoResponseWitnessFromApi(ClassLoader appLoader) {
         if (appLoader == null || !fckResponsePinnedHost
@@ -4482,6 +4495,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             ClassLoader loader, String loaderOrigin) {
         if (loader == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
+        installFckOkHttpCallParseResponseWitness(loader, loaderOrigin);
         final Class<?> response;
         try {
             // The Retrofit proxy's own loader is preferred. The context loader
@@ -4498,6 +4512,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         // candidate. Hook each distinct Response class exactly once.
         for (Class<?> hooked : fckResponseHookedClasses)
             if (hooked == response) return;
+        installFckResponseBodyGetterWitness(response, loaderOrigin);
         List<Constructor<?>> candidates =
             FckResponseConstructorContract.matchingConstructors(response);
         if (candidates.isEmpty()) {
@@ -4518,9 +4533,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                             boolean bodySlotSeen = false;
                             for (int i = 0; i < parameterTypes.length; i++) {
                                 Object argument = chain.getArg(i);
-                                if (argument != null && isOkHttpResponse(argument)) {
-                                    String candidateText = String.valueOf(argument);
-                                    if (candidateText.contains("file-info")) {
+                                if (i == 0 && argument != null) {
+                                    String candidateText = fckRawResponseUrlText(argument);
+                                    if (isFckFileInfoUrl(candidateText)) {
                                         rawText = candidateText;
                                         rawResponse = argument;
                                     }
@@ -4540,60 +4555,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     }
                                 }
                             }
-                            if (rawText != null) {
-                                int count=fckFileInfoResponseEvents.incrementAndGet();
-                                String trackId=responseTrackId(rawText);
-                                String bodyCategory=bodySlotSeen
-                                    ?responseBodyCategory(body):"BODY_OTHER";
-                                boolean recent=trackId!=null
-                                    && hasRecentFileInfoRequestTrackId(trackId);
-                                int responseCode=originalResponseHttpCode(rawResponse);
-                                boolean eligible=FckResponseConstructorContract
-                                    .eligibleForAudioReplacement(
-                                        trackId,recent,responseCode,bodyCategory);
-                                boolean joined=eligible
-                                    && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
-                                // Bound diagnostic writes, never bound actual replacement.
-                                if(count<=32) {
-                                    emit("AUDIO_FCK_RESPONSE","FILEINFO_DTO",bodyCategory);
-                                    emit("AUDIO_FCK_RESPONSE_TRACK","RETROFIT_RESPONSE",
-                                        trackId==null?"TRACK_ID_ABSENT"
-                                            :recent?"REQUEST_TRACKID_MATCH"
-                                                :"REQUEST_TRACKID_UNSEEN");
-                                    emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
-                                        joined?"JOINED_CURRENT_SOURCE"
-                                            :eligible?"NO_CURRENT_SOURCE"
-                                                :"RESPONSE_NOT_ELIGIBLE");
-                                }
-
-                                // Competitor-style path: the real successful
-                                // FileInfo response is the source boundary.
-                                // The signed CELIKOM grant is keyed by this
-                                // same request TrackId; no old Child/Factory
-                                // publisher receipt is required here.
-                                if(eligible && body!=null) {
-                                    NativeOwnerControlPlane owner=nativeOwnerControl;
-                                    pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant=
-                                        owner==null?null:owner.grantForFileInfoResponse(trackId);
-                                    if(grant==null) {
-                                        fckFileInfoReplacementMisses.incrementAndGet();
-                                        if(owner!=null)owner.warmFileInfoGrantFromPublisherTrackId(trackId);
-                                        if(count<=32)emit("AUDIO_FCK_REPLACEMENT","OWNER_GRANT",
-                                            "PENDING_OR_UNAVAILABLE");
-                                    } else {
-                                        CelikoFileInfoResponsePatcher.Result patch=
-                                            CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl);
-                                        if(patch.applied) {
-                                            fckFileInfoReplacementEvents.incrementAndGet();
-                                            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO","PATCHED");
-                                        } else {
-                                            fckFileInfoReplacementMisses.incrementAndGet();
-                                            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
-                                                "DTO_SHAPE_OR_FIELD_MISMATCH");
-                                        }
-                                    }
-                                }
-                            }
+                            if (rawText != null)
+                                processFckFileInfoResponse(rawResponse, body, rawText,
+                                    "RESPONSE_CONSTRUCTOR");
                         } catch (Throwable ignored) {
                             // Best-effort response replacement must never throw through Retrofit.
                         }
@@ -4611,6 +4575,224 @@ public final class ExitCallsiteWitness extends XposedModule {
         } else {
             emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "HOOK_REGISTRATION_FAILED");
         }
+    }
+
+
+    /**
+     * Retrofit's public body() getter is the final consumer boundary: it runs
+     * after Response has its raw OkHttp request and parsed DTO, but before the
+     * caller receives that DTO. This remains available even if a build's
+     * Response constructor or OkHttpCall implementation differs.
+     */
+    private synchronized void installFckResponseBodyGetterWitness(
+            Class<?> responseClass, String loaderOrigin) {
+        if (responseClass == null) return;
+        boolean registered = false;
+        for (Method method : responseClass.getDeclaredMethods()) {
+            if (!"body".equals(method.getName()) || method.getParameterCount() != 0
+                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                    || method.getReturnType() != Object.class) continue;
+            if (fckResponseBodyGetterHookedMethods.contains(method)) {
+                registered = true;
+                continue;
+            }
+            try {
+                method.setAccessible(true);
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object body = chain.proceed();
+                        int calls = fckResponseBodyGetterCalls.incrementAndGet();
+                        if (calls <= 16) {
+                            emit("AUDIO_FCK_RESPONSE_BODY_GETTER",
+                                "RETROFIT_RESPONSE", body == null ? "NULL" : "BODY");
+                        }
+                        try {
+                            Object response = chain.getThisObject();
+                            Object raw = response.getClass().getMethod("raw")
+                                .invoke(response);
+                            String rawText = fckRawResponseUrlText(raw);
+                            if (isFckFileInfoUrl(rawText))
+                                processFckFileInfoResponse(raw, body, rawText,
+                                    "RESPONSE_BODY_GETTER");
+                        } catch (Throwable ignored) { }
+                        return body;
+                    });
+                fckResponseBodyGetterHookedMethods.add(method);
+                registered = true;
+            } catch (Throwable ignored) {
+                // Constructor and OkHttpCall return hooks remain independent fallbacks.
+            }
+        }
+        if (registered) {
+            fckResponseBodyGetterHookReady = true;
+            emit("AUDIO_FCK_RESPONSE_BODY_HOOK", loaderOrigin, "REGISTERED");
+        } else {
+            emit("AUDIO_FCK_RESPONSE_BODY_HOOK", loaderOrigin, "NO_MATCHING_METHOD");
+        }
+    }
+
+    /**
+     * Retrofit's OkHttpCall.parseResponse returns the fully materialized
+     * retrofit2.Response immediately before Call/Coroutine delivery. Hooking
+     * this exact return boundary is a fallback for runtime builds where a
+     * constructor hook registers but does not observe the response instance.
+     */
+    private synchronized void installFckOkHttpCallParseResponseWitness(
+            ClassLoader loader, String loaderOrigin) {
+        if (loader == null || !fckResponsePinnedHost
+                || !PACKAGE.equals(Application.getProcessName())) return;
+        final Class<?> callClass;
+        try {
+            callClass = Class.forName("retrofit2.OkHttpCall", false, loader);
+        } catch (ClassNotFoundException missing) {
+            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "CALL_CLASS_MISSING");
+            return;
+        } catch (Throwable unavailable) {
+            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "CLASS_LOOKUP_FAILED");
+            return;
+        }
+        List<Method> candidates =
+            FckOkHttpCallContract.matchingParseResponseMethods(callClass);
+        if (candidates.isEmpty()) {
+            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "NO_MATCHING_METHOD");
+            return;
+        }
+        boolean registered = false;
+        for (Method method : candidates) {
+            if (fckOkHttpParseResponseHookedMethods.contains(method)) {
+                registered = true;
+                continue;
+            }
+            try {
+                method.setAccessible(true);
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object response = chain.proceed();
+                        int calls = fckOkHttpParseResponseCalls.incrementAndGet();
+                        if (calls <= 16) {
+                            emit("AUDIO_FCK_PARSE_RESPONSE", "RETROFIT_OKHTTP_CALL",
+                                response == null ? "RETURNED_NULL" : "RETURNED_RESPONSE");
+                        }
+                        try {
+                            processFckRetrofitResponseObject(response,
+                                "RETROFIT_PARSE_RESPONSE");
+                        } catch (Throwable ignored) { }
+                        return response;
+                    });
+                fckOkHttpParseResponseHookedMethods.add(method);
+                registered = true;
+            } catch (Throwable ignored) {
+                // A failed overload does not block another exact overload.
+            }
+        }
+        if (registered) {
+            fckOkHttpParseResponseHookReady = true;
+            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "REGISTERED");
+        } else {
+            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "HOOK_REGISTRATION_FAILED");
+        }
+    }
+
+    private void processFckRetrofitResponseObject(Object response, String origin) {
+        if (response == null
+                || !"retrofit2.Response".equals(response.getClass().getName())) return;
+        try {
+            Object raw = response.getClass().getMethod("raw").invoke(response);
+            Object body = response.getClass().getMethod("body").invoke(response);
+            String rawText = fckRawResponseUrlText(raw);
+            if (isFckFileInfoUrl(rawText))
+                processFckFileInfoResponse(raw, body, rawText, origin);
+        } catch (Throwable ignored) {
+            // Reflection failures preserve the original publisher response.
+        }
+    }
+
+    private void processFckFileInfoResponse(
+            Object rawResponse, Object body, String rawText, String origin) {
+        if (!isFckFileInfoUrl(rawText)) return;
+        // A constructor overload with no visible body must not consume the
+        // raw-response identity before the parsed body getter can observe it.
+        if (body != null && rawResponse != null
+                && !markFckRawResponseProcessed(rawResponse)) return;
+
+        int count = fckFileInfoResponseEvents.incrementAndGet();
+        String trackId = responseTrackId(rawText);
+        String bodyCategory = body == null ? "BODY_NULL" : responseBodyCategory(body);
+        boolean recent = trackId != null && hasRecentFileInfoRequestTrackId(trackId);
+        int responseCode = originalResponseHttpCode(rawResponse);
+        boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
+            trackId, recent, responseCode, bodyCategory);
+        boolean joined = eligible
+            && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+
+        if (count <= 32) {
+            emit("AUDIO_FCK_RESPONSE", origin, bodyCategory);
+            emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
+                trackId == null ? "TRACK_ID_ABSENT"
+                    : recent ? "REQUEST_TRACKID_MATCH" : "REQUEST_TRACKID_UNSEEN");
+            emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
+                joined ? "JOINED_CURRENT_SOURCE"
+                    : eligible ? "NO_CURRENT_SOURCE" : "RESPONSE_NOT_ELIGIBLE");
+        }
+
+        if (!eligible || body == null) return;
+        NativeOwnerControlPlane owner = nativeOwnerControl;
+        pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
+            owner == null ? null : owner.grantForFileInfoResponse(trackId);
+        if (grant == null) {
+            fckFileInfoReplacementMisses.incrementAndGet();
+            if (owner != null) owner.warmFileInfoGrantFromPublisherTrackId(trackId);
+            if (count <= 32)
+                emit("AUDIO_FCK_REPLACEMENT", "OWNER_GRANT", "PENDING_OR_UNAVAILABLE");
+            return;
+        }
+
+        CelikoFileInfoResponsePatcher.Result patch =
+            CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
+        if (patch.applied) {
+            fckFileInfoReplacementEvents.incrementAndGet();
+            if (count <= 32)
+                emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO", "PATCHED");
+        } else {
+            fckFileInfoReplacementMisses.incrementAndGet();
+            if (count <= 32)
+                emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO",
+                    "DTO_SHAPE_OR_FIELD_MISMATCH");
+        }
+    }
+
+    private synchronized boolean markFckRawResponseProcessed(Object rawResponse) {
+        if (rawResponse == null) return true;
+        if (fckProcessedRawResponses.containsKey(rawResponse)) return false;
+        fckProcessedRawResponses.put(rawResponse, Boolean.TRUE);
+        fckProcessedRawResponseOrder.addLast(rawResponse);
+        while (fckProcessedRawResponseOrder.size() > 64) {
+            Object oldest = fckProcessedRawResponseOrder.removeFirst();
+            fckProcessedRawResponses.remove(oldest);
+        }
+        return true;
+    }
+
+    private static String fckRawResponseUrlText(Object rawResponse) {
+        if (rawResponse == null) return null;
+        try {
+            Object request = rawResponse.getClass().getMethod("request")
+                .invoke(rawResponse);
+            if (request != null) {
+                Object url = request.getClass().getMethod("url").invoke(request);
+                if (url != null) return String.valueOf(url);
+            }
+        } catch (Throwable ignored) { }
+        try {
+            return String.valueOf(rawResponse);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isFckFileInfoUrl(String value) {
+        return value != null
+            && value.toLowerCase(java.util.Locale.ROOT).contains("file-info");
     }
 
     private boolean rememberFileInfoRequestTrackId(Object value) {
@@ -4665,7 +4847,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private static int originalResponseHttpCode(Object response) {
-        if (!isOkHttpResponse(response)) return -1;
+        if (response == null) return -1;
         try {
             Object value = response.getClass().getMethod("code").invoke(response);
             return value instanceof Number ? ((Number) value).intValue() : -1;
@@ -8344,6 +8526,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // circular log; preserve its live status in every explicit export.
                 output.write(("event=AUDIO_FCK_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error="
                     +(fckResponseConstructorHookReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_PARSE_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error="
+                    +(fckOkHttpParseResponseHookReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_RESPONSE_BODY_HOOK;origin=EXPORT_SUMMARY;error="
+                    +(fckResponseBodyGetterHookReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\\n").getBytes(StandardCharsets.UTF_8));
+                int bodyGetterCalls=fckResponseBodyGetterCalls.get();
+                output.write(("event=AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS;origin=EXPORT_SUMMARY;error="
+                    +(bodyGetterCalls==0?"NONE":bodyGetterCalls==1?"ONE":bodyGetterCalls<10?"FEW":"MANY")
+                    +";thread=OTHER\\n").getBytes(StandardCharsets.UTF_8));
+                int parseResponseCalls=fckOkHttpParseResponseCalls.get();
+                output.write(("event=AUDIO_FCK_PARSE_RESPONSE_CALLS;origin=EXPORT_SUMMARY;error="
+                    +(parseResponseCalls==0?"NONE":parseResponseCalls==1?"ONE":parseResponseCalls<10?"FEW":"MANY")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 int responseEventCount=fckFileInfoResponseEvents.get();
                 output.write(("event=AUDIO_FCK_RESPONSE_OBSERVATIONS;origin=EXPORT_SUMMARY;error="

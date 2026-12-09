@@ -934,6 +934,26 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
         self.assertEqual(got["fck_file_info_response_count"],0)
 
 
+    def test_fck_response_fallback_boundaries_are_pid_scoped(self):
+        prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
+        rows=(
+            log(431,"event=AUDIO_FCK_PARSE_RESPONSE_HOOK;origin=RETROFIT_APP_LOADER;error=REGISTERED;thread=MAIN")
+            +log(431,"event=AUDIO_FCK_RESPONSE_BODY_HOOK;origin=RETROFIT_APP_LOADER;error=REGISTERED;thread=MAIN")
+            +log(431,"event=AUDIO_FCK_PARSE_RESPONSE;origin=RETROFIT_OKHTTP_CALL;error=RETURNED_RESPONSE;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_RESPONSE_BODY_GETTER;origin=RETROFIT_RESPONSE;error=BODY;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_PARSE_RESPONSE_CALLS;origin=EXPORT_SUMMARY;error=FEW;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS;origin=EXPORT_SUMMARY;error=ONE;thread=OTHER")
+            +log(432,"event=AUDIO_FCK_PARSE_RESPONSE_HOOK;origin=RETROFIT_APP_LOADER;error=NOT_REGISTERED;thread=MAIN")
+            +log(432,"event=AUDIO_FCK_RESPONSE_BODY_HOOK;origin=RETROFIT_APP_LOADER;error=NO_MATCHING_METHOD;thread=MAIN")
+        )
+        got=scoped_metrica_witness(EXIT,prefix+rows)
+        self.assertEqual(got["fck_parse_response_hook_status"],"REGISTERED")
+        self.assertEqual(got["fck_parse_response_call_count"],1)
+        self.assertEqual(got["fck_parse_response_calls_bucket"],"FEW")
+        self.assertEqual(got["fck_response_body_hook_status"],"REGISTERED")
+        self.assertEqual(got["fck_response_body_getter_call_count"],1)
+        self.assertEqual(got["fck_response_body_getter_calls_bucket"],"ONE")
+
     def test_fck_fileinfo_request_events_are_pid_scoped(self):
         prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
         rows=(
