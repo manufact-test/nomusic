@@ -1,133 +1,102 @@
 # CELIKOM Android A1 — NEXT CHAT / CURRENT HANDOFF
 
-**Актуально: 9 декабря 2026. Это единственная текущая точка входа. Старые handoff — история, не новые указания.**
+**Актуально: 9 декабря 2026. Текущая тестовая сборка — BETA113.**  
+BETA112 — предыдущий телефонный тест; его TXT разобран, исправление внесено и новая APK собрана.
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-BETA112 APK source commit: `4605bcf527cdbc141530ae1061151578cff25bcc`  
+BETA113 source commit: `6e84c9d65e28185cb002741801287ee87c8f84bb`  
+BETA112 source commit: `4605bcf527cdbc141530ae1061151578cff25bcc`
 
-## 1. Единственная тестовая установка — не путать с двумя приложениями
+## 1. Единственная тестовая установка
 
-На HONOR 50 (Android 13) используется **одна существующая тестовая установка CELIKOM / Yandex Music**, уже авторизованная основным аккаунтом. Это единственная установка, на которой выполняются все акустические проверки.
+На HONOR 50 (Android 13) используется **одна существующая тестовая установка CELIKOM / Yandex Music**, уже авторизованная основным аккаунтом. Все акустические проверки выполняются только на ней.
 
-- BETA112 — обновление этой же существующей установки через `UPDATE_EXISTING`.
+- BETA113 устанавливается обновлением этой же установки через `UPDATE_EXISTING`.
 - Не создавать и не устанавливать вторую копию Яндекс Музыки.
-- Не описывать тест так, будто есть отдельное «оригинальное» приложение и вторая отдельная версия.
-- Когда в технических разделах сказано «штатный Yandex player/decoder», имеется в виду штатный аудиотракт внутри **этой же единственной тестовой установки**, а не второе приложение.
-- GitHub Draft Release — только статус черновика загрузки APK. Это не отдельное приложение, не отдельная сборка Яндекс Музыки и не второй тестовый контур.
+- Не удалять приложение, не очищать данные, не выходить из основного аккаунта и не переавторизовываться.
+- «Штатный Yandex player/decoder» означает аудиотракт внутри этой же тестовой установки.
+- GitHub Draft Release — только черновик доставки APK, не отдельное приложение и не второй тестовый контур.
 
-Не удалять приложение, не очищать данные, не выходить из основного аккаунта, не переавторизовываться и не менять тестовую установку.
+## 2. Что показала диагностика BETA112
 
-## 2. Зафиксированное решение владельца
+Получен и разобран файл `CELIKOM-A1-Diagnostics-1796813015895.txt` (2436 строк).
 
-**Всё согласовано. Повторно спрашивать разрешение на реализацию и проверку F_ckCensor-style FileInfo Response + marker-key Cipher не нужно.**
+Ключевые факты:
+- Реальный FileInfo request наблюдался: `AUDIO_FCK_REQUEST / FILE_INFO_API / TRACK_ID_RECORDED`.
+- Response constructor hook был зарегистрирован.
+- При этом `AUDIO_FCK_RESPONSE_OBSERVATIONS=NONE`: ни одного реального FileInfo Response hook не увидел.
+- `AUDIO_FCK_FILEINFO_REPLACEMENT=NONE`: DTO не был заменён.
+- Cipher hook был зарегистрирован, но `AUDIO_FCK_CIPHER_MARKER_INIT=NONE` и `AUDIO_FCK_CIPHER_PASSTHROUGH=NONE`: до marker-key пути исполнение не дошло.
+- Владелец/grant counters содержали успешные approved MPEG/signed-audio/range события; response boundary не получил DTO, в котором можно было бы применить grant.
 
-Цель — воспроизвести поведение конкурента в CELIKOM и проверить реальную подмену звука на единственной тестовой установке HONOR 50.
+**Точная точка отказа BETA112 — после FileInfo request/grant и до изменения DTO: зарегистрированный Response constructor hook не наблюдал реальный ответ.** Это не доказательство неисправности Cipher: Cipher не был достигнут.
 
-Активная цепочка:
+## 3. Что изменено в BETA113
 
-**реальный FileInfo request TrackId → отдельный CELIKOM signed MP3 grant для этого TrackId → успешный Retrofit FileInfo Response → структурная замена URL/codec/key/bitrate в DTO → marker-key-only Cipher pass-through → штатный Yandex player/decoder в той же установке.**
+Сохраняется конкурентная цепочка:
 
-Старый Child → Factory → DataSource source-first путь заморожен и не является условием BETA112. Не возвращаться к нему и не требовать его publisher-semantic receipt для этой проверки.
+**реальный FileInfo request TrackId → CELIKOM signed MP3 grant для этого TrackId → успешный Retrofit FileInfo Response → структурная замена URL/codec/key/bitrate → marker-key-only Cipher pass-through → штатный Yandex player/decoder в той же установке.**
 
-Реализация самостоятельная. Не копировать GPL исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы или ключи подписи. Отдельная правовая оценка готового продукта будет после технического подтверждения и не блокирует текущий эксперимент.
+В дополнение к constructor hook добавлены две резервные точки:
+- точный ABI-перехват `retrofit2.OkHttpCall.parseResponse(okhttp3.Response)`, возвращающий `retrofit2.Response`;
+- перехват `retrofit2.Response.body()` перед передачей DTO вызывающему коду.
 
-## 3. Что реализовано в BETA112
+Raw request URL берётся из `raw.request().url()`, а не только из `toString()`. Для выбора parseResponse используется самостоятельный ABI contract helper `FckOkHttpCallContract.java` и JVM regression test.
 
-- Перехват реального FileInfo API request и точного TrackId.
-- Retrofit Response constructor hook и корреляция ответа с исходным запросом.
-- Структурное распознавание FileInfo DTO.
-- Замена URL/codec/marker-key/bitrate.
-- CELIKOM signed MP3 grant для того же точного TrackId.
-- Cipher pass-through только для экземпляра, инициализированного CELIKOM marker key.
-- Продолжение через штатный Yandex player/decoder в той же тестовой установке.
-- Original-response fallback, если подходящей замены нет.
-- Старый Child/Factory/DataSource replacement route в BETA112 отключён.
+Диагностика BETA113 дополнена статусами регистрации обеих новых точек, числом их вызовов, FileInfo replacement и Cipher marker/pass-through. Это позволит отличить регистрацию hook от фактического вызова и от реальной замены.
 
-### Request-scoped grant cache
+Старый Child → Factory → DataSource replacement route остаётся отключённым для этого эксперимента. Не возвращаться к нему по догадке.
 
-Исправлен прежний дефект общего `latestPrefetch`: запрос другого TrackId больше не вытесняет ожидающий grant текущего трека.
+## 4. BETA113 APK и CI
 
-- Независимые cache/pending entries по каждому TrackId.
-- Дубликаты одного TrackId объединяются с уже выполняющимся запросом.
-- Разные TrackId не отменяют и не вытесняют друг друга.
-- Completion-token защищает от устаревшего ответа.
-- Owner epoch и TTL проверяются.
-- Stop/Start очищает grants и освобождает ожидающих.
-- Лимиты: 64 готовых grants и 32 pending entries.
-- Отдельный FileInfo executor на трёх потоках; обновление access token синхронизировано.
+Workflow run `48290950005` завершился **SUCCESS**; оба job завершились успешно:
+- `jvm-issuer-proxy-contract`
+- `actual-2025-own-lspatch2-disposable-native-arm13`
 
-Основные файлы:
-- `FileInfoGrantCache.java`
-- `NativeOwnerControlPlane.java`
-- `ExitCallsiteWitness.java`
-- `NativeFileInfoReplacementPolicy.java`
-- `CelikoFileInfoResponsePatcher.java`
-- `CelikoCipherPassthrough.java`
+Пройдены JVM issuer/proxy contracts, Android module compile, owner-signature/XAPK prerequisites, exact DEX target checks, Android 13 ARM64 + ARMv7 guest boot, no-suppression publisher-first 75-second runtime gate, packaging и SHA-256 verification.
 
-## 4. Сборка BETA112 и проверки
+**Граница доказательств:** итоговый runtime verdict — `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `owner_handset_touched=false`, `acoustic_product_proven=false`. CI подтвердил сборку/упаковку/ограниченную runtime-проверку, но НЕ акустическую подмену. Слышимость не подтверждена до проверки на HONOR 50.
 
-Export workflow run **48279908885** завершился **SUCCESS**. APK собрана из source commit `4605bcf527cdbc141530ae1061151578cff25bcc`.
+GitHub Draft Release:  
+https://github.com/manufact-test/nomusic/releases/tag/untagged-19c8717e0fd45379b326
 
-Пройдены:
-- BETA112 FileInfo + Cipher preflight;
-- JVM issuer/proxy contract — 6 тестов PASS, включая FileInfoGrantCache;
-- Android module compile;
-- проверка существующей owner-подписи и XAPK/DEX prerequisites;
-- Android 13 ARM64 + ARMv7 guest boot;
-- no-suppression native ARM13 publisher-first 75-second gate;
-- упаковка APK, provenance и SHA256;
-- проверка состава и контрольных сумм загруженных файлов;
-- очистка временных build artifacts и signing material после сборки.
+Прямая загрузка APK:  
+https://github.com/manufact-test/nomusic/releases/download/untagged-19c8717e0fd45379b326/CELIKOM-A1-BETA113-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk
 
-### APK
+Файл: `CELIKOM-A1-BETA113-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk`  
+Размер: 71,843,820 bytes  
+SHA-256: `fb6e9f892e78c9ba33f2f38afd1379d1404a21df22968727c5ba02d323c47068`
 
-GitHub Draft Release (черновик доставки APK):  
-https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a
+В черновике также находятся `README-RU.txt`, `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`. Сохраняется прежняя owner-подпись. Релиз не опубликован.
 
-Прямая загрузка:  
-https://github.com/manufact-test/nomusic/releases/download/untagged-392c8f5a13437febd18a/CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk
+## 5. Следующее действие — BETA113 на HONOR 50
 
-Файл: `CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk`  
-Размер: 71,839,724 bytes  
-SHA-256: `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`
-
-В черновике также находятся `README-RU.txt`, `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`. APK использует прежнюю owner-подпись.
-
-Примечание: README-RU asset внутри уже созданного BETA112 Draft — снимок, собранный до этой правки терминологии. Для текущих инструкций по единственной тестовой установке использовать этот `NEXT-CHAT.md` и обновлённый исходный `android/native-yandex-hooklab/device-host0-trial/README-RU.txt` в ветке. Бинарник APK не менялся.
-
-**Важно: акустическая подмена пока НЕ подтверждена.** CI проверил сборку, упаковку и запуск тестовой среды, но не тестировал звук на телефоне. `acoustic_replacement_proven=false`.
-
-## 5. Следующее действие — результат с HONOR 50
-
-1. Установить BETA112 через `UPDATE_EXISTING` поверх **той же единственной существующей тестовой установки** на HONOR 50.
-2. Не удалять приложение, не очищать данные, не выходить из основного аккаунта, не переавторизовываться и не ставить вторую копию Яндекс Музыки.
-3. Запустить «Как в 2010-м» с самого начала и послушать 20–30 секунд.
+1. Установить BETA113 через `UPDATE_EXISTING` поверх **той же единственной существующей тестовой установки**.
+2. Не удалять приложение, не очищать данные, не выходить из основного аккаунта и не устанавливать вторую копию.
+3. Запустить контрольный трек «Как в 2010-м» с начала и послушать 20–30 секунд.
 4. Сообщить, что реально звучит: исходный трек или альтернативный звук CELIKOM.
-5. Если подмены нет — сохранить один TXT диагностики из этой же тестовой установки и отправить его непосредственно в следующий чат. Не загружать диагностику в GitHub.
+5. Если подмены нет — экспортировать один TXT диагностики из этой же установки и отправить его непосредственно в чат. Не загружать TXT в GitHub.
 
-## 6. Задача следующего чата после получения TXT
+## 6. Задача после TXT BETA113
 
-До получения диагностики код не менять и новую APK не собирать.
+После получения нового TXT:
+1. Проверить статусы `AUDIO_FCK_PARSE_RESPONSE_HOOK` и `AUDIO_FCK_RESPONSE_BODY_HOOK`.
+2. Проверить фактические вызовы `AUDIO_FCK_PARSE_RESPONSE` и `AUDIO_FCK_RESPONSE_BODY_GETTER`.
+3. Установить, был ли найден FileInfo URL, извлечён ли тот же TrackId, получен ли grant и изменён ли DTO.
+4. Только затем разбирать marker-key init/pass-through и дальнейший playback.
+5. Сверить конкретную отказавшую границу с source-level поведением F_ckCensor; воспроизводить поведение самостоятельно, не копировать GPL source/binaries/identifiers/signing material.
+6. Исправить только подтверждённый дефект, добавить regression и собрать следующую APK.
 
-После получения:
-1. Разобрать TXT и определить первый реально отказавший участок цепочки.
-2. Сверить именно этот участок с соответствующей реализацией F_ckCensor.
-3. Проверить актуальный CELIKOM code на текущей ветке, не старые snapshots.
-4. Исправить конкретную причину, добавить необходимую регрессию и пройти сборку.
-5. Выдать следующую APK для обновления той же тестовой установки.
+Не объявлять успех по регистрации hook, зелёному CI или факту изменения DTO. Критерий — слышимая альтернативная песня в единственной тестовой установке на HONOR 50.
 
-Не начинать новый широкий аудит, не возвращать старую архитектуру по догадке, не присылать диагностические APK ради счётчиков и не объявлять успех по одному зелёному CI.
+## 7. Что читать следующему чату
 
-## 7. Критерий успеха
-
-Успех — альтернативный трек реально звучит в штатном Yandex player/decoder **внутри единственной тестовой установки на HONOR 50**, а grants не переносятся на другой TrackId. До этого момента результат считается непроверенным.
-
-## 8. Что читать следующему чату
-
-Сначала и обязательно:
+Сначала:
 1. Этот файл: `docs/android/NEXT-CHAT.md`.
-2. `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md`.
-3. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`.
+2. `docs/android/A1-316-BETA113-DIAGNOSTIC-RESPONSE-BOUNDARY-FIX-20261209.md`.
+3. `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md` — baseline BETA112.
+4. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — execution contract.
+5. `docs/android/A1-310`–`A1-312` и `A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md` — только для source-level competitor comparison и истории границы.
 
-A1-303 и документы A1-310–A1-314 — исторические материалы. Они не отменяют текущее решение BETA112 и не описывают второй тестовый экземпляр приложения.
+Не начинать новый широкий аудит, не возвращать старый source-first маршрут по догадке и не собирать диагностические APK вместо исправления подтверждённой причины.

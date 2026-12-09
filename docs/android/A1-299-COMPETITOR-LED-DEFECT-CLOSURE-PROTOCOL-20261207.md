@@ -1,3 +1,6 @@
+> **CURRENT EXECUTION UPDATE (2026-12-09):** The BETA112 diagnostic has been received. The response-constructor hook registered but observed no FileInfo Response; BETA113 adds independent `OkHttpCall.parseResponse` and `Response.body()` fallback hooks. The current build and the only remaining step (HONOR 50 playback of BETA113) are recorded in [A1-316](A1-316-BETA113-DIAGNOSTIC-RESPONSE-BOUNDARY-FIX-20261209.md) and `NEXT-CHAT.md`. The protocol below remains the execution contract; BETA112-specific status is historical.
+
+
 # A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
 Date: 2026-12-09 — current authority for BETA112  

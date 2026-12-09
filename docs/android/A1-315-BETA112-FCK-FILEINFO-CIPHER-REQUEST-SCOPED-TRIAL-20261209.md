@@ -1,3 +1,6 @@
+> **CURRENT STATUS UPDATE (2026-12-09):** This document records the BETA112 baseline. The BETA112 phone diagnostic has since been received and its exact response-boundary failure was addressed in BETA113. Current APK, diagnostic result, BETA113 code changes, CI status and next HONOR 50 test are documented in [A1-316](A1-316-BETA113-DIAGNOSTIC-RESPONSE-BOUNDARY-FIX-20261209.md) and `NEXT-CHAT.md`. Do not treat the BETA112 APK or its old "next action" section as current.
+
+
 # A1-315 — BETA112 F_ckCensor FileInfo + Cipher request-scoped trial
 
 Date: 2026-12-09  
