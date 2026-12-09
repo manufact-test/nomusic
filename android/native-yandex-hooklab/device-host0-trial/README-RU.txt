@@ -33,3 +33,5 @@ Privacy-safe маркеры разделяют:
 APK: CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk.
 
 Сборка и зелёный CI не являются доказательством подмены. Критерий успеха — только реально услышанный альтернативный звук на HONOR 50.
+
+BETA120 owner-only export explicitly requested via [export-beta-audio] push trigger.
