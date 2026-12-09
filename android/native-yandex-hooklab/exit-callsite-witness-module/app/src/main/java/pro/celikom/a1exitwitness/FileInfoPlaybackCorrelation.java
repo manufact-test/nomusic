@@ -43,11 +43,14 @@ final class FileInfoPlaybackCorrelation {
         long lastAudioAt = -1L;
         long sequence;
         long cipherInstances;
+        long sessionCipherInstances;
         long cipherPassThroughCalls;
         long codecInstances;
+        long sessionCodecInstances;
         long codecStarts;
         long audioTrackInstances;
         boolean closed;
+        boolean sessionTouched;
         final LinkedHashMap<String,Integer> events = new LinkedHashMap<>();
 
         Entry(String digest, String id, long now) {
@@ -72,7 +75,11 @@ final class FileInfoPlaybackCorrelation {
     private final WeakHashMap<Object,String> codecIds = new WeakHashMap<>();
     private final WeakHashMap<Object,AudioBinding> audioIds = new WeakHashMap<>();
     private String lastAudioId;
-    private long unboundEvents;
+    private long unboundTraceEvents;
+    private long unboundBindingAttempts;
+    private long unboundCipherInstances;
+    private long unboundCipherPassThroughCalls;
+    private final WeakHashMap<Object,Boolean> unboundCipherObjects = new WeakHashMap<>();
     private long ambiguousBindings;
     private long evictedEntries;
 
@@ -87,6 +94,26 @@ final class FileInfoPlaybackCorrelation {
             throw new IllegalArgumentException("CORRELATION_DEPENDENCIES_REQUIRED");
         this.clock = clock;
         this.idFactory = idFactory;
+    }
+
+    synchronized void beginDiagnosticSession() {
+        unboundTraceEvents = 0L;
+        unboundBindingAttempts = 0L;
+        unboundCipherInstances = 0L;
+        unboundCipherPassThroughCalls = 0L;
+        unboundCipherObjects.clear();
+        ambiguousBindings = 0L;
+        evictedEntries = 0L;
+        for (Entry entry : byId.values()) {
+            entry.sessionTouched = false;
+            entry.sequence = 0L;
+            entry.sessionCipherInstances = 0L;
+            entry.cipherPassThroughCalls = 0L;
+            entry.sessionCodecInstances = 0L;
+            entry.codecStarts = 0L;
+            entry.audioTrackInstances = 0L;
+            entry.events.clear();
+        }
     }
 
     synchronized Binding beginTrack(String trackId) {
@@ -121,15 +148,17 @@ final class FileInfoPlaybackCorrelation {
         if (entry != null) {
             entry.patchedAt = clock.getAsLong();
             entry.lastSeenAt = entry.patchedAt;
+            entry.sessionTouched = true;
         }
     }
 
     synchronized long recordEvent(String correlationId, String stage) {
         Entry entry = byId.get(correlationId);
         if (entry == null) {
-            unboundEvents++;
+            unboundTraceEvents++;
             return -1L;
         }
+        entry.sessionTouched = true;
         String token = safeStage(stage);
         if (!entry.events.containsKey(token) && entry.events.size() >= MAX_EVENT_TYPES) {
             entry.events.put("OTHER_EVENTS",
@@ -157,7 +186,9 @@ final class FileInfoPlaybackCorrelation {
         Entry entry = candidate.entry;
         cipherIds.put(cipher, entry.id);
         entry.cipherInstances++;
+        entry.sessionCipherInstances++;
         entry.lastCipherAt = clock.getAsLong();
+        entry.sessionTouched = true;
         return new Binding(entry.id, "UNIQUE_RECENT_PATCH");
     }
 
@@ -169,9 +200,17 @@ final class FileInfoPlaybackCorrelation {
     synchronized Binding noteCipherPassThrough(Object cipher) {
         String id = cipher == null ? null : cipherIds.get(cipher);
         Entry entry = byId.get(id);
-        if (entry == null || entry.closed) return unbound("CIPHER_NOT_CORRELATED");
+        if (entry == null || entry.closed) {
+            unboundCipherPassThroughCalls++;
+            if (cipher != null && !unboundCipherObjects.containsKey(cipher)) {
+                unboundCipherObjects.put(cipher, Boolean.TRUE);
+                unboundCipherInstances++;
+            }
+            return new Binding(null, "UNBOUND_CIPHER_PASSTHROUGH");
+        }
         entry.cipherPassThroughCalls++;
         entry.lastSeenAt = clock.getAsLong();
+        entry.sessionTouched = true;
         return new Binding(id, entry.cipherPassThroughCalls == 1L ? "FIRST" : "REPEAT");
     }
 
@@ -187,9 +226,11 @@ final class FileInfoPlaybackCorrelation {
         }
         Entry entry = candidate.entry;
         entry.lastCodecAt = clock.getAsLong();
+        entry.sessionTouched = true;
         if (entry.id.equals(existing)) return new Binding(entry.id, "ALREADY_BOUND");
         codecIds.put(codec, entry.id);
         entry.codecInstances++;
+        entry.sessionCodecInstances++;
         return new Binding(entry.id, existing == null
             ? "UNIQUE_RECENT_CIPHER" : "REBOUND_TO_NEW_TRACK");
     }
@@ -200,6 +241,7 @@ final class FileInfoPlaybackCorrelation {
         if (entry == null || entry.closed) return unbound("CODEC_NOT_CORRELATED");
         entry.codecStarts++;
         entry.lastSeenAt = clock.getAsLong();
+        entry.sessionTouched = true;
         return new Binding(id, "BOUND");
     }
 
@@ -208,6 +250,7 @@ final class FileInfoPlaybackCorrelation {
         Entry entry = byId.get(id);
         if (entry == null || entry.closed) return unbound("CODEC_NOT_CORRELATED");
         entry.lastSeenAt = clock.getAsLong();
+        entry.sessionTouched = true;
         return new Binding(id, safeStage(action));
     }
 
@@ -223,6 +266,7 @@ final class FileInfoPlaybackCorrelation {
         }
         Entry entry = candidate.entry;
         entry.lastAudioAt = clock.getAsLong();
+        entry.sessionTouched = true;
         if (existing != null && entry.id.equals(existing.id))
             return new Binding(entry.id, "ALREADY_BOUND");
         audioIds.put(audioTrack, new AudioBinding(entry.id));
@@ -239,6 +283,7 @@ final class FileInfoPlaybackCorrelation {
         long now = clock.getAsLong();
         entry.lastSeenAt = now;
         entry.lastAudioAt = now;
+        entry.sessionTouched = true;
         if ("PLAY".equals(action)) {
             binding.active = true;
             lastAudioId = binding.id;
@@ -272,16 +317,21 @@ final class FileInfoPlaybackCorrelation {
         Entry entry = byId.get(correlationId);
         if (entry == null) return;
         entry.closed = true;
+        entry.sessionTouched = true;
         for (AudioBinding binding : audioIds.values())
             if (correlationId.equals(binding.id)) binding.active = false;
     }
 
     synchronized String[] summaryLines() {
         List<String> lines = new ArrayList<>();
-        lines.add("event=MAINLINE_CORRELATION_QUALITY;origin=COUNTERS;error=UNBOUND_"
-            + unboundEvents + "_AMBIGUOUS_" + ambiguousBindings
+        lines.add("event=MAINLINE_CORRELATION_QUALITY;origin=SESSION_COUNTERS;error=UNBOUND_TRACE_EVENTS_"
+            + unboundTraceEvents + "_UNBOUND_BINDING_ATTEMPTS_" + unboundBindingAttempts
+            + "_UNBOUND_CIPHER_INSTANCES_" + unboundCipherInstances
+            + "_UNBOUND_CIPHER_PASSTHROUGH_CALLS_" + unboundCipherPassThroughCalls
+            + "_AMBIGUOUS_" + ambiguousBindings
             + "_EVICTED_" + evictedEntries + ";thread=OTHER");
         for (Entry entry : byId.values()) {
+            if (!entry.sessionTouched) continue;
             StringBuilder counts = new StringBuilder();
             for (Map.Entry<String,Integer> item : entry.events.entrySet()) {
                 if (counts.length() > 0) counts.append('_');
@@ -290,9 +340,9 @@ final class FileInfoPlaybackCorrelation {
             }
             lines.add("event=MAINLINE_PLAYBACK_CORRELATION;origin=GEN_"
                 + entry.id + ";error=PATCHED_" + (entry.patchedAt >= 0L ? "YES" : "NO")
-                + "_CIPHER_INSTANCES_" + entry.cipherInstances
+                + "_CIPHER_INSTANCES_" + entry.sessionCipherInstances
                 + "_CIPHER_PASSTHROUGH_" + entry.cipherPassThroughCalls
-                + "_CODEC_INSTANCES_" + entry.codecInstances
+                + "_CODEC_INSTANCES_" + entry.sessionCodecInstances
                 + "_CODEC_STARTS_" + entry.codecStarts
                 + "_AUDIOTRACK_INSTANCES_" + entry.audioTrackInstances
                 + "_CLOSED_" + (entry.closed ? "YES" : "NO")
@@ -332,7 +382,7 @@ final class FileInfoPlaybackCorrelation {
     }
 
     private Binding unbound(String status) {
-        unboundEvents++;
+        unboundBindingAttempts++;
         return new Binding(null, status);
     }
 
