@@ -98,4 +98,4 @@ When the diagnostic arrives:
 6. [A1-310 — F_ckCensor FileInfo response-boundary compatibility](A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md).
 7. [BETA119 device README](../../android/native-yandex-hooklab/device-host0-trial/README-RU.txt).
 
-First message for the next chat: [A1-321](A1-321-FIRST-MESSAGE-FOR-NEXT-CHAT-BETA117-GRANT-CACHE-FIX-20261209.md) (updated to BETA119).
+First message for the next chat: [A1-323](A1-323-FIRST-MESSAGE-FOR-NEXT-CHAT-BETA119-WAIT-DIAGNOSTIC-20261209.md).
