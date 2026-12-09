@@ -81,7 +81,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // The only owner replacement route in BETA114 is FileInfo Response + Cipher.
+    // The only owner replacement route in BETA115 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
