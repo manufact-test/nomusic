@@ -84,7 +84,11 @@ class IssuerProxyContractTest(unittest.TestCase):
             cache_contract = subprocess.run(
                 ["java", "-cp", tmp,
                  "pro.celikom.a1exitwitness.FileInfoGrantCacheTest"],
-                check=True, capture_output=True, text=True,
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(
+                cache_contract.returncode, 0,
+                cache_contract.stdout + "\\n" + cache_contract.stderr,
             )
             self.assertIn("CELIKOM_FILEINFO_PER_TRACK_GRANT_CACHE_PASS",
                           cache_contract.stdout)
