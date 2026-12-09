@@ -1694,6 +1694,7 @@ final class StageBAudioEvidence {
                 }
             }
         }
+        // Start the FileInfo grant prefetch from the exact original TCA creator key.
         // FileInfo grant prefetch is independent of Track/Wrapper lineage.
         // A TCA creator can be observed before the Track scope is populated;
         // dispatch from its exact original constructor key before any early return.
