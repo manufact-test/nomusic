@@ -91,3 +91,18 @@ If it fails, inspect the first actual failing stage and compare that exact respo
 ## 8. Completion boundary
 
 The experiment is technically confirmed only when the intended alternate audio is audible in the original Yandex player on HONOR 50. Only after that should the owner decide what to retain, refactor or replace.
+
+
+## 9. Owner APK export completed — 2026-12-09
+
+Workflow run `48279908885` completed SUCCESS on source commit `4605bcf527cdbc141530ae1061151578cff25bcc`.
+
+BETA112 FileInfo/Cipher preflight, JVM contract, module compile, owner signer and private XAPK/DEX prerequisites, ARM13 boot, no-suppression native 75s gate, private release creation and cleanup all passed.
+
+Private unpublished Draft Release: https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a
+
+APK: `CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk`, 71,839,724 bytes. GitHub asset SHA-256: `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`.
+
+The release includes APK, `README-RU.txt`, `BUILD-PROVENANCE.json`, and `SHA256SUMS.txt`. Workflow verified the draft flag, target `main`, exact asset set, sizes, digests and provenance source commit. The APK uses the existing owner signature.
+
+**Acoustic replacement remains UNPROVEN.** CI did not touch the owner handset. Next: install by UPDATE_EXISTING on HONOR 50, preserve app data/account and original Yandex Music, play `Как в 2010-м` from the beginning for 20–30 seconds, then report original vs alternate sound. If no replacement, send one private TXT diagnostic; do not upload it to GitHub.

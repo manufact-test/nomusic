@@ -67,3 +67,16 @@ If the phone result fails, return to the exact failed stage and inspect the corr
 ## 5. Historical source-first findings
 
 A1-303 and the ChromaSync source-first investigations document a separate earlier architecture. Their publisher-semantic receipt findings apply only to that route and do not block the current BETA112 FileInfo/Cipher experiment. Those documents remain historical evidence, not current execution instructions.
+
+
+## 6. BETA112 owner-only export result — 2026-12-09
+
+The approved export was completed successfully in workflow run `48279908885`, source commit `4605bcf527cdbc141530ae1061151578cff25bcc`.
+
+BETA112 preflight, JVM suite, Android module compile, existing owner signer, private XAPK/DEX checks, ARM13 boot and native 75-second gate passed. The private unpublished Draft Release was created and all four assets (APK, README-RU, BUILD-PROVENANCE, SHA256SUMS) were validated. Private build material and signing keys were cleaned from the runner.
+
+Release: https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a
+
+APK SHA-256: `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`.
+
+No acoustic success is claimed. Next is owner UPDATE_EXISTING install on HONOR 50 and playback of `Как в 2010-м`. Preserve app data/account and original Yandex Music. If no replacement, obtain one private TXT diagnostic and compare the exact failing stage against F_ckCensor.

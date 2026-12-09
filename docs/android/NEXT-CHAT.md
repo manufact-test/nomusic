@@ -112,3 +112,36 @@ Workflow run **48277334846**, source/test checkpoint `3bcc7415d320727f15cc588cf0
 3. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`.
 
 A1-303, A1-310–A1-314 и прежние source-first handoffs — архив доказательств, не текущие инструкции. Они не могут отменять решение владельца по BETA112.
+
+
+## 8. BETA112 owner APK exported — 2026-12-09
+
+Export workflow run: `48279908885` — SUCCESS. Source commit: `4605bcf527cdbc141530ae1061151578cff25bcc`.
+
+Confirmed gates:
+- BETA112 FileInfo + Cipher preflight — PASS;
+- JVM issuer/proxy contract — PASS;
+- Android module private compile — PASS;
+- signer and private XAPK/DEX prerequisites — PASS;
+- native ARM64 + ARMv7 Android 13 guest boot — PASS;
+- no-suppression native ARM13 publisher-first side-by-side 75s gate — PASS;
+- private owner-only Draft release creation and asset/provenance validation — PASS;
+- cleanup of private XAPK, signing keys, generated private targets and native guest — PASS.
+
+Private draft release: [CELIKOM A1 BETA112 HONOR50](https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a)
+
+Assets:
+- `CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk` — 71,839,724 bytes; GitHub SHA-256 `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`.
+- `README-RU.txt`.
+- `BUILD-PROVENANCE.json` — source commit/branch and non-acoustic gate recorded.
+- `SHA256SUMS.txt`.
+
+**Important:** this is a private unpublished Draft Release, not a public release. CI proves build, packaging and native clone launch only. `acoustic_replacement_proven=false`; no phone was touched by CI and audible replacement is still UNPROVEN.
+
+### Owner phone acceptance — next action
+1. On HONOR 50 / Android 13, install the APK from the draft release using UPDATE_EXISTING over the current CELIKOM.
+2. Do not uninstall, clear app data, logout, reauthorize or modify the original Yandex Music app.
+3. Start `Как в 2010-м` from the beginning and listen for 20–30 seconds.
+4. Report whether original or alternate audio is heard. If no replacement, export one private TXT diagnostic and send it directly; do not upload it to GitHub.
+
+The next chat must start from this exact state and wait for the owner’s phone result. Do not claim acoustic success based on CI.
