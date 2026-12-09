@@ -86,3 +86,9 @@ The categories describe **function in the current branch**, not permission to de
 - New end-to-end owner capture and JVM/ARM13 results remain pending. A1-329's historical capture is complete; do not ask for it again.
 
 **Safety invariant: working MAINLINE-1 audio and grant/DTO/Cipher output must remain untouched throughout read-only instrumentation.**
+
+## Expanded second-stage compile source inventory (2026-12-10)
+
+The first table enumerates the 29 `a1exitwitness` classes only. A complete module-source inventory must also include **28 Java files** in the shared `pro/celikom/yandex/nativehooklab` source root and **3 class-backed authorized #120 integration Java files**: `CelikomMode0SourceFirstChild120`, `CelikomOriginalFB0Factory120`, and `CelikomLocalFB0DataSource120`. Thus **60 candidate included Java source files (29+28+3)**, not merely 29. Both `CelikomLocalG73DataSource170` and `CelikomOriginalG73Factory170` are present in the repository but explicitly excluded by the current Gradle rules. Actual post-compile dex packaging must still be verified independently.
+
+The read-only inventory script now collects incoming production, test, CI/config and literal/reflection candidate references for all 60. The static presence of `NativeHookEntry` plus `HookSpec` is tracked separately from host version approval. No class is auto-classified as UNUSED_PROVEN. The unresolved runtime provenance requirements in the preceding section still apply, especially loaded #120 DexClassLoader factory code and the DTO→Cipher object join.

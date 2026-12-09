@@ -14,6 +14,9 @@ from pathlib import Path
 
 MODULE = Path("android/native-yandex-hooklab/exit-callsite-witness-module")
 PKG = MODULE / "app/src/main/java/pro/celikom/a1exitwitness"
+SHARED_PKG = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab")
+AUTHORIZED = Path("android/native-yandex-hooklab/authorized-integration/src")
+EXCLUDED_G73 = {"CelikomLocalG73DataSource170", "CelikomOriginalG73Factory170"}
 NATIVE_ENTRY = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java")
 HOOKSPEC = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java")
 ENTRY_LIST = MODULE / "app/src/main/resources/META-INF/xposed/java_init.list"
@@ -73,7 +76,12 @@ def reference_summary(name: str, candidate_files: dict[str, str]) -> dict:
 
 def inventory(root: Path) -> dict:
     selected = git_paths(root)
-    classes = sorted(p.stem for p in selected if p.parent == PKG and p.suffix == ".java")
+    groups = {
+        "classes": sorted(p for p in selected if p.parent == PKG and p.suffix == ".java"),
+        "shared_classes": sorted(p for p in selected if p.parent == SHARED_PKG and p.suffix == ".java"),
+        "authorized_classes": sorted(p for p in selected if p.parent == AUTHORIZED and p.suffix == ".java"
+                                      and p.stem not in EXCLUDED_G73),
+    }
     files: dict[str, str] = {}
     for rel in selected:
         if rel.suffix not in EXTENSIONS:
@@ -89,14 +97,23 @@ def inventory(root: Path) -> dict:
         except (UnicodeError, OSError):
             continue
     results = {}
-    for name in classes:
-        other = {p: text for p, text in files.items() if p != (PKG / (name + ".java")).as_posix()}
-        results[name] = reference_summary(name, other)
+    for group, sources in groups.items():
+        results[group] = {}
+        for source in sources:
+            name = source.stem
+            other = {path: text for path, text in files.items() if path != source.as_posix()}
+            results[group][name] = reference_summary(name, other)
     entry = (root / ENTRY_LIST).read_text(encoding="utf-8")
     mainline = (root / PKG / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
     native = (root / NATIVE_ENTRY).read_text(encoding="utf-8")
     spec = (root / HOOKSPEC).read_text(encoding="utf-8")
-    assert len(classes) == 29, f"RUNTIME_CLASS_COUNT_CHANGED:{len(classes)}"
+    assert len(groups["classes"]) == 29, "MAINLINE_CLASS_COUNT_CHANGED"
+    assert len(groups["shared_classes"]) == 28, "SHARED_NATIVEHOOKLAB_COUNT_CHANGED"
+    assert len(groups["authorized_classes"]) == 3, "AUTHORIZED_120_CLASS_COUNT_CHANGED"
+    gradle = (root / MODULE / "app/build.gradle.kts").read_text(encoding="utf-8")
+    assert 'include("pro/celikom/yandex/nativehooklab/**")' in gradle
+    assert 'exclude("CelikomLocalG73DataSource170.java")' in gradle
+    assert 'exclude("CelikomOriginalG73Factory170.java")' in gradle
     assert "pro.celikom.a1exitwitness.ExitCallsiteWitness" in entry
     assert "pro.celikom.yandex.nativehooklab.NativeHookEntry" in entry
     assert "SOURCE_FIRST_BATCH_READ_ONLY = true" in mainline
@@ -106,11 +123,15 @@ def inventory(root: Path) -> dict:
     return {
         "snapshot": "MAINLINE_1_STATIC_REFERENCE_AUDIT_20261210",
         "scope": "tracked sources/config, not runtime/Dex proof",
-        "root_runtime_class_count": len(classes),
+        "root_runtime_class_count": len(groups["classes"]),
+        "shared_runtime_class_count": len(groups["shared_classes"]),
+        "authorized_120_class_count": len(groups["authorized_classes"]),
+        "total_included_source_class_count": sum(map(len, groups.values())),
+        "excluded_170_source_classes": sorted(EXCLUDED_G73),
         "dual_xposed_entrypoints": True,
         "audio_route_gate_source_read_only": True,
         "native_170_version_guard_present": True,
-        "classes": results,
+        **results,
     }
 
 
@@ -123,9 +144,11 @@ def main() -> None:
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
-        for name, info in sorted(result["classes"].items()):
-            counts = {key: len(value) for key, value in info["references"].items()}
-            print(f"{name}: production={counts['production']} test={counts['tests']} ci={counts['ci']} config={counts['config']} direct={len(info['class_callsite_candidates'])} literal={len(info['literal_or_reflection_candidates'])}")
+        for group in ("classes", "shared_classes", "authorized_classes"):
+            for name, info in sorted(result[group].items()):
+                counts = {key: len(value) for key, value in info["references"].items()}
+                print(f"{group}/{name}: production={counts['production']} test={counts['tests']} ci={counts['ci']} config={counts['config']} direct={len(info['class_callsite_candidates'])} literal={len(info['literal_or_reflection_candidates'])}")
+        print(f"MAINLINE_SOURCE_ROOTS: root={result['root_runtime_class_count']} shared={result['shared_runtime_class_count']} authorized_120={result['authorized_120_class_count']} total={result['total_included_source_class_count']}")
         print("MAINLINE_RUNTIME_INVENTORY_PASS;no_unused_proven_auto_classification=true")
 
 
