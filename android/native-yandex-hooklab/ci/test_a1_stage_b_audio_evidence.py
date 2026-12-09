@@ -1954,7 +1954,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA119_FCK_FILEINFO_CREATOR_PREFETCH_REPLAY_GRANT_CACHE_20261209", hook)
+        self.assertIn("A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
