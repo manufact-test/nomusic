@@ -275,32 +275,49 @@ final class NativeOwnerControlPlane {
             publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
         if(warm!=null)NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT);
-        if(warm==null && Looper.myLooper()!=Looper.getMainLooper()) {
-            FileInfoGrantCache.Pending pending=fileInfoGrantCache.pending(publisherTrackId,owner);
-            if(pending!=null) {
-                NativeTrackIdBetaPolicy.mark(
-                    NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_PENDING_FOUND);
-                try {
-                    boolean completed=pending.await(3000L,TimeUnit.MILLISECONDS);
-                    NativeTrackIdBetaPolicy.mark(completed
-                        ?NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_COMPLETED
-                        :NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_TIMEOUT);
-                } catch(InterruptedException interrupted) {
-                    NativeTrackIdBetaPolicy.mark(
-                        NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_INTERRUPTED);
-                    Thread.currentThread().interrupt();
-                }
-            } else {
+        if(warm==null) {
+            boolean mainThread=Looper.myLooper()==Looper.getMainLooper();
+            FileInfoGrantCache.Pending pending=fileInfoGrantCache.pending(
+                publisherTrackId,owner);
+            if(pending==null) {
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_NO_PENDING);
+                // The response can outlive an earlier failed/expired prefetch.
+                // Start a fresh resolve for this exact response TrackId before
+                // returning the original DTO; never wait on Android's main thread.
+                if(owner==epoch.get() && enabled)
+                    warmFileInfoGrantFromPublisherTrackId(publisherTrackId);
+                pending=fileInfoGrantCache.pending(publisherTrackId,owner);
+            }
+            boolean waited=false;
+            if(pending!=null) {
+                if(mainThread) {
+                    NativeTrackIdBetaPolicy.mark(
+                        NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_MAIN_THREAD_NO_WAIT);
+                } else {
+                    NativeTrackIdBetaPolicy.mark(
+                        NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_PENDING_FOUND);
+                    waited=true;
+                    try {
+                        boolean completed=pending.await(3000L,TimeUnit.MILLISECONDS);
+                        NativeTrackIdBetaPolicy.mark(completed
+                            ?NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_COMPLETED
+                            :NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_TIMEOUT);
+                    } catch(InterruptedException interrupted) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_INTERRUPTED);
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            } else if(mainThread) {
+                NativeTrackIdBetaPolicy.mark(
+                    NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_MAIN_THREAD_NO_WAIT);
             }
             now=System.currentTimeMillis();
             warm=fileInfoGrantCache.get(publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
-            if(warm!=null)NativeTrackIdBetaPolicy.mark(
-                NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT_AFTER_WAIT);
-        } else if(warm==null) {
-            NativeTrackIdBetaPolicy.mark(
-                NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_MAIN_THREAD_NO_WAIT);
+            if(warm!=null)NativeTrackIdBetaPolicy.mark(waited
+                ?NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT_AFTER_WAIT
+                :NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT);
         }
         if(warm==null) {
             NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_MISS);
