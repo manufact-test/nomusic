@@ -53,14 +53,14 @@ final class NativeOwnerControlPlane {
     private volatile WarmGrant warmGrant;
     private volatile String warmingId;
     void warmFromPublisherTrackId(String originalTrackId) {
-        if(!enabled || !NativeTrackIdBetaPolicy.allows(originalTrackId))return;
+        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
         final long owner=epoch.get();
         WarmGrant current=warmGrant;
         if(current!=null && current.owner==owner
                 && current.track.equals(originalTrackId)
                 && System.currentTimeMillis()-current.atMs<30000
                 && "audio/mpeg".equals(current.grant.mimeType)
-                && validTrialGrant(originalTrackId,current.grant))return;
+                && validFileInfoTrialGrant(originalTrackId,current.grant))return;
         if(originalTrackId.equals(warmingId))return;
         warmingId=originalTrackId;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREFETCH_STARTED);
@@ -83,10 +83,10 @@ final class NativeOwnerControlPlane {
                     return;
                 }
                 if(!approvedAudio(result))return;
-                NativeGrantContract.Grant grant=readTrialGrant(originalTrackId,result);
+                NativeGrantContract.Grant grant=readFileInfoTrialGrant(originalTrackId,result);
                 if(grant==null)return;
                 // Server grant is never an original Yandex track/source proof.
-                if(!validTrialGrant(originalTrackId,grant))return;
+                if(!validFileInfoTrialGrant(originalTrackId,grant))return;
                 if(!verifiedRange(grant.audioUrl,grant.mimeType))return;
                 if(owner!=epoch.get() || latest!=latestPrefetch.get() || !enabled) {
                     NativeTrackIdBetaPolicy.mark(
@@ -110,7 +110,7 @@ final class NativeOwnerControlPlane {
      * expiry and MP3 format are all revalidated at the response boundary.
      */
     NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
-        if(!enabled || !NativeTrackIdBetaPolicy.allows(publisherTrackId))return null;
+        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId))return null;
         long owner=epoch.get();
         WarmGrant warm=warmGrant;
         long now=System.currentTimeMillis();
@@ -118,7 +118,7 @@ final class NativeOwnerControlPlane {
                 || !publisherTrackId.equals(warm.track)
                 || now<warm.atMs || now-warm.atMs>=30000L
                 || owner!=epoch.get() || !enabled)return null;
-        NativeGrantContract.Grant scoped=NativeTrackIdBetaPolicy.signedTrialGrant(
+        NativeGrantContract.Grant scoped=NativeFileInfoReplacementPolicy.signedGrant(
             publisherTrackId,warm.grant,ORIGIN,now);
         if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
                 || owner!=epoch.get() || !enabled)return null;
@@ -489,6 +489,16 @@ final class NativeOwnerControlPlane {
             NativeTrackIdBetaPolicy.Step.OWNER_RESPONSE_INVALID);
         return ok;
     }
+    private static boolean validFileInfoTrialGrant(
+            String id,NativeGrantContract.Grant grant) {
+        boolean ok=NativeFileInfoReplacementPolicy.signedGrant(
+            id,grant,ORIGIN,System.currentTimeMillis())!=null;
+        if(ok)NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_SIGNED_GRANT_VALID);
+        else NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_RESPONSE_INVALID);
+        return ok;
+    }
     private static boolean verifiedRange(String url,String mimeType) {
         boolean ok=verifyAudioRange(url,mimeType);
         NativeTrackIdBetaPolicy.mark(ok ? NativeTrackIdBetaPolicy.Step.OWNER_AUDIO_RANGE_VALID
@@ -530,6 +540,23 @@ final class NativeOwnerControlPlane {
             fields.put(key,value==JSONObject.NULL?null:value);
         }
         NativeGrantContract.Grant grant=NativeTrackIdBetaPolicy.parseTrialResolve(
+            requestedTrackId,fields,ORIGIN);
+        if(grant==null)NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_JSON_INVALID);
+        else if(!response.has("track_id"))NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_LEGACY_REQUEST_BOUND);
+        return grant;
+    }
+    private static NativeGrantContract.Grant readFileInfoTrialGrant(
+            String requestedTrackId,JSONObject response) throws JSONException {
+        java.util.Map<String,Object> fields=new java.util.HashMap<>();
+        java.util.Iterator<String> keys=response.keys();
+        while(keys.hasNext()) {
+            String key=keys.next();
+            Object value=response.get(key);
+            fields.put(key,value==JSONObject.NULL?null:value);
+        }
+        NativeGrantContract.Grant grant=NativeFileInfoReplacementPolicy.parseResolve(
             requestedTrackId,fields,ORIGIN);
         if(grant==null)NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_JSON_INVALID);
