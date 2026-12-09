@@ -95,6 +95,7 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
            "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE","FILE_INFO_API",
             "RETROFIT_APP_LOADER","RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
             "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER","RETROFIT_OKHTTP_CALL",
+             "RETROFIT_CALL_INSTANCE","HTTP_STATUS","BODY_CLASS",
             "EXPORT_SUMMARY","INIT","UPDATE_DOFINAL","OWNER_GRANT","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
@@ -128,6 +129,7 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
         "EXC_PERMISSION","EXC_LOCALE","EXC_LIFECYCLE","EXC_OTHER",
         "REGISTERED","NOT_REGISTERED","NO_HOOK","NONE","ONE","FEW","MANY",
         "BODY","RETURNED_NULL","RETURNED_RESPONSE","CALL_CLASS_MISSING",
+         "HTTP_2XX","HTTP_NON_2XX","HTTP_UNKNOWN",
         "NO_MATCHING_METHOD","FILEINFO_SHAPE","PENDING_OR_UNAVAILABLE",
         "PATCHED","DTO_SHAPE_OR_FIELD_MISMATCH",
         "RESPONSE_CLASS_MISSING","CLASS_LOOKUP_FAILED",
@@ -253,7 +255,12 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         if match is None:
             continue
         event,origin,error,thread=match.groups()
-        if event not in EVENTS or origin not in ORIGINS or error not in ERRORS:
+        dynamic_body_class = (
+            event == "AUDIO_FCK_RESPONSE" and origin == "BODY_CLASS"
+            and re.fullmatch(r"BODY_CLASS_[A-Z0-9_]{1,48}", error) is not None
+        )
+        if event not in EVENTS or origin not in ORIGINS or (
+                error not in ERRORS and not dynamic_body_class):
             continue
         if (event=="AUDIO_NATIVE_RENDERER_HOOK"
                 and origin in HOST0_REQUIRED_NATIVE_HOOKS
@@ -516,6 +523,14 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
                 "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
             } and error not in ("REGISTERED","NO_HOOK")}),
+        "fck_response_http_statuses":sorted({
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE" and origin=="HTTP_STATUS"
+        }),
+        "fck_response_body_class_tokens":sorted({
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE" and origin=="BODY_CLASS"
+        }),
         "fck_parse_response_call_count":sum(
             event=="AUDIO_FCK_PARSE_RESPONSE" for event,_,_ in fck_response_events),
         "fck_parse_response_calls_bucket":next((
