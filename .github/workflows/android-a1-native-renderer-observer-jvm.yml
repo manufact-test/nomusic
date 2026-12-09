@@ -145,7 +145,7 @@ jobs:
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
           assert 'NAV_V108_Y2025_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY' in src
-          assert 'A1_BETA108_2010_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY_NATIVE_EXO_TRIAL_20261207' in src
+          assert 'A1_BETA110_2010_FCK_RESPONSE_ALL_LOADERS_NATIVE_EXO_TRIAL_20261209' in src
           assert 'setCurrentPeriodSourceProbe(source ->' in src
           stage = Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
           assert 'MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6' in stage
