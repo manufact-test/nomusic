@@ -45,3 +45,11 @@ One owner draft export was requested at commit \`f271e76253b658b602851fea5fc902b
 ## Comprehensive owner export attempt — source checkpoint 42fa716a
 
 The single comprehensive export is requested at source commit `42fa716aaf6769a11b2cd6891d86dbac03cac3f3`, [workflow #48415996568](https://github.com/manufact-test/nomusic/actions/runs/48415996568). Full JVM job **PASS**. Native ARM13/signing/draft release are **IN PROGRESS** at this write; no download URL or acoustic PASS can be claimed. The prior `f271e762` attempt stopped at two outdated Stage B marker assertions before ARM13; corrected at 42fa. Intended draft asset `CELIKOM-A1-MAINLINE-1-COMPREHENSIVE-AUDIT-HONOR50-20261210.apk`; SHA256 and provenance from CI only after native success. Network/VPN unchanged and no album retest; no code deletions until complete owner TXT.
+
+## Actual signed #120 DEX static topology result
+
+Successful signed-XAPK audit run [#48413947675](https://github.com/manufact-test/nomusic/actions/runs/48413947675) examined **6 DEX files and 254,355 code bodies** (0 undecoded). Fixed-category role counts: FileInfo field 10, FileInfo method 1, SecretKeySpec constructors 21, Cipher.init 30, Cipher transform 29. One body referenced both FileInfo and a key constructor; 11 bodies referenced key constructor and Cipher.init. **No FileInfo→Cipher 1-, 2- or 3-hop same-DEX call-graph route** was found. This is an absence of an identified static direct path under that analyzer (not proof of impossibility); cross-DEX and runtime object identity were not established. Cipher→track remains UNBOUND/AMBIGUOUS without a proven carrier. No playback mutation.
+
+## Single consolidated export checkpoint
+
+Source checkpoint `c9cf53cc531cd7f7f4a1e360da35f31a6277e8c1`: [run #48416781371](https://github.com/manufact-test/nomusic/actions/runs/48416781371) JVM **PASS**, ARM13 pending. The previous #48415996568 was stopped by two *other* stale postlogin test marker assertions in a native CI stage (no owner APK). Both assertions were updated. A new complete active-test-tree old-marker scanner and regression tests were added and passed to prevent further one-by-one marker breaks. Comprehensive APK is still not generated; retain the owner-once requirement and post-runtime cleanup gate.
