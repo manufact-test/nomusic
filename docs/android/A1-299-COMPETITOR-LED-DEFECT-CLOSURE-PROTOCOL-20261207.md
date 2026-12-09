@@ -1,16 +1,26 @@
 # A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
-Date: 2026-12-08.
+Date: 2026-12-09 (updated for BETA112).
 Repository: manufact-test/nomusic.
 Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+
+## 0. Superseding owner decision — 2026-12-09 / BETA112
+
+The owner explicitly selected the F_ckCensor FileInfo-response + Cipher-pass-through route after the BETA109 phone trial and instructed implementation of the competitor mechanism without another permission request. This decision supersedes the older no-FileInfo-mutation/no-Cipher restrictions in this protocol and the BETA109/BETA110 handoffs **for this BETA112 experiment**.
+
+Current active path: real Yandex FileInfo request TrackId → exact request/response correlation → CELIKOM signed MP3 grant for that same TrackId → structural FileInfo DTO URL/codec/key/bitrate rewrite → marker-key-only Cipher byte pass-through → Yandex's existing player pipeline. The old Child → Factory → DataSource route is disabled for this experiment. Do not revive its publisher-semantic receipt blocker or require a rebuilt Child/Factory before testing BETA112. If the new route produces audible replacement, the old route can be retired after that proof; until then keep it frozen as rollback history.
+
+The owner has already authorized this route. **Do not ask again whether FileInfo response replacement or Cipher pass-through is allowed.** Keep the exact request TrackId, CELIKOM owner session, signed server grant, verified MP3 range and original fallback. Do not invent a Yandex account, clear data, uninstall, log out or reauthorize.
+
+License boundary remains: reproduce behavior independently; do not copy GPL-licensed F_ckCensor source code, obfuscated names, descriptors, binary code or signing material. See A1-315 and current NEXT-CHAT.md for the implementation and CI checkpoint.
 
 **Authority:** this is the single source of truth for HOW Android A1 work is performed. Technical audit documents record evidence; they do not override this execution contract. If an older handoff, a historical document, or a previous chat prompt conflicts with this file, this file and the current NEXT-CHAT.md win.
 
 ## 1. Owner decision — the competitor leads implementation
 
-CELIKOM Android A1 is developed by reproducing the proven behavior of the working ChromaSync Clone 3.0.1 inside the existing compatible Yandex #120/HOST0 architecture.
+CELIKOM Android A1 is developed by reproducing the proven behavior of the best-matching competitor mechanism in the live Yandex #120/HOST0 process. For the current BETA112 owner trial, **F_ckCensor is the primary reference** for Retrofit FileInfo response replacement and marker-key Cipher pass-through. ChromaSync Clone 3.0.1 remains a historical reference for the older source-first Child/Factory/DataSource route, which is currently frozen and disabled for this experiment.
 
-ChromaSync is a **permanent technical reference**, not a one-time research topic, not a last resort, and not something to consult only after several days of custom investigation.
+The selected competitor is a **permanent technical reference**, not a one-time research topic, not a last resort, and not something to consult only after several days of custom investigation.
 
 The required order is:
 
@@ -23,14 +33,14 @@ When an owner diagnostic says that a build does not work, the next technical act
 ### Step A — establish the actual failure
 
 - Read the latest owner diagnostic or exact CI failure relevant to the defect. Private diagnostics remain local and must never be committed.
-- Identify the exact failing stage: current item/queue identity, Child return, Factory installation, DataSource open/read/seek/close, selected Period/SampleStream, or original Renderer.
+- Identify the exact failing stage: FileInfo request/response hook registration, request TrackId capture, response correlation/status/body shape, signed CELIKOM grant, DTO URL/codec/key rewrite, Cipher marker init/update/doFinal, or—when the older route is active—Child return, Factory installation, DataSource open/read/seek/close, selected Period/SampleStream and original Renderer.
 - Separate a producer-side read from bytes actually consumed by the selected original Renderer. Never call producer bytes "working audio".
 
 ### Step B — inspect the matching competitor mechanism BEFORE changing code
 
-- Open the retained ChromaSync Clone 3.0.1 evidence and the exact crosswalk for the same responsibility.
+- For the current BETA112 route, open the retained F_ckCensor source/evidence for FileInfo Response construction hooks, structural DTO patching, marker-key Cipher init and byte pass-through. For a future source-first route, use the ChromaSync 3.0.1 crosswalk.
 - Inspect the concrete implementation/evidence for that responsibility, not merely a generic summary of the competitor.
-- Trace the equivalent behavior: how it obtains the current playback object, chooses/replaces the Child, installs its Factory, creates the DataSource, resolves the local file, and handles lifecycle, queue changes and stale generations.
+- Trace the equivalent behavior end-to-end: real FileInfo request TrackId, response constructor/classloader, response status and body, URL/codec/key fields, signed CELIKOM replacement grant, Cipher init/update/doFinal, and original Yandex playback pipeline.
 - Compare that behavior with the **current live CELIKOM code**, not an old commit or an assumed implementation.
 - Identify the exact mismatch. Do not make a code change until the competitor counterpart and the CELIKOM target point are known.
 
@@ -38,10 +48,10 @@ For a systemic defect, competitor comparison happens immediately. For a small is
 
 ### Step C — implement, do not just describe
 
-- Transfer the competitor's **behavior and mechanism**, not its obfuscated names, descriptors, binary code, signer or bypass configuration.
-- Make the smallest correction inside the existing CELIKOM Child → Factory → DataSource architecture.
-- Preserve exact current selection, Period/SLOT_B/MediaItem identity, source generation, first-open and stale-Next protections.
-- Add focused positive and negative regressions for the exact defect.
+- Transfer the competitor's **behavior and mechanism**, not its obfuscated names, descriptors, binary code, signer or GPL source code.
+- For BETA112, implement the FileInfo Response + Cipher route as a separate response-substitution path; do not force it through the old Child → Factory → DataSource architecture. Use the exact TrackId from the real FileInfo request, a fresh signed CELIKOM MP3 grant for that same ID, structural DTO detection, and marker-key-only Cipher pass-through.
+- Keep the original Yandex player and its playback pipeline. Do not create a second player. A missing/invalid grant leaves the original response untouched. Keep the old source-first route frozen/disabled until audible proof determines whether it can be removed.
+- Add focused positive and negative regressions for the exact response, grant, DTO-shape and Cipher behavior.
 - Continue through the work cycle. Do not stop after writing an analysis, a proposed plan, a status report or a new document.
 
 ### Step D — verify the actual changed behavior
@@ -54,9 +64,9 @@ For a systemic defect, competitor comparison happens immediately. For a small is
 ### Step E — APK and owner verification
 
 - Do not make diagnostic APKs just to collect more counters.
-- Build/sign a private owner APK only after the actual live hook can return the rebuilt Child with the installed class-backed replacement Factory and the route can reach the original selected Renderer under the full admission contract.
-- Keep owner signer and UPDATE_EXISTING. Never uninstall or wipe app data.
-- Ask for one owner HONOR 50 acoustic test only when the APK genuinely exercises the corrected route. Actual audible replacement in the original player is the acceptance result.
+- Build/sign a private owner APK only after the FileInfo response hook, exact request TrackId correlation, signed MP3 grant, DTO rewrite and Cipher hooks are wired and the applicable CI/Android 13 gates pass. BETA112 does not need to rebuild a Child/Factory; it exercises the competitor response route directly in the existing Yandex player pipeline.
+- Keep the existing owner signer and UPDATE_EXISTING. Never uninstall, wipe app data or reauthorize the Yandex account.
+- Ask for one owner HONOR 50 acoustic test only when the APK genuinely exercises the corrected FileInfo/Cipher route. Actual audible replacement is the acceptance result.
 - If the acoustic test fails, return to Step B at the exact failing stage. Do not defend the build with CI success.
 
 ## 3. What does NOT count as progress
