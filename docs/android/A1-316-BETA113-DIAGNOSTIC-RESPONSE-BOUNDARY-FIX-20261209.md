@@ -1,3 +1,5 @@
+> **SUPERSEDED FOR CURRENT EXECUTION (2026-12-09):** This report documents the BETA112 diagnostic and BETA113 implementation only. The current trial is BETA114; its source commit, current CI state, known failed runs and next steps are recorded in [A1-317](A1-317-BETA114-CURRENT-STATE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not treat the BETA113 APK or its old next-action section as the current delivery state.
+
 # A1-316 — BETA112 diagnostic result and BETA113 response-boundary fallback
 
 Date: 2026-12-09  
