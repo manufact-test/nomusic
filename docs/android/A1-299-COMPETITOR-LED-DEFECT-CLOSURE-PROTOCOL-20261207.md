@@ -79,11 +79,17 @@ The following are not substitutes for the implementation cycle:
 - repeating a known-negative audit;
 - a successful CI run that does not prove the changed stage;
 - producer-side DataSource reads that are not consumed by the current original Renderer;
-- another APK that cannot exercise the actual connected source-first path.
+- another APK that cannot exercise the actual connected FileInfo/Cipher response route (or, when explicitly reactivated, the source-first path).
 
 Documentation is updated at a real checkpoint or handoff. Do not create documentation-only commits as a substitute for fixing the defect. Do not send minute-by-minute progress reports; continue working and report the meaningful result or the one genuine blocker.
 
-## 4. Competitor evidence and its exact boundary
+## 4. Current F_ckCensor evidence and BETA112 implementation boundary
+
+F_ckCensor Android source at commit `9125d098abd2a050e64e85f972a600ff22499184` is the current behavioral reference for BETA112. The relevant route is: hook the real `retrofit2.Response` constructor for FileInfo, correlate its original request TrackId, structurally locate and rewrite the FileInfo DTO URL/codec/key/bitrate, then pass raw MP3 bytes through only when `Cipher.init` receives the marker key. The owner-supplied F_ckCensor source is GPL-3.0; CELIKOM reproduces this behavior independently and does not copy its source.
+
+BETA112's CELIKOM-specific adaptation uses a fresh CELIKOM-signed MP3 grant for the exact request TrackId instead of F_ckCensor's local replacement list. It keeps the original response untouched if the server does not grant a replacement, detects obfuscated DTOs by structure, and waits at most three seconds for the already-started grant prefetch on a background response thread. The old Child/Factory/DataSource route is disabled for this trial. Error-response rescue/cache ancillary hooks are not assumed necessary until the actual FileInfo response status and phone trace show they are needed.
+
+## 5. Historical ChromaSync evidence and its exact boundary
 
 The owner-supplied ChromaSync Clone 3.0.1 artifact has SHA-256:
 4e6edb1c471f6b3715ae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d.
