@@ -1,108 +1,106 @@
-# A1-315 — BETA112 F_ckCensor FileInfo + Cipher request-scoped owner trial
+# A1-315 — BETA112 F_ckCensor FileInfo + Cipher request-scoped trial
 
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Current code/test checkpoint: `3bcc7415d320727f15cc588cf06c78c6109b5ed3`
+BETA112 APK source commit: `4605bcf527cdbc141530ae1061151578cff25bcc`
 
-## 1. Binding owner decision
+## 1. Зафиксированное решение владельца
 
-The owner has approved the complete F_ckCensor-style FileInfo Response + marker-key Cipher behavior experiment in CELIKOM and the private owner-only APK trial after technical gates pass. No further permission request is required.
+Владелец согласовал реализацию и проверку F_ckCensor-style FileInfo Response + marker-key Cipher в CELIKOM. Повторно спрашивать разрешение не нужно.
 
-The selected behavior is independently reproduced in CELIKOM; GPL source, competitor binaries, obfuscated identifiers/descriptors and signing material are not copied. The later legal review of the finished product is separate and does not block this technical experiment.
+Эксперимент проводится на **одной существующей тестовой установке CELIKOM / Yandex Music** на HONOR 50 (Android 13), уже авторизованной основным аккаунтом. BETA112 обновляет эту же установку через `UPDATE_EXISTING`. Второй экземпляр Яндекс Музыки не устанавливается и для сравнения не используется.
 
-## 2. Active BETA112 route
+Термин «штатный Yandex player/decoder» означает аудиотракт внутри этой же тестовой установки, а не отдельное «оригинальное» приложение. GitHub Draft Release — только статус черновика доставки APK.
 
-1. Observe the actual Yandex FileInfo API request and exact numeric TrackId.
-2. Resolve a CELIKOM signed MP3 grant for that exact TrackId/current owner session.
-3. Correlate the real successful Retrofit FileInfo Response with its original request TrackId.
-4. Structurally identify the FileInfo DTO, including obfuscated DTO shapes.
-5. Replace the audio URL, codec, marker key and bitrate.
-6. Pass MP3 bytes through only for the Cipher instance initialized with the CELIKOM marker key.
-7. Continue through the existing Yandex player/decoder. No second player.
+Реализация самостоятельная: не копировать GPL исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы или ключи подписи. Правовая оценка готового продукта проводится после технического подтверждения и не блокирует текущую проверку.
 
-The old Child → Factory → DataSource source-first route is frozen and disabled for this experiment. Its publisher-semantic receipt is not a prerequisite for BETA112.
+## 2. Активная цепочка BETA112
 
-## 3. Implemented FileInfo request-scoped cache correction
+1. Наблюдение реального Yandex FileInfo API request и точного числового TrackId.
+2. Получение CELIKOM signed MP3 grant для этого TrackId и текущей owner session.
+3. Корреляция успешного Retrofit FileInfo Response с исходным request TrackId.
+4. Структурное распознавание FileInfo DTO, включая обфусцированные формы DTO.
+5. Замена audio URL, codec, marker key и bitrate.
+6. Пропуск MP3 bytes только для Cipher instance, инициализированного CELIKOM marker key.
+7. Продолжение через штатный Yandex player/decoder в той же единственной тестовой установке.
 
-The previous BETA112 prefetch used one shared `warmGrant`, `warmingId`, `warmingLatch` and global `latestPrefetch`. A request for TrackId B could supersede a pending request for TrackId A. The response boundary could then miss A's valid grant.
+Старый Child → Factory → DataSource source-first route заморожен и отключён для этого эксперимента. Его publisher-semantic receipt не является условием BETA112.
 
-This defect is now corrected in `FileInfoGrantCache.java` and wired into `NativeOwnerControlPlane.java` / `ExitCallsiteWitness.java`.
+## 3. Request-scoped grant cache
 
-Implemented semantics:
-- independent cached grant and pending request per exact TrackId;
-- duplicate requests for the same TrackId join the existing pending request;
-- different TrackIds never supersede each other;
-- completion is accepted only for the exact pending token currently registered for that TrackId;
-- a stale completion cannot remove or overwrite a newer request;
-- owner epoch is bound to each pending/grant entry;
-- stale older-epoch reads/acquires cannot evict newer-epoch state;
-- Stop/Start clears all grants and releases waiters;
-- grant TTL is 30 seconds; cache is bounded to 64 grants and 32 pending requests;
-- dedicated three-thread FileInfo executor is separate from the legacy single-thread worker;
-- owner access-token refresh is synchronized across resolve workers;
-- response boundary waits up to 3 seconds for the exact TrackId pending grant, then revalidates the signed grant and MP3 type.
+Прежний BETA112 prefetch использовал общий `warmGrant`, `warmingId`, `warmingLatch` и глобальный `latestPrefetch`. Запрос TrackId B мог вытеснить pending-запрос TrackId A, из-за чего response boundary терял действующий grant для A.
 
-The legacy source-first warm-grant state remains separate. BETA112 response lookup no longer reads its single shared warm grant or global prefetch generation.
+Исправление находится в `FileInfoGrantCache.java` и подключено в `NativeOwnerControlPlane.java` / `ExitCallsiteWitness.java`.
 
-## 4. JVM regression coverage
+Реализовано:
+- независимый cache и pending request для каждого точного TrackId;
+- одинаковые TrackId объединяются в один выполняющийся запрос;
+- разные TrackId не вытесняют и не отменяют друг друга;
+- completion принимается только для актуального pending token этого TrackId;
+- устаревший completion не удаляет и не перезаписывает новый запрос;
+- owner epoch привязан к каждой записи;
+- Stop/Start очищает grants и освобождает ожидающих;
+- TTL grant — 30 секунд; пределы — 64 grants и 32 pending requests;
+- отдельный трёхпоточный FileInfo executor;
+- синхронизированное обновление owner access token;
+- response boundary ожидает до 3 секунд grant для точного TrackId, затем повторно проверяет signed grant и MP3 type.
 
-New test:
-`android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoGrantCacheTest.java`
+Старый source-first warm-grant state отделён. BETA112 response lookup не читает общий warm grant или глобальное поколение prefetch.
 
-Included in:
-`android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py`
+## 4. Проверки и результат экспорта
 
-Covered:
-- independent simultaneous TrackIds;
-- same-TrackId request coalescing;
-- stale completion after clear/restart;
-- owner-epoch mismatch and protection of the new epoch's grant;
-- TTL expiry;
-- clear releasing all pending waiters.
+Workflow run `48279908885` завершился **SUCCESS** на source commit `4605bcf527cdbc141530ae1061151578cff25bcc`.
 
-Workflow run `48277334846`, source/test checkpoint `3bcc7415d320727f15cc588cf06c78c6109b5ed3`:
-- JVM issuer/proxy contract — SUCCESS (6 tests, including the new cache contract);
-- Android module private compile — SUCCESS;
-- owner signer and prior prerequisite tests — SUCCESS.
+Пройдены:
+- FileInfo/Cipher preflight;
+- JVM issuer/proxy contract — 6 тестов PASS, включая `FileInfoGrantCacheTest`;
+- Android module compile;
+- проверка прежней owner-подписи и XAPK/DEX prerequisites;
+- Android 13 ARM64 + ARMv7 guest boot;
+- no-suppression native ARM13 publisher-first 75-second gate;
+- сборка APK, provenance, SHA256 и проверка состава delivery assets;
+- очистка временных build artifacts и signing material.
 
-## 5. Remaining technical gate and APK state
+APK:
+`CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk`
 
-The same run's ARM13/native job `148210700640` was still in progress at the last checkpoint, on step 17/27 (exact Push target generation and read-only observer rebuild). Remaining work includes the signer/DEX checks, Android 13 ARM64+ARMv7 guest boot and native 75-second gate.
+Размер: 71,839,724 bytes.  
+SHA-256: `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`.
 
-The BETA112 export preflight and owner APK packaging were not run in this non-export workflow. No new BETA112 APK has been produced by run `48277334846`; no phone acoustic result exists yet.
+GitHub Draft Release:
+https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a
 
-## 6. Required next actions
+Прямая загрузка APK:
+https://github.com/manufact-test/nomusic/releases/download/untagged-392c8f5a13437febd18a/CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk
 
-1. Finish run `48277334846` ARM13/native job and inspect its exact conclusion.
-2. On full PASS, run the already-authorized `[export-beta-audio]` trigger. Do not ask the owner again.
-3. Confirm BETA112 static preflight executes and passes.
-4. Confirm private unpublished DRAFT contains APK, README-RU, BUILD-PROVENANCE and SHA256SUMS, with provenance for the exact source commit.
-5. Deliver APK for UPDATE_EXISTING on HONOR 50.
+В черновике находятся APK, `README-RU.txt`, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`. Использована прежняя owner-подпись.
 
-## 7. HONOR 50 acceptance
+**Акустический результат пока UNPROVEN.** CI не тестировал звук на HONOR 50 и не менял установленное приложение.
 
-Use the existing HONOR 50 / Android 13 and existing Yandex account. Update CELIKOM in place. Do not uninstall, wipe app data, logout, reauthorize or replace the original Yandex app.
+## 5. Проверка на HONOR 50 — единственная установка
 
-Test `Как в 2010-м`, an ordinary original track and Next. Acceptance requires audible replacement in the original Yandex player with no stale grant crossing to another TrackId.
+1. Установить APK через `UPDATE_EXISTING` поверх существующей тестовой установки CELIKOM / Yandex Music.
+2. Не устанавливать вторую копию Яндекс Музыки.
+3. Не удалять приложение, не очищать данные, не выходить из основного аккаунта и не переавторизовываться.
+4. Запустить «Как в 2010-м» с начала и послушать 20–30 секунд.
+5. Сообщить, звучит исходный трек или альтернативный звук CELIKOM.
 
-If it fails, inspect the first actual failing stage and compare that exact responsibility with F_ckCensor. Do not switch architectures or ask again whether the selected mechanism is allowed.
+Если подмена не сработала, сохранить один TXT диагностики из этой же установки и отправить напрямую в чат. Не загружать TXT в GitHub.
 
-## 8. Completion boundary
+## 6. Следующий инженерный шаг
 
-The experiment is technically confirmed only when the intended alternate audio is audible in the original Yandex player on HONOR 50. Only after that should the owner decide what to retain, refactor or replace.
+До получения TXT диагностики код не менять и новую APK не собирать.
 
+После получения:
+- определить первый отказавший участок;
+- сопоставить этот участок с соответствующей реализацией F_ckCensor;
+- проверить актуальный CELIKOM code;
+- исправить конкретную причину и добавить регрессию;
+- пройти проверки и подготовить следующую APK для обновления той же установки.
 
-## 9. Owner APK export completed — 2026-12-09
+Не возвращать старый source-first маршрут по догадке и не объявлять успех по зелёному CI.
 
-Workflow run `48279908885` completed SUCCESS on source commit `4605bcf527cdbc141530ae1061151578cff25bcc`.
+## 7. Критерий завершения
 
-BETA112 FileInfo/Cipher preflight, JVM contract, module compile, owner signer and private XAPK/DEX prerequisites, ARM13 boot, no-suppression native 75s gate, private release creation and cleanup all passed.
-
-Private unpublished Draft Release: https://github.com/manufact-test/nomusic/releases/tag/untagged-392c8f5a13437febd18a
-
-APK: `CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk`, 71,839,724 bytes. GitHub asset SHA-256: `ae310174bea4f78eb48121f68e99479236b1e647a4ce682c449111e9531f9475`.
-
-The release includes APK, `README-RU.txt`, `BUILD-PROVENANCE.json`, and `SHA256SUMS.txt`. Workflow verified the draft flag, target `main`, exact asset set, sizes, digests and provenance source commit. The APK uses the existing owner signature.
-
-**Acoustic replacement remains UNPROVEN.** CI did not touch the owner handset. Next: install by UPDATE_EXISTING on HONOR 50, preserve app data/account and original Yandex Music, play `Как в 2010-м` from the beginning for 20–30 seconds, then report original vs alternate sound. If no replacement, send one private TXT diagnostic; do not upload it to GitHub.
+Только реально слышимая альтернативная песня в штатном Yandex player/decoder внутри единственной тестовой установки на HONOR 50 подтверждает акустическую подмену. Дополнительно нужно убедиться, что grant не переносится на другой TrackId.
