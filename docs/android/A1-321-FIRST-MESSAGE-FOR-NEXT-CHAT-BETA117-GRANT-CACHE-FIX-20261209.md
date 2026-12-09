@@ -1,4 +1,4 @@
-# Первое сообщение для следующего чата — CELIKOM Android A1 / BETA117
+# Первое сообщение для следующего чата — CELIKOM Android A1 / BETA119
 
 Скопировать целиком:
 
@@ -7,77 +7,86 @@
 Продолжаем разработку **CELIKOM Android A1**. Это прямое продолжение предыдущего чата. Не начинай с нуля.
 
 **GitHub:** manufact-test/nomusic  
-**Рабочая ветка:** experiment/android-a1-metrica-init-state-observer-arm13-20261112  
-**Последний кодовый checkpoint BETA117:** 810c6330dec465f1ba8f8dc3c05ecdfceb3ac11c  
-**Предыдущий branch tip перед обновлением handoff-документов:** 88d8c20f10458e8d1e48af5569386ee45162ddde. После него идут только документальные handoff-коммиты. Сначала получи фактический live HEAD; ничего не сбрасывай и не откатывай.
+**Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+**Последний кодовый checkpoint / BETA119 build source:** `743a5c1132b2f3bdfbd5a7f837398456eaf733c6`  
+Ветка может содержать более поздние документальные коммиты. Перед любой будущей работой с кодом получи фактический live HEAD. Ничего не сбрасывай и не откатывай.
 
 ### Обязательно прочитать
 
-1. docs/android/NEXT-CHAT.md
-2. docs/android/A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md
-3. docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md
-4. docs/android/A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md
-5. docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md
-6. android/native-yandex-hooklab/device-host0-trial/README-RU.txt
-7. A1-319 BETA116 report — только история предыдущего этапа.
+1. `docs/android/NEXT-CHAT.md`
+2. `docs/android/A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md`
+3. `docs/android/A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md`
+4. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
+5. `docs/android/A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md`
+6. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`
+7. `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`
 
-### Что уже произошло
+### Текущее состояние
 
-BETA117 собрана и проверена. Владелец установил её поверх единственной существующей установки на HONOR 50 (Android 13). Подмены звука нет.
+BETA119 собрана и доставлена для проверки на HONOR 50 (Android 13). Новая диагностика BETA119 ещё не передана в этот чат. **Сейчас ничего не меняй и не собирай. Изучи документы, зафиксируй контекст и жди, пока я пришлю TXT диагностики.**
 
-Диагностика CELIKOM-A1-Diagnostics-1796828422019.txt уже получена и разобрана. Не проси владельца повторно отправлять тот же TXT. Полный разбор находится в A1-320.
+BETA119 APK:
+[Скачать CELIKOM A1 BETA119](https://github.com/manufact-test/nomusic/releases/download/untagged-ef5d37a66e9c303d908b/CELIKOM-A1-BETA119-FCK-FILEINFO-PREFETCH-REPLAY-HONOR50-20261209.apk)
 
-**Важное исправление предыдущей работы:** изменение BETA117, названное creator-prefetch timing fix, оказалось семантически нейтральным. NativeFileInfoReplacementPolicy.allowsTrackId() уже вызывал NativeGrantContract.isExactTrackId(). В BETA117 обёртку заменили прямым вызовом. Это не изменило поведение. Не записывай это как исправленный дефект и не повторяй такую правку.
+SHA-256: `004ffac51e73254d1921b4991e8f1974369815c7bb85e9b633f7b35b0ce8f5`
 
-### Что показала диагностика
+CI run [48349007647, attempt 2](https://github.com/manufact-test/nomusic/actions/runs/48349007647) завершился SUCCESS. JVM и ARM13 jobs прошли, включая запуск Android 13 и publisher-first 75-second CI gate. Это подтверждает сборку и CI-проверки, **но не доказывает подмену звука на телефоне**.
 
-- Реальный FileInfo request перехвачен.
-- Retrofit Response constructor hook зарегистрирован и реально наблюдает ответы.
-- HTTP 2xx определяется.
-- TrackId ответа совпадает с реальным FileInfo request.
-- FileInfo DTO обнаруживается.
-- Но grantForFileInfoResponse() не находит готовый grant в FileInfoGrantCache: OWNER_GRANT / PENDING_OR_UNAVAILABLE.
-- DTO не переписан.
-- Cipher hook зарегистрирован, но marker-key init и passthrough не происходили: до Cipher дело ещё не дошло.
-- NO_CURRENT_SOURCE в диагностике не является текущей причиной отказа DTO patch: код продолжает к grant lookup, если сам Response eligible.
+Draft Release [BETA119](https://github.com/manufact-test/nomusic/releases/tag/untagged-ef5d37a66e9c303d908b) создан только для передачи APK. Не публиковать его.
 
-Не трать время на повторную настройку Response constructor hook, HTTP status fallback или Cipher. Эти узлы ещё не доказаны полностью, но текущая первая точка отказа — готовность grant в response-time cache.
+### Что изменено в BETA119
 
-### Твоя задача сейчас
+BETA119 исправляет конкретный временной разрыв: original TCA creator мог появиться до привязки owner-prefetch callback или до активации CELIKOM.
 
-Работай именно с цепочкой:
+- Точные непротиворечивые creator keys сохраняются в существующем bounded weak wrapper-birth ledger.
+- После ответа owner activation со статусом `enabled` запускается `STAGE_B_AUDIO.prefetchRecentCreatorKeys()`.
+- Повторно отправляются максимум 8 недавних ключей, только если они созданы внутри exact TCA creator-owner scope, не конфликтуют, wrapper ещё жив и возраст не превышает 120 секунд.
+- Используется существующий authenticated FileInfo grant prefetch и FileInfoGrantCache.
+- Добавлены privacy-safe маркеры для creator replay, request prefetch, CELIKOM resolve, grant/Range validation, cache completion и response cache/pending outcomes.
 
-**original TCA creator → creator prefetch → реальный FileInfo request → CELIKOM resolve → FileInfoGrantCache → Retrofit Response → DTO patch.**
+Это не доказывает, что grant уже доступен на Response boundary, что DTO переписан или что Cipher marker-key path сработал. Акустический результат BETA119 пока не известен.
 
-Проверь живой код и существующие тесты:
+### Предыдущая диагностика BETA117
 
-- StageBAudioEvidence.java — creator-side prefetch.
-- ExitCallsiteWitness.java — request-side prefetch и response processing.
-- NativeOwnerControlPlane.java — resolve, валидация и response-time grant lookup.
-- FileInfoGrantCache.java — pending/cache completion, owner epoch и TTL.
+Диагностика `CELIKOM-A1-Diagnostics-1796828422019.txt` уже получена и полностью разобрана в A1-320. **Не проси меня отправлять её повторно.** Она показала реальный FileInfo request/Response, HTTP 2xx, совпадение TrackId и обнаруженный FileInfo DTO, но response-time FileInfoGrantCache вернул `OWNER_GRANT / PENDING_OR_UNAVAILABLE`. DTO patch не состоялся; до Cipher marker-key path дело не дошло.
 
-Нужно установить, почему grant не оказывается доступен для того же TrackId к моменту обработки ответа. Раздели причины: prefetch не стартовал; creator key не совпал с request key; запрос ещё выполнялся; ожидание истекло; resolve/grant/Range validation отказали; cache completion или owner epoch не сохранили результат.
+Изменение BETA117, названное creator-prefetch fix, было семантически нейтральным. Не повторяй его.
 
-Если причина конкретная и видна в коде — исправляй её минимально и добавляй регрессию. Если причина неясна, добавь только минимальные privacy-safe события для различения этих состояний. Не записывай в диагностику реальные TrackId, URL, токены или данные аккаунта.
+### Что делать после получения новой диагностики BETA119
 
-Если одна-две целевые попытки не закрывают вопрос, сверь именно этот механизм prefetch/response timing с F_ckCensor по A1-310 и A1-312 и перенеси недостающий узел в нашей самостоятельной реализации. Не придумывай новую архитектуру.
+До получения TXT — только изучить и понять документы. Не менять код, не запускать новую попытку, не собирать APK и не просить меня что-либо повторить.
 
-После получения grant на response boundary проверь фактическую замену DTO. Только если DTO реально переписан, переходи к проверке Cipher marker-key passthrough. Затем собирай следующую APK.
+Когда я пришлю BETA119 TXT:
+1. Прочитай его полностью.
+2. Найди первый реально отказавший участок по новым маркерам:
+   - direct creator prefetch / callback missing;
+   - replay after owner activation, replayed count / empty replay;
+   - request-side prefetch: started / pending join / cache hit / rejected;
+   - CELIKOM resolve: approved / not found / rejected / error;
+   - grant parse, signed-grant и Range validation;
+   - FileInfoGrantCache completion accepted/rejected;
+   - Response boundary: cache hit, pending, wait completed/timeout/interrupted, no pending, main-thread no-wait или cache miss;
+   - фактический DTO patch.
+3. Раздели подтверждённые факты и гипотезы. Не делай случайных изменений.
+4. Если конкретная причина видна в нашем коде — минимально исправь её и добавь регрессию. Если причина неясна после одной-двух целевых попыток — сравни именно этот механизм с F_ckCensor по A1-310/A1-312 и самостоятельно перенеси только недостающий узел.
+5. Только после реального DTO patch переходи к Cipher marker-key passthrough. Успех подтверждается только слышимой альтернативной музыкой на HONOR 50.
 
-### Правила, которые нельзя нарушать
+### Обязательные правила
 
-- Продолжать с live HEAD, не сбрасывать ветку и не удалять существующие изменения.
+- Продолжать с live HEAD, ничего не сбрасывать и не откатывать.
 - Не начинать проект заново.
-- Не просить повторное разрешение на уже согласованный FileInfo Response + Cipher эксперимент.
+- Не просить повторное разрешение на уже согласованный эксперимент.
 - Не просить второй аккаунт и не создавать вторую установку Яндекс Музыки.
 - Единственная тестовая установка — HONOR 50, UPDATE_EXISTING.
 - Не удалять приложение, не очищать данные, не выходить из аккаунта и не переавторизовываться.
 - Не публиковать GitHub Draft Release.
 - Не объявлять работу готовой по зелёному CI или факту сборки. Нужен реальный звук.
-- Не возвращать старый Child → Factory → DataSource маршрут в этот изолированный эксперимент.
+- Не возвращать старый Child → Factory → DataSource маршрут.
 - Не копировать GPL-код, бинарники, обфусцированные идентификаторы или подписи конкурента.
-- Не делать случайные изменения ради очередной версии APK.
+- Не придумывать новую архитектуру и не делать случайные изменения ради очередной APK.
+- Не обходить авторизацию, не синтезировать HTTP success и не менять SQLite/cache/SQL без отдельного доказанного дефекта и узкой регрессии.
+- Не записывать в диагностику raw TrackId, URL, токены, данные аккаунта или аудиобайты.
 
-Сначала изучи документы и текущий код, затем продолжай работу с указанной точки. Не жди новую диагностику: последняя уже разобрана и записана в A1-320.
+**Сейчас твоя задача — ознакомиться с документами, не начинать разработку и ждать от меня новую диагностику BETA119.**
 
 ---
