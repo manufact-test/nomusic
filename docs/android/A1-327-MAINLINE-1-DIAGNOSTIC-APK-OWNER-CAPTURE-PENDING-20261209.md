@@ -1,3 +1,5 @@
+> **Историческая передача, superseded 9 декабря 2026.** Диагностический TXT уже получен и разобран; актуальные результаты, исправление счётчиков и дальнейшие действия находятся в [A1-328](A1-328-MAINLINE-1-DIAGNOSTIC-CAPTURE-ANALYSIS-AND-CORRELATION-FIX-20261209.md) и [NEXT-CHAT.md](NEXT-CHAT.md). Не ждать повторно этот TXT.
+
 # CELIKOM Android A1 — MAINLINE-1 diagnostic APK delivered; owner capture pending
 
 Дата: 9 декабря 2026  
