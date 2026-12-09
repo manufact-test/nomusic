@@ -1,3 +1,4 @@
+# BETA114: concrete Call-instance response ABI and exact Retrofit body delivery.
 #!/usr/bin/env python3
 """JVM regression tests for the exact publisher Retrofit proxy and FileInfo grant cache contract."""
 import pathlib
