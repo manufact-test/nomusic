@@ -17,6 +17,8 @@
 
 В BETA117 этот prefetch берётся из точного creator key до сетевого FileInfo response; если ключ не числовой, prefetch не запускается.
 
+Независимый прогон BETA117: [CI 48325837324 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/48325837324). JVM и ARM13 75s gate прошли; акустическая подмена на HONOR 50 всё ещё ожидает owner-теста.
+
 APK: CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk. Сохраняется прежняя owner-подпись. GitHub Draft Release — черновой статус доставки файла, а не отдельное приложение или вторая установка Яндекс Музыки.
 
 **CI не доказывает, что звук уже подменяется.** Акустический результат подтверждается только на HONOR 50 после прослушивания.
