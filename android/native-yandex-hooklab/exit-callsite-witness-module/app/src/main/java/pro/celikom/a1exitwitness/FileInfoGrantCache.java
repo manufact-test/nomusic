@@ -1,5 +1,7 @@
 package pro.celikom.a1exitwitness;
 
+// BETA112 owner-only HONOR50 export checkpoint; runtime behavior is unchanged.
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
