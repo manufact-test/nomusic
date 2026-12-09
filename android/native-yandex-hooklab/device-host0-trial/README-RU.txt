@@ -33,4 +33,4 @@
 
 Успех — фактически звучит правильная альтернативная песня, не обрывается при управлении плеером и не переносится на другой трек. Для трека без замены штатное оригинальное воспроизведение должно сохраниться.
 
-Подробный план и техническая фиксация: [docs/android/A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md](../../docs/android/A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md).
+Подробный план и техническая фиксация: [docs/android/A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md](../../../docs/android/A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md).
