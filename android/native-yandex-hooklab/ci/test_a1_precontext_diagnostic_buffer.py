@@ -47,6 +47,9 @@ class PreContextDiagnosticBufferTest(unittest.TestCase):
         ):
             self.assertIn(marker, SOURCE)
         self.assertIn("FILEINFO_CORRELATION.summaryLines()", SOURCE)
+        self.assertIn("FILEINFO_CORRELATION.beginDiagnosticSession()", SOURCE)
+        self.assertIn('"CALLBACK_METHODS"', SOURCE)
+        self.assertIn('"TOTAL_"+total+"_NEW_"+added', SOURCE)
         self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true", SOURCE)
 
     def test_timeline_capability_remains_diagnostic_only_and_audio_stays_read_only(self):
