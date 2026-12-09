@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA120 FileInfo response-miss prefetch-and-wait fix HONOR50 trial
+name: CELIKOM A1 MAINLINE-1 correlated playback diagnostics and bounded session export HONOR50
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -62,6 +62,8 @@ on:
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_resigned_native_arm13.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelationTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       # The mode-0 Child -> class-backed Factory -> local DataSource path
       # is part of the same ARM13 smoke gate, not only the module hook source.
       - 'android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java'
@@ -80,12 +82,12 @@ on:
   workflow_dispatch:
     inputs:
       export_diagnostic_apk:
-        description: Export a private one-time APK for the owner's phone after the full native gate passes
+        description: Export the private MAINLINE-1 diagnostic APK after all native and JVM gates pass
         required: false
         type: boolean
         default: false
       authorize_fresh_clone_install:
-        description: Only for a fresh CELIKOM install; keep false for the normal in-place BETA73/BETA74 update. Original Yandex is untouched.
+        description: Only for a fresh CELIKOM install; keep false for the normal in-place MAINLINE-1 update. Original Yandex is untouched.
         required: false
         type: boolean
         default: false
@@ -94,7 +96,7 @@ on:
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
-# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
+# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-mainline-1].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
 # 2026-12-06: Explicit owner-only export requested only after JVM success. Existing immutable owner signer, no new signatures; release remains DRAFT, private, cannot claim audible ALT.
 # 2026-12-06: BETA89 owner-only finite UC2 fix: HONOR 50 BETA88 original first open requests POSITIVE length. Only zero-offset full signed ALT fitting finite request may commit; never truncate, fail closed; read-only all other tracks. This export requires complete JVM + ARM13 + fixed existing signer PASS before PRIVATE DRAFT.
@@ -129,7 +131,7 @@ jobs:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
       - name: Check BETA120 response-side grant prefetch/wait ordering before phone-trial export
-        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
+        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -253,8 +255,14 @@ jobs:
           trap 'rm -rf -- "$d"' EXIT
           javac --release 17 -d "$d" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePendingDiagnosticEvents.java \
-            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePendingDiagnosticEventsTest.java
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelation.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePendingDiagnosticEventsTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelationTest.java
           java -cp "$d" pro.celikom.a1exitwitness.NativePendingDiagnosticEventsTest
+          java -cp "$d" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
+          java -cp "$d" pro.celikom.a1exitwitness.FileInfoPlaybackCorrelationTest
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_precontext_diagnostic_buffer.py -v
       - name: Verify owner PCM16 acoustic trial is exactly bounded
         shell: bash
@@ -615,7 +623,7 @@ jobs:
         shell: bash
         env:
           CELIKOM_A1_METRICA_OWN_MODULE_PATH: ${{ runner.temp }}/celikom-own-metrica-module/app-debug.apk
-          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
+          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
           CELIKOM_A1_ALLOW_FRESH_INSTALL: ${{ (github.event_name == 'workflow_dispatch' && inputs.authorize_fresh_clone_install) && '1' || '0' }}
           CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
           CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
@@ -626,18 +634,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
-      - name: Package Russian owner-phone test instructions
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+      - name: Package Russian MAINLINE-1 diagnostic test instructions
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-host0-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
-      - name: Deliver BETA120 APK as an unpublished GitHub draft for the HONOR 50 test
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+      - name: Deliver MAINLINE-1 diagnostic APK as an unpublished GitHub draft for the HONOR 50 test
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -649,7 +657,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing A1 draft releases are delivery entries on main.
@@ -659,7 +667,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk"
+          name = "CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -673,6 +681,9 @@ jobs:
               "workflow_run_id": int(os.environ["GITHUB_RUN_ID"]),
               "workflow_run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
               "native_launch_gate": "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO",
+              "owner_accepted_baseline_audio_proven": True,
+              "owner_accepted_album_pass": True,
+              "new_diagnostic_build_owner_smoke": "PENDING",
               "acoustic_replacement_proven": False,
               "apk": name, "apk_size": apk.stat().st_size, "apk_sha256": digest,
           }
@@ -681,13 +692,13 @@ jobs:
               f.write("\n")
           PY
           sha256sum "$(basename "$apk")" README-RU.txt BUILD-PROVENANCE.json > SHA256SUMS.txt
-          tag="celikom-a1-owner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          tag="celikom-a1-mainline-1-diagnostic-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Draft only. The main target is distribution metadata, NOT the APK
           # source. The actual Android source SHA is recorded in the receipt.
           gh release create "$tag" "$apk" README-RU.txt BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1 — FileInfo response-prefetch/wait BETA120 HONOR50 test $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "BETA120 owner-requested HONOR50 test: when an eligible FileInfo response has no cached grant or pending request for its exact TrackId, CELIKOM starts the signed grant resolve at the response boundary and waits up to 3 seconds only off Android's main thread before giving up. The DTO patch and downstream Cipher marker-key path still require runtime evidence; this build does not claim that any of them has succeeded. The old Child/Factory/native Exo replacement route remains disabled for this isolated experiment. CI proves packaging and clone launch only; audible replacement remains UNPROVEN pending phone playback. UPDATE_EXISTING only on the single existing CELIKOM/Yandex Music test installation on HONOR 50; preserve its existing app data and main account. Do not install a second Yandex Music copy. Build source $GITHUB_SHA; see provenance."
+            --title "CELIKOM A1 — MAINLINE-1 correlated diagnostics HONOR50 test $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "MAINLINE-1 diagnostic update for the single existing HONOR 50 installation. The underlying FileInfo/Cipher audio implementation is based on the owner-accepted source checkpoint 3be79da; the owner has already confirmed the full 10–20 song album, including pause/resume, seek and track switching. This APK adds read-only per-track correlation, MediaSession transport observation and a prefix-preserving bounded diagnostic session; it does not change the audio replacement mechanism. The new diagnostic APK still needs one short owner capture on an already-known song to confirm no regression and validate the trace. Do not repeat the album. Install UPDATE_EXISTING only, preserve app data and the main account, keep VPN РФ enabled, and do not install a second Yandex Music copy. CI proves build, packaging and native launch gates, not this new APK acoustic result. Build source $GITHUB_SHA; see provenance."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -697,7 +708,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]

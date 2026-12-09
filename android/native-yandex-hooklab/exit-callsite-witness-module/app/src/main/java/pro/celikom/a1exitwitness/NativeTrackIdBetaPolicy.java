@@ -235,9 +235,9 @@ final class NativeTrackIdBetaPolicy {
         return clean.isEmpty() ? "UNKNOWN" : clean;
     }
     static String replacementStatus() {
-        if(counts.get(Step.AUDIO_READ.ordinal())>0)return "BETA_EXO_AUDIO_READ";
-        if(counts.get(Step.DATASOURCE_ARMED.ordinal())>0)return "BETA_SOURCE_ARMED";
-        return "BETA_NO_ALTERNATE_AUDIO_PROOF";
+        if(counts.get(Step.AUDIO_READ.ordinal())>0)return "LEGACY_EXO_AUDIO_READ";
+        if(counts.get(Step.DATASOURCE_ARMED.ordinal())>0)return "LEGACY_SOURCE_ARMED";
+        return "LEGACY_EXO_ROUTE_NOT_USED";
     }
     static String[] diagnosticSummary() {
         Step[] steps=Step.values();
@@ -245,7 +245,7 @@ final class NativeTrackIdBetaPolicy {
         for(int i=0;i<steps.length;i++) {
             int n=counts.get(i);
             String bucket=n==0?"NONE":n==1?"ONE":n<10?"FEW":"MANY";
-            lines[i]="event=AUDIO_TRACKID_BETA;origin="+steps[i].name()
+            lines[i]="event=AUDIO_MAINLINE_1_LEGACY_COUNTERS;origin="+steps[i].name()
                 +";error="+bucket+";thread=OTHER";
         }
         return lines;

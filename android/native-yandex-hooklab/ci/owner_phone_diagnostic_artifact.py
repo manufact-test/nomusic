@@ -1,4 +1,4 @@
-"""Export exactly one private beta owner-phone APK after strict native acceptance."""
+"""Export exactly one private MAINLINE-1 diagnostic APK after strict native acceptance."""
 from __future__ import annotations
 
 import hashlib
@@ -7,7 +7,7 @@ from pathlib import Path
 
 EXPECTED_VERDICT = "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
 OUTPUT_DIRECTORY = "celikom-a1-owner-phone-test"
-OUTPUT_NAME = "CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk"
+OUTPUT_NAME = "CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 

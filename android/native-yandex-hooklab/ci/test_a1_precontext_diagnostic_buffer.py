@@ -22,6 +22,33 @@ class PreContextDiagnosticBufferTest(unittest.TestCase):
         self.assertIn('"_CONTEXT_PENDING_" + PENDING_DIAGNOSTIC_EVENTS.pendingCount()', SOURCE)
         self.assertNotIn("diagnosticContextMissing.incrementAndGet()", SOURCE)
 
+    def test_mainline_playback_session_preserves_prefix_and_tail_in_memory(self):
+        self.assertIn("new DiagnosticSessionBuffer()", SOURCE)
+        self.assertIn("MAINLINE_DIAGNOSTIC_SESSION.start()", SOURCE)
+        self.assertIn('MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN")', SOURCE)
+        self.assertIn("MAINLINE_DIAGNOSTIC_SESSION.append(line)", SOURCE)
+        self.assertIn("MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209", SOURCE)
+        append_start = SOURCE.index("private static void appendLocalDiagnosticEventNow")
+        append_end = SOURCE.index("static void emitFileInfoCorrelation", append_start)
+        append_block = SOURCE[append_start:append_end]
+        main_branch = append_block.split("if(!isPassportProcess())", 1)[1].split("try {", 1)[0]
+        self.assertIn("MAINLINE_DIAGNOSTIC_SESSION.append(line)", main_branch)
+        self.assertNotIn("FileOutputStream", main_branch)
+        self.assertNotIn("DiagnosticFileSnapshot.rotate", main_branch)
+        self.assertNotIn("DIAGNOSTIC_BETA_BUILD", SOURCE)
+        self.assertNotIn("BETA_BUILD", SOURCE)
+
+    def test_fileinfo_cipher_decoder_and_transport_are_correlated_read_only(self):
+        for marker in (
+            "MAINLINE_PLAYBACK_TRACE", "TRACK_GENERATION", "CIPHER_MARKER_INIT",
+            "CIPHER_PASSTHROUGH", "CODEC_CONFIG", "CODEC_START", "CODEC_FLUSH",
+            "AUDIOTRACK_PLAY", "PLAYER_CONTROL", "MEDIASESSION_SET_CALLBACK",
+            "elapsed_ms="
+        ):
+            self.assertIn(marker, SOURCE)
+        self.assertIn("FILEINFO_CORRELATION.summaryLines()", SOURCE)
+        self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true", SOURCE)
+
     def test_timeline_capability_remains_diagnostic_only_and_audio_stays_read_only(self):
         self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true", SOURCE)
         start = SOURCE.index("Method periodIndexByUid=resolveUniqueTimelinePeriodIndexByUid(timeline);")

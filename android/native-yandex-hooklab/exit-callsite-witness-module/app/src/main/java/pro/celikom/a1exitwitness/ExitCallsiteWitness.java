@@ -43,8 +43,10 @@ import java.io.OutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -63,7 +65,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         "com.yandex.preinstallsatellite.appmetrica.provider";
     private static final String CLONE_AUTHORITY =
         PACKAGE + ".provider.7e1ef82da0d52923";
-    private static final String DIAGNOSTIC_FILE = "celikom-a1-diagnostics.txt";
     private static final String PASSPORT_DIAGNOSTIC_FILE = "celikom-a1-passport-diagnostics.txt";
     private static final String PASSPORT_PROCESS = PACKAGE + ":passport";
     // The matching resource in authenticator.xml and sync-adapter XML is
@@ -78,25 +79,15 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     private static final Map<javax.crypto.Cipher,Boolean> FCK_PASSTHROUGH_CIPHERS =
         Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
-    // The owner export carries the exact response-rewrite experiment marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
-    // The old native Exo/Child admission route is frozen for this experiment.
-    // BETA120 starts an exact TrackId grant resolve at the response boundary
-    // when no pending request exists; audio patch remains unproven.
+    private static final FileInfoPlaybackCorrelation FILEINFO_CORRELATION =
+        new FileInfoPlaybackCorrelation();
+    private static final DiagnosticSessionBuffer MAINLINE_DIAGNOSTIC_SESSION =
+        new DiagnosticSessionBuffer();
+    // MAINLINE-1 is the owner-accepted FileInfo/Cipher replacement path.
+    // Historical PCM, Renderer and Child/Factory experiments remain read-only.
+    private static final String DIAGNOSTIC_BUILD =
+        "MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209";
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
-    // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
-    // approved signed trial grant; never claims to replace a full track.
-    // BETA25 added first-open rejection evidence; all gates remain fail-closed.
-    // BETA31 preserves a committed alternate cursor across source supersession.
-    // BETA34 binds an early nested-factory DataSource after the exact outer factory returns.
-    // BETA32's request-only MP3 override is rolled back; publisher codec requests stay unchanged.
-    // BETA41 NAV61 binds the exact Player Source at descriptor birth and
-    // requires that same object at first open and renderer lookup.
-    // A different or ambiguous lineage cannot borrow the committed DataSource.
-    // Export only if publisher-first native ARM13 and JVM gates both pass.
-    // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
-    // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -121,6 +112,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicLong();
     private static final java.util.concurrent.atomic.AtomicLong diagnosticFiltered =
         new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicBoolean diagnosticSessionStarted =
+        new java.util.concurrent.atomic.AtomicBoolean();
     // Early finite-enum events can be emitted during PackageLoaded/attach,
     // before callApplicationOnCreate supplies an Application context.
     // Retain a bounded prefix and flush it once the process-local sink exists.
@@ -4456,8 +4449,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     if(CelikoCipherPassthrough.isMarkerKey(encoded)) {
                                         FCK_PASSTHROUGH_CIPHERS.put(cipher,Boolean.TRUE);
                                         fckCipherMarkerInitEvents.incrementAndGet();
+                                        FileInfoPlaybackCorrelation.Binding binding =
+                                            FILEINFO_CORRELATION.bindCipher(cipher);
+                                        emitPlaybackCorrelation(binding.correlationId,
+                                            "CIPHER_MARKER_INIT",binding.status);
                                     } else {
                                         FCK_PASSTHROUGH_CIPHERS.remove(cipher);
+                                        FILEINFO_CORRELATION.clearCipher(cipher);
                                     }
                                 }
                             } catch(Throwable ignored) { }
@@ -4487,6 +4485,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 name,method.getReturnType(),parameterTypes,arguments);
                             if(pass!=null) {
                                 fckCipherPassThroughCalls.incrementAndGet();
+                                FileInfoPlaybackCorrelation.Binding binding =
+                                    FILEINFO_CORRELATION.noteCipherPassThrough(
+                                        (javax.crypto.Cipher)receiver);
+                                if("FIRST".equals(binding.status))
+                                    emitPlaybackCorrelation(binding.correlationId,
+                                        "CIPHER_PASSTHROUGH","FIRST");
                                 return pass;
                             }
                             fckCipherUnsupportedCalls.incrementAndGet();
@@ -4769,11 +4773,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         String trackId = responseTrackId(rawText);
         String bodyCategory = body == null ? "BODY_NULL" : responseBodyCategory(body);
         boolean recent = trackId != null && hasRecentFileInfoRequestTrackId(trackId);
+        if(recent)
+            emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE","REQUEST_TRACK_MATCH");
+        else
+            emitPlaybackCorrelation(null,"FILEINFO_RESPONSE",
+                trackId==null?"TRACK_ID_ABSENT":"REQUEST_TRACK_UNSEEN");
         int responseCode = originalResponseHttpCode(rawResponse);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
             trackId, recent, responseCode, bodyCategory);
         boolean joined = eligible
             && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+        if(recent)
+            emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN",
+                joined?"JOINED":"NOT_JOINED");
 
         if (count <= 32) {
             emit("AUDIO_FCK_RESPONSE", origin, bodyCategory);
@@ -4789,17 +4801,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                     : eligible ? "NO_CURRENT_SOURCE" : "RESPONSE_NOT_ELIGIBLE");
         }
 
-        if (!eligible || body == null) return;
+        if (!eligible || body == null) {
+            if(recent)emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE",
+                body==null?"BODY_NULL_ORIGINAL_FALLBACK":"NOT_ELIGIBLE");
+            return;
+        }
         NativeOwnerControlPlane owner = nativeOwnerControl;
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
+            emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
             fckFileInfoReplacementMisses.incrementAndGet();
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "OWNER_GRANT", "PENDING_OR_UNAVAILABLE");
             return;
         }
 
+        emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","READY");
         // Do not let an unrelated constructor argument consume this response.
         // Mark only after the correlated DTO and signed CELIKOM grant are present.
         if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
@@ -4807,10 +4825,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         CelikoFileInfoResponsePatcher.Result patch =
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
+            FILEINFO_CORRELATION.markDtoPatched(trackId);
+            emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO", "PATCHED");
         } else {
+            emitFileInfoCorrelation(trackId,"DTO_PATCH","SHAPE_OR_FIELD_MISMATCH");
             fckFileInfoReplacementMisses.incrementAndGet();
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO",
@@ -4864,6 +4885,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 recentFileInfoRequestTrackIds.remove(first);
             }
         }
+        emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         return true;
     }
 
@@ -5481,6 +5503,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     // paths, URLs, MediaFormat fields beyond finite MIME categories, or
     // audio mutation. These counts do not claim selected original source.
     private boolean platformAudioOutputWitnessAttempted;
+    private boolean mediaSessionControlWitnessAttempted;
+    private final Set<Method> mediaSessionSetCallbackHookedMethods = new HashSet<>();
+    private final Set<Method> mediaSessionCallbackHookedMethods = new HashSet<>();
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
@@ -5518,15 +5543,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                             synchronized(configuredAudioCodecs) {
                                 configuredAudioCodecs.put(chain.getThisObject(),Boolean.TRUE);
                             }
-                            if("audio/mpeg".equals(mime))
+                            String mimeToken="OTHER_AUDIO";
+                            if("audio/mpeg".equals(mime)) {
+                                mimeToken="MPEG";
                                 NativeTrackIdBetaPolicy.mark(
                                     NativeTrackIdBetaPolicy.Step.CODEC_CONFIG_MPEG);
-                            else if(mime.contains("mp4a") || mime.contains("aac"))
+                            } else if(mime.contains("mp4a") || mime.contains("aac")) {
+                                mimeToken="AAC";
                                 NativeTrackIdBetaPolicy.mark(
                                     NativeTrackIdBetaPolicy.Step.CODEC_CONFIG_AAC);
-                            else
+                            } else {
                                 NativeTrackIdBetaPolicy.mark(
                                     NativeTrackIdBetaPolicy.Step.CODEC_CONFIG_OTHER_AUDIO);
+                            }
+                            FileInfoPlaybackCorrelation.Binding binding =
+                                FILEINFO_CORRELATION.bindCodec(chain.getThisObject());
+                            emitPlaybackCorrelation(binding.correlationId,
+                                "CODEC_CONFIG",mimeToken+"_"+binding.status);
                         }
                     }
                 } catch(Throwable ignored) { }
@@ -5542,11 +5575,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                 XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
                 Object result=chain.proceed(); // no decoder control changes
                 try {
+                    boolean configured;
                     synchronized(configuredAudioCodecs) {
-                        if(Boolean.TRUE.equals(configuredAudioCodecs.get(
-                                chain.getThisObject())))
-                            NativeTrackIdBetaPolicy.mark(
-                                NativeTrackIdBetaPolicy.Step.CODEC_AUDIO_START);
+                        configured=Boolean.TRUE.equals(
+                            configuredAudioCodecs.get(chain.getThisObject()));
+                    }
+                    if(configured) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.CODEC_AUDIO_START);
+                        FileInfoPlaybackCorrelation.Binding binding =
+                            FILEINFO_CORRELATION.codecStarted(chain.getThisObject());
+                        emitPlaybackCorrelation(binding.correlationId,
+                            "CODEC_START",binding.status);
                     }
                 } catch(Throwable ignored) { }
                 return result;
@@ -5554,6 +5594,30 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("AUDIO_DECODE_WITNESS","CODEC_START","REGISTERED");
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","CODEC_START","NO_HOOK");
+        }
+        try {
+            Method flush=android.media.MediaCodec.class.getDeclaredMethod("flush");
+            hook(flush).setExceptionMode(
+                XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
+                Object result=chain.proceed();
+                try {
+                    boolean configured;
+                    synchronized(configuredAudioCodecs) {
+                        configured=Boolean.TRUE.equals(
+                            configuredAudioCodecs.get(chain.getThisObject()));
+                    }
+                    if(configured) {
+                        FileInfoPlaybackCorrelation.Binding binding =
+                            FILEINFO_CORRELATION.codecEvent(chain.getThisObject(),"FLUSH");
+                        emitPlaybackCorrelation(binding.correlationId,
+                            "CODEC_FLUSH","LIKELY_SEEK_OR_RESET");
+                    }
+                } catch(Throwable ignored) { }
+                return result;
+            });
+            emit("AUDIO_DECODE_WITNESS","CODEC_FLUSH","REGISTERED");
+        } catch(Throwable ignored) {
+            emit("AUDIO_DECODE_WITNESS","CODEC_FLUSH","NO_HOOK");
         }
         try {
             Method play=android.media.AudioTrack.class.getDeclaredMethod("play");
@@ -5565,6 +5629,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 try {
                     if(chain.getThisObject() instanceof android.media.AudioTrack) {
                         android.media.AudioTrack track=(android.media.AudioTrack)chain.getThisObject();
+                        FileInfoPlaybackCorrelation.Binding binding =
+                            FILEINFO_CORRELATION.bindAudioTrack(track);
+                        FILEINFO_CORRELATION.audioTrackEvent(track,"PLAY");
+                        emitPlaybackCorrelation(binding.correlationId,
+                            "AUDIOTRACK_PLAY",binding.status);
                         long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
                         if(!SOURCE_FIRST_BATCH_READ_ONLY && generation>=0
                                 && ownerMediaPcm(track) && ownerSinkPlaying(track))
@@ -5578,8 +5647,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","NO_HOOK");
         }
-        // Seek/next/teardown invalidates only the AudioTrack pinned to the
-        // currently approved alternate; never alter another sink or call twice.
+        // Keep the legacy alternate-sink observer gated; correlate real sink
+        // lifecycle only after the original AudioTrack method has completed.
         for(String methodName:new String[]{"pause","flush","stop","release"}) {
             try {
                 Method lifecycle=android.media.AudioTrack.class.getDeclaredMethod(methodName);
@@ -5592,11 +5661,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 ownerPlaybackHead(track));
                         }
                     } catch(Throwable ignored) { }
-                    return chain.proceed();
+                    Object result=chain.proceed();
+                    try {
+                        if(chain.getThisObject() instanceof android.media.AudioTrack) {
+                            FileInfoPlaybackCorrelation.Binding binding =
+                                FILEINFO_CORRELATION.audioTrackEvent(chain.getThisObject(),
+                                    methodName.toUpperCase(java.util.Locale.ROOT));
+                            emitPlaybackCorrelation(binding.correlationId,
+                                "AUDIOTRACK_"+methodName.toUpperCase(java.util.Locale.ROOT),
+                                binding.status);
+                        }
+                    } catch(Throwable ignored) { }
+                    return result;
                 });
             } catch(Throwable ignored) { }
         }
-        // BETA56: signed 12s PCM on unchanged original Exo bytes for Tatem; seek/flush bypass.
+        // Legacy PCM write observers remain behind SOURCE_FIRST_BATCH_READ_ONLY.
         // ONLY the later single-sink pinning in decoder for this bounded trial.
         try {
             Method write=android.media.AudioTrack.class.getDeclaredMethod(
@@ -5686,6 +5766,108 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_ARRAY_WRITE","NO_HOOK");
         }
+        installMediaSessionTransportWitness();
+    }
+
+    private synchronized void installMediaSessionTransportWitness() {
+        if(mediaSessionControlWitnessAttempted
+                || !PACKAGE.equals(Application.getProcessName()))return;
+        mediaSessionControlWitnessAttempted=true;
+        int hooked=0;
+        try {
+            for(Method method:android.media.session.MediaSession.class.getDeclaredMethods()) {
+                Class<?>[] parameters=method.getParameterTypes();
+                if(!"setCallback".equals(method.getName())
+                        || parameters.length<1 || parameters.length>2
+                        || parameters[0]!=android.media.session.MediaSession.Callback.class
+                        || mediaSessionSetCallbackHookedMethods.contains(method))continue;
+                method.setAccessible(true);
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object callback=chain.getArg(0);
+                        if(callback!=null)
+                            installMediaSessionCallbackWitness(callback.getClass());
+                        return chain.proceed();
+                    });
+                mediaSessionSetCallbackHookedMethods.add(method);
+                hooked++;
+            }
+        } catch(Throwable ignored) { }
+        emit("AUDIO_PLAYER_CONTROL_WITNESS","MEDIASESSION_SET_CALLBACK",
+            hooked>0?"REGISTERED":"NO_HOOK");
+    }
+
+    private synchronized void installMediaSessionCallbackWitness(Class<?> callbackType) {
+        if(callbackType==null)return;
+        Set<String> seen=new HashSet<>();
+        for(Class<?> type=callbackType;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            for(Method method:type.getDeclaredMethods()) {
+                if(!isMediaSessionTransportCallback(method))continue;
+                String signature=method.getName()
+                    +java.util.Arrays.toString(method.getParameterTypes());
+                if(!seen.add(signature)
+                        || mediaSessionCallbackHookedMethods.contains(method))continue;
+                try {
+                    method.setAccessible(true);
+                    hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            String correlation=FILEINFO_CORRELATION.currentAudioCorrelationId();
+                            emitPlaybackCorrelation(correlation,"PLAYER_CONTROL",
+                                mediaSessionActionToken(method.getName()));
+                            Object result=chain.proceed();
+                            if(isTransportGenerationBoundary(method.getName()))
+                                FILEINFO_CORRELATION.closeGeneration(correlation);
+                            return result;
+                        });
+                    mediaSessionCallbackHookedMethods.add(method);
+                } catch(Throwable ignored) { }
+            }
+        }
+    }
+
+    private static boolean isMediaSessionTransportCallback(Method method) {
+        if(method==null || java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                || java.lang.reflect.Modifier.isAbstract(method.getModifiers()))return false;
+        String name=method.getName();
+        Class<?>[] p=method.getParameterTypes();
+        if(("onPlay".equals(name) || "onPause".equals(name) || "onStop".equals(name)
+                || "onSkipToNext".equals(name) || "onSkipToPrevious".equals(name)
+                || "onFastForward".equals(name) || "onRewind".equals(name)))
+            return p.length==0;
+        if("onSeekTo".equals(name) || "onSkipToQueueItem".equals(name))
+            return p.length==1 && p[0]==long.class;
+        if("onSetPlaybackSpeed".equals(name))
+            return p.length==1 && p[0]==float.class;
+        if("onPlayFromMediaId".equals(name) || "onPlayFromSearch".equals(name))
+            return p.length==2 && p[0]==String.class && p[1]==android.os.Bundle.class;
+        if("onPlayFromUri".equals(name))
+            return p.length==2 && p[0]==android.net.Uri.class
+                && p[1]==android.os.Bundle.class;
+        return false;
+    }
+
+    private static String mediaSessionActionToken(String name) {
+        if("onPlay".equals(name))return "PLAY";
+        if("onPause".equals(name))return "PAUSE";
+        if("onStop".equals(name))return "STOP";
+        if("onSkipToNext".equals(name))return "NEXT";
+        if("onSkipToPrevious".equals(name))return "PREVIOUS";
+        if("onSeekTo".equals(name))return "SEEK";
+        if("onFastForward".equals(name))return "FAST_FORWARD";
+        if("onRewind".equals(name))return "REWIND";
+        if("onSkipToQueueItem".equals(name))return "QUEUE_ITEM";
+        if("onPlayFromMediaId".equals(name))return "PLAY_FROM_MEDIA_ID";
+        if("onPlayFromSearch".equals(name))return "PLAY_FROM_SEARCH";
+        if("onPlayFromUri".equals(name))return "PLAY_FROM_URI";
+        return "SELECT";
+    }
+
+    private static boolean isTransportGenerationBoundary(String name) {
+        return "onStop".equals(name) || "onSkipToNext".equals(name)
+            || "onSkipToPrevious".equals(name) || "onSkipToQueueItem".equals(name)
+            || "onPlayFromMediaId".equals(name) || "onPlayFromSearch".equals(name)
+            || "onPlayFromUri".equals(name);
     }
 
     private synchronized ClassLoader resolveNative120HostLinkedModuleLoader(
@@ -8386,13 +8568,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(control.enabled()) {
             ownerAutoStartStatus="ВКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-            emit("BETA_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
+            emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
             return;
         }
         if(!control.hasSession()) {
             ownerAutoStartStatus="НЕТ СЕССИИ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-            emit("BETA_OWNER_AUTO_START","CELIKOM_SESSION","NO_SESSION");
+            emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","NO_SESSION");
             return;
         }
         long now=System.currentTimeMillis();
@@ -8403,7 +8585,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         ownerAutoStartInFlight=true;
         ownerAutoStartStatus="ПРОВЕРКА";
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-        emit("BETA_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
+        emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
@@ -8436,7 +8618,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"config_failed".equals(code)?"CONFIG_FAILED"
                 :"refresh_failed".equals(code)?"REFRESH_FAILED"
                 :"activation_failed".equals(code)?"ACTIVATION_FAILED":"FAILED";
-            emit("BETA_OWNER_AUTO_START","CELIKOM_SESSION",event);
+            emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",event);
         });
     }
 
@@ -8551,9 +8733,8 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private Uri saveDiagnosticReportToDownloads(Context context) throws IOException {
         if (context == null || Build.VERSION.SDK_INT < 29) return null;
-        File source = new File(context.getFilesDir(), DIAGNOSTIC_FILE);
-        if (!source.isFile()) {
-            emit("DIAGNOSTIC_EXPORT", "LOCAL_FILE", "MISSING");
+        if (!MAINLINE_DIAGNOSTIC_SESSION.hasEvents()) {
+            emit("DIAGNOSTIC_EXPORT", "SESSION_BUFFER", "MISSING");
             return null;
         }
         ContentResolver resolver = context.getContentResolver();
@@ -8569,13 +8750,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (target == null) throw new IOException("DOWNLOAD_INSERT_FAILED");
         boolean complete = false;
         try {
-            DiagnosticFileSnapshot mainSnapshot;
-            synchronized (DIAGNOSTIC_FILE_LOCK) {
-                mainSnapshot = DiagnosticFileSnapshot.read(source, 128 * 1024);
-            }
             try (OutputStream output = resolver.openOutputStream(target, "w")) {
                 if (output == null) throw new IOException("DOWNLOAD_STREAM_UNAVAILABLE");
-                mainSnapshot.write(output, DiagnosticFileSnapshot.Section.MAIN);
+                MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN");
                 output.write(("event=DIAGNOSTIC_EXPORT_QUALITY;origin=MAIN_PROCESS_LOCAL;"
                     + "error=WRITE_FAILURES_" + diagnosticWriteFailures.get()
                     + "_CONTEXT_BUFFERED_" + PENDING_DIAGNOSTIC_EVENTS.bufferedCount()
@@ -8583,14 +8760,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                     + "_CONTEXT_PENDING_" + PENDING_DIAGNOSTIC_EVENTS.pendingCount()
                     + "_FILTERED_" + diagnosticFiltered.get()
                     + ";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
-                // Always include exact current build marker in owner export:
-                // circular main-process log can trim its startup marker.
+                // Keep the exact current build marker in the explicit owner export.
                 output.write(("event=DIAGNOSTIC_BUILD;origin="+DIAGNOSTIC_BUILD
                     +";error=ACTIVE;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
-                output.write(("event=DIAGNOSTIC_BETA_BUILD;origin="+BETA_BUILD
-                    +";error=ACTIVE;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
-                // Startup hook registration can be trimmed from the bounded
-                // circular log; preserve its live status in every explicit export.
+                output.write(("event=DIAGNOSTIC_BASELINE;origin=MAINLINE_1"
+                    +";error=OWNER_ACCEPTED_SOURCE_3BE79DA;thread=OTHER\n")
+                    .getBytes(StandardCharsets.UTF_8));
+                // Preserve startup hook status explicitly even if the bounded
+                // session later reports a dropped middle segment.
                 output.write(("event=AUDIO_FCK_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error="
                     +(fckResponseConstructorHookReady?"REGISTERED":"NOT_REGISTERED")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
@@ -8599,11 +8776,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 output.write(("event=AUDIO_FCK_RESPONSE_BODY_HOOK;origin=EXPORT_SUMMARY;error="
                     +(fckResponseBodyGetterHookReady?"REGISTERED":"NOT_REGISTERED")
-                    +";thread=OTHER\\n").getBytes(StandardCharsets.UTF_8));
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 int bodyGetterCalls=fckResponseBodyGetterCalls.get();
                 output.write(("event=AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS;origin=EXPORT_SUMMARY;error="
                     +(bodyGetterCalls==0?"NONE":bodyGetterCalls==1?"ONE":bodyGetterCalls<10?"FEW":"MANY")
-                    +";thread=OTHER\\n").getBytes(StandardCharsets.UTF_8));
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 int parseResponseCalls=fckOkHttpParseResponseCalls.get();
                 output.write(("event=AUDIO_FCK_PARSE_RESPONSE_CALLS;origin=EXPORT_SUMMARY;error="
                     +(parseResponseCalls==0?"NONE":parseResponseCalls==1?"ONE":parseResponseCalls<10?"FEW":"MANY")
@@ -8645,11 +8822,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                 output.write(("event=METRICA_EXCEPTION_SUMMARY;origin=MUSIC_APP;error="
                     +(appExceptionCount==0?"NONE":appExceptionCount<=8?"FEW":"MANY")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
-                // The audio observer deliberately NEVER writes on readAt().
-                // Only explicit export captures bounded, privacy-safe counters
-                // from the current in-memory clone MAIN process. These do not
-                // prove playback, exact track identity or CELIKOM replacement.
+                // These counters describe legacy source-first experiments only;
+                // MAINLINE-1 playback is independently correlated below.
                 for (String summary : NativeTrackIdBetaPolicy.diagnosticSummary()) {
+                    output.write(summary.getBytes(StandardCharsets.UTF_8));
+                    output.write('\n');
+                }
+                for (String summary : FILEINFO_CORRELATION.summaryLines()) {
                     output.write(summary.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
                 }
@@ -8735,6 +8914,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static void activateDiagnosticContext(Context context) {
         if (context == null) return;
         diagnosticContext = context;
+        if(diagnosticSessionStarted.compareAndSet(false,true)
+                && !isPassportProcess())
+            MAINLINE_DIAGNOSTIC_SESSION.start();
         // activate() is synchronized with append(): events emitted during the
         // handoff are either drained here in order or written directly after it.
         PENDING_DIAGNOSTIC_EVENTS.activate(
@@ -8748,13 +8930,15 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static void appendLocalDiagnosticEventNow(Context context, String line) {
         if (context == null || line == null) return;
+        if(!isPassportProcess()) {
+            MAINLINE_DIAGNOSTIC_SESSION.append(line);
+            return;
+        }
         try {
             synchronized (DIAGNOSTIC_FILE_LOCK) {
-                String name = isPassportProcess() ? PASSPORT_DIAGNOSTIC_FILE : DIAGNOSTIC_FILE;
-                File file = new File(context.getFilesDir(), name);
-                if (file.exists() && file.length() > MAX_DIAGNOSTIC_FILE_BYTES) {
+                File file = new File(context.getFilesDir(), PASSPORT_DIAGNOSTIC_FILE);
+                if (file.exists() && file.length() > MAX_DIAGNOSTIC_FILE_BYTES)
                     DiagnosticFileSnapshot.rotate(file, 32 * 1024);
-                }
                 try (FileOutputStream output = new FileOutputStream(file, true)) {
                     output.write(line.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
@@ -8764,6 +8948,35 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable ignored) {
             diagnosticWriteFailures.incrementAndGet();
         }
+    }
+
+    static void emitFileInfoCorrelation(String trackId,String stage,String outcome) {
+        FileInfoPlaybackCorrelation.Binding binding =
+            FILEINFO_CORRELATION.beginTrack(trackId);
+        if("NEW".equals(binding.status))
+            emitPlaybackCorrelation(binding.correlationId,
+                "TRACK_GENERATION","NEW_TRACK_ID");
+        emitPlaybackCorrelation(binding.correlationId,stage,outcome);
+    }
+
+    private static void emitPlaybackCorrelation(String correlationId,
+            String stage,String outcome) {
+        long sequence=FILEINFO_CORRELATION.recordEvent(correlationId,stage);
+        long elapsed=FILEINFO_CORRELATION.elapsedRealtimeMs();
+        String thread="OTHER";
+        try {
+            if(Looper.getMainLooper()!=null
+                    && Thread.currentThread()==Looper.getMainLooper().getThread())
+                thread="MAIN";
+        } catch(Throwable ignored) { }
+        String line="event=MAINLINE_PLAYBACK_TRACE;corr="
+            +safeDiagnosticToken(correlationId==null?"UNBOUND":correlationId)
+            +";seq="+(sequence<0L?"UNKNOWN":Long.toString(sequence))
+            +";elapsed_ms="+elapsed
+            +";stage="+safeDiagnosticToken(stage)
+            +";outcome="+safeDiagnosticToken(outcome)+";thread="+thread;
+        Log.i(TAG,line);
+        appendLocalDiagnosticEvent(line);
     }
 
     private static void emit(String event, String origin, String error) {
