@@ -4540,62 +4540,61 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                             }
                             if (rawText != null) {
-                                int count = fckFileInfoResponseEvents.incrementAndGet();
-                                if (count <= 32) {
-                                    String trackId = responseTrackId(rawText);
-                                    String bodyCategory = bodySlotSeen
-                                        ? responseBodyCategory(body) : "BODY_OTHER";
-                                    emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
-                                    boolean recent = trackId != null
-                                        && hasRecentFileInfoRequestTrackId(trackId);
-                                    emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
-                                        trackId == null ? "TRACK_ID_ABSENT"
-                                            : recent ? "REQUEST_TRACKID_MATCH"
-                                                : "REQUEST_TRACKID_UNSEEN");
-                                    // No network mutation: only renew the proven
-                                    // original selected-source issuer join.
-                                    int responseCode=originalResponseHttpCode(rawResponse);
-                                    boolean eligible=FckResponseConstructorContract
-                                        .eligibleForAudioReplacement(
-                                            trackId,recent,responseCode,bodyCategory);
-                                    boolean joined=eligible
-                                        && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+                                int count=fckFileInfoResponseEvents.incrementAndGet();
+                                String trackId=responseTrackId(rawText);
+                                String bodyCategory=bodySlotSeen
+                                    ?responseBodyCategory(body):"BODY_OTHER";
+                                boolean recent=trackId!=null
+                                    && hasRecentFileInfoRequestTrackId(trackId);
+                                int responseCode=originalResponseHttpCode(rawResponse);
+                                boolean eligible=FckResponseConstructorContract
+                                    .eligibleForAudioReplacement(
+                                        trackId,recent,responseCode,bodyCategory);
+                                boolean joined=eligible
+                                    && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+                                // Bound diagnostic writes, never bound actual replacement.
+                                if(count<=32) {
+                                    emit("AUDIO_FCK_RESPONSE","FILEINFO_DTO",bodyCategory);
+                                    emit("AUDIO_FCK_RESPONSE_TRACK","RETROFIT_RESPONSE",
+                                        trackId==null?"TRACK_ID_ABSENT"
+                                            :recent?"REQUEST_TRACKID_MATCH"
+                                                :"REQUEST_TRACKID_UNSEEN");
                                     emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
-                                        joined ? "JOINED_CURRENT_SOURCE"
-                                            : eligible ? "NO_CURRENT_SOURCE"
-                                                : "RESPONSE_NOT_ELIGIBLE");
+                                        joined?"JOINED_CURRENT_SOURCE"
+                                            :eligible?"NO_CURRENT_SOURCE"
+                                                :"RESPONSE_NOT_ELIGIBLE");
+                                }
 
-                                    // Competitor-style path: the real successful
-                                    // FileInfo response is the source boundary.
-                                    // The signed CELIKOM grant is keyed by this
-                                    // same request TrackId; no old Child/Factory
-                                    // publisher receipt is required here.
-                                    if(eligible && body!=null) {
-                                        NativeOwnerControlPlane owner=nativeOwnerControl;
-                                        pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant=
-                                            owner==null?null:owner.grantForFileInfoResponse(trackId);
-                                        if(grant==null) {
-                                            fckFileInfoReplacementMisses.incrementAndGet();
-                                            if(owner!=null)owner.warmFromPublisherTrackId(trackId);
-                                            emit("AUDIO_FCK_REPLACEMENT","OWNER_GRANT",
-                                                "PENDING_OR_UNAVAILABLE");
+                                // Competitor-style path: the real successful
+                                // FileInfo response is the source boundary.
+                                // The signed CELIKOM grant is keyed by this
+                                // same request TrackId; no old Child/Factory
+                                // publisher receipt is required here.
+                                if(eligible && body!=null) {
+                                    NativeOwnerControlPlane owner=nativeOwnerControl;
+                                    pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant=
+                                        owner==null?null:owner.grantForFileInfoResponse(trackId);
+                                    if(grant==null) {
+                                        fckFileInfoReplacementMisses.incrementAndGet();
+                                        if(owner!=null)owner.warmFromPublisherTrackId(trackId);
+                                        if(count<=32)emit("AUDIO_FCK_REPLACEMENT","OWNER_GRANT",
+                                            "PENDING_OR_UNAVAILABLE");
+                                    } else {
+                                        CelikoFileInfoResponsePatcher.Result patch=
+                                            CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl);
+                                        if(patch.applied) {
+                                            fckFileInfoReplacementEvents.incrementAndGet();
+                                            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO","PATCHED");
                                         } else {
-                                            CelikoFileInfoResponsePatcher.Result patch=
-                                                CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl);
-                                            if(patch.applied) {
-                                                fckFileInfoReplacementEvents.incrementAndGet();
-                                                emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO","PATCHED");
-                                            } else {
-                                                fckFileInfoReplacementMisses.incrementAndGet();
-                                                emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
-                                                    "DTO_SHAPE_OR_FIELD_MISMATCH");
-                                            }
+                                            fckFileInfoReplacementMisses.incrementAndGet();
+                                            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
+                                                "DTO_SHAPE_OR_FIELD_MISMATCH");
                                         }
                                     }
                                 }
                             }
                         } catch (Throwable ignored) {
-                            // Read-only witness must never affect Retrofit's constructor.
+                            // Best-effort response replacement must never throw through Retrofit.
                         }
                         return chain.proceed();
                     });
@@ -8363,6 +8362,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                 output.write(("event=AUDIO_FCK_CIPHER_MARKER_INIT;origin=EXPORT_SUMMARY;error="
                     +(markerInits==0?"NONE":markerInits<=8?"FEW":"MANY")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int replacementMisses=fckFileInfoReplacementMisses.get();
+                output.write(("event=AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES;origin=EXPORT_SUMMARY;error="
+                    +(replacementMisses==0?"NONE":replacementMisses<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int unsupportedCipherCalls=fckCipherUnsupportedCalls.get();
+                output.write(("event=AUDIO_FCK_CIPHER_UNSUPPORTED;origin=EXPORT_SUMMARY;error="
+                    +(unsupportedCipherCalls==0?"NONE":unsupportedCipherCalls<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_CIPHER_INIT_HOOKS;origin=EXPORT_SUMMARY;error="
+                    +fckCipherInitHooksRegistered.get()+";thread=OTHER\n")
+                    .getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_CIPHER_TRANSFORM_HOOKS;origin=EXPORT_SUMMARY;error="
+                    +fckCipherTransformHooksRegistered.get()+";thread=OTHER\n")
+                    .getBytes(StandardCharsets.UTF_8));
                 int appExceptionCount=musicMetricaExceptions.get();
                 output.write(("event=METRICA_EXCEPTION_SUMMARY;origin=MUSIC_APP;error="
                     +(appExceptionCount==0?"NONE":appExceptionCount<=8?"FEW":"MANY")

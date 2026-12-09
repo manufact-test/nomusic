@@ -211,6 +211,8 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('onConfirmedOriginalFileInfoResponse(', method)
         self.assertIn('originalResponseHttpCode(rawResponse)', method)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', method)
+        self.assertIn('Bound diagnostic writes, never bound actual replacement.', method)
+        self.assertIn('if(eligible && body!=null)', method)
         self.assertNotIn('chain.setArg(', method)
         self.assertNotIn('chain.setResult(', method)
 
