@@ -31,6 +31,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/NativeExoFactoryProductWitnessTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py'
+      - 'android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_signed_120_cipher_callsite_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_runtime_inventory.py'
       - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyContractTest.java'
@@ -249,6 +251,7 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_mainline_runtime_inventory.py -v
           python3 -B android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_signed_120_cipher_callsite_audit.py -v
       - name: Verify live #120 Child-return/Factory fail-closed regression
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_live_mode0_deferred_hook.py -v
       - name: Verify exact Retrofit proxy inheritance, annotations and classloader contract
@@ -495,6 +498,11 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_private_onboarding_contract.py -v
           python3 -B android/native-yandex-hooklab/ci/a1_private_onboarding_contract.py \
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Verify static signed #120 FileInfo/key/Cipher callsite topology without audio mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Private offline exact 2025 XAPK DEX method classifier (no code disclosure)
         shell: bash
         run: |
