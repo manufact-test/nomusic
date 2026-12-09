@@ -1211,8 +1211,34 @@ public final class StageBAudioEvidenceTest {
             "FILEINFO_PREFETCH_REQUIRES_EXACT_TCA_CREATOR_SCOPE");
     }
 
+    static void testFileInfoCreatorPrefetchReplaysAfterOwnerActivation() {
+        StageBAudioEvidence evidence=new StageBAudioEvidence();
+        Object wrapper=new Object();
+        evidence.enterNativeTcaCreatorOwner(new Object());
+        try {
+            evidence.enterNativeTcaCreatorTrackScope(null,2);
+            try {
+                // Owner callback is deliberately absent at creator construction.
+                evidence.onNativeTrackWrapperCreated(wrapper,Long.valueOf(2010L));
+            } finally { evidence.exitNativeTcaCreatorTrackScope(); }
+        } finally { evidence.exitNativeTcaCreatorOwner(); }
+        java.util.ArrayList<String> warmed=new java.util.ArrayList<>();
+        evidence.setAuthenticatedPublisherTrackPrefetch(warmed::add);
+        int replayed=evidence.prefetchRecentCreatorKeys();
+        check(replayed==1 && warmed.size()==1 && "2010".equals(warmed.get(0)),
+            "FILEINFO_CREATOR_PREFETCH_REPLAYED_AFTER_OWNER_ENABLE");
+
+        StageBAudioEvidence outsideCreator=new StageBAudioEvidence();
+        java.util.ArrayList<String> rejected=new java.util.ArrayList<>();
+        outsideCreator.onNativeTrackWrapperCreated(new Object(),Long.valueOf(2010L));
+        outsideCreator.setAuthenticatedPublisherTrackPrefetch(rejected::add);
+        check(outsideCreator.prefetchRecentCreatorKeys()==0 && rejected.isEmpty(),
+            "FILEINFO_PREFETCH_REPLAY_REQUIRES_EXACT_TCA_CREATOR");
+    }
+
     public static void main(String[] argv) {
         testFileInfoCreatorPrefetchSurvivesNullTrackScope();
+        testFileInfoCreatorPrefetchReplaysAfterOwnerActivation();
         checkMode0NestedFactoryReferenceOnly();
         testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory();
         checkOriginalMode1ToMode0ReferenceOnly();
@@ -1775,6 +1801,22 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             "testFileInfoCreatorPrefetchSurvivesNullTrackScope();", HARNESS
         )
 
+    def test_fileinfo_creator_prefetch_replays_after_owner_activation(self):
+        code = EVIDENCE.read_text(encoding="utf-8")
+        replay = code.split(
+            "synchronized int prefetchRecentCreatorKeys()", 1
+        )[1].split("synchronized void onPublisherAnnotatedTrackId", 1)[0]
+        self.assertIn("birth.creatorOwnerAtBirth", replay)
+        self.assertIn("birth.conflicted", replay)
+        self.assertIn("120000L", replay)
+        self.assertIn("prefetch.warm(key)", replay)
+        hook = HOOK.read_text(encoding="utf-8")
+        self.assertIn('if("enabled".equals(code))', hook)
+        self.assertIn("STAGE_B_AUDIO.prefetchRecentCreatorKeys()", hook)
+        self.assertIn(
+            "testFileInfoCreatorPrefetchReplaysAfterOwnerActivation();", HARNESS
+        )
+
     def test_hook_uses_actual_reader_and_export_but_never_replaces_source(self):
         code = HOOK.read_text(encoding="utf-8")
         self.assertIn("STAGE_B_AUDIO.onReader(privateReaderIndex, sameSource)", code)
@@ -1912,7 +1954,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA118_FCK_FILEINFO_CREATOR_PREFETCH_ORDER_20261209", hook)
+        self.assertIn("A1_BETA119_FCK_FILEINFO_CREATOR_PREFETCH_REPLAY_GRANT_CACHE_20261209", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
