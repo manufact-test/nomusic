@@ -83,7 +83,7 @@ final class MainlineAuditSummary {
                 "SET_CALLBACK_HOOKS_"+callbackSetHooks+"_SET_CALLBACK_CALLS_"+callbackSets
                 +"_CALLBACK_HOOKS_"+callbackHooks+"_"+actions),
             line("MAINLINE_AUDIT_LEGACY","RUNTIME",
-                "RENDER_ATTACH_"+rendererAttach+"_ORIGINAL_EXO_OPEN_"+stageBOriginalOpen
+                "RENDER_ATTACH_"+rendererAttach+"_EXO_OPEN_OBSERVED_"+stageBOriginalOpen
                 +"_CHILD_OBSERVED_"+childObserved+"_DEFERRED_ATTEMPT_"+deferredAttempt
                 +"_DIFFERENT_CHILD_RETURN_"+differentChildReturned
                 +"_ALT_EXO_OPEN_"+altExoOpen+"_ALT_EXO_READ_"+altExoPositiveRead

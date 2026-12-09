@@ -880,6 +880,23 @@ public final class ExitCallsiteWitness extends XposedModule {
         return "OTHER";
     }
 
+    // Privacy-safe source location grouping for a bounded unknown exception.
+    // Called at most eight times in the MUSIC_APP branch, never from audio IO.
+    private static String boundedMetricaUnknownSite() {
+        try {
+            StackTraceElement[] frames=Thread.currentThread().getStackTrace();
+            for(int i=0;i<Math.min(32,frames.length);i++) {
+                String name=frames[i].getClassName();
+                if(name.startsWith("ru.yandex.music.")
+                        || name.startsWith("com.yandex.music.")
+                        || name.startsWith("io.appmetrica.")) {
+                    return passportFrameFingerprint(frames[i]);
+                }
+            }
+        } catch(Throwable ignored) { }
+        return "VENDOR_FRAME_NOT_OBSERVED";
+    }
+
     private static String passportFrameFingerprint(StackTraceElement frame) {
         if (frame == null) return "NO_FRAME";
         try {
@@ -1037,8 +1054,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                             // frequent; writing every duplicate has trimmed away
                             // our diagnostic build/renderer events on real phones.
                             if (!"MUSIC_APP".equals(metrica) ||
-                                    musicMetricaExceptions.incrementAndGet() <= 8)
+                                    musicMetricaExceptions.incrementAndGet() <= 8) {
                                 emit("METRICA_EXCEPTION", metrica, category);
+                                // The class/method fingerprint has no raw stack,
+                                // message, URL or account data; sample only the
+                                // first eight MUSIC_APP unknown occurrences.
+                                if("MUSIC_APP".equals(metrica)
+                                        && "EXC_OTHER".equals(category))
+                                    emit("METRICA_UNKNOWN_SITE","MUSIC_APP",
+                                        boundedMetricaUnknownSite());
+                            }
                         }
                     } catch (Throwable ignored) { }
                     return result;
