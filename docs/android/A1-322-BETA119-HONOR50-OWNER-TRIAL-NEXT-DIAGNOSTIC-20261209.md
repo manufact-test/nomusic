@@ -3,7 +3,7 @@
 Date: 2026-12-09
 Repository: manufact-test/nomusic
 Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-Live branch HEAD / BETA119 build source: 743a5c1132b2f3bdfbd5a7f837398456eaf733c6
+BETA119 code/build source commit: 743a5c1132b2f3bdfbd5a7f837398456eaf733c6
 BETA119 implementation commits are listed in section 2.
 
 ## 1. Current owner-test state
