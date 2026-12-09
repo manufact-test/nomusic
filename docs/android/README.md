@@ -1,3 +1,7 @@
+**09.12.2026 — CURRENT ANDROID A1 HANDOFF: BETA114 is in CI; APK is not yet verified for delivery.** Current source: `5ceb6cf1c4b820b2e8e0c52a2aaa33abf05333fc`. Delivery run [48300664989](https://github.com/manufact-test/nomusic/actions/runs/48300664989). The JVM job passed; the native ARM13 job was still in progress at the last check. Do not send a BETA112/BETA113 APK as BETA114 and do not invent a download link. First check [NEXT-CHAT.md](NEXT-CHAT.md), then [A1-317-BETA114-CURRENT-STATE-20261209.md](A1-317-BETA114-CURRENT-STATE-20261209.md). The single existing HONOR 50 test installation remains the only phone test target; audible replacement is not proven until playback is heard.
+
+---
+
 **27.11.2026 — CURRENT OWNER HANDOFF: BETA26 delivered; fresh HONOR 50 diagnostic pending.** Start with [NEXT-CHAT.md](NEXT-CHAT.md). BETA26 source `bcb5d9ccee56b2e8bcc5493c12514c07f342ee6b`; verified Floki direct HTTPS delivery is complete. The owner will attach the fresh phone TXT in the next chat. **Do not start another build before inspecting that TXT.** Current first-open diagnostic path and codec passthrough expectations: [BETA26 owner diagnostic next steps](CELIKOM-A1-BETA26-OWNER-DIAGNOSTIC-NEXT-STEPS-2026-11-27.md). Verified delivery and mandatory Floki constraints: [Floki delivery repair](CELIKOM-A1-FLOKI-DELIVERY-REPAIR-2026-11-25.md). Audio replacement is still unproven.
 
 ---
