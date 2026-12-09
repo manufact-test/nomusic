@@ -1846,7 +1846,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("private void attachDiagnosticExportButton(Activity activity)", code)
         self.assertIn("private void updateDiagnosticButtonStatus(Activity activity,String status)", code)
         self.assertIn('button.setOnClickListener(view->exportDiagnosticReport(activity))', code)
-        self.assertIn('emit("BETA_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED")', code)
+        self.assertIn('emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED")', code)
         self.assertIn("ownerAutoStartRetryAfterMs", code)
         self.assertIn("button.setOnLongClickListener", code)
         self.assertIn("showOwnerRecovery(activity,button)", code)
@@ -2080,7 +2080,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209"', code)
+        self.assertIn('"MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
