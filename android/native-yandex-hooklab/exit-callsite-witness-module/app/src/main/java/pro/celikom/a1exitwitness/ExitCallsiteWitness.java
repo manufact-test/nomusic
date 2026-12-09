@@ -4899,13 +4899,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private static int originalResponseHttpCode(Object response) {
-        if (response == null) return -1;
-        try {
-            Object value = response.getClass().getMethod("code").invoke(response);
-            return value instanceof Number ? ((Number) value).intValue() : -1;
-        } catch (Throwable unavailable) {
-            return -1;
-        }
+        return FckResponseConstructorContract.originalHttpCode(response);
     }
 
     private static boolean isOkHttpResponse(Object value) {
