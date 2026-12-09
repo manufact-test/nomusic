@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA111 FileInfo response + Cipher replacement HONOR50 trial
+name: CELIKOM A1 BETA112 FileInfo response + Cipher replacement HONOR50 trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
-      - name: Check exact original-response wiring before phone-trial export
+      - name: Check BETA112 FileInfo + Cipher replacement wiring before phone-trial export
         if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
@@ -135,20 +135,29 @@ jobs:
           from pathlib import Path
           root=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness')
           hook=(root/'ExitCallsiteWitness.java').read_text()
-          bridge=(root/'Native120LiveChildFactory120.java').read_text()
-          stage=(root/'StageBAudioEvidence.java').read_text()
+          owner=(root/'NativeOwnerControlPlane.java').read_text()
+          policy=(root/'NativeFileInfoReplacementPolicy.java').read_text()
+          patcher=(root/'CelikoFileInfoResponsePatcher.java').read_text()
           required=(
-              'Native120LiveChildFactory120.prepare(' in hook,
-              'return liveMode0ReturnedChild;' in hook,
-              'prepareDeferredVerifiedIssuerAtOriginalChild' in bridge,
-              'onConfirmedOriginalFileInfoResponse(' in hook,
-              'onConfirmedOriginalFileInfoResponse(' in stage,
-              'eligibleForCurrentSourceRecheck(' in hook,
-              'originalResponseHttpCode(rawResponse)' in hook,
+              'private synchronized void installFckFileInfoResponseWitness(' in hook,
+              'eligibleForAudioReplacement(' in hook,
+              'owner.grantForFileInfoResponse(trackId)' in hook,
+              'CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl)' in hook,
+              'private synchronized void installFckCipherPassthroughHooks()' in hook,
+              'CelikoCipherPassthrough.isMarkerKey(encoded)' in hook,
+              'CelikoCipherPassthrough.tryPassThrough(' in hook,
+              'FCK_PASSTHROUGH_CIPHERS.put(cipher,Boolean.TRUE)' in hook,
+              'NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId)' in owner,
+              'NativeFileInfoReplacementPolicy.parseResolve(' in owner,
+              'NativeFileInfoReplacementPolicy.signedGrant(' in owner,
+              'NativeGrantContract.isExactTrackId(trackId)' in policy,
+              'static boolean hasFileInfoCandidate(Object body)' in patcher,
+              'SOURCE_FIRST_BATCH_READ_ONLY = true' in hook,
+              'enableOneOwner2010NativeExoTrial()' not in hook,
           )
           if not all(required):
-              raise SystemExit('A1_OWNER_FILEINFO_TRIAL_NOT_WIRED')
-          print('OWNER_FILEINFO_TRIAL_WIRED_NOT_ACOUSTIC_PROOF')
+              raise SystemExit('BETA112_FILEINFO_CIPHER_TRIAL_NOT_WIRED')
+          print('BETA112_FILEINFO_CIPHER_WIRED_NOT_ACOUSTIC_PROOF')
           PY
       - uses: actions/setup-java@v4
         with:
@@ -547,7 +556,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA111-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-host0-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
@@ -564,7 +573,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA111-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing private A1 drafts are delivery envelopes on main.
@@ -574,7 +583,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-BETA111-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          name = "CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -601,8 +610,8 @@ jobs:
           # source. The actual Android source SHA is recorded in the receipt.
           gh release create "$tag" "$apk" README-RU.txt BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1 — private FileInfo/Cipher replacement BETA111 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "BETA111 owner-requested private HONOR50 test: successful correlated FileInfo response is rewritten with the fresh signed CELIKOM MP3 URL, and only the marker-key Cipher instance passes those MP3 bytes through. The old Child/Factory/native Exo replacement route is disabled for this isolated experiment. CI proves packaging and clone launch only; audible replacement remains UNPROVEN pending phone playback. UPDATE_EXISTING only. Original publisher app/account untouched. Build source $GITHUB_SHA; see provenance."
+            --title "CELIKOM A1 — private FileInfo/Cipher replacement BETA112 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "BETA112 owner-requested private HONOR50 test: successful correlated FileInfo response is rewritten with the fresh signed CELIKOM MP3 URL, and only the marker-key Cipher instance passes those MP3 bytes through. The old Child/Factory/native Exo replacement route is disabled for this isolated experiment. CI proves packaging and clone launch only; audible replacement remains UNPROVEN pending phone playback. UPDATE_EXISTING only. Original publisher app/account untouched. Build source $GITHUB_SHA; see provenance."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -612,7 +621,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-BETA111-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
