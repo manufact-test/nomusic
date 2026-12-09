@@ -30,10 +30,11 @@ public final class FckResponseConstructorContract {
     public static boolean eligibleForAudioReplacement(String trackId,
             boolean samePublisherRequest, int originalHttpCode, String dtoCategory) {
         return samePublisherRequest
-            && trackId != null && trackId.matches("[1-9][0-9]{0,19}")
+            && trackId != null && trackId.matches("[1-9][0-9]{0,23}")
             && originalHttpCode >= 200 && originalHttpCode < 300
             && ("GET_FILE_INFO_DTO".equals(dtoCategory)
-                || "FILE_INFO_DTO".equals(dtoCategory));
+                || "FILE_INFO_DTO".equals(dtoCategory)
+                || "FILEINFO_SHAPE".equals(dtoCategory));
     }
 
     /** Retained diagnostic name for the original selected-source correlation. */
