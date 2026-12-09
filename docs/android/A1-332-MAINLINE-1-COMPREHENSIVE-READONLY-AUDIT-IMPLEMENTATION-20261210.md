@@ -31,3 +31,8 @@ Runtime calls inserted in `ExitCallsiteWitness` are observers only: no changed s
 6. Retire only provably unused dependency clusters, not whole mixed classes (`NativeOwnerControlPlane`, `NativeTrackIdBetaPolicy`, `NativeHookEntry`). Strong source-orphan candidates: `NativePcmProbe`, `NativeProductionFactoryProxyGate`, `NativeSourceInstanceFence`; all still **NOT** `UNUSED_PROVEN`. Remove associated tests and CI only with a proven deletion, separately gated.
 
 **Status at this checkpoint:** static audit and runtime observer modifications done, source-correlation proof remains incomplete, 61-class compiled Dex and ARM13 verdict pending. No APK export or source removal claimed.
+
+
+## Stable owner diagnostic marker
+
+The single combined owner capture is tagged \`MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210\` in the TXT. This replaces the old 2026-12-09 marker **for diagnostic identification only**; audio/grant/DTO/Cipher behavior is unchanged. The bounded Metrica unknown-site fingerprint \`METRICA_UNKNOWN_SITE\` is sampled for at most the first eight MUSIC_APP \`EXC_OTHER\` occurrences and contains only a hash of class+method, no raw message or stack trace.

@@ -27,7 +27,7 @@ class PreContextDiagnosticBufferTest(unittest.TestCase):
         self.assertIn("MAINLINE_DIAGNOSTIC_SESSION.start()", SOURCE)
         self.assertIn('MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN")', SOURCE)
         self.assertIn("MAINLINE_DIAGNOSTIC_SESSION.append(line)", SOURCE)
-        self.assertIn("MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209", SOURCE)
+        self.assertIn("MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210", SOURCE)
         append_start = SOURCE.index("private static void appendLocalDiagnosticEventNow")
         append_end = SOURCE.index("static void emitFileInfoCorrelation", append_start)
         append_block = SOURCE[append_start:append_end]
@@ -47,6 +47,9 @@ class PreContextDiagnosticBufferTest(unittest.TestCase):
         ):
             self.assertIn(marker, SOURCE)
         self.assertIn("FILEINFO_CORRELATION.summaryLines()", SOURCE)
+        self.assertIn("MAINLINE_AUDIT.summaryLines(SOURCE_FIRST_BATCH_READ_ONLY)", SOURCE)
+        self.assertIn("MAINLINE_AUDIT.playback(stage,outcome,correlationId!=null)", SOURCE)
+        self.assertIn("boundedMetricaUnknownSite()", SOURCE)
         self.assertIn("FILEINFO_CORRELATION.beginDiagnosticSession()", SOURCE)
         self.assertIn('"CALLBACK_METHODS"', SOURCE)
         self.assertIn('"TOTAL_"+total+"_NEW_"+added', SOURCE)

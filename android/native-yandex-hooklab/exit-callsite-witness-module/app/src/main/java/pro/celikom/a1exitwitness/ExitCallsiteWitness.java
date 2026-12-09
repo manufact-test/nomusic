@@ -87,7 +87,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // MAINLINE-1 is the owner-accepted FileInfo/Cipher replacement path.
     // Historical PCM, Renderer and Child/Factory experiments remain read-only.
     private static final String DIAGNOSTIC_BUILD =
-        "MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209";
+        "MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210";
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
