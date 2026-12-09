@@ -114,7 +114,7 @@ BETA112 source commit: 4605bcf527cdbc141530ae1061151578cff25bcc. Its original im
 ## 7. Reference documents
 
 - NEXT-CHAT.md — canonical live handoff.
-- A1-320 — current BETA117 owner diagnostic and FileInfo grant-cache task.
+- A1-320 — historical BETA117 owner diagnostic and FileInfo grant-cache miss; current BETA119 trial is in A1-322.
 - A1-310 — F_ckCensor FileInfo response-boundary behavior.
 - A1-312 — response loader and runtime history.
 - A1-315 through A1-319 — historical BETA112–BETA116 implementation and diagnostic records.
