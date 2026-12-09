@@ -15,12 +15,13 @@ Current delivery workflow:
 - Source SHA: `5ceb6cf1c4b820b2e8e0c52a2aaa33abf05333fc`
 - `jvm-issuer-proxy-contract`: SUCCESS.
 - `actual-2025-own-lspatch2-disposable-native-arm13`: IN PROGRESS.
-- Last checked: steps 1–19 completed; step 20, `Generate exact owned 2025 MediaDataSource read-only targets`, was in progress; steps 21–31 had not started.
-- Last API update time returned: `2026-12-09T12:21:40Z`. The workflow still reported `in_progress`, but its update timestamp had not advanced at the last check. While the job is running, downloading its log returned `BlobNotFound`.
+- Latest checked step list: steps 1–23 completed; step 24, `No-suppression native ARM13 publisher-first side-by-side 75s test`, is IN PROGRESS; steps 25–31 are pending.
+- The main workflow has successfully completed its Android 13 ARM64 + ARMv7 guest boot (steps 22–23). The current active stage is the 75-second publisher-first runtime check.
+- Run metadata still returned `updated_at=2026-12-09T12:21:40Z`, even though the job step list had advanced. Trust the latest job-step list, not that stale run timestamp alone. While the job is running, downloading its log returned `BlobNotFound`.
 
 **First action in the next chat:** re-check run 48300664989 and its active job. Do not start another build or assume it is still progressing without checking.
 
-The remaining main-workflow stages, in order, are: complete MediaDataSource target generation; prepare separate test signing/native tools; syntax-check and boot the Android 13 ARM64 + ARMv7 guest; run the no-suppression publisher-first 75-second check; package Russian phone instructions; create the unpublished GitHub Draft Release with APK, README, provenance and SHA-256 files; clean temporary guest/signing material.
+The remaining main-workflow stages are: finish the active 75-second check; package Russian phone instructions; create the unpublished GitHub Draft Release with APK, README, provenance and SHA-256 files; clean temporary guest/signing material.
 
 ## 2. What BETA114 changes
 
