@@ -46,7 +46,7 @@ NO_CURRENT_SOURCE was recorded for the FileInfo-shaped response, but the current
 
 **BETA117 correction:** the change from NativeFileInfoReplacementPolicy.allowsTrackId(key) to NativeGrantContract.isExactTrackId(key) was a semantic no-op. The wrapper already returned that exact method in the parent commit. The creator-prefetch call existed before BETA117. Do not describe BETA117 as a functional creator-prefetch fix.
 
-The current known failure boundary is the FileInfoGrantCache lookup at response time. The exact reason the grant is absent is not yet proven. Shared PREFETCH/resolve/grant counters cannot be attributed specifically to the FileInfo cache. See A1-320 for the event-by-event evidence and source locations.
+At the BETA117 checkpoint, the known failure boundary was the FileInfoGrantCache lookup at response time. The exact reason the grant was absent was not proven; BETA119 is the targeted follow-up now awaiting owner diagnostics. Shared PREFETCH/resolve/grant counters cannot be attributed specifically to the FileInfo cache. See A1-320 for the event-by-event evidence and source locations.
 
 ## 3. Mandatory execution protocol
 
