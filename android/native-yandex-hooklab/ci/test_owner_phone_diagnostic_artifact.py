@@ -165,7 +165,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
     def test_delivery_keeps_native_success_gate_and_owner_draft(self):
         workflow = Path(__file__).resolve().parents[3] / ".github/workflows/android-a1-metrica-init-state-observer-arm13.yml"
         raw = workflow.read_text()
-        start = raw.index("      - name: Deliver accepted owner-phone APK as unpublished owner-only draft release")
+        start = raw.index("      - name: Deliver BETA113 APK as an unpublished GitHub draft for the HONOR 50 test")
         end = raw.index("      - name: Remove all original/clone private files", start)
         block = raw[start:end]
         self.assertIn("if: success() &&", block)
