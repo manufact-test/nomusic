@@ -1,19 +1,24 @@
-# CELIKOM A1 BETA119 — FileInfo creator-prefetch replay + grant-state evidence
+# CELIKOM A1 BETA120 — response-side FileInfo grant prefetch + wait
 
-Это обновление для **единственной существующей установки CELIKOM / Yandex Music** на HONOR 50 (Android 13), уже авторизованной основным аккаунтом. BETA119 устанавливается поверх неё. Вторую копию Яндекс Музыки создавать или устанавливать не нужно.
+Это обновление для **единственной существующей установки CELIKOM / Yandex Music** на HONOR 50 (Android 13), уже авторизованной основным аккаунтом. BETA120 устанавливается поверх неё. Вторую копию Яндекс Музыки создавать или устанавливать не нужно.
 
 ## Что исправлено
 
 В BETA118 точный original TCA creator prefetch запускался до раннего выхода при пустом Track. Но если сам creator появлялся **до регистрации owner callback или до активации CELIKOM-сессии**, вызов терялся: callback отсутствовал либо owner ещё не был включён.
 
-BETA119 повторно запускает последние до 8 точных, непротиворечивых TCA creator keys после успешной активации CELIKOM. Повторный запуск ограничен недавними creator-записями и использует существующий FileInfoGrantCache. Новая аудиоархитектура не добавляется.
+BETA120 повторно запускает последние до 8 точных, непротиворечивых TCA creator keys после успешной активации CELIKOM. Повторный запуск ограничен недавними creator-записями и использует существующий FileInfoGrantCache. Новая аудиоархитектура не добавляется.
 
-Также добавлены privacy-safe маркеры, которые разделяют:
-- запуск creator/request prefetch;
+Главное исправление BETA120 — закрыт преждевременный выход на Response boundary. Если для точного TrackId пришедшего FileInfo Response нет ни готового grant, ни активного pending-запроса, CELIKOM теперь запускает signed Resolve именно для этого TrackId **до возврата исходного DTO**. На фоновом потоке он ждёт завершения до 3 секунд и повторно проверяет кэш. Главный поток Android не блокируется.
+
+Если Resolve возвращает not found, grant не проходит подпись/Range или ожидание завершается без grant, исходный Response остаётся нетронутым. Подмена DTO и Cipher marker-key по-прежнему требуют отдельного подтверждения реальным звуком.
+
+Privacy-safe маркеры разделяют:
+- запуск creator/request и response-side prefetch;
+- отсутствие pending и запуск нового Resolve;
 - ответ CELIKOM not found или отклонённый результат;
 - проверку signed grant и Range;
 - принятие grant кэшем;
-- cache hit, pending wait, timeout и cache miss на Response boundary.
+- pending wait, timeout, cache hit/miss и последующую попытку DTO patch.
 
 Сырые TrackId, URL, токены, данные аккаунта и аудиобайты в диагностику не попадают.
 
@@ -23,8 +28,8 @@ BETA119 повторно запускает последние до 8 точны
 2. Запустить «Как в 2010-м» с начала и проверить, появилась ли подмена.
 3. Если по-прежнему звучит оригинал, сохранить один TXT диагностики кнопкой CELIKOM и прислать его в чат.
 
-Диагностический маркер: A1_BETA119_FCK_FILEINFO_CREATOR_PREFETCH_REPLAY_GRANT_CACHE_20261209.
+Диагностический маркер: A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209.
 
-APK: CELIKOM-A1-BETA119-FCK-FILEINFO-PREFETCH-REPLAY-HONOR50-20261209.apk.
+APK: CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk.
 
 Сборка и зелёный CI не являются доказательством подмены. Критерий успеха — только реально услышанный альтернативный звук на HONOR 50.
