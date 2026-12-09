@@ -3,7 +3,7 @@
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Live branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`  
+Source recovery commit: `19b2089c6204bee0ecfb118195f157a044772455`  
 Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb` (code tree restored exactly; later branch commits are documentation/recovery only)
 
 ## 1. Owner phone trial result
@@ -45,7 +45,7 @@ The source now:
 The Response hook remains strictly read-only. It does not modify Response/DTO/body/URL/codec/key/status/cache/SQL/Cipher and does not create or authorize a grant.
 
 Core implementation commit: `b28c1ab3e27256594ca611dcb270f9ecf02e59dd`.  
-Current branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`; the source tree is restored to code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
+Source recovery baseline: commit `19b2089c6204bee0ecfb118195f157a044772455`; the source tree is restored to code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
 
 ## 4. Remaining publisher-semantic blocker
 
@@ -65,7 +65,7 @@ F_ckCensor's working path mutates the FileInfo DTO/URL and uses Cipher pass-thro
 
 ## 5. CI state
 
-On live branch HEAD `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
+On source recovery baseline `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
 
 - BETA110 Response-loader/JVM issuer-proxy contract: SUCCESS (run `48260021836`, job `148151248172`).
 - Native renderer observer JVM regressions: SUCCESS (run `48260021795`).

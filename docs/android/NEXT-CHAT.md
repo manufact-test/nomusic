@@ -4,7 +4,7 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Live branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`  
+Source recovery commit: `19b2089c6204bee0ecfb118195f157a044772455` (code tree identical to checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`).  
 Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb` (source tree restored exactly; later branch commits are documentation/recovery only).  
 Last owner-tested APK: **BETA109**, private unpublished GitHub DRAFT.  
 **BETA110 пока source-only; APK не экспортировалась.**
@@ -40,7 +40,7 @@ BETA110 source теперь:
 
 Основной source commit: `b28c1ab3e27256594ca611dcb270f9ecf02e59dd`.  
 Последующие commits обновили regression/build markers и export summary.  
-Current branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`; the code tree remains at checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
+Source recovery baseline: commit `19b2089c6204bee0ecfb118195f157a044772455`; the code tree remains at checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
 
 **Это исправление границы наблюдения, а не доказанная акустическая подмена.**
 
@@ -60,7 +60,7 @@ FileInfo response F_ckCensor даёт границу для TrackId и файл�
 
 ## 4. CI BETA110
 
-На live branch HEAD `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
+На source recovery baseline `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
 - BETA110 Response-loader/JVM issuer-proxy contract — SUCCESS (run `48260021836`, JVM job `148151248172`).
 - Native renderer observer JVM regressions — SUCCESS (run `48260021795`).
 - Source-first Proxy original-fallback JVM — SUCCESS (run `48260021862`).
@@ -112,6 +112,6 @@ CI green не заменяет проверку звука на HONOR 50.
 
 ## 8. Перед любыми изменениями
 
-Перед любыми изменениями получить фактический live HEAD ветки и проверить, какие docs-only/recovery commits идут после последнего code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`. На момент handoff live HEAD — `19b2089c6204bee0ecfb118195f157a044772455`; code tree совпадает с `0a1dfc`.
+Перед любыми изменениями получить фактический live HEAD ветки и проверить, какие docs-only/recovery commits идут после последнего code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`. Source recovery baseline — `19b2089c6204bee0ecfb118195f157a044772455`; code tree совпадает с `0a1dfc`.
 
 Сначала прочитать A1-314 и проверить актуальные CI jobs. Продолжать только с поиском настоящего producer оригинального Yandex publisher-semantic receipt. Не собирать owner APK, пока полный admission path не может дойти до original Renderer. Если producer отсутствует, сохранить fail-closed gates и запросить отдельное решение владельца до изменения identity contract.
