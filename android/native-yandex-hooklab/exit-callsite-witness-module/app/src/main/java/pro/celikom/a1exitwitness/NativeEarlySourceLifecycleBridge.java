@@ -98,7 +98,8 @@ final class NativeEarlySourceLifecycleBridge
     private CertifiedPublisherSource certifiedPublisherSource;
 
     /** Immutable CELIKOM owner grant bound to the exact successful setter tuple. */
-    static final class OwnerGrantSource {
+    static final class OwnerGrantSource
+            implements NativeGrantContract.OwnerGrantSourceBinding {
         final Object track,album,source;
         final long generation,durationMs;
         final String trackId,albumId,editionId;
@@ -442,8 +443,11 @@ final class NativeEarlySourceLifecycleBridge
 
     @Override public synchronized void originalPublisherTrackIdCandidate(
             long generation,String originalId) {
-        if(generation!=latestSetterGeneration || originalPeriodPrepareSealed
-                || originalPeriodRef!=null || publisherTrackIdConflict
+        boolean ownerGrantCandidate=authorizedOneOwner2010(originalId);
+        if(generation!=latestSetterGeneration
+                || (ownerGrantCandidate ? ownerGrantFirstOpenSealed
+                    : (originalPeriodPrepareSealed || originalPeriodRef!=null))
+                || publisherTrackIdConflict
                 || !NativeGrantContract.isExactTrackId(originalId))return;
         if(originalPublisherTrackIdCandidate!=null
                 && !originalPublisherTrackIdCandidate.equals(originalId)) {

@@ -187,9 +187,14 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
     private static boolean ownerGrantScopeMatches(
             Native120SourceFirstAdapter.Selected selected,
             NativeGrantContract.Grant grant,long assetDurationMs) {
-        if(selected==null || selected.editionObject==null
-                || !"pro.celikom.a1exitwitness.NativeEarlySourceLifecycleBridge$OwnerGrantSource"
-                    .equals(selected.editionObject.getClass().getName()))return false;
+        if(selected==null || selected.editionObject==null)return false;
+        if(selected.editionObject instanceof NativeGrantContract.OwnerGrantSourceBinding) {
+            return ((NativeGrantContract.OwnerGrantSourceBinding)selected.editionObject)
+                .matches(selected.track,selected.album,selected.source,selected.generation,
+                    selected.trackId,selected.albumId,selected.editionId,assetDurationMs,grant);
+        }
+        if(!"pro.celikom.a1exitwitness.NativeEarlySourceLifecycleBridge$OwnerGrantSource"
+                .equals(selected.editionObject.getClass().getName()))return false;
         try {
             java.lang.reflect.Method method=selected.editionObject.getClass().getDeclaredMethod(
                 "matches",Object.class,Object.class,Object.class,long.class,

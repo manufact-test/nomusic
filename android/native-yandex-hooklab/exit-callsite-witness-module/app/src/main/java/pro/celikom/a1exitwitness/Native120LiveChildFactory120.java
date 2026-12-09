@@ -229,10 +229,6 @@ final class Native120LiveChildFactory120 {
                 || !early.hasExactOwnerGrant(generation,originalTrack,
                     originalAlbum,originalSource,grant))
             return "ORIGINAL_SOURCE_GENERATION_NOT_CURRENT";
-        final ArrayList<DeferredBinding> snapshot;
-        synchronized(Native120LiveChildFactory120.class) {
-            snapshot=new ArrayList<>(deferredBindings);
-        }
         try {
             Class<?> selectedType=Class.forName(
                 "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$Selected",
@@ -243,6 +239,10 @@ final class Native120LiveChildFactory120 {
             Object[] chosen=null;
             boolean firstOpenWon=false;
             for(int attempt=0;attempt<40;attempt++) {
+                final ArrayList<DeferredBinding> snapshot;
+                synchronized(Native120LiveChildFactory120.class) {
+                    snapshot=new ArrayList<>(deferredBindings);
+                }
                 ArrayList<Object[]> matches=new ArrayList<>();
                 for(DeferredBinding binding:snapshot) {
                     Object boundSource=binding.source.get();

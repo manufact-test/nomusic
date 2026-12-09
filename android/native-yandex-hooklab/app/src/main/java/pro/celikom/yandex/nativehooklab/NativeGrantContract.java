@@ -55,6 +55,13 @@ public final class NativeGrantContract {
         }
     }
 
+    /** Marker contract for a source-scoped owner grant; never a publisher receipt. */
+    public interface OwnerGrantSourceBinding {
+        boolean matches(Object track,Object album,Object source,long generation,
+                String trackId,String albumId,String editionId,long assetDurationMs,
+                Object exactGrant);
+    }
+
     public static boolean isExactTrackId(String id) {
         return id != null && TRACK.matcher(id).matches();
     }
