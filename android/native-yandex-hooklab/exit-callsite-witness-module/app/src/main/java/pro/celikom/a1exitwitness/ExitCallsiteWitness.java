@@ -81,7 +81,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V111_FCK_FILEINFO_PARSE_RESPONSE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // The only owner replacement route in BETA112 is FileInfo Response + Cipher.
+    // The only owner replacement route in BETA114 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -309,9 +309,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean nativeTrackContinuationHookReady;
     private boolean nativeTrackWrapperHookReady;
     private boolean issuerTrackIdProxyHookReady;
-    // BETA113: retain the F_ckCensor-compatible Response constructor hook and
-    // add the actual Retrofit OkHttpCall.parseResponse return boundary. The
-    // latter sees the materialized Response before Retrofit delivers it.
+    // BETA114: select the exact Retrofit Response ABI and discover the actual
+    // returned Call instance's parse boundary before Retrofit delivers it.
     private volatile boolean fckResponseConstructorHookReady;
     private volatile boolean fckResponseBodyGetterHookReady;
     private final java.util.Set<Method> fckResponseBodyGetterHookedMethods =
