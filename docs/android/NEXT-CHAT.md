@@ -1,6 +1,6 @@
 # CELIKOM Android A1 — NEXT CHAT / CURRENT HANDOFF
 
-**Актуально: 9 декабря 2026, 12:27 UTC. Текущая тестовая сборка — BETA114. APK пока НЕ подтверждена к выдаче.**
+**Актуально: 9 декабря 2026. Текущая тестовая сборка — BETA114. APK пока НЕ подтверждена к выдаче.**
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
@@ -17,9 +17,10 @@ https://github.com/manufact-test/nomusic/actions/runs/48300664989
 Последняя проверенная картина:
 - `jvm-issuer-proxy-contract` — SUCCESS.
 - `actual-2025-own-lspatch2-disposable-native-arm13` — IN PROGRESS.
-- Шаги 1–19 завершены.
-- Шаг 20 `Generate exact owned 2025 MediaDataSource read-only targets` был IN PROGRESS.
-- Последнее время обновления run, возвращённое GitHub API: `2026-12-09T12:21:40Z`; статус всё ещё `in_progress`, но timestamp не двигался. При активном job скачивание логов вернуло `BlobNotFound`.
+- Шаги 1–23 завершены.
+- Android 13 ARM64 + ARMv7 guest успешно загружен (шаги 22–23).
+- Шаг 24 `No-suppression native ARM13 publisher-first side-by-side 75s test` — IN PROGRESS; шаги 25–31 ещё pending.
+- Run metadata всё ещё возвращает `updated_at=2026-12-09T12:21:40Z`, хотя job steps продвинулись. Ориентироваться на свежий список steps, а не только на run timestamp. Пока job активен, скачивание логов возвращало `BlobNotFound`.
 
 **Не считать run зависшим или продолжающимся наугад — сначала запросить актуальный статус и steps.** Не запускать повторную сборку, пока не выяснено состояние этого run.
 
