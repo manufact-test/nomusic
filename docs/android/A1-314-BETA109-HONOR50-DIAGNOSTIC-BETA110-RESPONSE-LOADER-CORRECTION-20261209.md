@@ -1,5 +1,8 @@
 # A1-314 — BETA109 HONOR 50 diagnostic and BETA110 Response loader correction
 
+> **HISTORICAL / SUPERSEDED FOR BETA112 (2026-12-09):** This document records the earlier BETA109/BETA110 read-only/source-first decision. The owner has since explicitly authorized the F_ckCensor-style FileInfo Response replacement + marker-key Cipher pass-through route for BETA112. Do not apply the old "no FileInfo mutation / no Cipher" restriction to this experiment, do not require the old Child → Factory → DataSource publisher-receipt path, and do not ask for permission again. Current implementation and status: `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md` and `docs/android/NEXT-CHAT.md`. The GPL source-copy boundary remains: reproduce behavior independently; do not copy F_ckCensor source code.
+
+
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
