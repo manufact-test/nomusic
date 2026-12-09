@@ -1,7 +1,5 @@
 > **CURRENT EXECUTION UPDATE (2026-12-09):** The active owner trial is now BETA114, not BETA112/BETA113. The current source commit is `5ceb6cf1c4b820b2e8e0c52a2aaa33abf05333fc`; delivery run [48300664989](https://github.com/manufact-test/nomusic/actions/runs/48300664989) has a successful JVM job and an in-progress native ARM13 job at the last check. No BETA114 APK has been verified for download yet. See [A1-317](A1-317-BETA114-CURRENT-STATE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md) before acting. The BETA112/BETA113 details below are historical execution records; do not follow their old next-action sections.
 
-> **CURRENT EXECUTION UPDATE (2026-12-09):** The BETA112 diagnostic has been received. The response-constructor hook registered but observed no FileInfo Response; BETA113 adds independent `OkHttpCall.parseResponse` and `Response.body()` fallback hooks. The current build and the only remaining step (HONOR 50 playback of BETA113) are recorded in [A1-316](A1-316-BETA113-DIAGNOSTIC-RESPONSE-BOUNDARY-FIX-20261209.md) and `NEXT-CHAT.md`. The protocol below remains the execution contract; BETA112-specific status is historical.
-
 
 # A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
