@@ -68,6 +68,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelationTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/MainlineAuditSummaryTest.java'
       # The mode-0 Child -> class-backed Factory -> local DataSource path
       # is part of the same ARM13 smoke gate, not only the module hook source.
       - 'android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java'
@@ -268,12 +269,15 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePendingDiagnosticEvents.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelation.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/MainlineAuditSummary.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePendingDiagnosticEventsTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java \
-            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelationTest.java
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoPlaybackCorrelationTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/MainlineAuditSummaryTest.java
           java -cp "$d" pro.celikom.a1exitwitness.NativePendingDiagnosticEventsTest
           java -cp "$d" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
           java -cp "$d" pro.celikom.a1exitwitness.FileInfoPlaybackCorrelationTest
+          java -cp "$d" pro.celikom.a1exitwitness.MainlineAuditSummaryTest
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_precontext_diagnostic_buffer.py -v
       - name: Verify owner PCM16 acoustic trial is exactly bounded
         shell: bash

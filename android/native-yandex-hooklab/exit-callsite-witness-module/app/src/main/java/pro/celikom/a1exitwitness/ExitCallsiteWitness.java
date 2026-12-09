@@ -81,6 +81,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
     private static final FileInfoPlaybackCorrelation FILEINFO_CORRELATION =
         new FileInfoPlaybackCorrelation();
+    private static final MainlineAuditSummary MAINLINE_AUDIT = new MainlineAuditSummary();
     private static final DiagnosticSessionBuffer MAINLINE_DIAGNOSTIC_SESSION =
         new DiagnosticSessionBuffer();
     // MAINLINE-1 is the owner-accepted FileInfo/Cipher replacement path.
@@ -3556,6 +3557,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain -> {
                         Object result=chain.proceed(); // exactly once, unmodified
                         try {
+                            MAINLINE_AUDIT.rendererAttached();
                             NATIVE_RENDERER_EVIDENCE.onAttach(
                                 chain.getThisObject(),chain.getArg(1));
                         } catch (Throwable ignored) { }
@@ -5785,11 +5787,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object callback=chain.getArg(0);
+                        try { MAINLINE_AUDIT.setCallbackCalled(); } catch(Throwable ignored) { }
                         if(callback!=null)
                             installMediaSessionCallbackWitness(callback.getClass());
                         return chain.proceed();
                     });
                 mediaSessionSetCallbackHookedMethods.add(method);
+                MAINLINE_AUDIT.setCallbackHooked();
                 hooked++;
             }
         } catch(Throwable ignored) { }
@@ -5822,6 +5826,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             return result;
                         });
                     mediaSessionCallbackHookedMethods.add(method);
+                    MAINLINE_AUDIT.callbackHooked();
                 } catch(Throwable ignored) { }
             }
         }
@@ -6101,6 +6106,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             // may all be prefetch). Only emitted enum reasons
                             // are bounded by emitMode0Once below.
                             mode0OriginalChildShapeEvents.incrementAndGet();
+                             MAINLINE_AUDIT.childObserved();
                             {
                                 // The source method receives the parent Of6,
                                 // but the signed Ir8 stores its own derived Of6.
@@ -6191,13 +6197,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         && sameEpoch && signedChildCallProof!=null
                                         && "MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED"
                                             .equals(sourceAbi)) {
+                                    MAINLINE_AUDIT.deferredAttempt();
                                     Object[] attempt=Native120LiveChildFactory120.prepare(
                                         loader,hostLinkedLoader,originalChild,
                                         derivedChildOf6,setter,signedChildCallProof,
                                         NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE);
                                     if(attempt!=null && attempt.length==2) {
-                                        if(attempt[0]!=null && attempt[0]!=originalChild)
+                                        if(attempt[0]!=null && attempt[0]!=originalChild) {
+                                            MAINLINE_AUDIT.returnedDifferentChild();
                                             liveMode0ReturnedChild=attempt[0];
+                                        }
                                         staged=(String)attempt[1];
                                     }
                                 }
@@ -6822,8 +6831,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     // same decoder with original Yandex bytes.
                                     throw sourceFailure;
                                 } catch(Throwable ignored) { }
-                                if(alternateLength!=null)NativeTrackIdBetaPolicy.mark(
-                                    NativeTrackIdBetaPolicy.Step.AUDIO_OPEN);
+                                if(alternateLength!=null) {
+                                    MAINLINE_AUDIT.alternateExoOpened();
+                                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.AUDIO_OPEN);
+                                }
                                 // Once the original publisher DataSource
                                 // has started its FIRST open, permanently
                                 // pin that exact Java source to ORIGINAL.
@@ -6838,7 +6849,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     ?alternateLength
                                     :chain.proceed(); // exactly one publisher original open
                                 try {
-                                    STAGE_B_AUDIO.onExoOpen();
+                                    MAINLINE_AUDIT.stageBOpened();
+                                     STAGE_B_AUDIO.onExoOpen();
                                     // Snapshot only the statically pinned ORIGINAL UC2 position/length
                                     // after unchanged native open. Raw offsets never leave memory.
                                     Long pos=null,len=null,actual=null;
@@ -6894,6 +6906,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     throw failure; // never mix original bytes
                                 } catch(Throwable ignored) { }
                                 if(alternate!=null && alternate>0) {
+                                    MAINLINE_AUDIT.alternateExoRead();
                                     NativeTrackIdBetaPolicy.mark(
                                         NativeTrackIdBetaPolicy.Step.AUDIO_READ);
                                     // Read-only, bounded object-identity probe at the
@@ -7104,7 +7117,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     position=Long.valueOf(p.getLong(spec));
                                     length=Long.valueOf(l.getLong(spec));
                                 }
-                                STAGE_B_AUDIO.onExoOpen();
+                                MAINLINE_AUDIT.stageBOpened();
+                                     STAGE_B_AUDIO.onExoOpen();
                                 STAGE_B_AUDIO.onExoSourceInstanceOpen(
                                     chain.getThisObject(),position,length,actual);
                             } catch(Throwable ignored) { }
@@ -8837,6 +8851,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     output.write(summary.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
                 }
+                for (String summary : MAINLINE_AUDIT.summaryLines(SOURCE_FIRST_BATCH_READ_ONLY)) {
+                    output.write(summary.getBytes(StandardCharsets.UTF_8));
+                    output.write('\n');
+                }
                 for (String summary : NativeTrackIdBetaPolicy.orderedDiagnosticSummary()) {
                     output.write(summary.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
@@ -8968,6 +8986,8 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static void emitPlaybackCorrelation(String correlationId,
             String stage,String outcome) {
+        try { MAINLINE_AUDIT.playback(stage,outcome,correlationId!=null); }
+        catch(Throwable ignored) { }
         long sequence=FILEINFO_CORRELATION.recordEvent(correlationId,stage);
         long elapsed=FILEINFO_CORRELATION.elapsedRealtimeMs();
         String thread="OTHER";
