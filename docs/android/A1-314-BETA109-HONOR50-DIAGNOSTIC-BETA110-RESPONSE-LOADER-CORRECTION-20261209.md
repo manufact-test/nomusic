@@ -45,7 +45,7 @@ The source now:
 The Response hook remains strictly read-only. It does not modify Response/DTO/body/URL/codec/key/status/cache/SQL/Cipher and does not create or authorize a grant.
 
 Core implementation commit: `b28c1ab3e27256594ca611dcb270f9ecf02e59dd`.  
-Current branch HEAD: `562120cc496e6b10d2c9afe1a4b850a301e58e70`.
+Current branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`; the source tree is restored to code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
 
 ## 4. Remaining publisher-semantic blocker
 
