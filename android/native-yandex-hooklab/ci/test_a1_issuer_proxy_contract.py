@@ -150,7 +150,16 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("NativeFileInfoReplacementPolicy.signedGrant(", response_grant)
         self.assertIn("fileInfoGrantCache.get(", response_grant)
         self.assertIn("fileInfoGrantCache.pending(", response_grant)
-        self.assertIn("pending.await(3000L,TimeUnit.MILLISECONDS)", response_grant)
+        self.assertIn("FILEINFO_RESPONSE_NO_PENDING", response_grant)
+        self.assertIn("if(pending==null)", response_grant)
+        self.assertIn(
+            "warmFileInfoGrantFromPublisherTrackId(publisherTrackId)", response_grant
+        )
+        self.assertLess(
+            response_grant.index("warmFileInfoGrantFromPublisherTrackId(publisherTrackId)"),
+            response_grant.index("pending.await(3000L,TimeUnit.MILLISECONDS)"),
+            "response must start the exact-ID prefetch before waiting or returning a miss",
+        )
         self.assertNotIn("warmGrant", response_grant)
         self.assertNotIn("NativeTrackIdBetaPolicy.allows(", response_grant)
         fileinfo_prefetch_start = owner.index("void warmFileInfoGrantFromPublisherTrackId(")
@@ -321,7 +330,10 @@ class IssuerProxyContractTest(unittest.TestCase):
         response_processing = code[response_processing_start:response_processing_end]
         self.assertIn('eligibleForAudioReplacement(', response_processing)
         self.assertIn('owner.grantForFileInfoResponse(trackId)', response_processing)
-        self.assertIn('owner.warmFileInfoGrantFromPublisherTrackId(trackId)', response_processing)
+        self.assertNotIn(
+            'owner.warmFileInfoGrantFromPublisherTrackId(trackId)', response_processing,
+            "a response miss must not start its only prefetch after the grant lookup has returned",
+        )
         self.assertIn('CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)', response_processing)
         self.assertIn('fckFileInfoReplacementEvents.incrementAndGet()', response_processing)
         self.assertIn('onConfirmedOriginalFileInfoResponse(', response_processing)
