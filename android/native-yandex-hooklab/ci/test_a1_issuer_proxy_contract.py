@@ -344,5 +344,21 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertNotIn('chain.setResult(', method)
 
 
+    def test_exact_creator_prefetch_uses_fileinfo_policy_before_response(self):
+        evidence = (MODULE / "StageBAudioEvidence.java").read_text(encoding="utf-8")
+        start = evidence.index("// Start the FileInfo grant prefetch from the exact original TCA creator key")
+        end = evidence.index("// In the issuer-signed creator", start)
+        warm = evidence[start:end]
+        self.assertIn("fromExactTcaCreator", warm)
+        self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(key)", warm)
+        self.assertNotIn("NativeTrackIdBetaPolicy.allows(key)", warm)
+        self.assertIn("prefetch.warm(key)", warm)
+
+        policy_test = (TESTS / "pro/celikom/a1exitwitness/NativeFileInfoReplacementPolicyTest.java").read_text(encoding="utf-8")
+        self.assertIn("!NativeTrackIdBetaPolicy.allows(TRACK)", policy_test)
+        self.assertIn("ANY_EXACT_NUMERIC_FILEINFO_TRACKID_ACCEPTED", policy_test)
+
+
+
 if __name__ == "__main__":
     unittest.main()

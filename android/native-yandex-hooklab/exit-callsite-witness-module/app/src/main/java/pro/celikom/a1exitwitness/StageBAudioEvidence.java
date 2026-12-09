@@ -1695,12 +1695,14 @@ final class StageBAudioEvidence {
             }
         }
         if (track==null || wrapper==null) return;
-        // Warm a strictly allowlisted first-party constructor key even if
-        // original FileInfo is already cached and Retrofit is never invoked.
-        // Warm never authorizes a source: the real setter and signed grant do.
+        // Start the FileInfo grant prefetch from the exact original TCA creator key,
+        // before the FileInfo API request can race ahead of CELIKOM resolve.
+        // This is only a bounded prefetch: exact numeric TrackId and the server-signed
+        // MP3 grant are still required at the response boundary. It does not admit
+        // or select the retired Child/Factory source-first route.
         if(fromExactTcaCreator) {
             String key=numericOriginalId(originalConstructorArg);
-            if(NativeTrackIdBetaPolicy.allows(key)) {
+            if(NativeFileInfoReplacementPolicy.allowsTrackId(key)) {
                 AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
                 if(prefetch!=null)prefetch.warm(key);
             }
