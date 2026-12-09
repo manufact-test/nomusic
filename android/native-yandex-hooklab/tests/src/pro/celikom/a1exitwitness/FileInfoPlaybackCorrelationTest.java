@@ -14,6 +14,7 @@ public final class FileInfoPlaybackCorrelationTest {
         FileInfoPlaybackCorrelation trace = new FileInfoPlaybackCorrelation(
             () -> now[0],
             () -> String.format(Locale.ROOT, "%016X", ids.incrementAndGet()));
+        trace.beginDiagnosticSession();
 
         FileInfoPlaybackCorrelation.Binding firstBinding = trace.beginTrack("144530503");
         String first = firstBinding.correlationId;
@@ -102,6 +103,40 @@ public final class FileInfoPlaybackCorrelationTest {
         check(joined.contains(first), "SUMMARY_HAS_CORRELATION_ID");
         check(!joined.contains("144530503"), "SUMMARY_HAS_NO_RAW_TRACK_ID");
         check(!joined.contains("https://"), "SUMMARY_HAS_NO_URL");
+
+        long[] sessionNow = {4000L};
+        AtomicInteger sessionIds = new AtomicInteger();
+        FileInfoPlaybackCorrelation session = new FileInfoPlaybackCorrelation(
+            () -> sessionNow[0],
+            () -> String.format(Locale.ROOT, "%016X", sessionIds.incrementAndGet()));
+        session.beginDiagnosticSession();
+        String sessionTrack = session.beginTrack("404").correlationId;
+        session.markDtoPatched("404");
+        Object activeCipher = new Object();
+        session.bindCipher(activeCipher);
+        session.noteCipherPassThrough(activeCipher);
+        session.beginDiagnosticSession();
+        check(sessionTrack.equals(session.noteCipherPassThrough(activeCipher).correlationId),
+            "SESSION_RESET_PRESERVES_ACTIVE_CIPHER_BINDING");
+        Object unboundCipher = new Object();
+        session.noteCipherPassThrough(unboundCipher);
+        session.noteCipherPassThrough(unboundCipher);
+        session.noteCipherPassThrough(unboundCipher);
+        session.recordEvent(null, "PLAYER_CONTROL");
+        String[] sessionSummary = session.summaryLines();
+        String sessionQuality = sessionSummary[0];
+        String sessionJoined = String.join("\\n", sessionSummary);
+        check(sessionQuality.contains("UNBOUND_TRACE_EVENTS_1"),
+            "SESSION_UNBOUND_TRACE_EVENTS_COUNTED");
+        check(sessionQuality.contains("UNBOUND_BINDING_ATTEMPTS_0"),
+            "SESSION_BINDING_ATTEMPTS_SEPARATE");
+        check(sessionQuality.contains("UNBOUND_CIPHER_INSTANCES_1"),
+            "UNBOUND_CIPHER_OBJECTS_DEDUPLICATED");
+        check(sessionQuality.contains("UNBOUND_CIPHER_PASSTHROUGH_CALLS_3"),
+            "UNBOUND_CIPHER_TRANSFORMS_COUNTED_SEPARATELY");
+        check(sessionJoined.contains(sessionTrack), "SESSION_SUMMARY_HAS_ACTIVE_TRACK");
+        check(sessionJoined.contains("CIPHER_PASSTHROUGH_1"),
+            "SESSION_ENTRY_COUNTERS_RESET_WITHOUT_LOSING_BINDING");
         System.out.println("MAINLINE_FILEINFO_PLAYBACK_CORRELATION_PASS");
     }
 }
