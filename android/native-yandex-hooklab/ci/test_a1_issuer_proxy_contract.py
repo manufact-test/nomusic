@@ -115,18 +115,31 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("proxyShapeSummary()", policy)
         self.assertIn("NativeTrackIdBetaPolicy.proxyShapeSummary()", code)
 
-    def test_fck_response_hook_resolves_constructor_without_cross_loader_class_identity(self):
+    def test_fck_response_hook_covers_each_distinct_runtime_loader(self):
         code = HOOK.read_text(encoding="utf-8")
         start = code.index("private synchronized void installFckFileInfoResponseWitness(")
         end = code.index("private boolean rememberFileInfoRequestTrackId(", start)
         method = code[start:end]
         self.assertIn("FckResponseConstructorContract.matchingConstructors(response)", method)
+        self.assertIn("for (Class<?> hooked : fckResponseHookedClasses)", method)
+        self.assertIn("if (hooked == response) return;", method)
+        self.assertIn("fckResponseHookedClasses.add(response)", method)
+        self.assertNotIn("fckResponseConstructorHookReady ||", method)
         proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
         proxy_end = code.index("private synchronized void installFckFileInfoResponseWitness(", proxy_start)
         proxy = code[proxy_start:proxy_end]
         self.assertIn('installFckFileInfoResponseWitness(handlerLoader, "RETROFIT_HANDLER_LOADER")', proxy)
-        self.assertIn('publisherMethod.getReturnType().getClassLoader()', proxy)
-        self.assertIn('installFckFileInfoResponseWitness(issuerApi.getClassLoader(), "RETROFIT_API_LOADER")', proxy)
+        self.assertIn('installFckFileInfoResponseWitness(returnLoader, "RETROFIT_CALL_LOADER")', proxy)
+        self.assertIn('installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER")', proxy)
+        self.assertIn('installFckFileInfoResponseWitness(requestedProxyLoader, "RETROFIT_PROXY_LOADER")', proxy)
+        self.assertNotIn("if (!fckResponseConstructorHookReady)", proxy)
+        api_start = code.index("private synchronized void installFckFileInfoResponseWitnessFromApi(")
+        api_end = code.index("private synchronized void installFckFileInfoResponseWitness(", api_start)
+        api_method = code[api_start:api_end]
+        self.assertIn('installFckFileInfoResponseWitness(appLoader, "RETROFIT_APP_LOADER")', api_method)
+        self.assertIn('installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER")', api_method)
+        self.assertIn('installFckFileInfoResponseWitness(returnType.getClassLoader(), "RETROFIT_CALL_LOADER")', api_method)
+        self.assertNotIn("if (fckResponseConstructorHookReady) return;", api_method)
         self.assertIn("installFckFileInfoResponseWitnessFromApi(loader)", code)
         self.assertIn('returnType.getName()', code)
         self.assertIn('Class.forName("retrofit2.Response", false, loader)', method)

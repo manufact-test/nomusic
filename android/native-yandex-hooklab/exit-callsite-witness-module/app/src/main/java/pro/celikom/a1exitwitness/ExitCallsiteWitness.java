@@ -96,7 +96,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // BETA106 keeps bounded per-child weak identity tuples inside the existing
     // coroutine scope; nested sibling callbacks cannot poison an exact child.
     // Descriptor lifetime and MODE1 current-source observation remain read-only.
-    private static final String BETA_BUILD = "A1_BETA108_2010_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY_NATIVE_EXO_TRIAL_20261207";
+    private static final String BETA_BUILD = "A1_BETA110_2010_FCK_RESPONSE_ALL_LOADERS_NATIVE_EXO_TRIAL_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -314,6 +314,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Retrofit Response boundary. It observes only; never rewrites response,
     // error status, URL, codec, key, cache or Cipher behavior.
     private boolean fckResponseConstructorHookReady;
+    // Retrofit Response may be defined by more than one runtime loader.
+    // Keep class identity, not loader-name equality, as the de-duplication key.
+    private final List<Class<?>> fckResponseHookedClasses = new java.util.ArrayList<>();
     private boolean fckResponsePinnedHost;
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoResponseEvents =
         new java.util.concurrent.atomic.AtomicInteger();
@@ -4241,17 +4244,19 @@ public final class ExitCallsiteWitness extends XposedModule {
             if ("com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi"
                     .equals(issuerApi.getName())) {
                 ClassLoader handlerLoader = handler.getClass().getClassLoader();
+                ClassLoader returnLoader = publisherMethod.getReturnType().getClassLoader();
+                ClassLoader apiLoader = issuerApi.getClassLoader();
+                // Do not stop after the first successful registration. A split
+                // or child loader can resolve a different retrofit2.Response
+                // class from the one that actually constructs the network result.
                 installFckFileInfoResponseWitness(handlerLoader, "RETROFIT_HANDLER_LOADER");
-                if (!fckResponseConstructorHookReady) {
-                    ClassLoader returnLoader = publisherMethod.getReturnType().getClassLoader();
-                    if (returnLoader != handlerLoader)
-                        installFckFileInfoResponseWitness(returnLoader, "RETROFIT_CALL_LOADER");
-                }
-                if (!fckResponseConstructorHookReady
-                        && issuerApi.getClassLoader() != handlerLoader)
-                    installFckFileInfoResponseWitness(issuerApi.getClassLoader(), "RETROFIT_API_LOADER");
-                if (!fckResponseConstructorHookReady
-                        && requestedProxyLoader != handlerLoader)
+                if (returnLoader != handlerLoader)
+                    installFckFileInfoResponseWitness(returnLoader, "RETROFIT_CALL_LOADER");
+                if (apiLoader != handlerLoader && apiLoader != returnLoader)
+                    installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER");
+                if (requestedProxyLoader != handlerLoader
+                        && requestedProxyLoader != returnLoader
+                        && requestedProxyLoader != apiLoader)
                     installFckFileInfoResponseWitness(requestedProxyLoader, "RETROFIT_PROXY_LOADER");
             }
             concrete = handler.getClass().getMethod("invoke",
@@ -4356,29 +4361,30 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void installFckFileInfoResponseWitnessFromApi(ClassLoader appLoader) {
         if (appLoader == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
+        // Match the competitor's app-loader entry point, but retain the
+        // exact FileInfoApi and Retrofit Call loaders as independent candidates.
+        installFckFileInfoResponseWitness(appLoader, "RETROFIT_APP_LOADER");
         try {
             Class<?> fileApi = Class.forName(
                 "com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi",
                 false, appLoader);
-            installFckFileInfoResponseWitness(
-                fileApi.getClassLoader(), "RETROFIT_API_LOADER");
-            if (fckResponseConstructorHookReady) return;
+            ClassLoader apiLoader = fileApi.getClassLoader();
+            if (apiLoader != appLoader)
+                installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER");
             for (Method method : fileApi.getDeclaredMethods()) {
                 Class<?> returnType = method.getReturnType();
-                if ("retrofit2.Call".equals(returnType.getName())) {
+                if ("retrofit2.Call".equals(returnType.getName()))
                     installFckFileInfoResponseWitness(
                         returnType.getClassLoader(), "RETROFIT_CALL_LOADER");
-                    if (fckResponseConstructorHookReady) return;
-                }
             }
         } catch (Throwable unavailable) {
-            // The after-attach retry and exact Retrofit proxy loader remain available.
+            // Concrete proxy/handler loaders are retried when the API proxy is created.
         }
     }
 
     private synchronized void installFckFileInfoResponseWitness(
             ClassLoader loader, String loaderOrigin) {
-        if (loader == null || fckResponseConstructorHookReady || !fckResponsePinnedHost
+        if (loader == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
         final Class<?> response;
         try {
@@ -4392,6 +4398,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "CLASS_LOOKUP_FAILED");
             return;
         }
+        // A loader may resolve the same parent-defined class as another
+        // candidate. Hook each distinct Response class exactly once.
+        for (Class<?> hooked : fckResponseHookedClasses)
+            if (hooked == response) return;
         List<Constructor<?>> candidates =
             FckResponseConstructorContract.matchingConstructors(response);
         if (candidates.isEmpty()) {
@@ -4472,6 +4482,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
         }
         if (registered) {
+            fckResponseHookedClasses.add(response);
             fckResponseConstructorHookReady = true;
             emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "REGISTERED");
         } else {
