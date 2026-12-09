@@ -81,8 +81,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // The isolated BETA118 fix only moves original TCA creator prefetch before
-    // the Track/Wrapper early return; response grant and DTO patch remain unproven.
+    // BETA119 replays recent exact TCA creator keys after owner activation and
+    // separates FileInfo resolve/cache/response outcomes; audio patch remains unproven.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -96,7 +96,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA118_FCK_FILEINFO_CREATOR_PREFETCH_ORDER_20261209";
+    private static final String BETA_BUILD = "A1_BETA119_FCK_FILEINFO_CREATOR_PREFETCH_REPLAY_GRANT_CACHE_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -4343,10 +4343,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 rememberFileInfoRequestTrackId(
                                                     values[known.trackArgumentIndex]);
                                             if(trackIdRecorded) {
+                                                NativeTrackIdBetaPolicy.mark(
+                                                    NativeTrackIdBetaPolicy.Step.FILEINFO_REQUEST_PREFETCH_CALL);
                                                 NativeOwnerControlPlane prefetchOwner=nativeOwnerControl;
                                                 if(prefetchOwner!=null)
                                                     prefetchOwner.warmFileInfoGrantFromPublisherTrackId(
                                                         String.valueOf(values[known.trackArgumentIndex]));
+                                                else
+                                                    NativeTrackIdBetaPolicy.mark(
+                                                        NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_OWNER_MISSING);
                                             }
                                             int requestCount =
                                                 fckFileInfoRequestEvents.incrementAndGet();
@@ -8418,6 +8423,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerAutoStartStatus=status;
                 ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
                     :System.currentTimeMillis()+15000L;
+            }
+            if("enabled".equals(code)) {
+                int replayed=STAGE_B_AUDIO.prefetchRecentCreatorKeys();
+                if(replayed>0)emit("AUDIO_FCK_CREATOR_PREFETCH",
+                    "OWNER_ENABLED","REPLAYED");
             }
             updateDiagnosticButtonStatus(activity,status);
             String event="enabled".equals(code)?"ENABLED"
