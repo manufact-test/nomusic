@@ -41,3 +41,7 @@ The single combined owner capture is tagged \`MAINLINE_1_COMPREHENSIVE_READONLY_
 ## Explicit owner-export gate attempt
 
 One owner draft export was requested at commit \`f271e76253b658b602851fea5fc902bf5ea197f0\` using [run #48415788877](https://github.com/manufact-test/nomusic/actions/runs/48415788877). Its JVM Stage B regression halted before ARM13/APK because **two tests still asserted the old 2026-12-09 diagnostic build label**. This is a stale diagnostic test fixture, not runtime audio evidence. Both assertions are updated to the 2026-12-10 comprehensive marker in the next commit. No owner APK was created from the failed run; repeating the gated build does not use up an owner capture.
+
+## Comprehensive owner export attempt — source checkpoint 42fa716a
+
+The single comprehensive export is requested at source commit `42fa716aaf6769a11b2cd6891d86dbac03cac3f3`, [workflow #48415996568](https://github.com/manufact-test/nomusic/actions/runs/48415996568). Full JVM job **PASS**. Native ARM13/signing/draft release are **IN PROGRESS** at this write; no download URL or acoustic PASS can be claimed. The prior `f271e762` attempt stopped at two outdated Stage B marker assertions before ARM13; corrected at 42fa. Intended draft asset `CELIKOM-A1-MAINLINE-1-COMPREHENSIVE-AUDIT-HONOR50-20261210.apk`; SHA256 and provenance from CI only after native success. Network/VPN unchanged and no album retest; no code deletions until complete owner TXT.
