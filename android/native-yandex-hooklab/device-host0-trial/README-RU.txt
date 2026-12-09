@@ -1,6 +1,6 @@
-# CELIKOM A1 BETA111 — FileInfo response + Cipher replacement
+# CELIKOM A1 BETA112 — FileInfo response + Cipher replacement
 
-Изменён основной путь подмены звука: как в F_ckCensor, CELIKOM перехватывает успешный Retrofit FileInfo Response, сопоставляет TrackId с тем же запросом и получает свежий подписанный MP3 URL из CELIKOM. В DTO меняются URL/codec/key/bitrate. Для установленного маркерного ключа Cipher пропускает MP3-байты без шифрования. Старый Child/Factory/DataSource маршрут в этом эксперименте отключён, чтобы проверить конкурентную схему отдельно.
+Основной путь подмены — конкурентная схема F_ckCensor: CELIKOM перехватывает успешный Retrofit FileInfo Response, извлекает TrackId из того же реального запроса и получает подписанный MP3 grant от CELIKOM. Старый жёсткий список TrackId не используется: точный числовой ID проверяется сервером, а отсутствие подходящей замены оставляет оригинальный ответ без изменений. В DTO меняются URL/codec/key/bitrate; Cipher пропускает MP3-байты только для установленного маркерного ключа. Старый Child/Factory/DataSource маршрут в этом эксперименте отключён.
 
 **Это частная экспериментальная APK. Успешный запуск в CI не доказывает, что звук уже подменяется.**
 
@@ -10,4 +10,4 @@
 
 Маркеры: AUDIO_FCK_RESPONSE, AUDIO_FCK_REPLACEMENT, AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES, AUDIO_FCK_CIPHER_HOOK, AUDIO_FCK_CIPHER_INIT_HOOKS, AUDIO_FCK_CIPHER_TRANSFORM_HOOKS, AUDIO_FCK_CIPHER_MARKER_INIT, AUDIO_FCK_CIPHER_PASSTHROUGH, AUDIO_FCK_CIPHER_UNSUPPORTED. PATCHED подтверждает только изменение FileInfo DTO; реальный критерий — слышимый альтернативный трек.
 
-APK: CELIKOM-A1-BETA111-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk. Сохраняется прежняя owner-подпись. Только закрытый DRAFT, не публичный релиз.
+APK: CELIKOM-A1-BETA112-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk. Сохраняется прежняя owner-подпись. Только закрытый DRAFT, не публичный релиз.
