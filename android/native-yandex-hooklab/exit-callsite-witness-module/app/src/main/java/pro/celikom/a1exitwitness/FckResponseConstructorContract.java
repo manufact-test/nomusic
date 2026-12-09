@@ -23,7 +23,14 @@ public final class FckResponseConstructorContract {
     public static List<Constructor<?>> matchingConstructors(Class<?> responseClass) {
         if (!isResponseClass(responseClass)) return Collections.emptyList();
         List<Constructor<?>> matches = new ArrayList<>();
-        Collections.addAll(matches, responseClass.getDeclaredConstructors());
+        for (Constructor<?> candidate : responseClass.getDeclaredConstructors()) {
+            Class<?>[] parameters = candidate.getParameterTypes();
+            if (parameters.length != 3
+                    || !"okhttp3.Response".equals(parameters[0].getName())
+                    || !"okhttp3.ResponseBody".equals(parameters[2].getName())
+                    || parameters[1].isPrimitive()) continue;
+            matches.add(candidate);
+        }
         return Collections.unmodifiableList(matches);
     }
     /** Successful, request-correlated FileInfo response eligible for replacement. */
