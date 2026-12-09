@@ -1,5 +1,8 @@
 > **HISTORICAL HANDOFF — CURRENT OWNER PHONE-TRIAL STATE IS IN A1-313 AND NEXT-CHAT.md.** This document records the earlier disposable-clone loader/constructor investigation. Its old instruction to obtain a separate disposable login and its old “no owner APK” restriction are superseded by the explicit owner decision in A1-313. Do not follow those old next-action lines as current instructions. The owner has already received private BETA109 for UPDATE_EXISTING on the existing authenticated HONOR 50; wait for his private phone diagnostic and follow the current NEXT-CHAT.md.
 
+> **HISTORICAL / SUPERSEDED FOR BETA112 (2026-12-09):** This document records the earlier BETA109/BETA110 read-only/source-first decision. The owner has since explicitly authorized the F_ckCensor-style FileInfo Response replacement + marker-key Cipher pass-through route for BETA112. Do not apply the old "no FileInfo mutation / no Cipher" restriction to this experiment, do not require the old Child → Factory → DataSource publisher-receipt path, and do not ask for permission again. Current implementation and status: `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md` and `docs/android/NEXT-CHAT.md`. The GPL source-copy boundary remains: reproduce behavior independently; do not copy F_ckCensor source code.
+
+
 # A1-312 — F_ckCensor #120 Retrofit Response witness: loader provenance and runtime handoff
 
 Date: 2026-12-09 (runtime update to the 2026-12-08 handoff)  
