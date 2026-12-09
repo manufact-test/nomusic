@@ -17,8 +17,9 @@ final class FckOkHttpCallContract {
                 current != null && current != Object.class;
                 current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
-                if (!"parseResponse".equals(method.getName())
-                        || Modifier.isStatic(method.getModifiers())
+                // R8 may rename the implementation method. The concrete
+                // Call instance plus exact OkHttp -> Retrofit ABI is the identity.
+                if (Modifier.isStatic(method.getModifiers())
                         || method.getParameterCount() != 1) continue;
                 if (!"okhttp3.Response".equals(
                             method.getParameterTypes()[0].getName())
