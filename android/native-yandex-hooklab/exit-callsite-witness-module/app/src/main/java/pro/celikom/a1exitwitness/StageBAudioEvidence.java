@@ -1702,7 +1702,7 @@ final class StageBAudioEvidence {
         // or select the retired Child/Factory source-first route.
         if(fromExactTcaCreator) {
             String key=numericOriginalId(originalConstructorArg);
-            if(NativeFileInfoReplacementPolicy.allowsTrackId(key)) {
+            if(NativeGrantContract.isExactTrackId(key)) {
                 AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
                 if(prefetch!=null)prefetch.warm(key);
             }

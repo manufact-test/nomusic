@@ -350,7 +350,7 @@ class IssuerProxyContractTest(unittest.TestCase):
         end = evidence.index("// In the issuer-signed creator", start)
         warm = evidence[start:end]
         self.assertIn("fromExactTcaCreator", warm)
-        self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(key)", warm)
+        self.assertIn("NativeGrantContract.isExactTrackId(key)", warm)
         self.assertNotIn("NativeTrackIdBetaPolicy.allows(key)", warm)
         self.assertIn("prefetch.warm(key)", warm)
 
