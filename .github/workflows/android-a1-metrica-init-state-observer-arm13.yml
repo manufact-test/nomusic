@@ -31,6 +31,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/NativeExoFactoryProductWitnessTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py'
+      - 'android/native-yandex-hooklab/ci/a1_mainline_packaged_class_inventory.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_mainline_packaged_class_inventory.py'
       - 'android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_signed_120_cipher_callsite_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_runtime_inventory.py'
@@ -252,6 +254,7 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_mainline_runtime_inventory.py -v
           python3 -B android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_mainline_packaged_class_inventory.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_signed_120_cipher_callsite_audit.py -v
       - name: Verify live #120 Child-return/Factory fail-closed regression
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_live_mode0_deferred_hook.py -v
@@ -473,6 +476,11 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_native_clone_java_rootcause_triage.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/tests -p test_clone_main_crash_buffer.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/tests -p test_clone_lspatch_loader_zero.py -v
+      - name: Audit actual compiled CELIKOM-only module DEX including orphan candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_mainline_packaged_class_inventory.py --apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
       - name: Verify and privately reuse user-uploaded issuer signed 2025 XAPK
         shell: bash
         env:
