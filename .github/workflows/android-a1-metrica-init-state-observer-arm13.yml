@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA109 HOST0 genuine FileInfo response selected-source trial
+name: CELIKOM A1 BETA111 FileInfo response + Cipher replacement HONOR50 trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
