@@ -53,8 +53,12 @@ public final class FileInfoGrantCacheTest {
         check(!cache.complete(old.pending, "old-session", 1100L), "old epoch completion rejected");
         check(cache.complete(fresh.pending, "new-session", 1200L), "new epoch completion accepted");
         check(cache.get("505", 10L, 1201L, 30000L) == null, "old epoch cannot read grant");
-        check("new-session".equals(cache.get("505", 11L, 1201L, 30000L)),
-            "new epoch reads its grant");
+        FileInfoGrantCache.Request<String> lateOldCaller =
+            cache.acquire("505", 10L, 1202L, 30000L);
+        check(!lateOldCaller.shouldStart && lateOldCaller.pending == null,
+            "old epoch cannot start over newer state");
+        check("new-session".equals(cache.get("505", 11L, 1203L, 30000L)),
+            "old epoch miss must not evict new epoch grant");
     }
 
     private static void ttlExpires() {

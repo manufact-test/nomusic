@@ -70,18 +70,26 @@ final class FileInfoGrantCache<T> {
 
         Stored<T> stored = grants.get(trackId);
         if (stored != null) {
-            if (stored.ownerEpoch == ownerEpoch
-                    && nowMs >= stored.storedAtMs
-                    && nowMs - stored.storedAtMs < ttlMs) {
-                return new Request<>(stored.grant, null, false);
+            if (stored.ownerEpoch == ownerEpoch) {
+                if (nowMs >= stored.storedAtMs
+                        && nowMs - stored.storedAtMs < ttlMs) {
+                    return new Request<>(stored.grant, null, false);
+                }
+                grants.remove(trackId);
+            } else if (stored.ownerEpoch > ownerEpoch) {
+                // A late caller from an older owner epoch cannot evict newer state.
+                return new Request<>(null, null, false);
+            } else {
+                grants.remove(trackId);
             }
-            grants.remove(trackId);
         }
 
         Pending inFlight = pending.get(trackId);
         if (inFlight != null && inFlight.ownerEpoch == ownerEpoch)
             return new Request<>(null, inFlight, false);
         if (inFlight != null) {
+            if (inFlight.ownerEpoch > ownerEpoch)
+                return new Request<>(null, null, false);
             pending.remove(trackId);
             inFlight.release();
         }
@@ -95,8 +103,12 @@ final class FileInfoGrantCache<T> {
     synchronized T get(String trackId, long ownerEpoch, long nowMs, long ttlMs) {
         Stored<T> stored = grants.get(trackId);
         if (stored == null) return null;
-        if (stored.ownerEpoch != ownerEpoch || nowMs < stored.storedAtMs
-                || nowMs - stored.storedAtMs >= ttlMs) {
+        if (stored.ownerEpoch != ownerEpoch) {
+            // Reads from a stale caller are misses, never destructive to a newer epoch.
+            if (stored.ownerEpoch < ownerEpoch) grants.remove(trackId);
+            return null;
+        }
+        if (nowMs < stored.storedAtMs || nowMs - stored.storedAtMs >= ttlMs) {
             grants.remove(trackId);
             return null;
         }
