@@ -61,7 +61,7 @@ Owner instructions are in [android/native-yandex-hooklab/device-host0-trial/READ
 **Do not change code, start another speculative attempt or build another APK before receiving the BETA119 diagnostic.**
 
 1. Read [NEXT-CHAT.md](NEXT-CHAT.md), this report, [A1-320](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md), [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md), [A1-312](A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md), [A1-310](A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md), and the BETA119 README.
-2. Confirm live branch HEAD before any later code work. The current handoff HEAD is `743a5c1132b2f3bdfbd5a7f837398456eaf733c6`; do not reset or roll back.
+2. Confirm live branch HEAD before any later code work. The BETA119 code/build source commit is `743a5c1132b2f3bdfbd5a7f837398456eaf733c6`; subsequent commits may update documentation only. Do not reset or roll back.
 3. Wait for the owner to send the new BETA119 TXT diagnostic. Do not ask for the already analyzed BETA117 TXT again.
 4. Once the BETA119 TXT arrives, read it fully and identify the first failing boundary using the new finite markers:
    - Was an exact creator observed?
