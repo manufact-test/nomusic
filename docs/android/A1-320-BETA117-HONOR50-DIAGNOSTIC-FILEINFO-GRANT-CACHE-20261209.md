@@ -1,5 +1,7 @@
 # A1-320 — BETA117 HONOR 50 diagnostic: FileInfo grant-cache miss
 
+> **HISTORICAL CHECKPOINT:** This report records the BETA117 owner diagnostic only. The subsequent BETA119 owner trial and the pending new diagnostic are documented in [A1-322](A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md) and the canonical [NEXT-CHAT.md](NEXT-CHAT.md). The BETA117 TXT was already received and analyzed; do not request it again.
+
 Date: 2026-12-09  
 Repository: manufact-test/nomusic  
 Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112  
