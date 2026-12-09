@@ -200,4 +200,4 @@ After the grant is actually available at the response boundary, verify DTO patch
 - A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md — competitor behavior and boundaries.
 - A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md — response hook/runtime history.
 - A1-319-BETA116-HTTP-STATUS-FALLBACK-OWNER-TRIAL-20261209.md — prior status fallback history only.
-- android/native-yandex-hooklab/device-host0-trial/README-RU.txt — BETA117 owner instructions.
+- android/native-yandex-hooklab/device-host0-trial/README-RU.txt — this path now contains BETA119 owner instructions; do not treat it as the historical BETA117 install guide.
