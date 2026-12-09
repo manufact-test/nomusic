@@ -5,7 +5,6 @@
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 BETA112 APK source commit: `4605bcf527cdbc141530ae1061151578cff25bcc`  
-Branch HEAD before this documentation update: `ed65c7b18402e8c8445fda92210670d9fb684460`
 
 ## 1. Единственная тестовая установка — не путать с двумя приложениями
 
