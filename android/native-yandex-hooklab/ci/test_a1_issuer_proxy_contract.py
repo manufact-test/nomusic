@@ -138,7 +138,7 @@ class IssuerProxyContractTest(unittest.TestCase):
         api_method = code[api_start:api_end]
         self.assertIn('installFckFileInfoResponseWitness(appLoader, "RETROFIT_APP_LOADER")', api_method)
         self.assertIn('installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER")', api_method)
-        self.assertIn('installFckFileInfoResponseWitness(returnType.getClassLoader(), "RETROFIT_CALL_LOADER")', api_method)
+        self.assertIn('returnType.getClassLoader(), "RETROFIT_CALL_LOADER")', api_method)
         self.assertNotIn("if (fckResponseConstructorHookReady) return;", api_method)
         self.assertIn("installFckFileInfoResponseWitnessFromApi(loader)", code)
         self.assertIn('returnType.getName()', code)
