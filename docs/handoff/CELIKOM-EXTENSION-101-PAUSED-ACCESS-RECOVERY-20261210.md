@@ -36,3 +36,28 @@ disable reason. Build/manifest/security pass. Native owner listening remains
 required: long pause + VPN changes + resume without pressing Start, then
 export diagnostics if it stops. Private delivery evidence follows after
 independent trusted ZIP/HTTPS verification. No Chrome Store submission.
+
+Verified private owner delivery:
+- Exact source e36b87fefb94d84b33ef83beda47abf7568c3f47.
+- Final isolated build run 48545368764/job 149147972460: SUCCESS, 541 tests,
+  manifest/security and byte-for-byte package digest verified as existing UID1001.
+- Independent private-spool verification run 48545604656/job 149148795595:
+  SUCCESS before owner approval. Approval commit 801cdec5273c0fef0f7fff384ffe04461177b96f.
+- ZIP 2,510,151 bytes, SHA256
+  c27a78bddcf959a93334401aad5f607b4810aa45f03cb17fd596fffe8e818911.
+- Earlier isolated build a0d7fbd4/48544992917 was superseded before spool approval;
+  its directory is cleaned with final delivery. It is not the shipped package.
+
+- Exact-source generic CI 48545310834/job 149147772296: SUCCESS, including
+  541 extension tests, repository/PHP/server checks and security.
+- Final delivery run 48545764550/job 149149370307: SUCCESS. Trusted receipt
+  owner-only/https_verified=true; versioned/latest downloads verified anonymous
+  401 and authorized 200 with full size/SHA256. Both own build directories cleaned.
+- Verified owner URL:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.101.zip
+- The separate Extension artifact native-media job 48545310804/149147772132
+  failed when its headless Chrome process closed during the media test, with
+  a native stack trace. No Chrome/runner repair was attempted. This is not a
+  completed listening test; the isolated unit/build/security and exact-source
+  generic CI successes above are separate evidence. Owner long-pause/VPN/resume
+  acceptance remains pending. public_stable remains null; no Store submission.

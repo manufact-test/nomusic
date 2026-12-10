@@ -1,6 +1,6 @@
 # CELIKOM Extension — handoff to ChatGPT Work / Chrome
 
-Current candidate: **0.4.101 pause/access recovery**, 10 December 2026.
+Latest verified private owner delivery: **0.4.101 pause/access recovery**, 10 December 2026.
 Read `CELIKOM-EXTENSION-101-PAUSED-ACCESS-RECOVERY-20261210.md` for the reproduced
 client defects and delivery/owner-test status.
 
