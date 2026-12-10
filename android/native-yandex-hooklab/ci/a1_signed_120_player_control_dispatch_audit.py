@@ -868,7 +868,7 @@ def _exact_receiver_target_nodes(
 
 
 def _receiver_flow_summary(
-    dex, code, method_id, method_metadata, player_roots, relations,
+    dex, code, dex_index, method_id, method_metadata, player_roots, relations,
     body_index, interface_implementor_index, class_flags, interface_owners,
     dex_objects,
 ):
@@ -923,6 +923,11 @@ def _receiver_flow_summary(
                     target_name, target_kind, target_family, target_owner
                 )
             )
+            target_resolution = _target_resolution(
+                target_owner, target_name, target_proto, dex_index,
+                body_index, interface_implementor_index,
+                class_flags, interface_owners,
+            )
             registers = _invoke_registers(code, pc, opcode)
             is_static = opcode in (0x71, 0x77)
             receiver_state = (
@@ -942,6 +947,7 @@ def _receiver_flow_summary(
                     "KOTLIN_CALLBACK_DISPATCH", "JAVA_FUNCTIONAL_CALLBACK_DISPATCH",
                 }
                 or player_action is not None
+                or target_resolution["resolution"] == "EXACT_METHOD_BODY_IN_PACKAGE"
             )
             if relevant:
                 receiver_origin, receiver_type = receiver_state
@@ -978,6 +984,11 @@ def _receiver_flow_summary(
                     "target_owner_family": target_family,
                     "target_owner_kind": target_kind,
                     "target_method_category": method_category,
+                    "target_resolution": target_resolution["resolution"],
+                    "target_proto_shape": target_resolution["proto_shape"],
+                    "target_parameter_families": [
+                        _descriptor_family(value) for value in _proto_parts(target_proto)[0][:8]
+                    ],
                     "invoke_kind": invoke_kind,
                     "receiver_origin": receiver_origin,
                     "receiver_type_family": _descriptor_family(receiver_type),
@@ -1234,7 +1245,7 @@ def _summarize_callback_implementor_body(
         "return_categories": dict(sorted(returns.items())),
     })
     body_summary["invoke_argument_flow"] = _receiver_flow_summary(
-        dex, code, method_id, method_metadata, player_roots, relations,
+        dex, code, dex_index, method_id, method_metadata, player_roots, relations,
         body_index, interface_implementor_index, class_flags, interface_owners,
         dex_objects,
     )

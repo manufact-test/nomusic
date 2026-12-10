@@ -361,7 +361,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             0x0E, 0x00,
         ])
         flow = _receiver_flow_summary(
-            dex, code, 0,
+            dex, code, 0, 0,
             {"registers_size": 1, "ins_size": 0, "access_flags": 0x8},
             set(),
             {"Lsynthetic/ConcreteRunnable;": {"Ljava/lang/Runnable;"}},
