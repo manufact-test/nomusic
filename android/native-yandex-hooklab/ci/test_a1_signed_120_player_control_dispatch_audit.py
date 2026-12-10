@@ -21,7 +21,6 @@ from a1_signed_120_player_control_dispatch_audit import (
     _owner_family,
     _owner_kind,
     _proto_shape,
-    _proto_shape,
     _invoke_kind,
     _decoded_invoke_edges,
     _build_interface_implementor_index,
@@ -31,6 +30,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _reachable_player_actions_bounded,
     _global_method_action_index,
     MAX_PROTO_PARAMETERS,
+    MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
 )
 
 
@@ -257,6 +257,24 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             {(2, 7): "SEEK", (2, 9): "PAUSE"},
         )
 
+    def test_global_reachability_uses_eight_edge_bound(self):
+        forward = {index: {index + 1} for index in range(8)}
+        actions, truncated = _reachable_player_actions_bounded(
+            0, forward, {8: "NEXT"},
+            max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+        )
+        self.assertEqual(MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH, 8)
+        self.assertEqual(actions, {"NEXT": 8})
+        self.assertFalse(truncated)
+
+        longer = {index: {index + 1} for index in range(9)}
+        actions, truncated = _reachable_player_actions_bounded(
+            0, longer, {9: "NEXT"},
+            max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+        )
+        self.assertEqual(actions, {})
+        self.assertFalse(truncated)
+
     def test_cross_dex_reachability_traverses_tuple_nodes(self):
         start = (0, 10)
         middle = (1, 20)
@@ -344,7 +362,11 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             "GENERIC_COMMAND_DISPATCH",
         )
         self.assertEqual(
-            _media_command_category("post", "EXTERNAL_OWNER", "ANDROID_FRAMEWORK"),
+            _media_command_category("post", "EXTERNAL_OWNER", "ANDROID_OS"),
+            "ANDROID_HANDLER_HANDOFF",
+        )
+        self.assertEqual(
+            _media_command_category("postDelayed", "EXTERNAL_OWNER", "ANDROID_OS"),
             "ANDROID_HANDLER_HANDOFF",
         )
         self.assertEqual(

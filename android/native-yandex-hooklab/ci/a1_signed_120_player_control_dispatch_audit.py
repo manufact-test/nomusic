@@ -381,7 +381,9 @@ def _media_command_category(name, owner_kind, owner_family=None):
     action = _named_control_action(name)
     if action:
         return "CONTROL_" + action
-    if owner_family == "ANDROID_FRAMEWORK" and name in {
+    if owner_family in {
+        "ANDROID_OS", "ANDROID_FRAMEWORK_OTHER", "ANDROID_APP",
+    } and name in {
         "post", "postDelayed", "postAtTime", "postAtFrontOfQueue",
         "sendMessage", "sendMessageAtTime", "sendEmptyMessage",
     }:
