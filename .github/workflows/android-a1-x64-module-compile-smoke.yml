@@ -3,6 +3,7 @@ on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
     paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - '.github/workflows/android-a1-x64-module-compile-smoke.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java'
