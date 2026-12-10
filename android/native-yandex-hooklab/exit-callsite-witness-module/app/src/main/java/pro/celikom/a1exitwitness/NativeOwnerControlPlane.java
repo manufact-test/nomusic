@@ -489,6 +489,15 @@ final class NativeOwnerControlPlane {
      * store as the already accepted login; it never enables audio by itself.
      */
     void register(String email,String password,Status callback) {
+        register(email,password,"",callback);
+    }
+
+    void register(String email,String password,String referralCode,Status callback) {
+        if(referralCode==null || (!referralCode.isEmpty()
+                && !referralCode.matches("[a-fA-F0-9]{32}"))) {
+            if(callback!=null)callback.done("invalid_referral_code");
+            return;
+        }
         if(email==null || password==null || email.trim().isEmpty()
                 || password.length()<12 || password.length()>128) {
             if(callback!=null)callback.done("invalid_registration");
@@ -499,7 +508,8 @@ final class NativeOwnerControlPlane {
             JSONObject response=request("auth/register",
                 new JSONObject().put("email",email.trim())
                     .put("password",password)
-                    .put("installation_id",session.installation()),null);
+                    .put("installation_id",session.installation())
+                    .put("referral_code",referralCode),null);
             if(g!=epoch.get())return "cancelled";
             if(response.optBoolean("verification_required")) return "verification_required";
             return "registration_unavailable";
@@ -713,6 +723,32 @@ final class NativeOwnerControlPlane {
     }
 
     /** A user may revoke ONLY their own noncurrent session via the API. */
+    /** Existing owner-controlled referral creation; no new billing entitlement. */
+    void createCustomerReferral(CustomerData callback) {
+        final long generation=epoch.get();
+        customerNetwork.execute(()->{
+            JSONObject response=null;
+            String error="";
+            try {
+                response=request("referrals/code",new JSONObject(),access(generation));
+            }catch(Exception failure) {
+                error=sessionRejected(failure)?"login_required":"referrals_unavailable";
+            }
+            customerReply(callback,response,error,generation);
+        });
+    }
+
+    void customerPublicConfig(CustomerData callback) {
+        final long generation=epoch.get();
+        customerNetwork.execute(()->{
+            JSONObject response=null;
+            String error="";
+            try {response=request("config",null,null);}
+            catch(Exception ignored) {error="config_unavailable";}
+            customerReply(callback,response,error,generation);
+        });
+    }
+
     void revokeCustomerSession(long id,CustomerData callback) {
         if(id<=0) {
             if(callback!=null)callback.done(null,"invalid_request");
