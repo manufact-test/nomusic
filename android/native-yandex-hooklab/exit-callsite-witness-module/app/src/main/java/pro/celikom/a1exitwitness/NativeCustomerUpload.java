@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
@@ -101,13 +102,23 @@ final class NativeCustomerUpload {
 
     /** Explicit file picker returns a transient URI; private spool always removed. */
     static JSONObject send(Context context,Uri selected,Metadata metadata,
-            String accessToken,long configuredLimit) throws Exception {
+            String accessToken,long configuredLimit,BooleanSupplier stillCurrent) throws Exception {
         if(context==null || metadata==null || accessToken==null
                 || !accessToken.matches("[a-f0-9]{64}"))
             throw new IOException("invalid_session");
         long maxBytes=Math.min(HARD_LIMIT,configuredLimit);
         if(maxBytes<1024)throw new IOException("uploads_disabled");
+        if(stillCurrent==null || !stillCurrent.getAsBoolean())
+            throw new IOException("cancelled");
         permittedSize(context,selected,maxBytes);
+        // Best effort: clear only our own stranded private upload spools.
+        File[] old=context.getCacheDir().listFiles();
+        if(old!=null)for(File file:old) {
+            if(file.getName().startsWith("celikom-saf-audio-")
+                    && file.getName().endsWith(".tmp")
+                    && file.lastModified()<System.currentTimeMillis()-86400000L)
+                file.delete();
+        }
         File temp=File.createTempFile("celikom-saf-audio-", ".tmp",
             context.getCacheDir());
         try {
@@ -118,6 +129,7 @@ final class NativeCustomerUpload {
                 byte[] chunk=new byte[32768];
                 for(int count;(count=source.read(chunk))!=-1;) {
                     if(count==0)continue;
+                    if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
                     bytes+=count;
                     if(bytes>maxBytes)throw new IOException("upload_too_large");
                     target.write(chunk,0,count);
@@ -127,6 +139,7 @@ final class NativeCustomerUpload {
             }
             if(bytes<1024)throw new IOException("invalid_mp3");
             if(temp.length()!=bytes)throw new IOException("file_unavailable");
+            if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
             return post(temp,bytes,metadata,accessToken);
         }finally {
             if(temp.exists() && !temp.delete())temp.deleteOnExit();
