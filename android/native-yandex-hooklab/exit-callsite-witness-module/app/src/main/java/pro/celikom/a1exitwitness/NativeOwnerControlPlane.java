@@ -32,6 +32,7 @@ import javax.net.ssl.HttpsURLConnection;
  */
 final class NativeOwnerControlPlane {
     interface Status { void done(String code); }
+    interface CustomerData { void done(JSONObject data,String status); }
     private static final String ORIGIN =
         "https://api.celikom.com";
     private final NativeOwnerSession session;
@@ -667,6 +668,183 @@ final class NativeOwnerControlPlane {
             int status=c.getResponseCode();
             if(status!=202)throw new HttpRejected(status);
         } finally {c.disconnect();}
+    }
+
+    /** Customer data APIs do not touch the audio route or activate a trial. */
+    void customerGet(String path,CustomerData callback) {
+        if(!customerGetAllowed(path)) {
+            if(callback!=null)callback.done(null,"invalid_request");
+            return;
+        }
+        final long generation=epoch.get();
+        network.execute(()->{
+            JSONObject data=null;
+            String error="";
+            try {
+                data=request(path,null,access(generation));
+            } catch(Exception failure) {
+                error=sessionRejected(failure)?"login_required":"network_or_response_error";
+            }
+            customerReply(callback,data,error,generation);
+        });
+    }
+
+    private static boolean customerGetAllowed(String path) {
+        return "auth/me".equals(path) || "auth/sessions".equals(path)
+            || "entitlement".equals(path) || "subscription".equals(path)
+            || "support".equals(path) || "config".equals(path)
+            || path!=null && path.matches("support/[1-9][0-9]{0,17}")
+            || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}");
+    }
+
+    private void customerReply(CustomerData callback,JSONObject data,
+            String error,long generation) {
+        if(callback==null)return;
+        final JSONObject safeData=data;
+        final String safeError=error;
+        main.post(()->{
+            if(generation!=epoch.get())callback.done(null,"cancelled");
+            else callback.done(safeData,safeError);
+        });
+    }
+
+    void customerSupport(String message,CustomerData callback) {
+        if(message==null || message.trim().length()<3
+                || message.getBytes(StandardCharsets.UTF_8).length>6000) {
+            if(callback!=null)callback.done(null,"invalid_request");
+            return;
+        }
+        final String body=message.trim();
+        final long generation=epoch.get();
+        network.execute(()->{
+            JSONObject result=null;
+            String error="";
+            try {
+                JSONObject requestBody=new JSONObject()
+                    .put("kind","general")
+                    .put("message",body)
+                    .put("request_key",java.util.UUID.randomUUID().toString());
+                result=request("support",requestBody,access(generation));
+            } catch(Exception failure) {
+                error=sessionRejected(failure)?"login_required"
+                    :failure instanceof HttpRejected
+                        && ((HttpRejected)failure).status==429?"rate_limited"
+                    :"support_unavailable";
+            }
+            customerReply(callback,result,error,generation);
+        });
+    }
+
+    /** Remote revoke attempted once; local credentials ALWAYS cleared. */
+    void logout(Status callback) {
+        JSONObject before=session.read();
+        String refresh=before.optString("refresh_token","");
+        String installation=session.installation();
+        stop();
+        session.clear();
+        final long generation=epoch.get();
+        network.execute(()->{
+            String outcome="signed_out_local";
+            if(refresh.matches("[a-f0-9]{64}")) {
+                try {
+                    request("auth/logout",new JSONObject()
+                        .put("refresh_token",refresh)
+                        .put("installation_id",installation),null);
+                    outcome="signed_out";
+                }catch(Exception ignored) { /* Remote revoke is not guaranteed. */ }
+            }
+            reply(callback,outcome,generation);
+        });
+    }
+
+    void requestPasswordReset(String email,Status callback) {
+        if(!validCustomerEmail(email)){
+            if(callback!=null)callback.done("invalid_email");
+            return;
+        }
+        action(callback,g->{
+            request("auth/request-reset",
+                new JSONObject().put("email",email.trim()),null);
+            return "reset_requested";
+        });
+    }
+
+    void confirmPasswordReset(String email,String code,String newPassword,
+            Status callback) {
+        if(!validCustomerEmail(email) || code==null || !code.matches("[0-9]{6}")
+                || newPassword==null || newPassword.length()<12
+                || newPassword.length()>128){
+            if(callback!=null)callback.done("invalid_reset");
+            return;
+        }
+        action(callback,g->{
+            request("auth/reset-password",
+                new JSONObject().put("email",email.trim())
+                    .put("code",code)
+                    .put("new_password",newPassword),null);
+            return "password_reset";
+        });
+    }
+
+    void resendVerification(String email,String password,Status callback) {
+        if(!validCustomerEmail(email) || password==null || password.isEmpty()){
+            if(callback!=null)callback.done("invalid_request");
+            return;
+        }
+        action(callback,g->{
+            JSONObject response=request("auth/resend-verification",
+                new JSONObject().put("email",email.trim())
+                    .put("password",password)
+                    .put("installation_id",session.installation()),null);
+            return response.optBoolean("verification_required")
+                ?"verification_resent":"verification_unavailable";
+        });
+    }
+
+    private static boolean validCustomerEmail(String email) {
+        return email!=null && email.length()<=254
+            && email.trim().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+    }
+
+    /**
+     * Server config and entitlement are rechecked before submitting a user
+     * selected MP3. The file is spooled from SAF off the main thread.
+     */
+    void customerUpload(android.content.Context context,android.net.Uri uri,
+            NativeCustomerUpload.Metadata metadata,CustomerData callback) {
+        final long generation=epoch.get();
+        final android.content.Context app=context.getApplicationContext();
+        network.execute(()->{
+            JSONObject payload=null;
+            String error="";
+            try {
+                String token=access(generation);
+                JSONObject config=request("config",null,null);
+                if(!config.optBoolean("upload_enabled")) {
+                    error="uploads_disabled";
+                } else {
+                    JSONObject entitlement=request("entitlement",null,token);
+                    if(!entitlement.optBoolean("allowed"))error="access_denied";
+                    else {
+                        long configured=config.optLong("max_upload_size",0);
+                        if(generation!=epoch.get())error="cancelled";
+                        else payload=NativeCustomerUpload.send(app,uri,metadata,token,configured);
+                    }
+                }
+            } catch(Exception failure) {
+                if(sessionRejected(failure))error="login_required";
+                else if(failure instanceof IOException
+                        && failure.getMessage()!=null
+                        && java.util.Arrays.asList("invalid_file","mp3_required",
+                            "file_permission_denied","upload_too_large","invalid_mp3",
+                            "file_unavailable","uploads_disabled","access_denied",
+                            "track_pending","rate_limited","upload_failed",
+                            "invalid_upload_metadata").contains(failure.getMessage()))
+                    error=failure.getMessage();
+                else error="upload_failed";
+            }
+            customerReply(callback,payload,error,generation);
+        });
     }
 
     void verify(String email,String code,Status callback) {
