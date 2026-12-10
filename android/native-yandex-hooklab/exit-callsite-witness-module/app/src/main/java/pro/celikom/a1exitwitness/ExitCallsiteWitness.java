@@ -8578,7 +8578,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     exportDiagnosticReport(activity,true);
                 }
             });
-        if(!opened)showCelikomMenu(activity,button); // No Yandex UI crash.
+        if(!opened)Toast.makeText(activity,
+            "Не удалось открыть панель CELIKOM",Toast.LENGTH_LONG).show();
     }
 
     private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin) {
