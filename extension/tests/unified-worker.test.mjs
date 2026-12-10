@@ -334,3 +334,17 @@ test('ordinary accounts collect a bounded support attachment but cannot export f
  const result=await f.send('CELIKOM_RELOAD_MISMATCHED_PLAYER',{trackId:'42',since:10000},{id:'worker',url:'https://music.yandex.ru/'});
  assert.equal(result.error,'invalid_sender');assert.equal(f.sent.length,0);
  });
+
+test('confirmed access disable retains its cause in full diagnostics after later status reads',async()=>{
+ const f=fixture(),rows=[];f.local.enabled=true;
+ f.auth.recordAccessDecision=async(state,reason)=>rows.push({state,reason});
+ f.auth.accessDiagnostics=async()=>rows;
+ f.auth.entitlement=async()=>{throw Error('invalid_session')};
+ await f.send('CELIKOM_CONTEXT_PING',{enabled:true,healthy:true},{id:'worker',url:'https://music.yandex.ru/',tab:{id:1}});
+ await new Promise(setImmediate);assert.equal(f.local.enabled,false);
+ assert.deepEqual(rows,[{state:'denied',reason:'invalid_session'},{state:'disabled',reason:'server_denied'}]);
+ f.auth.withDiagnosticsAccess=async callback=>callback();
+ const full=await f.send('CELIKOM_DIAGNOSTICS_GET');assert.equal(full.ok,true);
+ assert.equal(full.state.accessHistory[0].reason,'invalid_session');
+ const ordinary=await f.send('CELIKOM_STATUS_GET');assert.equal(ordinary.accessHistory,undefined);
+});

@@ -1,3 +1,4 @@
+import { createAccessJournal } from "./access-journal.js";
 import { trackState } from "../upload/track-state.js";
 import { diagnosticsIdentity } from "./diagnostic-access.js";
 import { createReadRecovery } from "../shared/read-recovery.js";
@@ -42,6 +43,7 @@ export function createAuthBroker(api, options = {}) {
   const previewKey = "celikom-entitlement-display-v1";
   let displayPreview = null;
   const networkHistory = [];
+  const accessJournal = createAccessJournal(api.storage?.local);
   const pendingReads = new Map();
   const recovery = createReadRecovery();
   let transportEpoch = 0;
@@ -162,14 +164,19 @@ export function createAuthBroker(api, options = {}) {
           if (latest.user.id !== stored.user.id) throw new Error("invalid_session");
           return latest;
         }
+        void accessJournal.record("refresh_started", "access_rejected");
         const data = await apiRequest("auth/refresh", "POST", {
           refresh_token: stored.refresh_token, installation_id: await installationId()
         });
         if (!validAuth(data)) throw new Error("auth_unavailable");
         if (version !== sessionVersion || (await store.get())?.refresh_token !== stored.refresh_token) throw new Error("invalid_session");
         await store.set(data);
+        void accessJournal.record("refresh_ok", "session_rotated");
         return data;
-      })().finally(() => { refreshPromise = null; });
+      })().catch(error => {
+        void accessJournal.record("refresh_failed", ["invalid_session", "account_disabled", "auth_network_error", "auth_timeout", "auth_route_blocked"].includes(error?.message) ? error.message : "auth_unavailable");
+        throw error;
+      }).finally(() => { refreshPromise = null; });
     }
     return refreshPromise;
   }
@@ -204,6 +211,24 @@ export function createAuthBroker(api, options = {}) {
     return result;
   }
 
+  /* Replay only explicit read operations, once, after a rejected access token. */
+  async function withReadAccess(callback) {
+    const version = sessionVersion, epoch = transportEpoch;
+    let rejectedSession = null;
+    const read = saved => { rejectedSession = saved; return callback(saved); };
+    try { return await withAccess(read); }
+    catch (error) {
+      if (!rejectedSession || !["invalid_session", "api_access_denied"].includes(error?.message)) throw error;
+      if (version !== sessionVersion) throw new Error("invalid_session");
+      if (epoch !== transportEpoch) throw new Error("auth_network_error");
+      void accessJournal.record("read_retry", "access_rejected");
+      await refresh(rejectedSession);
+      if (version !== sessionVersion) throw new Error("invalid_session");
+      if (epoch !== transportEpoch) throw new Error("auth_network_error");
+      return withAccess(read);
+    }
+  }
+
   async function withDiagnosticsAccess(callback) {
     return withAccess(async saved => {
       const response = await apiRequest("auth/me", "GET", null, saved.access_token);
@@ -216,7 +241,7 @@ export function createAuthBroker(api, options = {}) {
       && typeof value?.source === "string" && (value.valid_until === null ||
         (typeof value.valid_until === "string" && /Z$/.test(value.valid_until) && Number.isFinite(Date.parse(value.valid_until))));
   }
-  async function withEntitledAccess(callback) {
+  async function withEntitledAccess(callback, retryRead = false) {
     /* Independent read checks overlap; neither result grants authority alone.
        Reflect early rejection so a failed session cannot leave an unhandled promise. */
     const version = sessionVersion, epoch = transportEpoch;
@@ -224,7 +249,7 @@ export function createAuthBroker(api, options = {}) {
     if (version !== sessionVersion) throw new Error("invalid_session");
     const pending = candidate ? apiRequest("entitlement", "GET", null, candidate.access_token)
       .then(value => ({value}), error => ({error})) : null;
-    return withAccess(async (saved) => {
+    return (retryRead ? withReadAccess : withAccess)(async (saved) => {
       if (version !== sessionVersion) throw new Error("invalid_session");
       if (epoch !== transportEpoch) throw new Error("auth_network_error");
       const checked = pending && candidate.access_token === saved.access_token ? await pending
@@ -239,7 +264,7 @@ export function createAuthBroker(api, options = {}) {
     });
   }
   async function entitlement(activate = false) {
-    const snapshot = await withAccess(async (saved) => {
+    const snapshot = await (activate ? withAccess : withReadAccess)(async (saved) => {
       const response = activate
         ? (await apiRequest("auth/activate", "POST", {}, saved.access_token)).entitlement
         : await apiRequest("entitlement", "GET", null, saved.access_token);
@@ -442,6 +467,6 @@ export function createAuthBroker(api, options = {}) {
       return { ok: false, error: safe.has(error?.message) ? error.message : "auth_unavailable" };
     }
   }
-  return { perform, installationId, withDiagnosticsAccess, withAccess, withEntitledAccess, entitlement, resetTransport, networkDiagnostics: () => networkHistory.map(item => ({ ...item })) };
+  return { perform, installationId, accessDiagnostics: accessJournal.snapshot, recordAccessDecision: accessJournal.record, withDiagnosticsAccess, withAccess, withEntitledAccess, withEntitledReadAccess: callback => withEntitledAccess(callback, true), entitlement, resetTransport, networkDiagnostics: () => networkHistory.map(item => ({ ...item })) };
 }
 

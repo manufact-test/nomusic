@@ -21,7 +21,7 @@ const bootstrap = createControllerBootstrap(chrome);
 const musicTabs = createMusicTabs(chrome, bootstrap);
 const userAuth = createAuthBroker(chrome);
 const actionIcon = createActionIcon(chrome);
-const resolveApi = createApiBroker(chrome, { withAccess: userAuth.withEntitledAccess, warmPublicConfig: true });
+const resolveApi = createApiBroker(chrome, { withAccess: userAuth.withEntitledAccess, withReadAccess: userAuth.withEntitledReadAccess, warmPublicConfig: true });
 const uploadBroker = createUploadBroker(chrome);
 const uploadJournal = createUploadJournal(chrome.storage.local);
 const UPLOAD_STATE_KEY = "celikom_background_upload_v1";
@@ -53,23 +53,27 @@ async function playbackAccess(force = false): Promise<string> {
     if (generation !== intentGeneration || epoch !== accessEpoch) return "unavailable";
     if (!result.allowed) {
       accessValidUntil = 0; clearConnectivityLeaseTimer();
+      void userAuth.recordAccessDecision?.("denied", result.reason === "service_incident" ? "service_incident" : "server_denied");
       return result.reason === "service_incident" ? "incident" : "denied";
     }
     accessValidUntil = result.source === "promo" && result.valid_until === null ? Date.now() + 10000 : Math.min(Date.now() + 10000, Date.parse(result.valid_until));
     clearConnectivityLeaseTimer();
-    if (accessValidUntil <= Date.now()) return "denied";
+    if (accessValidUntil <= Date.now()) { void userAuth.recordAccessDecision?.("denied", "grant_expired"); return "denied"; }
     // A confirmed server decision, not a browser online hint, releases an
     // access suspension. The existing heartbeat continues to enforce auth.
     if (accessRetryAt > 0) {
       accessRetryAt = 0;
+      void userAuth.recordAccessDecision?.("recovered", "verified_access");
       void musicTabs.send({ type: "CELIKOM_ACCESS_STATE", state: "allowed", recovered: true }).catch(() => undefined);
     }
     return "allowed";
   }).catch((error) => {
     if (generation !== intentGeneration || epoch !== accessEpoch) return "unavailable";
     if (["invalid_session", "account_disabled", "email_unverified", "access_denied"].includes(error?.message)) {
+      void userAuth.recordAccessDecision?.("denied", error.message);
       accessValidUntil = 0; clearConnectivityLeaseTimer(); return "denied";
     }
+    void userAuth.recordAccessDecision?.("unavailable", ["auth_network_error", "auth_timeout", "auth_route_blocked"].includes(error?.message) ? error.message : "auth_unavailable");
     resetTransportOnRetry = true;
     accessRetryAt = Date.now() + 5000; return accessValidUntil > Date.now() ? "allowed" : "unavailable";
   }).finally(() => { if (accessCheck === pending) accessCheck = null; });
@@ -104,7 +108,7 @@ function resetConnectivity(tabId = null) {
     } else await notify("unavailable");
     const access = await playbackAccess(true);
     if (epoch !== accessEpoch || generation !== intentGeneration || !await readEnabled()) return;
-    if (access === "denied") { actionIcon.clear(); await chrome.storage.local.set({ enabled: false }); return; }
+    if (access === "denied") { actionIcon.clear(); await userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
     // A transient failure may consume the existing grant, but is not a
     // verified recovery and cannot renew the deadline or restart a decoder.
     if (access === "allowed" && accessRetryAt > 0) return;
@@ -149,6 +153,7 @@ async function readState(retry = false, full = false): Promise<ExtensionState> {
     track: controller?.track || null
   };
   actionIcon.showFor(connection.tabId,enabled && !connection.error && state.bridge?.healthy===true && !state.startupError && !state.replacementError && !state.suspended && !["ERROR","CONNECTING"].includes(state.phase));
+  if (full) state["accessHistory"] = await userAuth.accessDiagnostics?.() || [];
   return full ? state : publicPlaybackState(state) as ExtensionState;
 }
 
@@ -284,7 +289,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       const epoch = accessEpoch;
       const access = await playbackAccess();
       if (epoch !== accessEpoch || !await readEnabled()) return;
-      if (access === "denied") { actionIcon.clear(); await chrome.storage.local.set({ enabled: false }); return; }
+      if (access === "denied") { actionIcon.clear(); await userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
       await chrome.tabs.sendMessage(sender.tab?.id, { type: "CELIKOM_ACCESS_STATE", state: access }).catch(() => undefined);
       if (access !== "allowed") { actionIcon.update(sender.tab?.id, false); return; }
       void resolveApi.warmPublicConfig?.();

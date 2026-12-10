@@ -5,6 +5,7 @@ export function createApiBroker(api, options = {}) {
   let configWarmer = null; let client = null; let accessToken = null; const networkHistory=[];
   const readConfig = options.readConfig || (async () => (await fetch(api.runtime.getURL("api/config.json"))).json());
   const withAccess = options.withAccess || (async () => { throw new Error("invalid_session"); });
+  const withReadAccess = options.withReadAccess || withAccess;
   async function getClient(session) {
     const config = await readConfig();
     if (!config.baseUrl) return null;
@@ -56,7 +57,7 @@ export function createApiBroker(api, options = {}) {
         configReady = configWarmer.config();
         configReady.catch(()=>{});
       }
-      return await withAccess(async (session) => {
+      return await withReadAccess(async (session) => {
         if (options.entitlement && !(await options.entitlement()).allowed) throw new Error("api_forbidden");
         const active = await getClient(session);
         return { ok: true, configured: true, asset: await active.resolve(message.service, message.trackId, { forceRefresh: message.forceRefresh === true, configReady }) };
