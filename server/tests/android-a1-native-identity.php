@@ -127,5 +127,7 @@ nativeEnsure(is_string($adminPanelSource)
 nativeEnsure(!str_contains($adminPanelSource, 'Без обоих значений Android A1 оставляет оригинал')
     && !str_contains($adminPanelSource, 'Неполная — подмена запрещена'),
     'admin must not falsely label album/edition metadata as a FileInfo patch blocker');
+nativeEnsure(str_contains($adminPanelSource, 'Android A1 MAINLINE-1 пока не применяет gain_db'),
+    'admin must not promise browser Web Audio gain on the native FileInfo route');
 
 echo "PASS: owner-only exact native identity validation, audit, clear, active approval, user entitlement, private-token denial, and fail-closed null mapping\n";
