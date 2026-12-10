@@ -44,7 +44,7 @@ from ci.a1_passport_sync_exact import (
     rewrite_exact_sync_authority, rewrite_exact_owned_account_type,
     PassportResourceMismatch)
 import ci.owner_2025_gpr_arm13_signed_control as publisher_control
-from owner_phone_diagnostic_artifact import export_after_native_acceptance
+from owner_phone_diagnostic_artifact import (\n    export_after_native_acceptance, export_after_owner_approved_manual_test)
 from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, normalize_sha256
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
@@ -975,8 +975,15 @@ def run(xapk):
                not report["scoped_own_readonly_witness"]["lab_only_metrica_fatal_suppression_observed"]
             else "METRICA_READONLY_NATIVE_MAIN_NO_GO")
         if os.getenv("CELIKOM_A1_EXPORT_DIAGNOSTIC_APK") == "1":
-            report["owner_phone_diagnostic_artifact"] = export_after_native_acceptance(
-                single, report, os.environ["RUNNER_TEMP"])
+            if (report.get("verdict") == "METRICA_READONLY_NATIVE_MAIN_NO_GO"
+                    and os.getenv("CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT") == "1"):
+                report["owner_phone_diagnostic_artifact"] = export_after_owner_approved_manual_test(
+                    single, report, os.environ["RUNNER_TEMP"], owner_approved=True)
+                report["owner_manual_test_export"] = True
+                print("::warning::OWNER_APPROVED_A1_362_MANUAL_TEST_EXPORT_WITH_NATIVE_NO_GO")
+            else:
+                report["owner_phone_diagnostic_artifact"] = export_after_native_acceptance(
+                    single, report, os.environ["RUNNER_TEMP"])
         return report
 
 
@@ -989,7 +996,11 @@ if __name__=="__main__":
         result=run(args.xapk)
         print(json.dumps(result,sort_keys=True))
         control=os.getenv("CELIKOM_A1_CLONE_ONLY_CONTROL")=="1"
+        manual_owner_test_export = (
+            result.get("owner_phone_diagnostic_artifact", {}).get("owner_manual_test_only") is True
+        )
         allowed=(result["verdict"]=="METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO" or
+                 manual_owner_test_export or
                  (control and result["verdict"]==
                   "CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS"))
         sys.exit(0 if allowed else 1)

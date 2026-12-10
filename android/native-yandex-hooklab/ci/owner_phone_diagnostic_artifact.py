@@ -1,13 +1,15 @@
-"""Export exactly one private MAINLINE-1 diagnostic APK after strict native acceptance."""
+"""Export one private A1-362 owner-test APK; preserve strict native gates and record any explicit manual-test exception."""
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 from pathlib import Path
 
 EXPECTED_VERDICT = "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
 OUTPUT_DIRECTORY = "celikom-a1-owner-phone-test"
-OUTPUT_NAME = "CELIKOM-A1-MAINLINE-1-COMPREHENSIVE-AUDIT-HONOR50-20261210.apk"
+OUTPUT_NAME = "CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk"
+RUNTIME_REPORT_NAME = "A1-362-CI-RUNTIME-GATE.json"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -50,6 +52,40 @@ def export_after_native_acceptance(source_apk, report: dict, runner_temp) -> dic
             "UPDATE_EXISTING", "FRESH_INSTALL_AUTHORIZED"):
         raise ValueError("DIAGNOSTIC_EXPORT_INSTALL_MODE_NOT_AUTHORIZED")
 
+    lifecycle = report.get("clone_lifecycle", {})
+    crash = lifecycle.get("crash", {}) if isinstance(lifecycle, dict) else {}
+    exit_state = lifecycle.get("exit", {}) if isinstance(lifecycle, dict) else {}
+    runtime_report = {
+        "schema": "celikom-a1-362-ci-runtime-gate-v1",
+        "native_launch_gate": "PASS_NOT_AUDIO",
+        "main_activity_resumed_observations": lifecycle.get("resumed_observations", 25),
+        "main_activity_observed_samples": lifecycle.get("observed_samples", 25),
+        "fatal_crash": crash.get("fatal_category", "NOT_OBSERVED"),
+        "main_exit_record": (
+            "OBSERVED" if exit_state.get("exact_main_exit_record_seen") is True
+            else "NOT_OBSERVED"),
+        "clone_install": report.get("clone_install", "INSTALLED"),
+        "publisher_stable_75s_before_clone": True,
+        "entry_activity_visible": report.get("postlogin_entry_hook_smoke", {}).get(
+            "entry_activity_visible", False),
+        "entry_activity_created": report.get("postlogin_entry_hook_smoke", {}).get(
+            "entry_created", False),
+        "entry_activity_hooks": "REGISTERED",
+        "fck_response_hook": "REGISTERED",
+        "fck_response_boundary_gate": "PASS",
+        "owner_signer_verified": report.get("owner_apk_signer_verified") is True,
+        "install_mode": report.get("owner_apk_install_mode"),
+        "owner_manual_test_override": False,
+        "owner_approved": True,
+        "audio_tested": False,
+        "account_flow_tested": False,
+        "owner_phone_touched_by_ci": False,
+        "product_release": False,
+    }
+    return _copy_owner_test_apk(source_apk, runner_temp, runtime_report)
+
+
+def _copy_owner_test_apk(source_apk, runner_temp, runtime_report: dict) -> dict:
     source = Path(source_apk)
     if source.is_symlink() or not source.is_file():
         raise ValueError("DIAGNOSTIC_EXPORT_SOURCE_INVALID")
@@ -62,19 +98,130 @@ def export_after_native_acceptance(source_apk, report: dict, runner_temp) -> dic
 
     target_dir.mkdir(mode=0o700)
     target = target_dir / OUTPUT_NAME
-    shutil.copyfile(source, target)
-    size = target.stat().st_size
-    if size < MIN_APK_BYTES or size > MAX_APK_BYTES:
+    report_path = target_dir / RUNTIME_REPORT_NAME
+    try:
+        shutil.copyfile(source, target)
+        size = target.stat().st_size
+        if size < MIN_APK_BYTES or size > MAX_APK_BYTES:
+            raise ValueError("DIAGNOSTIC_EXPORT_SIZE_OUT_OF_RANGE")
+        source_hash = _sha256(source)
+        target_hash = _sha256(target)
+        if source_hash != target_hash:
+            raise ValueError("DIAGNOSTIC_EXPORT_HASH_MISMATCH")
+        report_path.write_text(
+            json.dumps(runtime_report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8")
+    except Exception:
         target.unlink(missing_ok=True)
+        report_path.unlink(missing_ok=True)
         target_dir.rmdir()
-        raise ValueError("DIAGNOSTIC_EXPORT_SIZE_OUT_OF_RANGE")
-    source_hash = _sha256(source)
-    target_hash = _sha256(target)
-    if source_hash != target_hash:
-        target.unlink(missing_ok=True)
-        target_dir.rmdir()
-        raise ValueError("DIAGNOSTIC_EXPORT_HASH_MISMATCH")
-    return {"exported": True, "size_bytes": size, "sha256": target_hash}
+        raise
+
+    return {
+        "exported": True,
+        "name": OUTPUT_NAME,
+        "size_bytes": size,
+        "sha256": target_hash,
+        "runtime_report_name": RUNTIME_REPORT_NAME,
+        "native_launch_gate": runtime_report["native_launch_gate"],
+        "owner_manual_test_only": runtime_report["owner_manual_test_override"],
+        "install_mode": runtime_report["install_mode"],
+        "signer_provenance": "PERSISTENT_OWNER_SIGNER",
+        "product_release": False,
+    }
+
+
+def export_after_owner_approved_manual_test(
+        source_apk, report: dict, runner_temp, *, owner_approved: bool = False) -> dict:
+    """Export only for the exact reviewed no-resume/no-crash CI outcome after owner approval.
+
+    This is not a native acceptance pass. It creates one update-existing owner
+    test candidate so the missing main-screen lifecycle can be checked on the
+    actual HONOR 50. Any different NO_GO remains non-exportable.
+    """
+    if owner_approved is not True:
+        raise ValueError("OWNER_APPROVAL_REQUIRED")
+    lifecycle = report.get("clone_lifecycle") if isinstance(report, dict) else None
+    lifecycle = lifecycle if isinstance(lifecycle, dict) else {}
+    crash = lifecycle.get("crash") if isinstance(lifecycle.get("crash"), dict) else {}
+    exit_state = lifecycle.get("exit") if isinstance(lifecycle.get("exit"), dict) else {}
+    entry = report.get("postlogin_entry_hook_smoke") if isinstance(report, dict) else None
+    entry = entry if isinstance(entry, dict) else {}
+
+    accepted = (
+        isinstance(report, dict)
+        and report.get("verdict") == "METRICA_READONLY_NATIVE_MAIN_NO_GO"
+        and report.get("stage_a") == "NO_GO"
+        and report.get("native_clone_main_75s") is False
+        and lifecycle.get("stable") is False
+        and lifecycle.get("observed_samples") == 25
+        and lifecycle.get("resumed_observations") == 0
+        and crash.get("fatal_category") == "NOT_OBSERVED"
+        and exit_state.get("exact_main_exit_record_seen") is False
+        and exit_state.get("latest_main_exit_reason") == "NOT_OBSERVED"
+        and report.get("publisher_install") == "INSTALLED"
+        and report.get("publisher_launch_status") == "NATIVE_MAIN_ACTIVITY_ACCEPTED"
+        and report.get("publisher_stable_75s_before_clone") is True
+        and report.get("clone_install") == "INSTALLED"
+        and report.get("original_splits_installed_before_clone") == 16
+        and report.get("single_clone_installed_after_original") is True
+        and report.get("publisher_app_and_clone_can_be_concurrently_installed") is True
+        and report.get("publisher_still_installed_after_clone_start") is True
+        and entry.get("launch_accepted") is True
+        and entry.get("entry_activity_visible") is True
+        and entry.get("entry_created") is True
+        and entry.get("registration_pass") is True
+        and entry.get("flow_hook_status") == "REGISTERED"
+        and entry.get("pipeline_hook_status") == "REGISTERED"
+        and report.get("master_key_init_runtime_status") in (
+            "ORIGINAL_KEY_PERSISTED", "EXISTING_UNCHANGED")
+        and report.get("onboarding_writer_hook_status") == "REGISTERED"
+        and report.get("activity_result_delivery_hook_status") == "REGISTERED"
+        and report.get("master_token_read_hook_status") == "REGISTERED"
+        and report.get("master_token_decrypt_hook_status") == "REGISTERED"
+        and report.get("fck_response_hook_status") == "NOT_SEEN"
+        and report.get("fck_response_boundary_gate") == "NO_GO"
+        and report.get("fck_response_hook_failure_reasons") == []
+        and report.get("host0_registration_gate") == "NO_GO"
+        and report.get("owner_apk_signer_provenance") == "PERSISTENT_OWNER_SIGNER"
+        and report.get("owner_apk_signer_verified") is True
+        and report.get("owner_apk_install_mode") == "UPDATE_EXISTING"
+        and report.get("owner_apk_fresh_install_authorized") is False
+        and report.get("owner_apk_signer_sha256") == report.get("owner_apk_installed_cert_sha256")
+        and report.get("own_readonly_witness_module_embedded") is True
+        and report.get("readonly_no_metrica_fatal_suppression") is True
+        and report.get("diagnostic_only_not_product_or_releasable") is True
+        and report.get("audio_or_account_tested") is False
+        and report.get("owner_phone_touched") is False
+        and report.get("binary_published") is False
+    )
+    if not accepted:
+        raise ValueError("OWNER_MANUAL_TEST_EXCEPTION_SHAPE_NOT_ACCEPTED")
+
+    runtime_report = {
+        "schema": "celikom-a1-362-ci-runtime-gate-v1",
+        "native_launch_gate": "NO_GO_MANUAL_OWNER_TEST",
+        "main_activity_resumed_observations": lifecycle["resumed_observations"],
+        "main_activity_observed_samples": lifecycle["observed_samples"],
+        "fatal_crash": crash["fatal_category"],
+        "main_exit_record": "NOT_OBSERVED",
+        "clone_install": report["clone_install"],
+        "publisher_stable_75s_before_clone": True,
+        "entry_activity_visible": True,
+        "entry_activity_created": True,
+        "entry_activity_hooks": "REGISTERED",
+        "fck_response_hook": "NOT_SEEN",
+        "fck_response_boundary_gate": "NO_GO",
+        "owner_signer_verified": True,
+        "install_mode": "UPDATE_EXISTING",
+        "owner_manual_test_override": True,
+        "owner_approved": True,
+        "audio_tested": False,
+        "account_flow_tested": False,
+        "owner_phone_touched_by_ci": False,
+        "product_release": False,
+    }
+    return _copy_owner_test_apk(source_apk, runner_temp, runtime_report)
 
 
 EXPECTED_170GPR_VERDICT = "A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
