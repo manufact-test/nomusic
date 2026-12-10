@@ -30,7 +30,7 @@ at/state/reason codes; no email, tokens, URLs or server bodies. Ordinary UI
 snapshots do not expose this journal. Storage errors never fail playback.
 
 Validation: both new recovery regressions fail on 0.4.100 and pass after fix.
-540 extension tests pass, including concurrent recovery, final repeated 401,
+541 extension tests pass, including concurrent recovery, final repeated 401,
 revoked refresh, entitlement/403 denial, POST non-replay and private persisted
 disable reason. Build/manifest/security pass. Native owner listening remains
 required: long pause + VPN changes + resume without pressing Start, then

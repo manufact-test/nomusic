@@ -108,7 +108,7 @@ function resetConnectivity(tabId = null) {
     } else await notify("unavailable");
     const access = await playbackAccess(true);
     if (epoch !== accessEpoch || generation !== intentGeneration || !await readEnabled()) return;
-    if (access === "denied") { actionIcon.clear(); await userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
+    if (access === "denied") { actionIcon.clear(); void userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
     // A transient failure may consume the existing grant, but is not a
     // verified recovery and cannot renew the deadline or restart a decoder.
     if (access === "allowed" && accessRetryAt > 0) return;
@@ -289,7 +289,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       const epoch = accessEpoch;
       const access = await playbackAccess();
       if (epoch !== accessEpoch || !await readEnabled()) return;
-      if (access === "denied") { actionIcon.clear(); await userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
+      if (access === "denied") { actionIcon.clear(); void userAuth.recordAccessDecision?.("disabled", "server_denied"); await chrome.storage.local.set({ enabled: false }); return; }
       await chrome.tabs.sendMessage(sender.tab?.id, { type: "CELIKOM_ACCESS_STATE", state: access }).catch(() => undefined);
       if (access !== "allowed") { actionIcon.update(sender.tab?.id, false); return; }
       void resolveApi.warmPublicConfig?.();

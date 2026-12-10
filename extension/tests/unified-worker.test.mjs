@@ -348,3 +348,11 @@ test('confirmed access disable retains its cause in full diagnostics after later
  assert.equal(full.state.accessHistory[0].reason,'invalid_session');
  const ordinary=await f.send('CELIKOM_STATUS_GET');assert.equal(ordinary.accessHistory,undefined);
 });
+
+test('pending diagnostic storage cannot delay stopping a genuinely denied session',async()=>{
+ const f=fixture();f.local.enabled=true;
+ f.auth.recordAccessDecision=()=>new Promise(()=>{});
+ f.auth.entitlement=async()=>{throw Error('invalid_session')};
+ await f.send('CELIKOM_CONTEXT_PING',{enabled:true,healthy:true},{id:'worker',url:'https://music.yandex.ru/',tab:{id:1}});
+ await new Promise(setImmediate);assert.equal(f.local.enabled,false);
+});
