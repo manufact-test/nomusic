@@ -1,3 +1,25 @@
+## A1-363 — повторный parity/security аудит и приватная выдача (11.12.2026)
+
+**Owner permission:** проверка всего UX и выдача ровно одной private draft APK разрешены. Коммит для export `7699de04f554773f2f4fb9271fe49b8ec4943b1d` содержит только обязательный workflow comment + маркеры `[export-mainline-1] [owner-approved-a1-362-test]`; не меняет Android code, audio/signature/package identity. [Owner export CI #48668332616](https://github.com/manufact-test/nomusic/actions/runs/48668332616). До появления DRAFT и provenance **не выдавать** файл как готовый; не заменять его предыдущей A1-362.
+
+### Источники истины и соответствие
+| Компонент | Canonical extension | Android A1-363 source | Приёмка |
+|---|---|---|---|
+| Start/Stop | `extension/src/popup/popup.ts`, `playback-presentation.ts` | `NativeCelikomWebPanel.NATIVE_JS`: единый user-requested toggle, `Commands.start/stop` существующего owner gate | Device: реально меняет Старт↔Стоп, пауза Яндекса не тронута |
+| Return original | `extension/popup/popup.html`: «Вернуть оригинал» | отдельный `restore`, прекращает будущую подмену; текущая загруженная песня может доиграть | Device |
+| Theme/layout | `extension/popup/popup.css` | `EXTENSION_CSS` exact embedded source, мобильные overrides: один столбец управления и root scroll | Device: весь support / keyboard |
+| Now playing | `extension/src/popup/popup.ts` actual track + artist | `NativeCurrentSong` получает строго MediaSession exact ID; WebView и notification один источник; revision stale guard | Device: Yandex media card == C == shade при A→B |
+| Version text | `extension/src/popup/version-status.ts` | `none`: «Версия песни CELIKOM ещё не загружена»; `pending`: «Версия песни CELIKOM на проверке»; `approved`: «Версия песни CELIKOM доступна для подмены» | Device/API; unknown not none |
+| Suggest / Upload | `extension/popup/popup.html` + `extension/src/popup/popup.ts` | gates: signed + exact track + server `none`; Upload additionally duration; native pending-safe actions use existing APIs | Проверить видимость; **не отправлять реальные данные** |
+| Entitlement/promo | `extension/src/auth/access-status.ts` | promo allowed + `valid_until=null` ⇒ «Промокод · доступ навсегда» | Device API |
+| Session/account | `extension/src/auth/auth-popup.ts`; Android native session | Encrypted `NativeOwnerSession`; `auth/me` gives email, not Yandex login. `UPDATE_EXISTING` retains user-owned secrets. | Device/server read-only provenance still open |
+| Notification | Android native status, separate from Yandex player | `NativeCelikomNotification` one content line `title — artist`, title `Яндекс Музыка • CELIKOM`, subText connection | Device OEM visual, permissions |
+| Support | `extension/popup/popup.html` | unchanged native WebView support forms, root scroll fix | Device bottom + keyboard |
+
+**Account audit evidence:** `NativeOwnerSession.read` initially empty without saved encrypted `refresh_token`; `NativeOwnerControlPlane.login` and `verify` write session on explicit credentials/code; `access` refresh requires already valid stored refresh token, so it cannot mint an independent account. `NativeCelikomWebPanel.snapshot` calls `auth/me` only with session and then renders email from authenticated response. No hardcoded owner email/default credentials found in this path. This strongly supports update persistence rather than cross-device auto-login, but earlier human login time and handset session provenance **remain unproven**. Never clear or log secrets.
+
+**CI status:** isolated UI #48666419510 PASS; native observer #48666419662 PASS; #170 compile #48666419758 PASS. Independent clone-alone ARM13 #48666419429 FAIL: `CLONE_ONLY_MASTER_KEY_INIT_OR_MAIN_NO_GO` (different lab environment; not owner handset validation). Owner private workflow #48668332616 currently active; *do not assume that compilation/workflow success is device runtime PASS*. Only distribution with matching provenance and owner signer + SHA256 is deliverable.
+
 ## Реализация A1-363: кодовый checkpoint 11.12.2026 (owner acceptance ещё нет)
 
 - **Code commit:** `7cc27a2c75b0c47670d9dcff4f1a767189622cbc`; изменения только в 5 Android UI/current-song файлах и Java regression test.
