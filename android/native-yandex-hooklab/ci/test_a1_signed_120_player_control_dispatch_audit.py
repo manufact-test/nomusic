@@ -229,7 +229,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         summary = _target_resolution(
             owner, "seekTo", "(J)V", 0, {}, {}, {}, set()
         )
-        self.assertEqual(summary["resolution"], "EXTERNAL_OWNER_NO_PACKAGE_BODY")
+        self.assertEqual(summary["resolution"], "EXTERNAL_OWNER_NO_IN_PACKAGE_BODY")
         self.assertEqual(summary["owner_kind"], "EXTERNAL_OWNER")
         self.assertEqual(summary["proto_shape"], "POSITION_ONLY")
         self.assertNotIn(owner, str(summary))
