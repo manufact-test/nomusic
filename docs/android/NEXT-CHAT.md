@@ -1,10 +1,13 @@
-> **10.12.2026 — USER DIRECTION OVERRIDE: STOP DIAGNOSTIC DETOUR; RESUME CLEANUP.**
-> - Current live branch HEAD: `078e69b7db1e0d25c30a42ed8c45e07e41eca4bf`. The unapproved A1-335/A1-336 FileInfo diagnostic edits were reverted; the four touched source/test files were restored from parent `8a07eb85a6c276c12f31516e246c1fe11b283b9e`. Do not reintroduce that diagnostic refactor.
-> - Do not create another diagnostic APK, do not request another owner TXT, and do not reopen the DTO→Cipher correlation problem as a new workstream. The owner already confirmed the working album and controls; the latest capture has already been analyzed in A1-334.
-> - The task is cleanup, not audio development: use A1-330/A1-331 source+test+CI inventory, A1-333 staged exclusions, actual DEX inventory, and the already received owner diagnostics. Keep MAINLINE-1 audio/grant/DTO/Cipher behavior unchanged.
-> - Three staged candidates are already excluded from the APK and absent from actual DEX: `NativePcmProbe`, `NativeProductionFactoryProxyGate`, `NativeSourceInstanceFence`. Their source/tests are still present. Finish their source/test/CI dependency review and retire only the complete proven-unused clusters; do not broaden cleanup to mixed classes.
-> - Do not interpret the failed A1-335 workflow as an audio regression: it failed a static JVM assertion because the detour renamed the response call; A1-336 restored strict creator Track/Album identity checks, then the whole detour was reverted. No APK from those runs is approved or to be installed.
-> - After the candidate cluster is closed, continue through the existing 60-class matrix by dependency clusters. Preserve all active/shared FileInfo, grant, Cipher, renderer and source-observation paths. No VPN/network changes, no app-data reset, no publication.
+> **10.12.2026 — ГЛАВНЫЙ ПРИОРИТЕТ: ПОНЯТЬ МУЗЫКАЛЬНУЮ ЦЕПОЧКУ → ОЧИСТИТЬ КОД → ДОВЕСТИ АДМИНКУ.**
+> - Единственный действующий регламент: [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). Он отменяет предыдущий ошибочный override «stop diagnostic detour / resume cleanup» и имеет приоритет над старыми планами APK в A1-326…A1-334.
+> - Три цели и строгая последовательность: (1) полная карта фактического подключения к музыке и controls; (2) доказательная очистка runtime/diagnostics/tests/CI; (3) подключение существующей web-админки к подтверждённой архитектуре.
+> - Репозиторий manufact-test/nomusic; ветка experiment/android-a1-metrica-init-state-observer-arm13-20261112. Последний проверенный HEAD до этих документационных правок: 7c481269a6d04a513251fcb79e426641069496c9. Последний code/revert checkpoint: 078e69b7db1e0d25c30a42ed8c45e07e41eca4bf. Всегда перепроверить live HEAD перед работой.
+> - Owner manual PASS подборки примерно из 10–20 треков и controls остаётся принят. Не просить повторно проходить альбом.
+> - A1-326 фиксирует ранее наблюдавшуюся FileInfo/Cipher цепочку. A1-334 фиксирует более поздний полный TXT, где конкретные FileInfo responses не присоединились к текущему source и DTO_PATCH=0. Это пробел атрибуции той сессии, а не опровержение ручного PASS.
+> - SOURCE_FIRST остаётся READ_ONLY/NOT_CONNECTED; PCM/alternate Exo не являются текущим активным путём. Не включать их ради counters.
+> - Три staged candidates NativePcmProbe, NativeProductionFactoryProxyGate, NativeSourceInstanceFence исключены из APK, но retire_proof=false; исходники/тесты пока сохранены. Не удалять без полной проверки source/reflection/entrypoint/tests/CI/DEX/runtime.
+> - A1-335/A1-336 diagnostic detour откатан; не возвращать его код.
+> - **Следующее действие:** не собирать APK и не удалять классы. Прочитать регламент, проверить live HEAD, построить сквозную карту FileInfo/Cipher, player controls и diagnostic/export path. Только затем решить, где реально нужны diagnostics.
 >
 > **10.12.2026 — A1-334: АКТУАЛЬНЫЙ HANDOFF. Этот блок имеет приоритет над A1-333 и всей историей ниже.**
 > - Репозиторий: `manufact-test/nomusic`; ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
