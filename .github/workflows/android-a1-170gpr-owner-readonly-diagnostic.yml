@@ -9,6 +9,7 @@ on:
     branches:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
+      - android/native-yandex-hooklab/exit-callsite-witness-module/**
       - .github/workflows/android-a1-170gpr-owner-readonly-diagnostic.yml
       - .github/workflows/android-a1-native-renderer-observer-jvm.yml
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
