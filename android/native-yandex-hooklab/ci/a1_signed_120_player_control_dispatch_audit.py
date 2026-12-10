@@ -317,6 +317,33 @@ def _ancestor_families(start, reverse, dex, player_roots, relations):
     return found
 
 
+
+def _reachable_player_actions(start, forward, method_actions, max_depth=5):
+    """Return Player actions reachable through bounded direct invoke edges.
+
+    This is a static candidate graph only. Virtual dispatch, MethodHandle,
+    cross-DEX body resolution and runtime receiver identity remain unresolved.
+    """
+    found = {}
+    frontier = {start}
+    seen = {start}
+    for depth in range(1, max_depth + 1):
+        next_frontier = set()
+        for method_id in frontier:
+            for target_id in forward.get(method_id, set()):
+                action = method_actions.get(target_id)
+                if action:
+                    found[action] = min(found.get(action, depth), depth)
+                elif target_id not in seen:
+                    next_frontier.add(target_id)
+        next_frontier.difference_update(seen)
+        frontier = set(sorted(next_frontier)[:MAX_GRAPH_NODES_PER_DEPTH])
+        seen.update(frontier)
+        if not frontier:
+            break
+    return found
+
+
 def _scan_dex(dex, player_roots, relations):
     method_actions = {}
     player_api_refs = Counter()
@@ -352,9 +379,13 @@ def _scan_dex(dex, player_roots, relations):
     platform_transport_actions = Counter()
     media3_transport_actions = Counter()
     named_control_calls = defaultdict(Counter)
+    named_control_callers = defaultdict(Counter)
+    callback_method_ids = defaultdict(set)
+    callback_to_player = defaultdict(Counter)
     code_bodies = 0
     undecoded = 0
     reverse = defaultdict(set)
+    forward = defaultdict(set)
 
     for caller_id, code in dex.code_methods():
         code_bodies += 1
@@ -363,7 +394,9 @@ def _scan_dex(dex, player_roots, relations):
         is_ui = _ui_listener(owner, relations)
         is_kotlin = _kotlin_callback(owner, relations) or name in ("invoke", "invokeSuspend")
         if callback and name in CALLBACK_ACTIONS:
-            callback_method_bodies[callback + "_" + CALLBACK_ACTIONS[name]] += 1
+            callback_key = callback + "_" + CALLBACK_ACTIONS[name]
+            callback_method_bodies[callback_key] += 1
+            callback_method_ids[callback_key].add(caller_id)
         try:
             invokes = list(_decoded_invokes(code))
         except FlowDecodeError:
@@ -374,6 +407,7 @@ def _scan_dex(dex, player_roots, relations):
             if target_id >= dex.method_count:
                 continue
             reverse[target_id].add(caller_id)
+            forward[caller_id].add(target_id)
             target_owner, target_name = dex.method(target_id)
             if target_owner == PLATFORM_SESSION and target_name == "setCallback":
                 platform_set_callback_calls += 1
@@ -393,6 +427,10 @@ def _scan_dex(dex, player_roots, relations):
                     target_owner, player_roots, relations
                 )
                 named_control_calls[named_action][target_family] += 1
+                caller_family = _caller_family(
+                    owner, name, player_roots, relations
+                )
+                named_control_callers[named_action][caller_family] += 1
             action = method_actions.get(target_id)
             if action:
                 call_sites[action] += 1
@@ -410,6 +448,16 @@ def _scan_dex(dex, player_roots, relations):
         if is_kotlin and body_actions:
             for action in body_actions:
                 kotlin_bodies_calling_player[action] += 1
+
+    # Follow callback bodies through bounded direct invoke edges. A reachable
+    # Player call is still only a static path candidate, not runtime dispatch.
+    for callback_key, method_ids in callback_method_ids.items():
+        for callback_method_id in method_ids:
+            reachable = _reachable_player_actions(
+                callback_method_id, forward, method_actions, max_depth=5
+            )
+            for action, depth in reachable.items():
+                callback_to_player[callback_key][action + "_DEPTH_" + str(depth)] += 1
 
     ancestor_counts = defaultdict(Counter)
     control_path_shapes = defaultdict(Counter)
@@ -481,6 +529,8 @@ def _scan_dex(dex, player_roots, relations):
         "ancestor_families_within_three_direct_edges": ancestor_counts,
         "control_path_shapes_within_three_direct_edges": control_path_shapes,
         "named_control_callsites_by_action_and_target_family": named_control_calls,
+        "named_control_callsites_by_action_and_caller_family": named_control_callers,
+        "callback_to_player_reachability_within_five_edges": callback_to_player,
         "seek_call_shapes": seek_shapes,
         "callback_method_bodies": callback_method_bodies,
         "callback_bodies_calling_player": callback_bodies_calling_player,
@@ -597,6 +647,8 @@ def scan_signed_xapk(path):
             "callback_bodies_calling_player": Counter(),
             "control_path_shapes_within_three_direct_edges": defaultdict(Counter),
             "named_control_callsites_by_action_and_target_family": defaultdict(Counter),
+            "named_control_callsites_by_action_and_caller_family": defaultdict(Counter),
+            "callback_to_player_reachability_within_five_edges": defaultdict(Counter),
             "platform_transport_control_callsites_by_action": Counter(),
             "media3_transport_control_callsites_by_action": Counter(),
             "ui_listener_bodies_calling_player": Counter(),
@@ -631,6 +683,10 @@ def scan_signed_xapk(path):
                 totals["control_path_shapes_within_three_direct_edges"][action].update(shapes)
             for action, families in result["named_control_callsites_by_action_and_target_family"].items():
                 totals["named_control_callsites_by_action_and_target_family"][action].update(families)
+            for action, families in result["named_control_callsites_by_action_and_caller_family"].items():
+                totals["named_control_callsites_by_action_and_caller_family"][action].update(families)
+            for callback_key, actions in result["callback_to_player_reachability_within_five_edges"].items():
+                totals["callback_to_player_reachability_within_five_edges"][callback_key].update(actions)
             for action, count in result["direct_caller_graph_truncated"].items():
                 totals["direct_caller_graph_truncated"][action] += int(count)
             for action, families in result["ancestor_families_within_three_direct_edges"].items():
@@ -674,6 +730,14 @@ def scan_signed_xapk(path):
             "named_control_callsites_by_action_and_target_family": {
                 action: counters(families)
                 for action, families in sorted(totals["named_control_callsites_by_action_and_target_family"].items())
+            },
+            "named_control_callsites_by_action_and_caller_family": {
+                action: counters(families)
+                for action, families in sorted(totals["named_control_callsites_by_action_and_caller_family"].items())
+            },
+            "callback_to_player_reachability_within_five_edges": {
+                callback_key: counters(actions)
+                for callback_key, actions in sorted(totals["callback_to_player_reachability_within_five_edges"].items())
             },
             "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),

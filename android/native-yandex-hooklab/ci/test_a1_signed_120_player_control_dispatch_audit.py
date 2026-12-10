@@ -16,6 +16,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _media3_transport_action,
     _named_control_action,
     _compact_control_path,
+    _reachable_player_actions,
 )
 
 
@@ -180,6 +181,23 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
                 "KOTLIN_LAMBDA_OR_COROUTINE",
             ]),
             "ANDROID_UI_LISTENER->KOTLIN_LAMBDA_OR_COROUTINE->PLAYER_API",
+        )
+
+
+    def test_callback_forward_graph_finds_bounded_player_calls(self):
+        forward = {
+            10: {11},
+            11: {12},
+            12: {13},
+        }
+        method_actions = {13: "NEXT"}
+        self.assertEqual(
+            _reachable_player_actions(10, forward, method_actions, max_depth=3),
+            {"NEXT": 3},
+        )
+        self.assertEqual(
+            _reachable_player_actions(10, forward, method_actions, max_depth=2),
+            {},
         )
 
     def test_ambiguous_player_interface_fails_closed(self):
