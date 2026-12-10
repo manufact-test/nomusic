@@ -14,6 +14,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerScreens.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerUpload.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerFilePicker.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'extension/popup/popup.html'
+      - 'extension/popup/popup.css'
       - '.github/workflows/android-a1-account-ui-security-contract.yml'
   workflow_dispatch:
 
@@ -50,8 +53,10 @@ jobs:
           ui = (base / "ExitCallsiteWitness.java").read_text()
           control = (base / "NativeOwnerControlPlane.java").read_text()
           require = lambda ok, msg: ok or (_ for _ in ()).throw(AssertionError(msg))
-          require('button.setOnClickListener(view->showCelikomMenu(activity,button));' in ui,
-                  "old direct diagnostics button not replaced")
+          require('button.setOnClickListener(view->openBrandedCelikomPanel(activity,button));' in ui,
+                  "old TXT menu entry must open branded popup")
+          require('button.setText("C");' in ui and 'NativeCelikomWebPanel.show(' in ui,
+                  "circular brand entry / actual unified popup missing")
           require('button.setOnClickListener(view->exportDiagnosticReport' not in ui,
                   "unrestricted TXT click still exists")
           require('private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin)' in ui,
@@ -105,8 +110,36 @@ jobs:
                   and 'request("auth/reset-password",' in control
                   and 'request("support",requestBody,' in control,
                   "customer operations must be separate from audio network executor")
-          require('"ru.yandex.music.main.MainScreenActivity".equals(' in ui,
-                  "account entry must be restricted to the main screen")
+          require('PACKAGE.equals(activity.getPackageName())' in ui,
+                  "overlay must be scoped only to the independently signed Yandex clone")
+          import json,re,subprocess
+          popup = (base / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+          def embedded(name):
+              match = re.search(r'private static final String '+name+r' = ("(?:\\.|[^"\\])*");',popup)
+              require(match is not None, "embedded popup asset missing: "+name)
+              return json.loads(match.group(1))
+          html,css,mobile,script = [embedded(name) for name in
+              ("ORIGINAL_HTML","EXTENSION_CSS","MOBILE_CSS","NATIVE_JS")]
+          canonical_css=Path("extension/popup/popup.css").read_text(encoding="utf-8")
+          require(css == canonical_css,"mobile popup CSS diverged from the extension source")
+          extension_html=Path("extension/popup/popup.html").read_text(encoding="utf-8")
+          for landmark in ['data-action="start"','data-action="stop"','data-action="restore"',
+                  'data-action="add"','data-action="suggest"','data-auth-panel',
+                  'data-support-panel','data-auth-promo-panel']:
+              require(landmark in html and landmark in extension_html,
+                      "mobile popup missing canonical extension landmark "+landmark)
+          require('WebView' in popup and 'loadDataWithBaseURL(null,page' in popup
+                  and 'settings.setAllowFileAccess(false);' in popup
+                  and 'settings.setAllowContentAccess(false);' in popup
+                  and 'shouldOverrideUrlLoading' in popup
+                  and 'shouldInterceptRequest' in popup
+                  and 'control.checkDiagnosticAccess(status->' in popup,
+                  "local-only popup or admin role verification missing")
+          require('fetch(' not in script and 'chrome.runtime' not in script,
+                  "mobile UI must use native server bridge, not Chrome extension API")
+          Path('/tmp/celikom-android-popup.js').write_text(script,encoding='utf-8')
+          subprocess.run(['node','--check','/tmp/celikom-android-popup.js'],check=True)
+          print("PASS: copied exact extension CSS and Chrome popup structure, offline WebView and safe native bridge")
 
           print("PASS: safe public account UI + double-checked admin-only export; APK not built")
           PY
