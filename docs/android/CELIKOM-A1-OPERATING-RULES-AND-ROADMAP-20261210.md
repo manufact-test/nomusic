@@ -42,7 +42,7 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 - MAINLINE-1 — единственная рабочая база.
 - Владелец уже вручную подтвердил работу подборки примерно из 10–20 композиций, включая «Ау» и «Метамфетамир»: звук, пауза/возобновление, перемотка, возврат и переключение работают. Это принятый owner-reported PASS. Не заставлять повторно проходить весь альбом.
 - Исторический APK, подпись и SHA не переписывать. Не возвращаться к старым BETA как к альтернативной рабочей базе.
-- Последний проверенный live code/test checkpoint: b2227e0f4f33956ad8e1699b5dcca3634783c10d (static scanner/tests only; production audio runtime unchanged). Текущее документационное сохранение создаёт отдельный commit; перед любой работой обязательно получить live HEAD и проверить diff.
+- Последний проверенный live code/test checkpoint: b2227e0f4f33956ad8e1699b5dcca3634783c10d (static scanner/tests only; production audio runtime unchanged). После него в ветке идут только documentation commits; перед любой работой обязательно получить live HEAD и проверить diff.
 
 ### Ранее наблюдавшаяся рабочая цепочка
 
