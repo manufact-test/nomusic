@@ -124,6 +124,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
     private boolean ownerManualLoginInFlight;
+    private boolean accountMenuOpening;
     private boolean ownerStartRequiresLogin;
     private long ownerAutoStartRetryAfterMs;
     private volatile String ownerAutoStartStatus = "ОЖИДАНИЕ";
@@ -8501,13 +8502,13 @@ public final class ExitCallsiteWitness extends XposedModule {
 
             TextView button=new TextView(activity);
             button.setTag(DIAGNOSTIC_BUTTON_TAG);
-            button.setText("CELIKOM: ПРОВЕРКА · TXT");
+            button.setText("CELIKOM");
             button.setTextColor(Color.WHITE);
             button.setTextSize(12.0f);
             button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             button.setGravity(Gravity.CENTER);
-            button.setPadding(diagnosticDp(activity,12),diagnosticDp(activity,9),
-                diagnosticDp(activity,12),diagnosticDp(activity,9));
+            button.setPadding(diagnosticDp(activity,9),diagnosticDp(activity,6),
+                diagnosticDp(activity,9),diagnosticDp(activity,6));
             GradientDrawable background=new GradientDrawable();
             background.setColor(Color.rgb(20,32,40));
             background.setCornerRadius(diagnosticDp(activity,18));
@@ -8516,19 +8517,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             button.setElevation(diagnosticDp(activity,8));
             button.setClickable(true);
             button.setFocusable(true);
-            button.setContentDescription("Сохранить диагностику CELIKOM. Удержание — вход и повторная проверка");
-            button.setOnClickListener(view->exportDiagnosticReport(activity));
-            button.setOnLongClickListener(view->{
-                showOwnerRecovery(activity,button);
-                return true;
-            });
+            button.setContentDescription("CELIKOM: аккаунт и функции");
+            button.setOnClickListener(view->showCelikomMenu(activity,button));
 
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP|Gravity.END);
             params.topMargin=diagnosticDp(activity,52);
-            params.rightMargin=diagnosticDp(activity,12);
+            params.rightMargin=diagnosticDp(activity,8);
             root.addView(button,params);
 
             NativeOwnerControlPlane control=ownerControl(activity);
@@ -8551,11 +8548,12 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(!(decor instanceof FrameLayout))return;
             View found=((FrameLayout)decor).findViewWithTag(DIAGNOSTIC_BUTTON_TAG);
             if(found instanceof TextView)
-                ((TextView)found).setText("CELIKOM: "+status+" · TXT");
+                ((TextView)found).setText("CELIKOM");
         } catch(Throwable ignored) { }
     }
 
-    private void exportDiagnosticReport(Activity activity) {
+    private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin) {
+        if(!serverVerifiedAdmin || activity==null) return;
         try {
             emit("DIAGNOSTIC_EXPORT","DOWNLOADS","REQUESTED");
             emit("DIAGNOSTIC_EXIT_SNAPSHOT","ANDROID","ON_EXPORT");
@@ -8673,6 +8671,71 @@ public final class ExitCallsiteWitness extends XposedModule {
         });
     }
 
+    /**
+     * The old unconditional TXT overlay has become a compact account control.
+     * Only a server-verified administrator sees a diagnostics action. A second
+     * independent identity check is mandatory before exporting anything.
+     */
+    private void showCelikomMenu(Activity activity,TextView button) {
+        if(activity==null || activity.isFinishing() || activity.isDestroyed()
+                || accountMenuOpening)return;
+        NativeOwnerControlPlane control=ownerControl(activity);
+        if(!control.hasSession()) {
+            showCelikomMenuOptions(activity,button,control,false);
+            return;
+        }
+        accountMenuOpening=true;
+        control.checkDiagnosticAccess(decision->{
+            accountMenuOpening=false;
+            if(activity.isFinishing() || activity.isDestroyed())return;
+            showCelikomMenuOptions(activity,button,control,
+                "diagnostics_allowed".equals(decision));
+        });
+    }
+
+    private void showCelikomMenuOptions(Activity activity,TextView button,
+            NativeOwnerControlPlane control,boolean verifiedAdmin) {
+        java.util.ArrayList<String> actions=new java.util.ArrayList<>();
+        if(control.hasSession()) {
+            actions.add("Проверить подключение");
+            actions.add("Войти в другой аккаунт");
+        } else {
+            actions.add("Войти в CELIKOM");
+        }
+        actions.add("Создать аккаунт");
+        if(verifiedAdmin) actions.add("Экспорт диагностики · TXT");
+        final String[] items=actions.toArray(new String[0]);
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("CELIKOM · аккаунт")
+            .setMessage(control.hasSession()
+                ?"Статус: "+ownerAutoStartStatus+". Доступ к подмене проверяется сервером CELIKOM."
+                :"Войдите или зарегистрируйтесь по email. Пока доступ не подтверждён, играет оригинальная Яндекс Музыка.")
+            .setItems(items,(dialog,which)->{
+                if(which<0 || which>=items.length)return;
+                String choice=items[which];
+                if("Проверить подключение".equals(choice)) {
+                    ownerAutoStartRetryAfterMs=0L;
+                    autoStartOwnerIfSession(activity);
+                } else if("Войти в CELIKOM".equals(choice)
+                        || "Войти в другой аккаунт".equals(choice)) {
+                    showOwnerLogin(activity,control,button);
+                } else if("Создать аккаунт".equals(choice)) {
+                    showOwnerLogin(activity,control,button,true);
+                } else if(verifiedAdmin && "Экспорт диагностики · TXT".equals(choice)) {
+                    control.checkDiagnosticAccess(second->{
+                        if(activity.isFinishing() || activity.isDestroyed())return;
+                        if("diagnostics_allowed".equals(second))
+                            exportDiagnosticReport(activity,true);
+                        else Toast.makeText(activity,
+                            "Диагностика доступна только администраторам",
+                            Toast.LENGTH_SHORT).show();
+                    });
+                }
+            })
+            .setNegativeButton("Закрыть",null)
+            .show();
+    }
+
     private void showOwnerRecovery(Activity activity,TextView button) {
         if(activity.isFinishing() || activity.isDestroyed())return;
         if(ownerAutoStartInFlight || ownerManualLoginInFlight) {
@@ -8706,6 +8769,11 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
     private void showOwnerLogin(Activity activity,
             NativeOwnerControlPlane control,TextView button) {
+        showOwnerLogin(activity,control,button,false);
+    }
+
+    private void showOwnerLogin(Activity activity,
+            NativeOwnerControlPlane control,TextView button,boolean registering) {
         android.widget.LinearLayout fields=new android.widget.LinearLayout(activity);
         fields.setOrientation(android.widget.LinearLayout.VERTICAL);
         int pad=diagnosticDp(activity,16);
@@ -8719,16 +8787,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         password.setInputType(android.text.InputType.TYPE_CLASS_TEXT
             | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         TextView hint=new TextView(activity);
-        hint.setText("Используется только учётная запись CELIKOM. Данные Яндекса не используются.");
+        hint.setText(registering
+            ?"Создайте аккаунт CELIKOM. Пароль — минимум 12 символов; подтверждение придёт на почту."
+            :"Используется только учётная запись CELIKOM. Данные Яндекса не используются.");
         hint.setTextSize(12.0f);
         fields.addView(hint);
         fields.addView(email);
         fields.addView(password);
         new android.app.AlertDialog.Builder(activity)
-            .setTitle("Войти в CELIKOM")
+            .setTitle(registering?"Регистрация CELIKOM":"Войти в CELIKOM")
             .setView(fields)
             .setNegativeButton("Отмена",null)
-            .setPositiveButton("Войти",(dialog,which)->{
+            .setPositiveButton(registering?"Зарегистрироваться":"Войти",(dialog,which)->{
                 String address=email.getText().toString();
                 String secret=password.getText().toString();
                 password.setText("");
@@ -8737,7 +8807,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerStartRequiresLogin=true;
                 ownerAutoStartStatus="ВХОД";
                 updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                control.login(address,secret,code->{
+                NativeOwnerControlPlane.Status result=code->{
                     ownerManualLoginInFlight=false;
                     ownerAutoStartStatus="НЕТ СЕССИИ";
                     if("signed_in".equals(code)) {
@@ -8751,8 +8821,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     else if("verification_required".equals(code))
                         showOwnerVerification(activity,control,button,address);
                     else Toast.makeText(activity,
-                        "Не удалось войти в CELIKOM",Toast.LENGTH_SHORT).show();
-                });
+                        registering?"Не удалось зарегистрироваться":"Не удалось войти в CELIKOM",
+                        Toast.LENGTH_SHORT).show();
+                };
+                if(registering)control.register(address,secret,result);
+                else control.login(address,secret,result);
             }).show();
     }
     private void showOwnerVerification(Activity activity,
