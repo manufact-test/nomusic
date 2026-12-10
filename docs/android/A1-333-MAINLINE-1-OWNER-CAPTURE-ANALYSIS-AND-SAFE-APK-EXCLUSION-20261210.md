@@ -3,7 +3,7 @@
 Дата: 10 декабря 2026  
 Репозиторий: `manufact-test/nomusic`  
 Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Кодовый checkpoint: `cc3c14c76660f2fc471386f73f0b24798a376031`  
+Кодовый checkpoint: `5fab5f452526fc87cad7980774c72f0aa4b1bd44`  
 База перед staged-exclusion: `d7b38caa424e026b62c89c2281e683efe787da34`  
 Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`
 
@@ -103,3 +103,16 @@ Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`
 - После следующего TXT провести финальную группировку legacy classes. Удалять только доказанные `UNUSED_PROVEN` классы вместе с их тестами и CI. Не удалять сейчас.
 
 **Итог:** три безопасных кандидата выведены из следующего APK без удаления их исходников. Основная аудиоархитектура не менялась. Следующий шаг — CI и один проверочный APK, а не новая серия точечных диагностик.
+
+
+## 7. Execution checkpoint после staged exclusions
+
+- На промежуточном commit `cc3c14c` первая CI-волна выявила две ошибки именно в проверочных gates, не в аудиоповедении:
+  1. `a1_mainline_runtime_inventory.py`: ошибка lookup `KeyError: NativePcmProbe`; исправлено в `5fab5f4`.
+  2. `android-a1-native-renderer-observer-jvm.yml`: assertion проверял устаревший marker `MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209`; обновлён на новый marker `MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210` и добавлена проверка отсутствия старого marker.
+- Актуальный HEAD: `5fab5f452526fc87cad7980774c72f0aa4b1bd44`.
+- [Renderer observer JVM #48495543488](https://github.com/manufact-test/nomusic/actions/runs/48495543488) — PASS.
+- [MAINLINE-1 diagnostic JVM/static #48495543471](https://github.com/manufact-test/nomusic/actions/runs/48495543471) — JVM/static PASS; ARM13 job `148977158231` на момент handoff IN_PROGRESS.
+- [#170 read-only compile #48495543475](https://github.com/manufact-test/nomusic/actions/runs/48495543475) — compile job `148976783867` на момент handoff IN_PROGRESS.
+- APK ARM13, owner signer, DEX inventory и private draft ещё не подтверждены. Run `#48416781371` относится к старому APK и не может служить доказательством staged exclusions.
+- Следующий шаг: дождаться трёх указанных runs; при полном PASS проверить DEX APK на обязательные классы и отсутствие трёх staged candidates, затем owner signer и private draft artifact. При FAIL исправлять только установленную причину по логу. Никаких owner действий до готового и проверенного private draft APK.
