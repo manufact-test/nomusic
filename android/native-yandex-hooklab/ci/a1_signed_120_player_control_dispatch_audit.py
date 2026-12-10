@@ -619,12 +619,18 @@ def scan_signed_xapk(path):
                 "seek_call_shapes",
                 "callback_method_bodies",
                 "callback_bodies_calling_player",
+                "platform_transport_control_callsites_by_action",
+                "media3_transport_control_callsites_by_action",
                 "ui_listener_bodies_calling_player",
                 "kotlin_callback_bodies_calling_player",
             ):
                 totals[key].update(result[key])
             for action, families in result["direct_caller_families"].items():
                 totals["direct_caller_families"][action].update(families)
+            for action, shapes in result["control_path_shapes_within_three_direct_edges"].items():
+                totals["control_path_shapes_within_three_direct_edges"][action].update(shapes)
+            for action, families in result["named_control_callsites_by_action_and_target_family"].items():
+                totals["named_control_callsites_by_action_and_target_family"][action].update(families)
             for action, count in result["direct_caller_graph_truncated"].items():
                 totals["direct_caller_graph_truncated"][action] += int(count)
             for action, families in result["ancestor_families_within_three_direct_edges"].items():
@@ -662,14 +668,14 @@ def scan_signed_xapk(path):
                 for action, families in sorted(totals["ancestor_families_within_three_direct_edges"].items())
             },
             "control_path_shapes_within_three_direct_edges": {
-            action: counters(shapes)
-            for action, shapes in sorted(totals["control_path_shapes_within_three_direct_edges"].items())
-        },
-        "named_control_callsites_by_action_and_target_family": {
-            action: counters(families)
-            for action, families in sorted(totals["named_control_callsites_by_action_and_target_family"].items())
-        },
-        "seek_call_shapes": counters(totals["seek_call_shapes"]),
+                action: counters(shapes)
+                for action, shapes in sorted(totals["control_path_shapes_within_three_direct_edges"].items())
+            },
+            "named_control_callsites_by_action_and_target_family": {
+                action: counters(families)
+                for action, families in sorted(totals["named_control_callsites_by_action_and_target_family"].items())
+            },
+            "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),
             "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
             "ui_listener_bodies_calling_player": counters(totals["ui_listener_bodies_calling_player"]),
@@ -677,7 +683,9 @@ def scan_signed_xapk(path):
             "platform_set_callback_callsites": totals["platform_set_callback_callsites"],
             "media3_set_callback_callsites": totals["media3_set_callback_callsites"],
             "platform_transport_control_callsites": totals["platform_transport_control_callsites"],
+            "platform_transport_control_callsites_by_action": counters(totals["platform_transport_control_callsites_by_action"]),
             "media3_transport_control_callsites": totals["media3_transport_control_callsites"],
+            "media3_transport_control_callsites_by_action": counters(totals["media3_transport_control_callsites_by_action"]),
             "resume_has_distinct_player_api": any(
                 "resume" in names and _is_player_owner(owner, player_roots, all_relations)
                 for owner, names in all_method_names.items()
@@ -718,7 +726,5 @@ def main():
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
 if __name__ == "__main__":
     raise SystemExit(main())
