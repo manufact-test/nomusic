@@ -359,10 +359,27 @@ def _target_resolution(
     }
 
 
-def _media_command_category(name, owner_kind):
+def _media_command_category(name, owner_kind, owner_family=None):
     action = _named_control_action(name)
     if action:
         return "CONTROL_" + action
+    if owner_family == "ANDROID_FRAMEWORK" and name in {
+        "post", "postDelayed", "postAtTime", "postAtFrontOfQueue",
+        "sendMessage", "sendMessageAtTime", "sendEmptyMessage",
+    }:
+        return "ANDROID_HANDLER_HANDOFF"
+    if owner_family == "JAVA_RUNTIME" and name in {
+        "execute", "submit", "schedule", "scheduleAtFixedRate",
+        "scheduleWithFixedDelay", "invokeAll", "invokeAny",
+    }:
+        return "EXECUTOR_HANDOFF"
+    if owner_family == "KOTLIN_RUNTIME" and name in {
+        "launch", "async", "withContext", "dispatch", "resumeWith",
+        "invokeSuspend",
+    }:
+        return "KOTLIN_COROUTINE_HANDOFF"
+    if owner_family == "JAVA_RUNTIME" and name in {"run", "call"}:
+        return "ASYNC_CALLBACK_ENTRY"
     if name in {
         "addQueueItem", "removeQueueItem", "skipToQueueItem",
         "onAddQueueItem", "onRemoveQueueItem", "onSkipToQueueItem",
@@ -796,13 +813,16 @@ def _scan_dex(
                             interface_dispatch_edges += 1
 
             if callback_key is not None:
-                method_category = _media_command_category(target_name, target_kind)
+                method_category = _media_command_category(
+                    target_name, target_kind, target_family
+                )
                 if (
                     target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
                     or target_family in (
                         "PLATFORM_MEDIA_SESSION", "ANDROID_SUPPORT_MEDIA_COMPAT",
                         "ANDROIDX_MEDIA_COMPAT", "MEDIA3_SESSION", "MEDIA3",
-                        "ANDROIDX_MEDIA", "YANDEX_APP",
+                        "ANDROIDX_MEDIA", "YANDEX_APP", "ANDROID_FRAMEWORK",
+                        "JAVA_RUNTIME", "KOTLIN_RUNTIME",
                     )
                     and method_category != "OTHER_METHOD"
                 ):

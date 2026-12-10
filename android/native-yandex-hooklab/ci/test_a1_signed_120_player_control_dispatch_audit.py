@@ -325,6 +325,18 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             _media_command_category("dispatchCommand", "INTERFACE"),
             "OPAQUE_INTERFACE_METHOD",
         )
+        self.assertEqual(
+            _media_command_category("post", "EXTERNAL_OWNER", "ANDROID_FRAMEWORK"),
+            "ANDROID_HANDLER_HANDOFF",
+        )
+        self.assertEqual(
+            _media_command_category("execute", "EXTERNAL_INTERFACE", "JAVA_RUNTIME"),
+            "EXECUTOR_HANDOFF",
+        )
+        self.assertEqual(
+            _media_command_category("resumeWith", "INTERFACE", "KOTLIN_RUNTIME"),
+            "KOTLIN_COROUTINE_HANDOFF",
+        )
 
     def test_ambiguous_player_interface_fails_closed(self):
         relations = {
