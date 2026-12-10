@@ -120,7 +120,7 @@ def inventory(root: Path) -> dict:
             results[group][name] = reference_summary(name, other)
     candidate_info = {}
     for name in sorted(BUILD_EXCLUDED):
-        found = next(((group, info[name]) for group, values in results.items()
+        found = next(((group, info) for group, values in results.items()
                       for info_name, info in values.items() if info_name == name), None)
         assert found is not None, f"{name}_SOURCE_MISSING"
         group, info = found
