@@ -693,6 +693,7 @@ final class NativeOwnerControlPlane {
         return "auth/me".equals(path) || "auth/sessions".equals(path)
             || "entitlement".equals(path) || "subscription".equals(path)
             || "support".equals(path) || "config".equals(path)
+            || path!=null && path.matches("support\\?page=[1-9][0-9]{0,4}")
             || path!=null && path.matches("support/[1-9][0-9]{0,17}")
             || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}");
     }
@@ -705,6 +706,26 @@ final class NativeOwnerControlPlane {
         main.post(()->{
             if(generation!=epoch.get())callback.done(null,"cancelled");
             else callback.done(safeData,safeError);
+        });
+    }
+
+    /** A user may revoke ONLY their own noncurrent session via the API. */
+    void revokeCustomerSession(long id,CustomerData callback) {
+        if(id<=0) {
+            if(callback!=null)callback.done(null,"invalid_request");
+            return;
+        }
+        final long generation=epoch.get();
+        network.execute(()->{
+            JSONObject response=null;
+            String error="";
+            try {
+                response=request("auth/sessions/revoke",
+                    new JSONObject().put("session_id",id),access(generation));
+            }catch(Exception failure) {
+                error=sessionRejected(failure)?"login_required":"network_or_response_error";
+            }
+            customerReply(callback,response,error,generation);
         });
     }
 
