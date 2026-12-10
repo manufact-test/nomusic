@@ -2087,7 +2087,31 @@ public final class NativeSourceBatchTraceTest {
             "b94_unrelated_first_open_does_not_change_target_session");
     }
 
+    private static void testA1341FileInfoSourceReasonLabelsStayReadOnly() {
+        Object wrapper=new Object(), track=new Object(), source=new Object(),
+            realAlbum=new Object();
+        NativeSourceBatchTrace token=new NativeSourceBatchTrace();
+        token.begin(201L);
+        token.pending(201L,wrapper,track,wrapper,source);
+        token.identified(201L,"132465315");
+        token.completed(201L,true);
+        verify("MATCH_CURRENT_SOURCE_ISSUER_ID".equals(
+            token.classifyCurrentSourceIssuerRelation("132465315")),
+            "a1341_exact_current_source_id_relation");
+        verify("OTHER_SOURCE_ISSUER_ID".equals(
+            token.classifyCurrentSourceIssuerRelation("132465316")),
+            "a1341_sibling_request_not_selected_source");
+        String before=export(token);
+        verify("CURRENT_SETTER_WRAPPER_TOKEN_NOT_ALBUM".equals(
+            token.classifyExactIssuerForCurrentOriginalSource(
+                wrapper,track,realAlbum,source,"132465315")),
+            "a1341_token_setter_and_independent_album_have_distinct_identity");
+        verify(before.equals(export(token)),
+            "a1341_diagnostic_does_not_promote_or_change_source_frame");
+    }
+
     public static void main(String[] args) {
+        testA1341FileInfoSourceReasonLabelsStayReadOnly();
         testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion();
         testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant();
         testUnlistedPublisherIdConflictIsNotSameTargetBoolean();
