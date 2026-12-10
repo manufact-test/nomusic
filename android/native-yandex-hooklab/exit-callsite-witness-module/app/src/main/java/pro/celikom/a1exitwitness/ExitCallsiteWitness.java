@@ -8817,15 +8817,24 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeOwnerControlPlane control,boolean verifiedAdmin) {
         java.util.ArrayList<String> actions=new java.util.ArrayList<>();
         if(control.hasSession()) {
-            actions.add("Проверить подключение");
-            actions.add("Мой доступ");
+            actions.add("Мой аккаунт");
+            actions.add("Мой доступ и подписка");
             actions.add("Активировать промокод");
+            actions.add("Загрузить свою MP3");
             actions.add("Предложить отсутствующую песню");
+            actions.add("Проверить статус версии");
+            actions.add("Написать в поддержку");
+            actions.add("Мои устройства");
+            actions.add("Проверить подключение");
             actions.add("Войти в другой аккаунт");
+            actions.add("Выйти из CELIKOM");
         } else {
             actions.add("Войти в CELIKOM");
+            actions.add("Создать аккаунт");
+            actions.add("Подтвердить email (уже есть код)");
+            actions.add("Повторить код подтверждения");
+            actions.add("Восстановить пароль");
         }
-        actions.add("Создать аккаунт");
         if(verifiedAdmin) actions.add("Экспорт диагностики · TXT");
         final String[] items=actions.toArray(new String[0]);
         new android.app.AlertDialog.Builder(activity)
@@ -8837,11 +8846,22 @@ public final class ExitCallsiteWitness extends XposedModule {
             .setItems(items,(dialog,which)->{
                 if(which<0 || which>=items.length)return;
                 String choice=items[which];
-                if("Проверить подключение".equals(choice)) {
+                if("Мой аккаунт".equals(choice)) {
+                    NativeCustomerScreens.showProfile(activity,control);
+                } else if("Мой доступ и подписка".equals(choice)) {
+                    NativeCustomerScreens.showAccess(activity,control);
+                } else if("Загрузить свою MP3".equals(choice)) {
+                    NativeCustomerScreens.showUpload(activity,control,
+                        this::launchCustomerAudioPicker);
+                } else if("Проверить статус версии".equals(choice)) {
+                    NativeCustomerScreens.showTrackStatus(activity,control);
+                } else if("Написать в поддержку".equals(choice)) {
+                    NativeCustomerScreens.showSupport(activity,control);
+                } else if("Мои устройства".equals(choice)) {
+                    NativeCustomerScreens.showSessions(activity,control);
+                } else if("Проверить подключение".equals(choice)) {
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
-                } else if("Мой доступ".equals(choice)) {
-                    showCustomerAccess(activity,control);
                 } else if("Активировать промокод".equals(choice)) {
                     showCustomerPromo(activity,control);
                 } else if("Предложить отсутствующую песню".equals(choice)) {
@@ -8851,6 +8871,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                     showOwnerLogin(activity,control,button);
                 } else if("Создать аккаунт".equals(choice)) {
                     showOwnerLogin(activity,control,button,true);
+                } else if("Подтвердить email (уже есть код)".equals(choice)) {
+                    showCustomerVerificationPrompt(activity,control,button);
+                } else if("Повторить код подтверждения".equals(choice)) {
+                    NativeCustomerScreens.showResendVerification(activity,control,"");
+                } else if("Восстановить пароль".equals(choice)) {
+                    NativeCustomerScreens.showRecovery(activity,control);
+                } else if("Выйти из CELIKOM".equals(choice)) {
+                    confirmCustomerLogout(activity,control);
                 } else if(verifiedAdmin && "Экспорт диагностики · TXT".equals(choice)) {
                     control.checkDiagnosticAccess(second->{
                         if(activity.isFinishing() || activity.isDestroyed())return;
@@ -8864,6 +8892,49 @@ public final class ExitCallsiteWitness extends XposedModule {
             })
             .setNegativeButton("Закрыть",null)
             .show();
+    }
+
+    private void confirmCustomerLogout(Activity activity,NativeOwnerControlPlane control) {
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("Выйти из CELIKOM?")
+            .setMessage("Подмена CELIKOM отключится. Оригинальная Яндекс Музыка продолжит работать.")
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Выйти",(d,w)->{
+                ownerManualLoginInFlight=false;
+                ownerAutoStartInFlight=false;
+                ownerStartRequiresLogin=true;
+                ownerAutoStartStatus="НЕТ СЕССИИ";
+                ownerAutoStartRetryAfterMs=0L;
+                control.logout(status->{
+                    if(activity.isFinishing() || activity.isDestroyed())return;
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    Toast.makeText(activity,
+                        "signed_out".equals(status)?"Вы вышли из CELIKOM"
+                        :"Выход на этом устройстве выполнен. Серверный отзыв сессии не подтверждён.",
+                        Toast.LENGTH_LONG).show();
+                });
+            }).show();
+    }
+
+    private void showCustomerVerificationPrompt(Activity activity,
+            NativeOwnerControlPlane control,TextView button) {
+        android.widget.EditText address=new android.widget.EditText(activity);
+        address.setHint("Email CELIKOM");
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            |android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("Подтвердить email CELIKOM")
+            .setView(address)
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Продолжить",(dialog,which)->{
+                String email=address.getText().toString().trim();
+                if(!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+                    Toast.makeText(activity,"Проверьте email",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showOwnerVerification(activity,control,button,email);
+            }).show();
     }
 
     /** Current grant source; never starts the trial or grants entitlement. */
@@ -9079,6 +9150,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             .setTitle("Подтверждение CELIKOM")
             .setView(code)
             .setNegativeButton("Отмена",null)
+            .setNeutralButton("Повторить код",(dialog,which)->
+                NativeCustomerScreens.showResendVerification(activity,control,address))
             .setPositiveButton("Подтвердить",(dialog,which)->{
                 if(ownerAutoStartInFlight || ownerManualLoginInFlight)return;
                 ownerManualLoginInFlight=true;
