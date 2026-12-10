@@ -341,7 +341,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         )
         self.assertEqual(
             _media_command_category("dispatchCommand", "INTERFACE"),
-            "OPAQUE_INTERFACE_METHOD",
+            "GENERIC_COMMAND_DISPATCH",
         )
         self.assertEqual(
             _media_command_category("post", "EXTERNAL_OWNER", "ANDROID_FRAMEWORK"),
