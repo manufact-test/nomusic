@@ -8698,6 +8698,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         java.util.ArrayList<String> actions=new java.util.ArrayList<>();
         if(control.hasSession()) {
             actions.add("Проверить подключение");
+            actions.add("Мой доступ");
             actions.add("Активировать промокод");
             actions.add("Предложить отсутствующую песню");
             actions.add("Войти в другой аккаунт");
@@ -8710,7 +8711,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         new android.app.AlertDialog.Builder(activity)
             .setTitle("CELIKOM · аккаунт")
             .setMessage(control.hasSession()
-                ?"Статус: "+ownerAutoStartStatus+". Доступ к подмене проверяется сервером CELIKOM."
+                ?(control.verifiedAccountEmail().isEmpty()?"CELIKOM":control.verifiedAccountEmail())
+                    +" · "+ownerAutoStartStatus+". Доступ к подмене проверяется сервером CELIKOM."
                 :"Войдите или зарегистрируйтесь по email. Пока доступ не подтверждён, играет оригинальная Яндекс Музыка.")
             .setItems(items,(dialog,which)->{
                 if(which<0 || which>=items.length)return;
@@ -8718,6 +8720,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if("Проверить подключение".equals(choice)) {
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
+                } else if("Мой доступ".equals(choice)) {
+                    showCustomerAccess(activity,control);
                 } else if("Активировать промокод".equals(choice)) {
                     showCustomerPromo(activity,control);
                 } else if("Предложить отсутствующую песню".equals(choice)) {
@@ -8740,6 +8744,39 @@ public final class ExitCallsiteWitness extends XposedModule {
             })
             .setNegativeButton("Закрыть",null)
             .show();
+    }
+
+    /** Current grant source; never starts the trial or grants entitlement. */
+    private void showCustomerAccess(Activity activity,NativeOwnerControlPlane control) {
+        control.checkCustomerAccess(status->{
+            if(activity.isFinishing() || activity.isDestroyed())return;
+            String text="promo_lifetime".equals(status)
+                ?"Доступ по промокоду: навсегда"
+                :"promo_active".equals(status)
+                ?"Доступ по промокоду активен"
+                :"subscription_active".equals(status)
+                ?"Подписка активна"
+                :"trial_active".equals(status)
+                ?"Пробный период активен"
+                :"trial_not_started".equals(status)
+                ?"Пробный период ещё не начался"
+                :"trial_inactive".equals(status)
+                ?"Пробный период завершён"
+                :"email_unverified".equals(status)
+                ?"Подтвердите email"
+                :"service_incident".equals(status)
+                ?"Временный сбой сервиса"
+                :"access_denied".equals(status)
+                ?"Сейчас нет действующего доступа"
+                :"login_required".equals(status)
+                ?"Войдите в CELIKOM"
+                :"Не удалось проверить доступ, попробуйте позже";
+            new android.app.AlertDialog.Builder(activity)
+                .setTitle("Мой доступ · CELIKOM")
+                .setMessage(text)
+                .setPositiveButton("ОК",null)
+                .show();
+        });
     }
 
     /** Customer promotion belongs to the existing signed-in account. */
