@@ -627,6 +627,54 @@ final class AdminPanel
         return $view . '</div></nav>';
     }
 
+    /* Owner-only read-only catalog/Resolve/Range diagnostic; never mints a grant. */
+    private function resolveReadinessBox(array $query): string
+    {
+        $raw = $query['resolve_track_id'] ?? '';
+        $trackId = is_string($raw) ? $raw : '';
+        $html = '<section class="panel"><h2>Проверка Android A1 · Track ID</h2>'
+            . '<p class="muted">Проверяет действующие записи каталога, формат и локальный файл. '
+            . 'Не выдаёт grant и не проверяет подписку или пользовательскую сессию.</p>'
+            . '<form method="get" action="/admin"><input type="hidden" name="tab" value="uploads">'
+            . '<label class="form-field">Точный Yandex Track ID'
+            . '<input name="resolve_track_id" inputmode="numeric" pattern="[1-9][0-9]{0,23}" '
+            . 'maxlength="24" required value="' . self::e($trackId) . '"></label>'
+            . '<button type="submit">Проверить запись</button></form>';
+        if ($trackId !== '') {
+            try {
+                $result = (new ResolveReadinessService($this->pdo, $this->storage))->inspect($trackId);
+                $reason = match ($result['reason']) {
+                    'TRACK_NOT_REGISTERED' => 'Трек отсутствует в локальном каталоге Yandex.',
+                    'DUPLICATE_TRACK_ID' => 'Неоднозначный дубликат Track ID.',
+                    'NO_ACTIVE_APPROVED' => 'Нет активной одобренной версии.',
+                    'MULTIPLE_ACTIVE_APPROVED' => 'Конфликт: несколько активных одобренных версий.',
+                    'AUDIO_ASSET_ROW_MISSING' => 'Нет связанной записи аудиофайла.',
+                    'M4A_REQUIRES_CLIENT_SUPPORT' => 'M4A требует явной поддержки клиента; MP3-only Resolve вернёт NOT_FOUND.',
+                    'NONLOCAL_STORAGE' => 'Resolve не обслуживает этот тип хранилища.',
+                    'AUDIO_FILE_MISSING' => 'Аудиофайл отсутствует в локальном хранилище.',
+                    'AUDIO_FILE_UNAVAILABLE' => 'Путь к аудиофайлу некорректен или недоступен.',
+                    'AUDIO_SIZE_UNAVAILABLE' => 'Resolve допустим, но фактический размер файла недоступен для Range.',
+                    'AUDIO_SIZE_MISMATCH' => 'Resolve допустим, но размер файла отличается от записи: Range отклонит аудио.',
+                    'RANGE_UNSUPPORTED_MIME' => 'Resolve допустим, но MIME не разрешён аудио-контроллером.',
+                    'ANDROID_A1_REQUIRES_MP3' => 'Range возможен, но MAINLINE-1 требует MP3.',
+                    'READY_MP3' => 'Каталог, MP3-файл и условия Range согласованы.',
+                    default => 'Неизвестный результат проверки.',
+                };
+                $yes = static fn(bool $v): string => $v ? 'да' : 'нет';
+                $html .= '<div class="technical" role="status"><p><strong>' . self::e($reason)
+                    . '</strong></p><p>Загруженных версий: ' . (int)$result['versions']
+                    . ' · Resolve для MP3: ' . $yes($result['resolve_default'])
+                    . ' · Условия Range: ' . $yes($result['range_ready'])
+                    . ' · Совместимость с Android A1: ' . $yes($result['android_a1_ready'])
+                    . '</p><small>Проверены только данные этого сервера в момент запроса. '
+                    . 'Итог не подтверждает entitlement, выдачу signed grant или воспроизведение.</small></div>';
+            } catch (\InvalidArgumentException) {
+                $html .= '<p role="alert">Укажите корректный числовой Yandex Track ID.</p>';
+            }
+        }
+        return $html . '</section>';
+    }
+
     private function uploads(array $admin, string $csrf, array $query): string
     {
         [$status,$page,$offset,$filter,$perPage] = $this->queueOptions('uploads', $query,
@@ -671,7 +719,7 @@ final class AdminPanel
             . ($mismatchCount > 0 ? '<div class="duration-summary"><strong>Версий с расхождением длительности: ' . $mismatchCount
                 . '</strong><span>Разница больше 1,5 секунды — расширение не запустит подмену.</span>'
                 . '<a class="btn" href="/admin?tab=uploads&amp;duration=mismatch&amp;per_page=' . $perPage . '">Показать проблемные версии</a></div>' : '')
-            . $filter . '<div class="cards">';
+            . $filter . ($admin['role'] === 'owner' ? $this->resolveReadinessBox($query) : '') . '<div class="cards">';
         foreach ($rows as $r) {
             $id = (int) $r['id'];
             $trackId = (string) $r['service_track_id'];
