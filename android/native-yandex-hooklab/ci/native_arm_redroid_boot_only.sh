@@ -129,36 +129,42 @@ for boot_attempt in 1 2 3; do
   if [ "$boot" = true ]; then break; fi
   exit_code="$(docker inspect celikom-native-arm-android13 --format '{{.State.ExitCode}}' 2>/dev/null || true)"
   if ! [[ "$exit_code" =~ ^[0-9]{1,3}$ ]]; then exit_code=999; fi
-  # Fixed-cause telemetry only. Prefer this guest's own logs over host-wide
-  # dmesg: unrelated Binder messages on the runner must not mislabel the cause.
+  # Capture the disposable guest's own exit metadata and bounded boot log.
+  # Never infer the guest cause from host-wide dmesg: it can contain unrelated noise.
   log_signal="ANDROID_BOOT_LOG_UNCLASSIFIED"
   oom_killed="$(docker inspect celikom-native-arm-android13 --format '{{.State.OOMKilled}}' 2>/dev/null || true)"
   state_error="$(docker inspect celikom-native-arm-android13 --format '{{.State.Error}}' 2>/dev/null || true)"
-  guest_logs="$(docker logs --tail 200 celikom-native-arm-android13 2>&1 || true)"
+  state_status="$(docker inspect celikom-native-arm-android13 --format '{{.State.Status}}' 2>/dev/null || true)"
+  state_started="$(docker inspect celikom-native-arm-android13 --format '{{.State.StartedAt}}' 2>/dev/null || true)"
+  state_finished="$(docker inspect celikom-native-arm-android13 --format '{{.State.FinishedAt}}' 2>/dev/null || true)"
+  guest_logs="$(docker logs --tail 160 celikom-native-arm-android13 2>&1 || true)"
   state_error_present=false
   if [ -n "$state_error" ]; then state_error_present=true; fi
   if [ "$oom_killed" = "true" ]; then
     log_signal="ANDROID_BOOT_CONTAINER_OOM"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'InitFatalReboot|signal 7|SIGBUS|Bus error'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'InitFatalReboot|signal 7|SIGBUS|Bus error'; then
     log_signal="ANDROID_BOOT_GUEST_FATAL_SIGNAL"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'prop_area::map_prop_area_rw|SystemProperties::AreaInit|property.*area'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'prop_area::map_prop_area_rw|SystemProperties::AreaInit|property.*area'; then
     log_signal="ANDROID_BOOT_PROPERTY_AREA_INIT_FAILURE"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'apexd-bootstrap.*fail|Failed to mount|uevent.*socket'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'apexd-bootstrap.*fail|Failed to mount|uevent.*socket'; then
     log_signal="ANDROID_BOOT_GUEST_INIT_OR_MOUNT_FAILURE"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'binder.*(failed|denied)|binder.*transaction.*failed|cannot.*open.*binder'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'binder.*(failed|denied)|binder.*transaction.*failed|cannot.*open.*binder'; then
     log_signal="ANDROID_BOOT_GUEST_BINDER_FAILURE"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'ashmem|memfd'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'ashmem|memfd'; then
     log_signal="ANDROID_BOOT_GUEST_MEMORY_BACKEND_FAILURE"
-  elif printf '%s\n' "$guest_logs" | grep -qiE 'permission|denied|selinux'; then
+  elif printf '%s\\n' "$guest_logs" | grep -qiE 'permission|denied|selinux'; then
     log_signal="ANDROID_BOOT_GUEST_ACCESS_FAILURE"
   elif [ -n "$state_error" ]; then
     log_signal="ANDROID_BOOT_DOCKER_STATE_ERROR_PRESENT"
-  elif sudo dmesg --color=never 2>/dev/null | tail -n 120 | grep -qiE 'InitFatalReboot|apexd-bootstrap.*fail'; then
-    log_signal="ANDROID_BOOT_HOST_KERNEL_INIT_OR_APEX_SIGNAL"
-  elif sudo dmesg --color=never 2>/dev/null | tail -n 120 | grep -qiE 'binder.*(failed|denied)|binder.*transaction.*failed'; then
-    log_signal="ANDROID_BOOT_HOST_KERNEL_BINDER_SIGNAL"
   fi
-  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"issuer_apk_installed\":false}"
+  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"guest_state\":\"$state_status\",\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"issuer_apk_installed\":false}"
+  echo "NATIVE_ARM13_GUEST_EXIT_METADATA attempt=$boot_attempt started=$state_started finished=$state_finished"
+  if [ -n "$state_error" ]; then
+    echo "NATIVE_ARM13_GUEST_DOCKER_STATE_ERROR: $state_error"
+  fi
+  echo "NATIVE_ARM13_GUEST_LOG_TAIL_BEGIN attempt=$boot_attempt"
+  printf '%s\\n' "$guest_logs" | tail -n 100
+  echo "NATIVE_ARM13_GUEST_LOG_TAIL_END attempt=$boot_attempt"
 
   docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
 done
