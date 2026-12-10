@@ -750,7 +750,7 @@ final class AdminPanel
                     .'<label for="gain-'.$id.'">Громкость версии <output data-gain-value>'.$gain.' дБ</output></label>'
                     .'<div class="audio-gain-controls"><span>Тише</span><input id="gain-'.$id.'" aria-label="Громкость версии" type="range" name="gain_db" min="-12" max="12" step="0.5" value="'.$gain.'"><span>Громче</span></div>'
                     .'<div class="audio-gain-actions"><button type="button" class="btn" data-gain-reset>Исходная громкость</button><button type="submit">Сохранить громкость</button></div>'
-                    .'<p class="muted" data-gain-note role="status">Ползунок меняет звук в плеере выше. Сохраните настройку, чтобы применить её для слушателей. После сохранения перезапустите подмену в расширении.</p><p data-gain-save-status class="muted" role="status" hidden></p></form></details>';
+                    .'<p class="muted" data-gain-note role="status">Ползунок меняет звук в плеере выше. Сохраните настройку, чтобы применить её для слушателей. После сохранения перезапустите подмену в расширении. Android A1 MAINLINE-1 пока не применяет gain_db: нативный FileInfo-путь использует исходные MP3-байты без усиления.</p><p data-gain-save-status class="muted" role="status" hidden></p></form></details>';
                 if(($query['gain_saved']??'')===(string)$id)$html.='<p class="notice">Громкость сохранена.</p>';
             }
             $html.='<details class="detail-toggle"><summary>Технические сведения</summary>'
