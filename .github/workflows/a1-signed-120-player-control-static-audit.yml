@@ -39,18 +39,22 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
-            | grep -qx 442137464
+          release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/442137464")"
+          printf '%s' "$release_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("id")==442137464 and d.get("draft") is True and d.get("tag_name")=="a1-yandex-2025-gpr-private-test"; print("PRIVATE_RELEASE_METADATA=PASS")'
+          asset_count="$(gh api "repos/$GITHUB_REPOSITORY/releases/442137464/assets" --jq '[.[] | select(.id == 736739728 and .size == 45961661)] | length')"
+          test "$asset_count" = 1
+          echo "PINNED_XAPK_ASSET_METADATA=PASS"
           mkdir -p "$RUNNER_TEMP/celikom-a1-player-control"
           gh release download a1-yandex-2025-gpr-private-test \
             --repo "$GITHUB_REPOSITORY" \
             --pattern yandex-music-2025-10-4-120-1gpr.xapk \
             --dir "$RUNNER_TEMP/celikom-a1-player-control" \
-            --clobber >/dev/null
+            --clobber
+          echo "PRIVATE_XAPK_DOWNLOAD=PASS"
           f="$RUNNER_TEMP/celikom-a1-player-control/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$f")" = 45961661
           test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+          echo "PINNED_XAPK_HASH=PASS"
 
       - name: Run synthetic audit contract tests
         shell: bash
