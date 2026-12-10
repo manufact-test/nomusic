@@ -29,6 +29,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _proto_descriptor,
     _reachable_player_actions_bounded,
     _global_method_action_index,
+    _summarize_callback_implementor_body,
     MAX_PROTO_PARAMETERS,
     MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
 )
@@ -299,6 +300,42 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(_proto_shape("(JII)V"), "POSITION_WITH_EXTRA_ARGS")
         self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
         self.assertEqual(_proto_shape("(I)V"), "SINGLE_INT_ARG_VOID")
+
+    def test_callback_implementor_summary_reports_only_safe_handler_categories(self):
+        class FakeDex:
+            method_count = 2
+
+            def __init__(self):
+                self.data = bytearray(124)
+                struct.pack_into("<II", self.data, 72, 1, 112)
+                struct.pack_into("<III", self.data, 112, 0, 0, 0)
+
+            @staticmethod
+            def method_signature(method_id):
+                if method_id == 0:
+                    return "Lsynthetic/Implementation;", "a", 0
+                return "Landroid/os/Handler;", "post", 0
+
+            @staticmethod
+            def method(method_id):
+                if method_id == 0:
+                    return "Lsynthetic/Implementation;", "a"
+                return "Landroid/os/Handler;", "post"
+
+            @staticmethod
+            def type(_index):
+                return "V"
+
+        # invoke-virtual {v0, v1}, method@1; return-void
+        code = bytes([0x6E, 0x20, 0x01, 0x00, 0x01, 0x00, 0x0E, 0x00])
+        summary = _summarize_callback_implementor_body(
+            FakeDex(), code, 0, set(), {}, {}, {}, {}, set()
+        )
+        self.assertTrue(summary["decoded"])
+        self.assertEqual(summary["direct_invoke_count"], 1)
+        self.assertIn("ANDROID_HANDLER_HANDOFF", str(summary))
+        self.assertNotIn("post", str(summary))
+        self.assertNotIn("synthetic/Implementation", str(summary))
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"

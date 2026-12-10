@@ -651,6 +651,171 @@ def _reachable_player_actions_bounded(
     return found, truncated
 
 
+
+
+MAX_CALLBACK_IMPLEMENTOR_BODIES = 32
+MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES = 24
+
+
+def _summarize_callback_implementor_body(
+    dex, code, method_id, player_roots, relations, body_index,
+    interface_implementor_index, class_flags, interface_owners,
+):
+    """Return only hashed identities and fixed call/field/branch categories."""
+    owner, name, proto_index = dex.method_signature(method_id)
+    proto = _safe_proto_descriptor(dex, proto_index)
+    if proto is None:
+        proto = "PROTO_PARAMETER_COUNT_BOUND"
+    body_summary = {
+        "body_fingerprint": _safe_method_fingerprint(owner, name, proto),
+        "body_owner_family": _owner_family(owner),
+        "body_owner_kind": _owner_kind(owner, class_flags, interface_owners),
+        "body_proto_shape": _proto_shape(proto),
+        "decoded": False,
+        "instruction_count": 0,
+        "direct_invoke_count": 0,
+        "direct_invokes": {},
+        "field_reads": {},
+        "field_writes": {},
+        "branch_categories": {},
+        "return_categories": {},
+    }
+    try:
+        instructions = decode_instructions(code)
+    except FlowDecodeError:
+        return body_summary
+
+    direct_invokes = Counter()
+    field_reads = Counter()
+    field_writes = Counter()
+    branches = Counter()
+    returns = Counter()
+    for pc, opcode, _size in instructions:
+        if 0x52 <= opcode <= 0x58:
+            field_reads["INSTANCE"] += 1
+        elif 0x59 <= opcode <= 0x5F:
+            field_writes["INSTANCE"] += 1
+        elif 0x60 <= opcode <= 0x66:
+            field_reads["STATIC"] += 1
+        elif 0x67 <= opcode <= 0x6D:
+            field_writes["STATIC"] += 1
+
+        if 0x32 <= opcode <= 0x3D:
+            branches["CONDITIONAL"] += 1
+        elif opcode in (0x28, 0x29, 0x2A):
+            branches["GOTO"] += 1
+        elif opcode in (0x2B, 0x2C):
+            branches["SWITCH"] += 1
+
+        if opcode == 0x0E:
+            returns["VOID"] += 1
+        elif opcode == 0x0F:
+            returns["VALUE"] += 1
+        elif opcode == 0x10:
+            returns["WIDE"] += 1
+        elif opcode == 0x11:
+            returns["OBJECT"] += 1
+        elif opcode == 0x27:
+            returns["THROW"] += 1
+
+        if opcode not in INVOKE_METHOD or opcode in (0xFA, 0xFB):
+            continue
+        target_id = struct.unpack_from("<H", code, pc + 2)[0]
+        if target_id >= dex.method_count:
+            continue
+        target_owner, target_name, target_proto_index = dex.method_signature(target_id)
+        target_proto = _safe_proto_descriptor(dex, target_proto_index)
+        if target_proto is None:
+            target_proto = "PROTO_PARAMETER_COUNT_BOUND"
+        target_kind = _owner_kind(target_owner, class_flags, interface_owners)
+        target_family = _owner_family(target_owner)
+        invoke_kind = _invoke_kind(opcode)
+        player_action = _action_for_player_method(
+            target_owner, target_name, target_proto, player_roots, relations
+        )
+        method_category = (
+            "PLAYER_" + player_action if player_action
+            else _media_command_category(target_name, target_kind, target_family)
+        )
+        target_resolution = _target_resolution(
+            target_owner, target_name, target_proto, 0,
+            body_index, interface_implementor_index,
+            class_flags, interface_owners,
+        )
+        key = (
+            "FP_" + target_resolution["fingerprint"]
+            + "_FAMILY_" + target_family
+            + "_OWNER_" + target_kind
+            + "_DISPATCH_" + invoke_kind
+            + "_METHOD_" + method_category
+            + "_PROTO_" + target_resolution["proto_shape"]
+            + "_RESOLUTION_" + target_resolution["resolution"]
+        )
+        direct_invokes[key] += 1
+
+    body_summary.update({
+        "decoded": True,
+        "instruction_count": len(instructions),
+        "direct_invoke_count": sum(direct_invokes.values()),
+        "direct_invokes": dict(sorted(
+            direct_invokes.most_common(MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES)
+        )),
+        "field_reads": dict(sorted(field_reads.items())),
+        "field_writes": dict(sorted(field_writes.items())),
+        "branch_categories": dict(sorted(branches.items())),
+        "return_categories": dict(sorted(returns.items())),
+    })
+    return body_summary
+
+
+def _collect_callback_implementor_body_summaries(
+    dex_objects, callback_implementor_nodes, player_roots, relations,
+    body_index, interface_implementor_index, class_flags, interface_owners,
+):
+    """Resolve only callback-referenced bodies; never emit proprietary symbols."""
+    wanted_by_dex = defaultdict(set)
+    for nodes in callback_implementor_nodes.values():
+        for dex_index, method_id in nodes:
+            wanted_by_dex[dex_index].add(method_id)
+
+    code_by_node = {}
+    for dex_index, dex in enumerate(dex_objects):
+        wanted = wanted_by_dex.get(dex_index, set())
+        if not wanted:
+            continue
+        remaining = set(wanted)
+        for method_id, code in dex.code_methods():
+            if method_id in remaining:
+                code_by_node[(dex_index, method_id)] = code
+                remaining.remove(method_id)
+                if not remaining:
+                    break
+
+    report = {}
+    for (callback_key, target_fingerprint), nodes in sorted(
+        callback_implementor_nodes.items()
+    ):
+        bodies = []
+        selected = sorted(nodes)[:MAX_CALLBACK_IMPLEMENTOR_BODIES]
+        for dex_index, method_id in selected:
+            code = code_by_node.get((dex_index, method_id))
+            if code is None:
+                continue
+            bodies.append(_summarize_callback_implementor_body(
+                dex_objects[dex_index], code, method_id,
+                player_roots, relations, body_index,
+                interface_implementor_index, class_flags, interface_owners,
+            ))
+        report.setdefault(callback_key, {})[target_fingerprint] = {
+            "resolved_target_body_nodes": len(nodes),
+            "summarized_body_count": len(bodies),
+            "missing_body_count": len(nodes) - len(bodies),
+            "body_limit_truncated": len(nodes) > MAX_CALLBACK_IMPLEMENTOR_BODIES,
+            "bodies": bodies,
+        }
+    return report
+
+
 def _scan_dex(
     dex, player_roots, relations, dex_index=0, body_index=None,
     local_body_index=None, class_flags=None, interface_owners=None,
@@ -706,6 +871,7 @@ def _scan_dex(
     named_control_callsite_callers = defaultdict(set)
     named_control_callsite_ancestor_families = defaultdict(Counter)
     callback_direct_dispatch_edges = defaultdict(Counter)
+    callback_implementor_nodes = defaultdict(set)
     dispatch_forward = defaultdict(set)
     dispatch_reverse = defaultdict(set)
     interface_dispatch_edges = 0
@@ -869,10 +1035,20 @@ def _scan_dex(
                         + "_METHOD_" + method_category
                         + "_PROTO_" + summary["proto_shape"]
                         + "_RESOLUTION_" + summary["resolution"]
+                        + "_EXACT_SAME_" + str(summary["exact_same_dex_bodies"])
                         + "_EXACT_CROSS_" + str(summary["exact_cross_dex_bodies"])
+                        + "_IMPL_SAME_" + str(summary["implementor_same_dex_bodies"])
                         + "_IMPL_CROSS_" + str(summary["implementor_cross_dex_bodies"])
                     )
                     callback_direct_dispatch_edges[callback_key][edge_key] += 1
+                    if invoke_kind in ("INTERFACE", "VIRTUAL") and target_kind in (
+                        "INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS"
+                    ):
+                        resolved_nodes = set(body_index.get(target_signature, ()))
+                        resolved_nodes.update(interface_implementor_index.get(target_signature, ()))
+                        callback_implementor_nodes[(
+                            callback_key, summary["fingerprint"]
+                        )].update(resolved_nodes)
             action = method_actions.get(target_id)
             if action:
                 call_sites[action] += 1
@@ -1047,6 +1223,7 @@ def _scan_dex(
         "named_control_target_package_resolution": named_control_target_package_resolution,
         "named_control_callsite_ancestor_families_with_same_dex_interface_dispatch": named_control_callsite_ancestor_families,
         "callback_direct_dispatch_edges": callback_direct_dispatch_edges,
+        "callback_implementor_nodes": callback_implementor_nodes,
         "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": callback_to_player_with_interface_dispatch,
         "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": named_target_player_with_interface_dispatch,
         "same_dex_interface_dispatch_edges": interface_dispatch_edges,
@@ -1230,6 +1407,7 @@ def scan_signed_xapk(path):
         global_dispatch_forward = defaultdict(set)
         global_method_actions = {}
         global_callback_method_ids = defaultdict(set)
+        global_callback_implementor_nodes = defaultdict(set)
         global_named_control_targets = defaultdict(set)
         global_cross_dex_dispatch_edges = 0
         global_interface_dispatch_edges = 0
@@ -1247,6 +1425,8 @@ def scan_signed_xapk(path):
             global_method_actions.update(result["global_method_actions"])
             for callback_key, nodes in result["global_callback_method_ids"].items():
                 global_callback_method_ids[callback_key].update(nodes)
+            for key, nodes in result["callback_implementor_nodes"].items():
+                global_callback_implementor_nodes[key].update(nodes)
             for action, nodes in result["global_named_control_targets"].items():
                 global_named_control_targets[action].update(nodes)
             global_cross_dex_dispatch_edges += result["global_cross_dex_dispatch_edges"]
@@ -1352,6 +1532,12 @@ def scan_signed_xapk(path):
                 if truncated:
                     global_named_target_reachability_truncated[action] += 1
 
+        callback_implementor_body_summaries = _collect_callback_implementor_body_summaries(
+            dex_objects, global_callback_implementor_nodes, player_roots,
+            all_relations, global_body_index, interface_implementor_index,
+            all_class_flags, all_interface_owners,
+        )
+
         stage = "REPORT"
         def counters(value):
             return dict(sorted(value.items()))
@@ -1420,6 +1606,7 @@ def scan_signed_xapk(path):
                 callback_key: counters(counts)
                 for callback_key, counts in sorted(totals["callback_direct_dispatch_edges"].items())
             },
+            "callback_implementor_body_summaries": callback_implementor_body_summaries,
             "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
                 callback_key: counters(counts)
                 for callback_key, counts in sorted(totals["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items())
