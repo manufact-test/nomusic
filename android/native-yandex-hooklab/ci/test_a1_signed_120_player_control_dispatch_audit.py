@@ -200,6 +200,19 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             {},
         )
 
+
+    def test_reachability_includes_start_method_and_bounded_wrapper_calls(self):
+        self.assertEqual(
+            _reachable_player_actions(13, {}, {13: "SEEK"}, max_depth=1),
+            {"SEEK": 0},
+        )
+        self.assertEqual(
+            _reachable_player_actions(
+                10, {10: {11}, 11: {13}}, {13: "SEEK"}, max_depth=2
+            ),
+            {"SEEK": 2},
+        )
+
     def test_ambiguous_player_interface_fails_closed(self):
         relations = {
             EXOPLAYER_OWNER: {
