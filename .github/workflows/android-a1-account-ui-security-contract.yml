@@ -9,6 +9,8 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java'
       - '.github/workflows/android-a1-account-ui-security-contract.yml'
   workflow_dispatch:
 
@@ -32,8 +34,11 @@ jobs:
           mkdir -p /tmp/a1-346-classes
           javac -d /tmp/a1-346-classes \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
-            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java
           java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
+          java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
       - name: Ensure account menu is not an unguarded export entrypoint
         run: |
           python3 - <<'PY'
@@ -62,5 +67,9 @@ jobs:
                   "customer register must reuse existing auth API")
           require('if(registering)control.register(address,secret,result);' in ui,
                   "customer registration form absent")
+          require('control.redeemPromo(' in ui and 'request("promos/redeem",' in control,
+                  "promo must use authenticated existing endpoint")
+          require('control.requestTrack(' in ui and 'ORIGIN+"/api/v1/track-requests"' in control,
+                  "missing-track request must use existing service")
           print("PASS: safe public account UI + double-checked admin-only export; APK not built")
           PY
