@@ -3,7 +3,7 @@ set -Eeuo pipefail
 python3 <<'PYBUILD'
 import subprocess,json,posixpath,urllib.request,hashlib,lzma,shutil
 from pathlib import Path
-source="a0d7fbd4e79135b562963bf7752c660734e8bb81"
+source="e36b87fefb94d84b33ef83beda47abf7568c3f47"
 subprocess.run(['systemctl','start','celikom-mirror-sync.service'],capture_output=True,timeout=120)
 git=["git","-c","safe.directory=/home/celikom-mirror/github-mirror.git","--git-dir=/home/celikom-mirror/github-mirror.git"]
 subprocess.run(git+["merge-base","--is-ancestor",source,"refs/heads/main"],check=True,capture_output=True,timeout=15)
@@ -37,14 +37,14 @@ function run(args){
 run(['--disable-warning=ExperimentalWarning','extension/scripts/build.mjs','--unpacked-only']);
 const tests=readdirSync('extension/tests').filter(x=>x.endsWith('.test.mjs')).map(x=>'extension/tests/'+x);
 const report=run(['--test','--test-concurrency=2',...tests]);
-if(!/pass 540/.test(report))throw Error('EXPECTED_540_TESTS');
+if(!/pass 541/.test(report))throw Error('EXPECTED_541_TESTS');
 run(['--disable-warning=ExperimentalWarning','extension/scripts/build.mjs']);
 run(['extension/scripts/validate-manifest.mjs']);
 run(['scripts/security-audit.mjs']);
 const zip=readFileSync('extension/dist/celikom-extension-0.4.101.zip');
 const sha=createHash('sha256').update(zip).digest('hex');
-if(zip.length!==2510152||sha!=='1c0ee38b778c5499e0f7e7ae4d9b26d7e3e24480d30a74fcbb823a9e1a8455e1')throw Error('PACKAGE_MISMATCH');
-writeFileSync('private-owner-build-verified.json',JSON.stringify({source:'a0d7fbd4e79135b562963bf7752c660734e8bb81',tests:540,size:zip.length,sha256:sha}));
+if(zip.length!==2510151||sha!=='c27a78bddcf959a93334401aad5f607b4810aa45f03cb17fd596fffe8e818911')throw Error('PACKAGE_MISMATCH');
+writeFileSync('private-owner-build-verified.json',JSON.stringify({source:'e36b87fefb94d84b33ef83beda47abf7568c3f47',tests:541,size:zip.length,sha256:sha}));
 console.log('EXTENSION_101_ISOLATED_BUILD_CHECKS_PASS',sha,zip.length);
 """
 r=subprocess.run(["docker","exec","-i","--user",runner_uid,"--workdir",directory,"celikom-floki-ci01",node,"--input-type=module","-"],input=js,capture_output=True,text=True,timeout=600)
