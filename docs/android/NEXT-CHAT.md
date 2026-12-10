@@ -1,6 +1,6 @@
 > **10.12.2026 — A1-334: АКТУАЛЬНЫЙ HANDOFF. Этот блок имеет приоритет над A1-333 и всей историей ниже.**
 > - Репозиторий: `manufact-test/nomusic`; ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-> - **Live branch HEAD после документационных commits:** `7ed52e2d3dfedeb82bdcfc8d683724e0e26c70e7` (A1-334 + NEXT-CHAT). **Workflow/export commit APK:** `5800b0e5b11dcec6544c20b40e3c698f3feedd78`. **Кодовый checkpoint APK:** `5fab5f452526fc87cad7980774c72f0aa4b1bd44`. Owner-accepted audio baseline не менялся: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
+> - **Кодовый checkpoint APK:** `5fab5f452526fc87cad7980774c72f0aa4b1bd44`. **Workflow/export commit APK:** `5800b0e5b11dcec6544c20b40e3c698f3feedd78`. После него были только documentation commits A1-334/NEXT-CHAT; перед любыми изменениями обязательно проверить live branch HEAD. `5fab5f452526fc87cad7980774c72f0aa4b1bd44`. Owner-accepted audio baseline не менялся: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
 > - Owner APK собран в [workflow #48507045232](https://github.com/manufact-test/nomusic/actions/runs/48507045232), тот же owner signer подтверждён, режим UPDATE_EXISTING. Владелец установил его и прислал `CELIKOM-A1-Diagnostics-1796893750901.txt`. Не просить этот TXT повторно.
 > - Полный разбор: `docs/android/A1-334-MAINLINE-1-OWNER-CAPTURE-ANALYSIS-AND-NEXT-SAFE-DIAGNOSTIC-20261210.md`.
 > - Экспорт полный: 750 событий, 0 dropped/truncated, 0 write failures, 0 missing/pending context.
