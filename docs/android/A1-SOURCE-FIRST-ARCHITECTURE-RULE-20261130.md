@@ -1,4 +1,5 @@
 > **Приоритет 10.12.2026:** этот файл описывает отдельное legacy/source-first исследование и его доказательства. Он не описывает текущий активный MAINLINE-1 FileInfo/Cipher путь и не разрешает включать SOURCE_FIRST. Для порядка работ и правил использовать [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). SOURCE_FIRST остаётся READ_ONLY/NOT_CONNECTED до отдельного полного доказательства.
+> **Текущая передача работы:** сквозная карта FileInfo/Cipher, Player controls и diagnostic/export path обновлена в [A1-337](A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md); актуальная точка и следующие действия — в [NEXT-CHAT.md](NEXT-CHAT.md). Этот файл сохраняет исторические доказательства; его старые next-step/HEAD инструкции не переопределяют A1-337 и главный регламент.
 
 ## LATEST PRIORITY UPDATE — POST-CI26 RETAINED ARTIFACT IDENTITY / ENGINE TRACE (02.12.2026)
 

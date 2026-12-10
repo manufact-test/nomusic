@@ -1,28 +1,18 @@
-> **10.12.2026 — A1-337 CURRENT HANDOFF. Этот блок имеет приоритет над всеми историческими handoff ниже.**
-> - Прочитать [A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md](A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md). Это текущая сквозная карта FileInfo/Cipher, Player controls, owner TXT и diagnostic export.
-> - Code/test checkpoint: \`0a224491214a62488dfa574de5495545c5d189ab\` (scanner/tests only; subsequent commits update documentation only, audio runtime unchanged).
-> - Latest static-only signed #120 scan: [CI #48532659333 PASS](https://github.com/manufact-test/nomusic/actions/runs/48532659333). 16 signed splits, 6 DEX, 254,355 code bodies, 0 undecoded. Direct Player calls: Play/Resume 9, Pause 12; no direct Player Seek/Next/Previous. Four platform MediaSession.setCallback callsites; two platform TransportControls calls (one Play, one Pause). Bounded five-edge scan found no Player path from the platform callback bodies; the generic seekTo target has no corresponding body in its callsite DEX and no resolved path to Player. Static dispatch is not runtime proof.
-> - Owner TXT уже доступен в Library/предыдущем контексте; не просить его повторно. SourceBatch содержит восемь SAME_SELECTION этапов до Renderer для TrackId-кандидата \`132465315\`; этот ID не подтверждён как песня «Как в 2010-м». Отдельная eligible FileInfo response не присоединилась к Stage B current source; Resolve NOT_FOUND, grant unavailable, DTO_PATCH=0. Не смешивать source batch и FileInfo response graphs.
-> - Ручной PASS альбома 10–20 песен и controls остаётся принят. Не просить повторно проходить альбом.
-> - MAINLINE-1 остаётся единственным рабочим путём. SOURCE_FIRST READ_ONLY/NOT_CONNECTED; PCM/alternate Exo не активировать. Три staged candidates всё ещё \`retire_proof=false\`.
-> - Run #48532659333 был static-only: JVM build и native ARM13 jobs SKIPPED; APK не собирался/не экспортировался, owner device не трогался. Более ранний случайный полный pipeline #48526549633 описан в A1-337; не повторять. Неисправный dedicated workflow удалён.
-> - **Следующий шаг:** статически исследовать queue/command dispatch и точный внешний target для \`seekTo\`; отдельно локализовать failed gate в \`reconcileLateIssuerForSelectedSource\`. APK не собирать. Audio path не менять. Cleanup не начинать, пока не доказаны зависимости. AdminPanel.php — только после карты и cleanup.
-> - A1-335/A1-336 diagnostic detour не возвращать.
+> **10.12.2026 — CURRENT HANDOFF A1-337. Этот блок главный; все блоки ниже — исторические checkpoints.**
+> - Обязательно прочитать: [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md), [A1-337 — сквозная карта MAINLINE-1](A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md), A1-326 и A1-330…A1-334. [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md) — только исторический READ_ONLY/NOT_CONNECTED материал, не разрешение включать SOURCE_FIRST.
+> - Репозиторий: `manufact-test/nomusic`; ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Live HEAD перед этим docs refresh: `7b11a891397551d7db9f3c9aca454e014feac084`. Последний code/test checkpoint: `0a224491214a62488dfa574de5495545c5d189ab`; scanner/tests only, audio runtime unchanged. После code checkpoint менялась только документация. Новый чат обязан проверить live HEAD.
+> - Последний static-only signed #120 audit: [CI #48532659333 PASS](https://github.com/manufact-test/nomusic/actions/runs/48532659333). 16 signed splits, 6 DEX, 254,355 code bodies, 0 undecoded. Direct Player API: Play/Resume 9 (9 callers), Pause 12 (11 callers), Seek/Next/Previous 0. Platform MediaSession.setCallback: 4; platform TransportControls: 2 (Play 1, Pause 1); Media3 callback/transport callsites: 0. Bounded five-edge scan не нашёл Player API пути от platform callback bodies; generic seekTo target не имеет тела в callsite DEX и не разрешён до Player. Это static evidence, не runtime proof. JVM/native ARM13 jobs были SKIPPED; APK не собирался/не экспортировался, owner device не трогали.
+> - Важное уточнение FileInfo: patch gate — eligible FileInfo response (точный request/response TrackId, HTTP 2xx, DTO shape) + пригодный signed grant + body. `StageBAudioEvidence.onConfirmedOriginalFileInfoResponse()` и `ORIGINAL_SOURCE_JOIN` — отдельная source-attribution диагностика, её joined не является patch gate. В A1-334 для одной eligible response Resolve вернул NOT_FOUND, grant отсутствовал, DTO_PATCH=0; причина отсутствия Stage B join не установлена отдельно.
+> - Owner TXT уже разобран; повторно не просить. Восьмиэтапный SourceBatch SAME_SELECTION до Renderer относится к TrackId-кандидату `132465315`, который не подтверждён как «Как в 2010-м». Не объединять SourceBatch с FileInfo response graph.
+> - Owner-reported PASS подборки примерно из 10–20 песен, включая «Ау» и «Метамфетамир», а также pause/resume/seek/переключения остаётся принятым. Не заставлять владельца повторять альбом.
+> - MAINLINE-1 — единственная рабочая архитектура. SOURCE_FIRST READ_ONLY/NOT_CONNECTED; PCM и alternate Exo не активировать. `NativePcmProbe`, `NativeProductionFactoryProxyGate`, `NativeSourceInstanceFence` исключены из APK, но `retire_proof=false`: исходники/тесты пока не удалять.
+> - Последовательность целей неизменна: (1) закрыть сквозную карту музыки/controls/diagnostic export; (2) минимальная диагностика только для оставшихся runtime-пробелов, затем доказательная очистка runtime/tests/CI; (3) существующая web-админка `server/src/Admin/AdminPanel.php`. Не создавать вторую админку/entitlement-систему.
+> - **Следующий конкретный шаг:** статически проследить queue/command dispatch для Seek/Next/Previous, начиная с generic `seekTo` target и его внешнего интерфейса; отдельно разложить условия `reconcileLateIssuerForSelectedSource` и найти точную причину NO_CURRENT_SOURCE. Не путать Stage B join с FileInfo DTO patch gate.
+> - APK не собирать, пока статический анализ не исчерпан. Не менять VPN/сеть, не очищать данные, не переустанавливать приложение, не выходить из аккаунта, не менять signer и не публиковать. Не трогать FileInfo/grant/DTO/Cipher/decoder/AudioTrack без конкретного воспроизводимого дефекта. Ничего не удалять по догадке.
 >
 > ---
-
-> ---
-
-> **10.12.2026 — ГЛАВНЫЙ ПРИОРИТЕТ: ПОНЯТЬ МУЗЫКАЛЬНУЮ ЦЕПОЧКУ → ОЧИСТИТЬ КОД → ДОВЕСТИ АДМИНКУ.**
-> - Единственный действующий регламент: [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). Он отменяет предыдущий ошибочный override «stop diagnostic detour / resume cleanup» и имеет приоритет над старыми планами APK в A1-326…A1-334.
-> - Три цели и строгая последовательность: (1) полная карта фактического подключения к музыке и controls; (2) доказательная очистка runtime/diagnostics/tests/CI; (3) подключение существующей web-админки к подтверждённой архитектуре.
-> - Репозиторий manufact-test/nomusic; ветка experiment/android-a1-metrica-init-state-observer-arm13-20261112. Последний проверенный HEAD до этих документационных правок: 7c481269a6d04a513251fcb79e426641069496c9. Последний code/revert checkpoint: 078e69b7db1e0d25c30a42ed8c45e07e41eca4bf. Всегда перепроверить live HEAD перед работой.
-> - Owner manual PASS подборки примерно из 10–20 треков и controls остаётся принят. Не просить повторно проходить альбом.
-> - A1-326 фиксирует ранее наблюдавшуюся FileInfo/Cipher цепочку. A1-334 фиксирует более поздний полный TXT, где конкретные FileInfo responses не присоединились к текущему source и DTO_PATCH=0. Это пробел атрибуции той сессии, а не опровержение ручного PASS.
-> - SOURCE_FIRST остаётся READ_ONLY/NOT_CONNECTED; PCM/alternate Exo не являются текущим активным путём. Не включать их ради counters.
-> - Три staged candidates NativePcmProbe, NativeProductionFactoryProxyGate, NativeSourceInstanceFence исключены из APK, но retire_proof=false; исходники/тесты пока сохранены. Не удалять без полной проверки source/reflection/entrypoint/tests/CI/DEX/runtime.
-> - A1-335/A1-336 diagnostic detour откатан; не возвращать его код.
-> - **Следующее действие:** не собирать APK и не удалять классы. Прочитать регламент, проверить live HEAD, построить сквозную карту FileInfo/Cipher, player controls и diagnostic/export path. Только затем решить, где реально нужны diagnostics.
+>
+> **Исторические handoff ниже сохраняются как архив доказательств; их старые следующие шаги и HEAD не считать текущими.**
 >
 > **10.12.2026 — A1-334: АКТУАЛЬНЫЙ HANDOFF. Этот блок имеет приоритет над A1-333 и всей историей ниже.**
 > - Репозиторий: `manufact-test/nomusic`; ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
@@ -66,12 +56,12 @@
 
 ## Репозиторий и базовые точки
 
-- GitHub: \`manufact-test/nomusic\`
-- Ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`
-- Owner-accepted audio checkpoint: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\`
-- Diagnostic APK build commit: \`1d5c645bb5ef68a93aef0a5d2bb014613862cb48\`
-- Branch HEAD перед документационным handoff: \`bf4480e622e32c47132f794eaa6e1f4007dd1a22\`; текущие изменения после него — документационные.
-- Diagnostic APK SHA-256: \`1926821f639e41758d5503fc006e03d5ab9bceaac8ce97e2c05deaad4ebafded\`
+- GitHub: `manufact-test/nomusic`
+- Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+- Owner-accepted audio checkpoint: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`
+- Diagnostic APK build commit: `1d5c645bb5ef68a93aef0a5d2bb014613862cb48`
+- Branch HEAD перед документационным handoff: `bf4480e622e32c47132f794eaa6e1f4007dd1a22`; текущие изменения после него — документационные.
+- Diagnostic APK SHA-256: `1926821f639e41758d5503fc006e03d5ab9bceaac8ce97e2c05deaad4ebafded`
 - Устройство владельца: HONOR 50 / Android 13.
 - Единственная рабочая архитектура: MAINLINE-1 FileInfo/Cipher.
 
@@ -79,22 +69,22 @@
 
 ## Обязательно прочитать
 
-1. \`docs/android/A1-329-MAINLINE-1-SECOND-DIAGNOSTIC-CAPTURE-AND-BROAD-AUDIT-PLAN-20261209.md\` — текущий статус, разбор последнего TXT и новый порядок работы.
-2. \`docs/android/A1-328-MAINLINE-1-DIAGNOSTIC-CAPTURE-ANALYSIS-AND-CORRELATION-FIX-20261209.md\` — исторический анализ первого capture.
-3. \`docs/android/A1-326-OWNER-ALBUM-PASS-DIAGNOSTICS-AND-CODE-CLEANUP-HANDOFF-20261209.md\` — подтверждённый owner album PASS и ограничения.
-4. \`docs/android/A1-327-MAINLINE-1-DIAGNOSTIC-APK-OWNER-CAPTURE-PENDING-20261209.md\` — историческая передача diagnostic APK.
-5. \`docs/android/NEXT-CHAT.md\`.
+1. `docs/android/A1-329-MAINLINE-1-SECOND-DIAGNOSTIC-CAPTURE-AND-BROAD-AUDIT-PLAN-20261209.md` — текущий статус, разбор последнего TXT и новый порядок работы.
+2. `docs/android/A1-328-MAINLINE-1-DIAGNOSTIC-CAPTURE-ANALYSIS-AND-CORRELATION-FIX-20261209.md` — исторический анализ первого capture.
+3. `docs/android/A1-326-OWNER-ALBUM-PASS-DIAGNOSTICS-AND-CODE-CLEANUP-HANDOFF-20261209.md` — подтверждённый owner album PASS и ограничения.
+4. `docs/android/A1-327-MAINLINE-1-DIAGNOSTIC-APK-OWNER-CAPTURE-PENDING-20261209.md` — историческая передача diagnostic APK.
+5. `docs/android/NEXT-CHAT.md`.
 
 ## Последний owner diagnostic capture
 
-Файл: \`CELIKOM-A1-Diagnostics-1796848891683.txt\`.
+Файл: `CELIKOM-A1-Diagnostics-1796848891683.txt`.
 
 Файл полностью разобран. Экспорт: 869 main-session events, 0 dropped/truncated events, 0 write failures, 117 pre-context events buffered, 0 missing contexts.
 
 Главное:
 - 6 track generations, 3 успешных DTO patch, 3 поколения без grant.
-- Три Cipher init получили \`AMBIGUOUS_PATCHED_TRACKS\`.
-- Причина: \`FileInfoPlaybackCorrelation.bindCipher()\` использует единственный candidate в 30s окне. Три DTO patch перекрылись по времени.
+- Три Cipher init получили `AMBIGUOUS_PATCHED_TRACKS`.
+- Причина: `FileInfoPlaybackCorrelation.bindCipher()` использует единственный candidate в 30s окне. Три DTO patch перекрылись по времени.
 - Получено 3 unbound Cipher objects и 14,514 повторных passthrough calls; это не 14,514 ошибок.
 - Codec/AudioTrack глобально наблюдаются, но точной связи с тремя patch в этой сессии нет.
 - Не расширять окно и не выбирать последний patch. Нужна точная identity correlation с fail-closed поведением.
@@ -104,7 +94,7 @@
 - Account/token/resolver и Push/Metrica hooks в основном отрабатывают; 9 Metrica exceptions пока имеют только общий EXC_OTHER.
 - Подробная матрица и все выводы — в A1-329.
 
-Предыдущий capture \`1796846002273\` содержал две полные корреляции до AudioTrack. Новый capture не опровергает их: он показывает ограничение временной эвристики при нескольких быстрых patch.
+Предыдущий capture `1796846002273` содержал две полные корреляции до AudioTrack. Новый capture не опровергает их: он показывает ограничение временной эвристики при нескольких быстрых patch.
 
 ## Текущая задача следующего чата
 

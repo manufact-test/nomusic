@@ -42,7 +42,7 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 - MAINLINE-1 — единственная рабочая база.
 - Владелец уже вручную подтвердил работу подборки примерно из 10–20 композиций, включая «Ау» и «Метамфетамир»: звук, пауза/возобновление, перемотка, возврат и переключение работают. Это принятый owner-reported PASS. Не заставлять повторно проходить весь альбом.
 - Исторический APK, подпись и SHA не переписывать. Не возвращаться к старым BETA как к альтернативной рабочей базе.
-- Перед любым изменением проверять live HEAD, историю, diff и фактический код. Последний проверенный HEAD до документационного обновления: ddded06ca214630a92253465bdb7a41ab60fd958. Последний code/revert checkpoint: 078e69b7db1e0d25c30a42ed8c45e07e41eca4bf. Перед работой всё равно получить свежий HEAD с GitHub.
+- Проверенный live HEAD перед текущим документационным сохранением: 7b11a891397551d7db9f3c9aca454e014feac084; это сохранение обновляет только документацию. Последний code/test checkpoint: 0a224491214a62488dfa574de5495545c5d189ab (static scanner/tests only; audio runtime unchanged). Перед работой всё равно получить свежий HEAD с GitHub.
 
 ### Ранее наблюдавшаяся рабочая цепочка
 
@@ -55,7 +55,7 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 Ключевые узлы:
 - **NativeOwnerControlPlane** запускает отдельный FileInfo Resolve, работает с owner epoch, pending/cache и проверяет grant.
 - **FileInfoGrantCache** хранит короткоживущий результат для точного publisher TrackId и защищает от устаревших поколений.
-- **ExitCallsiteWitness.processFckFileInfoResponse** проверяет FileInfo response, request TrackId, допустимость response и связь с текущим оригинальным source. Если связь или grant не доказаны — оригинальный ответ остаётся без подмены.
+- **ExitCallsiteWitness.processFckFileInfoResponse** проверяет FileInfo URL, совпадение response TrackId с недавно замеченным оригинальным FileInfo request, HTTP 2xx и распознанную FileInfo DTO shape; затем запрашивает signed grant для того же TrackId. StageBAudioEvidence.onConfirmedOriginalFileInfoResponse() вызывается отдельно для source-attribution diagnostics: его joined result не является DTO patch gate. Если response не eligible, body не распознан или пригодного grant нет — оригинальный DTO остаётся без подмены.
 - **CelikoFileInfoResponsePatcher** меняет подходящий FileInfo DTO только при наличии проверенного CELIKOM HTTPS audio URL; при неполной/неудачной записи откатывает изменения.
 - **CelikoCipherPassthrough** распознаёт только специально помеченный Cipher instance; посторонние Cipher продолжают штатную обработку.
 - Далее используются штатные Yandex Exo/Media3, MPEG decoder, MediaCodec и Android AudioTrack.
@@ -72,6 +72,17 @@ Owner TXT CELIKOM-A1-Diagnostics-1796893750901.txt уже получен и ра
 - MediaSession callback invocation counters были 0. Это не опровергает ручное подтверждение работающих pause/seek; это означает, что конкретный observer не поймал реальный dispatch.
 
 **Правильная интерпретация:** общий ручной PASS альбома сохраняется. Последний TXT показывает, что именно в этой диагностической сессии FileInfo response не был связан с выбранным target source и CELIKOM DTO patch не применился. Это пробел атрибуции конкретной сессии, а не основание объявлять сломанным весь звук или менять рабочий путь наугад.
+
+### Последний статический аудит Player controls — A1-337
+
+- Signed Yandex #120: 16 подписанных splits, 6 DEX, 254 355 code-bearing method bodies, 0 undecoded.
+- CI [#48532659333](https://github.com/manufact-test/nomusic/actions/runs/48532659333) — SUCCESS; это static-only run. JVM build и native ARM13 jobs были SKIPPED; APK не собирался/не экспортировался, owner device не затрагивался.
+- Прямые Player API callsites: Play/Resume — 9 (9 direct callers); Pause — 12 (11 direct callers); Seek/Next/Previous — 0.
+- Platform MediaSession.setCallback — 4 callsites; platform TransportControls — 2 (один Play, один Pause); Media3 Session/TransportControls — 0.
+- Bounded direct-invoke scan до пяти рёбер не нашёл пути от platform callback bodies к Player API. Для generic seekTo target не найдено тела в callsite DEX и не разрешён путь к Player.
+- Это статическое доказательство, не runtime dispatch proof. Seek/Next/Previous остаются неизвестными; ручной owner PASS альбома и controls остаётся принят и не требует повторного полного теста.
+
+**Важная граница FileInfo:** ORIGINAL_SOURCE_JOIN=NOT_JOINED — отдельный Stage B attribution result, а не причина отказа DTO patch. Для patch нужны eligible FileInfo response и пригодный signed grant. В A1-334 одна eligible response не имела grant (Resolve NOT_FOUND), поэтому DTO_PATCH=0; причина отсутствия Stage B join остаётся отдельным неизвестным.
 
 ### Не путать с рабочим путём
 - SOURCE_FIRST_BATCH_READ_ONLY=true — старый source-first эксперимент остаётся read-only/not connected. Не активировать его для «улучшения диагностики».
@@ -199,4 +210,4 @@ Owner TXT CELIKOM-A1-Diagnostics-1796893750901.txt уже получен и ра
 5. перед любым APK/удалением показать конкретное доказательство и ожидаемый эффект;
 6. по завершении этапа обновить этот документ/NEXT-CHAT и подготовить следующее первое сообщение.
 
-**Первая задача следующего чата:** не собирать APK и не удалять код. Проверить live HEAD, прочитать A1-326 и A1-330…A1-334, затем закончить сквозную карту реально работающей FileInfo/Cipher цепочки, player controls и diagnostic/export path. Все неизвестные места занести в одну таблицу и определить, какие закрываются статически, а какие требуют диагностики. Только после этого двигаться к очистке.
+**Первая задача следующего чата:** прочитать A1-337 и актуальный NEXT-CHAT, затем продолжить статическое исследование queue/command dispatch для Seek/Next/Previous и точного failed gate в reconcileLateIssuerForSelectedSource. Не собирать APK, пока эти статические пути не исчерпаны; не менять FileInfo/grant/DTO/Cipher/decoder/AudioTrack и не удалять код. После закрытия карты — одна общая таблица доказательств/пробелов, затем диагностика только там, где статикой ответить нельзя; очистка и админка строго позже.
