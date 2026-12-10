@@ -280,6 +280,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
                          "PLATFORM_MEDIA_SESSION")
         self.assertEqual(_proto_shape("(JII)V"), "POSITION_WITH_EXTRA_ARGS")
         self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
+        self.assertEqual(_proto_shape("(I)V"), "SINGLE_INT_ARG_VOID")
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"

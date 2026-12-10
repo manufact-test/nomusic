@@ -272,6 +272,8 @@ def _owner_kind(owner, class_flags, interface_owners):
 def _proto_shape(proto):
     if proto == "(J)V":
         return "POSITION_ONLY"
+    if proto == "(I)V":
+        return "SINGLE_INT_ARG_VOID"
     if proto.startswith("(J") and proto.endswith(")V"):
         return "POSITION_WITH_EXTRA_ARGS"
     if proto == "(IJ)V":
