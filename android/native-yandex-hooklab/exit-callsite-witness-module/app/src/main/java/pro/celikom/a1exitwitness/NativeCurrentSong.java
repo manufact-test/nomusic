@@ -74,12 +74,14 @@ final class NativeCurrentSong {
         final Snapshot song;
         final String versionStatus, connectionStatus;
         final boolean signedIn;
+        final long revision;
 
-        State(Snapshot song,String versionStatus,String connectionStatus,boolean signedIn) {
+        State(Snapshot song,String versionStatus,String connectionStatus,boolean signedIn,long revision) {
             this.song=song;
             this.versionStatus=versionStatus;
             this.connectionStatus=connectionStatus;
             this.signedIn=signedIn;
+            this.revision=revision;
         }
 
         boolean canSuggest() {
@@ -91,18 +93,20 @@ final class NativeCurrentSong {
         }
 
         String connectionLabel() {
-            if("working".equals(connectionStatus))return "CELIKOM работает";
-            if("connecting".equals(connectionStatus))return "Подключаем CELIKOM";
-            if("error".equals(connectionStatus))return "Ошибка подключения CELIKOM";
-            return "Играет оригинал";
+            if("working".equals(connectionStatus))return "Работает";
+            if("connecting".equals(connectionStatus))return "Восстанавливаем связь…";
+            if("error".equals(connectionStatus))return "Сбой интеграции";
+            return "Остановлен";
         }
 
         String versionLabel() {
-            if("none".equals(versionStatus))return "Версия CELIKOM ещё не загружена";
-            if("pending".equals(versionStatus))return "Версия CELIKOM на проверке";
-            if("approved".equals(versionStatus))return "Версия CELIKOM доступна";
+            if(song==null)return "";
+            if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
+            if("none".equals(versionStatus))return "Версия песни CELIKOM ещё не загружена";
+            if("pending".equals(versionStatus))return "Версия песни CELIKOM на проверке";
+            if("approved".equals(versionStatus))return "Версия песни CELIKOM доступна для подмены";
             if("checking".equals(versionStatus))return "Проверяем наличие версии CELIKOM…";
-            return "Статус версии CELIKOM пока не проверен";
+            return "Не удалось проверить версию песни CELIKOM";
         }
     }
 
@@ -134,7 +138,7 @@ final class NativeCurrentSong {
                     revision++;
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
                         metadata.album,metadata.durationMs,revision);
-                    if(!sameId)versionStatus="unknown";
+                    if(!sameId||"checking".equals(versionStatus))versionStatus="unknown";
                     changed=true;
                 }
             }
@@ -147,7 +151,7 @@ final class NativeCurrentSong {
     synchronized Snapshot snapshot() {return current;}
 
     synchronized State state() {
-        return new State(current,versionStatus,connectionStatus,signedIn);
+        return new State(current,versionStatus,connectionStatus,signedIn,revision);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -159,8 +163,8 @@ final class NativeCurrentSong {
     void beginVersionStatus(Snapshot pinned) {
         boolean changed=false;
         synchronized(this) {
-            if(pinned!=null&&current!=null&&pinned.id.equals(current.id)
-                    &&!"checking".equals(versionStatus)) {
+            if(pinned!=null&&current!=null&&pinned.revision==current.revision
+                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)) {
                 versionStatus="checking";
                 changed=true;
             }
@@ -173,8 +177,8 @@ final class NativeCurrentSong {
                 &&!"approved".equals(status))status="unknown";
         boolean changed=false;
         synchronized(this) {
-            if(pinned!=null&&current!=null&&pinned.id.equals(current.id)
-                    &&!Objects.equals(versionStatus,status)) {
+            if(pinned!=null&&current!=null&&pinned.revision==current.revision
+                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)) {
                 versionStatus=status;
                 changed=true;
             }

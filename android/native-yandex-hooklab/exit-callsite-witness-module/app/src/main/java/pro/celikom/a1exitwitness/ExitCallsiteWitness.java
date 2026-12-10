@@ -138,6 +138,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final java.util.Set<Method> customerNotificationIntentHooks=
         Collections.synchronizedSet(new java.util.HashSet<>());
     private volatile String customerVersionStatusRequestId;
+    private volatile long customerVersionStatusRequestRevision;
     private volatile long customerVersionStatusVerifiedAt;
     private final java.util.ArrayList<java.util.function.Consumer<String>>
         customerVersionStatusWaiters=new java.util.ArrayList<>();
@@ -8639,7 +8640,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata) {
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
-        synchronized(customerMediaSessionLock) {currentCustomerMediaSession=session;}
+        synchronized(customerMediaSessionLock) {
+            if(session!=null&&!customerActiveMediaSessions.containsKey(session))return;
+            currentCustomerMediaSession=session;
+        }
         syncCustomerSongState();
         CURRENT_CUSTOMER_SONG.observe(metadata);
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
@@ -8647,8 +8651,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             customerVersionStatusRequestId=null;
             customerVersionStatusVerifiedAt=0L;
             completeCustomerVersionStatusWaiters("unknown");
-        } else if(before==null||!before.id.equals(after.id)) {
+        } else if(before==null||before.revision!=after.revision) {
             customerVersionStatusRequestId=null;
+            customerVersionStatusRequestRevision=0L;
             customerVersionStatusVerifiedAt=0L;
             completeCustomerVersionStatusWaiters("track_changed");
             refreshCustomerSongStatus(true);
@@ -8749,6 +8754,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
         if(pinned.id.equals(customerVersionStatusRequestId)
+                &&pinned.revision==customerVersionStatusRequestRevision
                 &&"checking".equals(current.versionStatus)) {
             if(callback!=null)synchronized(customerVersionStatusWaiters) {
                 customerVersionStatusWaiters.add(callback);
@@ -8756,12 +8762,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         if(!force&&pinned.id.equals(customerVersionStatusRequestId)
+                &&pinned.revision==customerVersionStatusRequestRevision
                 &&customerVersionStatusVerifiedAt>0L
                 &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
             if(callback!=null)callback.accept(current.versionStatus);
             return;
         }
         customerVersionStatusRequestId=pinned.id;
+        customerVersionStatusRequestRevision=pinned.revision;
         customerVersionStatusVerifiedAt=0L;
         synchronized(customerVersionStatusWaiters) {
             if(callback!=null)customerVersionStatusWaiters.add(callback);
@@ -8770,7 +8778,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
             (data,error)->{
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
-                if(now==null||!pinned.id.equals(now.id))return;
+                if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
                 String status=error==null&&data!=null?data.optString("status",""):"";
                 if(!"none".equals(status)&&!"pending".equals(status)
                         &&!"approved".equals(status)) {

@@ -59,6 +59,11 @@ public final class NativeCurrentSongTest {
         check(!state.same(pinned,true),"stale action rejected after metadata revision");
         check("none".equals(state.state().versionStatus),
             "same ID retains server presence");
+        check(state.state().revision==changedMetadata.revision,"snapshot revision used across UI surfaces");
+        state.setVersionStatus(pinned,"approved");
+        check("none".equals(state.state().versionStatus),"late same-ID earlier revision ignored");
+        state.beginVersionStatus(pinned);
+        check("none".equals(state.state().versionStatus),"stale revision cannot trigger check");
 
         NativeCurrentSong.Snapshot oldSong=changedMetadata;
         state.observe(NativeCurrentSong.Metadata.from(
@@ -84,6 +89,8 @@ public final class NativeCurrentSongTest {
         check(!state.state().canSuggest(),"logout disables actions");
         state.clear();
         check(state.snapshot()==null,"clear removes current song");
+        check(state.state().revision>songB.revision,"clear keeps monotonic revision");
+        check("".equals(state.state().versionLabel()),"missing song hides version status");
         check(updates[0]>=10,"observers receive state changes");
         state.removeObserver(observer);
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");

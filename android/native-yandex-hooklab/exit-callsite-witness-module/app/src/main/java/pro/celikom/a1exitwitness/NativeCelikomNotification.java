@@ -102,21 +102,18 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             return;
         }
 
-        String title=state.song==null?"CELIKOM"
-            :(state.song.title.isEmpty()?"Яндекс Музыка":state.song.title);
-        String artist=state.song==null?"":state.song.artist;
-        String content=(artist.isEmpty()?"":artist+" · ")+state.connectionLabel();
-        String expanded=(state.song==null?"Текущая песня не определена":state.song.display())
-            +"\n"+state.connectionLabel()+"\n"+state.versionLabel();
+        String content=state.song==null?"Текущая песня не определена":state.song.display();
+        // One song line; the OS controls notification font colors.
+        String header="Яндекс Музыка • CELIKOM";
 
         Notification.Builder builder=Build.VERSION.SDK_INT>=26
             ?new Notification.Builder(targetContext,CHANNEL_ID)
             :new Notification.Builder(targetContext);
         builder.setSmallIcon(smallIcon)
-            .setContentTitle(title)
+            .setContentTitle(header)
             .setContentText(content)
-            .setSubText("CELIKOM")
-            .setStyle(new Notification.BigTextStyle().bigText(expanded))
+            .setSubText(state.connectionLabel())
+            .setStyle(new Notification.BigTextStyle().bigText(content))
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
