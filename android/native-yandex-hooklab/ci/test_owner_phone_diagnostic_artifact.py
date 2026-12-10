@@ -170,8 +170,10 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         workflow = Path(__file__).resolve().parents[3] / ".github/workflows/android-a1-metrica-init-state-observer-arm13.yml"
         raw = workflow.read_text()
         start = raw.index("      - name: Deliver MAINLINE-1 diagnostic APK as an unpublished GitHub draft for the HONOR 50 test")
-        end = raw.index("      - name: Remove all original/clone private files", start)
+        # Bound assertions to the private delivery step, not subsequent static-only jobs.
+        end = raw.index("\n  signed-player-control-static-only:", start)
         block = raw[start:end]
+        self.assertNotIn("  signed-player-control-static-only:", block)
         self.assertIn("if: success() &&", block)
         self.assertIn("inputs.export_diagnostic_apk", block)
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
