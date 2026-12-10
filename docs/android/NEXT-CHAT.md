@@ -1,6 +1,6 @@
 > **10.12.2026 — CURRENT HANDOFF A1-339. Этот блок главный; ниже сохранена историческая переписка/checkpoints.**
 > - Обязательно прочитать: [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md), [A1-339 — MediaSession → Handler/Runnable](A1-339-MAINLINE-1-MEDIASESSION-RUNNABLE-DISPATCH-20261210.md), [A1-338 — cross-DEX dispatch / Stage B / identity](A1-338-MAINLINE-1-CROSS-DEX-CONTROL-DISPATCH-STAGE-B-IDENTITY-20261210.md), [A1-337 — сквозная карта MAINLINE-1](A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md), A1-326 и A1-330…A1-334. [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md) — только исторический READ_ONLY/NOT_CONNECTED материал; SOURCE_FIRST не активировать.
-> - Репозиторий: \`manufact-test/nomusic\`; ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`. Последний code/test checkpoint: \`b2227e0f4f33956ad8e1699b5dcca3634783c10d\`. Документационный commit будет новее; следующий чат обязан проверить live HEAD и diff.
+> - Репозиторий: \`manufact-test/nomusic\`; ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`. Последний code/test checkpoint: \`b2227e0f4f33956ad8e1699b5dcca3634783c10d\`. После code/test checkpoint идут только documentation commits; следующий чат обязан проверить live HEAD и diff.
 > - Последний static-only signed #120 audit: [CI #48555390804 PASS](https://github.com/manufact-test/nomusic/actions/runs/48555390804). 25 synthetic tests PASS; 16 signed splits; 6 DEX; 254 355 code bodies; 0 undecoded; 0 proto-bound skips. Только scanner/tests менялись; \`owner_audio_modified=false\`, raw vendor bytecode не экспортировался. APK не собирался/не экспортировался, ARM13 и issuer JVM jobs SKIPPED, owner device не трогали.
 > - Player map: Play/Resume — 9 прямых Player API callsites; Pause — 12; прямых Seek/Next/Previous — 0. Platform MediaSession.setCallback — 4; TransportControls — 2 (Play 1, Pause 1); Media3 — 0. Generic Seek — Android \`MediaPlayer.seekTo(int)\`, не ExoPlayer Player.
 > - **Новая находка:** все пять Platform MediaSession callback groups доходят до общего внутреннего helper \`4AA76C4830AC\`. Он создаёт объект типа \`4C1E4D651485\` и передаёт его вместе с Android Handler в \`F661F90F71AE\`; helper вызывает Android Handler handoff с аргументом JAVA_RUNNABLE и интерфейсный \`Runnable.run()\`. Это подтверждённая статическая Handler/Runnable цепочка, но не доказательство вызова Player API.
@@ -12,9 +12,6 @@
 > - Изменены только static scanner и tests; production audio, FileInfo/Cipher, signer, VPN, network, install и app data не менялись.
 > - Следующие задачи: exact Runnable.run → Player receiver; B172 interface/helper trace; DTO→Cipher carrier map; Stage B reason attribution. После полной карты — доказательная очистка, затем существующая AdminPanel.php.
 > - Не повторять owner album pass. Не собирать APK, пока вопрос решается статически. Ничего физически не удалять без \`retire_proof=true\`. NativePcmProbe, NativeProductionFactoryProxyGate, NativeSourceInstanceFence пока не удалять.
->
-> ---
->
 >
 > ---
 >
