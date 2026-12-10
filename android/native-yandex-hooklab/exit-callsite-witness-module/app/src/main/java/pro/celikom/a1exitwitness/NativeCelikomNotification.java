@@ -119,7 +119,6 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setStyle(new Notification.BigTextStyle().bigText(expanded))
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
-            .setSilent(true)
             .setShowWhen(false)
             .setOngoing(state.song!=null||"working".equals(state.connectionStatus)
                 ||"connecting".equals(state.connectionStatus))
@@ -145,6 +144,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(Build.VERSION.SDK_INT<26)return;
         try {
             if(manager.getNotificationChannel(CHANNEL_ID)!=null)return;
+            // Keep the notification silent through public channel controls.
+            // Notification.Builder.setSilent(boolean) is hidden from the SDK.
             NotificationChannel channel=new NotificationChannel(CHANNEL_ID,
                 "CELIKOM — текущая песня",NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Текущая песня и состояние CELIKOM");
