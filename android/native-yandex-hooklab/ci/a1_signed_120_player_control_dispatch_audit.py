@@ -398,6 +398,8 @@ def _media_command_category(name, owner_kind, owner_family=None):
         "invokeSuspend",
     }:
         return "KOTLIN_COROUTINE_HANDOFF"
+    if owner_family == "KOTLIN_RUNTIME" and name == "invoke":
+        return "KOTLIN_CALLBACK_DISPATCH"
     if owner_family == "JAVA_RUNTIME" and name in {"run", "call"}:
         return "ASYNC_CALLBACK_ENTRY"
     if name in {
@@ -658,7 +660,7 @@ MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES = 24
 
 
 def _summarize_callback_implementor_body(
-    dex, code, method_id, player_roots, relations, body_index,
+    dex, code, dex_index, method_id, player_roots, relations, body_index,
     interface_implementor_index, class_flags, interface_owners,
 ):
     """Return only hashed identities and fixed call/field/branch categories."""
@@ -738,7 +740,7 @@ def _summarize_callback_implementor_body(
             else _media_command_category(target_name, target_kind, target_family)
         )
         target_resolution = _target_resolution(
-            target_owner, target_name, target_proto, 0,
+            target_owner, target_name, target_proto, dex_index,
             body_index, interface_implementor_index,
             class_flags, interface_owners,
         )
@@ -802,7 +804,7 @@ def _collect_callback_implementor_body_summaries(
             if code is None:
                 continue
             bodies.append(_summarize_callback_implementor_body(
-                dex_objects[dex_index], code, method_id,
+                dex_objects[dex_index], code, dex_index, method_id,
                 player_roots, relations, body_index,
                 interface_implementor_index, class_flags, interface_owners,
             ))

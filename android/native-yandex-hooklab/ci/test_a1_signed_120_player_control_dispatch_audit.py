@@ -329,7 +329,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         # invoke-virtual {v0, v1}, method@1; return-void
         code = bytes([0x6E, 0x20, 0x01, 0x00, 0x01, 0x00, 0x0E, 0x00])
         summary = _summarize_callback_implementor_body(
-            FakeDex(), code, 0, set(), {}, {}, {}, {}, set()
+            FakeDex(), code, 0, 0, set(), {}, {}, {}, {}, set()
         )
         self.assertTrue(summary["decoded"])
         self.assertEqual(summary["direct_invoke_count"], 1)
@@ -413,6 +413,10 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(
             _media_command_category("resumeWith", "INTERFACE", "KOTLIN_RUNTIME"),
             "KOTLIN_COROUTINE_HANDOFF",
+        )
+        self.assertEqual(
+            _media_command_category("invoke", "INTERFACE", "KOTLIN_RUNTIME"),
+            "KOTLIN_CALLBACK_DISPATCH",
         )
 
     def test_ambiguous_player_interface_fails_closed(self):
