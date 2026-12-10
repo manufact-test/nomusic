@@ -8698,6 +8698,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         java.util.ArrayList<String> actions=new java.util.ArrayList<>();
         if(control.hasSession()) {
             actions.add("Проверить подключение");
+            actions.add("Активировать промокод");
+            actions.add("Предложить отсутствующую песню");
             actions.add("Войти в другой аккаунт");
         } else {
             actions.add("Войти в CELIKOM");
@@ -8716,6 +8718,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if("Проверить подключение".equals(choice)) {
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
+                } else if("Активировать промокод".equals(choice)) {
+                    showCustomerPromo(activity,control);
+                } else if("Предложить отсутствующую песню".equals(choice)) {
+                    showMissingTrackRequest(activity,control);
                 } else if("Войти в CELIKOM".equals(choice)
                         || "Войти в другой аккаунт".equals(choice)) {
                     showOwnerLogin(activity,control,button);
@@ -8734,6 +8740,85 @@ public final class ExitCallsiteWitness extends XposedModule {
             })
             .setNegativeButton("Закрыть",null)
             .show();
+    }
+
+    /** Customer promotion belongs to the existing signed-in account. */
+    private void showCustomerPromo(Activity activity,NativeOwnerControlPlane control) {
+        android.widget.EditText code=new android.widget.EditText(activity);
+        code.setHint("Промокод");
+        code.setSingleLine(true);
+        code.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("Промокод CELIKOM")
+            .setMessage("Промокод проверяется сервером. Доступ и срок действия определяются вашим аккаунтом.")
+            .setView(code)
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Активировать",(dialog,which)->{
+                control.redeemPromo(code.getText().toString(),status->{
+                    if(activity.isFinishing() || activity.isDestroyed())return;
+                    String message="promo_activated".equals(status)
+                        ?"Промокод активирован"
+                        :"promo_existing".equals(status)
+                        ?"Промокод уже активирован"
+                        :"promo_revoked".equals(status)
+                        ?"Промокод отозван"
+                        :"invalid_promo".equals(status)
+                        ?"Проверьте код промокода"
+                        :"login_required".equals(status)
+                        ?"Войдите в аккаунт CELIKOM"
+                        :"Не удалось активировать промокод";
+                    Toast.makeText(activity,message,Toast.LENGTH_LONG).show();
+                    if("promo_activated".equals(status)
+                            || "promo_existing".equals(status)) {
+                        ownerAutoStartRetryAfterMs=0L;
+                        autoStartOwnerIfSession(activity);
+                    }
+                });
+            }).show();
+    }
+
+    /** Separate request for a missing Yandex song; audio upload is not here. */
+    private void showMissingTrackRequest(Activity activity,
+            NativeOwnerControlPlane control) {
+        android.widget.LinearLayout fields=new android.widget.LinearLayout(activity);
+        fields.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad=diagnosticDp(activity,16);
+        fields.setPadding(pad,pad,pad,0);
+        android.widget.EditText track=new android.widget.EditText(activity);
+        track.setHint("Ссылка Яндекс Музыки или Track ID");
+        track.setSingleLine(true);
+        track.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText artist=new android.widget.EditText(activity);
+        artist.setHint("Исполнитель (необязательно)");
+        artist.setSingleLine(true);
+        android.widget.EditText title=new android.widget.EditText(activity);
+        title.setHint("Название (необязательно)");
+        title.setSingleLine(true);
+        fields.addView(track);
+        fields.addView(artist);
+        fields.addView(title);
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("Предложить песню")
+            .setMessage("Укажите ссылку на оригинальную песню или точный Track ID. "
+                +"Заявка отправится в общую очередь CELIKOM на рассмотрение.")
+            .setView(fields)
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Отправить",(dialog,which)->{
+                control.requestTrack(track.getText().toString(),
+                    artist.getText().toString(),title.getText().toString(),status->{
+                        if(activity.isFinishing() || activity.isDestroyed())return;
+                        Toast.makeText(activity,
+                            "track_request_submitted".equals(status)
+                                ?"Заявка на песню отправлена"
+                                :"invalid_track_request".equals(status)
+                                ?"Проверьте ссылку и данные песни"
+                                :"login_required".equals(status)
+                                ?"Войдите в CELIKOM"
+                                :"Не удалось отправить заявку",
+                            Toast.LENGTH_LONG).show();
+                    });
+            }).show();
     }
 
     private void showOwnerRecovery(Activity activity,TextView button) {
