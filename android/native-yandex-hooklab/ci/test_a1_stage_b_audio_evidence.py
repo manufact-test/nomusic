@@ -1236,38 +1236,9 @@ public final class StageBAudioEvidenceTest {
             "FILEINFO_PREFETCH_REPLAY_REQUIRES_EXACT_TCA_CREATOR");
     }
 
-    static void testFileInfoResponseJoinDetailFailsClosed() {
-        StageBAudioEvidence noSourceBatch=new StageBAudioEvidence();
-        check("INVALID_ISSUER_TRACK_ID".equals(
-            noSourceBatch.onConfirmedOriginalFileInfoResponseStatus("not-a-track")),
-            "FILEINFO_JOIN_INVALID_TRACK_ID_FAILS_CLOSED");
-        check("SOURCE_BATCH_UNAVAILABLE".equals(
-            noSourceBatch.onConfirmedOriginalFileInfoResponseStatus("132465315")),
-            "FILEINFO_JOIN_REQUIRES_SOURCE_BATCH");
-
-        StageBAudioEvidence noBirth=new StageBAudioEvidence();
-        noBirth.setSourceBatchTrace(new NativeSourceBatchTrace());
-        check("NO_CREATOR_BIRTH".equals(
-            noBirth.onConfirmedOriginalFileInfoResponseStatus("132465315")),
-            "FILEINFO_JOIN_NO_CREATOR_BIRTH_EXPLICIT");
-        check(!noBirth.onConfirmedOriginalFileInfoResponse("132465315"),
-            "FILEINFO_JOIN_BOOLEAN_COMPATIBILITY_FAILS_CLOSED");
-
-        check("MATCH_TARGET_2010".equals(
-            NativeSourceBatchTrace.fileInfoTargetLabel("132465315")),
-            "FILEINFO_TARGET_2010_LABEL_ONLY");
-        check("OTHER_TRACK".equals(
-            NativeSourceBatchTrace.fileInfoTargetLabel("144530503")),
-            "FILEINFO_OTHER_TRACK_LABEL_ONLY");
-        check("TRACK_ID_ABSENT".equals(
-            NativeSourceBatchTrace.fileInfoTargetLabel(null)),
-            "FILEINFO_ABSENT_TRACK_LABEL_ONLY");
-    }
-
     public static void main(String[] argv) {
         testFileInfoCreatorPrefetchSurvivesNullTrackScope();
         testFileInfoCreatorPrefetchReplaysAfterOwnerActivation();
-        testFileInfoResponseJoinDetailFailsClosed();
         checkMode0NestedFactoryReferenceOnly();
         testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory();
         checkOriginalMode1ToMode0ReferenceOnly();
@@ -2191,27 +2162,6 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn('"ORIGINAL_OPEN_THROWN"', failure)
         self.assertIn('"ORIGINAL_OPEN_RETURNED"', evidence)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
-        self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
-
-
-    def test_fileinfo_response_join_diagnostic_is_symbolic_and_readonly(self):
-        evidence = EVIDENCE.read_text(encoding="utf-8")
-        source_batch = SOURCE_BATCH.read_text(encoding="utf-8")
-        hook = HOOK.read_text(encoding="utf-8")
-        self.assertIn("onConfirmedOriginalFileInfoResponseStatus", evidence)
-        self.assertIn("CONSTRUCTOR_KEY_MISMATCH", evidence)
-        self.assertIn("ISSUER_TICKET_MISSING", evidence)
-        self.assertIn("CURRENT_SETTER_NOT_ATTESTED", evidence)
-        self.assertIn("SOURCE_CONFIRMATION_REJECTED", evidence)
-        self.assertIn("birth.creatorTrack", evidence)
-        self.assertIn("birth.albumAtBirth", evidence)
-        self.assertIn("exact[0]!=track || exact[1]!=album", evidence)
-        self.assertIn("noteExactIssuerTicketAtSelectedSource(wrapper,track,album,issuerId)", evidence)
-        self.assertIn("ORIGINAL_SOURCE_JOIN_DETAIL", hook)
-        self.assertIn("FILEINFO_TARGET", hook)
-        self.assertIn("fileInfoTargetLabel(trackId)", hook)
-        self.assertIn("MATCH_TARGET_2010", source_batch)
-        self.assertIn("OTHER_TRACK", source_batch)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
 

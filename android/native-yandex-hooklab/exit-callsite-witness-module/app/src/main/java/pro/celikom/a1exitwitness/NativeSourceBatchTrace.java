@@ -16,12 +16,6 @@ import java.util.function.LongSupplier;
  */
 final class NativeSourceBatchTrace {
     static final String TARGET_PUBLISHER_TRACK_ID="132465315";
-
-    static String fileInfoTargetLabel(String publisherTrackId) {
-        if(publisherTrackId==null) return "TRACK_ID_ABSENT";
-        return TARGET_PUBLISHER_TRACK_ID.equals(publisherTrackId)
-                ? "MATCH_TARGET_2010" : "OTHER_TRACK";
-    }
     private final LongSupplier monotonicNanos;
     NativeSourceBatchTrace() { this(System::nanoTime); }
     NativeSourceBatchTrace(LongSupplier monotonicNanos) {
