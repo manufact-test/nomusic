@@ -1,3 +1,16 @@
+> **10.12.2026 — A1-337 CURRENT HANDOFF. Этот блок имеет приоритет над всеми историческими handoff ниже.**
+> - Прочитать [A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md](A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md). Это текущая сквозная карта FileInfo/Cipher, Player controls, owner TXT и diagnostic export.
+> - Repo: \`manufact-test/nomusic\`; branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`. Code HEAD на момент аудита: \`072dd8fcccdcfacc4424a59b3430730f5bcc62f7\`; после документационного commit проверить live HEAD. Owner-accepted audio baseline: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\`.
+> - Static-only signed #120 census: [CI #48531119464 PASS](https://github.com/manufact-test/nomusic/actions/runs/48531119464). 16 signed splits, 6 DEX, 254,355 code bodies, 0 undecoded. Direct Player calls: Play/Resume 9, Pause 12; no direct Player Seek/Next/Previous. Four platform MediaSession.setCallback callsites; two platform TransportControls calls (one Play, one Pause). Callback bodies exist, but no direct Player calls inside them. Static dispatch is not runtime proof.
+> - Owner TXT уже доступен в Library/предыдущем контексте; не просить его повторно. SourceBatch содержит восемь SAME_SELECTION этапов до Renderer для TrackId-кандидата \`132465315\`; этот ID не подтверждён как песня «Как в 2010-м». Отдельная eligible FileInfo response не присоединилась к Stage B current source; Resolve NOT_FOUND, grant unavailable, DTO_PATCH=0. Не смешивать source batch и FileInfo response graphs.
+> - Ручной PASS альбома 10–20 песен и controls остаётся принят. Не просить повторно проходить альбом.
+> - MAINLINE-1 остаётся единственным рабочим путём. SOURCE_FIRST READ_ONLY/NOT_CONNECTED; PCM/alternate Exo не активировать. Три staged candidates всё ещё \`retire_proof=false\`.
+> - Static-only run #48531119464 пропустил JVM и native ARM13 jobs: APK не собирался/не экспортировался, owner device не трогался. Отдельно: из-за моей ошибки ранее был случайно запущен полный pipeline #48526549633; owner APK artifact не появился и устройство не затрагивалось, но был лишний private module build/native CI. Не повторять этот запуск. Неисправный dedicated workflow удалён.
+> - **Следующий шаг:** только статически закрыть Seek/Next/Previous dispatch и точный failed gate в \`reconcileLateIssuerForSelectedSource\`. APK не собирать. Audio path не менять. Cleanup не начинать, пока не доказаны зависимости. AdminPanel.php — только после карты и cleanup.
+> - A1-335/A1-336 diagnostic detour не возвращать.
+>
+> ---
+
 > **10.12.2026 — ГЛАВНЫЙ ПРИОРИТЕТ: ПОНЯТЬ МУЗЫКАЛЬНУЮ ЦЕПОЧКУ → ОЧИСТИТЬ КОД → ДОВЕСТИ АДМИНКУ.**
 > - Единственный действующий регламент: [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). Он отменяет предыдущий ошибочный override «stop diagnostic detour / resume cleanup» и имеет приоритет над старыми планами APK в A1-326…A1-334.
 > - Три цели и строгая последовательность: (1) полная карта фактического подключения к музыке и controls; (2) доказательная очистка runtime/diagnostics/tests/CI; (3) подключение существующей web-админки к подтверждённой архитектуре.
