@@ -933,6 +933,63 @@ final class StageBAudioEvidence {
      * only rechecks existing original creator/selected-source identity.
      * It does not mint a new ticket or authorize alternate audio.
      */
+    /** A1-341: per-eligible-FileInfo diagnostic only; preserves existing join/patch gates. */
+    synchronized String classifyConfirmedOriginalFileInfoJoinReason(String issuerId) {
+        if(sourceBatchTrace==null)return "NO_SOURCE_BATCH_TRACE";
+        if(!NativeGrantContract.isExactTrackId(issuerId))return "INVALID_FILEINFO_ISSUER_ID";
+        boolean idMatched=false, liveTicket=false, exactRefs=false, linked=false, setter=false;
+        String furthest="NO_CREATOR_KEY_MATCH";
+        for(WrapperBirth birth:wrapperBirths) {
+            if(birth.conflicted || !issuerId.equals(birth.originalConstructorKey))continue;
+            idMatched=true;
+            long now=issuerClock.getAsLong();
+            boolean fresh=false;
+            for(AsyncIssuerObservation ticket:unscopedIssuerObservations) {
+                if(!issuerId.equals(ticket.id))continue;
+                if(now>=ticket.observedElapsedMs
+                        && inIssuerWindow(now,ticket.observedElapsedMs)
+                        && inIssuerWindow(birth.bornElapsedMs,ticket.observedElapsedMs))
+                    fresh=true;
+            }
+            if(!fresh)continue;
+            liveTicket=true;
+            Object wrapper=birth.wrapper.get();
+            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
+            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
+            if(wrapper==null || track==null || album==null)continue;
+            Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+            if(exact==null || exact[0]!=track || exact[1]!=album)continue;
+            exactRefs=true;
+            NativeTrackSourceLink link=findByWrapper(wrapper);
+            if(link==null || link.playerSourceConflicted || link.wrapper==null
+                    || link.wrapper.get()!=wrapper || link.track==null
+                    || link.track.get()!=track || link.albumInstance==null
+                    || link.albumInstance.get()!=album || link.playerSource==null)
+                continue;
+            Object source=link.playerSource.get();
+            if(source==null)continue;
+            linked=true;
+            if(!sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                    wrapper,track,album,source))continue;
+            setter=true;
+            String answer=sourceBatchTrace.classifyExactIssuerForCurrentOriginalSource(
+                wrapper,track,album,source,issuerId);
+            if("EXACT_CURRENT_ISSUER_GATES_PASS".equals(answer))
+                return "ELIGIBLE_BUT_UNJOINED";
+            furthest=answer;
+        }
+        if(setter)return furthest;
+        if(linked)return "CURRENT_SETTER_IDENTITY_MISMATCH";
+        if(exactRefs)return "SOURCE_LINK_IDENTITY_MISMATCH";
+        if(liveTicket)return "CREATOR_TRACK_ALBUM_MISMATCH";
+        if(idMatched)return "ISSUER_TICKET_MISSING_OR_STALE";
+        return "NO_CREATOR_KEY_MATCH";
+    }
+    synchronized String classifyConfirmedFileInfoCurrentSourceId(String issuerId) {
+        return sourceBatchTrace==null?"CURRENT_SOURCE_ID_UNAVAILABLE":
+            sourceBatchTrace.classifyCurrentSourceIssuerRelation(issuerId);
+    }
+
     synchronized boolean onConfirmedOriginalFileInfoResponse(String issuerId) {
         return NativeGrantContract.isExactTrackId(issuerId)
             && reconcileLateIssuerForSelectedSource(issuerId);
