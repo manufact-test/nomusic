@@ -851,7 +851,8 @@ final class NativeOwnerControlPlane {
                     else {
                         long configured=config.optLong("max_upload_size",0);
                         if(generation!=epoch.get())error="cancelled";
-                        else payload=NativeCustomerUpload.send(app,uri,metadata,token,configured);
+                        else payload=NativeCustomerUpload.send(app,uri,metadata,token,configured,
+                            ()->generation==epoch.get());
                     }
                 }
             } catch(Exception failure) {
