@@ -5,7 +5,45 @@
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Кодовый checkpoint ДО оформления задачи:** `adb6af81128a953247d5f82840f437cf418b051a`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.  
-**Статус на 10.12.2026:** **основная реализация присутствует в исходниках; CI частично пройден; точность MediaSession ID и UX ещё не подтверждены на HONOR 50. APK не собиралась/не выдавалась для этой задачи.**
+**Статус на 10.12.2026:** **реализация присутствует в исходниках; A1-362 UI/JVM/x64/#170 compile/static checks пройдены; MAINLINE-1 и ARM13 runtime gates завершились NO_GO; проверка на HONOR 50 не проведена. APK A1-362 не собиралась и не выдавалась.**
+
+## Актуальный CI follow-up — 10.12.2026
+
+**Кодовый HEAD перед этим docs-only обновлением:** `c16b1b1ef7b76a3d87f334bec21ba696db3c517f`. После исправления ниже Java-исходники A1-362 не менялись; последующие коммиты `252e47f` и `c16b1b1` меняли только path-триггеры x64 и #170 workflows.
+
+### Первоначальные запуски на запрошенном HEAD `db53db7`
+
+| Проверка | Run | Результат |
+|---|---:|---|
+| UI | #48636616008 | PASS |
+| JVM | #48636616187 | PASS |
+| x64 | #48636616381 | FAIL |
+| MAINLINE-1 | #48636615988 | FAIL |
+| ARM13 clone-only | #48636615952 | FAIL |
+| #170 | #48636615985 | FAIL |
+
+Четыре первоначальных FAIL имели одну compile-причину: `NativeCelikomNotification.java` вызывал недоступный в SDK скрытый `Notification.Builder.setSilent(boolean)`. В коммите `9f91980e87be1b78f2152c7c16b10b6852eddfbe` вызов удалён; тишина уведомления обеспечивается публичными настройками нового `NotificationChannel`: `IMPORTANCE_LOW`, `setSound(null, null)`, `enableVibration(false)`. Новые зависимости и изменения музыкального пути не добавлялись.
+
+### Повторные проверки после исправления
+
+| Проверка | Run / HEAD | Результат и граница доказательства |
+|---|---|---|
+| UI | [#48637971869](https://github.com/manufact-test/nomusic/actions/runs/48637971869) / `9f91980` | PASS |
+| JVM | [#48636616187](https://github.com/manufact-test/nomusic/actions/runs/48636616187) / `db53db7` | PASS; `NativeCurrentSong` и его JVM-тест после этого не менялись; отдельного повторного JVM-run после notification-only фикса нет |
+| x64 full private module compile | [#48638371234](https://github.com/manufact-test/nomusic/actions/runs/48638371234) / `252e47f` | PASS; `BUILD SUCCESSFUL`, exact private observer compile завершён; это compile/static gate, не ARM13 и не проверка музыки на телефоне |
+| #170 read-only module compile | [#48638380513](https://github.com/manufact-test/nomusic/actions/runs/48638380513) / `c16b1b1` | PASS; owner-update job skipped по условиям workflow |
+| MAINLINE-1 publisher-first runtime | [#48637971768](https://github.com/manufact-test/nomusic/actions/runs/48637971768) / `9f91980` | FAIL на no-suppression ARM13 75s gate: клон установлен, fatal crash не наблюдался, но `resumed_observations=0`, `native_clone_main_75s=false`, `fck_response_boundary_gate=NO_GO`; audio/account не тестировались |
+| ARM13 clone-only runtime | [#48637971795](https://github.com/manufact-test/nomusic/actions/runs/48637971795) / `9f91980` | FAIL `CLONE_ONLY_MASTER_KEY_INIT_OR_MAIN_NO_GO`: 0 resumed observations, `native_clone_main_75s=false`, fatal crash не наблюдался; совпадает с ранее известным clone-only NO_GO #48630849770 |
+
+**Интерпретация:** A1-362-specific UI, state-model JVM, x64 compile и #170 compile gates зелёные. MAINLINE/ARM13 runtime workflows не зелёные, и их нельзя скрывать или отключать; однако эти два NO_GO не показывают дефект A1-362: тестовый клон не вышел на стабильный RESUMED, музыка и account-flow не тестировались. Это не owner acceptance и не результат на HONOR 50.
+
+### Дополнительная проверка исходников
+
+- `NativeCurrentSong` получает ID только из `MediaSession` metadata через строгий `NativeYandexTrackLink.trackId`; конфликт `mediaId`/`mediaUri` закрывается fail-closed. FileInfo, Next и prefetch не используются как источник идентичности.
+- `ExitCallsiteWitness` только наблюдает `MediaSession.setMetadata`, `setActive` и `release`; vendor-вызовы выполняются один раз с исходными аргументами. Новый player/MediaSession не создаётся.
+- Панель C и notification получают один `NativeCurrentSong`; кнопки gated по server `none`, login и валидной длительности для upload. `pending/approved/unknown` не открывают действия.
+- Notification использует отдельный тихий status channel; action `PendingIntent` несёт Track ID + revision и повторно проверяется до Suggest/Upload.
+- Всё это — статическая проверка исходников. Точность ID, реальная доставка Android 13 notification, permission, действия и влияние на воспроизведение ещё не подтверждены на HONOR 50.
 
 ## Требование владельца: одна логика для Chrome, Windows и Android
 
@@ -59,11 +97,13 @@
 
 ## Следующие действия
 
-1. Сверить live branch HEAD и результаты всех CI, в первую очередь завершение x64 #48630847580 и причины двух ARM13/runtime NO_GO. Не запускать новую широкую диагностику Яндекса.
-2. Проверить compile/JVM/isolated UI, точный MAINLINE inventory и ARM13 на текущем HEAD. Исправлять только конкретные найденные проблемы; не ослаблять audio gates и не менять MAINLINE-1.
-3. На устройстве проверить, что MediaSession действительно отдаёт точный Track ID именно выбранной песни, а не следующей/предзагруженной; затем проверить название, исполнителя и длительность. Отдельно проверить permission и доставку notification на Android 13.
-4. После CI PASS и отдельного разрешения владельца подготовить **одну общую PRIVATE/DRAFT тестовую APK**. Не собирать серию APK и не делать production deploy.
-5. Один общий walkthrough: track A → track B; none/pending/approved; предложение в существующую админку; MP3/M4A upload в pending; tap/suggest/upload из шторки; кнопка C; play/pause/seek и короткая проверка отсутствия лагов.
-6. Если permission/notification отключены, убедиться, что обычная музыка и панель C остаются работоспособными. Никаких новых проигрывателей, MediaSession или backend/admin.
+1. Не менять MAINLINE-1 FileInfo/Cipher/AudioTrack и не запускать новую широкую диагностику Яндекса из-за этих двух runtime NO_GO.
+2. Не собирать APK автоматически. После решения владельца о допустимости продолжения при известных generic runtime NO_GO — подготовить ровно одну PRIVATE/DRAFT тестовую APK.
+3. На HONOR 50 проверить точный Track ID и metadata на переходе A→B, включая паузу/возобновление; убедиться, что не выбирается Next/prefetch.
+4. Проверить Android 13 `POST_NOTIFICATIONS`, доставку и раскрытие CELIKOM notification, открытие панели C, отображение песни и статуса.
+5. Проверить `none/pending/approved`, одноразовое Suggest, SAF MP3/M4A upload в `pending`, отказ устаревшему Track ID/revision и скрытие действий при неизвестном статусе.
+6. Сделать короткую проверку отсутствия влияния на Play/Pause/Seek/Next и фоновой звук. Не повторять полный альбом, который уже принят владельцем.
+7. Без отдельного разрешения не публиковать, не деплоить, не включать production и не выдавать APK.
+
 
 **Приёмочный критерий владельца:** _«Слушаю любую песню, вижу её в CELIKOM и в Android-шторке; если версии нет — одно нажатие предлагает или открывает загрузку, без ввода ID. Если версия уже есть — никаких кнопок добавления. Весь Яндекс и воспроизведение продолжают работать, как раньше»._
