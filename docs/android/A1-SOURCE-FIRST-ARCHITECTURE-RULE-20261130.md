@@ -1,3 +1,5 @@
+> **Приоритет 10.12.2026:** этот файл описывает отдельное legacy/source-first исследование и его доказательства. Он не описывает текущий активный MAINLINE-1 FileInfo/Cipher путь и не разрешает включать SOURCE_FIRST. Для порядка работ и правил использовать [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). SOURCE_FIRST остаётся READ_ONLY/NOT_CONNECTED до отдельного полного доказательства.
+
 ## LATEST PRIORITY UPDATE — POST-CI26 RETAINED ARTIFACT IDENTITY / ENGINE TRACE (02.12.2026)
 
 The latest evidence-only continuation is documented in [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md). It reuses sanitized artifact #15598775487; it does not re-download the signed package or repeat CI #26.
