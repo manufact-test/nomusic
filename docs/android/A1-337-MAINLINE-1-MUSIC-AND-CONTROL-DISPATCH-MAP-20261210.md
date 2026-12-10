@@ -3,7 +3,8 @@
 **Дата:** 10.12.2026  
 **Репозиторий:** \`manufact-test/nomusic\`  
 **Ветка:** \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`  
-**Code checkpoint до этого документа:** \`072dd8fcccdcfacc4424a59b3430730f5bcc62f7\`  
+**Code checkpoint (scanner/tests):** \`0a224491214a62488dfa574de5495545c5d189ab\`  
+**Branch HEAD после docs-only commit:** \`d3b31cdd9b85debeef193d7e993e106770a99586\`
 **Owner-accepted audio baseline:** \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\`  
 **Архитектура:** только MAINLINE-1.
 
