@@ -2,7 +2,7 @@
 >
 > Репозиторий: `manufact-test/nomusic`  
 > Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-> Live HEAD после docs-only handoff: `a1d1cd5f2f72dc46d434c5012f99fe2c0607309c` (docs-only commit); A1-362 code checkpoint: `1081349a512e3c2b121e4a9d694655b9a422cf8a` (на 7 commits позже указанного ранее `db53db7...`; перед началом проверить live HEAD)  
+> В начале обязательно получить live HEAD ветки; A1-362 code checkpoint: `1081349a512e3c2b121e4a9d694655b9a422cf8a` (на 7 commits позже указанного ранее `db53db7...`; все последующие commits на момент передачи — docs-only)  
 > Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN  
 > Previous owner-accepted APK source: `9e691b709e37772e0f91a13342847a021f918029`  
 > Current A1-362 owner-test source: `1081349a512e3c2b121e4a9d694655b9a422cf8a`
