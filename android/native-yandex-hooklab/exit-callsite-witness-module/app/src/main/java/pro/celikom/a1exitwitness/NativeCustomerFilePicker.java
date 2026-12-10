@@ -19,14 +19,22 @@ public final class NativeCustomerFilePicker extends Fragment {
     private static final String TAG="celikom-own-mp3-picker";
     private static final int PICK_MP3=47;
 
+    interface Selection { void selected(Uri uri); }
     private NativeCustomerUpload.Metadata pendingMetadata;
     private NativeOwnerControlPlane pendingControl;
+    private Selection selection;
 
     /** Public zero-argument constructor is required by Android FragmentManager. */
     public NativeCustomerFilePicker() {}
 
     static void launch(Activity activity,NativeCustomerUpload.Metadata metadata,
             NativeOwnerControlPlane control) {
+        launch(activity,metadata,control,null);
+    }
+
+    /** The branded overlay can choose first, then submit explicitly. */
+    static void launch(Activity activity,NativeCustomerUpload.Metadata metadata,
+            NativeOwnerControlPlane control,Selection callback) {
         if(activity==null || activity.isFinishing() || activity.isDestroyed()
                 || metadata==null || control==null) return;
         try {
@@ -39,6 +47,7 @@ public final class NativeCustomerFilePicker extends Fragment {
             NativeCustomerFilePicker picker=new NativeCustomerFilePicker();
             picker.pendingMetadata=metadata;
             picker.pendingControl=control;
+            picker.selection=callback;
             fm.beginTransaction().add(picker,TAG).commitNowAllowingStateLoss();
             Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -64,13 +73,19 @@ public final class NativeCustomerFilePicker extends Fragment {
         Activity activity=getActivity();
         NativeCustomerUpload.Metadata metadata=pendingMetadata;
         NativeOwnerControlPlane control=pendingControl;
+        Selection resultHandler=selection;
         pendingMetadata=null;
         pendingControl=null;
+        selection=null;
         try {
             if(activity!=null && resultCode==Activity.RESULT_OK && data!=null
                     && data.getData()!=null && "content".equals(data.getData().getScheme())
                     && metadata!=null && control!=null) {
                 Uri selected=data.getData();
+                if(resultHandler!=null) {
+                    resultHandler.selected(selected);
+                    return;
+                }
                 Toast.makeText(activity,"Загружаем MP3 на модерацию CELIKOM…",
                     Toast.LENGTH_LONG).show();
                 control.customerUpload(activity,selected,metadata,(result,status)->{
@@ -108,6 +123,7 @@ public final class NativeCustomerFilePicker extends Fragment {
     @Override public void onDestroy() {
         pendingMetadata=null;
         pendingControl=null;
+        selection=null;
         super.onDestroy();
     }
 }
