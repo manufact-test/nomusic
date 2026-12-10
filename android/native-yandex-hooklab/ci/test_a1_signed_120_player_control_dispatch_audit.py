@@ -31,7 +31,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             },
         }
         roots, verdict = _discover_player_roots(relations, declared)
-        self.assertEqual(verdict, "UNIQUE_PLAYER_INTERFACE")
+        self.assertEqual(verdict, "UNIQUE_EXOPLAYER_CONTROL_INTERFACE_CANDIDATE")
         self.assertIn("Lsynthetic/PlayerContract;", roots)
 
     def test_player_control_action_requires_player_ancestry_and_exact_contract(self):
@@ -50,6 +50,12 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
                 "Lsynthetic/ConcretePlayer;", "pause", "()V", roots, relations
             ),
             "PAUSE",
+        )
+        self.assertEqual(
+            _action_for_player_method(
+                "Lsynthetic/ConcretePlayer;", "resume", "()V", roots, relations
+            ),
+            "RESUME",
         )
         self.assertEqual(
             _action_for_player_method(

@@ -52,6 +52,7 @@ KOTLIN_CALLBACK_ROOTS = tuple(
 MAX_DEX = 32
 MAX_CODE_BODIES = 300000
 MAX_CLASS_INTERFACES = 1024
+MAX_PROTO_PARAMETERS = 64
 MAX_DIRECT_CALLERS_PER_ACTION = 128
 CONTROL_METHOD_NAMES = {"play", "pause", "resume", "setPlayWhenReady", "seekTo", "seekToDefaultPosition", "seekToNext", "seekToNextMediaItem", "seekToPrevious", "seekToPreviousMediaItem"}
 MAX_GRAPH_NODES_PER_DEPTH = 64
@@ -151,6 +152,8 @@ def _action_for_player_method(owner, name, proto, player_roots, relations):
         return None
     if name == "play" and proto == "()V":
         return "PLAY_RESUME"
+    if name == "resume" and proto == "()V":
+        return "RESUME"
     if name == "pause" and proto == "()V":
         return "PAUSE"
     if name == "setPlayWhenReady" and proto == "(Z)V":
