@@ -8,6 +8,8 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 
 > **Это главный регламент проекта.** Он имеет приоритет над противоречащими старыми handoff-инструкциями, временными планами APK и предложениями из предыдущих чатов. Если старый документ предлагает сразу собрать APK, удалить класс, прекратить диагностику или начать отдельную архитектуру — сначала свериться с этим регламентом.
 
+> **Актуализация 10.12.2026 — A1-343 (приоритет над историческими checkpoint внутри раздела 2).** Один owner-only MAINLINE-1 comprehensive APK получен: CI #48571206740 attempt 2 PASS, приватный DRAFT. Owner TXT `CELIKOM-A1-Diagnostics-1796915526400.txt` разобран полностью в [A1-342](A1-342-MAINLINE-1-COMPREHENSIVE-OWNER-TXT-RESULT-AND-RELEASE-CLEANUP-20261210.md): 787 main events без потерь, 3 APPROVED grant/Range, 1 подтверждённый DTO_PATCH; Stage B source attribution остаётся отдельной недоказанной границей и не блокировала patch. Cipher/Codec/AudioTrack активны, exact сквозная identity не доказана. SOURCE_FIRST NOT_CONNECTED, PCM IDLE, alternate Exo 0; три orphan-класса уже исключены из APK, физический source/test/CI delete без retire_proof запрещён. Принятый ручной PASS альбома не повторять. **Никакой новой APK ради optional static gaps.** Следующий этап — существующая веб-админка: [A1-343](A1-343-EXISTING-ADMIN-MAINLINE-1-FIRST-INTEGRATION-20261210.md). Ошибочные тексты о mandatory Album/Edition identity исправлены в `AdminPanel.php`, отдельный PHP test CI #48578383345 PASS. Музыкальный код/подпись/серверная логика не менялись; деплой не выполнялся. Актуальный handoff — `NEXT-CHAT.md`.
+
 ## 1. Три конечные цели
 
 ### 1) Полностью понять рабочее подключение к музыке
