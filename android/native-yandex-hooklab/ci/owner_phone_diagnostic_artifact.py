@@ -48,8 +48,7 @@ def export_after_native_acceptance(source_apk, report: dict, runner_temp) -> dic
     if (report.get("owner_apk_signer_provenance") != "PERSISTENT_OWNER_SIGNER"
             or report.get("owner_apk_signer_verified") is not True):
         raise ValueError("DIAGNOSTIC_EXPORT_STABLE_SIGNER_REQUIRED")
-    if report.get("owner_apk_install_mode") not in (
-            "UPDATE_EXISTING", "FRESH_INSTALL_AUTHORIZED"):
+    if report.get("owner_apk_install_mode") != "UPDATE_EXISTING":
         raise ValueError("DIAGNOSTIC_EXPORT_INSTALL_MODE_NOT_AUTHORIZED")
 
     lifecycle = report.get("clone_lifecycle", {})
@@ -187,7 +186,11 @@ def export_after_owner_approved_manual_test(
         and report.get("owner_apk_signer_verified") is True
         and report.get("owner_apk_install_mode") == "UPDATE_EXISTING"
         and report.get("owner_apk_fresh_install_authorized") is False
-        and report.get("owner_apk_signer_sha256") == report.get("owner_apk_installed_cert_sha256")
+        and isinstance(report.get("owner_apk_signer_sha256"), str)
+        and len(report.get("owner_apk_signer_sha256")) == 64
+        and all(ch in "0123456789abcdefABCDEF" for ch in report.get("owner_apk_signer_sha256"))
+        and report.get("owner_apk_signer_sha256").lower() == str(
+            report.get("owner_apk_installed_cert_sha256", "")).lower()
         and report.get("own_readonly_witness_module_embedded") is True
         and report.get("readonly_no_metrica_fatal_suppression") is True
         and report.get("diagnostic_only_not_product_or_releasable") is True

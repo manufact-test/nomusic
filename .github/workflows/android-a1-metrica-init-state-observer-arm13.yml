@@ -99,11 +99,6 @@ on:
         required: false
         type: boolean
         default: false
-      authorize_fresh_clone_install:
-        description: Only for a fresh CELIKOM install; keep false for the normal in-place MAINLINE-1 update. Original Yandex is untouched.
-        required: false
-        type: boolean
-        default: false
 # BETA42 NAV62 preserves exact descriptor/factory re-observation and rejects stale products across descriptor generations.
 # Wrapper/Track/Album lineage remains fail-closed; no latest-setter fallback.
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
@@ -673,7 +668,7 @@ jobs:
           CELIKOM_A1_METRICA_OWN_MODULE_PATH: ${{ runner.temp }}/celikom-own-metrica-module/app-debug.apk
           CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
           CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[owner-approved-a1-362-test]')) && '1' || '0' }}
-          CELIKOM_A1_ALLOW_FRESH_INSTALL: ${{ (github.event_name == 'workflow_dispatch' && inputs.authorize_fresh_clone_install) && '1' || '0' }}
+          CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
           CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
           CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
           CELIKOM_A1_OWNER_KEY_ALIAS: ${{ secrets.CELIKOM_A1_OWNER_KEY_ALIAS }}

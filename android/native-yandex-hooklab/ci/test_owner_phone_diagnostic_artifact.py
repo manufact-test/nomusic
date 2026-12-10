@@ -99,11 +99,12 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "STABLE_SIGNER_REQUIRED"):
             export_after_native_acceptance(self.source, report, self.runner)
 
-    def test_accepts_explicit_fresh_install_authorization(self):
+    def test_rejects_fresh_install_for_owner_test(self):
         report = self.accepted_report()
         report["owner_apk_install_mode"] = "FRESH_INSTALL_AUTHORIZED"
-        result = export_after_native_acceptance(self.source, report, self.runner)
-        self.assertTrue(result["exported"])
+        with self.assertRaisesRegex(ValueError, "INSTALL_MODE_NOT_AUTHORIZED"):
+            export_after_native_acceptance(self.source, report, self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
 
     def test_rejects_unapproved_signer_transition(self):
         report = self.accepted_report()
@@ -323,8 +324,8 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertNotIn("actions/upload-artifact", block)
         self.assertNotIn("gh release edit", block)
         self.assertNotIn("--clobber", block)
-        self.assertIn('celikom-a1-mainline-1-diagnostic-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
-        self.assertIn("No-suppression native ARM13 publisher-first side-by-side 75s test", raw[:start])
+        self.assertIn('celikom-a1-362-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
+        self.assertIn("No-suppression native ARM13 publisher-first 75s gate", raw[:start])
 
 
 if __name__ == "__main__":

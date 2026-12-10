@@ -44,7 +44,8 @@ from ci.a1_passport_sync_exact import (
     rewrite_exact_sync_authority, rewrite_exact_owned_account_type,
     PassportResourceMismatch)
 import ci.owner_2025_gpr_arm13_signed_control as publisher_control
-from owner_phone_diagnostic_artifact import (\n    export_after_native_acceptance, export_after_owner_approved_manual_test)
+from owner_phone_diagnostic_artifact import (
+    export_after_native_acceptance, export_after_owner_approved_manual_test)
 from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, normalize_sha256
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
