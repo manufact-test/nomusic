@@ -385,7 +385,12 @@ final class NativeCustomerScreens {
 
     private static void showTicket(Activity activity,
             NativeOwnerControlPlane control,long id) {
-        control.customerGet("support/"+id,(data,status)->{
+        showTicket(activity,control,id,1);
+    }
+
+    private static void showTicket(Activity activity,
+            NativeOwnerControlPlane control,long id,int page) {
+        control.customerGet("support/"+id+"?message_page="+page,(data,status)->{
             if(!alive(activity))return;
             if(data==null) {
                 notice(activity,"Обращение","Не удалось загрузить переписку.");
@@ -400,9 +405,13 @@ final class NativeCustomerScreens {
                     .append(" · ").append(localDbDate(item.optString("created_at")))
                     .append("\n").append(item.optString("body")).append("\n\n");
             }
-            if(data.optBoolean("has_more"))
-                body.append("Показаны только последние сообщения.\n");
-            notice(activity,"Обращение #"+id,body.toString());
+            AlertDialog.Builder viewer=new AlertDialog.Builder(activity)
+                .setTitle("Обращение #"+id+" · стр. "+page)
+                .setMessage(body.toString())
+                .setPositiveButton("Закрыть",null);
+            if(data.optBoolean("has_more"))viewer.setNeutralButton(
+                "Ранее",(d,w)->showTicket(activity,control,id,page+1));
+            viewer.show();
         });
     }
 
@@ -453,7 +462,8 @@ final class NativeCustomerScreens {
         LinearLayout form=fields(activity);
         description(activity,form,
             "Выберите песню Яндекса, введите длительность ОРИГИНАЛА и отправьте MP3. "
-            +"Файл появится только после модерации. Максимум 32 МБ.");
+            +"Размер — не выше ограничения сервера. "
+            +"Файл появится в каталоге только после модерации.");
         EditText link=entry(activity,form,"Ссылка на песню Яндекса / Track ID",
             InputType.TYPE_CLASS_TEXT);
         EditText artist=entry(activity,form,"Исполнитель",InputType.TYPE_CLASS_TEXT);
