@@ -1,5 +1,7 @@
 # A1-331 — MAINLINE-1 full compiled source-root audit: 60 Java classes
 
+> **Приоритет 10.12.2026:** текущие цели, порядок работ и правила определяет [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). Технические факты этого документа сохраняются как исторические доказательства, но старые предложения о немедленной APK/диагностике/удалении применять только если они не противоречат главному регламенту. Ручной PASS альбома остаётся принятым; повторять его без регрессии не нужно.
+
 Date: 2026-12-10. Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Initial owner-audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`. Source reference checkpoint: `d1e131bbf1a58db36d99948c74276969fb5a2619`.
 
 **All classifications below are conservative and static. No source was removed and no user APK was built.** Primary 29-class matrix is in [A1-330](A1-330-MAINLINE-1-RUNTIME-DEPENDENCY-INVENTORY-20261210.md). This document completes the omitted second and third source roots, and separates branch source references from the owner phone's actual runtime.
