@@ -1,5 +1,7 @@
 # A1-332 — MAINLINE-1 unified read-only diagnostic implementation
 
+> **Приоритет 10.12.2026:** текущие цели, порядок работ и правила определяет [CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md). Технические факты этого документа сохраняются как исторические доказательства, но старые предложения о немедленной APK/диагностике/удалении применять только если они не противоречат главному регламенту. Ручной PASS альбома остаётся принятым; повторять его без регрессии не нужно.
+
 Date: 2026-12-10; branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Initial inspected HEAD `ba6d13f37e29ab350f85addb5f31abcd0db88bf9`. Owner-accepted audio checkpoint **unchanged**: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
 
 **Purpose:** honor owner's rule: audit all runtime code before a single comprehensive phone diagnostic, then retire only proven unused code/test/CI. Do not iterate multiple partial owner APKs.
