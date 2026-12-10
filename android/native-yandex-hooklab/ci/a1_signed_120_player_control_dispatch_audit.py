@@ -818,6 +818,120 @@ def _collect_callback_implementor_body_summaries(
     return report
 
 
+
+
+MAX_CALLBACK_REACHABLE_BODY_SUMMARIES = 96
+MAX_CALLBACK_REACHABLE_SUMMARY_DEPTH = 4
+
+
+def _bounded_reachable_nodes(
+    starts, forward, max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+    max_nodes_per_depth=MAX_GLOBAL_GRAPH_NODES_PER_DEPTH,
+    truncated_nodes=None,
+):
+    """Return shortest bounded depth per node plus explicit truncation flags."""
+    frontier = set(starts)
+    depth_by_node = {node: 0 for node in frontier}
+    truncated = False
+    interface_truncated = False
+    for depth in range(1, max_depth + 1):
+        next_frontier = set()
+        for node in frontier:
+            if truncated_nodes is not None and node in truncated_nodes:
+                interface_truncated = True
+            next_frontier.update(forward.get(node, ()))
+        next_frontier.difference_update(depth_by_node)
+        if len(next_frontier) > max_nodes_per_depth:
+            truncated = True
+            next_frontier = set(sorted(next_frontier)[:max_nodes_per_depth])
+        for node in next_frontier:
+            depth_by_node[node] = depth
+        frontier = next_frontier
+        if not frontier:
+            break
+    return depth_by_node, truncated, interface_truncated
+
+
+def _collect_callback_reachable_body_summaries(
+    dex_objects, callback_method_ids, forward, player_roots, relations,
+    body_index, interface_implementor_index, class_flags, interface_owners,
+    truncated_nodes,
+):
+    """Summarize bounded callback-reachable bodies with no raw vendor symbols."""
+    report = {}
+    for callback_key, roots in sorted(callback_method_ids.items()):
+        depths, graph_truncated, interface_truncated = _bounded_reachable_nodes(
+            roots, forward, truncated_nodes=truncated_nodes
+        )
+        depth_counts = Counter(str(depth) for depth in depths.values())
+        owner_families = defaultdict(Counter)
+        selected_nodes = [
+            node for node, depth in depths.items()
+            if depth <= MAX_CALLBACK_REACHABLE_SUMMARY_DEPTH
+        ]
+        for dex_index, method_id in depths:
+            if dex_index < 0 or dex_index >= len(dex_objects):
+                continue
+            dex = dex_objects[dex_index]
+            if method_id < 0 or method_id >= dex.method_count:
+                continue
+            owner, _name, _proto_index = dex.method_signature(method_id)
+            owner_families[str(depths[(dex_index, method_id)])][
+                _owner_family(owner)
+            ] += 1
+
+        selected_nodes.sort(key=lambda node: (depths[node], node))
+        summary_nodes = selected_nodes[:MAX_CALLBACK_REACHABLE_BODY_SUMMARIES]
+        wanted_by_dex = defaultdict(set)
+        for dex_index, method_id in summary_nodes:
+            wanted_by_dex[dex_index].add(method_id)
+
+        code_by_node = {}
+        for dex_index, dex in enumerate(dex_objects):
+            wanted = wanted_by_dex.get(dex_index, set())
+            if not wanted:
+                continue
+            remaining = set(wanted)
+            for method_id, code in dex.code_methods():
+                if method_id in remaining:
+                    code_by_node[(dex_index, method_id)] = code
+                    remaining.remove(method_id)
+                    if not remaining:
+                        break
+
+        bodies = []
+        missing = 0
+        for node in summary_nodes:
+            dex_index, method_id = node
+            code = code_by_node.get(node)
+            if code is None:
+                missing += 1
+                continue
+            summary = _summarize_callback_implementor_body(
+                dex_objects[dex_index], code, dex_index, method_id,
+                player_roots, relations, body_index,
+                interface_implementor_index, class_flags, interface_owners,
+            )
+            summary["depth"] = depths[node]
+            bodies.append(summary)
+
+        report[callback_key] = {
+            "reachable_node_count": len(depths),
+            "reachable_node_counts_by_depth": dict(sorted(depth_counts.items())),
+            "reachable_owner_families_by_depth": {
+                depth: dict(sorted(counts.items()))
+                for depth, counts in sorted(owner_families.items())
+            },
+            "summarized_body_count": len(bodies),
+            "missing_body_count": missing,
+            "body_summary_limit_truncated": len(selected_nodes) > MAX_CALLBACK_REACHABLE_BODY_SUMMARIES,
+            "graph_truncated": graph_truncated,
+            "interface_dispatch_truncated": interface_truncated,
+            "bodies": bodies,
+        }
+    return report
+
+
 def _scan_dex(
     dex, player_roots, relations, dex_index=0, body_index=None,
     local_body_index=None, class_flags=None, interface_owners=None,
@@ -1539,6 +1653,12 @@ def scan_signed_xapk(path):
             all_relations, global_body_index, interface_implementor_index,
             all_class_flags, all_interface_owners,
         )
+        callback_reachable_body_summaries = _collect_callback_reachable_body_summaries(
+            dex_objects, global_callback_method_ids, global_dispatch_forward,
+            player_roots, all_relations, global_body_index,
+            interface_implementor_index, all_class_flags, all_interface_owners,
+            global_interface_dispatch_truncated_nodes,
+        )
 
         stage = "REPORT"
         def counters(value):
@@ -1609,6 +1729,7 @@ def scan_signed_xapk(path):
                 for callback_key, counts in sorted(totals["callback_direct_dispatch_edges"].items())
             },
             "callback_implementor_body_summaries": callback_implementor_body_summaries,
+            "callback_reachable_body_summaries": callback_reachable_body_summaries,
             "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
                 callback_key: counters(counts)
                 for callback_key, counts in sorted(totals["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items())

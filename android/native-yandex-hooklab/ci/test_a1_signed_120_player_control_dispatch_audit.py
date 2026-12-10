@@ -30,6 +30,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _reachable_player_actions_bounded,
     _global_method_action_index,
     _summarize_callback_implementor_body,
+    _bounded_reachable_nodes,
     MAX_PROTO_PARAMETERS,
     MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
 )
@@ -300,6 +301,22 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(_proto_shape("(JII)V"), "POSITION_WITH_EXTRA_ARGS")
         self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
         self.assertEqual(_proto_shape("(I)V"), "SINGLE_INT_ARG_VOID")
+
+    def test_bounded_callback_reachable_nodes_tracks_depth_and_truncation(self):
+        starts = {(0, 1)}
+        forward = {
+            (0, 1): {(1, 2)},
+            (1, 2): {(2, 3)},
+            (2, 3): {(3, 4)},
+        }
+        depths, truncated, interface_truncated = _bounded_reachable_nodes(
+            starts, forward, max_depth=3, truncated_nodes={(1, 2)}
+        )
+        self.assertEqual(depths, {
+            (0, 1): 0, (1, 2): 1, (2, 3): 2, (3, 4): 3,
+        })
+        self.assertFalse(truncated)
+        self.assertTrue(interface_truncated)
 
     def test_callback_implementor_summary_reports_only_safe_handler_categories(self):
         class FakeDex:
