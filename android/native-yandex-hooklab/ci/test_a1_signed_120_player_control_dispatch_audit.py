@@ -391,6 +391,8 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(len(summary["nested_dispatch_targets"]), 1)
         nested = summary["nested_dispatch_targets"][0]
         self.assertEqual(nested["resolved_target_body_count"], 1)
+        self.assertEqual(nested["target_owner_kind"], "EXTERNAL_INTERFACE")
+        self.assertEqual(nested["target_resolution"], "INTERFACE_IMPLEMENTOR_BODIES_IN_PACKAGE")
         self.assertEqual(len(nested["resolved_target_body_fingerprints"]), 1)
         self.assertNotIn("Lsynthetic/Api;", str(summary))
         self.assertNotIn("Lsynthetic/Implementation;", str(summary))
