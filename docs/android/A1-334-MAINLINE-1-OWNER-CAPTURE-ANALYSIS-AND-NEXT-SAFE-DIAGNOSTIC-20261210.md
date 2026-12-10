@@ -86,7 +86,7 @@ The exact DTO→Cipher object/callsite join remains UNPROVEN; temporal correlati
 - First-open candidates were rejected; source-already-touched was MANY; no accepted deferred arm was recorded.
 - `A1_SOURCE_BATCH SOURCE_FIRST=NOT_CONNECTED`; `SEEK=NOT_VERIFIED`.
 - Owner PCM trial remained IDLE; PCM energy unknown/insufficient; output writes NONE.
-- Target source batch reached the DataSource-open stage; the target's direct S08 renderer event remained NONE. Global renderer observations are not a substitute for an exact target-bound S08 proof.
+- The low-level `SESSION_1_SOURCE_EVENT_S08_RENDERER=NONE` counter is not a missing S08 proof. The dedicated `SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN=PASS` and `SESSION_1_S08_GUARDED_RENDERER_CALLBACKS=FEW` confirm the exact target Track+Album+Source chain through original open/positive read, nested factory and guarded renderer callback. Treat this dedicated PASS as the target-bound original-source proof; do not misread the separate low-level event counter.
 
 The original Yandex route was observed. No alternate Exo/PCM route was proven active. Keep `SOURCE_FIRST_BATCH_READ_ONLY=true`; do not activate the old route merely to make a diagnostic counter move.
 
