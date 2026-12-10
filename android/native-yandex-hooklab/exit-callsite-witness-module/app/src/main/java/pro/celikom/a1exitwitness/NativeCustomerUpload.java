@@ -205,7 +205,7 @@ final class NativeCustomerUpload {
         if(status==404 || status==503)return "uploads_disabled";
         if(status==413)return "upload_too_large";
         if(status==415)return "invalid_mp3";
-        if(status==409)return "track_pending";
+        if(status==409)return "track_conflict";
         if(status==429)return "rate_limited";
         return "upload_failed";
     }
