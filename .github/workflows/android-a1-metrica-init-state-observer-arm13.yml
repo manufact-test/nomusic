@@ -38,6 +38,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_packaged_class_inventory.py'
       - 'android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_signed_120_cipher_callsite_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_signed_120_player_control_dispatch_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_signed_120_player_control_dispatch_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_runtime_inventory.py'
       - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyContractTest.java'
@@ -550,6 +552,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Audit signed #120 Player control dispatch (read-only, finite categories)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_signed_120_player_control_dispatch_audit.py -v
+          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_player_control_dispatch_audit.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Verify publisher-signed Lo96 direct holder-stream delegation (fail closed)
         shell: bash
         run: |
