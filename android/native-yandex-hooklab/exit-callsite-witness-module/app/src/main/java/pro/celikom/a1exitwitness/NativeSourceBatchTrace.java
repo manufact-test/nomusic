@@ -1399,6 +1399,43 @@ final class NativeSourceBatchTrace {
      * ticket byte-for-byte. Never changes source stages, target, grants or
      * pre-prepare decisions. No original ID is exported.
      */
+    /** A1-341: pure read-only reason codes; never promotes a frame or changes issuer provenance. */
+    synchronized String classifyExactIssuerForCurrentOriginalSource(
+            Object wrapper,Object track,Object album,Object source,String issuerId) {
+        if(wrapper==null || track==null || album==null || source==null || issuerId==null)
+            return "SOURCE_INPUT_MISSING";
+        if(frames.isEmpty())return "NO_CURRENT_SETTER_FRAME";
+        Frame f=frames.get(frames.size()-1);
+        if(f.invalid || !f.successful)return "CURRENT_SETTER_NOT_SUCCESSFUL";
+        if(!f.identified || f.originalPublisherId==null)
+            return "CURRENT_SOURCE_ID_UNIDENTIFIED";
+        if(!issuerId.equals(f.originalPublisherId))
+            return "CURRENT_SOURCE_ISSUER_ID_DIFFERENT";
+        if(f.setterWrapper==null || f.setterWrapper.get()!=wrapper)
+            return "CURRENT_SETTER_WRAPPER_MISMATCH";
+        if(f.track==null || f.track.get()!=track)
+            return "CURRENT_SETTER_TRACK_MISMATCH";
+        Object currentAlbum=f.album==null?null:f.album.get();
+        if(currentAlbum!=album)
+            return currentAlbum==wrapper?"CURRENT_SETTER_WRAPPER_TOKEN_NOT_ALBUM":
+                "CURRENT_SETTER_ALBUM_MISMATCH";
+        if(f.source==null || f.source.get()!=source)
+            return "CURRENT_SETTER_SOURCE_MISMATCH";
+        if(!"ORIGINAL_CREATOR_KEY".equals(f.idOrigin)
+                && !"ISSUER_ASYNC".equals(f.idOrigin))
+            return "CURRENT_SETTER_ID_ORIGIN_UNSUPPORTED";
+        return "EXACT_CURRENT_ISSUER_GATES_PASS";
+    }
+    /** Compares the annotated FileInfo issuer only with the selected source's known ID. */
+    synchronized String classifyCurrentSourceIssuerRelation(String issuerId) {
+        if(issuerId==null || frames.isEmpty())return "CURRENT_SOURCE_ID_UNAVAILABLE";
+        Frame f=frames.get(frames.size()-1);
+        if(f.invalid || !f.successful || !f.identified || f.originalPublisherId==null)
+            return "CURRENT_SOURCE_ID_UNAVAILABLE";
+        return issuerId.equals(f.originalPublisherId)
+            ?"MATCH_CURRENT_SOURCE_ISSUER_ID":"OTHER_SOURCE_ISSUER_ID";
+    }
+
     synchronized boolean confirmExactIssuerForCurrentOriginalSource(
             Object wrapper,Object track,Object album,Object source,String issuerId) {
         if(wrapper==null || track==null || album==null || source==null
