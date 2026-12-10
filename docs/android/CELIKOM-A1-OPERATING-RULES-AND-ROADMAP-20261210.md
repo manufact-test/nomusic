@@ -1,3 +1,5 @@
+> **Актуализация A1-363 — 11.12.2026 (после первого code pass).** Прежняя owner-accepted comprehensive APK source `9e691b709e37772e0f91a13342847a021f918029` закреплена в `backup/celikom-a1-pre-362-owner-accepted-20261210-9e691b` (обычная read-only branch, не protected tag). Для A1 создан отдельный primary development ref `development/celikom-android-a1-mainline-1-20261211` на A1-363 code commit `7cc27a2c75b0c47670d9dcff4f1a767189622cbc`. Глобальный GitHub `main` оставлен без изменений из-за большой diverged истории. В code commit исправлены monotonic current-song revision/backend response pin, один Start/Stop, scroll, точный promo/version copy и compact notification; текущая owner device acceptance открыта. UI isolated CI #48666419510 и JVM #48666419662 PASS; module/x64/ARM13/owner-build ещё выполнялись на момент записи. Ветку, CI links и device checklist смотреть в `NEXT-CHAT.md` и [A1-363](A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md). Frozen audio MAINLINE-1 не изменён, APK владельцу пока не выдавалась. 
+>
 # CELIKOM Android A1 — обязательные правила работы и единый план
 
 Дата: 10 декабря 2026  

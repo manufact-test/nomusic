@@ -1,3 +1,21 @@
+> **АКТУАЛЬНЫЙ HANDOFF — A1-363 code checkpoint, 11.12.2026; source checked, owner device acceptance OPEN.**
+>
+> - Репозиторий `manufact-test/nomusic`; рабочая ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+> - Последний кодовый коммит: `7cc27a2c75b0c47670d9dcff4f1a767189622cbc` (5 файлов: ExitCallsiteWitness, NativeCurrentSong, NativeCelikomWebPanel, NativeCelikomNotification, NativeCurrentSongTest). Перед работой проверить live HEAD: после code checkpoint могут появиться docs-only commits.
+> - Основная **Android development** ветка (отдельная от глобального main) создана и fast-forward закреплена на этом коде: `development/celikom-android-a1-mainline-1-20261211`. Глобальный `main` не тронут: 6813 ahead/3905 behind относительно A1 рабочей ветки на pre-fix docs HEAD; никакого merge/reset/force-push.
+> - Сохранена прежняя owner-accepted source `9e691b709e37772e0f91a13342847a021f918029` в отдельной ветке `backup/celikom-a1-pre-362-owner-accepted-20261210-9e691b`. Это отдельный неизменяемый Git commit, ветка административно не protected / это read-only convention, не обещать техническую защиту от удаления.
+> - Аудио baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` FROZEN. FileInfo/DTO/Cipher/AudioTrack/decoder, package id и signer не меняли, production deploy и публикации не было.
+>
+> **Исправления в SOURCE, не считать owner device PASS:** native State публикует монотонный revision также для cleared song; ответы version-status и metadata callback привязаны к revision, запоздалый callback уже inactive MediaSession не выбирает песню; WebView игнорирует старый revision. В Android runtime HTML теперь **одна** кнопка Старт/Стоп, «Вернуть оригинал» отдельно; исходный canonical extension CSS остаётся неизменённой embedded копией. Root WebView прокручивается по высоте. Promo lifetime caption точный из `extension/src/auth/access-status.ts`: «Промокод · доступ навсегда» только при allowed+promo+valid_until===null. Статусы версии заимствованы из `extension/src/popup/version-status.ts`; unknown больше не называется «пока не проверен». Suggest/Upload разрешены только после signed-in + exact current track + API `none`, без доверия к unknown/checking/pending/approved. Notification — header «Яндекс Музыка • CELIKOM», один `Название — Исполнитель`, connection subText, никакой отдельной duplicate song/version line; цвета notification контролирует ОС, не заявлять pixel-perfect до устройства.
+>
+> **Проверка сессии по коду:** `NativeOwnerSession` читает encrypted `celikom-a1-owner-session` SharedPreferences с Android Keystore AES-GCM; Android `UPDATE_EXISTING` может сохранять данные. Сохранение токенов идёт после явного login/verify и по refresh ранее существующей сессии; независимой автоматической привязки почты в исследованном коде не нашли. Но конкретное происхождение уже подключённого аккаунта на HONOR 50 по исходникам не доказано. Никаких logout/clear-data, токенов или raw email в logs.
+>
+> **CI по `7cc27a2...` (snapshot во время выполнения):** UI/security isolated #48666419510 PASS; native observer JVM #48666419662 PASS; #170 module compile #48666419758, x64 full compile #48666419536, ARM13 #48666419429, consolidated owner-test build/runtime #48666419494 — STARTED/IN PROGRESS. Перепроверить их финальный conclusion и runtime gate **перед** выдачей новой APK. У workflow #48666419494 может быть единственный PRIVATE owner-test artifact, не запускать второй сборочный цикл без необходимости. Не путать workflow success с manual-owner GO.
+>
+> **Следующие действия:** 1) проверить четыре незавершённых CI (logs при fail) и при необходимости один узкий code-fix; 2) проверить provenance/signature/package identity единственного owner-test APK, если artifact создан; 3) на HONOR 50 за один walkthrough проверить Yandex card ↔ C ↔ notification при A→B и Pause/Resume, одним toggle, visible Suggest/Upload лишь при API none, отсутствие duplicates и scroll до «Вид обращения»; 4) подтвердить сохранённую сессию без изменения аккаунта/секретов. Не отправлять реальную заявку/файл. После итогов обновить A1-363 docs и новый handoff.
+>
+> ---
+
 > **ГЛАВНЫЙ HANDOFF — A1-363, 11.12.2026.** Продолжать с текущей ветки, не начинать проект заново.
 >
 > Репозиторий: `manufact-test/nomusic`  

@@ -1,3 +1,16 @@
+## Реализация A1-363: кодовый checkpoint 11.12.2026 (owner acceptance ещё нет)
+
+- **Code commit:** `7cc27a2c75b0c47670d9dcff4f1a767189622cbc`; изменения только в 5 Android UI/current-song файлах и Java regression test.
+- **Backup:** `backup/celikom-a1-pre-362-owner-accepted-20261210-9e691b` → `9e691b709e37772e0f91a13342847a021f918029`; read-only branch, не технически protected Git ref. Предыдущий artifact остаётся связан с run #48571206740 attempt 2. Сравнение previous source → checkpoint: 101 последовательный ancestor commits на pre-fix docs HEAD.
+- **Безопасная dev promotion:** `development/celikom-android-a1-mainline-1-20261211` → кодовый checkpoint `7cc27a2...`. Это выделенная Android основная development baseline, **не** global `main`. Global main diverged, никаких переписываний и merge.
+- **Current-song:** NativeCurrentSong revision передаётся во все состояния (включая отсутствие трека), version-status callbacks проверяют revision, inactive session callbacks не подменяют selected current; WebView отбрасывает запоздалую UI публикацию. Проверка при реальном переключении A→B на HONOR 50 остаётся обязательной.
+- **Панель:** canonical embedded CSS из extension неизменён; один runtime Start/Stop с динамическим handler, отдельный Return original; Android CSS поправлен для document root-scroll и single full-width control. Точность scroll/soft keyboard на устройстве ещё не подтверждена.
+- **Статусы:** true owner lifetime promo → «Промокод · доступ навсегда»; version labels exactly из `extension/src/popup/version-status.ts`. Не приравнивать unknown/checking к none. Если API не вернул none, действия правильно остаются скрыты; причину ответа/Track ID нужно установить device test, не делать force display.
+- **Шторка:** header + connection subText, только одна строка title — artist; визуальный оттенок и точное header placement определяются Android/HONOR skin. Native actions продолжают использовать pinned ID+revision, без автоматической реальной отправки в рамках теста.
+- **Auth provenance:** в source `NativeOwnerSession` хранит encrypted session через Android Keystore, UPDATE_EXISTING сохраняет; явный login/verify или refresh существующей сессии. Почему владелец видит конкретную почту — пока не подтверждено real-device audit. Не выходить и не очищать app data.
+- **CI:** #48666419510 и #48666419662 PASS; #48666419758, #48666419536, #48666419429, #48666419494 ещё выполнялись при записи. Новая APK не вручена, public release/deploy отсутствуют.
+- **Не затрагивалось:** frozen FileInfo/Cipher/AudioTrack/decoder и audio grants; не создавались новый player, second MediaSession, backend/admin и billing.
+
 # A1-363 — Android: parity с расширением, current-song consistency, account-session audit и promotion baseline
 
 **Дата:** 11 декабря 2026  
