@@ -480,6 +480,56 @@ final class NativeOwnerControlPlane {
                 ?"verification_required":"login_required";
         });
     }
+    /**
+     * Customer registration uses the same server identity and encrypted session
+     * store as the already accepted login; it never enables audio by itself.
+     */
+    void register(String email,String password,Status callback) {
+        if(email==null || password==null || email.trim().isEmpty()
+                || password.length()<12 || password.length()>128) {
+            if(callback!=null)callback.done("invalid_registration");
+            return;
+        }
+        stop();
+        action(callback,g->{
+            JSONObject response=request("auth/register",
+                new JSONObject().put("email",email.trim())
+                    .put("password",password)
+                    .put("installation_id",session.installation()),null);
+            if(g!=epoch.get())return "cancelled";
+            if(response.optBoolean("verification_required")) return "verification_required";
+            return "registration_unavailable";
+        });
+    }
+
+    /**
+     * A fresh, server-authenticated identity check for the diagnostics menu
+     * and AGAIN at the export action. Never trust a cached email/role or show
+     * a diagnostic control to ordinary accounts. No owner epoch change, no
+     * Resolve, no audio callbacks, and no secret in UI/logging.
+     */
+    void checkDiagnosticAccess(Status callback) {
+        final long generation=epoch.get();
+        network.execute(()->{
+            String decision="diagnostics_denied";
+            try {
+                String token=access(generation);
+                JSONObject account=request("auth/me",null,token).optJSONObject("user");
+                if(account!=null && NativeDiagnosticAccess.allowed(
+                        account.optLong("id",0),
+                        account.optString("status",""),
+                        account.optString("email",""))) {
+                    decision="diagnostics_allowed";
+                }
+            } catch(Exception ignored) { /* Fail closed on network/session errors. */ }
+            final String result=decision;
+            main.post(()->{
+                if(callback!=null)callback.done(generation==epoch.get()
+                    ?result:"diagnostics_denied");
+            });
+        });
+    }
+
     void verify(String email,String code,Status callback) {
         if(email==null || email.trim().isEmpty() || code==null || code.trim().isEmpty())
             {if(callback!=null)callback.done("verification_required");return;}
