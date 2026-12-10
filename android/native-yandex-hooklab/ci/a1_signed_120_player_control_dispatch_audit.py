@@ -235,8 +235,20 @@ def _owner_family(owner):
         return "ANDROIDX_MEDIA"
     if owner.startswith("Landroid/media/session/"):
         return "PLATFORM_MEDIA_SESSION"
+    if owner.startswith("Landroid/media/"):
+        return "ANDROID_MEDIA"
+    if owner.startswith("Landroid/os/"):
+        return "ANDROID_OS"
+    if owner.startswith("Landroid/view/"):
+        return "ANDROID_VIEW"
+    if owner.startswith("Landroid/widget/"):
+        return "ANDROID_WIDGET"
+    if owner.startswith("Landroid/app/"):
+        return "ANDROID_APP"
+    if owner.startswith("Landroid/content/"):
+        return "ANDROID_CONTENT"
     if owner.startswith("Landroid/"):
-        return "ANDROID_FRAMEWORK"
+        return "ANDROID_FRAMEWORK_OTHER"
     if owner.startswith(("Lcom/yandex/music/", "Lru/yandex/music/")):
         return "YANDEX_APP"
     if owner.startswith(("Lkotlin/", "Lkotlinx/")):
@@ -260,6 +272,8 @@ def _owner_kind(owner, class_flags, interface_owners):
 def _proto_shape(proto):
     if proto == "(J)V":
         return "POSITION_ONLY"
+    if proto.startswith("(J") and proto.endswith(")V"):
+        return "POSITION_WITH_EXTRA_ARGS"
     if proto == "(IJ)V":
         return "ITEM_INDEX_AND_POSITION"
     if proto == "()V":

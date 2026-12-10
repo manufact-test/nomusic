@@ -21,6 +21,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _owner_family,
     _owner_kind,
     _proto_shape,
+    _proto_shape,
     _invoke_kind,
     _decoded_invoke_edges,
     _build_interface_implementor_index,
@@ -271,6 +272,14 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         )
         self.assertEqual(actions, {})
         self.assertTrue(truncated)
+
+    def test_android_owner_families_and_position_proto_are_distinguished(self):
+        self.assertEqual(_owner_family("Landroid/media/MediaPlayer;"), "ANDROID_MEDIA")
+        self.assertEqual(_owner_family("Landroid/os/Handler;"), "ANDROID_OS")
+        self.assertEqual(_owner_family("Landroid/media/session/MediaController$TransportControls;"),
+                         "PLATFORM_MEDIA_SESSION")
+        self.assertEqual(_proto_shape("(JII)V"), "POSITION_WITH_EXTRA_ARGS")
+        self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"
