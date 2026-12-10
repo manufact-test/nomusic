@@ -125,9 +125,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerAutoStartInFlight;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
-    private static final int CUSTOMER_AUDIO_PICKER_REQUEST = 0x6CE1;
-    private boolean customerPickerResultHooked;
-    private PendingUserUpload pendingUserUpload;
     private boolean ownerStartRequiresLogin;
     private long ownerAutoStartRetryAfterMs;
     private volatile String ownerAutoStartStatus = "ОЖИДАНИЕ";
@@ -7550,7 +7547,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable ignored) { }
         if (diagnosticUiReady) return;
         try {
-            installCustomerPickerResultHook();
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) {
                     logActivityPhase(activity,"CREATED");
@@ -7576,8 +7572,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     logActivityPhase(activity,"SAVE_STATE");
                 }
                 @Override public void onActivityDestroyed(Activity activity) {
-                    if(pendingUserUpload!=null && pendingUserUpload.activity==activity)
-                        pendingUserUpload=null;
                     try {
                         logActivityPhase(activity,
                             activity != null && activity.isFinishing()
@@ -8489,118 +8483,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
-    private static final class PendingUserUpload {
-        final Activity activity;
-        final NativeCustomerUpload.Metadata metadata;
-        final NativeOwnerControlPlane control;
-        PendingUserUpload(Activity activity,NativeCustomerUpload.Metadata metadata,
-                NativeOwnerControlPlane control) {
-            this.activity=activity;
-            this.metadata=metadata;
-            this.control=control;
-        }
-    }
-
-    /**
-     * Android's document picker result is delivered by Instrumentation.
-     * Observe only our unique request code in the OWN clone process; always
-     * forward to the original framework callback exactly once, unchanged.
-     */
-    private synchronized void installCustomerPickerResultHook() {
-        if(customerPickerResultHooked)return;
-        try {
-            Method method=android.app.Instrumentation.class.getDeclaredMethod(
-                "callActivityOnActivityResult",Activity.class,int.class,int.class,
-                Intent.class);
-            hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                .intercept(chain->{
-                    try {
-                        Object arg0=chain.getArg(0);
-                        Object arg1=chain.getArg(1);
-                        Object arg2=chain.getArg(2);
-                        Object arg3=chain.getArg(3);
-                        if(arg0 instanceof Activity && arg1 instanceof Integer
-                                && ((Integer)arg1)==CUSTOMER_AUDIO_PICKER_REQUEST) {
-                            Activity activity=(Activity)arg0;
-                            PendingUserUpload pending=pendingUserUpload;
-                            if(pending!=null && pending.activity==activity
-                                    && PACKAGE.equals(activity.getPackageName())) {
-                                pendingUserUpload=null;
-                                if(arg2 instanceof Integer
-                                        && ((Integer)arg2)==Activity.RESULT_OK
-                                        && arg3 instanceof Intent
-                                        && ((Intent)arg3).getData()!=null) {
-                                    Uri file=((Intent)arg3).getData();
-                                    if("content".equals(file.getScheme()))
-                                        submitCustomerChosenAudio(pending,file);
-                                }
-                            }
-                        }
-                    }catch(Throwable ignored) { /* Never block original result delivery. */ }
-                    return chain.proceed();
-                });
-            customerPickerResultHooked=true;
-        }catch(Throwable ignored) {
-            // Upload stays unavailable until a real picker callback is verified.
-            customerPickerResultHooked=false;
-        }
-    }
-
-    private void launchCustomerAudioPicker(Activity activity,
-            NativeCustomerUpload.Metadata metadata,NativeOwnerControlPlane control) {
-        if(!customerPickerResultHooked || pendingUserUpload!=null
-                || activity.isFinishing() || activity.isDestroyed()) {
-            Toast.makeText(activity,"Выбор файла пока недоступен",
-                Toast.LENGTH_LONG).show();
-            return;
-        }
-        try {
-            Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.setType("audio/mpeg");
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            pendingUserUpload=new PendingUserUpload(activity,metadata,control);
-            activity.startActivityForResult(intent,CUSTOMER_AUDIO_PICKER_REQUEST);
-        } catch(Throwable failure) {
-            pendingUserUpload=null;
-            Toast.makeText(activity,"Не удалось открыть файлы",
-                Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void submitCustomerChosenAudio(PendingUserUpload pending,Uri selected) {
-        Activity activity=pending.activity;
-        if(activity.isFinishing() || activity.isDestroyed())return;
-        Toast.makeText(activity,
-            "Отправляем MP3 на модерацию CELIKOM…",Toast.LENGTH_LONG).show();
-        pending.control.customerUpload(activity,selected,pending.metadata,(result,status)->{
-            if(activity.isFinishing() || activity.isDestroyed())return;
-            String message=result!=null
-                ?"MP3 отправлен на модерацию. После одобрения версия станет доступна."
-                :"upload_too_large".equals(status)
-                ?"Файл превышает лимит загрузки"
-                :"mp3_required".equals(status) || "invalid_mp3".equals(status)
-                ?"Выберите действительный MP3-файл"
-                :"uploads_disabled".equals(status)
-                ?"Приём MP3 сейчас отключён на сервере"
-                :"access_denied".equals(status)
-                ?"Для загрузки нужен действующий доступ CELIKOM"
-                :"track_pending".equals(status)
-                ?"Версия этой песни уже ожидает рассмотрения"
-                :"login_required".equals(status)
-                ?"Войдите в аккаунт CELIKOM"
-                :"file_permission_denied".equals(status)
-                ?"Нет доступа к выбранному файлу"
-                :"rate_limited".equals(status)
-                ?"Лимит загрузок исчерпан. Попробуйте позже."
-                :"Не удалось загрузить MP3. Проверьте сеть и данные песни.";
-            new android.app.AlertDialog.Builder(activity)
-                .setTitle("Загрузка музыки")
-                .setMessage(message)
-                .setPositiveButton("ОК",null).show();
-        });
-    }
-
     private static int diagnosticDp(Context context, int value) {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -8852,7 +8734,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCustomerScreens.showAccess(activity,control);
                 } else if("Загрузить свою MP3".equals(choice)) {
                     NativeCustomerScreens.showUpload(activity,control,
-                        this::launchCustomerAudioPicker);
+                        NativeCustomerFilePicker::launch);
                 } else if("Проверить статус версии".equals(choice)) {
                     NativeCustomerScreens.showTrackStatus(activity,control);
                 } else if("Написать в поддержку".equals(choice)) {
