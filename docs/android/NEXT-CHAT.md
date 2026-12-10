@@ -1,27 +1,27 @@
 > **ГЛАВНЫЙ HANDOFF — A1-363, 11.12.2026.** Продолжать с текущей ветки, не начинать проект заново.
 >
-> Репозиторий: \`manufact-test/nomusic\`  
-> Рабочая ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`  
-> Live HEAD при передаче: \`1081349a512e3c2b121e4a9d694655b9a422cf8a\` (на 7 commits позже указанного ранее \`db53db7...\`; перед началом проверить live HEAD)  
-> Owner-accepted audio baseline: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\` — FROZEN  
-> Previous owner-accepted APK source: \`9e691b709e37772e0f91a13342847a021f918029\`  
-> Current A1-362 owner-test source: \`1081349a512e3c2b121e4a9d694655b9a422cf8a\`
+> Репозиторий: `manufact-test/nomusic`  
+> Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+> Live HEAD после docs-only handoff: `958f4c03d50d82fe6bfbcbc5c56d01453a19ab15` (docs-only commit); A1-362 code checkpoint: `1081349a512e3c2b121e4a9d694655b9a422cf8a` (на 7 commits позже указанного ранее `db53db7...`; перед началом проверить live HEAD)  
+> Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN  
+> Previous owner-accepted APK source: `9e691b709e37772e0f91a13342847a021f918029`  
+> Current A1-362 owner-test source: `1081349a512e3c2b121e4a9d694655b9a422cf8a`
 >
-> **Что уже произошло:** A1-362 PRIVATE/DRAFT APK установлена на HONOR 50 через UPDATE_EXISTING. На скриншоте музыка играет; Yandex media card и CELIKOM notification показывают «Пушка — 10AGE». Не повторять полный альбом. Внутренний CI runtime gate всё ещё \`NO_GO_MANUAL_OWNER_TEST\` (0/25 resumed observations, fatal crash/main exit не наблюдались); workflow #48654800659 attempt 2 success не равен runtime PASS.
+> **Что уже произошло:** A1-362 PRIVATE/DRAFT APK установлена на HONOR 50 через UPDATE_EXISTING. На скриншоте музыка играет; Yandex media card и CELIKOM notification показывают «Пушка — 10AGE». Не повторять полный альбом. Внутренний CI runtime gate всё ещё `NO_GO_MANUAL_OWNER_TEST` (0/25 resumed observations, fatal crash/main exit не наблюдались); workflow #48654800659 attempt 2 success не равен runtime PASS.
 >
 > **Найденные проблемы на устройстве:** panel C показывает другой трек («Как в 2010 — Татем, Ямы Восточный Округ»), тогда как Yandex media card и CELIKOM shade показывают «Пушка — 10AGE»; в панели две кнопки «Работает» + «Стоп» вместо одного Start/Stop; отсутствуют Suggest/Upload; неверно/непонятно показаны owner promo и version status; panel не scroll-ится до Support → «Вид обращения»; account уже подключён, происхождение auth session неясно; notification дублирует title/artist и connection status расположен не там. Подробности и acceptance criteria — [A1-363](A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md).
 >
 > **Первая работа следующего чата — строго по порядку:**
 > 1. Прочитать operating rules, этот handoff, A1-363, A1-362 и A1-360.
-> 2. Проверить live refs/CI/artifact provenance. Предыдущий owner-accepted APK source — \`9e691b...\` (run #48571206740 attempt 2); до promotion сохранить immutable backup tag/branch на этот commit. Не путать с audio baseline \`3be79da...\`.
-> 3. Владелец хочет сделать A1-362 новой основной development baseline. Но \`main\` сейчас \`b04dbdc...\`, а compare с working branch показывает DIVERGED: 6809 ahead / 3905 behind, merge base \`a9f3b60...\`. Никакого blind merge, force-push или reset. Разобрать историю и выбрать безопасный promotion path; при destructive overwrite остановиться и согласовать.
-> 4. Открыть каноническое расширение: \`extension/popup/popup.html\`, \`extension/popup/popup.css\`, фактический JS/controller и backend/API. Составить parity map: exact labels/order/spacing/colors, visibility, handlers, state mapping и success/error texts. Не придумывать подписи.
+> 2. Проверить live refs/CI/artifact provenance. Предыдущий owner-accepted APK source — `9e691b...` (run #48571206740 attempt 2); до promotion сохранить immutable backup tag/branch на этот commit. Не путать с audio baseline `3be79da...`.
+> 3. Владелец хочет сделать A1-362 новой основной development baseline. Но `main` сейчас `b04dbdc...`, а compare с working branch показывает DIVERGED: 6809 ahead / 3905 behind, merge base `a9f3b60...`. Никакого blind merge, force-push или reset. Разобрать историю и выбрать безопасный promotion path; при destructive overwrite остановиться и согласовать.
+> 4. Открыть каноническое расширение: `extension/popup/popup.html`, `extension/popup/popup.css`, фактический JS/controller и backend/API. Составить parity map: exact labels/order/spacing/colors, visibility, handlers, state mapping и success/error texts. Не придумывать подписи.
 > 5. Проверить auth/session provenance: почему account уже connected, сохранилась ли сессия после UPDATE_EXISTING или есть несанкционированный auto-login/link. Не logout, не clear-data/reinstall, не выводить токены/email/secrets.
 > 6. Исправить current-song mismatch; один Start/Stop toggle; сохранить Return original; вернуть Suggest/Upload с корректным gating; правильные owner promo/version/connection labels; прокрутку панели до Support form; notification без дубля и с connection state в header.
 > 7. Не трогать MAINLINE-1 FileInfo/DTO/Cipher/AudioTrack/decoder. Не создавать второй player/MediaSession, backend/admin или реальные заявки/uploads без owner approval.
 > 8. Прогнать соответствующие JVM/static/UI/Gradle/ARM13 checks. Не собирать APK до закрытия аудита и CI; затем максимум одна согласованная owner-test APK. Не публиковать и не делать production deploy.
 >
-> **Текущая задача:** \`docs/android/A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md\`.
+> **Текущая задача:** `docs/android/A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md`.
 >
 > **Первое действие:** сверить live HEAD, затем выполнить backup previous owner-accepted source и безопасный анализ promotion. После этого — UI parity audit, не аудиофорензика.
 >

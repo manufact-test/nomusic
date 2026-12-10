@@ -5,7 +5,7 @@
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Кодовый checkpoint ДО оформления задачи:** `adb6af81128a953247d5f82840f437cf418b051a`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.  
-**Статус на 10.12.2026:** **реализация присутствует в исходниках; A1-362 UI/JVM/x64/#170 compile/static checks пройдены; MAINLINE-1 и ARM13 runtime gates завершились NO_GO; проверка на HONOR 50 не проведена. APK A1-362 не собиралась и не выдавалась.**
+**Статус на 11.12.2026:** A1-362 PRIVATE/DRAFT owner-test APK собрана и установлена владельцем на HONOR 50. На устройстве видны активное воспроизведение и CELIKOM notification, но panel C / notification current-song mismatch и UX parity gaps зафиксированы в A1-363. CI workflow success не отменяет внутренний runtime NO_GO.
 
 ## Актуальный CI follow-up — 10.12.2026
 
@@ -84,7 +84,7 @@
 - Точный publisher Track ID из реального Yandex MediaSession на HONOR 50 — только runtime тестом. Кодовая проверка exact numeric ID не заменяет тест на устройстве.
 - Реальная доставка notification и permission POST_NOTIFICATIONS в целевом clone package на Android 13/HONOR 50.
 - Полный сценарий A→B, none/pending/approved, предложение в админке, upload и отсутствие влияния на музыку.
-- APK для A1-362 не собиралась и владельцу не выдавалась. Production, deploy и публикация не выполнялись.
+- На момент первоначальной спецификации APK ещё не собиралась; позже owner-test APK была собрана как PRIVATE/DRAFT и установлена на HONOR 50. Production deploy и публичная публикация не выполнялись.
 
 **CI на исходном HEAD `4ffe74f7` (последний известный срез):**
 - renderer observer JVM #48630847823 — PASS;
@@ -110,9 +110,9 @@
 
 ## Дополнение — owner device review 11.12.2026 (A1-363)
 
-A1-362 была экспортирована как PRIVATE/DRAFT owner-test APK из source commit \`1081349a512e3c2b121e4a9d694655b9a422cf8a\` (workflow #48654800659 attempt 2). APK установлена владельцем на HONOR 50 в режиме UPDATE_EXISTING.
+A1-362 была экспортирована как PRIVATE/DRAFT owner-test APK из source commit `1081349a512e3c2b121e4a9d694655b9a422cf8a` (workflow #48654800659 attempt 2). APK установлена владельцем на HONOR 50 в режиме UPDATE_EXISTING.
 
-**Положительное наблюдение:** Yandex media player и CELIKOM notification показывают текущую песню «Пушка — 10AGE»; на скриншоте виден активный playback. Владелец не сообщил о прерывании воспроизведения. Это короткий smoke observation, не полный тест всех действий. Owner-accepted audio baseline \`3be79da...\` остаётся FROZEN; полный альбом повторно не тестировать.
+**Положительное наблюдение:** Yandex media player и CELIKOM notification показывают текущую песню «Пушка — 10AGE»; на скриншоте виден активный playback. Владелец не сообщил о прерывании воспроизведения. Это короткий smoke observation, не полный тест всех действий. Owner-accepted audio baseline `3be79da...` остаётся FROZEN; полный альбом повторно не тестировать.
 
 **Обнаруженные device UX gaps:**
 - Yandex media card + CELIKOM notification показывают «Пушка — 10AGE», но панель C показывает «Как в 2010 — Татем, Ямы Восточный Округ». Проверить общий current-song snapshot/revision и обновление всех renderers.
