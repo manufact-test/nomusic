@@ -1,3 +1,13 @@
+> **10.12.2026 — CURRENT HANDOFF A1-341 (ускоренный single-APK проход). Приоритет над A1-340 и всей историей.**
+> - Актуальная запись: [A1-341 — ONE comprehensive read-only APK and source-join reasons](A1-341-SINGLE-COMPREHENSIVE-APK-FILEINFO-JOIN-REASONS-20261210.md), затем главный регламент и A1-340.
+> - Code/test checkpoint `9e691b709e37772e0f91a13342847a021f918029`; последующие коммиты документационные. Перед любыми изменениями проверить live HEAD и diff. MAINLINE-1 only, owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` неизменен.
+> - Внесены только read-only `ORIGINAL_SOURCE_ID_RELATION` и `ORIGINAL_SOURCE_JOIN_REASON`, exact mismatch categories и тесты. Grant/DTO/Cipher/Codec/AudioTrack/Player не менялись.
+> - Первый CI [#48571034125](https://github.com/manufact-test/nomusic/actions/runs/48571034125) упал на ошибке extraction boundary теста workflow, не Android. Исправлен без ослабления security gates. Повторный export CI [#48571206740](https://github.com/manufact-test/nomusic/actions/runs/48571206740): JVM PASS, native ARM13/signer/private draft на момент handoff не подтверждены. **Не утверждать, что APK готова до полного PASS.**
+> - Не возвращаться к многодневной статике: первая задача — проверить CI/готовность одной APK, затем один короткий owner TXT, затем cleanup только `UNUSED_PROVEN`, затем существующая `server/src/Admin/AdminPanel.php`. Ручной PASS 10–20 песен принят, не повторять.
+> - SOURCE_FIRST READ_ONLY/NOT_CONNECTED; никакого PCM/alternate Exo, перемены VPN/сети/данных/signature/install, публикации или физического удаления трёх staged candidates при retire_proof=false.
+>
+> ---
+>
 > **10.12.2026 — CURRENT HANDOFF A1-340. История ниже архивная.**
 > - Репозиторий `manufact-test/nomusic`, ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; code/test checkpoint `bb9f9b486c0bab31766d8d7ce4f3627c8eb6e75a`. Документационный коммит будет следующим; обязательно проверить live HEAD.
 > - Обязательно читать [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md), [A1-340](A1-340-MAINLINE-1-EXACT-RUNNABLE-CANDIDATE-CONTROL-PATHS-20261210.md), A1-339, A1-338, A1-337 и A1-334. Старые NEXT-CHAT checkpoints ниже исторические.
