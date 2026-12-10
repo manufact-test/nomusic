@@ -211,8 +211,8 @@ final class NativeCustomerUpload {
             }
             int status=c.getResponseCode();
             if(status!=202)throw new IOException(httpError(status));
-            String type=c.getContentType();
-            if(type==null || !type.toLowerCase(java.util.Locale.ROOT)
+            String responseType=c.getContentType();
+            if(responseType==null || !responseType.toLowerCase(java.util.Locale.ROOT)
                     .startsWith("application/json"))throw new IOException("invalid_server_response");
             try(InputStream in=c.getInputStream()) {
                 ByteArrayOutputStream buffer=new ByteArrayOutputStream();
