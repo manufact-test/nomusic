@@ -38,6 +38,8 @@ final class NativeOwnerControlPlane {
     private final NativeOwnerSession session;
     private final NativeEarlySourceLifecycleBridge bridge;
     private final ExecutorService network=Executors.newSingleThreadExecutor();
+    // Customer uploads/support never occupy the signed audio grant network lane.
+    private final ExecutorService customerNetwork=Executors.newFixedThreadPool(2);
     // FileInfo grants are resolved independently from the legacy source-first worker.
     private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3);
     private final FileInfoGrantCache<NativeGrantContract.Grant> fileInfoGrantCache =
@@ -514,7 +516,7 @@ final class NativeOwnerControlPlane {
 
     void checkDiagnosticAccess(Status callback) {
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             String decision="diagnostics_denied";
             String accountEmail="";
             try {
@@ -543,7 +545,7 @@ final class NativeOwnerControlPlane {
     /** Read-only current entitlement; unlike start(), it does NOT activate a trial. */
     void checkCustomerAccess(Status callback) {
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             String decision="access_unavailable";
             try {
                 JSONObject result=request("entitlement",null,access(generation));
@@ -580,7 +582,7 @@ final class NativeOwnerControlPlane {
             return;
         }
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             String result="promo_unavailable";
             try {
                 JSONObject response=request("promos/redeem",
@@ -613,7 +615,7 @@ final class NativeOwnerControlPlane {
         final String author=artist.trim();
         final String song=title.trim();
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             String decision="track_request_failed";
             try {
                 String token=access(generation);
@@ -677,7 +679,7 @@ final class NativeOwnerControlPlane {
             return;
         }
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             JSONObject data=null;
             String error="";
             try {
@@ -716,7 +718,7 @@ final class NativeOwnerControlPlane {
             return;
         }
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             JSONObject response=null;
             String error="";
             try {
@@ -737,7 +739,7 @@ final class NativeOwnerControlPlane {
         }
         final String body=message.trim();
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             JSONObject result=null;
             String error="";
             try {
@@ -764,7 +766,7 @@ final class NativeOwnerControlPlane {
         stop();
         session.clear();
         final long generation=epoch.get();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             String outcome="signed_out_local";
             if(refresh.matches("[a-f0-9]{64}")) {
                 try {
@@ -835,7 +837,7 @@ final class NativeOwnerControlPlane {
             NativeCustomerUpload.Metadata metadata,CustomerData callback) {
         final long generation=epoch.get();
         final android.content.Context app=context.getApplicationContext();
-        network.execute(()->{
+        customerNetwork.execute(()->{
             JSONObject payload=null;
             String error="";
             try {
