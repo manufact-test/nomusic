@@ -4810,6 +4810,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             trackId, recent, responseCode, bodyCategory);
         boolean joined = eligible
             && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+        // A1-341 read-only bounded per-response reasons. Never used by DTO patch gate.
+        if(eligible && recent) {
+            emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_ID_RELATION",
+                STAGE_B_AUDIO.classifyConfirmedFileInfoCurrentSourceId(trackId));
+            emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN_REASON",
+                joined?"JOINED":STAGE_B_AUDIO.classifyConfirmedOriginalFileInfoJoinReason(trackId));
+        }
         if(recent)
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN",
                 joined?"JOINED":"NOT_JOINED");
