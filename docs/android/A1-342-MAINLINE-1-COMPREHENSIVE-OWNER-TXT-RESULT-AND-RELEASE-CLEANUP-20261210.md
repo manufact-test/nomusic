@@ -49,3 +49,9 @@ For 3 eligible FileInfo response generations:
 4. Only later, in a **separate gated cleanup** with source/reflection/test/CI proof, physically delete orphan candidate files and their tests/CI. Do not remove classes that participated in this owner capture.
 
 Safety: neither raw TXT nor track IDs, URLs, signed grants, tokens, audio bytes, account IDs, or vendor stack traces are added to GitHub. No source/audio/routing code modification in A1-342.
+
+## Final owner field acceptance — 10 December 2026
+
+**OWNER-REPORTED FULL ALBUM PASS** for the MAINLINE-1 diagnostic APK, on HONOR 50 in a car using **mobile internet**. The owner listened to the **entire CELIKOM replacement-song album** and explicitly confirmed **zero audible lags**, working pause/resume, seeking and track switching throughout. This supersedes the earlier "manual acceptance not yet reconfirmed for this exact diagnostic APK" caution above. It is an owner-observed functional test, not a proof of exact DTO→Cipher object identity. **Do not request another album test and do not touch working audio.**
+
+One comprehensive owner TXT is already analyzed above; Android audio is **OWNER-ACCEPTED / FROZEN for current release preparation**. Unresolved attribution/temporal-correlation detail is diagnostic/optional and should not block immediate existing-admin work. Server/admin deployment and public publication are still **NOT DONE / NOT AUTHORIZED**.
