@@ -134,6 +134,7 @@ permissions:
   contents: read
 jobs:
   jvm-issuer-proxy-contract:
+    if: ${{ !contains(github.event.head_commit.message, '[static-only]') }}
     permissions:
       contents: read
     # Pure source/JVM gates only: no private APK, host access, secrets or production path.
@@ -370,6 +371,7 @@ jobs:
           java -cp "$d" pro.celikom.a1exitwitness.NativeExoFactoryProductWitnessTest
 
   actual-2025-own-lspatch2-disposable-native-arm13:
+    if: ${{ !contains(github.event.head_commit.message, '[static-only]') }}
     needs: jvm-issuer-proxy-contract
     permissions:
       contents: write
@@ -768,6 +770,50 @@ jobs:
                       assert a["digest"] == "sha256:" + file_digest(f, "sha256").hexdigest()
           print("CELIKOM_A1_DRAFT_READY", receipt["url"])
           PY
+
+  signed-player-control-static-only:
+    if: ${{ contains(github.event.head_commit.message, '[static-only]') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install only publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt apksigner
+      - name: Verify and privately reuse exact issuer-signed #120 XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-a1-player-control"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-a1-player-control" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-a1-player-control/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Run bounded synthetic Player dispatch tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_signed_120_player_control_dispatch_audit.py -v
+      - name: Scan only signed original Player controls and call-path categories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_player_control_dispatch_audit.py --xapk "$RUNNER_TEMP/celikom-a1-player-control/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Remove private original XAPK
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/celikom-a1-player-control"
+
       - name: Remove all original/clone private files, signing keys and native guest
         if: always()
         shell: bash

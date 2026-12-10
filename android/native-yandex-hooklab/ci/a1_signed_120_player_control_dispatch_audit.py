@@ -28,6 +28,38 @@ PLATFORM_SESSION = "Landroid/media/session/MediaSession;"
 MEDIA3_SESSION = "Landroidx/media3/session/MediaSession;"
 PLATFORM_CALLBACK = "Landroid/media/session/MediaSession$Callback;"
 MEDIA3_CALLBACK = "Landroidx/media3/session/MediaSession$Callback;"
+PLATFORM_TRANSPORT_OWNER = "Landroid/media/session/MediaController$TransportControls;"
+MEDIA3_TRANSPORT_OWNER = "Landroidx/media3/session/MediaController;"
+PLATFORM_TRANSPORT_ACTIONS = {
+    "play": "PLAY_RESUME",
+    "pause": "PAUSE",
+    "seekTo": "SEEK",
+    "skipToNext": "NEXT",
+    "skipToPrevious": "PREVIOUS",
+}
+MEDIA3_TRANSPORT_ACTIONS = {
+    "play": "PLAY_RESUME",
+    "pause": "PAUSE",
+    "seekTo": "SEEK",
+    "seekToNextMediaItem": "NEXT",
+    "seekToPreviousMediaItem": "PREVIOUS",
+}
+NAMED_CONTROL_ACTIONS = {
+    "play": "PLAY_RESUME",
+    "pause": "PAUSE",
+    "resume": "RESUME",
+    "setPlayWhenReady": "PLAY_STATE_SETTER",
+    "seekTo": "SEEK",
+    "seekToDefaultPosition": "SEEK_DEFAULT",
+    "seekToNext": "NEXT",
+    "seekToNextMediaItem": "NEXT",
+    "seekToPrevious": "PREVIOUS",
+    "seekToPreviousMediaItem": "PREVIOUS",
+    "skipToNext": "NEXT",
+    "skipToPrevious": "PREVIOUS",
+    "fastForward": "FAST_FORWARD",
+    "rewind": "REWIND",
+}
 
 CALLBACK_ACTIONS = {
     "onPlay": "PLAY_RESUME",
@@ -200,6 +232,59 @@ def _caller_family(owner, name, player_roots, relations):
     return "OTHER"
 
 
+
+def _platform_transport_action(owner, name):
+    if owner != PLATFORM_TRANSPORT_OWNER:
+        return None
+    return PLATFORM_TRANSPORT_ACTIONS.get(name)
+
+
+def _media3_transport_action(owner, name):
+    if owner != MEDIA3_TRANSPORT_OWNER:
+        return None
+    return MEDIA3_TRANSPORT_ACTIONS.get(name)
+
+
+def _named_control_action(name):
+    return NAMED_CONTROL_ACTIONS.get(name)
+
+
+def _named_control_target_family(owner, player_roots, relations):
+    if owner == PLATFORM_TRANSPORT_OWNER:
+        return "PLATFORM_TRANSPORT_CONTROLS"
+    if owner == MEDIA3_TRANSPORT_OWNER:
+        return "MEDIA3_TRANSPORT_CONTROLS"
+    if _is_player_owner(owner, player_roots, relations):
+        return "PLAYER_API"
+    callback = _callback_family(owner, relations)
+    if callback:
+        return callback
+    if owner.startswith("Landroid/media/session/"):
+        return "PLATFORM_MEDIA_SESSION"
+    if owner.startswith("Landroidx/media3/session/"):
+        return "MEDIA3_SESSION"
+    if owner.startswith(("Landroidx/media3/", "Landroidx/media/")):
+        return "ANDROIDX_MEDIA"
+    return "OTHER"
+
+
+def _compact_control_path(families):
+    important = {
+        "PLATFORM_MEDIA_SESSION_CALLBACK",
+        "MEDIA3_MEDIA_SESSION_CALLBACK",
+        "ANDROID_UI_LISTENER",
+        "KOTLIN_LAMBDA_OR_COROUTINE",
+    }
+    compact = []
+    for family in families:
+        if family not in important:
+            continue
+        if not compact or compact[-1] != family:
+            compact.append(family)
+    compact.append("PLAYER_API")
+    return "->".join(compact)
+
+
 def _decoded_invokes(code):
     for pc, opcode, _size in decode_instructions(code):
         if opcode not in INVOKE_METHOD or opcode in (0xFA, 0xFB):
@@ -264,6 +349,9 @@ def _scan_dex(dex, player_roots, relations):
     media3_set_callback_calls = 0
     platform_transport_calls = 0
     media3_transport_calls = 0
+    platform_transport_actions = Counter()
+    media3_transport_actions = Counter()
+    named_control_calls = defaultdict(Counter)
     code_bodies = 0
     undecoded = 0
     reverse = defaultdict(set)
@@ -291,12 +379,20 @@ def _scan_dex(dex, player_roots, relations):
                 platform_set_callback_calls += 1
             if target_owner == MEDIA3_SESSION and target_name == "setCallback":
                 media3_set_callback_calls += 1
-            if target_owner == "Landroid/media/session/MediaController$TransportControls;":
-                if target_name in ("play", "pause", "seekTo", "skipToNext", "skipToPrevious"):
-                    platform_transport_calls += 1
-            if target_owner == "Landroidx/media3/session/MediaController;":
-                if target_name in ("play", "pause", "seekTo", "seekToNextMediaItem", "seekToPreviousMediaItem"):
-                    media3_transport_calls += 1
+            platform_action = _platform_transport_action(target_owner, target_name)
+            if platform_action:
+                platform_transport_calls += 1
+                platform_transport_actions[platform_action] += 1
+            media3_action = _media3_transport_action(target_owner, target_name)
+            if media3_action:
+                media3_transport_calls += 1
+                media3_transport_actions[media3_action] += 1
+            named_action = _named_control_action(target_name)
+            if named_action:
+                target_family = _named_control_target_family(
+                    target_owner, player_roots, relations
+                )
+                named_control_calls[named_action][target_family] += 1
             action = method_actions.get(target_id)
             if action:
                 call_sites[action] += 1
@@ -316,6 +412,7 @@ def _scan_dex(dex, player_roots, relations):
                 kotlin_bodies_calling_player[action] += 1
 
     ancestor_counts = defaultdict(Counter)
+    control_path_shapes = defaultdict(Counter)
     caller_counts = {}
     family_counts = {}
     graph_truncated = {}
@@ -332,6 +429,46 @@ def _scan_dex(dex, player_roots, relations):
                 method_id, reverse, dex, player_roots, relations
             ):
                 ancestor_counts[action][family] += 1
+            direct_owner, direct_name, _ = dex.method_signature(method_id)
+            direct_family = _caller_family(
+                direct_owner, direct_name, player_roots, relations
+            )
+            if direct_family in (
+                "PLATFORM_MEDIA_SESSION_CALLBACK",
+                "MEDIA3_MEDIA_SESSION_CALLBACK",
+                "ANDROID_UI_LISTENER",
+                "KOTLIN_LAMBDA_OR_COROUTINE",
+            ):
+                control_path_shapes[action][
+                    _compact_control_path([direct_family])
+                ] += 1
+            frontier = [(method_id, [direct_family], {method_id})]
+            for _depth in range(3):
+                next_frontier = []
+                for current_id, path_families, seen_path in frontier:
+                    for parent_id in sorted(reverse.get(current_id, set()))[:MAX_GRAPH_NODES_PER_DEPTH]:
+                        if parent_id in seen_path:
+                            continue
+                        parent_owner, parent_name, _ = dex.method_signature(parent_id)
+                        parent_family = _caller_family(
+                            parent_owner, parent_name, player_roots, relations
+                        )
+                        new_path = [parent_family] + path_families
+                        if parent_family in (
+                            "PLATFORM_MEDIA_SESSION_CALLBACK",
+                            "MEDIA3_MEDIA_SESSION_CALLBACK",
+                            "ANDROID_UI_LISTENER",
+                            "KOTLIN_LAMBDA_OR_COROUTINE",
+                        ):
+                            control_path_shapes[action][
+                                _compact_control_path(new_path)
+                            ] += 1
+                        next_frontier.append((
+                            parent_id, new_path, seen_path | {parent_id}
+                        ))
+                frontier = next_frontier[:MAX_GRAPH_NODES_PER_DEPTH]
+                if not frontier:
+                    break
 
     return {
         "code_bodies": code_bodies,
@@ -342,6 +479,8 @@ def _scan_dex(dex, player_roots, relations):
         "direct_caller_families": family_counts,
         "direct_caller_graph_truncated": graph_truncated,
         "ancestor_families_within_three_direct_edges": ancestor_counts,
+        "control_path_shapes_within_three_direct_edges": control_path_shapes,
+        "named_control_callsites_by_action_and_target_family": named_control_calls,
         "seek_call_shapes": seek_shapes,
         "callback_method_bodies": callback_method_bodies,
         "callback_bodies_calling_player": callback_bodies_calling_player,
@@ -350,7 +489,9 @@ def _scan_dex(dex, player_roots, relations):
         "platform_set_callback_callsites": platform_set_callback_calls,
         "media3_set_callback_callsites": media3_set_callback_calls,
         "platform_transport_control_callsites": platform_transport_calls,
+        "platform_transport_control_callsites_by_action": platform_transport_actions,
         "media3_transport_control_callsites": media3_transport_calls,
+        "media3_transport_control_callsites_by_action": media3_transport_actions,
     }
 
 
@@ -454,6 +595,10 @@ def scan_signed_xapk(path):
             "seek_call_shapes": Counter(),
             "callback_method_bodies": Counter(),
             "callback_bodies_calling_player": Counter(),
+            "control_path_shapes_within_three_direct_edges": defaultdict(Counter),
+            "named_control_callsites_by_action_and_target_family": defaultdict(Counter),
+            "platform_transport_control_callsites_by_action": Counter(),
+            "media3_transport_control_callsites_by_action": Counter(),
             "ui_listener_bodies_calling_player": Counter(),
             "kotlin_callback_bodies_calling_player": Counter(),
             "platform_set_callback_callsites": 0,
@@ -516,7 +661,15 @@ def scan_signed_xapk(path):
                 action: counters(families)
                 for action, families in sorted(totals["ancestor_families_within_three_direct_edges"].items())
             },
-            "seek_call_shapes": counters(totals["seek_call_shapes"]),
+            "control_path_shapes_within_three_direct_edges": {
+            action: counters(shapes)
+            for action, shapes in sorted(totals["control_path_shapes_within_three_direct_edges"].items())
+        },
+        "named_control_callsites_by_action_and_target_family": {
+            action: counters(families)
+            for action, families in sorted(totals["named_control_callsites_by_action_and_target_family"].items())
+        },
+        "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),
             "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
             "ui_listener_bodies_calling_player": counters(totals["ui_listener_bodies_calling_player"]),

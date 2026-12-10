@@ -12,6 +12,10 @@ from a1_signed_120_player_control_dispatch_audit import (
     _caller_family,
     _discover_player_roots,
     _decoded_invokes,
+    _platform_transport_action,
+    _media3_transport_action,
+    _named_control_action,
+    _compact_control_path,
 )
 
 
@@ -121,6 +125,62 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         # invoke-interface method@3; return-void
         code = bytes([0x72, 0x10, 0x03, 0x00, 0x00, 0x00, 0x0e, 0x00])
         self.assertEqual(list(_decoded_invokes(code)), [3])
+
+
+    def test_platform_transport_controls_are_classified_by_exact_action(self):
+        self.assertEqual(
+            _platform_transport_action(
+                "Landroid/media/session/MediaController$TransportControls;", "seekTo"
+            ),
+            "SEEK",
+        )
+        self.assertEqual(
+            _platform_transport_action(
+                "Landroid/media/session/MediaController$TransportControls;", "skipToNext"
+            ),
+            "NEXT",
+        )
+        self.assertEqual(
+            _platform_transport_action(
+                "Landroid/media/session/MediaController$TransportControls;", "skipToPrevious"
+            ),
+            "PREVIOUS",
+        )
+        self.assertIsNone(
+            _platform_transport_action("Lsynthetic/Other;", "skipToNext")
+        )
+
+    def test_media3_transport_controls_are_classified_by_exact_action(self):
+        self.assertEqual(
+            _media3_transport_action(
+                "Landroidx/media3/session/MediaController;", "seekToNextMediaItem"
+            ),
+            "NEXT",
+        )
+        self.assertEqual(
+            _media3_transport_action(
+                "Landroidx/media3/session/MediaController;", "seekToPreviousMediaItem"
+            ),
+            "PREVIOUS",
+        )
+        self.assertIsNone(
+            _media3_transport_action("Lsynthetic/Other;", "seekTo")
+        )
+
+    def test_named_control_methods_and_path_compaction_remain_candidates(self):
+        self.assertEqual(_named_control_action("seekTo"), "SEEK")
+        self.assertEqual(_named_control_action("seekToNextMediaItem"), "NEXT")
+        self.assertEqual(_named_control_action("resume"), "RESUME")
+        self.assertIsNone(_named_control_action("unrelated"))
+        self.assertEqual(
+            _compact_control_path([
+                "ANDROID_UI_LISTENER",
+                "OTHER",
+                "KOTLIN_LAMBDA_OR_COROUTINE",
+                "KOTLIN_LAMBDA_OR_COROUTINE",
+            ]),
+            "ANDROID_UI_LISTENER->KOTLIN_LAMBDA_OR_COROUTINE->PLAYER_API",
+        )
 
     def test_ambiguous_player_interface_fails_closed(self):
         relations = {
