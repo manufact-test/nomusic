@@ -47,3 +47,14 @@ Shortest candidate method-body chains (только хешированные fin
 **Не делать:** переход на SOURCE_FIRST/PCM/alternate Exo; изменение FileInfo/Cipher/decoder/audio; физическое удаление staged классов при `retire_proof=false`; VPN/сеть/reinstall/signing/release; повторный owner album pass.
 
 **Статус:** точный Runnable.run() локализован, оба кратчайших candidate paths записаны, неоднозначность interface receiver всё ещё открыта.
+
+## Дополнительный статический результат — Stage B Album gate (без изменения runtime)
+
+В `StageBAudioEvidence.reconcileLateIssuerForSelectedSource` после проверки issuer/creator key, ticket, Track, Album, source и текущего setter последовательно используются два НЕэквивалентных предиката `NativeSourceBatchTrace`:
+
+- `hasCurrentOriginalSetterForIndependentAlbum(wrapper, track, album, source)` допускает точный текущий successful setter, у которого `Frame.album` указывает **на wrapper-token либо на независимый real Album** (при прочих строгих условиях uniqueness и exact refs).
+- `confirmExactIssuerForCurrentOriginalSource(wrapper, track, album, source, issuerId)` требует `f.album.get()==album` **строго real Album**, а также `identified`, exact originalPublisherId, successful current frame, exact refs и допустимый `idOrigin`.
+
+В `NativeSourceBatchTraceTest.testCurrentIndependentAlbumFromOriginalWrapperToken` положительный token→real-Album bridge уже проверяется. Положительные тесты `testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant` передают в setter реальный Album, а не wrapper-token. Таким образом, есть подтверждённая статическая ситуация, где первый gate PASS, а второй REJECT; точную причину `NO_CURRENT_SOURCE` для последнего owner TXT это **не устанавливает**, и отдельная строгость issuer-provenance может быть намеренной. **Не ослаблять gate и не менять production code на основании одной статики.** Если существующие owner evidence не различат эти исходы, достаточно безопасных reason codes в единой read-only диагностике.
+
+Stage B `ORIGINAL_SOURCE_JOIN` не является DTO patch gate; в A1-334 eligible FileInfo response не получила signed grant после Resolve NOT_FOUND, поэтому `DTO_PATCH=0` независимо от результата Stage B.
