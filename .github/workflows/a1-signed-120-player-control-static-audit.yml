@@ -1,0 +1,74 @@
+name: CELIKOM A1 signed #120 Player control static audit
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/a1-signed-120-player-control-static-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-a1-signed-120-player-control-static-audit
+  cancel-in-progress: true
+
+jobs:
+  signed-player-control-static-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout audit sources
+        uses: actions/checkout@v4
+
+      - name: Install only publisher verification utilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt apksigner
+
+      - name: Verify and privately download exact issuer-signed #120 XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-a1-player-control"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-a1-player-control" \
+            --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-a1-player-control/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Run synthetic audit contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover \
+            -s android/native-yandex-hooklab/ci \
+            -p test_a1_signed_120_player_control_dispatch_audit.py -v
+
+      - name: Verify issuer signature and census Player control callsites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_player_control_dispatch_audit.py \
+            --xapk "$RUNNER_TEMP/celikom-a1-player-control/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Remove private original XAPK
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/celikom-a1-player-control"
