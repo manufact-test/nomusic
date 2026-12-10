@@ -35,6 +35,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _known_dispatch_contract,
     _bounded_reachable_nodes,
     _exact_fingerprinted_runnable_nodes,
+    _bounded_player_path_witnesses,
     _safe_type_fingerprint,
     MAX_PROTO_PARAMETERS,
     MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
@@ -42,6 +43,19 @@ from a1_signed_120_player_control_dispatch_audit import (
 
 
 class PlayerControlDispatchAuditTest(unittest.TestCase):
+    def test_bounded_player_path_witnesses_preserve_shortest_chain_and_truncation(self):
+        forward = {(0, 1): {(0, 2), (0, 4)}, (0, 2): {(1, 3)}}
+        found, truncated = _bounded_player_path_witnesses(
+            (0, 1), forward, {(1, 3): "PAUSE"}, max_depth=3
+        )
+        self.assertEqual(found["PAUSE"], ((0, 1), (0, 2), (1, 3)))
+        self.assertFalse(truncated)
+        found, truncated = _bounded_player_path_witnesses(
+            (0, 1), forward, {}, max_depth=3, truncated_nodes={(0, 2)}
+        )
+        self.assertEqual(found, {})
+        self.assertTrue(truncated)
+
     def test_exact_concrete_runnable_selector_never_expands_all_implementors(self):
         owner = "Lsynthetic/ConcreteRunnable;"
         index = {

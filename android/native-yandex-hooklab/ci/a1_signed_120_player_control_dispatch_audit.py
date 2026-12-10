@@ -730,6 +730,60 @@ MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 16
 
 
 
+def _bounded_player_path_witnesses(
+    start, forward, method_actions,
+    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+    max_nodes_per_depth=MAX_GLOBAL_GRAPH_NODES_PER_DEPTH,
+    truncated_nodes=None,
+):
+    """Shortest candidate method-node chains, not confirmed receiver dispatch."""
+    frontier = [(start, (start,))]
+    seen = {start}
+    found = {}
+    truncated = False
+    for _depth in range(1, max_depth + 1):
+        next_frontier = []
+        for node, chain in frontier:
+            if truncated_nodes is not None and node in truncated_nodes:
+                truncated = True
+            for target in sorted(forward.get(node, ())):
+                action = method_actions.get(target)
+                if action:
+                    found.setdefault(action, chain + (target,))
+                elif target not in seen:
+                    next_frontier.append((target, chain + (target,)))
+        if len(next_frontier) > max_nodes_per_depth:
+            truncated = True
+            next_frontier = next_frontier[:max_nodes_per_depth]
+        seen.update(node for node, _chain in next_frontier)
+        frontier = next_frontier
+        if not frontier:
+            break
+    return found, truncated
+
+
+def _safe_witness_node_chain(chains, dex_objects):
+    result = {}
+    for action, chain in sorted(chains.items()):
+        entries = []
+        for dex_index, method_id in chain:
+            if dex_index >= len(dex_objects):
+                continue
+            dex = dex_objects[dex_index]
+            if method_id >= dex.method_count:
+                continue
+            owner, name, proto_id = dex.method_signature(method_id)
+            proto = _safe_proto_descriptor(dex, proto_id)
+            entries.append({
+                "method_fingerprint": _safe_method_fingerprint(
+                    owner, name, proto or "PROTO_BOUND"
+                ),
+                "owner_family": _owner_family(owner),
+            })
+        result[action] = entries
+    return result
+
+
 TARGET_CALLBACK_RUNNABLE_TYPE_FP = "4C1E4D651485"
 
 
@@ -2211,9 +2265,19 @@ def scan_signed_xapk(path):
         )
         runnable_player_actions = {}
         runnable_graph_truncated = False
+        runnable_candidate_paths = {}
+        runnable_path_truncated = False
         if exact_runnable_nodes:
             runnable_player_actions, runnable_graph_truncated = (
                 _reachable_player_actions_bounded(
+                    exact_runnable_nodes[0], global_dispatch_forward,
+                    global_method_actions,
+                    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+                    truncated_nodes=global_interface_dispatch_truncated_nodes,
+                )
+            )
+            runnable_candidate_paths, runnable_path_truncated = (
+                _bounded_player_path_witnesses(
                     exact_runnable_nodes[0], global_dispatch_forward,
                     global_method_actions,
                     max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
@@ -2297,6 +2361,10 @@ def scan_signed_xapk(path):
                 "body": exact_runnable_summary,
                 "player_actions_within_bounded_depth": dict(sorted(runnable_player_actions.items())),
                 "graph_truncated": runnable_graph_truncated,
+                "path_search_truncated": runnable_path_truncated,
+                "candidate_path_fingerprints": _safe_witness_node_chain(
+                    runnable_candidate_paths, dex_objects
+                ),
             },
             "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
                 callback_key: counters(counts)
