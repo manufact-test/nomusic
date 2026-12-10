@@ -47,6 +47,7 @@ final class NativeOwnerControlPlane {
     private final AtomicLong latestPrefetch=new AtomicLong();
     private volatile boolean enabled;
     private volatile String ownerSessionId;
+    private volatile String verifiedAccountEmail = "";
     private static final class WarmGrant {
         final long owner,atMs;
         final String track;
@@ -508,13 +509,19 @@ final class NativeOwnerControlPlane {
      * a diagnostic control to ordinary accounts. No owner epoch change, no
      * Resolve, no audio callbacks, and no secret in UI/logging.
      */
+    String verifiedAccountEmail() {return verifiedAccountEmail;}
+
     void checkDiagnosticAccess(Status callback) {
         final long generation=epoch.get();
         network.execute(()->{
             String decision="diagnostics_denied";
+            String accountEmail="";
             try {
                 String token=access(generation);
                 JSONObject account=request("auth/me",null,token).optJSONObject("user");
+                if(account!=null && account.optLong("id",0)>0
+                        && "active".equals(account.optString("status","")))
+                    accountEmail=account.optString("email","");
                 if(account!=null && NativeDiagnosticAccess.allowed(
                         account.optLong("id",0),
                         account.optString("status",""),
@@ -523,9 +530,43 @@ final class NativeOwnerControlPlane {
                 }
             } catch(Exception ignored) { /* Fail closed on network/session errors. */ }
             final String result=decision;
+            final String email=accountEmail;
             main.post(()->{
+                if(generation==epoch.get())verifiedAccountEmail=email;
                 if(callback!=null)callback.done(generation==epoch.get()
                     ?result:"diagnostics_denied");
+            });
+        });
+    }
+
+    /** Read-only current entitlement; unlike start(), it does NOT activate a trial. */
+    void checkCustomerAccess(Status callback) {
+        final long generation=epoch.get();
+        network.execute(()->{
+            String decision="access_unavailable";
+            try {
+                JSONObject result=request("entitlement",null,access(generation));
+                String reason=result.optString("reason","");
+                if(result.optBoolean("allowed")) {
+                    String source=result.optString("source","");
+                    decision="promo".equals(source)
+                        ?(result.isNull("valid_until")?"promo_lifetime":"promo_active")
+                        :"subscription".equals(source)?"subscription_active"
+                        :"trial".equals(source)?"trial_active":"access_allowed";
+                } else {
+                    decision="trial_not_started".equals(reason)?"trial_not_started"
+                        :"email_unverified".equals(reason)?"email_unverified"
+                        :"service_incident".equals(reason)?"service_incident"
+                        :"trial_inactive".equals(reason)?"trial_inactive"
+                        :"access_denied";
+                }
+            } catch(Exception failure) {
+                decision=sessionRejected(failure)?"login_required":"access_unavailable";
+            }
+            final String answer=decision;
+            main.post(()->{
+                if(callback!=null)callback.done(generation==epoch.get()
+                    ?answer:"cancelled");
             });
         });
     }
@@ -701,6 +742,7 @@ final class NativeOwnerControlPlane {
         epoch.incrementAndGet();
         clearWarmPrefetchState();
         ownerSessionId=null;
+        verifiedAccountEmail="";
         enabled=false;
         bridge.stopForAuthenticatedOwner();
         Native120LiveChildFactory120.invalidate();
