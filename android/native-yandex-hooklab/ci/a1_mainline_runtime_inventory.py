@@ -17,6 +17,13 @@ PKG = MODULE / "app/src/main/java/pro/celikom/a1exitwitness"
 SHARED_PKG = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab")
 AUTHORIZED = Path("android/native-yandex-hooklab/authorized-integration/src")
 EXCLUDED_G73 = {"CelikomLocalG73DataSource170", "CelikomOriginalG73Factory170"}
+# Source and JVM tests stay in Git; these three production-unreferenced
+# experiments are deliberately excluded from the next owner APK.
+BUILD_EXCLUDED = {
+    "NativePcmProbe",
+    "NativeProductionFactoryProxyGate",
+    "NativeSourceInstanceFence",
+}
 NATIVE_ENTRY = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java")
 HOOKSPEC = Path("android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java")
 ENTRY_LIST = MODULE / "app/src/main/resources/META-INF/xposed/java_init.list"
@@ -49,6 +56,8 @@ def reference_summary(name: str, candidate_files: dict[str, str]) -> dict:
     sections = {"production": [], "tests": [], "ci": [], "config": []}
     concrete_callers = []
     reflective_or_literal_candidates = []
+    production_callers = []
+    production_reflection = []
     for path, code in candidate_files.items():
         if not token.search(code):
             continue
@@ -64,12 +73,18 @@ def reference_summary(name: str, candidate_files: dict[str, str]) -> dict:
         java = strip_java_comments(code) if path.endswith((".java", ".kt")) else code
         if path.endswith((".java", ".kt")) and callsite.search(java):
             concrete_callers.append(path)
+            if section == "production":
+                production_callers.append(path)
         if literal.search(java):
             reflective_or_literal_candidates.append(path)
+            if section == "production":
+                production_reflection.append(path)
     return {
         "references": {key: sorted(set(paths)) for key, paths in sections.items()},
         "class_callsite_candidates": sorted(set(concrete_callers)),
         "literal_or_reflection_candidates": sorted(set(reflective_or_literal_candidates)),
+        "production_callsite_candidates": sorted(set(production_callers)),
+        "production_literal_or_reflection_candidates": sorted(set(production_reflection)),
         "unused_proven": False,
     }
 
@@ -103,6 +118,18 @@ def inventory(root: Path) -> dict:
             name = source.stem
             other = {path: text for path, text in files.items() if path != source.as_posix()}
             results[group][name] = reference_summary(name, other)
+    candidate_info = {}
+    for name in sorted(BUILD_EXCLUDED):
+        found = next(((group, info[name]) for group, values in results.items()
+                      for info_name, info in values.items() if info_name == name), None)
+        assert found is not None, f"{name}_SOURCE_MISSING"
+        group, info = found
+        # Any production text reference, callsite or reflective literal blocks
+        # this build exclusion. Tests/CI remain and are intentionally retained.
+        assert not info["references"]["production"], f"{name}_PRODUCTION_REFERENCE_FOUND"
+        assert not info["production_callsite_candidates"], f"{name}_PRODUCTION_CALLSITE_FOUND"
+        assert not info["production_literal_or_reflection_candidates"], f"{name}_PRODUCTION_REFLECTION_FOUND"
+        candidate_info[name] = {"group": group, "unused_proven": info["unused_proven"]}
     entry = (root / ENTRY_LIST).read_text(encoding="utf-8")
     mainline = (root / PKG / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
     native = (root / NATIVE_ENTRY).read_text(encoding="utf-8")
@@ -113,6 +140,10 @@ def inventory(root: Path) -> dict:
     assert len(groups["authorized_classes"]) == 3, "AUTHORIZED_120_CLASS_COUNT_CHANGED"
     gradle = (root / MODULE / "app/build.gradle.kts").read_text(encoding="utf-8")
     assert 'include("pro/celikom/yandex/nativehooklab/**")' in gradle
+    for name in BUILD_EXCLUDED:
+        assert f'exclude("**/{name}.java")' in gradle, f"{name}_SOURCESET_EXCLUSION_MISSING"
+        javac_config = gradle.split("tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach", 1)[1]
+        assert f'"**/{name}.java"' in javac_config, f"{name}_JAVAC_EXCLUSION_MISSING"
     assert 'exclude("CelikomLocalG73DataSource170.java")' in gradle
     assert 'exclude("CelikomOriginalG73Factory170.java")' in gradle
     assert "pro.celikom.a1exitwitness.ExitCallsiteWitness" in entry
@@ -127,7 +158,11 @@ def inventory(root: Path) -> dict:
         "root_runtime_class_count": len(groups["classes"]),
         "shared_runtime_class_count": len(groups["shared_classes"]),
         "authorized_120_class_count": len(groups["authorized_classes"]),
-        "total_included_source_class_count": sum(map(len, groups.values())),
+        "total_source_root_class_count": sum(map(len, groups.values())),
+        "total_included_source_class_count": sum(map(len, groups.values())) - len(BUILD_EXCLUDED),
+        "build_excluded_candidates": sorted(BUILD_EXCLUDED),
+        "build_exclusions_have_no_production_references": len(candidate_info) == len(BUILD_EXCLUDED),
+        "build_excluded_candidate_source_groups": candidate_info,
         "excluded_170_source_classes": sorted(EXCLUDED_G73),
         "dual_xposed_entrypoints": True,
         "audio_route_gate_source_read_only": True,

@@ -38,6 +38,8 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
         self.assertEqual(len(got['class_callsite_candidates']), 1)
         self.assertIn('android/production/Dynamic.java',
                       got['literal_or_reflection_candidates'])
+        self.assertIn('android/production/Dynamic.java',
+                      got['production_literal_or_reflection_candidates'])
 
     def test_negative_reference_does_not_prove_unused(self):
         got = reference_summary('UnusedLookingClass', {
@@ -52,7 +54,12 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
         self.assertEqual(got['root_runtime_class_count'], 30)
         self.assertEqual(got['shared_runtime_class_count'], 28)
         self.assertEqual(got['authorized_120_class_count'], 3)
-        self.assertEqual(got['total_included_source_class_count'], 61)
+        self.assertEqual(got['total_source_root_class_count'], 61)
+        self.assertEqual(got['total_included_source_class_count'], 58)
+        self.assertEqual(got['build_excluded_candidates'], sorted([
+            'NativePcmProbe', 'NativeProductionFactoryProxyGate',
+            'NativeSourceInstanceFence']))
+        self.assertTrue(got['build_exclusions_have_no_production_references'])
         self.assertEqual(len(got['shared_classes']), 28)
         self.assertEqual(len(got['authorized_classes']), 3)
         self.assertIn('NativeHookEntry', got['shared_classes'])
@@ -65,6 +72,12 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
         self.assertIn('MainlineAuditSummary', got['classes'])
         self.assertFalse(got['classes']['NativePcmProbe']['unused_proven'])
         self.assertGreater(len(got['classes']['NativePcmProbe']['references']['tests']), 0)
+        candidate_info = {**got['classes'], **got['shared_classes']}
+        for name in got['build_excluded_candidates']:
+            self.assertEqual(candidate_info[name]['references']['production'], [])
+            self.assertEqual(candidate_info[name]['production_callsite_candidates'], [])
+            self.assertEqual(candidate_info[name]['production_literal_or_reflection_candidates'], [])
+            self.assertFalse(candidate_info[name]['unused_proven'])
 
 
 if __name__ == '__main__':

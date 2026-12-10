@@ -1,5 +1,12 @@
 package pro.celikom.yandex.nativehooklab;
 
+/*
+ * A1-333 RETIREMENT CANDIDATE: intentionally excluded from the MAINLINE-1
+ * owner APK. Source and isolated JVM tests remain in the repository so the
+ * next cleanup pass can review/delete them with provenance. Do not re-enable
+ * by widening the Gradle include filters.
+ */
+
 /**
  * Future production Factory argument, prepared only for an exact, currently
  * selected ORIGINAL publisher source with an approved local CELIKOM asset.

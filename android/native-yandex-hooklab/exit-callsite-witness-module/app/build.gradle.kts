@@ -29,6 +29,11 @@ android {
         exclude("CelikomOriginalG73Factory170.java")
         include("pro/celikom/a1exitwitness/**")
         include("pro/celikom/yandex/nativehooklab/**")
+        // A1-333: retain source/tests for audit, but do not package proven
+        // production-unreferenced experiments in the next owner APK.
+        exclude("**/NativePcmProbe.java")
+        exclude("**/NativeProductionFactoryProxyGate.java")
+        exclude("**/NativeSourceInstanceFence.java")
         include("pro/celikom/yandex/nativehooklab/NativeTrackIdentityGate.java")
         include("pro/celikom/yandex/nativehooklab/NativeGrantContract.java")
         include("pro/celikom/yandex/nativehooklab/NativePrePrepareAdmission.java")
@@ -55,8 +60,13 @@ dependencies {
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
     // The existing authorized-integration source directory is shared;
     // NEVER bring either #170-only G73 subclass into our #120 APK.
+    // Keep retired candidates out of the APK even if javac sourcepath
+    // auto-discovery sees their retained source files.
     exclude("**/CelikomLocalG73DataSource170.java",
-            "**/CelikomOriginalG73Factory170.java")
+            "**/CelikomOriginalG73Factory170.java",
+            "**/NativePcmProbe.java",
+            "**/NativeProductionFactoryProxyGate.java",
+            "**/NativeSourceInstanceFence.java")
     doLast {
         val root = destinationDirectory.get().asFile
         val owned = root.resolve("CelikomLocalFB0DataSource120.class")

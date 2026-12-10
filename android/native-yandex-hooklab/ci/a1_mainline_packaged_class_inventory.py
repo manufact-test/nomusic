@@ -24,7 +24,7 @@ REQUIRED={
     "Lpro/celikom/yandex/nativehooklab/NativeHookEntry;",
     "Lpro/celikom/yandex/nativehooklab/NativeGrantContract;",
 }
-ORPHANS={
+RETIRED_CANDIDATES={
     "NativePcmProbe":"Lpro/celikom/a1exitwitness/NativePcmProbe;",
     "NativeProductionFactoryProxyGate":
         "Lpro/celikom/yandex/nativehooklab/NativeProductionFactoryProxyGate;",
@@ -39,15 +39,19 @@ EXCLUDED={
 def summarize(classes):
     required_missing=sorted(k for k in REQUIRED if k not in classes)
     excluded_present=sorted(k for k in EXCLUDED if k in classes)
+    retired_present={name:value in classes for name,value in sorted(RETIRED_CANDIDATES.items())}
     return {
         "event":"MAINLINE_COMPILED_OWN_MODULE_INVENTORY",
         "verdict":("PACKAGED_REQUIRED_CLASSES_MISSING" if required_missing else
                    "EXCLUDED_170_CLASSES_PACKAGED" if excluded_present else
-                   "PACKAGED_ENTRYPOINTS_PRESENT"),
+                   "STAGED_RETIREMENT_CANDIDATE_STILL_PACKAGED" if any(retired_present.values()) else
+                   "PACKAGED_REQUIRED_CLASSES_PRESENT_RETIREMENT_CANDIDATES_EXCLUDED"),
         "required_own_class_count":len(REQUIRED),
         "required_own_present_count":len(REQUIRED)-len(required_missing),
         "excluded_170_packaged":len(excluded_present),
-        "orphan_candidate_packaged":{name:value in classes for name,value in sorted(ORPHANS.items())},
+        "staged_retirement_candidate_packaged":retired_present,
+        "staged_retirement_candidate_count":len(RETIRED_CANDIDATES),
+        "retirement_source_and_tests_preserved":True,
         "a1_class_count":sum(x.startswith("Lpro/celikom/a1exitwitness/") for x in classes),
         "nativehooklab_class_count":sum(x.startswith("Lpro/celikom/yandex/nativehooklab/") for x in classes),
         "retire_proof":False,
@@ -89,7 +93,7 @@ def main():
             "audio_behavior_tested":False},sort_keys=True))
         return 2
     print(json.dumps(result,sort_keys=True))
-    return 0 if result["verdict"]=="PACKAGED_ENTRYPOINTS_PRESENT" else 3
+    return 0 if result["verdict"]=="PACKAGED_REQUIRED_CLASSES_PRESENT_RETIREMENT_CANDIDATES_EXCLUDED" else 3
 
 
 if __name__=="__main__":
