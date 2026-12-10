@@ -774,7 +774,7 @@ jobs:
   signed-player-control-static-only:
     if: ${{ contains(github.event.head_commit.message, '[static-only]') }}
     permissions:
-      contents: read
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
