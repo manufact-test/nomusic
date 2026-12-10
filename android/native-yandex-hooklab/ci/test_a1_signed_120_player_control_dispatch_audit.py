@@ -22,12 +22,12 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         }
         declared = {
             "Lsynthetic/PlayerContract;": {
-                ("play", "()V"),
-                ("pause", "()V"),
-                ("seekTo", "(J)V"),
+                "play",
+                "pause",
+                "seekTo",
             },
             "Lsynthetic/Other;": {
-                ("load", "()V"),
+                "load",
             },
         }
         roots, verdict = _discover_player_roots(relations, declared)
@@ -124,8 +124,8 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             },
         }
         declared = {
-            "Lsynthetic/PlayerContractA;": {("play", "()V"), ("pause", "()V")},
-            "Lsynthetic/PlayerContractB;": {("play", "()V"), ("pause", "()V")},
+            "Lsynthetic/PlayerContractA;": {"play", "pause"},
+            "Lsynthetic/PlayerContractB;": {"play", "pause"},
         }
         roots, verdict = _discover_player_roots(relations, declared)
         self.assertEqual(verdict, "PLAYER_INTERFACE_AMBIGUOUS")

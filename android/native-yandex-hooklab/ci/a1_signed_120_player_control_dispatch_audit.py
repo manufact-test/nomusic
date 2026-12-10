@@ -19,7 +19,7 @@ import struct
 import tempfile
 import zipfile
 
-from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA, uleb
+from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA
 from a1_private_dex_flow import decode_instructions, FlowDecodeError, INVOKE_METHOD
 from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
 
@@ -52,8 +52,8 @@ KOTLIN_CALLBACK_ROOTS = tuple(
 MAX_DEX = 32
 MAX_CODE_BODIES = 300000
 MAX_CLASS_INTERFACES = 1024
-MAX_PROTO_PARAMETERS = 64
 MAX_DIRECT_CALLERS_PER_ACTION = 128
+CONTROL_METHOD_NAMES = {"play", "pause", "resume", "setPlayWhenReady", "seekTo", "seekToDefaultPosition", "seekToNext", "seekToNextMediaItem", "seekToPrevious", "seekToPreviousMediaItem"}
 MAX_GRAPH_NODES_PER_DEPTH = 64
 
 
@@ -107,39 +107,6 @@ def _class_relations(dex):
     return relations
 
 
-def _declared_methods_by_owner(dex):
-    declared = defaultdict(set)
-    data = dex.data
-    for class_index in range(dex.class_count):
-        at = dex.class_off + class_index * 32
-        owner_index = struct.unpack_from("<I", data, at)[0]
-        class_data_off = struct.unpack_from("<I", data, at + 24)[0]
-        if not class_data_off:
-            continue
-        owner = dex.type(owner_index)
-        static_fields, pos = uleb(data, class_data_off)
-        instance_fields, pos = uleb(data, pos)
-        direct_methods, pos = uleb(data, pos)
-        virtual_methods, pos = uleb(data, pos)
-        if static_fields + instance_fields + direct_methods + virtual_methods > 100000:
-            raise ValueError("CLASS_DATA_METHOD_BOUND")
-        for _ in range(static_fields + instance_fields):
-            _, pos = uleb(data, pos)
-            _, pos = uleb(data, pos)
-        for count in (direct_methods, virtual_methods):
-            method_index = 0
-            for _ in range(count):
-                delta, pos = uleb(data, pos)
-                method_index += delta
-                _, pos = uleb(data, pos)  # access flags
-                _, pos = uleb(data, pos)  # code offset
-                method_owner, name, proto_index = dex.method_signature(method_index)
-                if method_owner != owner:
-                    raise ValueError("CLASS_METHOD_OWNER_MISMATCH")
-                declared[owner].add((name, _proto_descriptor(dex, proto_index)))
-    return declared
-
-
 def _is_assignable(owner, target, relations):
     if owner == target:
         return True
@@ -158,16 +125,16 @@ def _is_assignable(owner, target, relations):
     return False
 
 
-def _discover_player_roots(relations, declared):
+def _discover_player_roots(relations, method_names_by_owner):
     parents = relations.get(EXOPLAYER_OWNER, set())
     candidates = []
     for parent in parents:
-        names = {name for name, _proto in declared.get(parent, set())}
-        if "play" in names and "pause" in names:
+        names = method_names_by_owner.get(parent, set())
+        if {"play", "pause"}.issubset(names):
             candidates.append(parent)
     if len(candidates) == 1:
-        return {EXOPLAYER_OWNER, candidates[0]}, "UNIQUE_PLAYER_INTERFACE"
-    exoplayer_names = {name for name, _proto in declared.get(EXOPLAYER_OWNER, set())}
+        return {EXOPLAYER_OWNER, candidates[0]}, "UNIQUE_EXOPLAYER_CONTROL_INTERFACE_CANDIDATE"
+    exoplayer_names = method_names_by_owner.get(EXOPLAYER_OWNER, set())
     if not candidates and {"play", "pause"}.issubset(exoplayer_names):
         return {EXOPLAYER_OWNER}, "EXOPLAYER_DIRECT_CONTROL_CONTRACT"
     if not candidates:
@@ -267,7 +234,10 @@ def _scan_dex(dex, player_roots, relations):
     player_api_refs = Counter()
     seek_shapes = Counter()
     for method_id in range(dex.method_count):
-        owner, name, proto_index = dex.method_signature(method_id)
+        owner, name = dex.method(method_id)
+        if name not in CONTROL_METHOD_NAMES or not _is_player_owner(owner, player_roots, relations):
+            continue
+        _owner, _name, proto_index = dex.method_signature(method_id)
         proto = _proto_descriptor(dex, proto_index)
         action = _action_for_player_method(owner, name, proto, player_roots, relations)
         if action:
@@ -381,152 +351,193 @@ def _scan_dex(dex, player_roots, relations):
     }
 
 
+class AuditFailure(Exception):
+    def __init__(self, stage, reason):
+        super().__init__(reason)
+        self.stage = stage
+        self.reason = reason
+
+
+SAFE_REASON_CODES = {
+    "TRUSTED_CI_BRANCH_REQUIRED",
+    "XAPK_IDENTITY_MISMATCH",
+    "XAPK_SIGNATURE_IDENTITY_MISMATCH",
+    "SIGNED_SPLIT_COUNT_INVALID",
+    "SIGNED_ISSUER_VERIFICATION_FAILED",
+    "SIGNED_SPLIT_ZIP_CRC",
+    "DEX_SIZE_BOUND",
+    "DEX_COUNT_BOUND",
+    "DEX_MISSING",
+    "INTERFACE_HEADER_BOUND",
+    "INTERFACE_LIST_BOUND",
+    "PROTO_INDEX",
+    "PROTO_TABLE_BOUND",
+    "PROTO_PARAMETERS_BOUND",
+    "PROTO_PARAMETER_COUNT_BOUND",
+    "CODE_BODY_COUNT_BOUND",
+}
+
+
 def scan_signed_xapk(path):
-    if (
-        os.getenv("GITHUB_ACTIONS") != "true"
-        or os.getenv("GITHUB_REPOSITORY") != "manufact-test/nomusic"
-        or os.getenv("GITHUB_REF_NAME")
-        != "experiment/android-a1-metrica-init-state-observer-arm13-20261112"
-    ):
-        raise ValueError("TRUSTED_CI_BRANCH_REQUIRED")
-    if not path.is_file() or path.is_symlink() or path.stat().st_size != EXPECTED_LEN:
-        raise ValueError("XAPK_IDENTITY_MISMATCH")
-    with path.open("rb") as file:
-        if hashlib.file_digest(file, "sha256").hexdigest() != EXPECTED_SHA:
-            raise ValueError("XAPK_SIGNATURE_IDENTITY_MISMATCH")
-
-    with tempfile.TemporaryDirectory(prefix="celikom-a1-player-control-") as tmp:
-        splits = unbundle_candidate(path, Path(tmp))
-        if len(splits) != 16:
-            raise ValueError("SIGNED_SPLIT_COUNT_INVALID")
-        attest = verify_split_set(splits)
-        if attest.get("verified_issuer_signed_splits") != 16 or (
-            attest.get("all_apks_cryptographically_signed") is not True
+    stage = "CI_GUARD"
+    try:
+        if (
+            os.getenv("GITHUB_ACTIONS") != "true"
+            or os.getenv("GITHUB_REPOSITORY") != "manufact-test/nomusic"
+            or os.getenv("GITHUB_REF_NAME")
+            != "experiment/android-a1-metrica-init-state-observer-arm13-20261112"
         ):
-            raise ValueError("SIGNED_ISSUER_VERIFICATION_FAILED")
+            raise ValueError("TRUSTED_CI_BRANCH_REQUIRED")
+        stage = "XAPK_IDENTITY"
+        if not path.is_file() or path.is_symlink() or path.stat().st_size != EXPECTED_LEN:
+            raise ValueError("XAPK_IDENTITY_MISMATCH")
+        with path.open("rb") as file:
+            if hashlib.file_digest(file, "sha256").hexdigest() != EXPECTED_SHA:
+                raise ValueError("XAPK_SIGNATURE_IDENTITY_MISMATCH")
 
-        payloads = []
-        for split in splits:
-            with zipfile.ZipFile(split) as archive:
-                if archive.testzip() is not None:
-                    raise ValueError("SIGNED_SPLIT_ZIP_CRC")
-                for member in archive.infolist():
-                    if not re.fullmatch(r"classes[0-9]*\.dex", member.filename):
-                        continue
-                    if member.file_size > 120 * 1024 * 1024 or member.file_size < 100:
-                        raise ValueError("DEX_SIZE_BOUND")
-                    payloads.append(archive.read(member))
-                    if len(payloads) > MAX_DEX:
-                        raise ValueError("DEX_COUNT_BOUND")
-        if not payloads:
-            raise ValueError("DEX_MISSING")
+        stage = "SIGNED_SPLITS"
+        with tempfile.TemporaryDirectory(prefix="celikom-a1-player-control-") as tmp:
+            splits = unbundle_candidate(path, Path(tmp))
+            if len(splits) != 16:
+                raise ValueError("SIGNED_SPLIT_COUNT_INVALID")
+            attest = verify_split_set(splits)
+            if attest.get("verified_issuer_signed_splits") != 16 or (
+                attest.get("all_apks_cryptographically_signed") is not True
+            ):
+                raise ValueError("SIGNED_ISSUER_VERIFICATION_FAILED")
 
-    all_relations = {}
-    all_declared = defaultdict(set)
-    dex_objects = []
-    for payload in payloads:
-        dex = Dex(payload)
-        dex_objects.append(dex)
-        for owner, parents in _class_relations(dex).items():
-            all_relations.setdefault(owner, set()).update(parents)
-        for owner, methods in _declared_methods_by_owner(dex).items():
-            all_declared[owner].update(methods)
+            payloads = []
+            for split in splits:
+                with zipfile.ZipFile(split) as archive:
+                    if archive.testzip() is not None:
+                        raise ValueError("SIGNED_SPLIT_ZIP_CRC")
+                    for member in archive.infolist():
+                        if not re.fullmatch(r"classes[0-9]*\.dex", member.filename):
+                            continue
+                        if member.file_size > 120 * 1024 * 1024 or member.file_size < 100:
+                            raise ValueError("DEX_SIZE_BOUND")
+                        payloads.append(archive.read(member))
+                        if len(payloads) > MAX_DEX:
+                            raise ValueError("DEX_COUNT_BOUND")
+            if not payloads:
+                raise ValueError("DEX_MISSING")
 
-    player_roots, player_discovery = _discover_player_roots(
-        all_relations, all_declared
-    )
-    totals = {
-        "code_bodies": 0,
-        "undecoded_code_bodies": 0,
-        "player_api_method_refs": Counter(),
-        "player_control_callsites": Counter(),
-        "unique_direct_callers": Counter(),
-        "direct_caller_families": defaultdict(Counter),
-        "direct_caller_graph_truncated": Counter(),
-        "ancestor_families_within_three_direct_edges": defaultdict(Counter),
-        "seek_call_shapes": Counter(),
-        "callback_method_bodies": Counter(),
-        "callback_bodies_calling_player": Counter(),
-        "ui_listener_bodies_calling_player": Counter(),
-        "kotlin_callback_bodies_calling_player": Counter(),
-        "platform_set_callback_callsites": 0,
-        "media3_set_callback_callsites": 0,
-        "platform_transport_control_callsites": 0,
-        "media3_transport_control_callsites": 0,
-    }
-    for dex in dex_objects:
-        result = _scan_dex(dex, player_roots, all_relations)
-        totals["code_bodies"] += result["code_bodies"]
-        totals["undecoded_code_bodies"] += result["undecoded_code_bodies"]
-        for key in (
-            "player_api_method_refs",
-            "player_control_callsites",
-            "unique_direct_callers",
-            "seek_call_shapes",
-            "callback_method_bodies",
-            "callback_bodies_calling_player",
-            "ui_listener_bodies_calling_player",
-            "kotlin_callback_bodies_calling_player",
-        ):
-            totals[key].update(result[key])
-        for action, families in result["direct_caller_families"].items():
-            totals["direct_caller_families"][action].update(families)
-        for action, count in result["direct_caller_graph_truncated"].items():
-            totals["direct_caller_graph_truncated"][action] += int(count)
-        for action, families in result["ancestor_families_within_three_direct_edges"].items():
-            totals["ancestor_families_within_three_direct_edges"][action].update(families)
-        for key in (
-            "platform_set_callback_callsites",
-            "media3_set_callback_callsites",
-            "platform_transport_control_callsites",
-            "media3_transport_control_callsites",
-        ):
-            totals[key] += result[key]
+        stage = "DEX_METADATA"
+        all_relations = {}
+        all_method_names = defaultdict(set)
+        dex_objects = []
+        for payload in payloads:
+            dex = Dex(payload)
+            dex_objects.append(dex)
+            for owner, parents in _class_relations(dex).items():
+                all_relations.setdefault(owner, set()).update(parents)
+            for method_id in range(dex.method_count):
+                owner, name = dex.method(method_id)
+                all_method_names[owner].add(name)
 
-    def counters(value):
-        return dict(sorted(value.items()))
+        player_roots, player_discovery = _discover_player_roots(
+            all_relations, all_method_names
+        )
+        stage = "DEX_CALLSITE_SCAN"
+        totals = {
+            "code_bodies": 0,
+            "undecoded_code_bodies": 0,
+            "player_api_method_refs": Counter(),
+            "player_control_callsites": Counter(),
+            "unique_direct_callers": Counter(),
+            "direct_caller_families": defaultdict(Counter),
+            "direct_caller_graph_truncated": Counter(),
+            "ancestor_families_within_three_direct_edges": defaultdict(Counter),
+            "seek_call_shapes": Counter(),
+            "callback_method_bodies": Counter(),
+            "callback_bodies_calling_player": Counter(),
+            "ui_listener_bodies_calling_player": Counter(),
+            "kotlin_callback_bodies_calling_player": Counter(),
+            "platform_set_callback_callsites": 0,
+            "media3_set_callback_callsites": 0,
+            "platform_transport_control_callsites": 0,
+            "media3_transport_control_callsites": 0,
+        }
+        for dex in dex_objects:
+            result = _scan_dex(dex, player_roots, all_relations)
+            totals["code_bodies"] += result["code_bodies"]
+            totals["undecoded_code_bodies"] += result["undecoded_code_bodies"]
+            if totals["code_bodies"] > MAX_CODE_BODIES:
+                raise ValueError("CODE_BODY_COUNT_BOUND")
+            for key in (
+                "player_api_method_refs",
+                "player_control_callsites",
+                "unique_direct_callers",
+                "seek_call_shapes",
+                "callback_method_bodies",
+                "callback_bodies_calling_player",
+                "ui_listener_bodies_calling_player",
+                "kotlin_callback_bodies_calling_player",
+            ):
+                totals[key].update(result[key])
+            for action, families in result["direct_caller_families"].items():
+                totals["direct_caller_families"][action].update(families)
+            for action, count in result["direct_caller_graph_truncated"].items():
+                totals["direct_caller_graph_truncated"][action] += int(count)
+            for action, families in result["ancestor_families_within_three_direct_edges"].items():
+                totals["ancestor_families_within_three_direct_edges"][action].update(families)
+            for key in (
+                "platform_set_callback_callsites",
+                "media3_set_callback_callsites",
+                "platform_transport_control_callsites",
+                "media3_transport_control_callsites",
+            ):
+                totals[key] += result[key]
 
-    return {
-        "event": "A1_SIGNED_120_PLAYER_CONTROL_DISPATCH",
-        "verdict": "STATIC_DIRECT_CALLSITE_CENSUS_ONLY",
-        "signed_splits_verified": 16,
-        "dex_count": len(payloads),
-        "code_bodies": totals["code_bodies"],
-        "undecoded_code_bodies": totals["undecoded_code_bodies"],
-        "player_interface_discovery": player_discovery,
-        "player_api_method_refs": counters(totals["player_api_method_refs"]),
-        "player_control_callsites": counters(totals["player_control_callsites"]),
-        "unique_direct_callers": counters(totals["unique_direct_callers"]),
-        "direct_caller_families": {
-            action: counters(families)
-            for action, families in sorted(totals["direct_caller_families"].items())
-        },
-        "direct_caller_graph_truncated": counters(totals["direct_caller_graph_truncated"]),
-        "ancestor_families_within_three_direct_edges": {
-            action: counters(families)
-            for action, families in sorted(totals["ancestor_families_within_three_direct_edges"].items())
-        },
-        "seek_call_shapes": counters(totals["seek_call_shapes"]),
-        "callback_method_bodies": counters(totals["callback_method_bodies"]),
-        "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
-        "ui_listener_bodies_calling_player": counters(totals["ui_listener_bodies_calling_player"]),
-        "kotlin_callback_bodies_calling_player": counters(totals["kotlin_callback_bodies_calling_player"]),
-        "platform_set_callback_callsites": totals["platform_set_callback_callsites"],
-        "media3_set_callback_callsites": totals["media3_set_callback_callsites"],
-        "platform_transport_control_callsites": totals["platform_transport_control_callsites"],
-        "media3_transport_control_callsites": totals["media3_transport_control_callsites"],
-        "resume_has_distinct_player_api": any(
-            name == "resume" and _is_player_owner(owner, player_roots, all_relations)
-            for owner, methods in all_declared.items()
-            for name, _proto in methods
-        ),
-        "cross_dex_calls_resolved": False,
-        "virtual_dispatch_resolved": False,
-        "runtime_dispatch_proven": False,
-        "current_player_receiver_identity_proven": False,
-        "source_or_vendor_bytecode_exported": False,
-        "owner_audio_modified": False,
-    }
+        stage = "REPORT"
+        def counters(value):
+            return dict(sorted(value.items()))
+
+        return {
+            "event": "A1_SIGNED_120_PLAYER_CONTROL_DISPATCH",
+            "verdict": "STATIC_DIRECT_CALLSITE_CENSUS_ONLY",
+            "signed_splits_verified": 16,
+            "dex_count": len(payloads),
+            "code_bodies": totals["code_bodies"],
+            "undecoded_code_bodies": totals["undecoded_code_bodies"],
+            "player_interface_discovery": player_discovery,
+            "player_api_method_refs": counters(totals["player_api_method_refs"]),
+            "player_control_callsites": counters(totals["player_control_callsites"]),
+            "unique_direct_callers": counters(totals["unique_direct_callers"]),
+            "direct_caller_families": {
+                action: counters(families)
+                for action, families in sorted(totals["direct_caller_families"].items())
+            },
+            "direct_caller_graph_truncated": counters(totals["direct_caller_graph_truncated"]),
+            "ancestor_families_within_three_direct_edges": {
+                action: counters(families)
+                for action, families in sorted(totals["ancestor_families_within_three_direct_edges"].items())
+            },
+            "seek_call_shapes": counters(totals["seek_call_shapes"]),
+            "callback_method_bodies": counters(totals["callback_method_bodies"]),
+            "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
+            "ui_listener_bodies_calling_player": counters(totals["ui_listener_bodies_calling_player"]),
+            "kotlin_callback_bodies_calling_player": counters(totals["kotlin_callback_bodies_calling_player"]),
+            "platform_set_callback_callsites": totals["platform_set_callback_callsites"],
+            "media3_set_callback_callsites": totals["media3_set_callback_callsites"],
+            "platform_transport_control_callsites": totals["platform_transport_control_callsites"],
+            "media3_transport_control_callsites": totals["media3_transport_control_callsites"],
+            "resume_has_distinct_player_api": any(
+                "resume" in names and _is_player_owner(owner, player_roots, all_relations)
+                for owner, names in all_method_names.items()
+            ),
+            "cross_dex_calls_resolved": False,
+            "virtual_dispatch_resolved": False,
+            "runtime_dispatch_proven": False,
+            "current_player_receiver_identity_proven": False,
+            "source_or_vendor_bytecode_exported": False,
+            "owner_audio_modified": False,
+        }
+    except AuditFailure:
+        raise
+    except Exception as error:
+        safe = str(error) if str(error) in SAFE_REASON_CODES else type(error).__name__.upper()
+        raise AuditFailure(stage, safe) from None
 
 
 def main():
@@ -536,11 +547,12 @@ def main():
     args = parser.parse_args()
     try:
         report = scan_signed_xapk(args.xapk)
-    except Exception as error:
+    except AuditFailure as error:
         report = {
             "event": "A1_SIGNED_120_PLAYER_CONTROL_DISPATCH",
             "verdict": "STATIC_AUDIT_INCOMPLETE",
-            "reason_class": type(error).__name__,
+            "stage": error.stage,
+            "reason_code": error.reason,
             "runtime_dispatch_proven": False,
             "owner_audio_modified": False,
         }
@@ -550,5 +562,7 @@ def main():
     return 0
 
 
+if __name__ == "__main__":
+    raise SystemExit(main())
 if __name__ == "__main__":
     raise SystemExit(main())
