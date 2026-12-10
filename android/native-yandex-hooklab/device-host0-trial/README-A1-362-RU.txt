@@ -3,7 +3,7 @@ CELIKOM A1-362 — проверка текущей песни и Android-што�
 Пакет клона: pro.celikom.yandex.nativeclonelab
 
 ВАЖНО: это PRIVATE OWNER TEST, не релиз продукта.
-Точный результат CI лежит в A1-362-CI-RUNTIME-GATE.json. Если native_launch_gate = NO_GO_MANUAL_OWNER_TEST, CI не подтвердил запуск основного экрана: 0/25 resumed observations. При этом клон установился, fatal crash и exit record не наблюдались, EntryScreenActivity и её hooks прошли проверку. Этот NO_GO не переименован в PASS. Сборка выдана только для одной ручной проверки владельцем.
+Точный результат CI лежит в A1-362-CI-RUNTIME-GATE.json. Если native_launch_gate = NO_GO_MANUAL_OWNER_TEST, CI не подтвердил запуск основного экрана: 0/25 resumed observations. При этом клон установился, fatal crash и exit record не наблюдались, EntryScreenActivity и её hooks прошли проверку. Этот NO_GO не переименован в PASS. Владелец отдельно одобрил ровно одну ручную проверку. Экспорт разрешён только этим одноразовым owner-approved запуском; NO_GO не переименовывается в PASS.
 
 УСТАНОВКА
 1. Только UPDATE_EXISTING поверх уже установленного CELIKOM-клона.
