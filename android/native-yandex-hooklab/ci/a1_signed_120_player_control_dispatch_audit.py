@@ -175,6 +175,212 @@ def _discover_player_roots(relations, method_names_by_owner):
     return {EXOPLAYER_OWNER}, "PLAYER_INTERFACE_AMBIGUOUS"
 
 
+
+
+def _class_access_flags(dex):
+    result = {}
+    for index in range(dex.class_count):
+        at = dex.class_off + index * 32
+        class_index, access_flags = struct.unpack_from("<II", dex.data, at)
+        result[dex.type(class_index)] = access_flags
+    return result
+
+
+def _class_interface_parents(dex):
+    result = {}
+    for index in range(dex.class_count):
+        at = dex.class_off + index * 32
+        class_index, _access, _superclass, interfaces_off = struct.unpack_from(
+            "<IIII", dex.data, at
+        )
+        if not interfaces_off:
+            continue
+        if interfaces_off + 4 > len(dex.data):
+            raise ValueError("INTERFACE_HEADER_BOUND")
+        count = struct.unpack_from("<I", dex.data, interfaces_off)[0]
+        if count > 1024 or interfaces_off + 4 + count * 2 > len(dex.data):
+            raise ValueError("INTERFACE_LIST_BOUND")
+        owner = dex.type(class_index)
+        result.setdefault(owner, set())
+        for item in range(count):
+            type_index = struct.unpack_from(
+                "<H", dex.data, interfaces_off + 4 + item * 2
+            )[0]
+            result[owner].add(dex.type(type_index))
+    return result
+
+
+def _owner_family(owner):
+    if owner.startswith("Landroid/support/v4/media/session/"):
+        return "ANDROID_SUPPORT_MEDIA_COMPAT"
+    if owner.startswith("Landroidx/media/session/"):
+        return "ANDROIDX_MEDIA_COMPAT"
+    if owner.startswith("Landroidx/media3/session/"):
+        return "MEDIA3_SESSION"
+    if owner.startswith("Landroidx/media3/"):
+        return "MEDIA3"
+    if owner.startswith("Landroidx/media/"):
+        return "ANDROIDX_MEDIA"
+    if owner.startswith("Landroid/media/session/"):
+        return "PLATFORM_MEDIA_SESSION"
+    if owner.startswith("Landroid/"):
+        return "ANDROID_FRAMEWORK"
+    if owner.startswith(("Lcom/yandex/music/", "Lru/yandex/music/")):
+        return "YANDEX_APP"
+    if owner.startswith(("Lkotlin/", "Lkotlinx/")):
+        return "KOTLIN_RUNTIME"
+    if owner.startswith(("Ljava/", "Ljavax/")):
+        return "JAVA_RUNTIME"
+    return "OTHER"
+
+
+def _owner_kind(owner, class_flags, interface_owners):
+    flags = class_flags.get(owner)
+    if flags is None:
+        return "EXTERNAL_INTERFACE" if owner in interface_owners else "EXTERNAL_OWNER"
+    if flags & 0x200:
+        return "INTERFACE"
+    if flags & 0x400:
+        return "ABSTRACT_CLASS"
+    return "CLASS"
+
+
+def _proto_shape(proto):
+    if proto == "(J)V":
+        return "POSITION_ONLY"
+    if proto == "(IJ)V":
+        return "ITEM_INDEX_AND_POSITION"
+    if proto == "()V":
+        return "NO_ARGS_VOID"
+    if proto == "(Z)V":
+        return "BOOLEAN_VOID"
+    if proto.endswith(")V"):
+        return "ARGS_VOID"
+    return "OTHER_SHAPE"
+
+
+def _invoke_kind(opcode):
+    if opcode in (0x72, 0x78):
+        return "INTERFACE"
+    if opcode in (0x6E, 0x74):
+        return "VIRTUAL"
+    if opcode in (0x6F, 0x75):
+        return "SUPER"
+    if opcode in (0x70, 0x76):
+        return "DIRECT"
+    if opcode in (0x71, 0x77):
+        return "STATIC"
+    return "OTHER"
+
+
+def _decoded_invoke_edges(code):
+    for pc, opcode, _size in decode_instructions(code):
+        if opcode not in INVOKE_METHOD or opcode in (0xFA, 0xFB):
+            continue
+        yield struct.unpack_from("<H", code, pc + 2)[0], opcode
+
+
+def _build_interface_implementor_index(body_index, relations, dispatch_owners):
+    result = defaultdict(list)
+    for (owner, name, proto), nodes in body_index.items():
+        pending = list(relations.get(owner, ()))
+        seen = set()
+        while pending:
+            parent = pending.pop()
+            if parent in seen:
+                continue
+            seen.add(parent)
+            if parent in dispatch_owners:
+                result[(parent, name, proto)].extend(nodes)
+            pending.extend(relations.get(parent, ()))
+    return result
+
+
+def _safe_method_fingerprint(owner, name, proto):
+    raw = (owner + "->" + name + proto).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:12].upper()
+
+
+def _target_resolution(
+    owner, name, proto, dex_index, body_index,
+    interface_implementor_index, class_flags, interface_owners
+):
+    exact_nodes = body_index.get((owner, name, proto), ())
+    implementor_nodes = interface_implementor_index.get(
+        (owner, name, proto), ()
+    )
+    owner_kind = _owner_kind(owner, class_flags, interface_owners)
+    exact_same = sum(1 for node_dex, _method_id in exact_nodes if node_dex == dex_index)
+    exact_cross = len(exact_nodes) - exact_same
+    implementor_same = sum(
+        1 for node_dex, _method_id in implementor_nodes if node_dex == dex_index
+    )
+    implementor_cross = len(implementor_nodes) - implementor_same
+
+    if exact_nodes:
+        resolution = "EXACT_METHOD_BODY_IN_PACKAGE"
+    elif owner_kind in ("INTERFACE", "EXTERNAL_INTERFACE") and implementor_nodes:
+        resolution = "INTERFACE_IMPLEMENTOR_BODIES_IN_PACKAGE"
+    elif owner_kind == "ABSTRACT_CLASS" and implementor_nodes:
+        resolution = "ABSTRACT_CLASS_IMPLEMENTOR_BODIES_IN_PACKAGE"
+    elif owner_kind == "EXTERNAL_INTERFACE":
+        resolution = "EXTERNAL_INTERFACE_NO_IN_PACKAGE_IMPLEMENTOR"
+    elif owner_kind == "EXTERNAL_OWNER":
+        resolution = "EXTERNAL_OWNER_NO_IN_PACKAGE_BODY"
+    elif owner_kind == "INTERFACE":
+        resolution = "INTERFACE_NO_IN_PACKAGE_IMPLEMENTOR"
+    elif owner_kind == "ABSTRACT_CLASS":
+        resolution = "ABSTRACT_CLASS_NO_IN_PACKAGE_IMPLEMENTOR"
+    else:
+        resolution = "NO_PACKAGE_METHOD_BODY"
+
+    return {
+        "fingerprint": _safe_method_fingerprint(owner, name, proto),
+        "owner_family": _owner_family(owner),
+        "owner_kind": owner_kind,
+        "proto_shape": _proto_shape(proto),
+        "resolution": resolution,
+        "exact_same_dex_bodies": exact_same,
+        "exact_cross_dex_bodies": exact_cross,
+        "implementor_same_dex_bodies": implementor_same,
+        "implementor_cross_dex_bodies": implementor_cross,
+    }
+
+
+def _media_command_category(name, owner_kind):
+    action = _named_control_action(name)
+    if action:
+        return "CONTROL_" + action
+    if name in {
+        "addQueueItem", "removeQueueItem", "skipToQueueItem",
+        "onAddQueueItem", "onRemoveQueueItem", "onSkipToQueueItem",
+    }:
+        return "QUEUE_COMMAND"
+    if name in {
+        "onCustomAction", "onCommand", "sendCommand",
+        "sendCustomAction", "customAction",
+    }:
+        return "CUSTOM_COMMAND"
+    if name in {
+        "onPlayFromMediaId", "onPlayFromSearch", "onPlayFromUri",
+    }:
+        return "PLAYBACK_COMMAND"
+    if name in {
+        "onPrepare", "onPrepareFromMediaId",
+        "onPrepareFromSearch", "onPrepareFromUri",
+    }:
+        return "PREPARE_COMMAND"
+    if name in {
+        "onSetRating", "onSetRepeatMode", "onSetShuffleMode",
+    }:
+        return "PLAYBACK_STATE_COMMAND"
+    if owner_kind in ("INTERFACE", "EXTERNAL_INTERFACE"):
+        return "OPAQUE_INTERFACE_METHOD"
+    if owner_kind == "ABSTRACT_CLASS":
+        return "OPAQUE_ABSTRACT_METHOD"
+    return "OTHER_METHOD"
+
+
 def _is_player_owner(owner, player_roots, relations):
     return any(_is_assignable(owner, root, relations) for root in player_roots)
 
@@ -286,10 +492,8 @@ def _compact_control_path(families):
 
 
 def _decoded_invokes(code):
-    for pc, opcode, _size in decode_instructions(code):
-        if opcode not in INVOKE_METHOD or opcode in (0xFA, 0xFB):
-            continue
-        yield struct.unpack_from("<H", code, pc + 2)[0]
+    for method_id, _opcode in _decoded_invoke_edges(code):
+        yield method_id
 
 
 def _ancestor_families(start, reverse, dex, player_roots, relations):
@@ -346,7 +550,16 @@ def _reachable_player_actions(start, forward, method_actions, max_depth=5):
     return found
 
 
-def _scan_dex(dex, player_roots, relations):
+def _scan_dex(
+    dex, player_roots, relations, dex_index=0, body_index=None,
+    local_body_index=None, class_flags=None, interface_owners=None,
+    interface_implementor_index=None,
+):
+    body_index = body_index or {}
+    local_body_index = local_body_index or {}
+    class_flags = class_flags or {}
+    interface_owners = interface_owners or set()
+    interface_implementor_index = interface_implementor_index or {}
     method_actions = {}
     player_api_refs = Counter()
     seek_shapes = Counter()
@@ -385,6 +598,14 @@ def _scan_dex(dex, player_roots, relations):
     callback_method_ids = defaultdict(set)
     callback_to_player = defaultdict(Counter)
     named_control_targets = defaultdict(set)
+    named_control_target_details = defaultdict(Counter)
+    named_control_callsite_callers = defaultdict(set)
+    named_control_callsite_ancestor_families = defaultdict(Counter)
+    callback_direct_dispatch_edges = defaultdict(Counter)
+    dispatch_forward = defaultdict(set)
+    dispatch_reverse = defaultdict(set)
+    interface_dispatch_edges = 0
+    interface_dispatch_truncated = 0
     code_method_ids = set()
     code_bodies = 0
     undecoded = 0
@@ -398,22 +619,34 @@ def _scan_dex(dex, player_roots, relations):
         callback = _callback_family(owner, relations)
         is_ui = _ui_listener(owner, relations)
         is_kotlin = _kotlin_callback(owner, relations) or name in ("invoke", "invokeSuspend")
+        callback_key = None
         if callback and name in CALLBACK_ACTIONS:
             callback_key = callback + "_" + CALLBACK_ACTIONS[name]
             callback_method_bodies[callback_key] += 1
             callback_method_ids[callback_key].add(caller_id)
+        caller_family = _caller_family(owner, name, player_roots, relations)
         try:
-            invokes = list(_decoded_invokes(code))
+            invokes = list(_decoded_invoke_edges(code))
         except FlowDecodeError:
             undecoded += 1
             continue
         body_actions = set()
-        for target_id in invokes:
+        for target_id, opcode in invokes:
             if target_id >= dex.method_count:
                 continue
             reverse[target_id].add(caller_id)
             forward[caller_id].add(target_id)
-            target_owner, target_name = dex.method(target_id)
+            dispatch_reverse[target_id].add(caller_id)
+            dispatch_forward[caller_id].add(target_id)
+            target_owner, target_name, target_proto_index = dex.method_signature(target_id)
+            target_proto = _proto_descriptor(dex, target_proto_index)
+            target_signature = (target_owner, target_name, target_proto)
+            target_kind = _owner_kind(target_owner, class_flags, interface_owners)
+            target_family = _owner_family(target_owner)
+            invoke_kind = _invoke_kind(opcode)
+            for local_method_id in local_body_index.get(target_signature, ()):
+                dispatch_forward[caller_id].add(local_method_id)
+                dispatch_reverse[local_method_id].add(caller_id)
             if target_owner == PLATFORM_SESSION and target_name == "setCallback":
                 platform_set_callback_calls += 1
             if target_owner == MEDIA3_SESSION and target_name == "setCallback":
@@ -428,15 +661,70 @@ def _scan_dex(dex, player_roots, relations):
                 media3_transport_actions[media3_action] += 1
             named_action = _named_control_action(target_name)
             if named_action:
-                target_family = _named_control_target_family(
+                named_target_family = _named_control_target_family(
                     target_owner, player_roots, relations
                 )
-                named_control_calls[named_action][target_family] += 1
+                named_control_calls[named_action][named_target_family] += 1
                 named_control_targets[named_action].add(target_id)
-                caller_family = _caller_family(
-                    owner, name, player_roots, relations
-                )
                 named_control_callers[named_action][caller_family] += 1
+                named_control_target_details[named_action][
+                    (target_owner, target_name, target_proto, invoke_kind)
+                ] += 1
+                named_control_callsite_callers[named_action].add(caller_id)
+
+            relevant_dispatch_caller = (
+                callback_key is not None
+                or is_kotlin
+                or named_action is not None
+                or caller_family in (
+                    "YANDEX_APP", "MUSIC_HOST", "ANDROID_UI_LISTENER",
+                    "PLATFORM_MEDIA_SESSION_CALLBACK",
+                    "MEDIA3_MEDIA_SESSION_CALLBACK",
+                )
+            )
+            if (
+                relevant_dispatch_caller
+                and invoke_kind in ("INTERFACE", "VIRTUAL")
+                and target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
+            ):
+                implementors = interface_implementor_index.get(target_signature, ())
+                if len(implementors) > MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE:
+                    interface_dispatch_truncated += 1
+                else:
+                    for implementor_dex, implementor_method_id in implementors:
+                        if implementor_dex == dex_index:
+                            dispatch_forward[caller_id].add(implementor_method_id)
+                            dispatch_reverse[implementor_method_id].add(caller_id)
+                            interface_dispatch_edges += 1
+
+            if callback_key is not None:
+                method_category = _media_command_category(target_name, target_kind)
+                if (
+                    target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
+                    or target_family in (
+                        "PLATFORM_MEDIA_SESSION", "ANDROID_SUPPORT_MEDIA_COMPAT",
+                        "ANDROIDX_MEDIA_COMPAT", "MEDIA3_SESSION", "MEDIA3",
+                        "ANDROIDX_MEDIA", "YANDEX_APP",
+                    )
+                    and method_category != "OTHER_METHOD"
+                ):
+                    summary = _target_resolution(
+                        target_owner, target_name, target_proto, dex_index,
+                        body_index, interface_implementor_index,
+                        class_flags, interface_owners,
+                    )
+                    edge_key = (
+                        "FP_" + summary["fingerprint"]
+                        + "_FAMILY_" + summary["owner_family"]
+                        + "_OWNER_" + summary["owner_kind"]
+                        + "_DISPATCH_" + invoke_kind
+                        + "_METHOD_" + method_category
+                        + "_PROTO_" + summary["proto_shape"]
+                        + "_RESOLUTION_" + summary["resolution"]
+                        + "_EXACT_CROSS_" + str(summary["exact_cross_dex_bodies"])
+                        + "_IMPL_CROSS_" + str(summary["implementor_cross_dex_bodies"])
+                    )
+                    callback_direct_dispatch_edges[callback_key][edge_key] += 1
             action = method_actions.get(target_id)
             if action:
                 call_sites[action] += 1
@@ -482,6 +770,57 @@ def _scan_dex(dex, player_roots, relations):
             )
             for action, depth in reachable.items():
                 callback_to_player[callback_key][action + "_DEPTH_" + str(depth)] += 1
+
+    callback_to_player_with_interface_dispatch = defaultdict(Counter)
+    for callback_key, method_ids in callback_method_ids.items():
+        for callback_method_id in method_ids:
+            reachable = _reachable_player_actions(
+                callback_method_id, dispatch_forward, method_actions, max_depth=5
+            )
+            for action, depth in reachable.items():
+                callback_to_player_with_interface_dispatch[callback_key][
+                    action + "_DEPTH_" + str(depth)
+                ] += 1
+
+    named_target_player_with_interface_dispatch = defaultdict(Counter)
+    for action, target_ids in named_control_targets.items():
+        for target_id in target_ids:
+            reachable = _reachable_player_actions(
+                target_id, dispatch_forward, method_actions, max_depth=5
+            )
+            for player_action, depth in reachable.items():
+                named_target_player_with_interface_dispatch[action][
+                    player_action + "_DEPTH_" + str(depth)
+                ] += 1
+
+    named_control_target_package_resolution = defaultdict(Counter)
+    for action, details in named_control_target_details.items():
+        for (target_owner, target_name, target_proto, invoke_kind), count in details.items():
+            summary = _target_resolution(
+                target_owner, target_name, target_proto, dex_index,
+                body_index, interface_implementor_index,
+                class_flags, interface_owners,
+            )
+            resolution_key = (
+                "FP_" + summary["fingerprint"]
+                + "_FAMILY_" + summary["owner_family"]
+                + "_OWNER_" + summary["owner_kind"]
+                + "_DISPATCH_" + invoke_kind
+                + "_PROTO_" + summary["proto_shape"]
+                + "_RESOLUTION_" + summary["resolution"]
+                + "_EXACT_SAME_" + str(summary["exact_same_dex_bodies"])
+                + "_EXACT_CROSS_" + str(summary["exact_cross_dex_bodies"])
+                + "_IMPL_SAME_" + str(summary["implementor_same_dex_bodies"])
+                + "_IMPL_CROSS_" + str(summary["implementor_cross_dex_bodies"])
+            )
+            named_control_target_package_resolution[action][resolution_key] += count
+
+    for action, caller_ids in named_control_callsite_callers.items():
+        for caller_id in caller_ids:
+            for family in _ancestor_families(
+                caller_id, dispatch_reverse, dex, player_roots, relations
+            ):
+                named_control_callsite_ancestor_families[action][family] += 1
 
     ancestor_counts = defaultdict(Counter)
     control_path_shapes = defaultdict(Counter)
@@ -557,6 +896,13 @@ def _scan_dex(dex, player_roots, relations):
         "callback_to_player_reachability_within_five_edges": callback_to_player,
         "named_control_target_body_presence": named_target_body_presence,
         "named_control_target_player_reachability_within_five_edges": named_target_player_reachability,
+        "named_control_target_package_resolution": named_control_target_package_resolution,
+        "named_control_callsite_ancestor_families_with_same_dex_interface_dispatch": named_control_callsite_ancestor_families,
+        "callback_direct_dispatch_edges": callback_direct_dispatch_edges,
+        "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": callback_to_player_with_interface_dispatch,
+        "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": named_target_player_with_interface_dispatch,
+        "same_dex_interface_dispatch_edges": interface_dispatch_edges,
+        "interface_dispatch_callsite_truncated": interface_dispatch_truncated,
         "seek_call_shapes": seek_shapes,
         "callback_method_bodies": callback_method_bodies,
         "callback_bodies_calling_player": callback_bodies_calling_player,
@@ -658,6 +1004,32 @@ def scan_signed_xapk(path):
         player_roots, player_discovery = _discover_player_roots(
             all_relations, all_method_names
         )
+        all_class_flags = {}
+        all_interface_owners = set()
+        global_body_index = defaultdict(list)
+        local_body_indexes = []
+        for dex_index, dex in enumerate(dex_objects):
+            all_class_flags.update(_class_access_flags(dex))
+            for interfaces in _class_interface_parents(dex).values():
+                all_interface_owners.update(interfaces)
+            local_index = defaultdict(list)
+            for method_id, _code in dex.code_methods():
+                owner, name, proto_index = dex.method_signature(method_id)
+                proto = _proto_descriptor(dex, proto_index)
+                signature = (owner, name, proto)
+                global_body_index[signature].append((dex_index, method_id))
+                local_index[signature].append(method_id)
+            local_body_indexes.append(local_index)
+        all_interface_owners.update(
+            owner for owner, flags in all_class_flags.items() if flags & 0x200
+        )
+        dispatch_owners = set(all_interface_owners)
+        dispatch_owners.update(
+            owner for owner, flags in all_class_flags.items() if flags & 0x400
+        )
+        interface_implementor_index = _build_interface_implementor_index(
+            global_body_index, all_relations, dispatch_owners
+        )
         stage = "DEX_CALLSITE_SCAN"
         totals = {
             "code_bodies": 0,
@@ -677,6 +1049,13 @@ def scan_signed_xapk(path):
             "callback_to_player_reachability_within_five_edges": defaultdict(Counter),
             "named_control_target_body_presence": defaultdict(Counter),
             "named_control_target_player_reachability_within_five_edges": defaultdict(Counter),
+            "named_control_target_package_resolution": defaultdict(Counter),
+            "named_control_callsite_ancestor_families_with_same_dex_interface_dispatch": defaultdict(Counter),
+            "callback_direct_dispatch_edges": defaultdict(Counter),
+            "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": defaultdict(Counter),
+            "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": defaultdict(Counter),
+            "same_dex_interface_dispatch_edges": 0,
+            "interface_dispatch_callsite_truncated": 0,
             "platform_transport_control_callsites_by_action": Counter(),
             "media3_transport_control_callsites_by_action": Counter(),
             "ui_listener_bodies_calling_player": Counter(),
@@ -687,7 +1066,11 @@ def scan_signed_xapk(path):
             "media3_transport_control_callsites": 0,
         }
         for dex in dex_objects:
-            result = _scan_dex(dex, player_roots, all_relations)
+            result = _scan_dex(
+                dex, player_roots, all_relations, dex_index,
+                global_body_index, local_body_indexes[dex_index],
+                all_class_flags, all_interface_owners, interface_implementor_index,
+            )
             totals["code_bodies"] += result["code_bodies"]
             totals["undecoded_code_bodies"] += result["undecoded_code_bodies"]
             if totals["code_bodies"] > MAX_CODE_BODIES:
@@ -719,6 +1102,18 @@ def scan_signed_xapk(path):
                 totals["named_control_target_body_presence"][action].update(counts)
             for action, counts in result["named_control_target_player_reachability_within_five_edges"].items():
                 totals["named_control_target_player_reachability_within_five_edges"][action].update(counts)
+            for action, counts in result["named_control_target_package_resolution"].items():
+                totals["named_control_target_package_resolution"][action].update(counts)
+            for action, counts in result["named_control_callsite_ancestor_families_with_same_dex_interface_dispatch"].items():
+                totals["named_control_callsite_ancestor_families_with_same_dex_interface_dispatch"][action].update(counts)
+            for callback_key, counts in result["callback_direct_dispatch_edges"].items():
+                totals["callback_direct_dispatch_edges"][callback_key].update(counts)
+            for callback_key, counts in result["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items():
+                totals["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"][callback_key].update(counts)
+            for action, counts in result["named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items():
+                totals["named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges"][action].update(counts)
+            totals["same_dex_interface_dispatch_edges"] += result["same_dex_interface_dispatch_edges"]
+            totals["interface_dispatch_callsite_truncated"] += result["interface_dispatch_callsite_truncated"]
             for action, count in result["direct_caller_graph_truncated"].items():
                 totals["direct_caller_graph_truncated"][action] += int(count)
             for action, families in result["ancestor_families_within_three_direct_edges"].items():
@@ -779,6 +1174,28 @@ def scan_signed_xapk(path):
                 action: counters(counts)
                 for action, counts in sorted(totals["named_control_target_player_reachability_within_five_edges"].items())
             },
+            "named_control_target_package_resolution": {
+                action: counters(counts)
+                for action, counts in sorted(totals["named_control_target_package_resolution"].items())
+            },
+            "named_control_callsite_ancestor_families_with_same_dex_interface_dispatch": {
+                action: counters(counts)
+                for action, counts in sorted(totals["named_control_callsite_ancestor_families_with_same_dex_interface_dispatch"].items())
+            },
+            "callback_direct_dispatch_edges": {
+                callback_key: counters(counts)
+                for callback_key, counts in sorted(totals["callback_direct_dispatch_edges"].items())
+            },
+            "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
+                callback_key: counters(counts)
+                for callback_key, counts in sorted(totals["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items())
+            },
+            "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
+                action: counters(counts)
+                for action, counts in sorted(totals["named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items())
+            },
+            "same_dex_interface_dispatch_edges": totals["same_dex_interface_dispatch_edges"],
+            "interface_dispatch_callsite_truncated": totals["interface_dispatch_callsite_truncated"],
             "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),
             "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
@@ -795,6 +1212,10 @@ def scan_signed_xapk(path):
                 for owner, names in all_method_names.items()
             ),
             "cross_dex_calls_resolved": False,
+            "cross_dex_method_body_inventory_resolved": True,
+            "interface_implementor_body_inventory_resolved": True,
+            "same_dex_interface_dispatch_traversal_bounded": True,
+            "cross_dex_call_paths_resolved": False,
             "virtual_dispatch_resolved": False,
             "runtime_dispatch_proven": False,
             "current_player_receiver_identity_proven": False,

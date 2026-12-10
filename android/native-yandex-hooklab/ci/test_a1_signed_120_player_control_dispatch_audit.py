@@ -17,6 +17,14 @@ from a1_signed_120_player_control_dispatch_audit import (
     _named_control_action,
     _compact_control_path,
     _reachable_player_actions,
+    _owner_family,
+    _owner_kind,
+    _proto_shape,
+    _invoke_kind,
+    _decoded_invoke_edges,
+    _build_interface_implementor_index,
+    _target_resolution,
+    _media_command_category,
 )
 
 
@@ -211,6 +219,60 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
                 10, {10: {11}, 11: {13}}, {13: "SEEK"}, max_depth=2
             ),
             {"SEEK": 2},
+        )
+
+    def test_external_seek_target_family_and_proto_are_safe_categories(self):
+        owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"
+        self.assertEqual(_owner_family(owner), "ANDROID_SUPPORT_MEDIA_COMPAT")
+        self.assertEqual(_owner_kind(owner, {}, set()), "EXTERNAL_OWNER")
+        self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
+        summary = _target_resolution(
+            owner, "seekTo", "(J)V", 0, {}, {}, {}, set()
+        )
+        self.assertEqual(summary["resolution"], "EXTERNAL_OWNER_NO_PACKAGE_BODY")
+        self.assertEqual(summary["owner_kind"], "EXTERNAL_OWNER")
+        self.assertEqual(summary["proto_shape"], "POSITION_ONLY")
+        self.assertNotIn(owner, str(summary))
+
+    def test_interface_implementor_inventory_resolves_cross_dex_bodies(self):
+        interface = "Lsynthetic/CommandContract;"
+        implementation = "Lsynthetic/CommandImplementation;"
+        relations = {implementation: {interface}}
+        body_index = {
+            (implementation, "seekTo", "(J)V"): [(2, 7)],
+        }
+        interface_owners = {interface}
+        implementors = _build_interface_implementor_index(
+            body_index, relations, interface_owners
+        )
+        summary = _target_resolution(
+            interface, "seekTo", "(J)V", 0,
+            body_index, implementors, {}, interface_owners,
+        )
+        self.assertEqual(summary["owner_kind"], "EXTERNAL_INTERFACE")
+        self.assertEqual(summary["resolution"], "INTERFACE_IMPLEMENTOR_BODIES_IN_PACKAGE")
+        self.assertEqual(summary["implementor_same_dex_bodies"], 0)
+        self.assertEqual(summary["implementor_cross_dex_bodies"], 1)
+
+    def test_invoke_edge_retains_interface_dispatch_kind(self):
+        # invoke-interface method@3; return-void
+        code = bytes([0x72, 0x10, 0x03, 0x00, 0x00, 0x00, 0x0e, 0x00])
+        self.assertEqual(list(_decoded_invoke_edges(code)), [(3, 0x72)])
+        self.assertEqual(_invoke_kind(0x72), "INTERFACE")
+        self.assertEqual(_invoke_kind(0x6E), "VIRTUAL")
+
+    def test_media_queue_and_command_method_categories_are_separate(self):
+        self.assertEqual(
+            _media_command_category("onSkipToQueueItem", "INTERFACE"),
+            "QUEUE_COMMAND",
+        )
+        self.assertEqual(
+            _media_command_category("onCustomAction", "INTERFACE"),
+            "CUSTOM_COMMAND",
+        )
+        self.assertEqual(
+            _media_command_category("dispatchCommand", "INTERFACE"),
+            "OPAQUE_INTERFACE_METHOD",
         )
 
     def test_ambiguous_player_interface_fails_closed(self):
