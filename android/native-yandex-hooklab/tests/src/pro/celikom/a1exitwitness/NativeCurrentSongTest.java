@@ -1,0 +1,91 @@
+package pro.celikom.a1exitwitness;
+
+public final class NativeCurrentSongTest {
+    private static int cases;
+    private static void check(boolean value,String label) {
+        cases++;
+        if(!value)throw new AssertionError(label);
+    }
+
+    public static void main(String[] args) {
+        NativeCurrentSong state=new NativeCurrentSong();
+        final int[] updates={0};
+        NativeCurrentSong.Observer observer=ignored->updates[0]++;
+        state.addObserver(observer);
+        check(updates[0]==1,"observer receives initial state");
+
+        check(NativeCurrentSong.Metadata.from("next:123","yandexmusic://track/123",
+            180000L,"Song","Artist","Album")==null,
+            "noncanonical media IDs fail closed");
+        check(NativeCurrentSong.Metadata.from(null,"https://example.com/track/123",
+            180000L,"Song","Artist","Album")==null,
+            "foreign media URLs fail closed");
+        check(NativeCurrentSong.Metadata.from("12345",
+            "https://music.yandex.ru/track/67890",180000L,
+            "Song","Artist","Album")==null,
+            "conflicting exact publisher identifiers fail closed");
+
+        NativeCurrentSong.Metadata url=NativeCurrentSong.Metadata.from(null,
+            "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
+        check(url!=null&&"98765".equals(url.id),"canonical Yandex track URI accepted");
+
+        NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A","Artist A","Album A");
+        check(first!=null,"exact numeric publisher ID accepted");
+        state.observe(first);
+        NativeCurrentSong.Snapshot pinned=state.snapshot();
+        check(pinned!=null&&"12345".equals(pinned.id),"exact ID stored");
+        check("03:02".equals(pinned.durationText()),"duration formatting");
+        check(pinned.canSuggest()&&pinned.canUpload(),"valid metadata supports actions");
+
+        state.setSignedIn(true);
+        state.beginVersionStatus(pinned);
+        check("checking".equals(state.state().versionStatus),"version check is explicit");
+        check(!state.state().canSuggest(),"unknown/checking never means none");
+        state.setVersionStatus(pinned,"none");
+        check(state.state().canSuggest()&&state.state().canUpload(),"none enables exact current actions");
+
+        long firstRevision=pinned.revision;
+        state.observe(NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A","Artist A","Album A"));
+        check(state.snapshot().revision==firstRevision,
+            "identical metadata does not invalidate pinned track");
+
+        state.observe(NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A (remastered)","Artist A","Album A"));
+        NativeCurrentSong.Snapshot changedMetadata=state.snapshot();
+        check(changedMetadata.revision>firstRevision,
+            "metadata change creates new revision");
+        check(!state.same(pinned,true),"stale action rejected after metadata revision");
+        check("none".equals(state.state().versionStatus),
+            "same ID retains server presence");
+
+        NativeCurrentSong.Snapshot oldSong=changedMetadata;
+        state.observe(NativeCurrentSong.Metadata.from(
+            "67890",null,0L,"Song B","Artist B","Album B"));
+        check(!state.same(oldSong,false),"next song invalidates pinned snapshot");
+        check("unknown".equals(state.state().versionStatus),
+            "new ID resets version status");
+        check(!state.state().canSuggest(),"new ID cannot inherit old none");
+        check(!state.state().canUpload(),"missing duration blocks upload");
+        NativeCurrentSong.Snapshot songB=state.snapshot();
+        state.setVersionStatus(oldSong,"pending");
+        check("unknown".equals(state.state().versionStatus),
+            "late status for old ID is ignored");
+
+        state.setVersionStatus(songB,"pending");
+        check(!state.state().canSuggest(),"pending hides duplicate actions");
+        state.setVersionStatus(songB,"approved");
+        check(!state.state().canSuggest(),"approved hides duplicate actions");
+
+        state.setSignedIn(false);
+        check("unknown".equals(state.state().versionStatus),
+            "logout invalidates cached presence");
+        check(!state.state().canSuggest(),"logout disables actions");
+        state.clear();
+        check(state.snapshot()==null,"clear removes current song");
+        check(updates[0]>=10,"observers receive state changes");
+        state.removeObserver(observer);
+        System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
+    }
+}

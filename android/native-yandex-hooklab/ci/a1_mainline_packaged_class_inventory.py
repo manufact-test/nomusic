@@ -18,6 +18,8 @@ OWN="Lpro/celikom/"
 REQUIRED={
     "Lpro/celikom/a1exitwitness/ExitCallsiteWitness;",
     "Lpro/celikom/a1exitwitness/MainlineAuditSummary;",
+    "Lpro/celikom/a1exitwitness/NativeCurrentSong;",
+    "Lpro/celikom/a1exitwitness/NativeCelikomNotification;",
     "Lpro/celikom/a1exitwitness/CelikoFileInfoResponsePatcher;",
     "Lpro/celikom/a1exitwitness/CelikoCipherPassthrough;",
     "Lpro/celikom/a1exitwitness/FileInfoGrantCache;",

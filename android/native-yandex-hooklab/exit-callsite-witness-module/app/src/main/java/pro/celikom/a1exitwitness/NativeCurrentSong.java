@@ -1,15 +1,43 @@
 package pro.celikom.a1exitwitness;
 
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
- * Read-only, app-local identification of the CURRENT MediaSession song.
- * A FileInfo request is NOT a current-song signal: it can belong to prefetch.
- * A session's published MediaMetadata is current playback presentation state.
- * Unknown/ambiguous identity fails closed: NEVER suggest/upload a guessed song.
+ * One read-only source of current-song, version-presence and connection state.
+ * Identity is accepted only from an exact Yandex Track ID published by an
+ * active MediaSession. FileInfo/prefetch and title/artist guesses are excluded.
  */
 final class NativeCurrentSong {
+    interface Observer { void onChanged(State state); }
+
+    static final class Metadata {
+        final String id, title, artist, album;
+        final long durationMs;
+
+        private Metadata(String id,String title,String artist,String album,long durationMs) {
+            this.id=id;
+            this.title=label(title);
+            this.artist=label(artist);
+            this.album=label(album);
+            this.durationMs=durationMs>=1000L&&durationMs<=86400000L?durationMs:0L;
+        }
+
+        static Metadata from(String mediaId,String mediaUri,long durationMs,
+                String title,String artist,String album) {
+            String idFromMediaId=NativeYandexTrackLink.trackId(mediaId);
+            String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);
+            if(idFromMediaId!=null&&idFromMediaUri!=null
+                    &&!idFromMediaId.equals(idFromMediaUri))return null;
+            String id=idFromMediaId!=null?idFromMediaId:idFromMediaUri;
+            return id==null?null:new Metadata(id,title,artist,album,durationMs);
+        }
+    }
+
     static final class Snapshot {
         final String id, title, artist, album;
         final long durationMs, revision;
+
         Snapshot(String id,String title,String artist,String album,
                 long durationMs,long revision) {
             this.id=id;
@@ -19,48 +47,186 @@ final class NativeCurrentSong {
             this.durationMs=durationMs;
             this.revision=revision;
         }
+
         boolean canSuggest() {return id!=null;}
-        boolean canUpload() {return id!=null &&
-            durationMs>=1000L && durationMs<=86400000L;}
+        boolean canUpload() {
+            return id!=null&&durationMs>=1000L&&durationMs<=86400000L;
+        }
+
         String display() {
-            if(id==null)return "Текущая песня не определена";
-            if(!title.isEmpty())
-                return title+(artist.isEmpty()?"":" — "+artist);
-            return "Песня Яндекс Музыки · Track ID "+id;
+            if(!title.isEmpty())return title+(artist.isEmpty()?"":" — "+artist);
+            return artist.isEmpty()?"Песня Яндекс Музыки":"Песня Яндекс Музыки — "+artist;
+        }
+
+        String durationText() {
+            if(durationMs<1000L)return "";
+            long seconds=durationMs/1000L;
+            long hours=seconds/3600L;
+            long minutes=(seconds%3600L)/60L;
+            long remainder=seconds%60L;
+            return hours>0
+                ?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",hours,minutes,remainder)
+                :String.format(java.util.Locale.ROOT,"%02d:%02d",minutes,remainder);
         }
     }
 
+    static final class State {
+        final Snapshot song;
+        final String versionStatus, connectionStatus;
+        final boolean signedIn;
+
+        State(Snapshot song,String versionStatus,String connectionStatus,boolean signedIn) {
+            this.song=song;
+            this.versionStatus=versionStatus;
+            this.connectionStatus=connectionStatus;
+            this.signedIn=signedIn;
+        }
+
+        boolean canSuggest() {
+            return song!=null&&song.canSuggest()&&signedIn&&"none".equals(versionStatus);
+        }
+
+        boolean canUpload() {
+            return canSuggest()&&song.canUpload();
+        }
+
+        String connectionLabel() {
+            if("working".equals(connectionStatus))return "CELIKOM работает";
+            if("connecting".equals(connectionStatus))return "Подключаем CELIKOM";
+            if("error".equals(connectionStatus))return "Ошибка подключения CELIKOM";
+            return "Играет оригинал";
+        }
+
+        String versionLabel() {
+            if("none".equals(versionStatus))return "Версия CELIKOM ещё не загружена";
+            if("pending".equals(versionStatus))return "Версия CELIKOM на проверке";
+            if("approved".equals(versionStatus))return "Версия CELIKOM доступна";
+            if("checking".equals(versionStatus))return "Проверяем наличие версии CELIKOM…";
+            return "Статус версии CELIKOM пока не проверен";
+        }
+    }
+
+    private final CopyOnWriteArrayList<Observer> observers=new CopyOnWriteArrayList<>();
     private Snapshot current;
     private long revision;
+    private String versionStatus="unknown";
+    private String connectionStatus="original";
+    private boolean signedIn;
 
-    /** Only explicit publisher track identifiers count. */
-    synchronized void observe(String mediaId,String mediaUri,
-            long durationMs,String title,String artist,String album) {
-        revision++;
-        String id=NativeYandexTrackLink.trackId(mediaId);
-        if(id==null)id=NativeYandexTrackLink.trackId(mediaUri);
-        if(id==null) {
-            current=null;
-            return;
+    void observe(Metadata metadata) {
+        boolean changed=false;
+        synchronized(this) {
+            if(metadata==null) {
+                if(current!=null) {
+                    current=null;
+                    versionStatus="unknown";
+                    revision++;
+                    changed=true;
+                }
+            } else {
+                boolean sameId=current!=null&&current.id.equals(metadata.id);
+                boolean sameMetadata=sameId
+                    &&current.title.equals(metadata.title)
+                    &&current.artist.equals(metadata.artist)
+                    &&current.album.equals(metadata.album)
+                    &&current.durationMs==metadata.durationMs;
+                if(!sameMetadata) {
+                    revision++;
+                    current=new Snapshot(metadata.id,metadata.title,metadata.artist,
+                        metadata.album,metadata.durationMs,revision);
+                    if(!sameId)versionStatus="unknown";
+                    changed=true;
+                }
+            }
         }
-        current=new Snapshot(id,label(title),label(artist),label(album),
-            durationMs>=1000L&&durationMs<=86400000L?durationMs:0L,revision);
+        if(changed)publish();
     }
 
-    synchronized void clear() {revision++;current=null;}
+    void clear() {observe(null);}
 
     synchronized Snapshot snapshot() {return current;}
 
-    synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
-        Snapshot now=current;
-        return pinned!=null && now!=null && pinned.revision==now.revision
-            && pinned.id.equals(now.id)
-            && (!requiresDuration || now.canUpload());
+    synchronized State state() {
+        return new State(current,versionStatus,connectionStatus,signedIn);
     }
 
-    private static String label(String s) {
-        if(s==null)return "";
-        String clean=s.trim().replaceAll("[\\p{Cntrl}]+"," ");
+    synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
+        return pinned!=null&&current!=null&&pinned.revision==current.revision
+            &&pinned.id.equals(current.id)
+            &&(!requiresDuration||current.canUpload());
+    }
+
+    void beginVersionStatus(Snapshot pinned) {
+        boolean changed=false;
+        synchronized(this) {
+            if(pinned!=null&&current!=null&&pinned.id.equals(current.id)
+                    &&!"checking".equals(versionStatus)) {
+                versionStatus="checking";
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    void setVersionStatus(Snapshot pinned,String status) {
+        if(!"none".equals(status)&&!"pending".equals(status)
+                &&!"approved".equals(status))status="unknown";
+        boolean changed=false;
+        synchronized(this) {
+            if(pinned!=null&&current!=null&&pinned.id.equals(current.id)
+                    &&!Objects.equals(versionStatus,status)) {
+                versionStatus=status;
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    void setConnectionStatus(String status) {
+        if(!"working".equals(status)&&!"connecting".equals(status)
+                &&!"error".equals(status))status="original";
+        boolean changed=false;
+        synchronized(this) {
+            if(!Objects.equals(connectionStatus,status)) {
+                connectionStatus=status;
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    void setSignedIn(boolean value) {
+        boolean changed=false;
+        synchronized(this) {
+            if(signedIn!=value) {
+                signedIn=value;
+                if(!value)versionStatus="unknown";
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    void addObserver(Observer observer) {
+        if(observer==null)return;
+        observers.addIfAbsent(observer);
+        try {observer.onChanged(state());}catch(Throwable ignored) {}
+    }
+
+    void removeObserver(Observer observer) {
+        if(observer!=null)observers.remove(observer);
+    }
+
+    private void publish() {
+        State snapshot=state();
+        for(Observer observer:observers) {
+            try {observer.onChanged(snapshot);}catch(Throwable ignored) {}
+        }
+    }
+
+    private static String label(String value) {
+        if(value==null)return "";
+        String clean=value.trim().replaceAll("[\\p{Cntrl}]+"," ");
         return clean.length()<=240?clean:clean.substring(0,240);
     }
 }

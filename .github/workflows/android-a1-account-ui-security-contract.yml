@@ -15,6 +15,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerUpload.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerFilePicker.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'extension/popup/popup.html'
       - 'extension/popup/popup.css'
       - '.github/workflows/android-a1-account-ui-security-contract.yml'
@@ -42,9 +45,12 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
-            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java
           java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
           java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
+          java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeCurrentSongTest
       - name: Ensure account menu is not an unguarded export entrypoint
         run: |
           python3 - <<'PY'
@@ -79,6 +85,52 @@ jobs:
                   "promo must use authenticated existing endpoint")
           require('control.requestTrack(' in ui and 'ORIGIN+"/api/v1/track-requests"' in control,
                   "missing-track request must use existing service")
+          current_song = (base / "NativeCurrentSong.java").read_text()
+          notification = (base / "NativeCelikomNotification.java").read_text()
+          import json,re,subprocess
+          popup = (base / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+          def embedded(name):
+              match = re.search(r'private static final String '+name+r' = ("(?:\\.|[^"\\])*");',popup)
+              require(match is not None, "embedded popup asset missing: "+name)
+              return json.loads(match.group(1))
+          html,css,mobile,script = [embedded(name) for name in
+              ("ORIGINAL_HTML","EXTENSION_CSS","MOBILE_CSS","NATIVE_JS")]
+          require('Track ID' not in html
+                  and 'data-suggest-id' not in html
+                  and 'data-suggest-title' not in html
+                  and 'data-suggest-artist' not in html
+                  and 'data-upload-title' not in html
+                  and 'data-upload-artist' not in html
+                  and 'data-upload-album' not in html
+                  and 'data-upload-original-duration' not in html
+                  and 'data-support-song-id' not in html,
+                  "mobile popup must not expose manual track ID or current-song metadata fields")
+          require('NativeCurrentSong.Metadata.from(' in ui
+                  and 'getDeclaredMethod("setActive",boolean.class)' in ui
+                  and 'customerActiveMediaSessions' in ui
+                  and 'tracks/version-status?service=yandex&track_id=' in ui,
+                  "current song must be read from an exact active MediaSession and checked against the existing version-status API")
+          require('songState.addObserver(songObserver)' in popup
+                  and 'publishSongState' in popup
+                  and 'event==="current-song"' in script
+                  and 'refresh-song' in script,
+                  "popup must observe the same live current-song state")
+          require('class NativeCurrentSong' in current_song
+                  and 'versionStatus="unknown"' in current_song
+                  and 'return canSuggest()&&song.canUpload()' in current_song,
+                  "current-song state must fail closed until the server confirms no version")
+          require('state.canSuggest()&&state.song!=null' in notification
+                  and 'state.canUpload()&&state.song!=null' in notification
+                  and 'Notification.CATEGORY_STATUS' in notification
+                  and 'NotificationManager.IMPORTANCE_LOW' in notification
+                  and 'channel.setSound(null,null)' in notification
+                  and 'channel.enableVibration(false)' in notification
+                  and 'Notification.CATEGORY_TRANSPORT' not in notification,
+                  "CELIKOM shade notification must be separate, silent and action-gated")
+          require('Manifest.permission.POST_NOTIFICATIONS' in notification
+                  and 'activity.requestPermissions(' in notification
+                  and 'targetContext.getSystemService(Context.NOTIFICATION_SERVICE)' in notification,
+                  "notification must request the target app permission and post under its own package identity")
           portal = (base / "NativeCustomerScreens.java").read_text()
           upload = (base / "NativeCustomerUpload.java").read_text()
           picker = (base / "NativeCustomerFilePicker.java").read_text()
@@ -112,14 +164,19 @@ jobs:
                   "customer operations must be separate from audio network executor")
           require('PACKAGE.equals(activity.getPackageName())' in ui,
                   "overlay must be scoped only to the independently signed Yandex clone")
-          import json,re,subprocess
-          popup = (base / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
-          def embedded(name):
-              match = re.search(r'private static final String '+name+r' = ("(?:\\.|[^"\\])*");',popup)
-              require(match is not None, "embedded popup asset missing: "+name)
-              return json.loads(match.group(1))
-          html,css,mobile,script = [embedded(name) for name in
-              ("ORIGINAL_HTML","EXTENSION_CSS","MOBILE_CSS","NATIVE_JS")]
+          require('id="upload-track"' not in html
+                  and 'data-upload-original-duration' not in html
+                  and 'data-upload-artist' not in html
+                  and 'data-upload-title' not in html
+                  and 'data-upload-album' not in html
+                  and 'data-suggest-id' not in html
+                  and 'data-suggest-artist' not in html
+                  and 'data-suggest-title' not in html
+                  and 'data-support-song-id' not in html
+                  and 'Track ID' not in html,
+                  "mobile UI must not request manual Track ID or song metadata")
+          require('audio/mp4' in picker and 'audio/x-m4a' in picker,
+                  "SAF picker must accept M4A as well as MP3")
           canonical_css=Path("extension/popup/popup.css").read_text(encoding="utf-8")
           require(css == canonical_css,"mobile popup CSS diverged from the extension source")
           extension_html=Path("extension/popup/popup.html").read_text(encoding="utf-8")

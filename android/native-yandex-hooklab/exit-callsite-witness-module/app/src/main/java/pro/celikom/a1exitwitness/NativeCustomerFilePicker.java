@@ -53,7 +53,7 @@ public final class NativeCustomerFilePicker extends Fragment {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("audio/*");
             intent.putExtra(Intent.EXTRA_MIME_TYPES,
-                new String[]{"audio/mpeg","audio/mp3","audio/x-mpeg"});
+                new String[]{"audio/mpeg","audio/mp3","audio/x-mpeg","audio/mp4","audio/x-m4a"});
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             picker.startActivityForResult(intent,PICK_MP3);
         } catch(Exception failure) {
@@ -86,15 +86,15 @@ public final class NativeCustomerFilePicker extends Fragment {
                     resultHandler.selected(selected);
                     return;
                 }
-                Toast.makeText(activity,"Загружаем MP3 на модерацию CELIKOM…",
+                Toast.makeText(activity,"Загружаем версию на модерацию CELIKOM…",
                     Toast.LENGTH_LONG).show();
                 control.customerUpload(activity,selected,metadata,(result,status)->{
                     if(activity.isFinishing() || activity.isDestroyed())return;
                     String message=result!=null
                         ?"Файл отправлен на модерацию. После одобрения версия станет доступна."
-                        :"upload_too_large".equals(status)?"MP3 превышает допустимый размер."
+                        :"upload_too_large".equals(status)?"Файл превышает допустимый размер."
                         :"mp3_required".equals(status)||"invalid_mp3".equals(status)
-                            ?"Выберите действительный MP3-файл."
+                            ?"Выберите действительный MP3 или M4A файл."
                         :"uploads_disabled".equals(status)
                             ?"Загрузка сейчас отключена на сервере CELIKOM."
                         :"access_denied".equals(status)
@@ -106,7 +106,7 @@ public final class NativeCustomerFilePicker extends Fragment {
                             ?"Не удалось прочитать выбранный файл."
                         :"rate_limited".equals(status)
                             ?"Лимит загрузок исчерпан. Повторите позже."
-                        :"Не удалось загрузить MP3. Проверьте сеть и данные песни.";
+                        :"Не удалось загрузить аудиофайл. Проверьте сеть и текущую песню.";
                     new AlertDialog.Builder(activity)
                         .setTitle("Загрузка музыки")
                         .setMessage(message)

@@ -5,7 +5,7 @@
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Кодовый checkpoint ДО оформления задачи:** `adb6af81128a953247d5f82840f437cf418b051a`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.  
-**Статус:** **ЗАДАНИЕ ЗАФИКСИРОВАНО, НЕ РЕАЛИЗОВАНО И НЕ ПРОТЕСТИРОВАНО НА УСТРОЙСТВЕ.**
+**Статус на 10.12.2026:** **основная реализация присутствует в исходниках; CI частично пройден; точность MediaSession ID и UX ещё не подтверждены на HONOR 50. APK не собиралась/не выдавалась для этой задачи.**
 
 ## Требование владельца: одна логика для Chrome, Windows и Android
 
@@ -29,21 +29,41 @@
 - Учитывать актуальные ограничения Android: каналы уведомлений, permission `POST_NOTIFICATIONS` на Android 13+, допустимые `PendingIntent`, фоновые/FGS ограничения, действия из уведомления. Проверять, что выбранный способ действительно доставляет уведомления и действия на целевом HONOR 50. Если уведомления запрещены пользователем — CELIKOM и музыка продолжают работать, полноценная панель по C доступна.
 - Только нужные изменения состояния; без частого polling или тяжёлого WebView в фоне, без логирования личных данных/токенов, без влияния на frozen FileInfo/Cipher/AudioTrack. Никогда не создавать / не перехватывать вторую музыку ради уведомления.
 
-## Текущее состояние кода / точка продолжения
+## Текущее состояние реализации на ветке
 
-- В `NativeCelikomWebPanel.java` уже есть внешний вид Chrome popup из `extension/popup/popup.html` / `popup.css`, круглая C на Яндексе, нативные account/entitlement/promo/track-request/upload/support мосты. **НО в popup сейчас остаются ручные поля Track ID / ссылки и метаданных — их нужно убрать из обычного сценария и подключить auto-current**.
-- A1-361 после A1-360 добавил `NativeCurrentSong.java` и read-only hook `MediaSession.setMetadata(MediaMetadata)` в `ExitCallsiteWitness.java`; snapshot и equality guard `customerCurrentSong()` / `customerSongStillCurrent()`. Код **собирался** в [compile #48608960740](https://github.com/manufact-test/nomusic/actions/runs/48608960740) на `adb6af81`, isolated UI [#48608959747](https://github.com/manufact-test/nomusic/actions/runs/48608959747) PASS, JVM [#48608959585](https://github.com/manufact-test/nomusic/actions/runs/48608959585) PASS. **НО MediaSession metadata ещё не доказана источником реального точного Yandex Track ID**: `METADATA_KEY_MEDIA_ID` может отсутствовать/иметь другую семантику; нельзя объявлять этот observer готовым без runtime проверки. UI и уведомление к `NativeCurrentSong` **ещё не подключены**.
-- [MAINLINE-1 #48608960297](https://github.com/manufact-test/nomusic/actions/runs/48608960297) FAIL на **устаревшем инвентаре количества runtime classes** после нового `NativeCurrentSong` (`MAINLINE_CLASS_COUNT_CHANGED`), а не доказанная новая поломка звука. Прежде чем собирать owner APK, обновить `android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py` и `test_a1_mainline_runtime_inventory.py` ровно под новый класс с последующей проверкой реальных reference sets; **не ослаблять audio gates**. ARM13 runtime workflow может ещё выполняться; проверить актуальные результаты.
-- Есть server API `/api/v1/tracks/version-status?service=yandex&track_id=<exact_id>`, `/api/v1/track-requests`, `/api/v1/uploads`, `/api/v1/entitlement`; **не писать новые backend endpoints/админку**, пока не доказана необходимость. Подмена уже owner-accepted в альбомном тесте; НЕ трогать её AudioGrant/DTO/Cipher/AudioTrack.
-- Chrome source truth: `extension/src/upload/contract.ts` функция `uploadTargetFromStatus` требует точного ID и безопасной длительности; `extension/src/popup/version-status.ts` не объявляет версию отсутствующей без свежего сервера; `extension/src/popup/popup.ts` прикрепляет pinned exact track и отменяет устаревшие действия при смене песни. Повторить **смысл UX и защиты**, а не просто вид.
-- Документы: `docs/android/A1-360-ONE-UI-CHROME-DESKTOP-ANDROID-BRANDED-OVERLAY-20261210.md`, `docs/android/NEXT-CHAT.md`, `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md`.
+Базовая кодовая точка перед handoff-коммитом: `4ffe74f7db2d36128aa0894150096780efbeec3c`. Этот коммит исправил выбор активной MediaSession: пустые вторичные сессии больше не вытесняют сессию с метаданными. Следующий коммит фиксирует текущую реализацию и handoff; после него всегда сверять live HEAD.
 
-## Порядок следующего чата: объединить в ОДИН общий owner test
+**Что уже есть в коде:**
+- `NativeCurrentSong` — общий immutable snapshot с revision, точным ID, названием, исполнителем, альбомом и длительностью. ID принимается только через существующий `NativeYandexTrackLink.trackId` из `MediaSession` metadata; конфликт mediaId/mediaUri и неподтверждённые ID закрываются fail-closed.
+- `ExitCallsiteWitness` наблюдает read-only `MediaSession.setMetadata`, `setActive` и `release`. В выборе участвуют только активные сессии с валидными metadata. FileInfo / Next / prefetch для определения текущей песни не используются. Vendor-вызов проходит один раз и без изменения аргументов.
+- Один `NativeCurrentSong` подключён к `NativeCelikomWebPanel` и `NativeCelikomNotification`. В мобильном HTML/JS нет ручных полей Track ID, ссылки, названия, исполнителя или длительности.
+- При смене Track ID запрашивается существующий `tracks/version-status?service=yandex&track_id=...`; `unknown/checking` не трактуется как отсутствие версии. Состояние кэшируется коротким event-driven интервалом, не используется частый polling.
+- Предложение привязано к pinned revision и идёт через существующий `/api/v1/track-requests`. Upload открывает штатный Android SAF picker, принимает MP3/M4A, использует автоматически полученные метаданные и повторно проверяет текущую песню до и во время загрузки. Успешная загрузка переходит в `pending`.
+- Отдельное notification CELIKOM использует `CATEGORY_STATUS`, низкий importance, без собственного MediaSession/player, без звука и вибрации. Тап открывает нашу панель; Suggest выполняется по точному pinned track; Upload открывает панель CELIKOM с ожиданием свежего version-status. Если уведомления/permission недоступны, это не должно влиять на музыку и кнопку C.
+- JVM `NativeCurrentSongTest`, isolated UI/source contract и точный MAINLINE inventory уже содержат новые классы. Inventory сейчас фиксирует 38 runtime classes, 69 source-root classes и 66 included source classes; аудио-gates не ослаблялись.
 
-1. Без новой глобальной диагностики Яндекса **доказать реальный точный текущий трек**. Сначала проверить уже добавленный `MediaSession.setMetadata` в контексте нашей независимой Yandex clone и реальную семантику ID/названия/длительности. Если нет точного ID — использовать только подтверждённый другой read-only CURRENT-selection anchor, не FileInfo prefetch и не эвристику по artist/title. При необходимости одна компактная диагностическая точка на одну приёмочную APK, а не многодневное исследование.
-2. Ввести один immutable current-song snapshot/epoch для panel + notification. Вывести название/исполнителя/статус, query `version-status` при изменении ID, не при каждом кадре; исключить stale после Next/logout/ошибки; не раскрывать ID пользователю. Показать/скрыть actions по `none/pending/approved/unknown`.
-3. Убрать ручные поля из обычного UX панели. Кнопки «Предложить» и «Загрузить» используют один и тот же pinned CURRENT ID и перед отправкой повторно сверяют актуальную песню/сессию; upload запускает Android SAF и server-moderated `pending`. Если нужны дополнительные метаданные/длительность — брать автоматически из подтверждённого источника, не ставить перед пользователем техническую форму. Не отправлять неверный трек.
-4. Добавить собственное компактное, контекстное Android notification с теми же данными и действиями, без вмешательства в уведомление Яндекса и без второго проигрывателя. Проверить реальные правила Android 13+/HONOR.
-5. Обновить статические contracts, inventory, Gradle/ARM13/JVM tests; затем **одна PRIVATE/DRAFT тестовая APK** только по согласию владельца. Одним тестом: текущая песня A, смена на B (защита от предзагрузки), наличие/отсутствие/pending версии, предложение в админке, выбор и отправка MP3/M4A на модерацию, раскрытие шторки, действия шторки, музыка без лагов, реальный fallback. Без публикации/продакшен-деплоя/второго аудио.
+**Что НЕ доказано:**
+- Точный publisher Track ID из реального Yandex MediaSession на HONOR 50 — только runtime тестом. Кодовая проверка exact numeric ID не заменяет тест на устройстве.
+- Реальная доставка notification и permission POST_NOTIFICATIONS в целевом clone package на Android 13/HONOR 50.
+- Полный сценарий A→B, none/pending/approved, предложение в админке, upload и отсутствие влияния на музыку.
+- APK для A1-362 не собиралась и владельцу не выдавалась. Production, deploy и публикация не выполнялись.
 
-**Приёмочный критерий владельца:** _«Слушаю любую песню, вижу её в CELIKOM и в Android-шторке; если версии нет — одно нажатие предлагает или открывает загрузку, без ввода ID. Если версия уже есть — никаких кнопок добавления. Весь Яндекс и воспроизведение продолжают работать, как раньше»._ 
+**CI на исходном HEAD `4ffe74f7` (последний известный срез):**
+- renderer observer JVM #48630847823 — PASS;
+- isolated account/UI contract #48630847382 — PASS;
+- #170 read-only module compile #48630847349 — PASS;
+- full x64 module workflow #48630847580 — IN_PROGRESS; scoped module build step уже PASS, final exact observer compile/private verification ещё не завершились;
+- clone-only ARM13 #48630849770 — FAIL / `CLONE_ONLY_MASTER_KEY_INIT_OR_MAIN_NO_GO`;
+- MAINLINE playback diagnostics #48630847986 — FAIL / `METRICA_READONLY_NATIVE_MAIN_NO_GO`.
+Последние два результата не являются PASS и не должны замалчиваться. Они относятся к существующим ARM13/runtime gates; сначала открыть их конкретные логи и классифицировать причину. Не менять frozen audio из-за одного статуса без причинного доказательства.
+
+## Следующие действия
+
+1. Сверить live branch HEAD и результаты всех CI, в первую очередь завершение x64 #48630847580 и причины двух ARM13/runtime NO_GO. Не запускать новую широкую диагностику Яндекса.
+2. Проверить compile/JVM/isolated UI, точный MAINLINE inventory и ARM13 на текущем HEAD. Исправлять только конкретные найденные проблемы; не ослаблять audio gates и не менять MAINLINE-1.
+3. На устройстве проверить, что MediaSession действительно отдаёт точный Track ID именно выбранной песни, а не следующей/предзагруженной; затем проверить название, исполнителя и длительность. Отдельно проверить permission и доставку notification на Android 13.
+4. После CI PASS и отдельного разрешения владельца подготовить **одну общую PRIVATE/DRAFT тестовую APK**. Не собирать серию APK и не делать production deploy.
+5. Один общий walkthrough: track A → track B; none/pending/approved; предложение в существующую админку; MP3/M4A upload в pending; tap/suggest/upload из шторки; кнопка C; play/pause/seek и короткая проверка отсутствия лагов.
+6. Если permission/notification отключены, убедиться, что обычная музыка и панель C остаются работоспособными. Никаких новых проигрывателей, MediaSession или backend/admin.
+
+**Приёмочный критерий владельца:** _«Слушаю любую песню, вижу её в CELIKOM и в Android-шторке; если версии нет — одно нажатие предлагает или открывает загрузку, без ввода ID. Если версия уже есть — никаких кнопок добавления. Весь Яндекс и воспроизведение продолжают работать, как раньше»._

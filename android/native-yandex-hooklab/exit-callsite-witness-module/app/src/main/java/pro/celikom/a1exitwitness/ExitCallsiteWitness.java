@@ -128,6 +128,21 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualStopped;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
     private boolean customerMetadataHookReady;
+    private boolean customerActiveHookReady;
+    private boolean customerReleaseHookReady;
+    private final Object customerMediaSessionLock=new Object();
+    private final Map<Object,NativeCurrentSong.Metadata> customerSessionMetadata=new WeakHashMap<>();
+    private final Map<Object,Long> customerActiveMediaSessions=new WeakHashMap<>();
+    private Object currentCustomerMediaSession;
+    private long customerMediaSessionSequence;
+    private final java.util.Set<Method> customerNotificationIntentHooks=
+        Collections.synchronizedSet(new java.util.HashSet<>());
+    private volatile String customerVersionStatusRequestId;
+    private volatile long customerVersionStatusVerifiedAt;
+    private final java.util.ArrayList<java.util.function.Consumer<String>>
+        customerVersionStatusWaiters=new java.util.ArrayList<>();
+    private NativeCelikomNotification customerNotification;
+    private boolean customerSuggestionInFlight;
     private boolean ownerStartRequiresLogin;
     private long ownerAutoStartRetryAfterMs;
     private volatile String ownerAutoStartStatus = "ОЖИДАНИЕ";
@@ -7548,6 +7563,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("DIAGNOSTIC_CAPTURE", "LOCAL_FILE", "READY");
             emit("DIAGNOSTIC_BUILD", DIAGNOSTIC_BUILD, "ACTIVE");
         } catch (Throwable ignored) { }
+        ensureCustomerNotification(app);
         if (diagnosticUiReady) return;
         try {
             installReadOnlyCurrentSongMetadata();
@@ -7563,8 +7579,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     logActivityPhase(activity,"RESUMED");
                     observeAccountSnapshot(activity);
                     observeOnboardingReadOnly(activity);
+                    installCustomerNotificationIntentHook(activity.getClass());
                     attachDiagnosticExportButton(activity);
                     autoStartOwnerIfSession(activity);
+                    syncCustomerSongState();
+                    refreshCustomerSongStatus(false);
+                    if(customerNotification!=null) {
+                        customerNotification.ensurePermission(activity);
+                        customerNotification.refresh();
+                    }
+                    handleCustomerNotificationIntent(activity,activity.getIntent());
                 }
                 @Override public void onActivityPaused(Activity activity) {
                     logActivityPhase(activity,"PAUSED");
@@ -8491,9 +8515,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /** Read actual currently published Yandex MediaSession metadata, not
-     * request-time FileInfo IDs, which also include prefetch/Next/MyWave.
-     * Hook NEVER mutates metadata or changes original media session behavior.
+    /** Read only the metadata published by the selected ACTIVE Yandex session.
+     * FileInfo request IDs are deliberately never consulted: they include prefetch.
      */
     static NativeCurrentSong.Snapshot customerCurrentSong() {
         return CURRENT_CUSTOMER_SONG.snapshot();
@@ -8504,46 +8527,364 @@ public final class ExitCallsiteWitness extends XposedModule {
         return CURRENT_CUSTOMER_SONG.same(pinned,requiresDuration);
     }
 
+    private NativeCurrentSong.Metadata currentSongMetadata(Object candidate) {
+        if(!(candidate instanceof android.media.MediaMetadata))return null;
+        android.media.MediaMetadata metadata=(android.media.MediaMetadata)candidate;
+        String mediaId=metadata.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID);
+        String mediaUri=metadata.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_URI);
+        String title=metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+        if(title==null)title=metadata.getString(
+            android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+        String artist=metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+        if(artist==null)artist=metadata.getString(
+            android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+        String album=metadata.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM);
+        long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
+        return NativeCurrentSong.Metadata.from(mediaId,mediaUri,duration,title,artist,album);
+    }
+
     private synchronized void installReadOnlyCurrentSongMetadata() {
-        if(customerMetadataHookReady)return;
+        if(customerMetadataHookReady&&customerActiveHookReady)return;
         try {
-            Method method=android.media.session.MediaSession.class
-                .getDeclaredMethod("setMetadata",android.media.MediaMetadata.class);
-            hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                .intercept(chain->{
-                    Object candidate=chain.getArg(0);
-                    Object result=chain.proceed(); // unchanged vendor call, once.
-                    try {
-                        if(candidate instanceof android.media.MediaMetadata) {
-                            android.media.MediaMetadata metadata=
-                                (android.media.MediaMetadata)candidate;
-                            String mediaId=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_MEDIA_ID);
-                            String mediaUri=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_MEDIA_URI);
-                            String title=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_TITLE);
-                            if(title==null)title=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-                            String artist=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_ARTIST);
-                            String album=metadata.getString(
-                                android.media.MediaMetadata.METADATA_KEY_ALBUM);
-                            long duration=metadata.getLong(
-                                android.media.MediaMetadata.METADATA_KEY_DURATION);
-                            CURRENT_CUSTOMER_SONG.observe(mediaId,mediaUri,duration,
-                                title,artist,album);
-                        }else CURRENT_CUSTOMER_SONG.clear();
-                    }catch(Throwable ignored) {
-                        CURRENT_CUSTOMER_SONG.clear();
-                    }
-                    return result;
-                });
-            customerMetadataHookReady=true;
-            emit("CUSTOMER_CURRENT_SONG","MEDIASESSION_METADATA","OBSERVING");
+            if(!customerMetadataHookReady) {
+                Method metadataMethod=android.media.session.MediaSession.class
+                    .getDeclaredMethod("setMetadata",android.media.MediaMetadata.class);
+                hook(metadataMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object session=chain.getThisObject();
+                        Object candidate=chain.getArg(0);
+                        Object result=chain.proceed(); // exactly one unchanged vendor call.
+                        NativeCurrentSong.Metadata metadata=null;
+                        try {metadata=currentSongMetadata(candidate);}catch(Throwable ignored) {}
+                        boolean active;
+                        synchronized(customerMediaSessionLock) {
+                            if(metadata==null)customerSessionMetadata.remove(session);
+                            else customerSessionMetadata.put(session,metadata);
+                            active=customerActiveMediaSessions.containsKey(session);
+                            if(active&&metadata!=null)customerActiveMediaSessions.put(
+                                session,++customerMediaSessionSequence);
+                        }
+                        if(active) {
+                            if(metadata==null)selectLatestActiveCustomerMediaSession();
+                            else publishCurrentCustomerMediaSession(session,metadata);
+                        }
+                        return result;
+                    });
+                customerMetadataHookReady=true;
+            }
         }catch(Throwable ignored) {
             emit("CUSTOMER_CURRENT_SONG","MEDIASESSION_METADATA","UNAVAILABLE");
         }
+        try {
+            if(!customerActiveHookReady) {
+                Method activeMethod=android.media.session.MediaSession.class
+                    .getDeclaredMethod("setActive",boolean.class);
+                hook(activeMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object session=chain.getThisObject();
+                        boolean active=Boolean.TRUE.equals(chain.getArg(0));
+                        Object result=chain.proceed();
+                        NativeCurrentSong.Metadata metadata=null;
+                        if(active) {
+                            synchronized(customerMediaSessionLock) {
+                                customerActiveMediaSessions.put(
+                                    session,++customerMediaSessionSequence);
+                                metadata=customerSessionMetadata.get(session);
+                            }
+                            if(metadata==null)selectLatestActiveCustomerMediaSession();
+                            else publishCurrentCustomerMediaSession(session,metadata);
+                        } else {
+                            boolean wasCurrent;
+                            synchronized(customerMediaSessionLock) {
+                                customerActiveMediaSessions.remove(session);
+                                wasCurrent=currentCustomerMediaSession==session;
+                            }
+                            if(wasCurrent)selectLatestActiveCustomerMediaSession();
+                        }
+                        return result;
+                    });
+                customerActiveHookReady=true;
+            }
+        }catch(Throwable ignored) {
+            emit("CUSTOMER_CURRENT_SONG","ACTIVE_SESSION","UNAVAILABLE");
+        }
+        try {
+            if(!customerReleaseHookReady) {
+                Method releaseMethod=android.media.session.MediaSession.class
+                    .getDeclaredMethod("release");
+                hook(releaseMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object session=chain.getThisObject();
+                        Object result=chain.proceed();
+                        boolean wasCurrent;
+                        synchronized(customerMediaSessionLock) {
+                            customerSessionMetadata.remove(session);
+                            customerActiveMediaSessions.remove(session);
+                            wasCurrent=currentCustomerMediaSession==session;
+                        }
+                        if(wasCurrent)selectLatestActiveCustomerMediaSession();
+                        return result;
+                    });
+                customerReleaseHookReady=true;
+            }
+        }catch(Throwable ignored) {
+            // release() is optional cleanup; the metadata and active hooks are required.
+        }
+        if(customerMetadataHookReady&&customerActiveHookReady)
+            emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_READY");
+        else
+            emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_UNAVAILABLE");
+    }
+
+    private void publishCurrentCustomerMediaSession(Object session,
+            NativeCurrentSong.Metadata metadata) {
+        NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
+        synchronized(customerMediaSessionLock) {currentCustomerMediaSession=session;}
+        syncCustomerSongState();
+        CURRENT_CUSTOMER_SONG.observe(metadata);
+        NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
+        if(after==null) {
+            customerVersionStatusRequestId=null;
+            customerVersionStatusVerifiedAt=0L;
+            completeCustomerVersionStatusWaiters("unknown");
+        } else if(before==null||!before.id.equals(after.id)) {
+            customerVersionStatusRequestId=null;
+            customerVersionStatusVerifiedAt=0L;
+            completeCustomerVersionStatusWaiters("track_changed");
+            refreshCustomerSongStatus(true);
+        }
+        if(customerNotification!=null)customerNotification.refresh();
+        emit("CUSTOMER_CURRENT_SONG","IDENTITY",
+            after==null?"UNKNOWN":"EXACT_TRACK_ID");
+    }
+
+    private void selectLatestActiveCustomerMediaSession() {
+        Object selected=null;
+        NativeCurrentSong.Metadata metadata=null;
+        long newest=Long.MIN_VALUE;
+        synchronized(customerMediaSessionLock) {
+            for(Map.Entry<Object,Long> entry:customerActiveMediaSessions.entrySet()) {
+                Long sequence=entry.getValue();
+                NativeCurrentSong.Metadata candidate=customerSessionMetadata.get(entry.getKey());
+                if(sequence!=null&&sequence>newest&&candidate!=null) {
+                    newest=sequence;
+                    selected=entry.getKey();
+                    metadata=candidate;
+                }
+            }
+            currentCustomerMediaSession=selected;
+        }
+        publishCurrentCustomerMediaSession(selected,metadata);
+    }
+
+    private synchronized void ensureCustomerNotification(Context context) {
+        if(customerNotification!=null||context==null)return;
+        try {
+            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG);
+        }catch(Throwable ignored) {
+            emit("CUSTOMER_NOTIFICATION","INIT","UNAVAILABLE");
+        }
+    }
+
+    private void completeCustomerVersionStatusWaiters(String status) {
+        java.util.ArrayList<java.util.function.Consumer<String>> pending;
+        synchronized(customerVersionStatusWaiters) {
+            pending=new java.util.ArrayList<>(customerVersionStatusWaiters);
+            customerVersionStatusWaiters.clear();
+        }
+        for(java.util.function.Consumer<String> waiter:pending) {
+            try {
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                    .post(()->{try {waiter.accept(status);}catch(Throwable ignored) {}});
+            }catch(Throwable ignored) {}
+        }
+    }
+
+    private void syncCustomerSongState() {
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        boolean signed=control!=null&&control.hasSession();
+        if(!signed) {
+            customerVersionStatusRequestId=null;
+            customerVersionStatusVerifiedAt=0L;
+        }
+        CURRENT_CUSTOMER_SONG.setSignedIn(signed);
+        String status=ownerAutoStartStatus;
+        String connection;
+        if("НЕТ ДОСТУПА".equals(status)||"СЕРВЕР".equals(status)
+                ||"СБОЙ СЕТИ".equals(status)||"СБОЙ СЕССИИ".equals(status)
+                ||"СБОЙ АКТИВАЦИИ".equals(status)||"ОШИБКА".equals(status))
+            connection="error";
+        else if(ownerAutoStartInFlight||ownerManualLoginInFlight
+                ||"ПРОВЕРКА".equals(status)||"ВХОД".equals(status)
+                ||"ОЖИДАНИЕ".equals(status))
+            connection="connecting";
+        else if(control!=null&&control.enabled())connection="working";
+        else connection="original";
+        CURRENT_CUSTOMER_SONG.setConnectionStatus(connection);
+    }
+
+    private void refreshCustomerSongStatus(boolean force) {
+        refreshCustomerSongStatus(force,null);
+    }
+
+    private void refreshCustomerSongStatus(boolean force,
+            java.util.function.Consumer<String> callback) {
+        syncCustomerSongState();
+        NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+        if(pinned==null) {
+            customerVersionStatusRequestId=null;
+            customerVersionStatusVerifiedAt=0L;
+            completeCustomerVersionStatusWaiters("unknown");
+            if(callback!=null)callback.accept("unknown");
+            return;
+        }
+        NativeOwnerControlPlane control=nativeOwnerControl;
+        if(control==null||!control.hasSession()) {
+            customerVersionStatusRequestId=null;
+            customerVersionStatusVerifiedAt=0L;
+            CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"unknown");
+            completeCustomerVersionStatusWaiters("unknown");
+            if(callback!=null)callback.accept("unknown");
+            return;
+        }
+        NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
+        if(pinned.id.equals(customerVersionStatusRequestId)
+                &&"checking".equals(current.versionStatus)) {
+            if(callback!=null)synchronized(customerVersionStatusWaiters) {
+                customerVersionStatusWaiters.add(callback);
+            }
+            return;
+        }
+        if(!force&&pinned.id.equals(customerVersionStatusRequestId)
+                &&customerVersionStatusVerifiedAt>0L
+                &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
+            if(callback!=null)callback.accept(current.versionStatus);
+            return;
+        }
+        customerVersionStatusRequestId=pinned.id;
+        customerVersionStatusVerifiedAt=0L;
+        synchronized(customerVersionStatusWaiters) {
+            if(callback!=null)customerVersionStatusWaiters.add(callback);
+        }
+        CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned);
+        control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
+            (data,error)->{
+                NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
+                if(now==null||!pinned.id.equals(now.id))return;
+                String status=error==null&&data!=null?data.optString("status",""):"";
+                if(!"none".equals(status)&&!"pending".equals(status)
+                        &&!"approved".equals(status)) {
+                    customerVersionStatusRequestId=null;
+                    customerVersionStatusVerifiedAt=0L;
+                    status="unknown";
+                } else {
+                    customerVersionStatusVerifiedAt=System.currentTimeMillis();
+                }
+                CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
+                completeCustomerVersionStatusWaiters(status);
+            });
+    }
+
+    private synchronized void installCustomerNotificationIntentHook(Class<?> activityType) {
+        for(Class<?> type=activityType;type!=null&&Activity.class.isAssignableFrom(type);
+                type=type.getSuperclass()) {
+            try {
+                Method method=type.getDeclaredMethod("onNewIntent",Intent.class);
+                if(!customerNotificationIntentHooks.add(method))return;
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object result=chain.proceed();
+                        try {
+                            Activity activity=(Activity)chain.getThisObject();
+                            Intent intent=(Intent)chain.getArg(0);
+                            if(intent!=null&&PACKAGE.equals(activity.getPackageName())) {
+                                activity.setIntent(intent);
+                                handleCustomerNotificationIntent(activity,intent);
+                            }
+                        }catch(Throwable ignored) {}
+                        return result;
+                    });
+                return;
+            }catch(NoSuchMethodException ignored) {
+            }catch(Throwable ignored) {
+                return;
+            }
+        }
+    }
+
+    private void handleCustomerNotificationIntent(Activity activity,Intent intent) {
+        if(activity==null||intent==null||!PACKAGE.equals(activity.getPackageName()))return;
+        String action=intent.getStringExtra(NativeCelikomNotification.EXTRA_ACTION);
+        if(action==null)return;
+        String trackId=intent.getStringExtra(NativeCelikomNotification.EXTRA_TRACK_ID);
+        long revision=intent.getLongExtra(NativeCelikomNotification.EXTRA_REVISION,-1L);
+        intent.removeExtra(NativeCelikomNotification.EXTRA_ACTION);
+        intent.removeExtra(NativeCelikomNotification.EXTRA_TRACK_ID);
+        intent.removeExtra(NativeCelikomNotification.EXTRA_REVISION);
+        activity.setIntent(intent);
+        View decor=activity.getWindow()==null?null:activity.getWindow().getDecorView();
+        if(decor==null)return;
+        decor.post(()->{
+            if(activity.isFinishing()||activity.isDestroyed())return;
+            if("open".equals(action)) {
+                openBrandedCelikomPanel(activity,null,null);
+                return;
+            }
+            NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+            if(pinned==null||trackId==null||!trackId.equals(pinned.id)
+                    ||revision!=pinned.revision||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                Toast.makeText(activity,
+                    "Текущая песня изменилась. Обновите CELIKOM.",
+                    Toast.LENGTH_LONG).show();
+                refreshCustomerSongStatus(true);
+                return;
+            }
+            if("suggest".equals(action)) {
+                handleCustomerNotificationSuggest(activity,pinned);
+                return;
+            }
+            if("upload".equals(action)) {
+                syncCustomerSongState();
+                if(!CURRENT_CUSTOMER_SONG.state().signedIn) {
+                    Toast.makeText(activity,"Войдите в CELIKOM для загрузки версии.",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                openBrandedCelikomPanel(activity,null,"upload");
+            }
+        });
+    }
+
+    private void handleCustomerNotificationSuggest(Activity activity,
+            NativeCurrentSong.Snapshot pinned) {
+        if(customerSuggestionInFlight)return;
+        refreshCustomerSongStatus(true,status->{
+            if(!CURRENT_CUSTOMER_SONG.same(pinned,false)
+                    ||!"none".equals(status)||!CURRENT_CUSTOMER_SONG.state().canSuggest()) {
+                if(activity!=null)Toast.makeText(activity,
+                    "Предложение недоступно: версия уже есть или песня изменилась.",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(control==null||!control.hasSession())return;
+            customerSuggestionInFlight=true;
+            control.requestTrack(pinned.id,pinned.artist,pinned.title,
+                ()->CURRENT_CUSTOMER_SONG.same(pinned,false),result->{
+                    customerSuggestionInFlight=false;
+                    if("track_request_submitted".equals(result)) {
+                        CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
+                        if(activity!=null)Toast.makeText(activity,
+                            "Предложение отправлено на проверку CELIKOM.",
+                            Toast.LENGTH_LONG).show();
+                    } else {
+                        refreshCustomerSongStatus(true);
+                        if(activity!=null)Toast.makeText(activity,
+                            "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
+                            Toast.LENGTH_LONG).show();
+                    }
+                });
+        });
     }
 
     private void attachDiagnosticExportButton(Activity activity) {
@@ -8599,6 +8940,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void updateDiagnosticButtonStatus(Activity activity,String status) {
+        syncCustomerSongState();
+        refreshCustomerSongStatus(false);
+        if(customerNotification!=null)customerNotification.refresh();
         if(activity==null || status==null)return;
         try {
             if(activity.getWindow()==null)return;
@@ -8612,9 +8956,16 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     /** The common CELIKOM popup is an offline copy of extension DOM + CSS. */
     private void openBrandedCelikomPanel(Activity activity,TextView button) {
+        openBrandedCelikomPanel(activity,button,null);
+    }
+
+    private void openBrandedCelikomPanel(Activity activity,TextView button,
+            String initialAction) {
         NativeOwnerControlPlane control=ownerControl(activity);
+        syncCustomerSongState();
+        refreshCustomerSongStatus(initialAction!=null);
         boolean opened=NativeCelikomWebPanel.show(activity,control,
-            new NativeCelikomWebPanel.Commands() {
+            CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
                     ownerManualStopped=false;
                     ownerStartRequiresLogin=false;
@@ -8628,14 +8979,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void restore() {
-                    // There is no unsafe mid-track source rewrite. On new source,
-                    // fail back to original Yandex until the user presses Start.
+                    // No mid-track source rewrite: stop the CELIKOM route safely.
                     stop();
                 }
                 @Override public void exportDiagnostics() {
                     exportDiagnosticReport(activity,true);
                 }
-            });
+                @Override public void refreshSongStatus() {
+                    refreshCustomerSongStatus(false);
+                }
+                @Override public void forceRefreshSongStatus() {
+                    refreshCustomerSongStatus(true);
+                }
+            },initialAction);
+        if(opened&&customerNotification!=null) {
+            customerNotification.ensurePermission(activity);
+            customerNotification.refresh();
+        }
         if(!opened)Toast.makeText(activity,
             "Не удалось открыть панель CELIKOM",Toast.LENGTH_LONG).show();
     }

@@ -617,6 +617,12 @@ final class NativeOwnerControlPlane {
      * No vendor account, local file, diagnostic data or audio is transmitted.
      */
     void requestTrack(String input,String artist,String title,Status callback) {
+        requestTrack(input,artist,title,null,callback);
+    }
+
+    /** Pin a one-tap request to the exact current MediaSession snapshot. */
+    void requestTrack(String input,String artist,String title,
+            java.util.function.BooleanSupplier stillCurrent,Status callback) {
         String trackId=NativeYandexTrackLink.trackId(input);
         if(trackId==null || !safeLabel(artist) || !safeLabel(title)) {
             if(callback!=null)callback.done("invalid_track_request");
@@ -628,12 +634,16 @@ final class NativeOwnerControlPlane {
         customerNetwork.execute(()->{
             String decision="track_request_failed";
             try {
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("track_changed");
                 String token=access(generation);
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("track_changed");
                 submitTrackMultipart(trackId,author,song,token);
                 decision="track_request_submitted";
             } catch(Exception failure) {
-                decision=sessionRejected(failure)
-                    ?"login_required":"track_request_failed";
+                decision="track_changed".equals(failure.getMessage())?"track_changed"
+                    :sessionRejected(failure)?"login_required":"track_request_failed";
             }
             final String result=decision;
             main.post(()->{
@@ -802,6 +812,52 @@ final class NativeOwnerControlPlane {
         });
     }
 
+    /** Song support uses the same pinned ID and metadata as the visible track. */
+    void customerSupportSong(String message,NativeCurrentSong.Snapshot song,
+            String category,java.util.function.BooleanSupplier stillCurrent,
+            CustomerData callback) {
+        String trackId=song==null?null:NativeYandexTrackLink.trackId(song.id);
+        if(trackId==null||song==null||!safeLabel(song.title)||!safeLabel(song.artist)
+                ||!safeLabel(song.album)
+                ||!java.util.Arrays.asList(
+                    "not_replacing","wrong_version","audio_issue","other").contains(category)
+                ||message==null||message.trim().length()<3
+                ||message.getBytes(StandardCharsets.UTF_8).length>6000) {
+            if(callback!=null)callback.done(null,"invalid_request");
+            return;
+        }
+        final String body=message.trim();
+        final long generation=epoch.get();
+        customerNetwork.execute(()->{
+            JSONObject response=null;
+            String error="";
+            try {
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("track_changed");
+                String token=access(generation);
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("track_changed");
+                JSONObject track=new JSONObject().put("id",trackId)
+                    .put("title",song.title).put("artist",song.artist)
+                    .put("album",song.album);
+                JSONObject report=new JSONObject().put("category",category)
+                    .put("track",track).put("version","1.0.0")
+                    .put("diagnostics",new JSONObject());
+                JSONObject requestBody=new JSONObject().put("kind","song")
+                    .put("message",body)
+                    .put("request_key",java.util.UUID.randomUUID().toString())
+                    .put("report",report);
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("track_changed");
+                response=request("support",requestBody,token);
+            }catch(Exception failure) {
+                error="track_changed".equals(failure.getMessage())?"track_changed"
+                    :sessionRejected(failure)?"login_required":"support_unavailable";
+            }
+            customerReply(callback,response,error,generation);
+        });
+    }
+
     void customerSupport(String message,CustomerData callback) {
         if(message==null || message.trim().length()<3
                 || message.getBytes(StandardCharsets.UTF_8).length>6000) {
@@ -906,13 +962,24 @@ final class NativeOwnerControlPlane {
      */
     void customerUpload(android.content.Context context,android.net.Uri uri,
             NativeCustomerUpload.Metadata metadata,CustomerData callback) {
+        customerUpload(context,uri,metadata,null,callback);
+    }
+
+    /** Bound the upload to the same current-song revision selected before file picking. */
+    void customerUpload(android.content.Context context,android.net.Uri uri,
+            NativeCustomerUpload.Metadata metadata,
+            java.util.function.BooleanSupplier stillCurrent,CustomerData callback) {
         final long generation=epoch.get();
         final android.content.Context app=context.getApplicationContext();
         customerNetwork.execute(()->{
             JSONObject payload=null;
             String error="";
             try {
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("cancelled");
                 String token=access(generation);
+                if(stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                    throw new IOException("cancelled");
                 JSONObject config=request("config",null,null);
                 if(!config.optBoolean("upload_enabled")) {
                     error="uploads_disabled";
@@ -921,9 +988,12 @@ final class NativeOwnerControlPlane {
                     if(!entitlement.optBoolean("allowed"))error="access_denied";
                     else {
                         long configured=config.optLong("max_upload_size",0);
-                        if(generation!=epoch.get())error="cancelled";
+                        if(generation!=epoch.get()
+                                ||stillCurrent!=null&&!stillCurrent.getAsBoolean())
+                            error="cancelled";
                         else payload=NativeCustomerUpload.send(app,uri,metadata,token,configured,
-                            ()->generation==epoch.get());
+                            ()->generation==epoch.get()
+                                &&(stillCurrent==null||stillCurrent.getAsBoolean()));
                     }
                 }
             } catch(Exception failure) {
@@ -931,10 +1001,10 @@ final class NativeOwnerControlPlane {
                 else if(failure instanceof IOException
                         && failure.getMessage()!=null
                         && java.util.Arrays.asList("invalid_file","mp3_required",
-                            "file_permission_denied","upload_too_large","invalid_mp3",
-                            "file_unavailable","uploads_disabled","access_denied",
+                            "audio_format_required","file_permission_denied","upload_too_large",
+                            "invalid_mp3","file_unavailable","uploads_disabled","access_denied",
                             "track_pending","rate_limited","upload_failed",
-                            "invalid_upload_metadata").contains(failure.getMessage()))
+                            "invalid_upload_metadata","cancelled").contains(failure.getMessage()))
                     error=failure.getMessage();
                 else error="upload_failed";
             }

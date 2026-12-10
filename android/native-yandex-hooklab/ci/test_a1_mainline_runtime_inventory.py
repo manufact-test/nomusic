@@ -51,11 +51,11 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
     def test_live_repository_invariants(self):
         root = Path(__file__).resolve().parents[3]
         got = inventory(root)
-        self.assertEqual(got['root_runtime_class_count'], 36)
+        self.assertEqual(got['root_runtime_class_count'], 38)
         self.assertEqual(got['shared_runtime_class_count'], 28)
         self.assertEqual(got['authorized_120_class_count'], 3)
-        self.assertEqual(got['total_source_root_class_count'], 67)
-        self.assertEqual(got['total_included_source_class_count'], 64)
+        self.assertEqual(got['total_source_root_class_count'], 69)
+        self.assertEqual(got['total_included_source_class_count'], 66)
         self.assertEqual(got['build_excluded_candidates'], sorted([
             'NativePcmProbe', 'NativeProductionFactoryProxyGate',
             'NativeSourceInstanceFence']))
@@ -76,6 +76,8 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
         self.assertIn('NativeCustomerScreens', got['classes'])
         self.assertIn('NativeCustomerFilePicker', got['classes'])
         self.assertIn('NativeCelikomWebPanel', got['classes'])
+        self.assertIn('NativeCurrentSong', got['classes'])
+        self.assertIn('NativeCelikomNotification', got['classes'])
         self.assertFalse(got['classes']['NativePcmProbe']['unused_proven'])
         self.assertGreater(len(got['classes']['NativePcmProbe']['references']['tests']), 0)
         candidate_info = {**got['classes'], **got['shared_classes']}
