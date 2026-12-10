@@ -562,6 +562,13 @@ def _reachable_player_actions(start, forward, method_actions, max_depth=5):
     return found
 
 
+def _global_method_action_index(dex_index, method_actions):
+    return {
+        (dex_index, method_id): action
+        for method_id, action in method_actions.items()
+    }
+
+
 def _reachable_player_actions_bounded(
     start, forward, method_actions,
     max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
@@ -627,10 +634,9 @@ def _scan_dex(
                     else "OTHER_SHAPE"
                 ] += 1
 
-    global_method_actions = {
-        (dex_index, method_id): action
-        for method_id, action in method_actions.items()
-    }
+    global_method_actions = _global_method_action_index(
+        dex_index, method_actions
+    )
     call_sites = Counter()
     callers = defaultdict(set)
     caller_families = defaultdict(lambda: defaultdict(set))
@@ -660,7 +666,6 @@ def _scan_dex(
     global_dispatch_forward = defaultdict(set)
     global_callback_method_ids = defaultdict(set)
     global_named_control_targets = defaultdict(set)
-    global_method_actions = {}
     global_cross_dex_dispatch_edges = 0
     global_interface_dispatch_edges = 0
     global_interface_dispatch_truncated = 0

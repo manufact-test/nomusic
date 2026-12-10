@@ -28,6 +28,7 @@ from a1_signed_120_player_control_dispatch_audit import (
     _media_command_category,
     _proto_descriptor,
     _reachable_player_actions_bounded,
+    _global_method_action_index,
     MAX_PROTO_PARAMETERS,
 )
 
@@ -248,6 +249,12 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "PROTO_PARAMETER_COUNT_BOUND"):
             _proto_descriptor(FakeDex(256), 0)
+
+    def test_global_method_action_index_keeps_dex_identity(self):
+        self.assertEqual(
+            _global_method_action_index(2, {7: "SEEK", 9: "PAUSE"}),
+            {(2, 7): "SEEK", (2, 9): "PAUSE"},
+        )
 
     def test_cross_dex_reachability_traverses_tuple_nodes(self):
         start = (0, 10)
