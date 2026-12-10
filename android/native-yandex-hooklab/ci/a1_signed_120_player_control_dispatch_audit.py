@@ -84,10 +84,11 @@ KOTLIN_CALLBACK_ROOTS = tuple(
 MAX_DEX = 32
 MAX_CODE_BODIES = 300000
 MAX_CLASS_INTERFACES = 1024
-MAX_PROTO_PARAMETERS = 64
+MAX_PROTO_PARAMETERS = 255
 MAX_DIRECT_CALLERS_PER_ACTION = 128
 CONTROL_METHOD_NAMES = {"play", "pause", "resume", "setPlayWhenReady", "seekTo", "seekToDefaultPosition", "seekToNext", "seekToNextMediaItem", "seekToPrevious", "seekToPreviousMediaItem"}
 MAX_GRAPH_NODES_PER_DEPTH = 64
+MAX_GLOBAL_GRAPH_NODES_PER_DEPTH = 512
 MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE = 64
 
 
@@ -560,6 +561,37 @@ def _reachable_player_actions(start, forward, method_actions, max_depth=5):
     return found
 
 
+def _reachable_player_actions_bounded(
+    start, forward, method_actions, max_depth=5,
+    max_nodes_per_depth=MAX_GLOBAL_GRAPH_NODES_PER_DEPTH,
+):
+    """Bounded graph walk over (dex_index, method_id) nodes."""
+    found = {}
+    if start in method_actions:
+        found[method_actions[start]] = 0
+    frontier = {start}
+    seen = {start}
+    truncated = False
+    for depth in range(1, max_depth + 1):
+        next_frontier = set()
+        for node in frontier:
+            for target in forward.get(node, ()):
+                action = method_actions.get(target)
+                if action:
+                    found[action] = min(found.get(action, depth), depth)
+                elif target not in seen:
+                    next_frontier.add(target)
+        next_frontier.difference_update(seen)
+        if len(next_frontier) > max_nodes_per_depth:
+            truncated = True
+            next_frontier = set(sorted(next_frontier)[:max_nodes_per_depth])
+        frontier = next_frontier
+        seen.update(frontier)
+        if not frontier:
+            break
+    return found, truncated
+
+
 def _scan_dex(
     dex, player_roots, relations, dex_index=0, body_index=None,
     local_body_index=None, class_flags=None, interface_owners=None,
@@ -590,6 +622,10 @@ def _scan_dex(
                     else "OTHER_SHAPE"
                 ] += 1
 
+    global_method_actions = {
+        (dex_index, method_id): action
+        for method_id, action in method_actions.items()
+    }
     call_sites = Counter()
     callers = defaultdict(set)
     caller_families = defaultdict(lambda: defaultdict(set))
@@ -616,6 +652,14 @@ def _scan_dex(
     dispatch_reverse = defaultdict(set)
     interface_dispatch_edges = 0
     interface_dispatch_truncated = 0
+    global_dispatch_forward = defaultdict(set)
+    global_callback_method_ids = defaultdict(set)
+    global_named_control_targets = defaultdict(set)
+    global_method_actions = {}
+    global_cross_dex_dispatch_edges = 0
+    global_interface_dispatch_edges = 0
+    global_interface_dispatch_truncated = 0
+    global_callback_interface_dispatch_truncated = Counter()
     code_method_ids = set()
     code_bodies = 0
     undecoded = 0
@@ -634,6 +678,7 @@ def _scan_dex(
             callback_key = callback + "_" + CALLBACK_ACTIONS[name]
             callback_method_bodies[callback_key] += 1
             callback_method_ids[callback_key].add(caller_id)
+            global_callback_method_ids[callback_key].add((dex_index, caller_id))
         caller_family = _caller_family(owner, name, player_roots, relations)
         try:
             invokes = list(_decoded_invoke_edges(code))
@@ -654,6 +699,16 @@ def _scan_dex(
                 target_proto = "PROTO_PARAMETER_COUNT_BOUND"
             target_signature = (target_owner, target_name, target_proto)
             target_kind = _owner_kind(target_owner, class_flags, interface_owners)
+            caller_node = (dex_index, caller_id)
+            for body_dex, body_method_id in body_index.get(target_signature, ()):
+                body_node = (body_dex, body_method_id)
+                if body_node not in global_dispatch_forward[caller_node]:
+                    global_dispatch_forward[caller_node].add(body_node)
+                    if body_dex != dex_index:
+                        global_cross_dex_dispatch_edges += 1
+            if target_id in method_actions:
+                player_node = (dex_index, target_id)
+                global_dispatch_forward[caller_node].add(player_node)
             target_family = _owner_family(target_owner)
             invoke_kind = _invoke_kind(opcode)
             for local_method_id in local_body_index.get(target_signature, ()):
@@ -678,11 +733,30 @@ def _scan_dex(
                 )
                 named_control_calls[named_action][named_target_family] += 1
                 named_control_targets[named_action].add(target_id)
+                global_named_control_targets[named_action].add((dex_index, target_id))
                 named_control_callers[named_action][caller_family] += 1
                 named_control_target_details[named_action][
                     (target_owner, target_name, target_proto, invoke_kind)
                 ] += 1
                 named_control_callsite_callers[named_action].add(caller_id)
+
+            if (
+                invoke_kind in ("INTERFACE", "VIRTUAL")
+                and target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
+            ):
+                global_implementors = interface_implementor_index.get(target_signature, ())
+                if len(global_implementors) > MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE:
+                    global_interface_dispatch_truncated += 1
+                    if callback_key is not None:
+                        global_callback_interface_dispatch_truncated[callback_key] += 1
+                else:
+                    for implementor_dex, implementor_method_id in global_implementors:
+                        implementor_node = (implementor_dex, implementor_method_id)
+                        if implementor_node not in global_dispatch_forward[caller_node]:
+                            global_dispatch_forward[caller_node].add(implementor_node)
+                            global_interface_dispatch_edges += 1
+                            if implementor_dex != dex_index:
+                                global_cross_dex_dispatch_edges += 1
 
             relevant_dispatch_caller = (
                 callback_key is not None
@@ -915,6 +989,14 @@ def _scan_dex(
         "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": named_target_player_with_interface_dispatch,
         "same_dex_interface_dispatch_edges": interface_dispatch_edges,
         "interface_dispatch_callsite_truncated": interface_dispatch_truncated,
+        "global_dispatch_forward": global_dispatch_forward,
+        "global_method_actions": global_method_actions,
+        "global_callback_method_ids": global_callback_method_ids,
+        "global_named_control_targets": global_named_control_targets,
+        "global_cross_dex_dispatch_edges": global_cross_dex_dispatch_edges,
+        "global_interface_dispatch_edges": global_interface_dispatch_edges,
+        "global_interface_dispatch_truncated": global_interface_dispatch_truncated,
+        "global_callback_interface_dispatch_truncated": global_callback_interface_dispatch_truncated,
         "seek_call_shapes": seek_shapes,
         "callback_method_bodies": callback_method_bodies,
         "callback_bodies_calling_player": callback_bodies_calling_player,
@@ -1082,11 +1164,32 @@ def scan_signed_xapk(path):
             "platform_transport_control_callsites": 0,
             "media3_transport_control_callsites": 0,
         }
+        global_dispatch_forward = defaultdict(set)
+        global_method_actions = {}
+        global_callback_method_ids = defaultdict(set)
+        global_named_control_targets = defaultdict(set)
+        global_cross_dex_dispatch_edges = 0
+        global_interface_dispatch_edges = 0
+        global_interface_dispatch_truncated = 0
+        global_callback_interface_dispatch_truncated = Counter()
         for dex_index, dex in enumerate(dex_objects):
             result = _scan_dex(
                 dex, player_roots, all_relations, dex_index,
                 global_body_index, local_body_indexes[dex_index],
                 all_class_flags, all_interface_owners, interface_implementor_index,
+            )
+            for caller_node, targets in result["global_dispatch_forward"].items():
+                global_dispatch_forward[caller_node].update(targets)
+            global_method_actions.update(result["global_method_actions"])
+            for callback_key, nodes in result["global_callback_method_ids"].items():
+                global_callback_method_ids[callback_key].update(nodes)
+            for action, nodes in result["global_named_control_targets"].items():
+                global_named_control_targets[action].update(nodes)
+            global_cross_dex_dispatch_edges += result["global_cross_dex_dispatch_edges"]
+            global_interface_dispatch_edges += result["global_interface_dispatch_edges"]
+            global_interface_dispatch_truncated += result["global_interface_dispatch_truncated"]
+            global_callback_interface_dispatch_truncated.update(
+                result["global_callback_interface_dispatch_truncated"]
             )
             totals["code_bodies"] += result["code_bodies"]
             totals["undecoded_code_bodies"] += result["undecoded_code_bodies"]
@@ -1143,6 +1246,34 @@ def scan_signed_xapk(path):
             ):
                 totals[key] += result[key]
 
+        global_callback_to_player = defaultdict(Counter)
+        global_callback_reachability_truncated = Counter()
+        for callback_key, nodes in global_callback_method_ids.items():
+            for node in nodes:
+                reachable, truncated = _reachable_player_actions_bounded(
+                    node, global_dispatch_forward, global_method_actions, max_depth=5
+                )
+                for action, depth in reachable.items():
+                    global_callback_to_player[callback_key][
+                        action + "_DEPTH_" + str(depth)
+                    ] += 1
+                if truncated:
+                    global_callback_reachability_truncated[callback_key] += 1
+
+        global_named_target_to_player = defaultdict(Counter)
+        global_named_target_reachability_truncated = Counter()
+        for action, nodes in global_named_control_targets.items():
+            for node in nodes:
+                reachable, truncated = _reachable_player_actions_bounded(
+                    node, global_dispatch_forward, global_method_actions, max_depth=5
+                )
+                for player_action, depth in reachable.items():
+                    global_named_target_to_player[action][
+                        player_action + "_DEPTH_" + str(depth)
+                    ] += 1
+                if truncated:
+                    global_named_target_reachability_truncated[action] += 1
+
         stage = "REPORT"
         def counters(value):
             return dict(sorted(value.items()))
@@ -1183,6 +1314,10 @@ def scan_signed_xapk(path):
                 callback_key: counters(actions)
                 for callback_key, actions in sorted(totals["callback_to_player_reachability_within_five_edges"].items())
             },
+            "callback_to_player_reachability_with_cross_dex_body_and_interface_dispatch_within_five_edges": {
+                callback_key: counters(actions)
+                for callback_key, actions in sorted(global_callback_to_player.items())
+            },
             "named_control_target_body_presence": {
                 action: counters(counts)
                 for action, counts in sorted(totals["named_control_target_body_presence"].items())
@@ -1190,6 +1325,10 @@ def scan_signed_xapk(path):
             "named_control_target_player_reachability_within_five_edges": {
                 action: counters(counts)
                 for action, counts in sorted(totals["named_control_target_player_reachability_within_five_edges"].items())
+            },
+            "named_control_target_player_reachability_with_cross_dex_body_and_interface_dispatch_within_five_edges": {
+                action: counters(counts)
+                for action, counts in sorted(global_named_target_to_player.items())
             },
             "named_control_target_package_resolution": {
                 action: counters(counts)
@@ -1213,6 +1352,12 @@ def scan_signed_xapk(path):
             },
             "same_dex_interface_dispatch_edges": totals["same_dex_interface_dispatch_edges"],
             "interface_dispatch_callsite_truncated": totals["interface_dispatch_callsite_truncated"],
+            "global_interface_dispatch_edges": global_interface_dispatch_edges,
+            "global_interface_dispatch_callsite_truncated": global_interface_dispatch_truncated,
+            "cross_dex_dispatch_body_edges": global_cross_dex_dispatch_edges,
+            "global_callback_interface_dispatch_truncated": counters(global_callback_interface_dispatch_truncated),
+            "global_callback_reachability_truncated": counters(global_callback_reachability_truncated),
+            "global_named_target_reachability_truncated": counters(global_named_target_reachability_truncated),
             "body_inventory_proto_bound_skips": body_inventory_proto_bound_skips,
             "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),
@@ -1231,6 +1376,8 @@ def scan_signed_xapk(path):
             ),
             "cross_dex_calls_resolved": False,
             "cross_dex_method_body_inventory_resolved": True,
+            "bounded_cross_dex_candidate_graph_built": True,
+            "bounded_cross_dex_candidate_graph_traversed": True,
             "interface_implementor_body_inventory_resolved": True,
             "same_dex_interface_dispatch_traversal_bounded": True,
             "cross_dex_call_paths_resolved": False,

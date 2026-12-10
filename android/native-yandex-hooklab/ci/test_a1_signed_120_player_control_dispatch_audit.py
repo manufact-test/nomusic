@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic tests for the privacy-bounded signed #120 Player control audit."""
+import struct
 import sys
 import unittest
 from pathlib import Path
@@ -25,6 +26,9 @@ from a1_signed_120_player_control_dispatch_audit import (
     _build_interface_implementor_index,
     _target_resolution,
     _media_command_category,
+    _proto_descriptor,
+    _reachable_player_actions_bounded,
+    MAX_PROTO_PARAMETERS,
 )
 
 
@@ -220,6 +224,41 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             ),
             {"SEEK": 2},
         )
+
+    def test_proto_descriptor_accepts_parameter_count_above_old_guard(self):
+        class FakeDex:
+            def __init__(self, count):
+                proto_off = 112
+                parameters_off = proto_off + 12
+                self.data = bytearray(parameters_off + 4 + count * 2)
+                struct.pack_into("<II", self.data, 72, 1, proto_off)
+                struct.pack_into("<III", self.data, proto_off, 0, 0, parameters_off)
+                struct.pack_into("<I", self.data, parameters_off, count)
+                for index in range(count):
+                    struct.pack_into("<H", self.data, parameters_off + 4 + index * 2, 0)
+
+            @staticmethod
+            def type(_index):
+                return "I"
+
+        self.assertEqual(MAX_PROTO_PARAMETERS, 255)
+        self.assertEqual(
+            _proto_descriptor(FakeDex(65), 0),
+            "(" + ("I" * 65) + ")I",
+        )
+        with self.assertRaisesRegex(ValueError, "PROTO_PARAMETER_COUNT_BOUND"):
+            _proto_descriptor(FakeDex(256), 0)
+
+    def test_cross_dex_reachability_traverses_tuple_nodes(self):
+        start = (0, 10)
+        middle = (1, 20)
+        target = (2, 30)
+        forward = {start: {middle}, middle: {target}}
+        actions, truncated = _reachable_player_actions_bounded(
+            start, forward, {target: "SEEK"}, max_depth=3
+        )
+        self.assertEqual(actions, {"SEEK": 2})
+        self.assertFalse(truncated)
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"
