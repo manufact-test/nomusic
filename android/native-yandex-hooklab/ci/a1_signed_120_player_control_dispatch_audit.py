@@ -179,7 +179,7 @@ def _is_player_owner(owner, player_roots, relations):
     return any(_is_assignable(owner, root, relations) for root in player_roots)
 
 
-def _control_action(owner, name, proto, player_roots, relations):
+def _action_for_player_method(owner, name, proto, player_roots, relations):
     if not _is_player_owner(owner, player_roots, relations):
         return None
     if name == "play" and proto == "()V":
@@ -269,7 +269,7 @@ def _scan_dex(dex, player_roots, relations):
     for method_id in range(dex.method_count):
         owner, name, proto_index = dex.method_signature(method_id)
         proto = _proto_descriptor(dex, proto_index)
-        action = _control_action(owner, name, proto, player_roots, relations)
+        action = _action_for_player_method(owner, name, proto, player_roots, relations)
         if action:
             method_actions[method_id] = action
             player_api_refs[action] += 1
@@ -411,7 +411,7 @@ def scan_signed_xapk(path):
                 if archive.testzip() is not None:
                     raise ValueError("SIGNED_SPLIT_ZIP_CRC")
                 for member in archive.infolist():
-                    if not re.fullmatch(r"classes[0-9]*\\.dex", member.filename):
+                    if not re.fullmatch(r"classes[0-9]*\.dex", member.filename):
                         continue
                     if member.file_size > 120 * 1024 * 1024 or member.file_size < 100:
                         raise ValueError("DEX_SIZE_BOUND")
@@ -515,9 +515,11 @@ def scan_signed_xapk(path):
         "media3_set_callback_callsites": totals["media3_set_callback_callsites"],
         "platform_transport_control_callsites": totals["platform_transport_control_callsites"],
         "media3_transport_control_callsites": totals["media3_transport_control_callsites"],
-        "resume_has_distinct_player_api": "resume" in {
-            name for methods in all_declared.values() for name, _proto in methods
-        },
+        "resume_has_distinct_player_api": any(
+            name == "resume" and _is_player_owner(owner, player_roots, all_relations)
+            for owner, methods in all_declared.items()
+            for name, _proto in methods
+        ),
         "cross_dex_calls_resolved": False,
         "virtual_dispatch_resolved": False,
         "runtime_dispatch_proven": False,
