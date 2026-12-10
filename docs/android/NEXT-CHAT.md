@@ -1,16 +1,32 @@
-> **ГЛАВНЫЙ HANDOFF — A1-362, CI follow-up завершён, 10.12.2026.** Репозиторий `manufact-test/nomusic`, ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`, owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
+> **ГЛАВНЫЙ HANDOFF — A1-363, 11.12.2026.** Продолжать с текущей ветки, не начинать проект заново.
 >
-> **Кодовый checkpoint перед этим docs-only обновлением:** `c16b1b1ef7b76a3d87f334bec21ba696db3c517f`. Последний code fix — `9f91980e87be1b78f2152c7c16b10b6852eddfbe`: удалён скрытый `Notification.Builder.setSilent`; тихий режим оставлен на публичных настройках NotificationChannel. После `9f91980` Java-исходники A1-362 не менялись; `252e47f` и `c16b1b1` — только CI path triggers.
+> Репозиторий: \`manufact-test/nomusic\`  
+> Рабочая ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`  
+> Live HEAD при передаче: \`1081349a512e3c2b121e4a9d694655b9a422cf8a\` (на 7 commits позже указанного ранее \`db53db7...\`; перед началом проверить live HEAD)  
+> Owner-accepted audio baseline: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\` — FROZEN  
+> Previous owner-accepted APK source: \`9e691b709e37772e0f91a13342847a021f918029\`  
+> Current A1-362 owner-test source: \`1081349a512e3c2b121e4a9d694655b9a422cf8a\`
 >
-> **CI:** UI #48637971869 PASS; JVM #48636616187 PASS на `db53db7` (NativeCurrentSong и его тест не менялись); x64 full compile #48638371234 PASS на `252e47f`; #170 compile #48638380513 PASS на `c16b1b1`. MAINLINE-1 #48637971768 и ARM13 clone-only #48637971795 завершились FAIL на runtime gate: клон устанавливается, fatal crash не наблюдается, но `resumed_observations=0`, `native_clone_main_75s=false`, `fck_response_boundary_gate=NO_GO`. В тесте не проверялись музыка и account-flow. Это не PASS и не доказательство A1-362 регрессии; не отключать эти проверки.
+> **Что уже произошло:** A1-362 PRIVATE/DRAFT APK установлена на HONOR 50 через UPDATE_EXISTING. На скриншоте музыка играет; Yandex media card и CELIKOM notification показывают «Пушка — 10AGE». Не повторять полный альбом. Внутренний CI runtime gate всё ещё \`NO_GO_MANUAL_OWNER_TEST\` (0/25 resumed observations, fatal crash/main exit не наблюдались); workflow #48654800659 attempt 2 success не равен runtime PASS.
 >
-> **Что есть в исходниках:** точный Track ID только из активной MediaSession metadata через strict parser; общий `NativeCurrentSong` для панели C и notification; version-status через существующий API; pinned Suggest/Upload; SAF MP3/M4A; notification actions с ID+revision и повторной проверкой. Нет второго player/MediaSession, FileInfo/Next/prefetch не используются для определения текущей песни. Статический review не выявил причины менять музыкальную архитектуру.
+> **Найденные проблемы на устройстве:** panel C показывает другой трек («Как в 2010 — Татем, Ямы Восточный Округ»), тогда как Yandex media card и CELIKOM shade показывают «Пушка — 10AGE»; в панели две кнопки «Работает» + «Стоп» вместо одного Start/Stop; отсутствуют Suggest/Upload; неверно/непонятно показаны owner promo и version status; panel не scroll-ится до Support → «Вид обращения»; account уже подключён, происхождение auth session неясно; notification дублирует title/artist и connection status расположен не там. Подробности и acceptance criteria — [A1-363](A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md).
 >
-> **Не доказано:** реальный Track ID/title/artist/duration на HONOR 50; Android 13 permission и доставка notification; кнопки `none/pending/approved`; Suggest в админку; SAF upload; отсутствие влияния на воспроизведение. APK для A1-362 не собиралась и не выдавалась.
+> **Первая работа следующего чата — строго по порядку:**
+> 1. Прочитать operating rules, этот handoff, A1-363, A1-362 и A1-360.
+> 2. Проверить live refs/CI/artifact provenance. Предыдущий owner-accepted APK source — \`9e691b...\` (run #48571206740 attempt 2); до promotion сохранить immutable backup tag/branch на этот commit. Не путать с audio baseline \`3be79da...\`.
+> 3. Владелец хочет сделать A1-362 новой основной development baseline. Но \`main\` сейчас \`b04dbdc...\`, а compare с working branch показывает DIVERGED: 6809 ahead / 3905 behind, merge base \`a9f3b60...\`. Никакого blind merge, force-push или reset. Разобрать историю и выбрать безопасный promotion path; при destructive overwrite остановиться и согласовать.
+> 4. Открыть каноническое расширение: \`extension/popup/popup.html\`, \`extension/popup/popup.css\`, фактический JS/controller и backend/API. Составить parity map: exact labels/order/spacing/colors, visibility, handlers, state mapping и success/error texts. Не придумывать подписи.
+> 5. Проверить auth/session provenance: почему account уже connected, сохранилась ли сессия после UPDATE_EXISTING или есть несанкционированный auto-login/link. Не logout, не clear-data/reinstall, не выводить токены/email/secrets.
+> 6. Исправить current-song mismatch; один Start/Stop toggle; сохранить Return original; вернуть Suggest/Upload с корректным gating; правильные owner promo/version/connection labels; прокрутку панели до Support form; notification без дубля и с connection state в header.
+> 7. Не трогать MAINLINE-1 FileInfo/DTO/Cipher/AudioTrack/decoder. Не создавать второй player/MediaSession, backend/admin или реальные заявки/uploads без owner approval.
+> 8. Прогнать соответствующие JVM/static/UI/Gradle/ARM13 checks. Не собирать APK до закрытия аудита и CI; затем максимум одна согласованная owner-test APK. Не публиковать и не делать production deploy.
 >
-> **Следующий шаг:** не менять код без конкретного дефекта. Ждать отдельного решения владельца на одну PRIVATE/DRAFT APK с учётом двух generic runtime NO_GO; после разрешения — один walkthrough на HONOR 50: A→B, pause/resume, notification, Suggest/Upload, none/pending/approved, короткая проверка музыки. Не запускать новую широкую диагностику Яндекса. Не публиковать и не делать production deploy.
+> **Текущая задача:** \`docs/android/A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md\`.
 >
-> **Обязательно прочитать перед работой:** `CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md`, `NEXT-CHAT.md`, `A1-362-ANDROID-NOW-PLAYING-NOTIFICATION-AND-ONE-TAP-SONG-ACTIONS-20261210.md`, `A1-360-ONE-UI-CHROME-DESKTOP-ANDROID-BRANDED-OVERLAY-20261210.md`. Исторические handoff ниже — только история, не текущая задача.
+> **Первое действие:** сверить live HEAD, затем выполнить backup previous owner-accepted source и безопасный анализ promotion. После этого — UI parity audit, не аудиофорензика.
+>
+> ---
+
 ---
 
 > **ГЛАВНЫЙ HANDOFF — A1-362, 10.12.2026 (ПРИОРИТЕТ ПЕРЕД A1-360/A1-358).** Владелец приостановил работы в этом чате и попросил сохранить **новые обязательные UX-требования** для следующего: **никаких ссылок/Track ID/названий/длительности вручную**. CELIKOM автоматически узнаёт **текущий (не prefetch!)** Yandex Track ID, название, исполнителя и длительность; это показывается в фирменной панели по круглой C и **отдельной компактной Android-шторке (notification)**. В шторке реальные статусы CELIKOM (работает/оригинал/ошибка/подключаем) и **«Предложить песню» / «Загрузить версию»**, если сервер подтвердил `none`. Если `approved` или `pending` — кнопок нет. Предложение уходит в существующую админку через `/api/v1/track-requests`, загрузка выбирает MP3/M4A и отправляет на модерацию `pending`; без необходимости открыть UI Яндекса вручную. При неопределённом треке/status UNKNOWN — не угадывать и не включать кнопки. Источник состояния один для popup и шторки, без второй музыки/перехвата Yandex media controls. **ПОЛНАЯ СПЕЦИФИКАЦИЯ**: [A1-362](A1-362-ANDROID-NOW-PLAYING-NOTIFICATION-AND-ONE-TAP-SONG-ACTIONS-20261210.md).

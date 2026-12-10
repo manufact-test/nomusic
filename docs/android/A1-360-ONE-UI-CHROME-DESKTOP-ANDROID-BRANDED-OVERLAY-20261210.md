@@ -62,3 +62,8 @@
 Состояние на ветке после source/UI integration: `NativeCurrentSong` наблюдает активную MediaSession и общий snapshot уже подключён к фирменной панели и отдельной шторке CELIKOM. Мобильный HTML/JS больше не содержит ручных полей Track ID/ссылки/названия/исполнителя/длительности. Предложение и загрузка привязаны к pinned current-song revision; загрузка использует штатный SAF MP3/M4A и существующую модерацию.
 
 **Важно:** это состояние исходников, а не подтверждённый device acceptance. На HONOR 50 ещё проверить publisher Track ID, Android 13 notification permission/delivery и оба действия из шторки. До CI PASS и отдельного разрешения владельца не собирать/не выдавать тестовую APK, не публиковать и не деплоить. Подробный актуальный статус и CI: [A1-362](A1-362-ANDROID-NOW-PLAYING-NOTIFICATION-AND-ONE-TAP-SONG-ACTIONS-20261210.md).
+
+
+## Дополнение — результат owner device review 11.12.2026
+
+Source/style parity из исходников не гарантирует корректный device UX. На HONOR 50 владелец обнаружил: current-song mismatch между панелью C и шторкой; неверный Start/Stop layout; отсутствующие Suggest/Upload; некорректные promo/version labels; отсутствие scroll до Support form; дублирование названия в notification. Каноническая структура и точные тексты расширения остаются source of truth. Полная follow-up задача: [A1-363](A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md).

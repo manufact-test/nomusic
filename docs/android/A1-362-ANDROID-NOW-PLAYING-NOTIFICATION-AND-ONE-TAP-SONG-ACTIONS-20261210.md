@@ -107,3 +107,21 @@
 
 
 **Приёмочный критерий владельца:** _«Слушаю любую песню, вижу её в CELIKOM и в Android-шторке; если версии нет — одно нажатие предлагает или открывает загрузку, без ввода ID. Если версия уже есть — никаких кнопок добавления. Весь Яндекс и воспроизведение продолжают работать, как раньше»._
+
+## Дополнение — owner device review 11.12.2026 (A1-363)
+
+A1-362 была экспортирована как PRIVATE/DRAFT owner-test APK из source commit \`1081349a512e3c2b121e4a9d694655b9a422cf8a\` (workflow #48654800659 attempt 2). APK установлена владельцем на HONOR 50 в режиме UPDATE_EXISTING.
+
+**Положительное наблюдение:** Yandex media player и CELIKOM notification показывают текущую песню «Пушка — 10AGE»; на скриншоте виден активный playback. Владелец не сообщил о прерывании воспроизведения. Это короткий smoke observation, не полный тест всех действий. Owner-accepted audio baseline \`3be79da...\` остаётся FROZEN; полный альбом повторно не тестировать.
+
+**Обнаруженные device UX gaps:**
+- Yandex media card + CELIKOM notification показывают «Пушка — 10AGE», но панель C показывает «Как в 2010 — Татем, Ямы Восточный Округ». Проверить общий current-song snapshot/revision и обновление всех renderers.
+- В панели видны «Работает» и отдельная «Стоп» вместо одного канонического Start/Stop toggle; Return original присутствует и должен остаться.
+- Suggest/Upload не видны; вернуть с корректным version-status gating.
+- Owner permanent promo отображается непонятной подписью «Доступ по промокоду»; сверить с extension и реальным entitlement.
+- «Статус версии CELIKOM пока не проверен» не должен смешивать version state с connection/playback status.
+- Panel dialog не помещается по высоте и не прокручивается; support «Вид обращения» обрезан.
+- Account выглядит уже подключённым, хотя владелец не помнит вход. UPDATE_EXISTING сохраняет данные прежней установки — вероятное, но пока не доказанное объяснение. Проверить auth/session provenance; не logout/clear-data/reinstall и не логировать секреты.
+- В CELIKOM notification дублируется название песни; заменить на одну белую строку «Название — Исполнитель», а реальное connection status вынести в header справа.
+
+Текущая задача и точная очередь: [A1-363](A1-363-ANDROID-OWNER-TEST-UX-PARITY-AND-MAINLINE-PROMOTION-20261211.md). A1-362 source implementation не считать окончательно принятой по UX до закрытия A1-363.
