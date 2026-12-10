@@ -42,7 +42,7 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 - MAINLINE-1 — единственная рабочая база.
 - Владелец уже вручную подтвердил работу подборки примерно из 10–20 композиций, включая «Ау» и «Метамфетамир»: звук, пауза/возобновление, перемотка, возврат и переключение работают. Это принятый owner-reported PASS. Не заставлять повторно проходить весь альбом.
 - Исторический APK, подпись и SHA не переписывать. Не возвращаться к старым BETA как к альтернативной рабочей базе.
-- Последний проверенный live code/test checkpoint: b2227e0f4f33956ad8e1699b5dcca3634783c10d (static scanner/tests only; production audio runtime unchanged). После него в ветке идут только documentation commits; перед любой работой обязательно получить live HEAD и проверить diff.
+- Последний проверенный live code/test checkpoint: bb9f9b486c0bab31766d8d7ce4f3627c8eb6e75a (static scanner/tests only; production audio unchanged). Последующий docs commit проверить отдельно.
 
 ### Ранее наблюдавшаяся рабочая цепочка
 
@@ -214,4 +214,4 @@ Owner TXT CELIKOM-A1-Diagnostics-1796893750901.txt уже получен и ра
 5. перед любым APK/удалением показать конкретное доказательство и ожидаемый эффект;
 6. по завершении этапа обновить этот документ/NEXT-CHAT и подготовить следующее первое сообщение.
 
-**Первая задача следующего чата:** прочитать A1-339 и актуальный NEXT-CHAT, проверить live HEAD/diff и продолжить статический анализ exact Runnable.run() для concrete class fingerprint 4C1E4D651485. Ограничить Runnable interface dispatch этим receiver type, проследить вызовы до Player API и доказать идентичность текущего Player receiver. Затем исследовать B172064DDBF3 и отдельные Stage B / DTO→Cipher пробелы. Не собирать APK, пока эти вопросы решаются статически; не менять production audio и не удалять код.
+**Первая задача следующего чата:** прочитать A1-340 и NEXT-CHAT; проверить live HEAD; проследить точный interface receiver у concrete Runnable `4C1E4D651485` / run FP `B5F6C653F131`, переход через `EC1BB6B65E5E` к `35B15A37FE64`. Не принимать static candidate Play/Pause за runtime proof: расширение интерфейса обрезано. Затем B172, Stage B и DTO→Cipher. Не менять production audio и не собирать APK до исчерпания статического пути.
