@@ -134,8 +134,8 @@ def inventory(root: Path) -> dict:
     mainline = (root / PKG / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
     native = (root / NATIVE_ENTRY).read_text(encoding="utf-8")
     spec = (root / HOOKSPEC).read_text(encoding="utf-8")
-    assert len(groups["classes"]) == 34, "MAINLINE_CLASS_COUNT_CHANGED"
-    assert {"NativeDiagnosticAccess", "NativeYandexTrackLink", "NativeCustomerUpload", "NativeCustomerScreens"} <= {p.stem for p in groups["classes"]}, "A1_CUSTOMER_UI_CLASS_MISSING"
+    assert len(groups["classes"]) == 35, "MAINLINE_CLASS_COUNT_CHANGED"
+    assert {"NativeDiagnosticAccess", "NativeYandexTrackLink", "NativeCustomerUpload", "NativeCustomerScreens", "NativeCustomerFilePicker"} <= {p.stem for p in groups["classes"]}, "A1_CUSTOMER_UI_CLASS_MISSING"
     assert any(p.stem == "MainlineAuditSummary" for p in groups["classes"]), "MAINLINE_AUDIT_CLASS_MISSING"
     assert len(groups["shared_classes"]) == 28, "SHARED_NATIVEHOOKLAB_COUNT_CHANGED"
     assert len(groups["authorized_classes"]) == 3, "AUTHORIZED_120_CLASS_COUNT_CHANGED"
