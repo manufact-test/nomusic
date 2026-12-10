@@ -1,4 +1,5 @@
 name: CELIKOM A1 MAINLINE-1 correlated playback diagnostics and bounded session export HONOR50
+# 2026-12-10 A1-333: owner-authorized single private MAINLINE-1 draft export after successful JVM, packaged-DEX, persistent-signer and native ARM13 gates; no publication.
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
