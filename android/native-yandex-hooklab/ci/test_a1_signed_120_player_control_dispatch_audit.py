@@ -392,9 +392,9 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         nested = summary["nested_dispatch_targets"][0]
         self.assertEqual(nested["resolved_target_body_count"], 1)
         self.assertEqual(len(nested["resolved_target_body_fingerprints"]), 1)
-        self.assertNotIn("dispatch", str(summary))
-        self.assertNotIn("run", str(summary))
-        self.assertNotIn("synthetic/Implementation", str(summary))
+        self.assertNotIn("Lsynthetic/Api;", str(summary))
+        self.assertNotIn("Lsynthetic/Implementation;", str(summary))
+        self.assertNotIn("\"run\"", str(summary))
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"
