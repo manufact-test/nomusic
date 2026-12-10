@@ -3,8 +3,8 @@
 **Дата:** 10.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Code/test checkpoint:** `0a224491214a62488dfa574de5495545c5d189ab` (static scanner/tests only; audio runtime unchanged).  
-**Live HEAD перед этим документационным обновлением:** `7b11a891397551d7db9f3c9aca454e014feac084`; после code/test checkpoint были только документационные коммиты.
+**Code/test checkpoint:** `f0c1b0fa5fae65e62a1b8434602680bff35a9b6f` (static scanner/tests only; audio runtime unchanged).  
+**Live HEAD перед этим документационным обновлением:** `f0c1b0fa5fae65e62a1b8434602680bff35a9b6f`; после code/test checkpoint изменялись только документы.
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`  
 **Архитектура:** только MAINLINE-1.
 
@@ -262,3 +262,16 @@ Static limitations:
 6. **Admin:** после карты и доказательной очистки исследовать существующий `server/src/Admin/AdminPanel.php`; не создавать вторую админку/entitlement system.
 
 **Следующий шаг:** статически исследовать queue/command dispatch и внешний target для `seekTo`, а также локализовать точный failed gate в `reconcileLateIssuerForSelectedSource`. Это два разных вопроса. APK не собирать, пока статический путь не исчерпан. FileInfo/grant/DTO/Cipher/decoder/AudioTrack не менять. Ничего физически не удалять.
+
+
+## 11. Addendum A1-338 — cross-DEX audit results (10.12.2026)
+
+Подробный результат и следующий план вынесены в [A1-338](A1-338-MAINLINE-1-CROSS-DEX-CONTROL-DISPATCH-STAGE-B-IDENTITY-20261210.md). Этот addendum supersedes старые предварительные выводы о generic Seek и пяти-edge callback scan.
+
+- Signed #120 CI #48548135889 PASS: 18 tests, 16 splits, 6 DEX, 254 355 code bodies, 0 undecoded, 0 proto skips.
+- Generic Seek target теперь точно классифицирован как Android \`MediaPlayer.seekTo(int)\`, external owner, 2 callsites из Kotlin lambda/coroutine. Это не ExoPlayer Player API.
+- Cross-DEX direct/interface/abstract graph расширен до bounded depth 8. От Platform MediaSession callback bodies до Player API путь не найден; callback-reachable truncation counters пусты. Это bounded static result, не runtime proof.
+- \`onSeekTo\`, \`onSkipToNext\`, \`onSkipToPrevious\` callback bodies существуют, но downstream queue/command interface calls остаются opaque; named queue/state/custom command categories в callback bodies не обнаружены.
+- \`NO_CURRENT_SOURCE\` остаётся отдельной source-attribution диагностикой. DTO patch gate — eligible FileInfo response + пригодный signed grant. Resolve NOT_FOUND объясняет DTO_PATCH=0 независимо от Stage B join.
+- DTO→Cipher→Codec→AudioTrack всё ещё использует 30s unique-candidate joins; exact cross-stage object identity не доказана.
+- Изменялись только scanner/tests. Production audio runtime и owner-accepted baseline не менялись.
