@@ -275,3 +275,8 @@ Static limitations:
 - \`NO_CURRENT_SOURCE\` остаётся отдельной source-attribution диагностикой. DTO patch gate — eligible FileInfo response + пригодный signed grant. Resolve NOT_FOUND объясняет DTO_PATCH=0 независимо от Stage B join.
 - DTO→Cipher→Codec→AudioTrack всё ещё использует 30s unique-candidate joins; exact cross-stage object identity не доказана.
 - Изменялись только scanner/tests. Production audio runtime и owner-accepted baseline не менялись.
+
+
+## 12. Addendum A1-339 — nested callback argument flow (10.12.2026)
+
+A1-337 остаётся исходной картой прямых Player callsites. Его прежний callback summary superseded расширенным анализом A1-338/A1-339. Последний [A1-339](A1-339-MAINLINE-1-MEDIASESSION-RUNNABLE-DISPATCH-20261210.md) подтверждает общий callback helper, Android Handler/Runnable handoff и конкретный Runnable class fingerprint \`4C1E4D651485\`. Не утверждать, что это уже путь к Player API: точный \`run()\` body и current Player receiver ещё не прослежены. A1-339 также уточняет, что secondary nested callback-body census имеет interface-dispatch truncation и body-summary caps, хотя основной bounded Player-action graph не нашёл Player path.

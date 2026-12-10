@@ -171,3 +171,15 @@ Stage B source attribution остаётся отдельной диагност�
 - Не повторять owner album pass: подборка 10–20 песен, включая «Ау» и «Метамфетамир», остаётся принятой.
 
 **Итог:** Play/Pause имеют подтверждённые прямые Player API вызовы. Generic Seek — Android MediaPlayer.seekTo(int), не Player. Next/Previous callback entrypoints найдены, но их opaque command/interface path до Player пока не раскрыт. Stage B и DTO→Cipher object identity остаются отдельными статическими пробелами.
+
+
+## 8. Follow-up A1-339 — deeper callback argument flow (10.12.2026)
+
+A1-338 сохраняет исходный cross-DEX / Stage B snapshot. Его следующий шаг и часть формулировок о callback handoff superseded [A1-339](A1-339-MAINLINE-1-MEDIASESSION-RUNNABLE-DISPATCH-20261210.md).
+
+- CI #48555390804 PASS, 25 tests; signed #120 inventory unchanged at 16 splits / 6 DEX / 254 355 bodies / 0 undecoded.
+- Expanded argument provenance reveals that all five MediaSession callback groups reach common helper 4AA76C4830AC; it creates concrete Runnable type 4C1E4D651485 and passes it with an Android Handler field to helper F661F90F71AE, which calls an Android Handler handoff and Runnable.run().
+- This establishes a static Handler/Runnable handoff, not a Player API call. The exact run() implementation for 4C1E4D651485 is the next priority.
+- Shared interface B172064DDBF3 resolves to two package implementors; one path carries a PLATFORM_MEDIA_SESSION field into helpers C19AC1065022 and 615C7B5627BB. Its semantic contract remains unclassified.
+- Main 8-edge callback→Player reachability remains empty, but the secondary body census has interface-dispatch truncation for all five groups and a 96-body cap for Next/Previous. Do not claim complete nested graph closure.
+- Stage B and DTO→Cipher→Codec→AudioTrack remain open, separate questions. No production audio changes, APK build/export, owner-device action or physical cleanup occurred.

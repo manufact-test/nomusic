@@ -42,7 +42,7 @@ Owner-accepted audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261
 - MAINLINE-1 — единственная рабочая база.
 - Владелец уже вручную подтвердил работу подборки примерно из 10–20 композиций, включая «Ау» и «Метамфетамир»: звук, пауза/возобновление, перемотка, возврат и переключение работают. Это принятый owner-reported PASS. Не заставлять повторно проходить весь альбом.
 - Исторический APK, подпись и SHA не переписывать. Не возвращаться к старым BETA как к альтернативной рабочей базе.
-- Проверенный live HEAD перед текущим документационным сохранением: 7b11a891397551d7db9f3c9aca454e014feac084; это сохранение обновляет только документацию. Последний code/test checkpoint: 0a224491214a62488dfa574de5495545c5d189ab (static scanner/tests only; audio runtime unchanged). Перед работой всё равно получить свежий HEAD с GitHub.
+- Последний проверенный live code/test checkpoint: b2227e0f4f33956ad8e1699b5dcca3634783c10d (static scanner/tests only; production audio runtime unchanged). Текущее документационное сохранение создаёт отдельный commit; перед любой работой обязательно получить live HEAD и проверить diff.
 
 ### Ранее наблюдавшаяся рабочая цепочка
 
@@ -73,14 +73,18 @@ Owner TXT CELIKOM-A1-Diagnostics-1796893750901.txt уже получен и ра
 
 **Правильная интерпретация:** общий ручной PASS альбома сохраняется. Последний TXT показывает, что именно в этой диагностической сессии FileInfo response не был связан с выбранным target source и CELIKOM DTO patch не применился. Это пробел атрибуции конкретной сессии, а не основание объявлять сломанным весь звук или менять рабочий путь наугад.
 
-### Последний статический аудит Player controls — A1-337
+### Последний статический аудит Player controls — A1-339
 
-- Signed Yandex #120: 16 подписанных splits, 6 DEX, 254 355 code-bearing method bodies, 0 undecoded.
-- CI [#48532659333](https://github.com/manufact-test/nomusic/actions/runs/48532659333) — SUCCESS; это static-only run. JVM build и native ARM13 jobs были SKIPPED; APK не собирался/не экспортировался, owner device не затрагивался.
-- Прямые Player API callsites: Play/Resume — 9 (9 direct callers); Pause — 12 (11 direct callers); Seek/Next/Previous — 0.
-- Platform MediaSession.setCallback — 4 callsites; platform TransportControls — 2 (один Play, один Pause); Media3 Session/TransportControls — 0.
-- Bounded direct-invoke scan до пяти рёбер не нашёл пути от platform callback bodies к Player API. Для generic seekTo target не найдено тела в callsite DEX и не разрешён путь к Player.
-- Это статическое доказательство, не runtime dispatch proof. Seek/Next/Previous остаются неизвестными; ручной owner PASS альбома и controls остаётся принят и не требует повторного полного теста.
+Подробный текущий результат: [A1-339 — MediaSession → Handler/Runnable dispatch](A1-339-MAINLINE-1-MEDIASESSION-RUNNABLE-DISPATCH-20261210.md).
+
+- Signed Yandex #120: 16 splits, 6 DEX, 254 355 code bodies, 0 undecoded, 0 prototype-bound skips.
+- [CI #48555390804](https://github.com/manufact-test/nomusic/actions/runs/48555390804) — PASS, 25 synthetic tests. Только static scanner/tests; owner audio не изменён. APK не собирался/не экспортировался; ARM13 и issuer JVM jobs SKIPPED.
+- Direct Player API: Play/Resume — 9, Pause — 12, Seek/Next/Previous — 0. Platform MediaSession.setCallback — 4; TransportControls — 2 (Play/Pause); Media3 — 0. Generic Seek — Android MediaPlayer.seekTo(int), не Yandex Player.
+- Новый статический путь: все пять callback groups доходят до общего helper 4AA76C4830AC, который передаёт конкретный Runnable class fingerprint 4C1E4D651485 в Android Handler handoff (Handler.post(Runnable)-shaped). Следующий шаг — exact run() только этого класса, не глобальные 1 248 Runnable implementors.
+- Shared interface B172064DDBF3 имеет два package implementors; второй использует поле PLATFORM_MEDIA_SESSION через helper chain C19AC1065022 → 615C7B5627BB. Контракт пока не классифицирован.
+- Bounded 8-edge callback→Player graph по-прежнему не находит Player API path. Это не runtime proof: runtime_dispatch_proven=false, virtual_dispatch_resolved=false, cross_dex_calls_resolved=false, current Player receiver identity false.
+- Не путать main Player-action graph со вторичным callback-body census: у последнего interface_dispatch_truncated=true во всех пяти callback groups; Next/Previous summary cap — 96 из 600 reachable nodes. Полную nested closure не заявлять.
+- Stage B и DTO→Cipher→Codec→AudioTrack остаются отдельными незакрытыми вопросами; детали и ограничения — в A1-339/A1-338.
 
 **Важная граница FileInfo:** ORIGINAL_SOURCE_JOIN=NOT_JOINED — отдельный Stage B attribution result, а не причина отказа DTO patch. Для patch нужны eligible FileInfo response и пригодный signed grant. В A1-334 одна eligible response не имела grant (Resolve NOT_FOUND), поэтому DTO_PATCH=0; причина отсутствия Stage B join остаётся отдельным неизвестным.
 
