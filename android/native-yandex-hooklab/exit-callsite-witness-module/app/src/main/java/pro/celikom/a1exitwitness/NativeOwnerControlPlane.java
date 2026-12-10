@@ -530,6 +530,104 @@ final class NativeOwnerControlPlane {
         });
     }
 
+    /** Customer promo redemption uses the existing authenticated service. */
+    void redeemPromo(String rawCode,Status callback) {
+        String code=rawCode==null?"":rawCode.trim().toUpperCase(java.util.Locale.ROOT);
+        if(!code.matches("[A-Z0-9_-]{8,64}")) {
+            if(callback!=null)callback.done("invalid_promo");
+            return;
+        }
+        final long generation=epoch.get();
+        network.execute(()->{
+            String result="promo_unavailable";
+            try {
+                JSONObject response=request("promos/redeem",
+                    new JSONObject().put("code",code),access(generation));
+                result=response.optBoolean("revoked")?"promo_revoked"
+                    :response.optBoolean("already_activated")?"promo_existing"
+                    :"promo_activated";
+            } catch(Exception failure) {
+                result=sessionRejected(failure)?"login_required":"promo_unavailable";
+            }
+            final String decision=result;
+            main.post(()->{
+                if(callback!=null)callback.done(generation==epoch.get()
+                    ?decision:"cancelled");
+            });
+        });
+    }
+
+    /**
+     * Submit a missing-song suggestion via existing multipart endpoint.
+     * This carries only exact TrackId and optional customer-entered labels.
+     * No vendor account, local file, diagnostic data or audio is transmitted.
+     */
+    void requestTrack(String input,String artist,String title,Status callback) {
+        String trackId=NativeYandexTrackLink.trackId(input);
+        if(trackId==null || !safeLabel(artist) || !safeLabel(title)) {
+            if(callback!=null)callback.done("invalid_track_request");
+            return;
+        }
+        final String author=artist.trim();
+        final String song=title.trim();
+        final long generation=epoch.get();
+        network.execute(()->{
+            String decision="track_request_failed";
+            try {
+                String token=access(generation);
+                submitTrackMultipart(trackId,author,song,token);
+                decision="track_request_submitted";
+            } catch(Exception failure) {
+                decision=sessionRejected(failure)
+                    ?"login_required":"track_request_failed";
+            }
+            final String result=decision;
+            main.post(()->{
+                if(callback!=null)callback.done(generation==epoch.get()
+                    ?result:"cancelled");
+            });
+        });
+    }
+
+    private static boolean safeLabel(String value) {
+        return value!=null && value.getBytes(StandardCharsets.UTF_8).length<=240
+            && !value.matches("(?s).*[\\p{Cntrl}].*");
+    }
+
+    private void submitTrackMultipart(String trackId,String artist,String title,
+            String bearer) throws Exception {
+        String boundary="celikom-a1-"+java.util.UUID.randomUUID().toString();
+        String[] keys={"service","track_id","artist","title"};
+        String[] values={"yandex",trackId,artist,title};
+        StringBuilder form=new StringBuilder();
+        for(int i=0;i<keys.length;i++) {
+            form.append("--").append(boundary).append("\r\n")
+                .append("Content-Disposition: form-data; name=\"")
+                .append(keys[i]).append("\"\r\n\r\n")
+                .append(values[i]).append("\r\n");
+        }
+        form.append("--").append(boundary).append("--\r\n");
+        byte[] body=form.toString().getBytes(StandardCharsets.UTF_8);
+        if(body.length>4096)throw new IOException("request_too_large");
+        HttpsURLConnection c=(HttpsURLConnection)new URL(
+            ORIGIN+"/api/v1/track-requests").openConnection();
+        try {
+            c.setConnectTimeout(3000);
+            c.setReadTimeout(3500);
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Accept","application/json");
+            c.setRequestProperty("Authorization","Bearer "+bearer);
+            c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);
+            c.setFixedLengthStreamingMode(body.length);
+            try(java.io.OutputStream out=c.getOutputStream()) {out.write(body);}
+            int status=c.getResponseCode();
+            if(status!=202)throw new HttpRejected(status);
+        } finally {c.disconnect();}
+    }
+
     void verify(String email,String code,Status callback) {
         if(email==null || email.trim().isEmpty() || code==null || code.trim().isEmpty())
             {if(callback!=null)callback.done("verification_required");return;}
