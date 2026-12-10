@@ -851,7 +851,7 @@ def _collect_callback_implementor_body_summaries(
             if code is None:
                 continue
             bodies.append(_summarize_callback_implementor_body(
-                dex_objects[dex_index], code, dex_index, method_id,
+                dex_objects[dex_index], code, dex_index, dex_objects, method_id,
                 player_roots, relations, body_index,
                 interface_implementor_index, class_flags, interface_owners,
             ))
@@ -955,7 +955,7 @@ def _collect_callback_reachable_body_summaries(
                 missing += 1
                 continue
             summary = _summarize_callback_implementor_body(
-                dex_objects[dex_index], code, dex_index, method_id,
+                dex_objects[dex_index], code, dex_index, dex_objects, method_id,
                 player_roots, relations, body_index,
                 interface_implementor_index, class_flags, interface_owners,
             )
