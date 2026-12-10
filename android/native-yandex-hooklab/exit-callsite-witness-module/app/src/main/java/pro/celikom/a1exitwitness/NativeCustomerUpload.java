@@ -74,8 +74,14 @@ final class NativeCustomerUpload {
             key+"\"\r\n\r\n"+value+"\r\n";
     }
 
-    private static long permittedSize(Context context,Uri selected,long maxBytes)
+    private static final class AudioType {
+        final String extension, mime;
+        AudioType(String extension,String mime) {this.extension=extension;this.mime=mime;}
+    }
+
+    private static AudioType permittedSize(Context context,Uri selected,long maxBytes)
             throws IOException {
+        String declaredName=null;
         if(selected==null || !"content".equals(selected.getScheme()))
             throw new IOException("invalid_file");
         long claimed=-1;
@@ -86,8 +92,7 @@ final class NativeCustomerUpload {
                 int nameColumn=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 if(nameColumn>=0) {
                     String name=cursor.getString(nameColumn);
-                    if(name!=null && !name.toLowerCase(java.util.Locale.ROOT).endsWith(".mp3"))
-                        throw new IOException("mp3_required");
+                    declaredName=name;
                 }
                 int sizeColumn=cursor.getColumnIndex(OpenableColumns.SIZE);
                 if(sizeColumn>=0 && !cursor.isNull(sizeColumn))
@@ -97,7 +102,20 @@ final class NativeCustomerUpload {
             throw new IOException("file_permission_denied");
         }
         if(claimed>maxBytes)throw new IOException("upload_too_large");
-        return claimed;
+        String name=declaredName==null?"":declaredName.toLowerCase(java.util.Locale.ROOT);
+        if(name.endsWith(".mp3"))return new AudioType("mp3","audio/mpeg");
+        if(name.endsWith(".m4a"))return new AudioType("m4a","audio/mp4");
+        // Some Android providers hide the document name. Type may still
+        // identify an audio file. Server validates every audio byte.
+        String type=context.getContentResolver().getType(selected);
+        if(type!=null) {
+            type=type.toLowerCase(java.util.Locale.ROOT);
+            if(type.equals("audio/mpeg") || type.equals("audio/mp3"))
+                return new AudioType("mp3","audio/mpeg");
+            if(type.equals("audio/mp4") || type.equals("audio/x-m4a"))
+                return new AudioType("m4a","audio/mp4");
+        }
+        throw new IOException("audio_format_required");
     }
 
     /** Explicit file picker returns a transient URI; private spool always removed. */
@@ -110,7 +128,7 @@ final class NativeCustomerUpload {
         if(maxBytes<1024)throw new IOException("uploads_disabled");
         if(stillCurrent==null || !stillCurrent.getAsBoolean())
             throw new IOException("cancelled");
-        permittedSize(context,selected,maxBytes);
+        AudioType type=permittedSize(context,selected,maxBytes);
         // Best effort: clear only our own stranded private upload spools.
         File[] old=context.getCacheDir().listFiles();
         if(old!=null)for(File file:old) {
@@ -140,14 +158,14 @@ final class NativeCustomerUpload {
             if(bytes<1024)throw new IOException("invalid_mp3");
             if(temp.length()!=bytes)throw new IOException("file_unavailable");
             if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
-            return post(temp,bytes,metadata,accessToken);
+            return post(temp,bytes,metadata,accessToken,type);
         }finally {
             if(temp.exists() && !temp.delete())temp.deleteOnExit();
         }
     }
 
     private static JSONObject post(File temp,long size,Metadata meta,
-            String token) throws Exception {
+            String token,AudioType type) throws Exception {
         String boundary="celikom-"+UUID.randomUUID();
         StringBuilder fields=new StringBuilder();
         fields.append(field(boundary,"service","yandex"));
@@ -160,8 +178,8 @@ final class NativeCustomerUpload {
         fields.append(field(boundary,"request_id",meta.requestId));
         String intro=fields.toString()+"--"+boundary
             +"\r\nContent-Disposition: form-data; name=\"file\";"
-            +" filename=\"celikom-upload.mp3\"\r\n"
-            +"Content-Type: audio/mpeg\r\n\r\n";
+            +" filename=\"celikom-upload."+type.extension+"\"\r\n"
+            +"Content-Type: "+type.mime+"\r\n\r\n";
         String tail="\r\n--"+boundary+"--\r\n";
         byte[] prefix=intro.getBytes(StandardCharsets.UTF_8);
         byte[] suffix=tail.getBytes(StandardCharsets.UTF_8);
@@ -217,7 +235,7 @@ final class NativeCustomerUpload {
         if(status==403)return "access_denied";
         if(status==404 || status==503)return "uploads_disabled";
         if(status==413)return "upload_too_large";
-        if(status==415)return "invalid_mp3";
+        if(status==415)return "invalid_audio";
         if(status==409)return "track_conflict";
         if(status==429)return "rate_limited";
         return "upload_failed";
