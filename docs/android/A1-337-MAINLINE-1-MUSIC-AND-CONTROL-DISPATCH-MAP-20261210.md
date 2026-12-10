@@ -156,7 +156,7 @@ Read-only observers покрывают:
 
 ## 5. Player controls: результат signed #120 DEX census
 
-Static-only CI: [#48531119464](https://github.com/manufact-test/nomusic/actions/runs/48531119464).
+Первый static-only CI: [#48531119464](https://github.com/manufact-test/nomusic/actions/runs/48531119464). Расширенный bounded caller/target pass: [#48532659333](https://github.com/manufact-test/nomusic/actions/runs/48532659333) — SUCCESS.
 
 Проверены:
 - exact pinned issuer-signed XAPK;
@@ -177,15 +177,15 @@ Static-only CI: [#48531119464](https://github.com/manufact-test/nomusic/actions/
 
 Дополнительные факты:
 - \`resume()\` как отдельный Player API method отсутствует; Resume использует \`play()\`.
-- Play: direct caller families — Kotlin callback 3, OTHER 4, Player internal 2. В пределах трёх direct call edges найдена одна UI listener ancestor и Kotlin callback ancestors.
-- Pause: direct caller families — UI listener 1, Kotlin callback 2, OTHER 5, Player internal 3. В пределах трёх direct call edges найдены UI listener и Kotlin callback ancestors.
+- Play/Pause имеют подтверждённые direct Player API calls. Найдены UI listener и Kotlin callback ancestry.
 - Platform \`MediaSession.setCallback\`: 4 callsites.
 - Platform \`MediaController.TransportControls\`: 2 callsites — один \`play\`, один \`pause\`.
 - Media3 Session callback registration и Media3 TransportControls callsites: 0.
 - В DEX есть по две callback method bodies для platform \`onPlay\`, \`onPause\`, \`onSeekTo\`, \`onSkipToNext\`, \`onSkipToPrevious\`.
-- Эти callback bodies не содержат прямых Player API calls.
-- Среди generic method-name calls найдены два \`seekTo\` callsites с target family OTHER. Они не связаны этим census с Player API.
-- Найденные generic \`resume\`, \`fastForward\`, \`rewind\` calls тоже относятся к OTHER и не являются доказанным Player dispatch.
+- Ни один из этих callback bodies не имеет найденного прямого Player API call или bounded direct-invoke пути к Player API в пределах пяти рёбер.
+- Найдены два generic \`seekTo\` callsites с target family OTHER. Уникальный target, обнаруженный для них, не имеет соответствующего code body в DEX с callsite; bounded путь от него к Player API не найден.
+- Generic \`resume\`, \`fastForward\`, \`rewind\` calls тоже относятся к OTHER и не являются доказанным Player dispatch.
+- Для generic \`play\`/\`pause\` targets найдены отдельные тела методов, напрямую вызывающие соответствующий Player API; это не доказывает, что конкретный UI event доходит именно до текущего Player receiver.
 
 Static limitations:
 - cross-DEX caller edges не разрешены;
@@ -194,7 +194,7 @@ Static limitations:
 - identity текущего Player receiver не доказана;
 - точные vendor class/method symbols не экспортировались.
 
-**Вывод по controls:** Play/Pause имеют реальные прямые Player API callsites; UI/Kotlin ancestry найдена. Seek/Next/Previous ещё не локализованы. Не подменять отсутствие direct Player calls предположением, что это MediaSession callbacks.
+**Вывод по controls:** Play/Pause имеют реальные прямые Player API callsites и UI/Kotlin ancestry. Seek/Next/Previous всё ещё не локализованы. MediaSession callbacks не подтверждены как путь к Player. Следующий статический шаг — исследовать command/queue dispatch и внешний контракт target для \`seekTo\`, а не добавлять runtime hooks наугад.
 
 ## 6. Owner TXT: source batch и FileInfo response — разные графы
 
@@ -246,7 +246,8 @@ Static limitations:
 
 ## 9. CI/process note
 
-- [Static-only run #48531119464](https://github.com/manufact-test/nomusic/actions/runs/48531119464) — SUCCESS. JVM build job и native ARM13 job были SKIPPED. Только pinned signed-XAPK verification, synthetic tests и read-only DEX scan. APK не собирался, не экспортировался, owner device не затрагивался.
+- [Static-only run #48532659333](https://github.com/manufact-test/nomusic/actions/runs/48532659333) — SUCCESS. Pinned signed-XAPK verification, bounded synthetic tests, read-only DEX scan. JVM build job и native ARM13 job были SKIPPED. APK не собирался, не экспортировался, owner device не затрагивался.
+- Предыдущий baseline scan [#48531119464](https://github.com/manufact-test/nomusic/actions/runs/48531119464) также SUCCESS. Расширение scanner добавило bounded callback reachability и проверку тела generic \`seekTo\` target; новые тесты прошли.
 - Ранее из-за ошибочного включения нового scanner path в основной workflow был случайно запущен полный pipeline [#48526549633](https://github.com/manufact-test/nomusic/actions/runs/48526549633). Он завершился без owner APK artifact и без owner device changes, но выполнил лишний private module build/native CI. Это процессная ошибка; не повторять. В отдельном dedicated workflow был 403 на draft-release read; он удалён.
 - Никакой release/publication/moderation не выполнялись.
 
