@@ -126,6 +126,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
+    private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
+    private boolean customerMetadataHookReady;
     private boolean ownerStartRequiresLogin;
     private long ownerAutoStartRetryAfterMs;
     private volatile String ownerAutoStartStatus = "ОЖИДАНИЕ";
@@ -7548,6 +7550,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable ignored) { }
         if (diagnosticUiReady) return;
         try {
+            installReadOnlyCurrentSongMetadata();
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) {
                     logActivityPhase(activity,"CREATED");
@@ -8486,6 +8489,61 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static int diagnosticDp(Context context, int value) {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** Read actual currently published Yandex MediaSession metadata, not
+     * request-time FileInfo IDs, which also include prefetch/Next/MyWave.
+     * Hook NEVER mutates metadata or changes original media session behavior.
+     */
+    static NativeCurrentSong.Snapshot customerCurrentSong() {
+        return CURRENT_CUSTOMER_SONG.snapshot();
+    }
+
+    static boolean customerSongStillCurrent(NativeCurrentSong.Snapshot pinned,
+            boolean requiresDuration) {
+        return CURRENT_CUSTOMER_SONG.same(pinned,requiresDuration);
+    }
+
+    private synchronized void installReadOnlyCurrentSongMetadata() {
+        if(customerMetadataHookReady)return;
+        try {
+            Method method=android.media.session.MediaSession.class
+                .getDeclaredMethod("setMetadata",android.media.MediaMetadata.class);
+            hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain->{
+                    Object candidate=chain.getArg(0);
+                    Object result=chain.proceed(); // unchanged vendor call, once.
+                    try {
+                        if(candidate instanceof android.media.MediaMetadata) {
+                            android.media.MediaMetadata metadata=
+                                (android.media.MediaMetadata)candidate;
+                            String mediaId=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_MEDIA_ID);
+                            String mediaUri=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_MEDIA_URI);
+                            String title=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_TITLE);
+                            if(title==null)title=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                            String artist=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_ARTIST);
+                            String album=metadata.getString(
+                                android.media.MediaMetadata.METADATA_KEY_ALBUM);
+                            long duration=metadata.getLong(
+                                android.media.MediaMetadata.METADATA_KEY_DURATION);
+                            CURRENT_CUSTOMER_SONG.observe(mediaId,mediaUri,duration,
+                                title,artist,album);
+                        }else CURRENT_CUSTOMER_SONG.clear();
+                    }catch(Throwable ignored) {
+                        CURRENT_CUSTOMER_SONG.clear();
+                    }
+                    return result;
+                });
+            customerMetadataHookReady=true;
+            emit("CUSTOMER_CURRENT_SONG","MEDIASESSION_METADATA","OBSERVING");
+        }catch(Throwable ignored) {
+            emit("CUSTOMER_CURRENT_SONG","MEDIASESSION_METADATA","UNAVAILABLE");
+        }
     }
 
     private void attachDiagnosticExportButton(Activity activity) {
