@@ -695,6 +695,7 @@ final class NativeOwnerControlPlane {
         return "auth/me".equals(path) || "auth/sessions".equals(path)
             || "entitlement".equals(path) || "subscription".equals(path)
             || "support".equals(path) || "config".equals(path)
+            || "referrals".equals(path) || "rewards".equals(path)
             || path!=null && path.matches("support\\?page=[1-9][0-9]{0,4}")
             || path!=null && path.matches("support/[1-9][0-9]{0,17}(\\?message_page=[1-9][0-9]{0,4})?")
             || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}");
@@ -726,6 +727,40 @@ final class NativeOwnerControlPlane {
                     new JSONObject().put("session_id",id),access(generation));
             }catch(Exception failure) {
                 error=sessionRejected(failure)?"login_required":"network_or_response_error";
+            }
+            customerReply(callback,response,error,generation);
+        });
+    }
+
+    /** Extension-parity song report to the same support inbox; no raw diagnostics. */
+    void customerSupportSong(String message,String suppliedTrack,String category,
+            CustomerData callback) {
+        String trackId=NativeYandexTrackLink.trackId(suppliedTrack);
+        if(trackId==null || !java.util.Arrays.asList(
+                "not_replacing","wrong_version","audio_issue","other").contains(category)
+                || message==null || message.trim().length()<3
+                || message.getBytes(StandardCharsets.UTF_8).length>6000) {
+            if(callback!=null)callback.done(null,"invalid_request");
+            return;
+        }
+        final String body=message.trim();
+        final long generation=epoch.get();
+        customerNetwork.execute(()->{
+            JSONObject response=null;
+            String error="";
+            try {
+                JSONObject track=new JSONObject().put("id",trackId)
+                    .put("title","").put("artist","").put("album","");
+                JSONObject report=new JSONObject().put("category",category)
+                    .put("track",track).put("version","1.0.0")
+                    .put("diagnostics",new JSONObject());
+                JSONObject requestBody=new JSONObject().put("kind","song")
+                    .put("message",body)
+                    .put("request_key",java.util.UUID.randomUUID().toString())
+                    .put("report",report);
+                response=request("support",requestBody,access(generation));
+            }catch(Exception failure) {
+                error=sessionRejected(failure)?"login_required":"support_unavailable";
             }
             customerReply(callback,response,error,generation);
         });
