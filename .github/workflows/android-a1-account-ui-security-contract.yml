@@ -11,6 +11,9 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerScreens.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerUpload.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerFilePicker.java'
       - '.github/workflows/android-a1-account-ui-security-contract.yml'
   workflow_dispatch:
 
@@ -71,5 +74,39 @@ jobs:
                   "promo must use authenticated existing endpoint")
           require('control.requestTrack(' in ui and 'ORIGIN+"/api/v1/track-requests"' in control,
                   "missing-track request must use existing service")
+          portal = (base / "NativeCustomerScreens.java").read_text()
+          upload = (base / "NativeCustomerUpload.java").read_text()
+          picker = (base / "NativeCustomerFilePicker.java").read_text()
+          require('class NativeCustomerScreens' in portal
+                  and 'showProfile(' in portal and 'showAccess(' in portal
+                  and 'showSessions(' in portal and 'showRecovery(' in portal
+                  and 'showSupport(' in portal and 'showTickets(' in portal
+                  and 'showUpload(' in portal and 'showTrackStatus(' in portal,
+                  "customer portal screens not complete")
+          require('NativeCustomerFilePicker::launch' in ui
+                  and 'extends Fragment' in picker
+                  and 'startActivityForResult(intent,PICK_MP3)' in picker
+                  and 'onActivityResult(int requestCode,int resultCode,Intent data)' in picker,
+                  "SAF file callback must use a supported fragment")
+          require('callActivityOnActivityResult' not in ui
+                  and 'getDeclaredMethod("callActivityOnActivityResult"' not in picker,
+                  "unsupported framework result interception still used")
+          require('File.createTempFile(' in upload
+                  and 'context.getContentResolver().openInputStream(selected)' in upload
+                  and 'c.setFixedLengthStreamingMode(total);' in upload
+                  and 'if(bytes>maxBytes)' in upload
+                  and 'if(!ownsRights || trackId==null' in upload
+                  and 'ORIGIN+"/api/v1/uploads"' in upload,
+                  "safe bounded upload into existing moderation service missing")
+          require('customerNetwork=Executors.newFixedThreadPool(2)' in control
+                  and 'customerNetwork.execute(()->{' in control
+                  and 'request("auth/logout",' in control
+                  and 'request("auth/request-reset",' in control
+                  and 'request("auth/reset-password",' in control
+                  and 'request("support",requestBody,' in control,
+                  "customer operations must be separate from audio network executor")
+          require('"ru.yandex.music.main.MainScreenActivity".equals(' in ui,
+                  "account entry must be restricted to the main screen")
+
           print("PASS: safe public account UI + double-checked admin-only export; APK not built")
           PY
