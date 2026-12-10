@@ -332,6 +332,14 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
             "CUSTOM_COMMAND",
         )
         self.assertEqual(
+            _media_command_category("dispatch", "INTERFACE", "OTHER"),
+            "GENERIC_COMMAND_DISPATCH",
+        )
+        self.assertEqual(
+            _media_command_category("setQueue", "INTERFACE", "OTHER"),
+            "MEDIA_SESSION_STATE_COMMAND",
+        )
+        self.assertEqual(
             _media_command_category("dispatchCommand", "INTERFACE"),
             "OPAQUE_INTERFACE_METHOD",
         )

@@ -402,6 +402,16 @@ def _media_command_category(name, owner_kind, owner_family=None):
     }:
         return "QUEUE_COMMAND"
     if name in {
+        "setQueue", "setQueueTitle", "setMetadata", "setPlaybackState",
+        "setRepeatMode", "setShuffleMode", "setCaptioningEnabled",
+    }:
+        return "MEDIA_SESSION_STATE_COMMAND"
+    if name.lower() in {
+        "dispatch", "dispatchcommand", "command", "send", "sendcommand",
+        "sendcustomaction", "enqueue", "offer", "accept",
+    }:
+        return "GENERIC_COMMAND_DISPATCH"
+    if name in {
         "onCustomAction", "onCommand", "sendCommand",
         "sendCustomAction", "customAction",
     }:
