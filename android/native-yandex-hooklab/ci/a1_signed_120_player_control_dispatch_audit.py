@@ -730,6 +730,51 @@ MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 16
 
 
 
+TARGET_CALLBACK_RUNNABLE_TYPE_FP = "4C1E4D651485"
+
+
+def _exact_fingerprinted_runnable_nodes(body_index, type_fingerprint):
+    """Match only the concrete receiver class, never all Runnable implementations."""
+    owners = {
+        owner for owner, name, proto in body_index
+        if name == "run" and proto == "()V"
+        and _safe_type_fingerprint(owner) == type_fingerprint
+    }
+    if len(owners) != 1:
+        return (), "MISSING" if not owners else "AMBIGUOUS"
+    owner = next(iter(owners))
+    nodes = tuple(body_index.get((owner, "run", "()V"), ()))
+    if len(nodes) != 1:
+        return (), "NO_UNIQUE_BODY"
+    return nodes, "EXACT_CONCRETE_RUN_BODY"
+
+
+def _targeted_body_summary(
+    dex_objects, nodes, player_roots, relations, body_index,
+    interface_implementor_index, class_flags, interface_owners,
+):
+    """Read only one exact selected method's code and metadata."""
+    if len(nodes) != 1:
+        return None
+    dex_index, method_id = nodes[0]
+    if dex_index >= len(dex_objects):
+        return None
+    dex = dex_objects[dex_index]
+    code = None
+    for candidate_id, candidate_code in dex.code_methods():
+        if candidate_id == method_id:
+            code = candidate_code
+            break
+    if code is None:
+        return None
+    metadata = _selected_code_method_metadata(dex, {method_id}).get(method_id)
+    return _summarize_callback_implementor_body(
+        dex, code, dex_index, dex_objects, method_id, player_roots,
+        relations, body_index, interface_implementor_index,
+        class_flags, interface_owners, metadata,
+    )
+
+
 def _selected_code_method_metadata(dex, wanted_method_ids):
     """Read only register/access metadata for a bounded set of code methods."""
     wanted = set(wanted_method_ids)
@@ -2106,7 +2151,9 @@ def scan_signed_xapk(path):
         for callback_key, nodes in global_callback_method_ids.items():
             for node in nodes:
                 reachable, truncated = _reachable_player_actions_bounded(
-                    node, global_dispatch_forward, global_method_actions, max_depth=5
+                    node, global_dispatch_forward, global_method_actions,
+                    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+                    truncated_nodes=global_interface_dispatch_truncated_nodes,
                 )
                 for action, depth in reachable.items():
                     global_callback_to_player[callback_key][
@@ -2131,7 +2178,9 @@ def scan_signed_xapk(path):
         for action, nodes in global_named_control_targets.items():
             for node in nodes:
                 reachable, truncated = _reachable_player_actions_bounded(
-                    node, global_dispatch_forward, global_method_actions, max_depth=5
+                    node, global_dispatch_forward, global_method_actions,
+                    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+                    truncated_nodes=global_interface_dispatch_truncated_nodes,
                 )
                 for player_action, depth in reachable.items():
                     global_named_target_to_player[action][
@@ -2151,6 +2200,26 @@ def scan_signed_xapk(path):
             interface_implementor_index, all_class_flags, all_interface_owners,
             global_interface_dispatch_truncated_nodes,
         )
+
+        exact_runnable_nodes, runnable_resolution = _exact_fingerprinted_runnable_nodes(
+            global_body_index, TARGET_CALLBACK_RUNNABLE_TYPE_FP
+        )
+        exact_runnable_summary = _targeted_body_summary(
+            dex_objects, exact_runnable_nodes, player_roots,
+            all_relations, global_body_index, interface_implementor_index,
+            all_class_flags, all_interface_owners,
+        )
+        runnable_player_actions = {}
+        runnable_graph_truncated = False
+        if exact_runnable_nodes:
+            runnable_player_actions, runnable_graph_truncated = (
+                _reachable_player_actions_bounded(
+                    exact_runnable_nodes[0], global_dispatch_forward,
+                    global_method_actions,
+                    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
+                    truncated_nodes=global_interface_dispatch_truncated_nodes,
+                )
+            )
 
         stage = "REPORT"
         def counters(value):
@@ -2222,6 +2291,13 @@ def scan_signed_xapk(path):
             },
             "callback_implementor_body_summaries": callback_implementor_body_summaries,
             "callback_reachable_body_summaries": callback_reachable_body_summaries,
+            "exact_handler_runnable_run": {
+                "receiver_type_fingerprint": TARGET_CALLBACK_RUNNABLE_TYPE_FP,
+                "resolution": runnable_resolution,
+                "body": exact_runnable_summary,
+                "player_actions_within_bounded_depth": dict(sorted(runnable_player_actions.items())),
+                "graph_truncated": runnable_graph_truncated,
+            },
             "callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges": {
                 callback_key: counters(counts)
                 for callback_key, counts in sorted(totals["callback_to_player_reachability_with_same_dex_interface_dispatch_within_five_edges"].items())

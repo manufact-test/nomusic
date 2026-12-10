@@ -34,12 +34,40 @@ from a1_signed_120_player_control_dispatch_audit import (
     _receiver_flow_summary,
     _known_dispatch_contract,
     _bounded_reachable_nodes,
+    _exact_fingerprinted_runnable_nodes,
+    _safe_type_fingerprint,
     MAX_PROTO_PARAMETERS,
     MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
 )
 
 
 class PlayerControlDispatchAuditTest(unittest.TestCase):
+    def test_exact_concrete_runnable_selector_never_expands_all_implementors(self):
+        owner = "Lsynthetic/ConcreteRunnable;"
+        index = {
+            (owner, "run", "()V"): [(2, 41)],
+            ("Lsynthetic/OtherRunnable;", "run", "()V"): [(0, 5)],
+            (owner, "other", "()V"): [(2, 42)],
+        }
+        nodes, status = _exact_fingerprinted_runnable_nodes(
+            index, _safe_type_fingerprint(owner)
+        )
+        self.assertEqual(nodes, ((2, 41),))
+        self.assertEqual(status, "EXACT_CONCRETE_RUN_BODY")
+        nodes, status = _exact_fingerprinted_runnable_nodes(index, "000000000000")
+        self.assertEqual(nodes, ())
+        self.assertEqual(status, "MISSING")
+
+    def test_exact_runnable_selector_rejects_duplicate_body(self):
+        owner = "Lsynthetic/ConcreteRunnable;"
+        index = {(owner, "run", "()V"): [(1, 2), (2, 3)]}
+        nodes, status = _exact_fingerprinted_runnable_nodes(
+            index, _safe_type_fingerprint(owner)
+        )
+        self.assertEqual(nodes, ())
+        self.assertEqual(status, "NO_UNIQUE_BODY")
+
+
     def test_discovers_player_interface_from_stable_exoplayer_ancestry(self):
         relations = {
             EXOPLAYER_OWNER: {"Lsynthetic/PlayerContract;", "Lsynthetic/Other;"},
