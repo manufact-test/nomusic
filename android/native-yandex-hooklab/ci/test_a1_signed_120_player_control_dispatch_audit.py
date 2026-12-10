@@ -30,6 +30,9 @@ from a1_signed_120_player_control_dispatch_audit import (
     _reachable_player_actions_bounded,
     _global_method_action_index,
     _summarize_callback_implementor_body,
+    _invoke_registers,
+    _receiver_flow_summary,
+    _known_dispatch_contract,
     _bounded_reachable_nodes,
     MAX_PROTO_PARAMETERS,
     MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
@@ -301,6 +304,80 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(_proto_shape("(JII)V"), "POSITION_WITH_EXTRA_ARGS")
         self.assertEqual(_proto_shape("(J)V"), "POSITION_ONLY")
         self.assertEqual(_proto_shape("(I)V"), "SINGLE_INT_ARG_VOID")
+
+    def test_java_dispatch_contract_and_generic_proto_shapes(self):
+        self.assertEqual(_known_dispatch_contract("Ljava/lang/Runnable;"), "JAVA_RUNNABLE")
+        self.assertEqual(_known_dispatch_contract("Ljava/util/function/Consumer;"), "JAVA_CONSUMER")
+        self.assertEqual(_proto_shape("(Ljava/lang/Object;)V"), "ONE_OBJECT_ARG_VOID")
+        self.assertEqual(
+            _proto_shape("(Ljava/lang/Object;Ljava/lang/Object;)V"),
+            "TWO_OBJECT_ARGS_VOID",
+        )
+        self.assertEqual(
+            _proto_shape("(Ljava/lang/Object;)Ljava/lang/Object;"),
+            "ONE_OBJECT_ARG_OBJECT_RETURN",
+        )
+
+    def test_invoke_registers_decode_35c_and_range_forms(self):
+        invoke_35c = bytes([0x72, 0x21, 0x01, 0x00, 0x21, 0x00])
+        self.assertEqual(_invoke_registers(invoke_35c, 0, 0x72), [1, 2])
+        invoke_range = bytes([0x78, 0x02, 0x01, 0x00, 0x03, 0x00])
+        self.assertEqual(_invoke_registers(invoke_range, 0, 0x78), [3, 4])
+
+    def test_receiver_provenance_narrows_runnable_to_exact_new_instance(self):
+        class FakeDex:
+            method_count = 3
+
+            def __init__(self):
+                self.data = bytearray(124)
+                struct.pack_into("<II", self.data, 72, 1, 112)
+                struct.pack_into("<III", self.data, 112, 0, 0, 0)
+
+            @staticmethod
+            def method_signature(method_id):
+                return {
+                    0: ("Lsynthetic/Caller;", "a", 0),
+                    1: ("Ljava/lang/Runnable;", "run", 0),
+                    2: ("Lsynthetic/ConcreteRunnable;", "run", 0),
+                }[method_id]
+
+            @staticmethod
+            def method(method_id):
+                owner, name, _proto = FakeDex.method_signature(method_id)
+                return owner, name
+
+            @staticmethod
+            def type(type_index):
+                return {
+                    0: "V",
+                    2: "Lsynthetic/ConcreteRunnable;",
+                }.get(type_index, "V")
+
+        dex = FakeDex()
+        # new-instance v0, ConcreteRunnable; invoke-interface {v0}, Runnable.run(); return-void
+        code = bytes([
+            0x22, 0x00, 0x02, 0x00,
+            0x72, 0x10, 0x01, 0x00, 0x00, 0x00,
+            0x0E, 0x00,
+        ])
+        flow = _receiver_flow_summary(
+            dex, code, 0,
+            {"registers_size": 1, "ins_size": 0, "access_flags": 0x8},
+            set(),
+            {"Lsynthetic/ConcreteRunnable;": {"Ljava/lang/Runnable;"}},
+            {("Lsynthetic/ConcreteRunnable;", "run", "()V"): {(0, 2)}},
+            {("Ljava/lang/Runnable;", "run", "()V"): {(0, 2)}},
+            {"Lsynthetic/ConcreteRunnable;": 0},
+            {"Ljava/lang/Runnable;"},
+            [dex],
+        )
+        self.assertEqual(len(flow), 1)
+        self.assertEqual(flow[0]["target_contract"], "JAVA_RUNNABLE")
+        self.assertEqual(flow[0]["receiver_origin"], "NEW_INSTANCE")
+        self.assertEqual(flow[0]["receiver_type_kind"], "CLASS")
+        self.assertEqual(flow[0]["receiver_exact_target_body_count"], 1)
+        self.assertEqual(len(flow[0]["receiver_exact_target_body_fingerprints"]), 1)
+        self.assertNotIn("ConcreteRunnable", str(flow))
 
     def test_bounded_callback_reachable_nodes_tracks_depth_and_truncation(self):
         starts = {(0, 1)}

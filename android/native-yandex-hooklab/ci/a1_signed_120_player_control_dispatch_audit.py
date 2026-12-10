@@ -19,7 +19,7 @@ import struct
 import tempfile
 import zipfile
 
-from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA
+from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA, uleb
 from a1_private_dex_flow import decode_instructions, FlowDecodeError, INVOKE_METHOD
 from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
 
@@ -271,6 +271,49 @@ def _owner_kind(owner, class_flags, interface_owners):
     return "CLASS"
 
 
+def _proto_parts(proto):
+    if not proto or not proto.startswith("(") or ")" not in proto:
+        return [], None
+    end = proto.index(")")
+    parameters = []
+    at = 1
+    while at < end:
+        start = at
+        while at < end and proto[at] == "[":
+            at += 1
+        if at >= end:
+            return [], None
+        if proto[at] == "L":
+            close = proto.find(";", at)
+            if close < 0 or close >= end:
+                return [], None
+            at = close + 1
+        else:
+            at += 1
+        parameters.append(proto[start:at])
+    return parameters, proto[end + 1:]
+
+
+def _known_dispatch_contract(owner):
+    return {
+        "Ljava/lang/Runnable;": "JAVA_RUNNABLE",
+        "Ljava/util/concurrent/Callable;": "JAVA_CALLABLE",
+        "Ljava/util/function/Consumer;": "JAVA_CONSUMER",
+        "Ljava/util/function/BiConsumer;": "JAVA_BICONSUMER",
+        "Ljava/util/function/Function;": "JAVA_FUNCTION",
+        "Ljava/util/function/BiFunction;": "JAVA_BIFUNCTION",
+        "Ljava/util/function/Predicate;": "JAVA_PREDICATE",
+        "Ljava/util/function/BiPredicate;": "JAVA_BIPREDICATE",
+        "Ljava/util/function/Supplier;": "JAVA_SUPPLIER",
+        "Ljava/util/function/IntConsumer;": "JAVA_INT_CONSUMER",
+        "Ljava/util/function/LongConsumer;": "JAVA_LONG_CONSUMER",
+        "Ljava/util/function/DoubleConsumer;": "JAVA_DOUBLE_CONSUMER",
+        "Landroid/os/Handler;": "ANDROID_HANDLER",
+        "Lkotlin/jvm/functions/Function1;": "KOTLIN_FUNCTION1",
+        "Lkotlin/jvm/functions/Function2;": "KOTLIN_FUNCTION2",
+    }.get(owner, "UNCLASSIFIED")
+
+
 def _proto_shape(proto):
     if proto == "(J)V":
         return "POSITION_ONLY"
@@ -284,8 +327,23 @@ def _proto_shape(proto):
         return "NO_ARGS_VOID"
     if proto == "(Z)V":
         return "BOOLEAN_VOID"
-    if proto.endswith(")V"):
-        return "ARGS_VOID"
+    parameters, result = _proto_parts(proto)
+    if result == "V":
+        if len(parameters) == 1 and parameters[0].startswith("L"):
+            return "ONE_OBJECT_ARG_VOID"
+        if len(parameters) == 2 and all(value.startswith("L") for value in parameters):
+            return "TWO_OBJECT_ARGS_VOID"
+        if len(parameters) == 1 and parameters[0] in ("I", "Z", "B", "S", "C"):
+            return "ONE_PRIMITIVE_ARG_VOID"
+        if proto.endswith(")V"):
+            return "ARGS_VOID"
+    if result and result.startswith("L"):
+        if len(parameters) == 1 and parameters[0].startswith("L"):
+            return "ONE_OBJECT_ARG_OBJECT_RETURN"
+        if len(parameters) == 0:
+            return "NO_ARGS_OBJECT_RETURN"
+    if result == "Z" and len(parameters) == 1 and parameters[0].startswith("L"):
+        return "ONE_OBJECT_ARG_BOOLEAN_RETURN"
     return "OTHER_SHAPE"
 
 
@@ -377,7 +435,7 @@ def _target_resolution(
     }
 
 
-def _media_command_category(name, owner_kind, owner_family=None):
+def _media_command_category(name, owner_kind, owner_family=None, owner=None):
     action = _named_control_action(name)
     if action:
         return "CONTROL_" + action
@@ -400,6 +458,16 @@ def _media_command_category(name, owner_kind, owner_family=None):
         return "KOTLIN_COROUTINE_HANDOFF"
     if owner_family == "KOTLIN_RUNTIME" and name == "invoke":
         return "KOTLIN_CALLBACK_DISPATCH"
+    contract = _known_dispatch_contract(owner) if owner else "UNCLASSIFIED"
+    if contract in {"JAVA_RUNNABLE", "JAVA_CALLABLE"}:
+        return "ASYNC_CALLBACK_ENTRY"
+    if contract in {
+        "JAVA_CONSUMER", "JAVA_BICONSUMER", "JAVA_FUNCTION",
+        "JAVA_BIFUNCTION", "JAVA_PREDICATE", "JAVA_BIPREDICATE",
+        "JAVA_SUPPLIER", "JAVA_INT_CONSUMER", "JAVA_LONG_CONSUMER",
+        "JAVA_DOUBLE_CONSUMER",
+    }:
+        return "JAVA_FUNCTIONAL_CALLBACK_DISPATCH"
     if owner_family == "JAVA_RUNTIME" and name in {"run", "call"}:
         return "ASYNC_CALLBACK_ENTRY"
     if name in {
@@ -660,9 +728,358 @@ MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES = 24
 MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 16
 
 
+
+
+def _selected_code_method_metadata(dex, wanted_method_ids):
+    """Read only register/access metadata for a bounded set of code methods."""
+    wanted = set(wanted_method_ids)
+    result = {}
+    if not wanted:
+        return result
+    data = dex.data
+    for class_index in range(dex.class_count):
+        item = dex.class_off + class_index * 32
+        class_data_off = struct.unpack_from("<I", data, item + 24)[0]
+        if not class_data_off:
+            continue
+        static_fields, at = uleb(data, class_data_off)
+        instance_fields, at = uleb(data, at)
+        direct_methods, at = uleb(data, at)
+        virtual_methods, at = uleb(data, at)
+        if static_fields + instance_fields + direct_methods + virtual_methods > 100000:
+            raise ValueError("EXCESSIVE_METHODS")
+        for _ in range(static_fields + instance_fields):
+            _, at = uleb(data, at)
+            _, at = uleb(data, at)
+        for count in (direct_methods, virtual_methods):
+            method_index = 0
+            for _ in range(count):
+                step, at = uleb(data, at)
+                method_index += step
+                access_flags, at = uleb(data, at)
+                code_off, at = uleb(data, at)
+                if method_index not in wanted or not code_off:
+                    continue
+                if code_off + 16 > len(data):
+                    raise ValueError("CODE_HEADER_BOUND")
+                registers_size, ins_size, _outs_size, _tries_size = struct.unpack_from(
+                    "<HHHH", data, code_off
+                )
+                result[method_index] = {
+                    "registers_size": registers_size,
+                    "ins_size": ins_size,
+                    "access_flags": access_flags,
+                }
+                wanted.discard(method_index)
+            if not wanted:
+                return result
+    return result
+
+
+def _field_type_descriptor(dex, field_id):
+    field_count, field_off = struct.unpack_from("<II", dex.data, 80)
+    if field_id < 0 or field_id >= field_count or field_off + field_count * 8 > len(dex.data):
+        return None
+    _class_index, type_index, _name_index = struct.unpack_from(
+        "<HHI", dex.data, field_off + field_id * 8
+    )
+    return dex.type(type_index)
+
+
+def _invoke_registers(code, pc, opcode):
+    if 0x6E <= opcode <= 0x72:
+        count = code[pc + 1] >> 4
+        g = code[pc + 1] & 0x0F
+        packed = struct.unpack_from("<H", code, pc + 4)[0]
+        registers = [
+            packed & 0x0F,
+            (packed >> 4) & 0x0F,
+            (packed >> 8) & 0x0F,
+            (packed >> 12) & 0x0F,
+            g,
+        ]
+        return registers[:count]
+    if 0x74 <= opcode <= 0x78:
+        count = code[pc + 1]
+        first = struct.unpack_from("<H", code, pc + 4)[0]
+        return list(range(first, first + count))
+    return []
+
+
+def _descriptor_family(descriptor):
+    if not descriptor:
+        return "UNKNOWN"
+    contract = _known_dispatch_contract(descriptor)
+    if contract != "UNCLASSIFIED":
+        return contract
+    if descriptor.startswith("["):
+        return "ARRAY"
+    if len(descriptor) == 1:
+        return "PRIMITIVE"
+    return _owner_family(descriptor)
+
+
+def _descriptor_kind(descriptor, class_flags, interface_owners):
+    if not descriptor:
+        return "UNKNOWN"
+    if descriptor.startswith("["):
+        return "ARRAY"
+    if len(descriptor) == 1:
+        return "PRIMITIVE"
+    contract = _known_dispatch_contract(descriptor)
+    if contract != "UNCLASSIFIED" and contract.startswith(("JAVA_", "KOTLIN_")):
+        return "INTERFACE"
+    return _owner_kind(descriptor, class_flags, interface_owners)
+
+
+def _safe_type_fingerprint(descriptor):
+    if not descriptor:
+        return None
+    return hashlib.sha256(descriptor.encode("utf-8")).hexdigest()[:12].upper()
+
+
+def _exact_receiver_target_nodes(
+    receiver_type, target_name, target_proto, body_index, relations,
+    class_flags, interface_owners,
+):
+    if not receiver_type or _descriptor_kind(
+        receiver_type, class_flags, interface_owners
+    ) != "CLASS":
+        return ()
+    pending = [receiver_type]
+    seen = set()
+    while pending:
+        current = pending.pop(0)
+        if current in seen:
+            continue
+        seen.add(current)
+        nodes = body_index.get((current, target_name, target_proto), ())
+        if nodes:
+            return tuple(nodes)
+        parents = sorted(
+            relations.get(current, ()),
+            key=lambda value: (
+                _descriptor_kind(value, class_flags, interface_owners) == "INTERFACE",
+                value,
+            ),
+        )
+        pending.extend(parent for parent in parents if parent not in seen)
+    return ()
+
+
+def _receiver_flow_summary(
+    dex, code, method_id, method_metadata, player_roots, relations,
+    body_index, interface_implementor_index, class_flags, interface_owners,
+    dex_objects,
+):
+    """Conservative local register provenance for callback and handoff receivers."""
+    if not method_metadata:
+        return []
+    owner, _name, proto_index = dex.method_signature(method_id)
+    proto = _safe_proto_descriptor(dex, proto_index)
+    if proto is None:
+        return []
+    parameters, _return_type = _proto_parts(proto)
+    registers_size = method_metadata["registers_size"]
+    ins_size = method_metadata["ins_size"]
+    access_flags = method_metadata["access_flags"]
+    register_state = {}
+    register = registers_size - ins_size
+    if not (access_flags & 0x8):
+        register_state[register] = ("THIS", owner)
+        register += 1
+    for index, parameter in enumerate(parameters):
+        value = (f"ARG_{index}", parameter)
+        register_state[register] = value
+        if parameter in ("J", "D"):
+            register_state[register + 1] = value
+            register += 2
+        else:
+            register += 1
+
+    pending_return_type = None
+    result = []
+    for pc, opcode, _size in decode_instructions(code):
+        if pending_return_type is not None and opcode not in (0x0A, 0x0B, 0x0C):
+            pending_return_type = None
+
+        if opcode in INVOKE_METHOD and opcode not in (0xFA, 0xFB):
+            target_id = struct.unpack_from("<H", code, pc + 2)[0]
+            if target_id >= dex.method_count:
+                continue
+            target_owner, target_name, target_proto_index = dex.method_signature(target_id)
+            target_proto = _safe_proto_descriptor(dex, target_proto_index)
+            if target_proto is None:
+                continue
+            target_kind = _owner_kind(target_owner, class_flags, interface_owners)
+            target_family = _owner_family(target_owner)
+            invoke_kind = _invoke_kind(opcode)
+            player_action = _action_for_player_method(
+                target_owner, target_name, target_proto, player_roots, relations
+            )
+            method_category = (
+                "PLAYER_" + player_action if player_action
+                else _media_command_category(
+                    target_name, target_kind, target_family, target_owner
+                )
+            )
+            registers = _invoke_registers(code, pc, opcode)
+            is_static = opcode in (0x71, 0x77)
+            receiver_state = (
+                register_state.get(registers[0], ("LOCAL", None))
+                if registers and not is_static else ("STATIC", None)
+            )
+            explicit_registers = registers[1:] if registers and not is_static else registers
+            argument_states = [
+                register_state.get(item, ("LOCAL", None))
+                for item in explicit_registers
+            ]
+            relevant = (
+                target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
+                or method_category in {
+                    "ANDROID_HANDLER_HANDOFF", "EXECUTOR_HANDOFF",
+                    "KOTLIN_COROUTINE_HANDOFF", "ASYNC_CALLBACK_ENTRY",
+                    "KOTLIN_CALLBACK_DISPATCH", "JAVA_FUNCTIONAL_CALLBACK_DISPATCH",
+                }
+                or player_action is not None
+            )
+            if relevant:
+                receiver_origin, receiver_type = receiver_state
+                receiver_kind = _descriptor_kind(
+                    receiver_type, class_flags, interface_owners
+                )
+                exact_nodes = ()
+                if receiver_origin in ("THIS", "NEW_INSTANCE") and receiver_kind == "CLASS":
+                    exact_nodes = _exact_receiver_target_nodes(
+                        receiver_type, target_name, target_proto, body_index,
+                        relations, class_flags, interface_owners,
+                    )
+                receiver_fingerprints = []
+                for node_dex, node_method in sorted(exact_nodes)[:16]:
+                    if node_dex < 0 or node_dex >= len(dex_objects):
+                        continue
+                    target_dex = dex_objects[node_dex]
+                    if node_method < 0 or node_method >= target_dex.method_count:
+                        continue
+                    body_owner, body_name, body_proto_index = target_dex.method_signature(
+                        node_method
+                    )
+                    body_proto = _safe_proto_descriptor(target_dex, body_proto_index)
+                    if body_proto is None:
+                        body_proto = "PROTO_PARAMETER_COUNT_BOUND"
+                    receiver_fingerprints.append(_safe_method_fingerprint(
+                        body_owner, body_name, body_proto
+                    ))
+                result.append({
+                    "target_fingerprint": _safe_method_fingerprint(
+                        target_owner, target_name, target_proto
+                    ),
+                    "target_contract": _known_dispatch_contract(target_owner),
+                    "target_owner_family": target_family,
+                    "target_owner_kind": target_kind,
+                    "target_method_category": method_category,
+                    "invoke_kind": invoke_kind,
+                    "receiver_origin": receiver_origin,
+                    "receiver_type_family": _descriptor_family(receiver_type),
+                    "receiver_type_kind": receiver_kind,
+                    "receiver_type_fingerprint": _safe_type_fingerprint(receiver_type),
+                    "receiver_exact_target_body_count": len(exact_nodes),
+                    "receiver_exact_target_body_fingerprints": receiver_fingerprints,
+                    "argument_origins": [value[0] for value in argument_states[:8]],
+                    "argument_type_families": [
+                        _descriptor_family(value[1]) for value in argument_states[:8]
+                    ],
+                    "argument_type_fingerprints": [
+                        _safe_type_fingerprint(value[1]) for value in argument_states[:8]
+                    ],
+                })
+            _parameters, pending_return_type = _proto_parts(target_proto)
+            continue
+
+        # Object and primitive moves preserve provenance; all other writes kill it.
+        if opcode in (0x01, 0x04, 0x07):
+            dest = code[pc + 1] & 0x0F
+            source = code[pc + 1] >> 4
+            if source in register_state:
+                register_state[dest] = register_state[source]
+            else:
+                register_state.pop(dest, None)
+        elif opcode in (0x02, 0x05, 0x08):
+            dest = code[pc + 1]
+            source = struct.unpack_from("<H", code, pc + 2)[0]
+            if source in register_state:
+                register_state[dest] = register_state[source]
+            else:
+                register_state.pop(dest, None)
+        elif opcode in (0x03, 0x06, 0x09):
+            dest = struct.unpack_from("<H", code, pc + 2)[0]
+            source = struct.unpack_from("<H", code, pc + 4)[0]
+            if source in register_state:
+                register_state[dest] = register_state[source]
+            else:
+                register_state.pop(dest, None)
+        elif opcode in (0x0A, 0x0B, 0x0C):
+            dest = code[pc + 1]
+            if opcode == 0x0C and pending_return_type:
+                register_state[dest] = ("CALL_RESULT", pending_return_type)
+            else:
+                register_state.pop(dest, None)
+            pending_return_type = None
+        elif opcode == 0x0D:
+            register_state[code[pc + 1]] = ("EXCEPTION", "Ljava/lang/Throwable;")
+        elif opcode in (0x1A, 0x1B):
+            register_state[code[pc + 1]] = ("CONST_STRING", "Ljava/lang/String;")
+        elif opcode == 0x1C:
+            register_state[code[pc + 1]] = ("CONST_CLASS", "Ljava/lang/Class;")
+        elif opcode == 0x1F:
+            register = code[pc + 1]
+            type_index = struct.unpack_from("<H", code, pc + 2)[0]
+            origin = register_state.get(register, ("LOCAL", None))[0]
+            register_state[register] = (origin, dex.type(type_index))
+        elif opcode == 0x22:
+            type_index = struct.unpack_from("<H", code, pc + 2)[0]
+            register_state[code[pc + 1]] = ("NEW_INSTANCE", dex.type(type_index))
+        elif opcode == 0x23:
+            type_index = struct.unpack_from("<H", code, pc + 2)[0]
+            register_state[code[pc + 1]] = ("NEW_ARRAY", dex.type(type_index))
+        elif opcode == 0x54:
+            dest = code[pc + 1] & 0x0F
+            field_id = struct.unpack_from("<H", code, pc + 2)[0]
+            register_state[dest] = ("FIELD", _field_type_descriptor(dex, field_id))
+        elif opcode == 0x62:
+            dest = code[pc + 1]
+            field_id = struct.unpack_from("<H", code, pc + 2)[0]
+            register_state[dest] = ("STATIC_FIELD", _field_type_descriptor(dex, field_id))
+        elif opcode == 0x46:
+            dest = code[pc + 1]
+            array_reg = code[pc + 2]
+            array_type = register_state.get(array_reg, ("LOCAL", None))[1]
+            element_type = array_type[1:] if array_type and array_type.startswith("[") else None
+            register_state[dest] = ("ARRAY_ELEMENT", element_type)
+        elif opcode == 0x12:
+            register_state.pop(code[pc + 1] & 0x0F, None)
+        elif opcode in tuple(range(0x13, 0x1A)) + (0x20, 0x21) + tuple(range(0x2D, 0x32)):
+            register_state.pop(code[pc + 1], None)
+        elif opcode in tuple(range(0x44, 0x4B)):
+            if opcode != 0x46:
+                register_state.pop(code[pc + 1], None)
+        elif opcode in tuple(range(0x52, 0x59)):
+            if opcode != 0x54:
+                register_state.pop(code[pc + 1] & 0x0F, None)
+        elif opcode in tuple(range(0x60, 0x67)):
+            if opcode != 0x62:
+                register_state.pop(code[pc + 1], None)
+        elif opcode in tuple(range(0x7B, 0x90)) + tuple(range(0xB0, 0xD0)) + tuple(range(0xD0, 0xE3)):
+            register_state.pop(code[pc + 1] & 0x0F, None)
+        elif opcode in tuple(range(0x90, 0xB0)):
+            register_state.pop(code[pc + 1], None)
+    return result
+
+
 def _summarize_callback_implementor_body(
     dex, code, dex_index, dex_objects, method_id, player_roots, relations, body_index,
     interface_implementor_index, class_flags, interface_owners,
+    method_metadata=None,
 ):
     """Return only hashed identities and fixed call/field/branch categories."""
     owner, name, proto_index = dex.method_signature(method_id)
@@ -678,6 +1095,7 @@ def _summarize_callback_implementor_body(
         "instruction_count": 0,
         "direct_invoke_count": 0,
         "direct_invokes": {},
+        "invoke_argument_flow": [],
         "nested_dispatch_targets": [],
         "field_reads": {},
         "field_writes": {},
@@ -740,7 +1158,7 @@ def _summarize_callback_implementor_body(
         )
         method_category = (
             "PLAYER_" + player_action if player_action
-            else _media_command_category(target_name, target_kind, target_family)
+            else _media_command_category(target_name, target_kind, target_family, target_owner)
         )
         target_resolution = _target_resolution(
             target_owner, target_name, target_proto, dex_index,
@@ -788,6 +1206,7 @@ def _summarize_callback_implementor_body(
                 ))
             nested_dispatch_targets.append({
                 "target_fingerprint": target_resolution["fingerprint"],
+                "target_contract": _known_dispatch_contract(target_owner),
                 "target_owner_family": target_family,
                 "target_owner_kind": target_kind,
                 "target_proto_shape": target_resolution["proto_shape"],
@@ -814,6 +1233,11 @@ def _summarize_callback_implementor_body(
         "branch_categories": dict(sorted(branches.items())),
         "return_categories": dict(sorted(returns.items())),
     })
+    body_summary["invoke_argument_flow"] = _receiver_flow_summary(
+        dex, code, method_id, method_metadata, player_roots, relations,
+        body_index, interface_implementor_index, class_flags, interface_owners,
+        dex_objects,
+    )
     return body_summary
 
 
@@ -827,6 +1251,10 @@ def _collect_callback_implementor_body_summaries(
         for dex_index, method_id in nodes:
             wanted_by_dex[dex_index].add(method_id)
 
+    metadata_by_dex = {
+        dex_index: _selected_code_method_metadata(dex, wanted_by_dex.get(dex_index, set()))
+        for dex_index, dex in enumerate(dex_objects)
+    }
     code_by_node = {}
     for dex_index, dex in enumerate(dex_objects):
         wanted = wanted_by_dex.get(dex_index, set())
@@ -854,6 +1282,7 @@ def _collect_callback_implementor_body_summaries(
                 dex_objects[dex_index], code, dex_index, dex_objects, method_id,
                 player_roots, relations, body_index,
                 interface_implementor_index, class_flags, interface_owners,
+                metadata_by_dex.get(dex_index, {}).get(method_id),
             ))
         report.setdefault(callback_key, {})[target_fingerprint] = {
             "resolved_target_body_nodes": len(nodes),
@@ -933,6 +1362,10 @@ def _collect_callback_reachable_body_summaries(
         for dex_index, method_id in summary_nodes:
             wanted_by_dex[dex_index].add(method_id)
 
+        metadata_by_dex = {
+            dex_index: _selected_code_method_metadata(dex, wanted_by_dex.get(dex_index, set()))
+            for dex_index, dex in enumerate(dex_objects)
+        }
         code_by_node = {}
         for dex_index, dex in enumerate(dex_objects):
             wanted = wanted_by_dex.get(dex_index, set())
@@ -958,6 +1391,7 @@ def _collect_callback_reachable_body_summaries(
                 dex_objects[dex_index], code, dex_index, dex_objects, method_id,
                 player_roots, relations, body_index,
                 interface_implementor_index, class_flags, interface_owners,
+                metadata_by_dex.get(dex_index, {}).get(method_id),
             )
             summary["depth"] = depths[node]
             bodies.append(summary)
@@ -1173,7 +1607,7 @@ def _scan_dex(
 
             if callback_key is not None:
                 method_category = _media_command_category(
-                    target_name, target_kind, target_family
+                    target_name, target_kind, target_family, target_owner
                 )
                 if (
                     target_kind in ("INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS")
