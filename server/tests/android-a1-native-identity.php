@@ -118,4 +118,14 @@ nativeEnsure($unverified['album_id'] === null && $unverified['edition_id'] === n
 nativeEnsure($unverified['approved'] === true && $unverified['entitled'] === true,
     'approval and entitlement remain distinct from missing identity');
 
+// A1-343: published UI guidance must not contradict MAINLINE-1 FileInfo
+// signed-grant eligibility or the nullable identity contract above.
+$adminPanelSource = file_get_contents(dirname(__DIR__) . '/src/Admin/AdminPanel.php');
+nativeEnsure(is_string($adminPanelSource)
+    && str_contains($adminPanelSource, 'Для Android A1 FileInfo-путь проверяет точный Track ID и подписанный grant'),
+    'admin must describe the actual signed FileInfo grant gate');
+nativeEnsure(!str_contains($adminPanelSource, 'Без обоих значений Android A1 оставляет оригинал')
+    && !str_contains($adminPanelSource, 'Неполная — подмена запрещена'),
+    'admin must not falsely label album/edition metadata as a FileInfo patch blocker');
+
 echo "PASS: owner-only exact native identity validation, audit, clear, active approval, user entitlement, private-token denial, and fail-closed null mapping\n";
