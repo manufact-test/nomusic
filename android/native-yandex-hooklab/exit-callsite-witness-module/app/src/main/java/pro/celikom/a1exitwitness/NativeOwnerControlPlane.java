@@ -696,7 +696,7 @@ final class NativeOwnerControlPlane {
             || "entitlement".equals(path) || "subscription".equals(path)
             || "support".equals(path) || "config".equals(path)
             || path!=null && path.matches("support\\?page=[1-9][0-9]{0,4}")
-            || path!=null && path.matches("support/[1-9][0-9]{0,17}")
+            || path!=null && path.matches("support/[1-9][0-9]{0,17}(\\?message_page=[1-9][0-9]{0,4})?")
             || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}");
     }
 
