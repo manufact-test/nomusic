@@ -918,11 +918,11 @@ final class StageBAudioEvidence {
         for(WrapperBirth birth:wrapperBirths) {
             if(birth==null) continue;
             anyBirth=true;
-            if(!issuerId.equals(birth.originalConstructorKey)) continue;
             if(birth.conflicted) {
-                conflictedBirth=true;
+                if(issuerId.equals(birth.originalConstructorKey)) conflictedBirth=true;
                 continue;
             }
+            if(!issuerId.equals(birth.originalConstructorKey)) continue;
             matchingBirth=true;
             if(!issuerTicketMatchesCreator(birth)) {
                 if(hasObservedPublisherTicket(issuerId)) matchingTicketSeen=true;
@@ -930,30 +930,38 @@ final class StageBAudioEvidence {
             }
             matchingTicketFresh=true;
             Object wrapper=birth.wrapper==null?null:birth.wrapper.get();
+            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
+            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
             if(wrapper==null) {
                 wrapperWeakLost=true;
                 continue;
             }
-            Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
-            if(exact==null || exact.length<2 || exact[0]==null || exact[1]==null) {
+            if(track==null || album==null) {
                 creatorTupleMissing=true;
                 continue;
             }
-            Object track=exact[0];
-            Object album=exact[1];
+            Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+            if(exact==null || exact.length<2 || exact[0]!=track || exact[1]!=album) {
+                creatorTupleMissing=true;
+                continue;
+            }
             NativeTrackSourceLink link=findByWrapper(wrapper);
             if(link==null) {
                 sourceLinkMissing=true;
                 continue;
             }
-            if(link.conflicted || link.playerSourceConflicted
-                    || link.wrapper==null || link.wrapper.get()!=wrapper
-                    || link.track==null || link.track.get()!=track
-                    || link.albumInstance==null || link.albumInstance.get()!=album) {
+            if(link.playerSourceConflicted || link.wrapper==null
+                    || link.wrapper.get()!=wrapper || link.track==null
+                    || link.track.get()!=track || link.albumInstance==null
+                    || link.albumInstance.get()!=album) {
                 sourceLinkMismatch=true;
                 continue;
             }
-            Object source=link.playerSource==null?null:link.playerSource.get();
+            if(link.playerSource==null) {
+                sourceWeakLost=true;
+                continue;
+            }
+            Object source=link.playerSource.get();
             if(source==null) {
                 sourceWeakLost=true;
                 continue;
@@ -963,8 +971,9 @@ final class StageBAudioEvidence {
                 currentSetterNotAttested=true;
                 continue;
             }
-            if(noteExactIssuerTicketAtSelectedSource(issuerId,wrapper,track,album,source)) {
-                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_CREATOR_BOUND);
+            if(noteExactIssuerTicketAtSelectedSource(wrapper,track,album,issuerId)) {
+                NativeTrackIdBetaPolicy.mark(
+                    NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_CREATOR_BOUND);
                 return "JOINED";
             }
             sourceConfirmationRejected=true;
