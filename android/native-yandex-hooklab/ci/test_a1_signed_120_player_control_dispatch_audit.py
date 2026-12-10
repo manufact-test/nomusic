@@ -274,7 +274,7 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertTrue(truncated)
 
     def test_android_owner_families_and_position_proto_are_distinguished(self):
-        self.assertEqual(_owner_family("Landroid/media/MediaPlayer;"), "ANDROID_MEDIA")
+        self.assertEqual(_owner_family("Landroid/media/MediaPlayer;"), "ANDROID_MEDIA_PLAYER")
         self.assertEqual(_owner_family("Landroid/os/Handler;"), "ANDROID_OS")
         self.assertEqual(_owner_family("Landroid/media/session/MediaController$TransportControls;"),
                          "PLATFORM_MEDIA_SESSION")

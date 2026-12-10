@@ -235,6 +235,8 @@ def _owner_family(owner):
         return "ANDROIDX_MEDIA"
     if owner.startswith("Landroid/media/session/"):
         return "PLATFORM_MEDIA_SESSION"
+    if owner == "Landroid/media/MediaPlayer;":
+        return "ANDROID_MEDIA_PLAYER"
     if owner.startswith("Landroid/media/"):
         return "ANDROID_MEDIA"
     if owner.startswith("Landroid/os/"):
@@ -1388,7 +1390,7 @@ def scan_signed_xapk(path):
                 callback_key: counters(actions)
                 for callback_key, actions in sorted(totals["callback_to_player_reachability_within_five_edges"].items())
             },
-            "callback_to_player_reachability_with_cross_dex_body_and_interface_dispatch_within_five_edges": {
+            "callback_to_player_reachability_with_cross_dex_body_and_interface_dispatch_within_bounded_depth": {
                 callback_key: counters(actions)
                 for callback_key, actions in sorted(global_callback_to_player.items())
             },
@@ -1400,7 +1402,7 @@ def scan_signed_xapk(path):
                 action: counters(counts)
                 for action, counts in sorted(totals["named_control_target_player_reachability_within_five_edges"].items())
             },
-            "named_control_target_player_reachability_with_cross_dex_body_and_interface_dispatch_within_five_edges": {
+            "named_control_target_player_reachability_with_cross_dex_body_and_interface_dispatch_within_bounded_depth": {
                 action: counters(counts)
                 for action, counts in sorted(global_named_target_to_player.items())
             },
