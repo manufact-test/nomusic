@@ -4808,11 +4808,17 @@ public final class ExitCallsiteWitness extends XposedModule {
         int responseCode = originalResponseHttpCode(rawResponse);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
             trackId, recent, responseCode, bodyCategory);
-        boolean joined = eligible
-            && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
-        if(recent)
+        String joinDetail = !eligible ? "RESPONSE_NOT_ELIGIBLE"
+            : STAGE_B_AUDIO == null ? "STAGE_B_UNAVAILABLE"
+            : STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponseStatus(trackId);
+        boolean joined = "JOINED".equals(joinDetail);
+        if(recent) {
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN",
                 joined?"JOINED":"NOT_JOINED");
+            emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN_DETAIL",joinDetail);
+            emitFileInfoCorrelation(trackId,"FILEINFO_TARGET",
+                NativeSourceBatchTrace.fileInfoTargetLabel(trackId));
+        }
 
         if (count <= 32) {
             emit("AUDIO_FCK_RESPONSE", origin, bodyCategory);
