@@ -89,6 +89,7 @@ MAX_DIRECT_CALLERS_PER_ACTION = 128
 CONTROL_METHOD_NAMES = {"play", "pause", "resume", "setPlayWhenReady", "seekTo", "seekToDefaultPosition", "seekToNext", "seekToNextMediaItem", "seekToPrevious", "seekToPreviousMediaItem"}
 MAX_GRAPH_NODES_PER_DEPTH = 64
 MAX_GLOBAL_GRAPH_NODES_PER_DEPTH = 512
+MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH = 8
 MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE = 64
 
 
@@ -562,8 +563,10 @@ def _reachable_player_actions(start, forward, method_actions, max_depth=5):
 
 
 def _reachable_player_actions_bounded(
-    start, forward, method_actions, max_depth=5,
+    start, forward, method_actions,
+    max_depth=MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
     max_nodes_per_depth=MAX_GLOBAL_GRAPH_NODES_PER_DEPTH,
+    truncated_nodes=None,
 ):
     """Bounded graph walk over (dex_index, method_id) nodes."""
     found = {}
@@ -575,6 +578,8 @@ def _reachable_player_actions_bounded(
     for depth in range(1, max_depth + 1):
         next_frontier = set()
         for node in frontier:
+            if truncated_nodes is not None and node in truncated_nodes:
+                truncated = True
             for target in forward.get(node, ()):
                 action = method_actions.get(target)
                 if action:
@@ -659,6 +664,7 @@ def _scan_dex(
     global_cross_dex_dispatch_edges = 0
     global_interface_dispatch_edges = 0
     global_interface_dispatch_truncated = 0
+    global_interface_dispatch_truncated_nodes = set()
     global_callback_interface_dispatch_truncated = Counter()
     code_method_ids = set()
     code_bodies = 0
@@ -747,6 +753,7 @@ def _scan_dex(
                 global_implementors = interface_implementor_index.get(target_signature, ())
                 if len(global_implementors) > MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE:
                     global_interface_dispatch_truncated += 1
+                    global_interface_dispatch_truncated_nodes.add(caller_node)
                     if callback_key is not None:
                         global_callback_interface_dispatch_truncated[callback_key] += 1
                 else:
@@ -996,6 +1003,7 @@ def _scan_dex(
         "global_cross_dex_dispatch_edges": global_cross_dex_dispatch_edges,
         "global_interface_dispatch_edges": global_interface_dispatch_edges,
         "global_interface_dispatch_truncated": global_interface_dispatch_truncated,
+        "global_interface_dispatch_truncated_nodes": global_interface_dispatch_truncated_nodes,
         "global_callback_interface_dispatch_truncated": global_callback_interface_dispatch_truncated,
         "seek_call_shapes": seek_shapes,
         "callback_method_bodies": callback_method_bodies,
@@ -1171,6 +1179,7 @@ def scan_signed_xapk(path):
         global_cross_dex_dispatch_edges = 0
         global_interface_dispatch_edges = 0
         global_interface_dispatch_truncated = 0
+        global_interface_dispatch_truncated_nodes = set()
         global_callback_interface_dispatch_truncated = Counter()
         for dex_index, dex in enumerate(dex_objects):
             result = _scan_dex(
@@ -1188,6 +1197,9 @@ def scan_signed_xapk(path):
             global_cross_dex_dispatch_edges += result["global_cross_dex_dispatch_edges"]
             global_interface_dispatch_edges += result["global_interface_dispatch_edges"]
             global_interface_dispatch_truncated += result["global_interface_dispatch_truncated"]
+            global_interface_dispatch_truncated_nodes.update(
+                result["global_interface_dispatch_truncated_nodes"]
+            )
             global_callback_interface_dispatch_truncated.update(
                 result["global_callback_interface_dispatch_truncated"]
             )
@@ -1262,6 +1274,17 @@ def scan_signed_xapk(path):
 
         global_named_target_to_player = defaultdict(Counter)
         global_named_target_reachability_truncated = Counter()
+        global_named_target_player_action_overlap = defaultdict(Counter)
+        global_player_method_action_nodes = Counter(
+            global_method_actions.values()
+        )
+        global_named_target_node_counts = Counter()
+        for action, nodes in global_named_control_targets.items():
+            global_named_target_node_counts[action] = len(nodes)
+            for node in nodes:
+                player_action = global_method_actions.get(node)
+                if player_action:
+                    global_named_target_player_action_overlap[action][player_action] += 1
         for action, nodes in global_named_control_targets.items():
             for node in nodes:
                 reachable, truncated = _reachable_player_actions_bounded(
@@ -1358,6 +1381,13 @@ def scan_signed_xapk(path):
             "global_callback_interface_dispatch_truncated": counters(global_callback_interface_dispatch_truncated),
             "global_callback_reachability_truncated": counters(global_callback_reachability_truncated),
             "global_named_target_reachability_truncated": counters(global_named_target_reachability_truncated),
+            "global_named_target_player_action_overlap": {
+                action: counters(counts)
+                for action, counts in sorted(global_named_target_player_action_overlap.items())
+            },
+            "global_named_target_node_counts": counters(global_named_target_node_counts),
+            "global_player_method_action_nodes": counters(global_player_method_action_nodes),
+            "global_dispatch_reachability_depth": MAX_GLOBAL_GRAPH_REACHABILITY_DEPTH,
             "body_inventory_proto_bound_skips": body_inventory_proto_bound_skips,
             "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),

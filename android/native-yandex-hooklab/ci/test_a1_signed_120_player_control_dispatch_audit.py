@@ -259,6 +259,11 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         )
         self.assertEqual(actions, {"SEEK": 2})
         self.assertFalse(truncated)
+        actions, truncated = _reachable_player_actions_bounded(
+            start, forward, {}, max_depth=3, truncated_nodes={middle}
+        )
+        self.assertEqual(actions, {})
+        self.assertTrue(truncated)
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):
         owner = "Landroid/support/v4/media/session/MediaControllerCompat$TransportControls;"
