@@ -113,6 +113,6 @@ Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`
 - Актуальный HEAD: `5fab5f452526fc87cad7980774c72f0aa4b1bd44`.
 - [Renderer observer JVM #48495543488](https://github.com/manufact-test/nomusic/actions/runs/48495543488) — PASS.
 - [MAINLINE-1 diagnostic JVM/static #48495543471](https://github.com/manufact-test/nomusic/actions/runs/48495543471) — JVM/static PASS; ARM13 job `148977158231` на момент handoff IN_PROGRESS.
-- [#170 read-only compile #48495543475](https://github.com/manufact-test/nomusic/actions/runs/48495543475) — compile job `148976783867` на момент handoff IN_PROGRESS.
+- [#170 read-only compile #48495543475](https://github.com/manufact-test/nomusic/actions/runs/48495543475) — build job `148976783867` завершился PASS; owner-update skipped, APK этим run не выпускался.
 - APK ARM13, owner signer, DEX inventory и private draft ещё не подтверждены. Run `#48416781371` относится к старому APK и не может служить доказательством staged exclusions.
 - Следующий шаг: дождаться трёх указанных runs; при полном PASS проверить DEX APK на обязательные классы и отсутствие трёх staged candidates, затем owner signer и private draft artifact. При FAIL исправлять только установленную причину по логу. Никаких owner действий до готового и проверенного private draft APK.
