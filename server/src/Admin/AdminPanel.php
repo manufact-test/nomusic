@@ -716,11 +716,11 @@ final class AdminPanel
                 $nativeEdition = (string)($r['service_edition_id'] ?? '');
                 $nativeState = $nativeAlbum !== '' && $nativeEdition !== ''
                     ? 'Задана' : (($nativeAlbum !== '' || $nativeEdition !== '')
-                        ? 'Неполная — подмена запрещена' : 'Не задана');
+                        ? 'Неполная — уточните данные' : 'Не задана');
                 $html .= '<details class="detail-toggle"><summary>Точная идентичность Android A1 · '
                     . self::e($nativeState) . '</summary>'
                     . '<p class="muted">Только точные значения из текущего объекта трека Яндекс Музыки. '
-                    . 'Не выводите их из названия или обложки. Без обоих значений Android A1 оставляет оригинал.</p>'
+                    . 'Не выводите их из названия или обложки. Для Android A1 FileInfo-путь проверяет точный Track ID и подписанный grant; эти поля дополнительно подтверждают альбом и издание.</p>'
                     . '<form class="metadata-form" method="post" action="/admin/native-identity">'
                     . '<input type="hidden" name="csrf" value="' . $csrf . '">'
                     . '<input type="hidden" name="track" value="' . (int)$r['track_id'] . '">'
