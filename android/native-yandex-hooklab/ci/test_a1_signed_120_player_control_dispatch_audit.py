@@ -346,12 +346,54 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         # invoke-virtual {v0, v1}, method@1; return-void
         code = bytes([0x6E, 0x20, 0x01, 0x00, 0x01, 0x00, 0x0E, 0x00])
         summary = _summarize_callback_implementor_body(
-            FakeDex(), code, 0, 0, set(), {}, {}, {}, {}, set()
+            FakeDex(), code, 0, [FakeDex()], 0, set(), {}, {}, {}, {}, set()
         )
         self.assertTrue(summary["decoded"])
         self.assertEqual(summary["direct_invoke_count"], 1)
         self.assertIn("ANDROID_HANDLER_HANDOFF", str(summary))
         self.assertNotIn("post", str(summary))
+        self.assertNotIn("synthetic/Implementation", str(summary))
+
+    def test_callback_body_summary_exposes_nested_implementors_as_hashes(self):
+        class FakeDex:
+            method_count = 3
+
+            def __init__(self):
+                self.data = bytearray(124)
+                struct.pack_into("<II", self.data, 72, 1, 112)
+                struct.pack_into("<III", self.data, 112, 0, 0, 0)
+
+            @staticmethod
+            def method_signature(method_id):
+                return {
+                    0: ("Lsynthetic/Caller;", "a", 0),
+                    1: ("Lsynthetic/Api;", "dispatch", 0),
+                    2: ("Lsynthetic/Implementation;", "run", 0),
+                }[method_id]
+
+            @staticmethod
+            def method(method_id):
+                owner, name, _proto = FakeDex.method_signature(method_id)
+                return owner, name
+
+            @staticmethod
+            def type(_index):
+                return "V"
+
+        dex = FakeDex()
+        # invoke-interface {v0}, method@1; return-void
+        code = bytes([0x72, 0x10, 0x01, 0x00, 0x00, 0x00, 0x0E, 0x00])
+        summary = _summarize_callback_implementor_body(
+            dex, code, 0, [dex], 0, set(), {}, {},
+            {("Lsynthetic/Api;", "dispatch", "()V"): {(0, 2)}},
+            {}, {"Lsynthetic/Api;"},
+        )
+        self.assertEqual(len(summary["nested_dispatch_targets"]), 1)
+        nested = summary["nested_dispatch_targets"][0]
+        self.assertEqual(nested["resolved_target_body_count"], 1)
+        self.assertEqual(len(nested["resolved_target_body_fingerprints"]), 1)
+        self.assertNotIn("dispatch", str(summary))
+        self.assertNotIn("run", str(summary))
         self.assertNotIn("synthetic/Implementation", str(summary))
 
     def test_external_seek_target_family_and_proto_are_safe_categories(self):

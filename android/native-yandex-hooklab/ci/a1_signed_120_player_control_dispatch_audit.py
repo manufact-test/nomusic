@@ -657,10 +657,11 @@ def _reachable_player_actions_bounded(
 
 MAX_CALLBACK_IMPLEMENTOR_BODIES = 32
 MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES = 24
+MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 16
 
 
 def _summarize_callback_implementor_body(
-    dex, code, dex_index, method_id, player_roots, relations, body_index,
+    dex, code, dex_index, dex_objects, method_id, player_roots, relations, body_index,
     interface_implementor_index, class_flags, interface_owners,
 ):
     """Return only hashed identities and fixed call/field/branch categories."""
@@ -677,6 +678,7 @@ def _summarize_callback_implementor_body(
         "instruction_count": 0,
         "direct_invoke_count": 0,
         "direct_invokes": {},
+        "nested_dispatch_targets": [],
         "field_reads": {},
         "field_writes": {},
         "branch_categories": {},
@@ -688,6 +690,7 @@ def _summarize_callback_implementor_body(
         return body_summary
 
     direct_invokes = Counter()
+    nested_dispatch_targets = []
     field_reads = Counter()
     field_writes = Counter()
     branches = Counter()
@@ -754,6 +757,47 @@ def _summarize_callback_implementor_body(
             + "_RESOLUTION_" + target_resolution["resolution"]
         )
         direct_invokes[key] += 1
+        if invoke_kind in ("INTERFACE", "VIRTUAL") and target_kind in (
+            "INTERFACE", "EXTERNAL_INTERFACE", "ABSTRACT_CLASS"
+        ):
+            resolved_nodes = set(body_index.get(
+                (target_owner, target_name, target_proto), ()
+            ))
+            resolved_nodes.update(interface_implementor_index.get(
+                (target_owner, target_name, target_proto), ()
+            ))
+            target_body_fingerprints = []
+            for target_dex_index, target_method_id in sorted(resolved_nodes)[
+                :MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS
+            ]:
+                if target_dex_index < 0 or target_dex_index >= len(dex_objects):
+                    continue
+                target_dex = dex_objects[target_dex_index]
+                if target_method_id < 0 or target_method_id >= target_dex.method_count:
+                    continue
+                target_body_owner, target_body_name, target_body_proto_index = (
+                    target_dex.method_signature(target_method_id)
+                )
+                target_body_proto = _safe_proto_descriptor(
+                    target_dex, target_body_proto_index
+                )
+                if target_body_proto is None:
+                    target_body_proto = "PROTO_PARAMETER_COUNT_BOUND"
+                target_body_fingerprints.append(_safe_method_fingerprint(
+                    target_body_owner, target_body_name, target_body_proto
+                ))
+            nested_dispatch_targets.append({
+                "target_fingerprint": target_resolution["fingerprint"],
+                "target_owner_family": target_family,
+                "target_owner_kind": target_kind,
+                "target_proto_shape": target_resolution["proto_shape"],
+                "target_resolution": target_resolution["resolution"],
+                "resolved_target_body_count": len(resolved_nodes),
+                "resolved_target_body_fingerprints": target_body_fingerprints,
+                "target_body_list_truncated": (
+                    len(resolved_nodes) > MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS
+                ),
+            })
 
     body_summary.update({
         "decoded": True,
@@ -762,6 +806,9 @@ def _summarize_callback_implementor_body(
         "direct_invokes": dict(sorted(
             direct_invokes.most_common(MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES)
         )),
+        "nested_dispatch_targets": sorted(
+            nested_dispatch_targets, key=lambda item: item["target_fingerprint"]
+        ),
         "field_reads": dict(sorted(field_reads.items())),
         "field_writes": dict(sorted(field_writes.items())),
         "branch_categories": dict(sorted(branches.items())),
