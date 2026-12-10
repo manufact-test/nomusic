@@ -125,6 +125,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerAutoStartInFlight;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
+    private boolean ownerManualStopped;
     private boolean ownerStartRequiresLogin;
     private long ownerAutoStartRetryAfterMs;
     private volatile String ownerAutoStartStatus = "ОЖИДАНИЕ";
@@ -8488,9 +8489,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void attachDiagnosticExportButton(Activity activity) {
-        if(activity==null || !PACKAGE.equals(activity.getPackageName())
-                || !"ru.yandex.music.main.MainScreenActivity".equals(
-                    activity.getClass().getName()))return;
+        if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
         try {
             if(activity.getWindow()==null)return;
             View decor=activity.getWindow().getDecorView();
@@ -8504,27 +8503,26 @@ public final class ExitCallsiteWitness extends XposedModule {
 
             TextView button=new TextView(activity);
             button.setTag(DIAGNOSTIC_BUTTON_TAG);
-            button.setText("CELIKOM");
-            button.setTextColor(Color.WHITE);
-            button.setTextSize(12.0f);
+            button.setText("C");
+            button.setTextColor(Color.rgb(7,17,14));
+            button.setTextSize(18.0f);
             button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             button.setGravity(Gravity.CENTER);
-            button.setPadding(diagnosticDp(activity,9),diagnosticDp(activity,6),
-                diagnosticDp(activity,9),diagnosticDp(activity,6));
+            button.setPadding(0,0,0,0);
             GradientDrawable background=new GradientDrawable();
-            background.setColor(Color.rgb(20,32,40));
-            background.setCornerRadius(diagnosticDp(activity,18));
-            background.setStroke(diagnosticDp(activity,1),Color.rgb(102,224,255));
+            background.setColor(Color.rgb(102,224,191));
+            background.setShape(GradientDrawable.OVAL);
+            background.setStroke(diagnosticDp(activity,1),Color.rgb(132,252,217));
             button.setBackground(background);
             button.setElevation(diagnosticDp(activity,8));
             button.setClickable(true);
             button.setFocusable(true);
-            button.setContentDescription("CELIKOM: аккаунт и функции");
-            button.setOnClickListener(view->showCelikomMenu(activity,button));
+            button.setContentDescription("Открыть панель CELIKOM");
+            button.setOnClickListener(view->openBrandedCelikomPanel(activity,button));
 
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+                diagnosticDp(activity,42),
+                diagnosticDp(activity,42),
                 Gravity.TOP|Gravity.END);
             params.topMargin=diagnosticDp(activity,52);
             params.rightMargin=diagnosticDp(activity,8);
@@ -8550,8 +8548,37 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(!(decor instanceof FrameLayout))return;
             View found=((FrameLayout)decor).findViewWithTag(DIAGNOSTIC_BUTTON_TAG);
             if(found instanceof TextView)
-                ((TextView)found).setText("CELIKOM");
+                ((TextView)found).setText("C");
         } catch(Throwable ignored) { }
+    }
+
+    /** The common CELIKOM popup is an offline copy of extension DOM + CSS. */
+    private void openBrandedCelikomPanel(Activity activity,TextView button) {
+        NativeOwnerControlPlane control=ownerControl(activity);
+        boolean opened=NativeCelikomWebPanel.show(activity,control,
+            new NativeCelikomWebPanel.Commands() {
+                @Override public void start() {
+                    ownerManualStopped=false;
+                    ownerStartRequiresLogin=false;
+                    ownerAutoStartRetryAfterMs=0L;
+                    autoStartOwnerIfSession(activity);
+                }
+                @Override public void stop() {
+                    ownerManualStopped=true;
+                    ownerAutoStartStatus="ВЫКЛ";
+                    control.stop();
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                }
+                @Override public void restore() {
+                    // There is no unsafe mid-track source rewrite. On new source,
+                    // fail back to original Yandex until the user presses Start.
+                    stop();
+                }
+                @Override public void exportDiagnostics() {
+                    exportDiagnosticReport(activity,true);
+                }
+            });
+        if(!opened)showCelikomMenu(activity,button); // No Yandex UI crash.
     }
 
     private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin) {
@@ -8612,6 +8639,11 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void autoStartOwnerIfSession(Activity activity) {
         if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
         NativeOwnerControlPlane control=ownerControl(activity);
+        if(ownerManualStopped) {
+            ownerAutoStartStatus="ВЫКЛ";
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            return;
+        }
         if(ownerManualLoginInFlight || ownerStartRequiresLogin) {
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
@@ -8958,6 +8990,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void activateOwnerAudio(Activity activity,
             NativeOwnerControlPlane control,TextView button) {
+        ownerManualStopped=false;
         ownerStartRequiresLogin=false;
         ownerAutoStartRetryAfterMs=0L;
         autoStartOwnerIfSession(activity);
