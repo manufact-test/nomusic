@@ -88,6 +88,7 @@ MAX_PROTO_PARAMETERS = 64
 MAX_DIRECT_CALLERS_PER_ACTION = 128
 CONTROL_METHOD_NAMES = {"play", "pause", "resume", "setPlayWhenReady", "seekTo", "seekToDefaultPosition", "seekToNext", "seekToNextMediaItem", "seekToPrevious", "seekToPreviousMediaItem"}
 MAX_GRAPH_NODES_PER_DEPTH = 64
+MAX_INTERFACE_IMPLEMENTORS_PER_CALLSITE = 64
 
 
 def _proto_descriptor(dex, proto_index):
@@ -175,6 +176,15 @@ def _discover_player_roots(relations, method_names_by_owner):
     return {EXOPLAYER_OWNER}, "PLAYER_INTERFACE_AMBIGUOUS"
 
 
+
+
+def _safe_proto_descriptor(dex, proto_index):
+    try:
+        return _proto_descriptor(dex, proto_index)
+    except ValueError as error:
+        if str(error) == "PROTO_PARAMETER_COUNT_BOUND":
+            return None
+        raise
 
 
 def _class_access_flags(dex):
@@ -639,7 +649,9 @@ def _scan_dex(
             dispatch_reverse[target_id].add(caller_id)
             dispatch_forward[caller_id].add(target_id)
             target_owner, target_name, target_proto_index = dex.method_signature(target_id)
-            target_proto = _proto_descriptor(dex, target_proto_index)
+            target_proto = _safe_proto_descriptor(dex, target_proto_index)
+            if target_proto is None:
+                target_proto = "PROTO_PARAMETER_COUNT_BOUND"
             target_signature = (target_owner, target_name, target_proto)
             target_kind = _owner_kind(target_owner, class_flags, interface_owners)
             target_family = _owner_family(target_owner)
@@ -1008,6 +1020,7 @@ def scan_signed_xapk(path):
         all_interface_owners = set()
         global_body_index = defaultdict(list)
         local_body_indexes = []
+        body_inventory_proto_bound_skips = 0
         for dex_index, dex in enumerate(dex_objects):
             all_class_flags.update(_class_access_flags(dex))
             for interfaces in _class_interface_parents(dex).values():
@@ -1015,7 +1028,10 @@ def scan_signed_xapk(path):
             local_index = defaultdict(list)
             for method_id, _code in dex.code_methods():
                 owner, name, proto_index = dex.method_signature(method_id)
-                proto = _proto_descriptor(dex, proto_index)
+                proto = _safe_proto_descriptor(dex, proto_index)
+                if proto is None:
+                    body_inventory_proto_bound_skips += 1
+                    continue
                 signature = (owner, name, proto)
                 global_body_index[signature].append((dex_index, method_id))
                 local_index[signature].append(method_id)
@@ -1056,6 +1072,7 @@ def scan_signed_xapk(path):
             "named_control_target_player_reachability_with_same_dex_interface_dispatch_within_five_edges": defaultdict(Counter),
             "same_dex_interface_dispatch_edges": 0,
             "interface_dispatch_callsite_truncated": 0,
+            "body_inventory_proto_bound_skips": 0,
             "platform_transport_control_callsites_by_action": Counter(),
             "media3_transport_control_callsites_by_action": Counter(),
             "ui_listener_bodies_calling_player": Counter(),
@@ -1065,7 +1082,7 @@ def scan_signed_xapk(path):
             "platform_transport_control_callsites": 0,
             "media3_transport_control_callsites": 0,
         }
-        for dex in dex_objects:
+        for dex_index, dex in enumerate(dex_objects):
             result = _scan_dex(
                 dex, player_roots, all_relations, dex_index,
                 global_body_index, local_body_indexes[dex_index],
@@ -1196,6 +1213,7 @@ def scan_signed_xapk(path):
             },
             "same_dex_interface_dispatch_edges": totals["same_dex_interface_dispatch_edges"],
             "interface_dispatch_callsite_truncated": totals["interface_dispatch_callsite_truncated"],
+            "body_inventory_proto_bound_skips": body_inventory_proto_bound_skips,
             "seek_call_shapes": counters(totals["seek_call_shapes"]),
             "callback_method_bodies": counters(totals["callback_method_bodies"]),
             "callback_bodies_calling_player": counters(totals["callback_bodies_calling_player"]),
