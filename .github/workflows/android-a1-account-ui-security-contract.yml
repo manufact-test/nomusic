@@ -1,0 +1,66 @@
+name: CELIKOM Android A1 account and diagnostic UI (isolated)
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java'
+      - '.github/workflows/android-a1-account-ui-security-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-no-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile and run pure-Java diagnostic policy
+        run: |
+          mkdir -p /tmp/a1-346-classes
+          javac -d /tmp/a1-346-classes \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java
+          java -cp /tmp/a1-346-classes pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
+      - name: Ensure account menu is not an unguarded export entrypoint
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          base = Path("android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness")
+          ui = (base / "ExitCallsiteWitness.java").read_text()
+          control = (base / "NativeOwnerControlPlane.java").read_text()
+          require = lambda ok, msg: ok or (_ for _ in ()).throw(AssertionError(msg))
+          require('button.setOnClickListener(view->showCelikomMenu(activity,button));' in ui,
+                  "old direct diagnostics button not replaced")
+          require('button.setOnClickListener(view->exportDiagnosticReport' not in ui,
+                  "unrestricted TXT click still exists")
+          require('private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin)' in ui,
+                  "export lost explicit privilege guard")
+          require('if(!serverVerifiedAdmin || activity==null) return;' in ui,
+                  "unauthorized export must fail closed")
+          require('if(verifiedAdmin) actions.add("Экспорт диагностики · TXT");' in ui,
+                  "diagnostic option must only be available to approved admin")
+          require('control.checkDiagnosticAccess(second->' in ui,
+                  "diagnostic export must repeat server identity check")
+          require('request("auth/me",null,token)' in control,
+                  "server-authenticated identity required")
+          require('NativeDiagnosticAccess.allowed(' in control,
+                  "two-admin fingerprint policy required")
+          require('request("auth/register",' in control,
+                  "customer register must reuse existing auth API")
+          require('if(registering)control.register(address,secret,result);' in ui,
+                  "customer registration form absent")
+          print("PASS: safe public account UI + double-checked admin-only export; APK not built")
+          PY
