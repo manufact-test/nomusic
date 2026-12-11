@@ -4,7 +4,7 @@
 
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Live branch HEAD:** `669b05a346a032e043b776112b5620a9ea5118b7`  
+**Last verified branch HEAD before documentation cleanup:** `669b05a346a032e043b776112b5620a9ea5118b7` (A1-379 workflow-only CI correction). Recheck live HEAD before work.  
 **Code HEAD:** `e2a4396a20598a80ef037b8529efad3f7bc43ccc`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
