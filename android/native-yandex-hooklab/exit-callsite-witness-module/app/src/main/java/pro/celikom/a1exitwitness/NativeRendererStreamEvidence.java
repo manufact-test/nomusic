@@ -602,12 +602,16 @@ final class NativeRendererStreamEvidence {
     private static final class OriginalSetterLineage {
         final WeakReference<Object> wrapper,track,album,source;
         final long generation;
+        // Exact publisher identity candidate from the SAME successful setter;
+        // never used to authorize a write to player or a grant decision.
+        final String publisherTrackId;
         OriginalSetterLineage(EarlyOriginalSourceFrame frame) {
             wrapper=new WeakReference<>(frame.wrapper);
             track=new WeakReference<>(frame.track);
             album=new WeakReference<>(frame.album);
             source=new WeakReference<>(frame.source);
             generation=frame.generation;
+            publisherTrackId=frame.originalPublisherTrackIdCandidate;
         }
     }
     private OriginalSetterLineage exactOriginalSetterLineage;
@@ -628,6 +632,34 @@ final class NativeRendererStreamEvidence {
         }
     }
     private OriginalPlayerEngineLink originalPlayerEngineLink;
+
+    /**
+     * A1-367: read-only evidence for the missing same-track ORIGINAL reprepare.
+     * A last successful setter is not necessarily the currently selected
+     * media period. No original player/source is invoked or mutated here.
+     * Emit only bounded categories, never TrackID, URLs or Java identities.
+     */
+    synchronized String ownerCurrentOriginalSourceLink(String currentTrackId) {
+        if(currentTrackId==null||!currentTrackId.matches("[1-9][0-9]{0,23}"))
+            return "NO_PINNED_TRACK";
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink player=originalPlayerEngineLink;
+        if(setter==null)return "NO_SUCCESSFUL_SETTER";
+        if(player==null)return "NO_EXACT_PLAYER_LINK";
+        if(setter.generation!=earlySourceGeneration
+                ||player.setterGeneration!=setter.generation)
+            return "STALE_SETTER_GENERATION";
+        Object original=setter.source.get();
+        if(original==null||player.source.get()!=original
+                ||player.player.get()==null||player.engine.get()==null)
+            return "SOURCE_OR_PLAYER_WEAK_LOST";
+        if(setter.publisherTrackId==null)return "NO_EXACT_SOURCE_TRACK_ID";
+        if(!currentTrackId.equals(setter.publisherTrackId))
+            return "SOURCE_TRACK_ID_MISMATCH";
+        // Still not a selected-period or acoustic proof. Source refresh is
+        // NOT safe until live queue/period identity is independently verified.
+        return "SAME_TRACK_SETTER_STRUCTURAL_ONLY";
+    }
 
     synchronized void setOriginalPlayerEngineField(Field exact) {
         if(exact==null || java.lang.reflect.Modifier.isStatic(exact.getModifiers())
