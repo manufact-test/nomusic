@@ -45,7 +45,7 @@ The x64 PASS is applicable to the current code: the only changes from that code 
 ## Next actions — continue, do not restart
 
 1. Inspect run `48840198393`. Confirm the corrected response-side prefetch/wait and exact-current creator replay guard passes.
-2. Verify the full required x64/JVM/static checks. Preserve ARM13 as NO_GO if it repeats.
+2. Use x64 compile PASS #48830407146 (it covers code HEAD `e2a4396a20598a80ef037b8529efad3f7bc43ccc`); confirm the remaining JVM/static/ARM13/export gates. Re-run x64 only if Java/audio code changes after that commit. Preserve ARM13 as NO_GO if it repeats.
 3. If the explicit owner-approved manual-export exception is eligible, verify the generated artifact, package, signer, UPDATE_EXISTING mode, provenance and SHA256. No artifact means no APK delivery.
 4. Deliver one private APK only, with the short Russian HONOR 50 checklist. No intermediate APKs.
 5. Owner test one known approved track: Start → Stop → Start → Restore original; check version actions, Pause/Working/Disabled labels and one-line shade actions. Audible switching is accepted only after listening confirms it.
