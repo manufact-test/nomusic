@@ -8618,7 +8618,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private synchronized void installReadOnlyCurrentSongMetadata() {
-        if(customerMetadataHookReady&&customerActiveHookReady)return;
+        if(customerMetadataHookReady&&customerActiveHookReady
+                &&customerPlaybackStateHookReady)return;
         try {
             if(!customerMetadataHookReady) {
                 Method metadataMethod=android.media.session.MediaSession.class
@@ -8760,7 +8761,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         }catch(Throwable ignored) {
             emit("CUSTOMER_CURRENT_SONG","PLAYBACK_STATE","OBSERVER_UNAVAILABLE");
         }
-        if(customerMetadataHookReady&&customerActiveHookReady)
+        if(customerMetadataHookReady&&customerActiveHookReady
+                &&customerPlaybackStateHookReady)
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_READY");
         else
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_UNAVAILABLE");
