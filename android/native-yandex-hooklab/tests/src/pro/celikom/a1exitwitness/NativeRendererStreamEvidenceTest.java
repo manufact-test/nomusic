@@ -5826,6 +5826,24 @@ public final class NativeRendererStreamEvidenceTest {
             "OWNER_LATE_TRACK_ID_CAPTURED_ONCE");
     }
 
+    private static void testOwnerReprepareRequiresExactPublisherTrackId() {
+        check(NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
+            "SAME_TRACK_SETTER_STRUCTURAL_ONLY"),
+            "OWNER_REPREPARE_EXACT_SYNC_PUBLISHER_ID_ALLOWED");
+        check(NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
+            "SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY"),
+            "OWNER_REPREPARE_EXACT_LATE_PUBLISHER_ID_ALLOWED");
+        check(!NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
+            "NO_EXACT_SOURCE_TRACK_ID"),
+            "OWNER_REPREPARE_MISSING_PUBLISHER_ID_REJECTED");
+        check(!NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
+            "NO_EXACT_SOURCE_TRACK_ID_PENDING"),
+            "OWNER_REPREPARE_PENDING_PUBLISHER_ID_REJECTED");
+        check(!NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
+            "SOURCE_TRACK_ID_MISMATCH"),
+            "OWNER_REPREPARE_MISMATCHED_PUBLISHER_ID_REJECTED");
+    }
+
     private static void testCreatorPrefetchOnlyMatchesPinnedCurrentTrack() {
         check(StageBAudioEvidence.isPinnedCurrentTrackKey("2010","2010"),
             "CREATOR_PREFETCH_EXACT_CURRENT_TRACK_ACCEPTED");
@@ -5933,6 +5951,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testOwnerSelectedPeriodReasonCodes();
         testOwnerSourceTrackIdPendingIsExplicit();
+        testOwnerReprepareRequiresExactPublisherTrackId();
         testCreatorPrefetchOnlyMatchesPinnedCurrentTrack();
         testB96FirstOpenUidCurrentChildReadOnly();
         testB97ExactAndroidParentPairFirstOpenOnly();

@@ -687,16 +687,11 @@ final class NativeRendererStreamEvidence {
         if(ownerOriginalReprepareInFlight)return "REPREPARE_IN_FLIGHT";
         if(publisherPositionMs<0L || publisherPositionMs>86400000L)
             return "NO_EXACT_POSITION";
-        // In the signed 2025 app the original request's numeric TrackID can
-        // arrive AFTER the source setter. Missing ID is admitted only through
-        // the exact current engine/selected PeriodID/live holder/weak source
-        // checks below, plus the pinned active publisher MediaSession TrackID
-        // and position supplied by the caller.
+        // The source setter's exact publisher TrackID may arrive late. The
+        // same-setter resolver must bind it before reprepare; Period/SLOT_B
+        // and weak source checks below are additional guards, not substitutes.
         String identity=ownerCurrentOriginalSourceLink(currentTrackId);
-        if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
-                &&!"SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(identity)
-                &&!"NO_EXACT_SOURCE_TRACK_ID".equals(identity)
-                &&!"NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(identity))
+        if(!isExactCurrentSourceTrackIdentity(identity))
             return "NO_EXACT_CURRENT_SOURCE";
         if(poisoned || earlySourceInFlight!=null)
             return "SOURCE_EPOCH_UNSTABLE";
@@ -753,6 +748,11 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable unavailable) {
             return "PUBLISHER_SOURCE_UNAVAILABLE";
         }
+    }
+
+    static boolean isExactCurrentSourceTrackIdentity(String identity) {
+        return "SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
+            ||"SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(identity);
     }
 
     synchronized String ownerCurrentOriginalSourceLink(String currentTrackId) {
