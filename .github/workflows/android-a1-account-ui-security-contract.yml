@@ -87,6 +87,23 @@ jobs:
                   "missing-track request must use existing service")
           current_song = (base / "NativeCurrentSong.java").read_text()
           notification = (base / "NativeCelikomNotification.java").read_text()
+          publisher_transport = (base / "NativePublisherTransport.java").read_text()
+          require('NativePublisherTransport.stop(publisher,pinned)' in ui
+                  and 'NativePublisherTransport.restore(publisher,pinned)' in ui
+                  and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
+                  and 'return (android.media.session.MediaSession)selected;' in ui
+                  and 'controls.pause();' in publisher_transport
+                  and 'controls.playFromMediaId(rawMediaId,null);' in publisher_transport
+                  and 'PlaybackState.ACTION_PLAY_FROM_MEDIA_ID' in publisher_transport
+                  and 'pinned.id.equals(NativeYandexTrackLink.trackId(rawMediaId))' in publisher_transport
+                  and 'pinned.id.equals(exact)?controller:null' in publisher_transport
+                  and '.seekTo(' not in publisher_transport
+                  and '.skipToNext(' not in publisher_transport,
+                  "Start/Stop and Restore must use separate exact-song guarded publisher transport without guessed seek/skip")
+          require('setOngoing(false)' in notification
+                  and 'new Notification.BigTextStyle().bigText(content)' not in notification
+                  and 'manager.cancel(NOTIFICATION_ID)' in notification,
+                  "notification must be swipable, cancellable and avoid duplicated song text")
           import json,re,subprocess
           popup = (base / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
           def embedded(name):
