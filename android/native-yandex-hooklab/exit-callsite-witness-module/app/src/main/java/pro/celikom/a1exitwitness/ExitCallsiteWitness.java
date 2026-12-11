@@ -9037,10 +9037,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     String result=NativePublisherTransport.stop(publisher,pinned);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
                     Toast.makeText(activity,
-                        "PAUSE_DISPATCHED".equals(result)||"STOP_DISPATCHED".equals(result)
-                            ||"ALREADY_STOPPED".equals(result)
-                            ?"Подмена отключена. Команда остановки отправлена Яндекс Музыке."
-                            :"Подмена отключена. Остановите воспроизведение в Яндекс Музыке.",
+                        "REPREPARE_REQUESTED".equals(result)
+                            ||"PREPARE_AND_PLAY_REQUESTED".equals(result)
+                            ?"Подмена выключена. Запросили оригинал текущей песни у Яндекс Музыки."
+                            :"Подмена выключена. Перезапустите текущую песню в Яндекс Музыке для оригинала.",
                         Toast.LENGTH_LONG).show();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
@@ -9054,7 +9054,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
                     Toast.makeText(activity,
                         "REPREPARE_REQUESTED".equals(result)
-                            ?"Запрошен перезапуск текущей песни без CELIKOM. Проверьте оригинал."
+                            ||"PREPARE_AND_PLAY_REQUESTED".equals(result)
+                            ?"Запрошен оригинал текущей песни у Яндекс Музыки. Проверьте звук."
                             :"Подмена отключена. Для оригинала перезапустите песню в Яндекс Музыке.",
                         Toast.LENGTH_LONG).show();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
