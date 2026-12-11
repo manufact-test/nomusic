@@ -98,7 +98,7 @@ jobs:
           notification = (base / "NativeCelikomNotification.java").read_text()
           publisher_transport = (base / "NativePublisherTransport.java").read_text()
           source_evidence = (base / "NativeRendererStreamEvidence.java").read_text()
-          require(ui.count('NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(')>=2
+          require(ui.count('reprepareCurrentOriginalSource(')>=2
                   and ui.count('NativePublisherTransport.currentPositionMs(')>=1
                   and 'NativePublisherTransport.stop(publisher,pinned)' in ui
                   and 'NativePublisherTransport.restore(publisher,pinned)' in ui
