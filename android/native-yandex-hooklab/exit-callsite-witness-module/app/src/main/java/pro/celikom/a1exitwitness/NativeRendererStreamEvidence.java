@@ -8,7 +8,7 @@ import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 
 /**
- * NAV17 / signed 2025.10.4 only. Passive, in-process identities for exact
+ * NAV17 / signed 2025.10.4. Primarily passive, in-process identities for exact
  * LmQ8.catch -> androidx.media3.exoplayer.b.package -> b.g -> LR29.read.
  *
  * This never opens, reads or persists stream contents or private metadata.
@@ -639,6 +639,94 @@ final class NativeRendererStreamEvidence {
      * media period. No original player/source is invoked or mutated here.
      * Emit only bounded categories, never TrackID, URLs or Java identities.
      */
+    // A1-368: opt-in owner command on the EXACT publisher ExoPlayer source setter.
+    // The successful signed source setter is stored only after its runtime shape
+    // has been verified. A previous selection, prefetch, or unmatched holder
+    // is never a valid target for a same-song original reprepare.
+    private Method ownerOriginalSourceSetter;
+    private boolean ownerOriginalReprepareInFlight;
+
+    synchronized void setOwnerOriginalSourceSetter(Method setter) {
+        if(setter==null || setter.getReturnType()!=void.class
+                || setter.getParameterCount()!=2
+                || setter.getParameterTypes()[1]!=long.class
+                || setter.getParameterTypes()[0].isPrimitive()
+                || !setter.getDeclaringClass().getName()
+                    .equals("androidx.media3.exoplayer.d"))
+            throw new IllegalArgumentException("ORIGINAL_SETTER_SHAPE_REQUIRED");
+        setter.setAccessible(true);
+        ownerOriginalSourceSetter=setter;
+    }
+
+    /**
+     * The owner has stopped CELIKOM BEFORE entry. This asks the genuine signed
+     * Yandex ExoPlayer to re-open the SAME CURRENT SOURCE from a bounded
+     * publisher MediaSession position. No synthetic seek/skip/pause, no second
+     * player, no mutation of FileInfo/Cipher/decoder. Fail closed if there is
+     * no unique current queue/period/source and live host player.
+     *
+     * Request dispatch alone is NOT proof that original bytes became audible.
+     */
+    synchronized String reprepareCurrentOriginalSource(String currentTrackId,
+            long publisherPositionMs) {
+        if(ownerOriginalReprepareInFlight)return "REPREPARE_IN_FLIGHT";
+        if(publisherPositionMs<0L || publisherPositionMs>86400000L)
+            return "NO_EXACT_POSITION";
+        if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(
+                ownerCurrentOriginalSourceLink(currentTrackId)))
+            return "NO_EXACT_CURRENT_SOURCE";
+        if(poisoned || earlySourceInFlight!=null)
+            return "SOURCE_EPOCH_UNSTABLE";
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(setter==null || owner==null
+                || owner.setterGeneration!=earlySourceGeneration
+                || setter.generation!=earlySourceGeneration
+                || ownerOriginalSourceSetter==null
+                || engineQueueField==null || queueSlotBField==null
+                || liveQueueSlotHook<=0)
+            return "PLAYER_SOURCE_NOT_READY";
+        Object player=owner.player.get();
+        Object engine=owner.engine.get();
+        Object source=owner.source.get();
+        if(player==null || engine==null || source==null
+                || setter.source.get()!=source)
+            return "PLAYER_SOURCE_WEAK_LOST";
+        try {
+            Method originalMethod=ownerOriginalSourceSetter;
+            if(!originalMethod.getDeclaringClass().isInstance(player)
+                    || !originalMethod.getParameterTypes()[0].isInstance(source)
+                    || originalPlayerEngineField==null
+                    || originalPlayerEngineField.get(player)!=engine)
+                return "PLAYER_OR_SOURCE_TYPE_CHANGED";
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(holder==null || liveQueueSlotMatches(engine,holder)!=1
+                    || !originalPeriodIdStillCurrent(engine,holder)
+                    || !holderStillHasOriginalSource(holder,source))
+                return "CURRENT_SELECTED_PERIOD_NOT_PROVEN";
+            // Avoid replaying an obsolete source if the publisher advanced
+            // while checking its exact current holder.
+            if(originalPlayerEngineLink!=owner || exactOriginalSetterLineage!=setter
+                    || owner.setterGeneration!=earlySourceGeneration
+                    || originalPlayerEngineField.get(player)!=engine
+                    || !originalPeriodIdStillCurrent(engine,holder)
+                    || !holderStillHasOriginalSource(holder,source))
+                return "CURRENT_SELECTED_PERIOD_CHANGED";
+            ownerOriginalReprepareInFlight=true;
+            try {
+                originalMethod.invoke(player,source,Long.valueOf(publisherPositionMs));
+                return "EXACT_SOURCE_REPREPARE_REQUESTED";
+            } catch(Throwable rejected) {
+                return "PUBLISHER_REPREPARE_REJECTED";
+            } finally {
+                ownerOriginalReprepareInFlight=false;
+            }
+        } catch(Throwable unavailable) {
+            return "PUBLISHER_SOURCE_UNAVAILABLE";
+        }
+    }
+
     synchronized String ownerCurrentOriginalSourceLink(String currentTrackId) {
         if(currentTrackId==null||!currentTrackId.matches("[1-9][0-9]{0,23}"))
             return "NO_PINNED_TRACK";

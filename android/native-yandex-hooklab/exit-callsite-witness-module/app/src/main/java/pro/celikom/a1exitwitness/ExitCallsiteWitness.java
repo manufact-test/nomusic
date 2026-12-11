@@ -3474,6 +3474,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     "e",nativeSource,long.class);
                 if(sourceSetter.getReturnType()!=void.class)throw new NoSuchMethodException();
                 sourceSetter.setAccessible(true);
+                // The exact signed publisher setter is already observed below.
+                // Keep its typed method, but NEVER call it without the owner
+                // action and exact selected source/period/track identity gates.
+                NATIVE_RENDERER_EVIDENCE.setOwnerOriginalSourceSetter(sourceSetter);
                 hook(sourceSetter).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object originalSource=chain.getArg(0);
@@ -9092,7 +9096,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
                             pinned==null?null:pinned.id));
                     control.stop(); // Revoke future CELIKOM grants first.
-                    String result=NativePublisherTransport.stop(publisher,pinned);
+                    long position=NativePublisherTransport.currentPositionMs(
+                        publisher,pinned);
+                    String result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
+                        pinned==null?null:pinned.id,position);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
                     // No intrusive native toast: dispatch is not verified audio
                     // and must never be shown as a successful acoustic switch.
@@ -9107,7 +9114,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
                             pinned==null?null:pinned.id));
                     control.stop(); // Must precede publisher source reprepare.
-                    String result=NativePublisherTransport.restore(publisher,pinned);
+                    long position=NativePublisherTransport.currentPositionMs(
+                        publisher,pinned);
+                    String result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
+                        pinned==null?null:pinned.id,position);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
                     // Same exact-track request path, without a misleading
                     // "original requested" overlay or toast.

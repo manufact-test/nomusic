@@ -20,6 +20,30 @@ final class NativePublisherTransport {
      * an exact same-track publisher reprepare to hear original bytes now.
      * Never pause or stop the Yandex MediaSession as a substitute.
      */
+    /**
+     * Exact publisher position is mandatory for source-level reprepare. Do not
+     * use a guessed track position or seek another song. TransportCommands
+     * dispatch alone did not restore original bytes in A1-366.
+     */
+    static long currentPositionMs(MediaSession session,
+            NativeCurrentSong.Snapshot pinned) {
+        MediaController controller=verified(session,pinned);
+        if(controller==null)return -1L;
+        try {
+            PlaybackState state=controller.getPlaybackState();
+            if(state==null)return -1L;
+            int mode=state.getState();
+            if(mode!=PlaybackState.STATE_PLAYING
+                    &&mode!=PlaybackState.STATE_PAUSED
+                    &&mode!=PlaybackState.STATE_BUFFERING)return -1L;
+            long position=state.getPosition();
+            if(position<0L||position>86400000L)return -1L;
+            if(pinned.durationMs>0L && position>pinned.durationMs+5000L)
+                return -1L;
+            return position;
+        }catch(Throwable ignored){return -1L;}
+    }
+
     static String stop(MediaSession session,NativeCurrentSong.Snapshot pinned) {
         return restore(session,pinned);
     }
