@@ -9088,6 +9088,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
                     ownerAutoStartStatus="ВЫКЛ";
+                    emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","STOP",
+                        NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
+                            pinned==null?null:pinned.id));
                     control.stop(); // Revoke future CELIKOM grants first.
                     String result=NativePublisherTransport.stop(publisher,pinned);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
@@ -9100,6 +9103,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
                     ownerAutoStartStatus="ВЫКЛ";
+                    emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","RESTORE",
+                        NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
+                            pinned==null?null:pinned.id));
                     control.stop(); // Must precede publisher source reprepare.
                     String result=NativePublisherTransport.restore(publisher,pinned);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
