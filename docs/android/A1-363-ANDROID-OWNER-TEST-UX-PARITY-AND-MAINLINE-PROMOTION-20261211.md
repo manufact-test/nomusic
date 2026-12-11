@@ -1,3 +1,18 @@
+## A1-364 — owner rejected A1-363 APK; repair checkpoint, NOT accepted (11.12.2026)
+
+The A1-363 private APK delivered from run #48668332616 is **not owner-accepted**. The owner's six HONOR 50 screenshots show major failures: new control wording/Stop vs the real audio, Restore original is just Stop, missing Suggest/Upload because version status is unknown, giant OS support selectors and promo-activation button, square dark sheet, stale unswipeable shade after Yandex exit, and support song diagnostics sent as an empty object.
+
+**Source fixes under review** (working branch source through `8b11032115342a42c6fb45e3b9ff74f52691147e`, not a new APK):
+- Rounded native WebView clip and source-matched compact mobile support/account styles; support-kind and support-category use a compact in-panel menu with original extension option values and category labels, no system picker. Added explicit read-only version retry and disabled-but-visible Suggest/Upload while presence remains unknown/checking. The buttons MUST unlock only after exact current publisher Track ID has server-confirmed `none`.
+- Version-status transport now distinguishes 404/429/5xx/network, uses fail-closed `NativeCurrentSong.setVersionFailure`, and explains a concrete failure rather than asserting absent version. Backend `TrackUploadStatusService` route is valid in source; production deploy/network state is **NOT verified**.
+- Song support report now attaches exact pinned track plus server-whitelisted diagnostics `enabled`, `phase`, `controllerPresent`, `durationMs`, NOT raw email/token/URLs/diagnostic events; server normalizes via `server/src/Support/SongReport.php`. General support remains a separate email-response request; full extension diagnostic parity is not claimed.
+- Native CELIKOM notification is non-ongoing, cancels on missing song or when CELIKOM disabled, offers safe `Проверить версию` when status is unknown/checking, and observes read-only `MediaSession.setPlaybackState` to clear on STOPPED/NONE/ERROR while leaving original publisher method execution unchanged. No promise of exact HONOR icon/header alignment until device acceptance.
+- A1-364 native JVM regression covers HTTP 404 fail-closed and successful retry, source test state from `NativeCurrentSongTest`. Earlier UI static CI has passed on intermediate commits; full x64/ARM13 and scoped compile must be checked at **latest** code SHA.
+
+**Still blocking new APK / production parity:** `stop()` and `restore()` in `NativeCelikomWebPanel.Commands` both currently delegate to disabling owner control (safe future source); that does not switch out already buffered CELIKOM audio during the current track. Do not mark Stop/Restore fixed or claim immediate original playback; a verified publisher MediaSession/player dispatch path is required. Do not blindly mutate frozen FileInfo/Cipher/AudioTrack/player or re-test the whole accepted album. Owner device check of new layout/notification/version query still pending. No new owner APK has been released for this repair.
+
+---
+
 ## A1-363 — повторный parity/security аудит и приватная выдача (11.12.2026)
 
 **Owner permission:** проверка всего UX и выдача ровно одной private draft APK разрешены. Коммит для export `7699de04f554773f2f4fb9271fe49b8ec4943b1d` содержит только обязательный workflow comment + маркеры `[export-mainline-1] [owner-approved-a1-362-test]`; не меняет Android code, audio/signature/package identity. [Owner export CI #48668332616](https://github.com/manufact-test/nomusic/actions/runs/48668332616). До появления DRAFT и provenance **не выдавать** файл как готовый; не заменять его предыдущей A1-362.
