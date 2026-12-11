@@ -88,20 +88,25 @@ jobs:
           current_song = (base / "NativeCurrentSong.java").read_text()
           notification = (base / "NativeCelikomNotification.java").read_text()
           publisher_transport = (base / "NativePublisherTransport.java").read_text()
-          require('NativePublisherTransport.stop(publisher,pinned)' in ui
-                  and 'NativePublisherTransport.restore(publisher,pinned)' in ui
+          source_evidence = (base / "NativeRendererStreamEvidence.java").read_text()
+          require(ui.count('NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(')>=2
+                  and ui.count('NativePublisherTransport.currentPositionMs(')>=2
                   and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
                   and 'return (android.media.session.MediaSession)selected;' in ui
                   and 'controls.pause();' not in publisher_transport
                   and 'controls.stop();' not in publisher_transport
-                  and 'controls.playFromMediaId(rawMediaId,null);' in publisher_transport
-                  and 'PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID' in publisher_transport
-                  and 'PlaybackState.ACTION_PLAY_FROM_MEDIA_ID' in publisher_transport
-                  and 'pinned.id.equals(NativeYandexTrackLink.trackId(rawMediaId))' in publisher_transport
                   and 'pinned.id.equals(exact)?controller:null' in publisher_transport
+                  and 'PlaybackState.STATE_PLAYING' in publisher_transport
+                  and 'PlaybackState.STATE_PAUSED' in publisher_transport
+                  and 'ownerOriginalReprepareInFlight' in source_evidence
+                  and 'holderStillHasOriginalSource(holder,source)' in source_evidence
+                  and 'originalPeriodIdStillCurrent(engine,holder)' in source_evidence
+                  and 'liveQueueSlotMatches(engine,holder)!=1' in source_evidence
+                  and 'originalMethod.invoke(player,source,Long.valueOf(publisherPositionMs))' in source_evidence
+                  and 'setOwnerOriginalSourceSetter(sourceSetter)' in ui
                   and '.seekTo(' not in publisher_transport
                   and '.skipToNext(' not in publisher_transport,
-                  "Start/Stop and Restore must use separate exact-song guarded publisher transport without guessed seek/skip")
+                  "Stop/Restore must use a pinned current source and live selected PeriodID; never pause, skip, or guess publisher source")
           require('setOngoing(false)' in notification
                   and 'new Notification.BigTextStyle().bigText(content)' not in notification
                   and 'manager.cancel(NOTIFICATION_ID)' in notification,

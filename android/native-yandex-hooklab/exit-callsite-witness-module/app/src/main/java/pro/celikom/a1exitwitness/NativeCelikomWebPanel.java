@@ -122,9 +122,26 @@ final class NativeCelikomWebPanel {
                     new ByteArrayInputStream(new byte[0]));
             }
             @Override public void onPageFinished(WebView view,String url) {
+                // A1-368: create the offline page BEFORE showing its window.
+                // Don't visibly flash the extension's empty initial DOM while
+                // the embedded JS/CSS are still loading.
+                if(dialog==null||activity.isFinishing()||activity.isDestroyed())return;
+                if(!dialog.isShowing()) {
+                    dialog.show();
+                    Window readyWindow=dialog.getWindow();
+                    if(readyWindow!=null) {
+                        int width=activity.getResources().getDisplayMetrics().widthPixels;
+                        int height=activity.getResources().getDisplayMetrics().heightPixels;
+                        int maxWidth=(int)(460*activity.getResources().getDisplayMetrics().density);
+                        int side=(int)(24*activity.getResources().getDisplayMetrics().density);
+                        readyWindow.setLayout(Math.min(Math.max(290,width-side),maxWidth),
+                            Math.max(300,(int)(height*.89)));
+                    }
+                }
                 pageReady=true;
                 songState.addObserver(songObserver);
                 publishSongState(songState.state());
+                snapshot();
                 commands.refreshSongStatus();
                 // Recheck admin after WebView JS is live; do not race onPageFinished.
                 control.checkDiagnosticAccess(status->
@@ -165,17 +182,9 @@ final class NativeCelikomWebPanel {
                 discarded.destroy();
             }
         });
-        dialog.show();
+        // Page load occurs offscreen. onPageFinished reveals and sizes the dialog
+        // before any async song/account messages are published.
         web.loadDataWithBaseURL(null,page,"text/html","UTF-8",null);
-        if(window!=null) {
-            int dp=(int)(activity.getResources().getDisplayMetrics().density+.5f);
-            int width=activity.getResources().getDisplayMetrics().widthPixels;
-            int height=activity.getResources().getDisplayMetrics().heightPixels;
-            int maxWidth=(int)(460*activity.getResources().getDisplayMetrics().density);
-            int side=(int)(24*activity.getResources().getDisplayMetrics().density);
-            window.setLayout(Math.min(Math.max(290,width-side),maxWidth),
-                Math.max(300,(int)(height*.89)));
-        }
     }
 
     private final class Bridge {
