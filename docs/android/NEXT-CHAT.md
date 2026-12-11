@@ -5,11 +5,11 @@
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Owner-provided starting HEAD:** `6cc4905bbf27aa3e022387fe44b5fe1445d16b92`  
-**Live branch HEAD:** `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`  
-**Latest code HEAD:** `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`  
+**Live branch HEAD:** `53c5e247423d18ab63a70cd3d1cae0dea886207a`  
+**Latest Android code HEAD:** `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
-The owner-provided HEAD `6cc4905...` is now four commits behind the live branch. Commits after it are A1-381 (MediaSession selection and draggable logo), two A1-381 follow-ups (atomic presence request generation and truthful playback label), and A1-382 (exact metadata-revision presence guard). These are live code changes, not docs-only commits. Recheck the branch before every write; never reset to `6cc4905...` or `e2a4396...`.
+The owner-provided HEAD `6cc4905...` is now six commits behind the live branch: four Android code commits (A1-381 and two follow-ups, then A1-382), one handoff-document update, and one CI-contract update. The latest Android source commit is `dfd72dd...`; live branch HEAD is `53c5e247...`. Recheck before every write; never reset to `6cc4905...` or `e2a4396...`.
 
 ## Latest owner result
 
@@ -33,18 +33,19 @@ Full owner diagnostic is already in the owner's **private Library**: `CELIKOM-A1
 
 ## Current code / delivery status
 
-- Live code HEAD is `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`; verify the live branch before further writes.
-- A1-381 now prioritizes the actually playing MediaSession over a stale paused session, retries presence after owner-epoch cancellation, reports «Работает» only for confirmed Yandex `PLAYING`, and implements draggable/persisted logo placement (same circle size, default moved down 24dp). Owner verification is still pending.
-- A1-382 resets version presence on every metadata revision, including same Track ID, so stale `none/approved` cannot enable actions for a newer revision. It also adds regression assertions for fresh-revision presence and stale-response rejection.
-- A1-381 account/UI contract and native renderer JVM checks passed. The separate ARM13 clone-alone guest failed during Android guest boot; this is not a code PASS. The A1-378 owner-test workflow had no export marker, so no new owner APK was delivered.
-- A1-382 was committed after those checks; its CI has not yet been confirmed. Do not treat it as CI-green.
+- Live branch HEAD is `53c5e247423d18ab63a70cd3d1cae0dea886207a`; latest Android code HEAD is `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`. Verify the live branch before further writes.
+- A1-381 prioritizes the actually playing MediaSession over a stale paused session, retries presence after owner-epoch cancellation, reports «Работает» only for confirmed Yandex `PLAYING`, and implements draggable/persisted logo placement (same circle size, default moved down 24dp). Owner verification is still pending.
+- A1-382 resets version presence on every metadata revision, including same Track ID, so stale `none/approved` cannot enable actions for a newer revision. Regression assertions require a fresh check for the new revision and reject late results from the old revision.
+- Local JDK 21 tests for A1-382 passed: 56 current-song/revision cases and 16 strict Yandex Track ID link cases. The account/UI CI contract was updated to enforce the revision guard in commit `53c5e247...`, but no Actions run was triggered for the connector-created commit; A1-382 is **not CI-green yet**.
+- A1-381 CI: read-only module compile, native renderer observer JVM regressions, and account/diagnostic UI checks passed. The x64 full private module compile run 132 was still in progress at last check.
+- A1-378 owner-test run 1434 booted its ARM13 guest but failed the publisher-first 75-second gate: expected native source hooks were all `NOT_SEEN` and the verdict was `METRICA_READONLY_NATIVE_MAIN_NO_GO`. The owner APK export step was skipped; no new owner APK was delivered. The separate ARM13 differential remains `NO_GO`.
 - A1-378 owner APK remains an unpublished draft: [CELIKOM A1-378 owner test for HONOR 50](https://github.com/manufact-test/nomusic/releases/tag/untagged-ff2726f288d27d0ddccb). It was rejected for the failures above; it is not a product release.
 - ARM13 remains `NO_GO`; do not relabel it PASS.
 - Owner baseline `3be79da...` remains FROZEN.
 
 ## Next work — strict order
 
-1. **One exact current-song identity.** A1-381 now selects the playing MediaSession rather than the most recently touched stale session. Still prove that its exact Track ID maps to the successful publisher setter and selected Period/SLOT_B/source. Trace the same Track ID + `NativeCurrentSong.Snapshot.revision` through presence, FileInfo, Resolve/cache/grant and current playback. Never reuse another correlation's grant.
+1. **One exact current-song identity.** A1-381 now selects the playing MediaSession rather than the most recently touched stale session. Still prove that its exact Track ID maps to the successful publisher setter and selected Period/SLOT_B/source. A1-382 binds presence to the exact `NativeCurrentSong.Snapshot.revision`; the same revision pin still needs to be carried/validated at FileInfo, Resolve/cache/grant and current playback. Never reuse another correlation's grant.
 2. **Version status and duplicate actions.** A1-382 now invalidates status on same-ID metadata revision changes; verify fresh presence is requested for the new revision and late old responses cannot unlock actions. Confirm the exact current Track ID returns the correct server status. If present, no Suggest/Upload; unknown/checking must remain fail-closed.
 3. **Stop / Restore original.** Make both commands operate on the exact current publisher source/Period and confirm audible behavior on the device. Preserve PeriodID, SLOT_B, source-reference and owner-generation guards. Verify Start in the same one-track scenario; do not claim success from a button press alone.
 4. **Floating CELIKOM logo.** A1-381 implements full-screen finger drag, persisted coordinates, and a default position 24dp lower without changing the circle size. Keep this implementation; owner/device verification remains pending. Do not redesign the logo.
@@ -60,4 +61,4 @@ Full owner diagnostic is already in the owner's **private Library**: `CELIKOM-A1
 
 ## First action
 
-The full Library diagnostic has been read and mapped against the previous code. Continue from live HEAD `dfd72dd...`, inspect the A1-381/A1-382 diffs, and finish the exact MediaSession-to-current-source identity link plus Stop/Restore. Keep PeriodID, SLOT_B, source-reference and owner-generation guards intact. No new APK.
+The full Library diagnostic has been read and mapped against the previous code. Continue from live branch HEAD `53c5e247...` / Android code HEAD `dfd72dd...`. Finish the exact MediaSession-to-current-source identity link plus Stop/Restore. Keep PeriodID, SLOT_B, source-reference and owner-generation guards intact. No new APK.
