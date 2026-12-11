@@ -9342,6 +9342,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
+                    if(pinned!=null && CURRENT_CUSTOMER_SONG.same(pinned,false))
+                        NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
                     String result=pinned!=null&&CURRENT_CUSTOMER_SONG.same(pinned,false)
                         ?NATIVE_RENDERER_EVIDENCE.stopExactCurrentPlayer(pinned.id)
                         :"STALE_SNAPSHOT";
@@ -9368,6 +9370,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     // Stop the exact live Exo receiver first, then revoke the
                     // grant BEFORE Yandex is asked for a fresh publisher source.
+                    NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
                     String stopped=NATIVE_RENDERER_EVIDENCE
                         .stopExactCurrentPlayer(pinned.id);
                     control.stop();
