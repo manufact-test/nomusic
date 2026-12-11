@@ -1,68 +1,170 @@
-# CURRENT HANDOFF — CELIKOM Android A1 / A1-384
+# CELIKOM Android A1 — NEXT CHAT HANDOFF (A1-384 OWNER REJECTED)
 
 Дата: 12.12.2026
 
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+**Current branch HEAD before this handoff update:** `605396c7ee2a98641911f62754838c2fdcc4c764`  
 **Latest Android code HEAD:** `3768627767812a278d109e36bed2b25491ac5fec`  
-**Latest CI/test source commit:** `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0`  
-**Owner APK export workflow:** #1446, run `48880239268`, workflow HEAD `f994c59ca51294ad1c6ae6ebf40399815d8b2a2f`  
-**Latest known documentation update before this handoff:** `2dc5bf7d61cfdf70c7ad16f539ab116ca09d0049`  
+**Last CI/test source commit:** `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0`  
+**Owner APK export workflow:** #1446 / run `48880239268`, documentation-trigger HEAD `f994c59ca51294ad1c6ae6ebf40399815d8b2a2f`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
-## Current result — APK is ready for owner testing
+## 0. First understand the current truth
 
-The A1-384 private owner-test APK was successfully exported and placed in a GitHub **draft release**. It is not published and is not a product release.
+**A1-384 owner APK was installed and tested on HONOR 50. OWNER REJECTED IT. The main audio controls are still broken.**
 
-**Download / release page:**  
+Owner's actual result:
+- Floating CELIKOM circle now moves and remains in the correct position. This is the only confirmed user-visible fix.
+- Pressing Stop causes Pause, not a real stop of CELIKOM replacement playback.
+- Restore original does not switch audible playback back to the original Yandex version.
+- CELIKOM replacement audio remains the active/audible version and cannot be reliably switched off.
+- Track switching remains broken.
+- UI status is wrong: while CELIKOM audio is playing, the song is represented as unknown/not approved and Suggest/Upload remain available.
+- Owner reports the core behavior is essentially unchanged from the rejected earlier build.
+
+Do not describe A1-384 as functionally ready, do not ask the owner to repeat the same test, and do not send the same APK again as a fix. The only accepted A1-384 change so far is the floating-circle positioning/drag behavior.
+
+## 1. Critical correction to previous work
+
+Earlier chats repeatedly inspected individual observers, MediaSession helpers and status code, but never established the complete ownership/control chain for the audio that the owner actually hears. Do not continue that loop.
+
+The previous assistant overstated the Stop diagnosis. The Pause-before-Stop preference is a real code defect, but it is **not yet proven to be the complete root cause** of the owner failure. Fixing that line alone is not sufficient.
+
+The next developer must answer this before changing code:
+
+**Which exact live object is producing the CELIKOM replacement audio, and which exact command stops or replaces audio on that same object?**
+
+No claim of understanding or fix is acceptable until this is traced end-to-end from actual source code and compared with the frozen working audio baseline.
+
+## 2. Verified architecture facts and exact current dispatch
+
+### Existing playback architecture
+
+The existing MAINLINE-1 path uses the original Yandex Player/Exo/Media3 pipeline. CELIKOM replaces eligible FileInfo response data with its signed audio URL and marker key; the marker Cipher is passed through so the original Yandex decoder/output path continues. CELIKOM is not established as owning a separate ExoPlayer/MediaSession for the replacement audio.
+
+The broad path is:
+
+`FileInfo request/response → eligibility + signed grant → DTO patch (signed CELIKOM URL + marker) → marker Cipher passthrough → original Yandex source/player → original decoder → AudioTrack`.
+
+Use the exact details and limits in `A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`. Do not mistake static DEX callsites or observer events for proof of the active Player receiver in the current playback session.
+
+### Current Stop route — source-confirmed
+
+1. `NativeCelikomWebPanel` JS bridge receives action `stop` and calls `commands.stop()`.
+2. The anonymous `NativeCelikomWebPanel.Commands` implementation is wired in `ExitCallsiteWitness.openBrandedCelikomPanel(...)`.
+3. `stop()` snapshots `CURRENT_CUSTOMER_SONG`, selects `selectedPublisherMediaSession()`, sets `ownerManualStopped=true`, clears `ownerManualStartSong`, sets status OFF.
+4. It calls `NativePublisherTransport.stop(publisher,pinned)`.
+5. It then calls `control.stop()`; the comment explicitly says this revokes future CELIKOM grants.
+6. It emits `CUSTOMER_PUBLISHER_TRANSPORT/STOP`.
+
+In `NativePublisherTransport.stop()`, the code calls:
+
+`NativeCurrentSong.preferredStopAction(state.getActions(), ACTION_PAUSE, ACTION_STOP)`.
+
+Thus when both actions are available it prefers PAUSE. This matches the owner's observed Pause result. More importantly, this method dispatches a publisher MediaSession TransportControls command; it does not directly stop the actual Exo/Media3 Player receiver, active CELIKOM source, decoder, or AudioTrack. `control.stop()` revokes future grants; it is not proof that already active replacement audio was terminated.
+
+### Current Restore route — source-confirmed
+
+1. Snapshot current track and selected publisher MediaSession.
+2. Set manual stopped state and call `control.stop()` to disable future replacement grants.
+3. Read the publisher's exact current position.
+4. `NativePublisherTransport.restore()` sends `playFromMediaId` or prepare+play only if the selected session advertises those actions and its exact mediaId matches the pinned Track ID.
+5. Then `NativeRendererStreamEvidence.reprepareCurrentOriginalSource(trackId,position)` tries to reprepare the original source.
+6. That source reprepare requires the exact source setter lineage, current setter generation, same player/engine/source object, queue Slot B, selected Period identity and other guards. It fails closed if any link is missing.
+
+The code's own comments say a TransportControls dispatch is not proof that original bytes became audible. A successful command return is not acoustic proof.
+
+### Important old owner evidence — do not request it again
+
+The previously reviewed private Library diagnostic `CELIKOM-A1-Diagnostics-1797013354274.txt` and A1-380 summary already recorded:
+- `ORIGINAL_SOURCE_JOIN=NOT_JOINED`;
+- `SOURCE_TRACK_ID_MISMATCH`;
+- `NO_EXACT_CURRENT_SOURCE`;
+- current source/Period/factory/DataSource attribution was not established for the relevant control attempt.
+
+These are prior-run observations, not a fresh A1-384 runtime trace. Do not present them as if they were newly measured in the rejected APK. Do not ask the owner to upload the same file again.
+
+### Status/Suggest/Upload separation
+
+The panel's Suggest/Upload decisions use `NativeCurrentSong` state, presence and revision-bound FileInfo grant state (`canSuggest()`, `canUpload()`, `hasFreshFileInfoGrant(...)`). Those gates do not themselves prove which bytes are currently audible at AudioTrack. The current UI state and actual replacement-output state can therefore diverge. Trace and correct this separately; do not assume that fixing the Stop command automatically fixes the status/duplicate actions.
+
+## 3. What the next chat must do — in this order
+
+### Step A — map the actual audio owner, not another observer
+
+Start from the frozen baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` and current code HEAD `3768627767812a278d109e36bed2b25491ac5fec`.
+
+Produce one concise, source-backed call graph that identifies:
+- the exact FileInfo response/DTO patch point;
+- the exact marker Cipher passthrough and source/player setter;
+- the exact live Player/Engine/Queue/Period/Source objects for the active playback route;
+- how the selected publisher MediaSession is created/selected and whether its transport receiver is the same Player that owns the active source;
+- the actual output owner that continues playing CELIKOM bytes;
+- the concrete callback/method that can stop that exact owner and the concrete operation that can replace the active CELIKOM source with the original Yandex source.
+
+Compare current code and history with the frozen accepted audio baseline. Identify which part of the working audio chain was changed or bypassed by A1-381/A1-384 control changes. Do not just reread the same files and paste excerpts; trace caller → callee → object identity and explain what is still unknown.
+
+### Step B — choose the correct control strategy from evidence
+
+Preferred outcome: control the actual existing Yandex Player/source that owns the CELIKOM replacement, using its exact active object and existing MAINLINE-1 lifecycle.
+
+If the original publisher MediaSession is not the same active Player owner, stop treating it as the authoritative CELIKOM output control. Find the real dispatch/owner instead.
+
+If the original source cannot be reliably restored through the existing Yandex player/source setter, assess an alternative design only after proving the current ownership:
+- a CELIKOM-owned playback/output route with its own explicit lifecycle and session, or
+- a narrowly scoped direct stop/revoke of the actual replacement output owner followed by reattachment of the original source.
+
+These are alternatives to evaluate, not permission to implement blindly. Do not globally stop all AudioTracks, kill Yandex, force-stop the app, clear app data, destroy unrelated MediaSessions, or mutate the frozen audio baseline. No destructive workaround.
+
+### Step C — separate four acceptance requirements
+
+1. **Stop:** the currently audible CELIKOM replacement is actually silenced/stopped; not merely a status change or publisher pause.
+2. **Restore:** the original Yandex version becomes audible again for the exact same track/edition and correct position.
+3. **Start/Resume and switching:** CELIKOM replacement starts again only when requested and follows track changes without stale source/identity reuse.
+4. **Status:** UI state agrees with actual track identity and replacement ownership; Suggest/Upload are unavailable whenever the current version is already present/approved/pending, including races.
+
+Write focused regression tests for the actual control dispatch and stale-generation cases. Tests must verify the command reaches the same playback owner identified in Step A, not merely that a helper returns `STOP_REQUESTED`.
+
+### Step D — build only after the control owner is proven
+
+Do not produce another APK while the actual control target is unknown. Do not rerun already-passing workflows without a concrete reason. Once the code path is corrected and focused tests prove the intended dispatch, build one private UPDATE_EXISTING APK using the existing persistent owner signer and unchanged package identity. Keep the release draft/private. Do not publish.
+
+The owner should receive a working build, not another diagnostic APK. Owner testing is unlimited in songs and time; the five-step README was never a time cap.
+
+## 4. Non-negotiable constraints
+
+- Do not redesign MAINLINE-1 unless the evidence proves the existing route cannot support the required controls.
+- Do not change frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` without explicit owner approval.
+- Do not change package identity, signer, backend, owner account, VPN/network, install lifecycle or existing Yandex installation.
+- Do not re-open old diagnostic loops, add counters without a specific unanswered question, or research competitors as a substitute for source tracing.
+- Do not claim Stop/Restore works from CI compile, DEX presence, a successful MediaSession dispatch or a status label. Only real owner-observed audio behavior can confirm it.
+- Keep the floating circle fix; do not redo it.
+- Keep the A1-384 grant/revision guards unless a concrete conflict with the actual audio owner is demonstrated.
+- No public release, no store publication, no moderation submission.
+
+## 5. Existing APK and CI — record only, not owner acceptance
+
+A1-384 private APK:
 https://github.com/manufact-test/nomusic/releases/tag/untagged-237332141e8a6d1bf44d
 
-Release tag: `celikom-a1-384-owner-test-48880239268-1`  
-Release ID: `478874582`  
-Workflow #1446: SUCCESS.  
-The release has exactly five assets: APK, Russian README, runtime gate JSON, build provenance JSON and SHA256SUMS.
-
-APK filename: `CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk`  
-Size: `71,954,412` bytes.  
+APK: `CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk`  
 SHA-256: `99424a08bf47007b59cc71742eab2dca681c044da9b426d87f8e51cbe629f743`  
-Owner signer certificate SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`  
+Workflow #1446 / run `48880239268`: SUCCESS for CI/export only.  
+ARM13 runtime gate: `NO_GO_MANUAL_OWNER_TEST`, not PASS.  
+CI did not test audio. Owner did test the APK and rejected its core audio behavior.
 
-CI verified persistent owner signer, matching installed certificate and `UPDATE_EXISTING` mode. Fresh install is not authorized. Do not uninstall, clear data or log out.
+Do not resend this APK as the solution. It is retained as a private failed owner-test artifact.
 
-## Honest CI interpretation
+## 6. Required reading
 
-- A1 #170 module compile #426: PASS, run `48873498085`.
-- Account/diagnostic UI isolated #94: PASS, run `48873237504`.
-- Native renderer observer JVM regressions #810: PASS, run `48873237513`.
-- x64 full private module compile #140: PASS, run `48873498498`, 24 steps.
-- A1-384 owner-test #1446: SUCCESS, run `48880239268`; JVM issuer/proxy contract 19 steps PASS; ARM13 job completed and the explicit owner-test exception permitted APK export.
-- ARM13 runtime gate remains **`NO_GO_MANUAL_OWNER_TEST`**, NOT PASS. The export exception must never be described as ARM13 acceptance.
-- Bounded ARM13 report: 25 observations, `resumed_observations=0`; clone did not meet native-main 75-second stability gate. No fatal crash/uncaught exception was observed in the bounded report. CI did not test audio or the owner's account and did not touch the owner's phone.
-- A1-384 #1444 failed because the ARM13 gate was NO_GO and the explicit manual owner-test export exception was not enabled in that run. #1446 is the explicit approved exception run.
-- x64 full compile and owner-export pipeline passed their mandatory compile/DEX/source/signer/delivery checks. The native runtime NO_GO remains explicit.
+Read these documents for existing architecture/evidence, not to repeat the old investigations:
+1. `docs/android/A1-384-IMPLEMENTATION-AND-OWNER-APK-STATUS-20261211.md` — updated with owner rejection and current code facts.
+2. `docs/android/A1-384-HONOR50-OWNER-MANUAL-TEST-RU.txt` — updated to record failed owner result; not an instruction to retest this APK.
+3. `docs/android/A1-383-CODE-FIRST-STOP-RESTORE-EXACT-IDENTITY-OWNER-APK-HANDOFF-20261211.md`.
+4. `docs/android/A1-380-OWNER-DIAGNOSTIC-TRACK-IDENTITY-STOP-RESTORE-LOGO-20261211.md`.
+5. `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md`.
+6. `docs/android/A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`.
 
-## First actions in the next chat
-
-1. Read this file and `docs/android/A1-384-IMPLEMENTATION-AND-OWNER-APK-STATUS-20261211.md`.
-2. Read `docs/android/A1-384-HONOR50-OWNER-MANUAL-TEST-RU.txt` and the earlier A1-383/A1-380 handoff, plus operating rules and MAINLINE-1 map:
-   - `docs/android/A1-383-CODE-FIRST-STOP-RESTORE-EXACT-IDENTITY-OWNER-APK-HANDOFF-20261211.md`
-   - `docs/android/A1-380-OWNER-DIAGNOSTIC-TRACK-IDENTITY-STOP-RESTORE-LOGO-20261211.md`
-   - `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md`
-   - `docs/android/A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`
-3. Refresh live branch HEAD and release status. Do not rebuild or rerun successful workflows without a concrete reason.
-4. The owner now needs to install and test the supplied APK. Help interpret the actual result; if a specific failure is reported, fix that concrete code blocker in the existing A1-384 architecture. Do not start a new broad diagnostic cycle.
-
-## Owner testing — unlimited
-
-The README's five steps are only a short initial smoke-test, not a five-minute deadline or a one-song limit. The owner may test as many tracks and for as long as he wants: pause/resume, seeking, track changes, Stop, Restore, Start, background/foreground transitions and reconnection.
-
-Do not ask for a new diagnostic file already reviewed. Do not change VPN/mobile network, backend, account, package identity, signer, installer lifecycle or frozen audio baseline. Do not install A1-378. No public release.
-
-## Preserved implementation and architecture
-
-- A1-384 implementation: `2cf8a29bf1f4732d482b2946fd99c5cbd586895e`.
-- Metadata-revision grant invalidation: `0aa269009067a27b90c4fe7c43214830056f4edd`.
-- Exact current snapshot revision for Start/Stop/Restore: `3768627767812a278d109e36bed2b25491ac5fec`.
-- Delivery test filename assertion fix: `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0`.
-
-Do not redesign MAINLINE-1 or change the frozen audio baseline `3be79da...`. The next milestone is owner-confirmed behavior on HONOR 50, not another document-only diagnostic cycle.
+**First deliverable in the next chat:** a short, evidence-backed map of the real audio playback owner and the exact missing/incorrect control link. Not another general diagnosis, not another README, not another APK.
