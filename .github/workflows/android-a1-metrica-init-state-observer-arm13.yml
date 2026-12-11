@@ -6,7 +6,7 @@
 # A1-365 retry: source inventory now accounts for NativePublisherTransport, retaining all guards.
 # A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
-name: CELIKOM A1-367 current-song presence and mobile form diagnostic owner test HONOR50
+name: CELIKOM A1-368 guarded publisher source restore and HONOR50 one-pass owner test
 # A1-362: one owner-approved private test draft. Native NO_GO is preserved; only the exact no-resume/no-crash + entry-screen-pass case may export after explicit owner approval. Never a product release.
 on:
   push:
@@ -736,11 +736,11 @@ jobs:
           test -s "$apk"
           test -s "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Preserve the signed bytes and certificate; only rename the final asset.
-          mv -- "$apk" "$bundle/CELIKOM-A1-367-VERSION-FORMS-POSTINSTALL-DIAGNOSTIC-HONOR50-20261211.apk"
-          apk="$bundle/CELIKOM-A1-367-VERSION-FORMS-POSTINSTALL-DIAGNOSTIC-HONOR50-20261211.apk"
-          cp docs/android/A1-367-OWNER-HONOR50-TEST-INSTRUCTIONS-RU.txt "$bundle/README-A1-367-RU.txt"
+          mv -- "$apk" "$bundle/CELIKOM-A1-368-ORIGINAL-AUDIO-UX-UPDATE-HONOR50-20261211.apk"
+          apk="$bundle/CELIKOM-A1-368-ORIGINAL-AUDIO-UX-UPDATE-HONOR50-20261211.apk"
+          cp docs/android/A1-368-HONOR50-ONE-PASS-ACCEPTANCE-RU.txt "$bundle/README-A1-368-RU.txt"
           sha256sum "$apk" "$bundle/A1-362-CI-RUNTIME-GATE.json"
-      - name: Deliver A1-367 owner-test APK as an unpublished GitHub draft for HONOR 50
+      - name: Deliver A1-368 owner-test APK as an unpublished GitHub draft for HONOR 50
         if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         env:
@@ -753,9 +753,9 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-367-VERSION-FORMS-POSTINSTALL-DIAGNOSTIC-HONOR50-20261211.apk"
+          apk="$bundle/CELIKOM-A1-368-ORIGINAL-AUDIO-UX-UPDATE-HONOR50-20261211.apk"
           test -f "$apk" && test ! -L "$apk"
-          test -f "$bundle/README-A1-367-RU.txt" && test ! -L "$bundle/README-A1-367-RU.txt"
+          test -f "$bundle/README-A1-368-RU.txt" && test ! -L "$bundle/README-A1-368-RU.txt"
           test -f "$bundle/A1-362-CI-RUNTIME-GATE.json" && test ! -L "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Existing A1 draft releases are delivery entries on main.
           # No code tag is created on a branch with different workflows.
@@ -764,7 +764,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-367-VERSION-FORMS-POSTINSTALL-DIAGNOSTIC-HONOR50-20261211.apk"
+          name = "CELIKOM-A1-368-ORIGINAL-AUDIO-UX-UPDATE-HONOR50-20261211.apk"
           apk = pathlib.Path(name)
           runtime = json.loads(pathlib.Path("A1-362-CI-RUNTIME-GATE.json").read_bytes())
           with apk.open("rb") as f:
@@ -783,7 +783,7 @@ jobs:
               "runtime_gate_report": "A1-362-CI-RUNTIME-GATE.json",
               "owner_accepted_baseline_audio_proven": True,
               "owner_accepted_album_pass": True,
-              "a1_366_owner_device_acceptance": "PENDING",
+              "a1_368_owner_device_acceptance": "PENDING",
               "owner_manual_test_approval": runtime["owner_approved"],
               "owner_signer_verified": runtime["owner_signer_verified"],
               "install_mode": runtime["install_mode"],
@@ -796,14 +796,14 @@ jobs:
               json.dump(receipt, f, indent=2, sort_keys=True)
               f.write("\n")
           PY
-          sha256sum "$(basename "$apk")" README-A1-367-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
-          tag="celikom-a1-367-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sha256sum "$(basename "$apk")" README-A1-368-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
+          tag="celikom-a1-368-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Draft only. The main target is distribution metadata, NOT the APK
           # source. The actual Android source SHA is recorded in the receipt.
-          gh release create "$tag" "$apk" README-A1-367-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
+          gh release create "$tag" "$apk" README-A1-368-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1-367 — version presence, upload forms and post-install close diagnostics HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "OWNER-APPROVED PRIVATE TEST BUILD — NOT A PRODUCT RELEASE. This APK repairs live version-status parsing and mobile form layout and records evidence for delayed app close and unsuccessful Stop/Restore. Stop/Restore acoustics and post-install close remain unverified; this is NOT owner acceptance. Existing MAINLINE-1 audio remains frozen. The exact CI runtime outcome is in A1-362-CI-RUNTIME-GATE.json: a NO_GO_MANUAL_OWNER_TEST means the clone installed and the entry screen/hooks were observed, but the main activity had 0/25 resumed observations; no fatal crash or main exit was observed. This explicit one-time owner-approved manual test does NOT convert that NO_GO into PASS. The APK uses the verified persistent owner signer and is UPDATE_EXISTING only. Install over the existing CELIKOM clone without uninstalling, clearing data, changing accounts, or installing a second Yandex Music copy. Preserve the existing VPN/network conditions. Check the current song, panel C, notification permission/delivery, version-status read-only failure diagnosis, two separate Start and Stop buttons, Suggest and SAF upload forms as described in README-A1-367-RU.txt. Do not repeat the already accepted full album. No production deploy, public publication, billing change, or audio-path modification is included. Build source $GITHUB_SHA; see provenance."
+            --title "CELIKOM A1-368 — guarded original sound reprepare, UI parity, postinstall closure verification HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "ONE PRIVATE A1-368 HONOR50 WALKTHROUGH — NOT PRODUCT RELEASE. Changes: guarded exact current publisher ExoPlayer source reprepare on Stop/Restore after CELIKOM revoke; exact pinned MediaSession ID/position, live current PeriodID/source and player required. This is a source reprepare REQUEST, not acoustic proof until owner tests. No Yandex pause, synthetic seek, queue skip, new player, changed FileInfo/Cipher/AudioTrack. Version-status parser, approved/pending green cards, forms/checkbox, two buttons, protected admin diagnostics, and offscreen WebView preload included. Unexpected close after an update remains under investigation with read-only A1-367 lifecycle diagnostics; do not claim fixed without owner evidence. Install UPDATE_EXISTING only with existing owner signer/package, no uninstall, account reset, real uploads/support sends or full-album repeat. Read README-A1-368-RU.txt and verify one complete pass. Native Android13 NO_GO manual override (if used) is recorded in A1-362-CI-RUNTIME-GATE.json, not called PASS. Source=$GITHUB_SHA."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -813,7 +813,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-367-VERSION-FORMS-POSTINSTALL-DIAGNOSTIC-HONOR50-20261211.apk", "README-A1-367-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-368-ORIGINAL-AUDIO-UX-UPDATE-HONOR50-20261211.apk", "README-A1-368-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
