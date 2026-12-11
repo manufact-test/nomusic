@@ -8823,7 +8823,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             (data,error)->{
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
                 if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
-                String status=error==null&&data!=null?data.optString("status",""):"";
+                String status=(error==null||error.isEmpty())&&data!=null
+                    ?data.optString("status",""):"";
                 if(!"none".equals(status)&&!"pending".equals(status)
                         &&!"approved".equals(status)) {
                     customerVersionStatusRequestId=null;
