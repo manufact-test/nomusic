@@ -1,0 +1,30 @@
+CELIKOM A1-378 — OWNER MANUAL TEST — HONOR 50
+
+This is one private owner-test APK, not a product release.
+Install UPDATE_EXISTING only. Package and signer must match the existing CELIKOM installation.
+Do NOT uninstall, clear app data, remove the account, or change the frozen audio baseline.
+
+IMPORTANT RESULT LABELS
+- A native ARM13 NO_GO stays NO_GO. An owner manual-test export does not convert it to PASS.
+- Start/Stop/Restore are not considered working because a button changed color or a status label changed. Confirm the audible source switch.
+- A grant for another Track ID must never be reused for the currently selected song.
+
+TEST ONE KNOWN TRACK
+Use one Yandex track for which a signed, approved CELIKOM version is already known to exist.
+
+1. Open CELIKOM and Yandex Music. Confirm the panel shows the exact current song.
+2. Press Start. Confirm that the actual audible audio changes to the CELIKOM version. If only the UI changes, record NOT WORKING.
+3. Pause Yandex Music. The panel and Android shade must show «Пауза». Resume playback; they must show «Работает».
+4. Press Stop. Confirm the original Yandex audio becomes audible and CELIKOM shows «Отключено». Stop stays dark/neutral, never red.
+5. Press Start again, then Restore original. Confirm both audible transitions.
+6. Check version actions:
+   - «Suggest» and «Upload» appear only when the exact current track status is verified as «Версия ещё не загружена».
+   - They remain hidden for «Проверяем», unknown, pending and approved states.
+   - Upload additionally requires a valid uploadable duration.
+7. Check the Android shade: current song and «Работает» / «Пауза» / «Отключено» are correct; action captions fit on one line.
+
+IF ANYTHING FAILS
+Do not repeat a whole album. Save one fresh CELIKOM diagnostic TXT immediately after the failed check and note which exact step failed. Do not claim audio replacement PASS.
+
+Install mode: UPDATE_EXISTING only.
+Scope: owner manual test of A1-378 changes. No server, account, installer/lifecycle, global main or frozen audio-baseline changes.

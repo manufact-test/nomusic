@@ -1,4 +1,4 @@
-# A1-369 owner-requested SMALL scope: neutral Stop; verified current sound switching; exact current version presence. Manual HONOR 50 acceptance remains required.
+# A1-378 owner manual-test candidate: exact publisher TrackID gate, version-action visibility and MediaSession Pause/Disabled state. Audio remains unproven until HONOR 50 acceptance.
 # A1-368 single owner export retry after complete CI receipts and explicit native NO_GO marker; audio freeze preserved.
 # A1-368 private single-pass owner export retry after CI delivery-name assertion update, source/audio freeze unchanged.
 # A1-368 one consolidated owner-approved private install-over-existing candidate; strict CI/provenance and signer; audio baseline frozen.
@@ -10,7 +10,7 @@
 # A1-365 retry: source inventory now accounts for NativePublisherTransport, retaining all guards.
 # A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
-name: CELIKOM A1-369 targeted Stop Start and version presence HONOR50 owner test
+name: CELIKOM A1-378 targeted Stop Start and version presence HONOR50 owner test
 # A1-362: one owner-approved private test draft. Native NO_GO is preserved; only the exact no-resume/no-crash + entry-screen-pass case may export after explicit owner approval. Never a product release.
 on:
   push:
@@ -102,12 +102,13 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/ci/test_native_clone_java_rootcause_triage.py'
+      - 'docs/android/A1-378-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - '.github/workflows/android-a1-metrica-init-state-observer-arm13.yml'
       - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
   workflow_dispatch:
     inputs:
       export_diagnostic_apk:
-        description: Export the private A1-362 owner-test APK after strict native acceptance; no-go manual export requires the explicit owner-approved commit token
+        description: Export one private A1-378 HONOR 50 owner-test APK after CI; a native NO_GO manual export requires the explicit owner-approved token and remains NO_GO
         required: false
         type: boolean
         default: false
@@ -116,7 +117,7 @@ on:
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
-# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-mainline-1].
+# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-a1-378-owner-test].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
 # 2026-12-06: Explicit owner-only export requested only after JVM success. Existing immutable owner signer, no new signatures; release remains DRAFT, private, cannot claim audible ALT.
 # 2026-12-06: BETA89 owner-only finite UC2 fix: HONOR 50 BETA88 original first open requests POSITIVE length. Only zero-offset full signed ALT fitting finite request may commit; never truncate, fail closed; read-only all other tracks. This export requires complete JVM + ARM13 + fixed existing signer PASS before PRIVATE DRAFT.
@@ -152,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
       - name: Check MAINLINE-1 response-side grant prefetch/wait ordering before phone diagnostic export
-        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
+        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-378-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -720,8 +721,8 @@ jobs:
         shell: bash
         env:
           CELIKOM_A1_METRICA_OWN_MODULE_PATH: ${{ runner.temp }}/celikom-own-metrica-module/app-debug.apk
-          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
-          CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[owner-approved-a1-362-test]')) && '1' || '0' }}
+          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-378-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
+          CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[owner-approved-a1-378-test]')) && '1' || '0' }}
           CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
           CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
           CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
@@ -733,7 +734,7 @@ jobs:
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Package Russian A1-362 owner-test instructions and runtime gate report
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-378-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         run: |
           set -euo pipefail
@@ -742,12 +743,12 @@ jobs:
           test -s "$apk"
           test -s "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Preserve the signed bytes and certificate; only rename the final asset.
-          mv -- "$apk" "$bundle/CELIKOM-A1-369-STOP-START-PRESENCE-HONOR50-20261211.apk"
-          apk="$bundle/CELIKOM-A1-369-STOP-START-PRESENCE-HONOR50-20261211.apk"
-          cp docs/android/A1-369-HONOR50-STOP-START-PRESENCE-ONE-PASS-RU.txt "$bundle/README-A1-369-RU.txt"
+          mv -- "$apk" "$bundle/CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk"
+          apk="$bundle/CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk"
+          cp docs/android/A1-378-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-378-RU.txt"
           sha256sum "$apk" "$bundle/A1-362-CI-RUNTIME-GATE.json"
-      - name: Deliver A1-369 owner-test APK as an unpublished GitHub draft for HONOR 50
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+      - name: Deliver A1-378 owner-test APK as an unpublished GitHub draft for HONOR 50
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-378-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -759,9 +760,9 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-369-STOP-START-PRESENCE-HONOR50-20261211.apk"
+          apk="$bundle/CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk"
           test -f "$apk" && test ! -L "$apk"
-          test -f "$bundle/README-A1-369-RU.txt" && test ! -L "$bundle/README-A1-369-RU.txt"
+          test -f "$bundle/README-A1-378-RU.txt" && test ! -L "$bundle/README-A1-378-RU.txt"
           test -f "$bundle/A1-362-CI-RUNTIME-GATE.json" && test ! -L "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Existing A1 draft releases are delivery entries on main.
           # No code tag is created on a branch with different workflows.
@@ -770,7 +771,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-369-STOP-START-PRESENCE-HONOR50-20261211.apk"
+          name = "CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk"
           apk = pathlib.Path(name)
           runtime = json.loads(pathlib.Path("A1-362-CI-RUNTIME-GATE.json").read_bytes())
           with apk.open("rb") as f:
@@ -802,14 +803,14 @@ jobs:
               json.dump(receipt, f, indent=2, sort_keys=True)
               f.write("\n")
           PY
-          sha256sum "$(basename "$apk")" README-A1-369-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
+          sha256sum "$(basename "$apk")" README-A1-378-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
           tag="celikom-a1-369-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Draft only. The main target is distribution metadata, NOT the APK
           # source. The actual Android source SHA is recorded in the receipt.
-          gh release create "$tag" "$apk" README-A1-369-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
+          gh release create "$tag" "$apk" README-A1-378-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1-369 — targeted Stop Start and verified version presence HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "OWNER-APPROVED PRIVATE A1-369 LIMITED TEST — NOT A PRODUCT RELEASE. Scope exactly three user-reported issues: (1) Stop button uses neutral dark palette (never red); Start remains green/dimmer when active. (2) Stop/Restore no longer automatically fail on original setter's early-missing TrackID: live currently selected engine, PeriodID, original source, pinned active publisher MediaSession TrackID and position MUST all match. Start additionally waits for SAME exact track's signed approved CELIKOM grant before reprepare; any mismatch fails closed without pausing Yandex. These are native reprepare REQUESTS, still not acoustic proof until tested on owner HONOR50. (3) Android version-presence 'none' is reconciled with valid SAME-current-track signed approved grant, never with owner-enabled status or speculative other track. No other UI, server, playback baseline, or installer behavior is changed. Update-over-existing only; original signer unchanged, no account removal/reset/uninstall, no upload or support submission. Runtime Android13 NO_GO_MANUAL_OWNER_TEST manual override, if used, remains documented as 0/25 resumed observations and is NOT runtime PASS, source $GITHUB_SHA. See README-A1-369-RU.txt for ONLY these checks."
+            --title "CELIKOM A1-378 — targeted Stop Start and verified version presence HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "OWNER-APPROVED PRIVATE A1-378 LIMITED TEST — NOT A PRODUCT RELEASE. Scope exactly three user-reported issues: (1) Stop button uses neutral dark palette (never red); Start remains green/dimmer when active. (2) Start/Stop/Restore source reprepare is allowed only when the exact current MediaSession Track ID is confirmed against the same successful publisher source setter. Missing, pending or mismatched Track ID fails closed. Current PeriodID, SLOT_B, source object and owner generation must all match. Start waits for the signed approved grant for that exact same Track ID; an early grant for another Track ID is never reused. These are guarded reprepare requests, not acoustic proof. (3) Suggest/Upload actions appear only for a verified 'none' version status; approved, pending, unknown and checking states never expose duplicate or speculative actions. Panel and shade distinguish Working, Pause and Disabled from the selected MediaSession state. No other UI, server, playback baseline, or installer behavior is changed. Update-over-existing only; original signer unchanged, no account removal/reset/uninstall, no upload or support submission. Runtime Android13 NO_GO_MANUAL_OWNER_TEST manual override, if used, remains documented as 0/25 resumed observations and is NOT runtime PASS, source $GITHUB_SHA. See README-A1-378-RU.txt for ONLY these checks."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -819,7 +820,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-369-STOP-START-PRESENCE-HONOR50-20261211.apk", "README-A1-369-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk", "README-A1-378-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
