@@ -152,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
-      - name: Check MAINLINE-1 response-side grant prefetch/wait ordering before phone diagnostic export
+      - name: Check MAINLINE-1 response grant ordering and exact-current creator replay before owner export
         if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-378-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
@@ -199,8 +199,11 @@ jobs:
               'different song never supersedes' in owner,
               'prefetch.warm(key)' in creator_method,
               creator_method.index('prefetch.warm(key)') < creator_method.index('if (track==null || wrapper==null) return;'),
-              'prefetchRecentCreatorKeys()' in stage,
-              'STAGE_B_AUDIO.prefetchRecentCreatorKeys()' in hook,
+              'prefetchCurrentCreatorKey(String exactCurrentTrackId)' in stage,
+              'isPinnedCurrentTrackKey(key,exactCurrentTrackId)' in stage,
+              'STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id)' in hook,
+              'STAGE_B_AUDIO.prefetchCurrentCreatorKey(null)' in hook,
+              'STAGE_B_AUDIO.setAuthenticatedPublisherTrackPrefetch(' in hook,
               'FILEINFO_RESPONSE_WAIT_TIMEOUT' in owner,
               'FILEINFO_RESPONSE_NO_PENDING' in owner,
               'FILEINFO_RESPONSE_CACHE_MISS' in owner,
@@ -229,8 +232,8 @@ jobs:
           if 'owner.warmFileInfoGrantFromPublisherTrackId(trackId)' in response_processing:
               raise SystemExit('BETA120_POST_RESPONSE_PREFETCH_STILL_PRESENT')
           if not all(required):
-              raise SystemExit('BETA120_FILEINFO_RESPONSE_PREFETCH_ORDER_NOT_WIRED')
-          print('BETA120_FILEINFO_RESPONSE_PREFETCH_WAIT_WIRED_NOT_ACOUSTIC_PROOF')
+              raise SystemExit('BETA120_FILEINFO_CONTRACT_NOT_WIRED')
+          print('BETA120_FILEINFO_RESPONSE_PREFETCH_WAIT_AND_CURRENT_CREATOR_REPLAY_WIRED_NOT_ACOUSTIC_PROOF')
           PY
       - uses: actions/setup-java@v4
         with:
