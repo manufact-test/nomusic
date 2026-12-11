@@ -130,6 +130,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean customerMetadataHookReady;
     private boolean customerActiveHookReady;
     private boolean customerReleaseHookReady;
+    private boolean customerPlaybackStateHookReady;
     private final Object customerMediaSessionLock=new Object();
     private final Map<Object,NativeCurrentSong.Metadata> customerSessionMetadata=new WeakHashMap<>();
     private final Map<Object,Long> customerActiveMediaSessions=new WeakHashMap<>();
@@ -8630,6 +8631,49 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
         }catch(Throwable ignored) {
             // release() is optional cleanup; the metadata and active hooks are required.
+        }
+        // Read-only lifecycle observation. A stopped publisher MediaSession
+        // must retire the separate CELIKOM status card, even if setActive(false)
+        // or release() is delayed. Original playback is never intercepted.
+        try {
+            if(!customerPlaybackStateHookReady) {
+                Method playback=android.media.session.MediaSession.class
+                    .getDeclaredMethod("setPlaybackState",
+                        android.media.session.PlaybackState.class);
+                hook(playback).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object session=chain.getThisObject();
+                        Object candidate=chain.getArg(0);
+                        Object result=chain.proceed(); // exactly one vendor call.
+                        if(!(candidate instanceof android.media.session.PlaybackState))
+                            return result;
+                        int state=((android.media.session.PlaybackState)candidate).getState();
+                        boolean selected,active;
+                        NativeCurrentSong.Metadata metadata;
+                        synchronized(customerMediaSessionLock) {
+                            selected=currentCustomerMediaSession==session;
+                            active=customerActiveMediaSessions.containsKey(session);
+                            metadata=customerSessionMetadata.get(session);
+                        }
+                        if(selected&&(state==android.media.session.PlaybackState.STATE_NONE
+                                ||state==android.media.session.PlaybackState.STATE_STOPPED
+                                ||state==android.media.session.PlaybackState.STATE_ERROR)) {
+                            CURRENT_CUSTOMER_SONG.clear();
+                            customerVersionStatusRequestId=null;
+                            customerVersionStatusVerifiedAt=0L;
+                            completeCustomerVersionStatusWaiters("unknown");
+                            if(customerNotification!=null)customerNotification.refresh();
+                        } else if(active&&metadata!=null
+                                &&state==android.media.session.PlaybackState.STATE_PLAYING
+                                &&CURRENT_CUSTOMER_SONG.snapshot()==null) {
+                            publishCurrentCustomerMediaSession(session,metadata);
+                        }
+                        return result;
+                    });
+                customerPlaybackStateHookReady=true;
+            }
+        }catch(Throwable ignored) {
+            emit("CUSTOMER_CURRENT_SONG","PLAYBACK_STATE","OBSERVER_UNAVAILABLE");
         }
         if(customerMetadataHookReady&&customerActiveHookReady)
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_READY");
