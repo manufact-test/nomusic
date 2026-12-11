@@ -1,5 +1,7 @@
 # CELIKOM Android A1 — NEXT CHAT HANDOFF (A1-384 OWNER REJECTED)
 
+> **Handoff A1-385 (12.12.2026) — CODE-FIRST.** Карта воспроизведения уже составлена: `docs/android/A1-385-REAL-PLAYBACK-OWNER-SOURCE-RESTORE-20261212.md`. **Не повторять этапы A/B и не выдавать новый диагностический отчёт.** Следующий чат обязан идти в конкретные `ExitCallsiteWitness.java`, `NativeRendererStreamEvidence.java`, `NativeCurrentSong.java`, `NativeOwnerControlPlane.java` и внести минимальный проверяемый кодовый патч: exact active ExoPlayer Stop → fresh Yandex original FileInfo/Source Restore → next/previous → version/playback UI state. `CelikoFileInfoResponsePatcher` меняет DTO **in-place**, поэтому старый Source не доказывает оригинал. Методы Player и поток вызова подтвердить по подписанному контракту, а не угадать. Frozen audio baseline не трогать. Последний Android code HEAD: `3768627767812a278d109e36bed2b25491ac5fec`. A1-384 OWNER REJECTED, новый APK не собран. При реальной неопределённости не выдумывать успех и не делать destructive workaround.
+
 > **A1-385 update (12.12.2026):** Added `docs/android/A1-385-REAL-PLAYBACK-OWNER-SOURCE-RESTORE-20261212.md`. Source-backed finding: `CelikoFileInfoResponsePatcher` rewrites FileInfo **in place** and does not retain original URL/key/codec on success; reusing the same Source is NOT a proven original Restore. Real output is original Yandex ExoPlayer; selected MediaSession control path is not proven the exact owner. Exact direct Player Stop needs current SLOT_B/Period/MediaItem identity; Restore additionally needs proven fresh original Source construction. A1-384 remains owner-rejected. No new code or APK accepted. Owner baseline frozen.
 
 
@@ -170,4 +172,4 @@ Read these documents for existing architecture/evidence, not to repeat the old i
 5. `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md`.
 6. `docs/android/A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`.
 
-**First deliverable in the next chat:** a short, evidence-backed map of the real audio playback owner and the exact missing/incorrect control link. Not another general diagnosis, not another README, not another APK.
+**Next deliverable:** minimal code-first repair with focused checks for exact active Player Stop, fresh original Source Restore, track switching and correct statuses. The source-backed map is already done in A1-385; do not redo it. Do not build an APK until the control mechanism is clear.
