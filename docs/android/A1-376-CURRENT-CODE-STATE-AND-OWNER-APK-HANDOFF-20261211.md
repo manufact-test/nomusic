@@ -3,8 +3,8 @@
 Дата: 11.12.2026  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Текущий HEAD ветки перед этим docs-only обновлением: `50ee1c7f79be5934f7ad57ee6d4a9df14762428d` (A1-378, strict exact publisher TrackID gate)  
-Последний code HEAD: `50ee1c7f79be5934f7ad57ee6d4a9df14762428d`  
+Последний проверенный branch HEAD до doc consolidation: `669b05a346a032e043b776112b5620a9ea5118b7` (A1-379 workflow-only CI correction). Code HEAD: `e2a4396a20598a80ef037b8529efad3f7bc43ccc`; текущие изменения после него не затрагивают Java/audio source.  
+Последний code HEAD: `e2a4396a20598a80ef037b8529efad3f7bc43ccc`  
 Последние UI/playback commits: A1-377 `ee9477e05d1dfe7289618b08313f2a2be887f308` + follow-ups `9560bc6aeb69fcb2b07023dd4f038368ce72fd90`, `52d30e865149094793e6e065281bc9f26afaebd5`, `a765219344e4c9a609ea2ba56cdc6050d76215c7`, `7ff42a4844e4bdc0686e7e3d04576b4c56a27e98`  
 Последний audio-code commit: A1-378 `50ee1c7f79be5934f7ad57ee6d4a9df14762428d`  
 Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
@@ -41,14 +41,16 @@ The exact Runnable body B5F6C653F131 invokes interface field 41732 (A4AAD51D3CF7
 
 The owner-only repeat path calls prepareExactOwnerSameSourceReprepare() before the original publisher setter; that method calls nativeExoBytes.supersedeSelection(), then the hooked setter proceeds exactly once. Existing route tests cover stale selection non-reopen/non-rearm. This is still not runtime proof that the signed publisher setter creates the intended current Period/DataSource or that original audio becomes audible.
 
-### CI and delivery status at code HEAD 50ee1c7
+### CI and delivery status at code HEAD e2a4396 (last verified branch workflow HEAD 669b05a)
 
 - CELIKOM A1 exact native renderer observer JVM regressions — PASS (#48824707534).
 - A1 #170 read-only module compile — PASS (#48824707656).
-- Account/diagnostic UI contract — PASS (#48824182799); UI change is also covered by the subsequent isolated UI run.
-- Full x64 private module compile — queued/in progress (#48824707473 at last check).
-- Disposable ARM13 owner test and clone-alone differential ARM13 — in progress (#48824707530 / #48824707526 at last check). These are not acceptance until completed.
-- No APK has been produced or delivered from A1-377/A1-378. No intermediate APK is to be sent.
+- Account/diagnostic UI contract — PASS (#48824182799).
+- Full x64 private module compile — PASS (#48830407146), source `e2a4396a20598a80ef037b8529efad3f7bc43ccc`.
+- Native disposable ARM13 — NO_GO (#48830407155); do not label PASS.
+- Owner export attempt #48838230935 failed before compile/export because the workflow still asserted the retired `prefetchRecentCreatorKeys` method. Subsequent steps were skipped; artifact list was empty.
+- Workflow guard corrected in `669b05a346a032e043b776112b5620a9ea5118b7` to validate `prefetchCurrentCreatorKey` and exact pinned current-track replay. Retry #48840198393 started; inspect live result.
+- No APK has been produced or delivered. Do not send intermediate builds.
 
 ### Updated execution order
 
@@ -173,4 +175,4 @@ Commit `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` — только CI/static-aud
 4. `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md` — обязательный регламент.
 5. Source files named in sections 2–3 and latest CI logs above.
 
-Первое действие: проверить live branch HEAD; если он всё ещё `39a0c86c...`, продолжить пункт 1 раздела 5. Не начинать проект заново.
+Первое действие: перепроверить live branch HEAD и run `48840198393`; продолжить с актуального результата CI и пункта 1 раздела 5. Не начинать проект заново.
