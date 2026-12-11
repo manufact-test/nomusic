@@ -92,8 +92,8 @@ final class NativeCurrentSong {
     }
 
     static long preferredStopAction(long actions,long pauseAction,long stopAction) {
-        if(pauseAction!=0L&&(actions&pauseAction)==pauseAction)return pauseAction;
         if(stopAction!=0L&&(actions&stopAction)==stopAction)return stopAction;
+        if(pauseAction!=0L&&(actions&pauseAction)==pauseAction)return pauseAction;
         return 0L;
     }
 

@@ -647,6 +647,10 @@ final class NativeRendererStreamEvidence {
     // has been verified. A previous selection, prefetch, or unmatched holder
     // is never a valid target for a same-song original reprepare.
     private Method ownerOriginalSourceSetter;
+    // A1-386: the signed Player.stop() contract is admitted only after the
+    // actual publisher class exposes an unambiguous void/no-arg method.
+    // The receiver is rechecked against live SLOT_B / Period / Source on click.
+    private Method ownerExactPlayerStop;
     private boolean ownerOriginalReprepareInFlight;
     private Object ownerRepreparePlayer, ownerReprepareSource;
 
@@ -670,6 +674,71 @@ final class NativeRendererStreamEvidence {
             throw new IllegalArgumentException("ORIGINAL_SETTER_SHAPE_REQUIRED");
         setter.setAccessible(true);
         ownerOriginalSourceSetter=setter;
+    }
+
+    synchronized void setOwnerExactPlayerStop(Method method) {
+        if(method==null || ownerOriginalSourceSetter==null
+                || java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                || method.getParameterCount()!=0
+                || method.getReturnType()!=void.class
+                || !method.getDeclaringClass().isAssignableFrom(
+                    ownerOriginalSourceSetter.getDeclaringClass()))
+            throw new IllegalArgumentException("ORIGINAL_PLAYER_STOP_SHAPE_REQUIRED");
+        method.setAccessible(true);
+        ownerExactPlayerStop=method;
+    }
+
+    /**
+     * Stop only the publisher Player behind the CURRENT signed setter and
+     * the live queue's SLOT_B/Period/Source, never a merely selected Session.
+     * This is a dispatch result, not an acoustic attestation.
+     */
+    synchronized String stopExactCurrentPlayer(String currentTrackId) {
+        if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())
+            return "PLAYER_THREAD_UNVERIFIED";
+        if(!isExactCurrentSourceTrackIdentity(
+                ownerCurrentOriginalSourceLink(currentTrackId)))
+            return "NO_EXACT_CURRENT_SOURCE";
+        if(poisoned || earlySourceInFlight!=null)
+            return "SOURCE_EPOCH_UNSTABLE";
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Method stopMethod=ownerExactPlayerStop;
+        if(setter==null || owner==null || stopMethod==null
+                || owner.setterGeneration!=earlySourceGeneration
+                || setter.generation!=earlySourceGeneration
+                || originalPlayerEngineField==null
+                || engineQueueField==null || queueSlotBField==null
+                || liveQueueSlotHook<=0)
+            return "EXACT_PLAYER_STOP_NOT_READY";
+        Object player=owner.player.get();
+        Object engine=owner.engine.get();
+        Object source=owner.source.get();
+        if(player==null || engine==null || source==null
+                || setter.source.get()!=source)
+            return "PLAYER_SOURCE_WEAK_LOST";
+        try {
+            if(!stopMethod.getDeclaringClass().isInstance(player)
+                    || originalPlayerEngineField.get(player)!=engine)
+                return "PLAYER_IDENTITY_CHANGED";
+            Object queue=engineQueueField.get(engine);
+            if(queue==null)return "CURRENT_QUEUE_UNAVAILABLE";
+            Object holder=queueSlotBField.get(queue);
+            if(!"MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source)))
+                return "CURRENT_SELECTED_PERIOD_NOT_MATCHED";
+            if(originalPlayerEngineLink!=owner || exactOriginalSetterLineage!=setter
+                    || owner.setterGeneration!=earlySourceGeneration
+                    || originalPlayerEngineField.get(player)!=engine
+                    || !isExactCurrentSourceTrackIdentity(
+                        ownerCurrentOriginalSourceLink(currentTrackId))
+                    || !"MATCH".equals(ownerSelectedPeriodStatus(
+                        engine,holder,source)))
+                return "PLAYER_OR_PERIOD_CHANGED";
+            stopMethod.invoke(player);
+            return "EXACT_ACTIVE_PLAYER_STOP_DISPATCHED";
+        } catch(Throwable rejected) {
+            return "EXACT_ACTIVE_PLAYER_STOP_REJECTED";
+        }
     }
 
     /**

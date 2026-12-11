@@ -219,6 +219,11 @@ final class NativeCelikomWebPanel {
     private void publishSongState(NativeCurrentSong.State state) {
         if(!pageReady||state==null)return;
         NativeCurrentSong.Snapshot song=state.song;
+        if(song!=null && "none".equals(state.versionStatus)
+                &&control.hasFreshFileInfoGrant(song.id,song.revision)) {
+            songState.setVersionStatus(song,"approved");
+            return; // Observer republishes the corrected, revision-bound state.
+        }
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,

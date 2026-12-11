@@ -3498,6 +3498,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // Keep its typed method, but NEVER call it without the owner
                 // action and exact selected source/period/track identity gates.
                 NATIVE_RENDERER_EVIDENCE.setOwnerOriginalSourceSetter(sourceSetter);
+                // Do not guess an obfuscated method: accept only the actual
+                // loaded publisher's public stop() ABI with void/no arguments.
+                try {
+                    Method exactStop=nativePlayer.getMethod("stop");
+                    NATIVE_RENDERER_EVIDENCE.setOwnerExactPlayerStop(exactStop);
+                    emit("AUDIO_NATIVE_PLAYER_STOP","SIGNED_RUNTIME_ABI","READY");
+                } catch(Throwable unavailable) {
+                    emit("AUDIO_NATIVE_PLAYER_STOP","SIGNED_RUNTIME_ABI","UNAVAILABLE");
+                }
                 hook(sourceSetter).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object originalSource=chain.getArg(0);
@@ -4926,6 +4935,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
+            // A successful signed DTO patch is positive proof of an approved
+            // current version; a racing negative presence response must not
+            // enable Suggest/Upload for this SAME selected revision.
+            NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
+            if(now!=null && trackId.equals(now.id)
+                    && CURRENT_CUSTOMER_SONG.same(now,false))
+                CURRENT_CUSTOMER_SONG.setVersionStatus(now,"approved");
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO", "PATCHED");
         } else {
@@ -9324,14 +9340,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
                 @Override public void stop() {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
-                    ownerAutoStartStatus="ВЫКЛ";
                     String result=pinned!=null&&CURRENT_CUSTOMER_SONG.same(pinned,false)
-                        ?NativePublisherTransport.stop(publisher,pinned):"STALE_SNAPSHOT";
-                    control.stop(); // Revoke future CELIKOM grants after pausing this exact session.
+                        ?NATIVE_RENDERER_EVIDENCE.stopExactCurrentPlayer(pinned.id)
+                        :"STALE_SNAPSHOT";
+                    control.stop(); // Revoke all future grants; not a live Player stop.
+                    ownerAutoStartStatus="EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result)
+                        ?"ВЫКЛ":"ОШИБКА";
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
+                    if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result))
+                        Toast.makeText(activity,"Не удалось остановить текущий плеер",
+                            Toast.LENGTH_SHORT).show();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void restore() {
@@ -9339,38 +9359,44 @@ public final class ExitCallsiteWitness extends XposedModule {
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
-                    ownerAutoStartStatus="ВЫКЛ";
                     if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
                         control.stop();
+                        ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    control.stop(); // Disable replacement before requesting publisher original.
-                    long position=NativePublisherTransport.currentPositionMs(
-                        publisher,pinned);
-                    String transport=NativePublisherTransport.restore(publisher,pinned);
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_TRANSPORT",transport);
-                    String refreshedTrackId=NATIVE_RENDERER_EVIDENCE
-                        .refreshLatePublisherTrackIdEvidence();
-                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
-                        "LATE_SOURCE_TRACK_ID",refreshedTrackId);
-                    String result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
-                        pinned==null?null:pinned.id,position);
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
-                    if(("REPREPARE_REQUESTED".equals(transport)
-                            ||"PREPARE_AND_PLAY_REQUESTED".equals(transport))
-                            &&!"EXACT_SOURCE_REPREPARE_REQUESTED".equals(result)
-                            &&pinned!=null) {
-                        new android.os.Handler(android.os.Looper.getMainLooper())
-                            .postDelayed(()->{
-                                if(!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
-                                NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                                String retry=NATIVE_RENDERER_EVIDENCE
-                                    .reprepareCurrentOriginalSource(pinned.id,position);
-                                emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RETRY",retry);
-                            },400L);
+                    // Stop the exact live Exo receiver first, then revoke the
+                    // grant BEFORE Yandex is asked for a fresh publisher source.
+                    String stopped=NATIVE_RENDERER_EVIDENCE
+                        .stopExactCurrentPlayer(pinned.id);
+                    control.stop();
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
+                    if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
+                        ownerAutoStartStatus="ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
+                            "NO_EXACT_ACTIVE_PLAYER_STOP");
+                        Toast.makeText(activity,
+                            "Нельзя подтвердить остановку текущего плеера",
+                            Toast.LENGTH_SHORT).show();
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
                     }
+                    // Never re-send the already DTO-patched Source to d.e().
+                    // Only publisher's exact mediaId reload may allocate a
+                    // fresh FileInfo/Source with CELIKOM disabled.
+                    String reload=NativePublisherTransport.restore(publisher,pinned);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RELOAD",reload);
+                    boolean requested="REPREPARE_REQUESTED".equals(reload)
+                        ||"PREPARE_AND_PLAY_REQUESTED".equals(reload);
+                    ownerAutoStartStatus=requested?"ВЫКЛ":"ОШИБКА";
+                    if(!requested)
+                        Toast.makeText(activity,
+                            "Яндекс не подтвердил повторную загрузку оригинала",
+                            Toast.LENGTH_SHORT).show();
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
+                        requested?"FRESH_SOURCE_RELOAD_DISPATCHED_NOT_VERIFIED":
+                            "FRESH_SOURCE_RELOAD_UNAVAILABLE");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void exportDiagnostics() {
@@ -9588,11 +9614,12 @@ public final class ExitCallsiteWitness extends XposedModule {
             String lateBeforeReprepare=NATIVE_RENDERER_EVIDENCE
                 .refreshLatePublisherTrackIdEvidence();
             emitFileInfoCorrelation(manual.id,"LATE_SOURCE_TRACK_ID",lateBeforeReprepare);
+            // The previous Source may already carry a mutated FileInfo DTO.
+            // Ask the verified Yandex MediaSession to rebuild this exact song
+            // while CELIKOM grants are enabled, instead of reusing it.
             android.media.session.MediaSession publisher=selectedPublisherMediaSession();
-            long position=NativePublisherTransport.currentPositionMs(publisher,manual);
-            String requested=NATIVE_RENDERER_EVIDENCE
-                .reprepareCurrentOriginalSource(manual.id,position);
-            emitFileInfoCorrelation(manual.id,"START_REPREPARE",requested);
+            String requested=NativePublisherTransport.restore(publisher,manual);
+            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
             refreshCustomerSongStatus(false);
         });
