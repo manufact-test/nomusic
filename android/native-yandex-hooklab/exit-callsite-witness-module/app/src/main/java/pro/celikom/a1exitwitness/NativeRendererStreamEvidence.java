@@ -645,6 +645,17 @@ final class NativeRendererStreamEvidence {
     // is never a valid target for a same-song original reprepare.
     private Method ownerOriginalSourceSetter;
     private boolean ownerOriginalReprepareInFlight;
+    private Object ownerRepreparePlayer, ownerReprepareSource;
+
+    // Inside this exact owner-only reflective invocation, the ordinary signed
+    // publisher TrackWrapper scope is absent. Do not poison/advance the saved
+    // source generation as if the user selected a DIFFERENT track.
+    synchronized boolean isExactOwnerSourceReprepareInvocation(
+            Object player,Object source) {
+        return ownerOriginalReprepareInFlight
+            && player!=null && player==ownerRepreparePlayer
+            && source!=null && source==ownerReprepareSource;
+    }
 
     synchronized void setOwnerOriginalSourceSetter(Method setter) {
         if(setter==null || setter.getReturnType()!=void.class
@@ -659,8 +670,9 @@ final class NativeRendererStreamEvidence {
     }
 
     /**
-     * The owner has stopped CELIKOM BEFORE entry. This asks the genuine signed
-     * Yandex ExoPlayer to re-open the SAME CURRENT SOURCE from a bounded
+     * The owner's chosen mode (CELIKOM enabled or disabled) is established
+     * BEFORE entry. This asks the genuine signed Yandex ExoPlayer to re-open
+     * the SAME CURRENT SOURCE from a bounded
      * publisher MediaSession position. No synthetic seek/skip/pause, no second
      * player, no mutation of FileInfo/Cipher/decoder. Fail closed if there is
      * no unique current queue/period/source and live host player.
@@ -714,12 +726,16 @@ final class NativeRendererStreamEvidence {
                     || !holderStillHasOriginalSource(holder,source))
                 return "CURRENT_SELECTED_PERIOD_CHANGED";
             ownerOriginalReprepareInFlight=true;
+            ownerRepreparePlayer=player;
+            ownerReprepareSource=source;
             try {
                 originalMethod.invoke(player,source,Long.valueOf(publisherPositionMs));
                 return "EXACT_SOURCE_REPREPARE_REQUESTED";
             } catch(Throwable rejected) {
                 return "PUBLISHER_REPREPARE_REJECTED";
             } finally {
+                ownerRepreparePlayer=null;
+                ownerReprepareSource=null;
                 ownerOriginalReprepareInFlight=false;
             }
         } catch(Throwable unavailable) {

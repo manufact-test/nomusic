@@ -126,6 +126,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
+    private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
     private boolean customerMetadataHookReady;
     private boolean customerActiveHookReady;
@@ -3481,6 +3482,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(sourceSetter).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object originalSource=chain.getArg(0);
+                        // Owner-requested same-source restart invokes this
+                        // signed setter from the CELIKOM UI, not from Yandex's
+                        // original TrackWrapper dispatch. Preserve the proven
+                        // SAME source epoch; normal user track selections still
+                        // flow through the unchanged full source lineage.
+                        if(NATIVE_RENDERER_EVIDENCE.isExactOwnerSourceReprepareInvocation(
+                                chain.getThisObject(),originalSource)) {
+                            return chain.proceed();
+                        }
                         NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=null;
                         try {frame=NATIVE_RENDERER_EVIDENCE.beginEarlyOriginalSourceSet(
                             originalSource);}
@@ -9083,6 +9093,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
                     ownerManualStopped=false;
+                    ownerManualStartSong=CURRENT_CUSTOMER_SONG.snapshot();
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
@@ -9091,6 +9102,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
+                    ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
                     emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","STOP",
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
@@ -9109,6 +9121,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
+                    ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
                     emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","RESTORE",
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
@@ -9263,6 +9276,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                 int replayed=STAGE_B_AUDIO.prefetchRecentCreatorKeys();
                 if(replayed>0)emit("AUDIO_FCK_CREATOR_PREFETCH",
                     "OWNER_ENABLED","REPLAYED");
+                // Start must not be a cosmetic toggle. Re-open only the
+                // still-pinned exact publisher source after the authenticated
+                // CELIKOM owner grant gate has actually become enabled.
+                NativeCurrentSong.Snapshot manual=ownerManualStartSong;
+                ownerManualStartSong=null;
+                if(manual!=null&&!ownerManualStopped&&control.enabled()
+                        &&CURRENT_CUSTOMER_SONG.same(manual,false)) {
+                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
+                    long position=NativePublisherTransport.currentPositionMs(
+                        publisher,manual);
+                    String requested=NATIVE_RENDERER_EVIDENCE
+                        .reprepareCurrentOriginalSource(manual.id,position);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
+                }
+            } else {
+                ownerManualStartSong=null;
             }
             updateDiagnosticButtonStatus(activity,status);
             String event="enabled".equals(code)?"ENABLED"
