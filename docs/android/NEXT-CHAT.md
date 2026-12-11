@@ -1,3 +1,23 @@
+# CURRENT HANDOFF — A1-376: продолжить точную identity и реальное переключение аудио, затем выдать один owner APK
+
+**Текущий рабочий HEAD:** `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` в ветке `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Последний audio-code commit — A1-374 `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2`; A1-375 HEAD-коммит меняет только static audit. Frozen owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` не трогать.
+
+**Сначала прочитать:** [A1-376 — текущий код, CI, точные следующие шаги и итоговый owner APK](A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md), затем [A1-370 — исходный отказ владельца и требования](A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md) и [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md).
+
+**Owner acceptance:** A1-369 REJECTED. Единственное принятое изменение — Stop тёмная/нейтральная; не красить. Start/Stop/Restore ещё не доказали слышимое переключение. Открыты точная identity/grant/source, version-status и кнопки, Pause status в панели/шторке, однострочные действия шторки. Позднее закрытие после установки — monitor-only.
+
+**Что уже закоммичено:** A1-371 late exact publisher TrackID resolver; A1-372 pinned manual Start + grant-wait diagnostics; A1-373 self-contained numeric ID check; A1-374 вызов late resolver перед Stop/Restore/Start; A1-375 точный Runnable receiver field static audit. Подробности и SHA — в A1-376.
+
+**Последний CI:** A1-375 static-only [#48814016715] PASS, без APK/ARM13/full module compile. A1-374 ARM13 [#48812509965] NO_GO из-за clone main activity 0/25 resumed и отсутствия native audio hooks; x64 compile [#48812510073] сорвался из-за runner disk-full (OSError 28), не из-за установленной Java compile error. Не объявлять эти проверки product PASS.
+
+**Важная поправка:** не повторять прежний поспешный вывод, что reprepare того же source — no-op. Текущий код повторно вызывает точный publisher setter, а hook перед ним делает `nativeExoBytes.supersedeSelection()`. Но фактическое создание нового DataSource/Period и audible original ещё не доказано. Подробности в A1-376.
+
+**Первая задача:** проверить live HEAD и продолжить P0-A: доказать один Track ID/revision от MediaSession через late resolver, Resolve/cache/FileInfo и selected source/Period; одновременно закончить узкий static dispatch audit A1-375 по field 41732 / candidate 35B15A…. Не ослаблять guards и не менять frozen audio. Затем закрыть version status и Pause/notification UI. Только после всего — один согласованный приватный owner-test APK (UPDATE_EXISTING, прежний signer, provenance/SHA/checklist) и передать его владельцу. Не делать промежуточные APK.
+  
+**Остальной текст ниже — архив предыдущих handoff; он не отменяет этот верхний актуальный блок.**
+
+---
+
 # CURRENT HANDOFF — A1-370 OWNER REJECTION OF A1-369 (2026-12-11)
 
 **A1-369 is REJECTED by owner.** Only the dark/neutral Stop button color is accepted and CLOSED. Start, Stop, Restore original still do not audibly switch; version status says current CELIKOM version is not uploaded and exposes Upload/Suggest; both panel and shade incorrectly say «Работает» while Yandex media player is paused; shade action labels wrap to two lines.

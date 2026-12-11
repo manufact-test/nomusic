@@ -1,5 +1,8 @@
 # A1-370 — OWNER REJECTION A1-369: audio switching, exact track identity, pause status and notification layout
 
+> **Текущая реализация после A1-370:** продолжение зафиксировано в [A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md](A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md). Исходные требования и диагностика ниже остаются актуальной базой; для текущего HEAD и следующих действий использовать A1-376 и верхний блок NEXT-CHAT.md.
+
+
 Дата: 11 декабря 2026  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
