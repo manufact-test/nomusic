@@ -1224,16 +1224,33 @@ public final class StageBAudioEvidenceTest {
         } finally { evidence.exitNativeTcaCreatorOwner(); }
         java.util.ArrayList<String> warmed=new java.util.ArrayList<>();
         evidence.setAuthenticatedPublisherTrackPrefetch(warmed::add);
-        int replayed=evidence.prefetchRecentCreatorKeys();
+        int replayed=evidence.prefetchCurrentCreatorKey("2010");
         check(replayed==1 && warmed.size()==1 && "2010".equals(warmed.get(0)),
-            "FILEINFO_CREATOR_PREFETCH_REPLAYED_AFTER_OWNER_ENABLE");
+            "FILEINFO_CREATOR_PREFETCH_REPLAYED_FOR_PINNED_CURRENT_TRACK");
+
+        StageBAudioEvidence wrongCurrent=new StageBAudioEvidence();
+        Object wrongWrapper=new Object();
+        wrongCurrent.enterNativeTcaCreatorOwner(new Object());
+        try {
+            wrongCurrent.enterNativeTcaCreatorTrackScope(null,2);
+            try {
+                wrongCurrent.onNativeTrackWrapperCreated(wrongWrapper,Long.valueOf(2010L));
+            } finally { wrongCurrent.exitNativeTcaCreatorTrackScope(); }
+        } finally { wrongCurrent.exitNativeTcaCreatorOwner(); }
+        java.util.ArrayList<String> wrongWarmed=new java.util.ArrayList<>();
+        wrongCurrent.setAuthenticatedPublisherTrackPrefetch(wrongWarmed::add);
+        check(wrongCurrent.prefetchCurrentCreatorKey("2020")==0 && wrongWarmed.isEmpty(),
+            "FILEINFO_CREATOR_PREFETCH_SIBLING_KEY_REJECTED");
 
         StageBAudioEvidence outsideCreator=new StageBAudioEvidence();
         java.util.ArrayList<String> rejected=new java.util.ArrayList<>();
         outsideCreator.onNativeTrackWrapperCreated(new Object(),Long.valueOf(2010L));
         outsideCreator.setAuthenticatedPublisherTrackPrefetch(rejected::add);
-        check(outsideCreator.prefetchRecentCreatorKeys()==0 && rejected.isEmpty(),
+        check(outsideCreator.prefetchCurrentCreatorKey("2010")==0 && rejected.isEmpty(),
             "FILEINFO_PREFETCH_REPLAY_REQUIRES_EXACT_TCA_CREATOR");
+        check(StageBAudioEvidence.isPinnedCurrentTrackKey("2010","2010")
+                && !StageBAudioEvidence.isPinnedCurrentTrackKey("2010","2020"),
+            "FILEINFO_PREFETCH_REQUIRES_EXACT_CURRENT_TRACK_ID");
     }
 
     public static void main(String[] argv) {
@@ -1804,15 +1821,20 @@ class StageBAudioEvidenceTest(unittest.TestCase):
     def test_fileinfo_creator_prefetch_replays_after_owner_activation(self):
         code = EVIDENCE.read_text(encoding="utf-8")
         replay = code.split(
-            "synchronized int prefetchRecentCreatorKeys()", 1
+            "synchronized int prefetchCurrentCreatorKey(String exactCurrentTrackId)", 1
         )[1].split("synchronized void onPublisherAnnotatedTrackId", 1)[0]
         self.assertIn("birth.creatorOwnerAtBirth", replay)
         self.assertIn("birth.conflicted", replay)
         self.assertIn("120000L", replay)
+        self.assertIn("isPinnedCurrentTrackKey(key,exactCurrentTrackId)", replay)
+        self.assertIn("NativeGrantContract.isExactTrackId(exactCurrentTrackId)", replay)
         self.assertIn("prefetch.warm(key)", replay)
         hook = HOOK.read_text(encoding="utf-8")
+        normalized_hook = " ".join(hook.split())
         self.assertIn('if("enabled".equals(code))', hook)
-        self.assertIn("STAGE_B_AUDIO.prefetchRecentCreatorKeys()", hook)
+        self.assertIn("STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id)", normalized_hook)
+        self.assertIn('emitFileInfoCorrelation(currentPin.id,"CURRENT_MEDIASESSION_PIN"', normalized_hook)
+        self.assertIn('"CORRELATION_GENERATION","NEW_CORRELATION_GENERATION"', normalized_hook)
         self.assertIn(
             "testFileInfoCreatorPrefetchReplaysAfterOwnerActivation();", HARNESS
         )

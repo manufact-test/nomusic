@@ -605,6 +605,7 @@ final class NativeRendererStreamEvidence {
         // Exact publisher identity candidate from the SAME successful setter;
         // never used to authorize a write to player or a grant decision.
         final String publisherTrackId;
+        final boolean publisherTrackIdCandidatePending;
         OriginalSetterLineage(EarlyOriginalSourceFrame frame) {
             wrapper=new WeakReference<>(frame.wrapper);
             track=new WeakReference<>(frame.track);
@@ -612,6 +613,7 @@ final class NativeRendererStreamEvidence {
             source=new WeakReference<>(frame.source);
             generation=frame.generation;
             publisherTrackId=frame.originalPublisherTrackIdCandidate;
+            publisherTrackIdCandidatePending=frame.publisherTrackIdCandidatePending;
         }
     }
     private OriginalSetterLineage exactOriginalSetterLineage;
@@ -692,7 +694,8 @@ final class NativeRendererStreamEvidence {
         // publisher MediaSession TrackID and position supplied by caller.
         String identity=ownerCurrentOriginalSourceLink(currentTrackId);
         if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
-                &&!"NO_EXACT_SOURCE_TRACK_ID".equals(identity))
+                &&!"NO_EXACT_SOURCE_TRACK_ID".equals(identity)
+                &&!"NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(identity))
             return "NO_EXACT_CURRENT_SOURCE";
         if(poisoned || earlySourceInFlight!=null)
             return "SOURCE_EPOCH_UNSTABLE";
@@ -719,19 +722,20 @@ final class NativeRendererStreamEvidence {
                     || originalPlayerEngineField.get(player)!=engine)
                 return "PLAYER_OR_SOURCE_TYPE_CHANGED";
             Object queue=engineQueueField.get(engine);
-            Object holder=queue==null?null:queueSlotBField.get(queue);
-            if(holder==null || liveQueueSlotMatches(engine,holder)!=1
-                    || !originalPeriodIdStillCurrent(engine,holder)
-                    || !holderStillHasOriginalSource(holder,source))
-                return "CURRENT_SELECTED_PERIOD_NOT_PROVEN";
+            if(queue==null)return "CURRENT_SELECTED_PERIOD_QUEUE_UNAVAILABLE";
+            Object holder=queueSlotBField.get(queue);
+            String selectedPeriod=ownerSelectedPeriodStatus(engine,holder,source);
+            if(!"MATCH".equals(selectedPeriod))
+                return "CURRENT_SELECTED_PERIOD_"+selectedPeriod;
             // Avoid replaying an obsolete source if the publisher advanced
             // while checking its exact current holder.
             if(originalPlayerEngineLink!=owner || exactOriginalSetterLineage!=setter
                     || owner.setterGeneration!=earlySourceGeneration
-                    || originalPlayerEngineField.get(player)!=engine
-                    || !originalPeriodIdStillCurrent(engine,holder)
-                    || !holderStillHasOriginalSource(holder,source))
+                    || originalPlayerEngineField.get(player)!=engine)
                 return "CURRENT_SELECTED_PERIOD_CHANGED";
+            String selectedAgain=ownerSelectedPeriodStatus(engine,holder,source);
+            if(!"MATCH".equals(selectedAgain))
+                return "CURRENT_SELECTED_PERIOD_CHANGED_"+selectedAgain;
             ownerOriginalReprepareInFlight=true;
             ownerRepreparePlayer=player;
             ownerReprepareSource=source;
@@ -765,14 +769,27 @@ final class NativeRendererStreamEvidence {
                 ||player.player.get()==null||player.engine.get()==null)
             return "SOURCE_OR_PLAYER_WEAK_LOST";
         // A missing synchronous setter TrackID is not a different song.
-        // The *actual playing* source+period must still be verified before
-        // any owner-triggered reprepare; see reprepareCurrentOriginalSource.
-        if(setter.publisherTrackId==null)return "NO_EXACT_SOURCE_TRACK_ID";
+        // Preserve whether this exact Track+Album was waiting for its issuer
+        // key; the selected PeriodID/source gate below remains mandatory.
+        if(setter.publisherTrackId==null)
+            return setter.publisherTrackIdCandidatePending
+                ?"NO_EXACT_SOURCE_TRACK_ID_PENDING":"NO_EXACT_SOURCE_TRACK_ID";
         if(!currentTrackId.equals(setter.publisherTrackId))
             return "SOURCE_TRACK_ID_MISMATCH";
         // Still not a selected-period or acoustic proof. Source refresh is
         // NOT safe until live queue/period identity is independently verified.
         return "SAME_TRACK_SETTER_STRUCTURAL_ONLY";
+    }
+
+    synchronized String ownerSelectedPeriodStatus(Object engine,Object holder,Object source) {
+        if(engine==null)return "ENGINE_UNAVAILABLE";
+        if(holder==null)return "HOLDER_UNAVAILABLE";
+        if(source==null)return "SOURCE_UNAVAILABLE";
+        int slot=liveQueueSlotMatches(engine,holder);
+        if(slot!=1)return slot<0?"SLOT_DIFFERENT":"SLOT_UNAVAILABLE";
+        if(!originalPeriodIdStillCurrent(engine,holder))return "PERIOD_ID_UNPROVEN";
+        if(!holderStillHasOriginalSource(holder,source))return "SOURCE_UNPROVEN";
+        return "MATCH";
     }
 
     synchronized void setOriginalPlayerEngineField(Field exact) {

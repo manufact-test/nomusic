@@ -9297,22 +9297,48 @@ public final class ExitCallsiteWitness extends XposedModule {
                     :System.currentTimeMillis()+15000L;
             }
             if("enabled".equals(code)) {
-                int replayed=STAGE_B_AUDIO.prefetchRecentCreatorKeys();
-                if(replayed>0)emit("AUDIO_FCK_CREATOR_PREFETCH",
-                    "OWNER_ENABLED","REPLAYED");
+                // Capture the exact user-pinned snapshot before any replay. On
+                // automatic owner activation (no manual Start), use the current
+                // MediaSession snapshot; without one, do not replay a guessed key.
+                NativeCurrentSong.Snapshot manual=ownerManualStartSong;
+                ownerManualStartSong=null;
+                NativeCurrentSong.Snapshot currentPin=manual!=null
+                    ?manual:CURRENT_CUSTOMER_SONG.snapshot();
+                boolean pinCurrent=currentPin!=null && !ownerManualStopped
+                    && control.enabled() && CURRENT_CUSTOMER_SONG.same(currentPin,false);
+                if(pinCurrent) {
+                    emitFileInfoCorrelation(currentPin.id,"CURRENT_MEDIASESSION_PIN",
+                        "REVISION_"+currentPin.revision);
+                    int replayed=STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id);
+                    emit("AUDIO_FCK_CREATOR_PREFETCH","CURRENT_TRACK_ONLY",
+                        replayed>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
+                } else {
+                    STAGE_B_AUDIO.prefetchCurrentCreatorKey(null);
+                    String reason=ownerManualStopped || !control.enabled()
+                        ?"OWNER_DISABLED_BEFORE_PREFETCH"
+                        :currentPin==null?"NO_CURRENT_SNAPSHOT"
+                        :currentSnapshotMismatch(currentPin);
+                    emit("AUDIO_FCK_CREATOR_PREFETCH","CURRENT_TRACK_ONLY",reason);
+                }
                 // Start must not be a cosmetic toggle. Re-open only the
                 // still-pinned exact publisher source after the authenticated
                 // CELIKOM owner grant gate has actually become enabled.
-                NativeCurrentSong.Snapshot manual=ownerManualStartSong;
-                ownerManualStartSong=null;
                 if(manual!=null&&!ownerManualStopped&&control.enabled()
                         &&CURRENT_CUSTOMER_SONG.same(manual,false)) {
                     control.whenCurrentTrackAudioReady(manual.id,ready->{
-                        if(!"grant_ready".equals(ready)
-                                || ownerManualStopped || !control.enabled()
-                                || !CURRENT_CUSTOMER_SONG.same(manual,false)) {
+                        if(ownerManualStopped || !control.enabled()) {
                             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                                "CURRENT_GRANT_NOT_READY_OR_TRACK_CHANGED");
+                                "OWNER_DISABLED_BEFORE_REPREPARE");
+                            return;
+                        }
+                        if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
+                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                                currentSnapshotMismatch(manual));
+                            return;
+                        }
+                        if(!"grant_ready".equals(ready)) {
+                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                                "CURRENT_GRANT_NOT_READY");
                             return;
                         }
                         android.media.session.MediaSession publisher=
@@ -9324,6 +9350,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
                         refreshCustomerSongStatus(false);
                     });
+                } else if(manual!=null) {
+                    String reason=ownerManualStopped || !control.enabled()
+                        ?"OWNER_DISABLED_BEFORE_REPREPARE"
+                        :currentSnapshotMismatch(manual);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",reason);
                 }
             } else {
                 ownerManualStartSong=null;
@@ -9945,12 +9976,21 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private static String currentSnapshotMismatch(NativeCurrentSong.Snapshot pinned) {
+        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+        if(current==null)return "CURRENT_SNAPSHOT_MISSING";
+        if(pinned==null)return "NO_PINNED_SNAPSHOT";
+        if(!pinned.id.equals(current.id))return "CURRENT_TRACK_ID_CHANGED";
+        if(pinned.revision!=current.revision)return "CURRENT_SNAPSHOT_REVISION_CHANGED";
+        return "CURRENT_SNAPSHOT_CHANGED";
+    }
+
     static void emitFileInfoCorrelation(String trackId,String stage,String outcome) {
         FileInfoPlaybackCorrelation.Binding binding =
             FILEINFO_CORRELATION.beginTrack(trackId);
         if("NEW".equals(binding.status))
             emitPlaybackCorrelation(binding.correlationId,
-                "TRACK_GENERATION","NEW_TRACK_ID");
+                "CORRELATION_GENERATION","NEW_CORRELATION_GENERATION");
         emitPlaybackCorrelation(binding.correlationId,stage,outcome);
     }
 

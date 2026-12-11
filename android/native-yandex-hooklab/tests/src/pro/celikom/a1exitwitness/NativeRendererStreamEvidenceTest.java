@@ -5745,6 +5745,83 @@ public final class NativeRendererStreamEvidenceTest {
             "B84_NESTED_INCOMPLETE_CONTRACT_REJECTED");
     }
 
+    private static void testOwnerSelectedPeriodReasonCodes() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,
+            new FakeStreamAdapter(new FakeChildStream()));
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        check("MATCH".equals(e.ownerSelectedPeriodStatus(engine,holder,source)),
+            "OWNER_SELECTED_PERIOD_EXACT_SLOT_ID_AND_SOURCE_MATCH");
+        check("HOLDER_UNAVAILABLE".equals(
+            e.ownerSelectedPeriodStatus(engine,null,source)),
+            "OWNER_SELECTED_PERIOD_MISSING_HOLDER_EXPLICIT");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        check("PERIOD_ID_UNPROVEN".equals(
+            e.ownerSelectedPeriodStatus(engine,holder,source)),
+            "OWNER_SELECTED_PERIOD_ID_UNPROVEN_EXPLICIT");
+        engine.playback.currentId=id;
+        period.source=new FakeSource();
+        check("SOURCE_UNPROVEN".equals(
+            e.ownerSelectedPeriodStatus(engine,holder,source)),
+            "OWNER_SELECTED_PERIOD_SOURCE_UNPROVEN_EXPLICIT");
+        period.source=source;
+        engine.queue.slotB=new Nav41Holder(id,
+            new FakeStreamAdapter(new FakeChildStream()));
+        check("SLOT_DIFFERENT".equals(
+            e.ownerSelectedPeriodStatus(engine,holder,source)),
+            "OWNER_SELECTED_PERIOD_QUEUE_SLOT_CHANGE_EXPLICIT");
+    }
+
+    private static void testOwnerSourceTrackIdPendingIsExplicit() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        FakeSource source=new FakeSource();
+        Nav41Id id=new Nav41Id(new Object(),-1,5);
+        Nav41Engine engine=new Nav41Engine(
+            new Nav41Holder(id,new Object()),id);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        } catch(ReflectiveOperationException ex) {throw new AssertionError(ex);}
+        e.setEarlyOriginalSourceEvidence(w ->
+            w==wrapper?new Object[]{track,album}:null);
+        e.setExactPublisherTrackIdEvidence((w,t,a)->null);
+        e.setPublisherTrackIdPendingEvidence((w,t,a)->
+            w==wrapper && t==track && a==album);
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                e.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"OWNER_PENDING_TRACK_ID_SETTER_FRAME");
+            e.finishEarlyOriginalSourceSet(frame,true);
+        } finally {e.exitTrackPlayerSource(setter);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "OWNER_PENDING_TRACK_ID_EXACT_PLAYER_LINK");
+        check("NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(
+            e.ownerCurrentOriginalSourceLink("123456")),
+            "OWNER_PENDING_TRACK_ID_DISTINCT_FROM_NO_CANDIDATE");
+    }
+
+    private static void testCreatorPrefetchOnlyMatchesPinnedCurrentTrack() {
+        check(StageBAudioEvidence.isPinnedCurrentTrackKey("2010","2010"),
+            "CREATOR_PREFETCH_EXACT_CURRENT_TRACK_ACCEPTED");
+        check(!StageBAudioEvidence.isPinnedCurrentTrackKey("2010","2020"),
+            "CREATOR_PREFETCH_SIBLING_TRACK_REJECTED");
+        check(!StageBAudioEvidence.isPinnedCurrentTrackKey("2010",null),
+            "CREATOR_PREFETCH_WITHOUT_CURRENT_PIN_REJECTED");
+        check(!StageBAudioEvidence.isPinnedCurrentTrackKey("bad","bad"),
+            "CREATOR_PREFETCH_NON_NUMERIC_ID_REJECTED");
+    }
+
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
@@ -5839,6 +5916,9 @@ public final class NativeRendererStreamEvidenceTest {
         testExactCurrentQueueHolderRequiresOriginalSetterAndPeriod();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
+        testOwnerSelectedPeriodReasonCodes();
+        testOwnerSourceTrackIdPendingIsExplicit();
+        testCreatorPrefetchOnlyMatchesPinnedCurrentTrack();
         testB96FirstOpenUidCurrentChildReadOnly();
         testB97ExactAndroidParentPairFirstOpenOnly();
         testMode0EarlyCurrentTimelineItemFromActualSourceBeforePrepare();

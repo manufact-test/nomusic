@@ -652,17 +652,27 @@ final class StageBAudioEvidence {
      * absent or the owner disabled at that instant. Replay only recent,
      * non-conflicted exact creator keys after the owner is enabled.
      */
-    synchronized int prefetchRecentCreatorKeys() {
+    /**
+     * A creator can precede owner activation. Replay it only when its exact
+     * key is the pinned current MediaSession Track ID. Recent sibling and
+     * queue-prefetch keys must never be substituted for the current song.
+     */
+    synchronized int prefetchCurrentCreatorKey(String exactCurrentTrackId) {
         AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
         if(prefetch==null) {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_CALLBACK_MISSING);
             return 0;
         }
+        if(exactCurrentTrackId==null
+                || !NativeGrantContract.isExactTrackId(exactCurrentTrackId)) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAY_EMPTY);
+            return 0;
+        }
         long now=issuerClock.getAsLong();
-        java.util.HashSet<String> seen=new java.util.HashSet<>();
         int warmed=0;
-        for(int i=wrapperBirths.size()-1;i>=0 && warmed<8;i--) {
+        for(int i=wrapperBirths.size()-1;i>=0 && warmed<1;i--) {
             WrapperBirth birth=wrapperBirths.get(i);
             if(birth.wrapper==null || birth.wrapper.get()==null) {
                 wrapperBirths.remove(i);
@@ -672,15 +682,22 @@ final class StageBAudioEvidence {
                     || now<birth.bornElapsedMs
                     || now-birth.bornElapsedMs>120000L)continue;
             String key=birth.originalConstructorKey;
-            if(!NativeGrantContract.isExactTrackId(key) || !seen.add(key))continue;
+            if(!isPinnedCurrentTrackKey(key,exactCurrentTrackId))continue;
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAYED);
             prefetch.warm(key);
-            warmed++;
+            warmed=1;
         }
         if(warmed==0)NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAY_EMPTY);
         return warmed;
+    }
+
+    static boolean isPinnedCurrentTrackKey(String candidate,String pinnedTrackId) {
+        return candidate!=null && pinnedTrackId!=null
+            && NativeGrantContract.isExactTrackId(candidate)
+            && NativeGrantContract.isExactTrackId(pinnedTrackId)
+            && pinnedTrackId.equals(candidate);
     }
     private static String numericOriginalId(Object raw) {
         if(!(raw instanceof String) && !(raw instanceof Long)
