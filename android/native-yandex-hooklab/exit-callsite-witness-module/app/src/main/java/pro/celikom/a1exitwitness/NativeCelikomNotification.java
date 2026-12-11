@@ -95,10 +95,10 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     private void update(NativeCurrentSong.State state) {
         if(state==null||targetContext==null||manager==null)return;
-        // CELIKOM status is relevant only while its bridge is active and
-        // an exact Yandex song remains selected. Stop closes this extra card;
+        // Keep the exact selected Yandex song visible even when CELIKOM is
+        // disabled, so the owner can distinguish "Отключено" from "Пауза".
         // Yandex's own player notification stays under Yandex's control.
-        if(state.song==null||"original".equals(state.connectionStatus)) {
+        if(state.song==null) {
             active=false;
             try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
             return;
@@ -140,12 +140,12 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(state.canSuggest()&&state.song!=null) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
-                smallIcon,"Предложить песню",action).build());
+                smallIcon,"Предложить",action).build());
         }
         if(state.canUpload()&&state.song!=null) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
-                smallIcon,"Загрузить версию",action).build());
+                smallIcon,"Загрузить",action).build());
         }
         try {manager.notify(NOTIFICATION_ID,builder.build());}catch(Throwable ignored) {}
     }

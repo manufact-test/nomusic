@@ -37,6 +37,24 @@ public final class NativeCurrentSongTest {
         check(pinned!=null&&"12345".equals(pinned.id),"exact ID stored");
         check("03:02".equals(pinned.durationText()),"duration formatting");
         check(pinned.canSuggest()&&pinned.canUpload(),"valid metadata supports actions");
+        state.setConnectionStatus("working");
+        check("Работает".equals(state.state().connectionLabel()),
+            "enabled integration reports working while Yandex plays");
+        state.setPlaybackStatus("paused");
+        check("Пауза".equals(state.state().connectionLabel()),
+            "selected MediaSession pause is visible");
+        state.setPlaybackStatus("playing");
+        check("Работает".equals(state.state().connectionLabel()),
+            "resume restores working label");
+        state.setPlaybackStatus("paused");
+        state.setConnectionStatus("original");
+        check("Отключено".equals(state.state().connectionLabel()),
+            "disabled CELIKOM takes priority over Yandex pause");
+        state.setConnectionStatus("working");
+        state.setPlaybackStatus("buffering");
+        check("Загрузка…".equals(state.state().connectionLabel()),
+            "buffering is not mislabeled as playing");
+        state.setPlaybackStatus("playing");
 
         state.setSignedIn(true);
         state.beginVersionStatus(pinned);

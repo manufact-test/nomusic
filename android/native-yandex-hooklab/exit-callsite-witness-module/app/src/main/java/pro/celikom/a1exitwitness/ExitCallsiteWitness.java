@@ -135,6 +135,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final Object customerMediaSessionLock=new Object();
     private final Map<Object,NativeCurrentSong.Metadata> customerSessionMetadata=new WeakHashMap<>();
     private final Map<Object,Long> customerActiveMediaSessions=new WeakHashMap<>();
+    private final Map<Object,Integer> customerSessionPlaybackStates=
+        new java.util.WeakHashMap<>();
     private Object currentCustomerMediaSession;
     private long customerMediaSessionSequence;
     private final java.util.Set<Method> customerNotificationIntentHooks=
@@ -8692,6 +8694,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         synchronized(customerMediaSessionLock) {
                             customerSessionMetadata.remove(session);
                             customerActiveMediaSessions.remove(session);
+                            customerSessionPlaybackStates.remove(session);
                             wasCurrent=currentCustomerMediaSession==session;
                         }
                         if(wasCurrent)selectLatestActiveCustomerMediaSession();
@@ -8721,6 +8724,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         boolean selected,active;
                         NativeCurrentSong.Metadata metadata;
                         synchronized(customerMediaSessionLock) {
+                            customerSessionPlaybackStates.put(session,state);
                             selected=currentCustomerMediaSession==session;
                             active=customerActiveMediaSessions.containsKey(session);
                             metadata=customerSessionMetadata.get(session);
@@ -8733,10 +8737,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                             customerVersionStatusVerifiedAt=0L;
                             completeCustomerVersionStatusWaiters("unknown");
                             if(customerNotification!=null)customerNotification.refresh();
-                        } else if(active&&metadata!=null
-                                &&state==android.media.session.PlaybackState.STATE_PLAYING
-                                &&CURRENT_CUSTOMER_SONG.snapshot()==null) {
-                            publishCurrentCustomerMediaSession(session,metadata);
+                        } else {
+                            if(selected)CURRENT_CUSTOMER_SONG.setPlaybackStatus(
+                                customerPlaybackStatus(state));
+                            if(active&&metadata!=null
+                                    &&state==android.media.session.PlaybackState.STATE_PLAYING
+                                    &&CURRENT_CUSTOMER_SONG.snapshot()==null) {
+                                publishCurrentCustomerMediaSession(session,metadata);
+                            }
                         }
                         return result;
                     });
@@ -8751,15 +8759,31 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_UNAVAILABLE");
     }
 
+    private static String customerPlaybackStatus(Integer state) {
+        if(state==null)return "unknown";
+        if(state==android.media.session.PlaybackState.STATE_PAUSED)return "paused";
+        if(state==android.media.session.PlaybackState.STATE_BUFFERING
+                ||state==android.media.session.PlaybackState.STATE_CONNECTING)
+            return "buffering";
+        if(state==android.media.session.PlaybackState.STATE_PLAYING
+                ||state==android.media.session.PlaybackState.STATE_FAST_FORWARDING
+                ||state==android.media.session.PlaybackState.STATE_REWINDING)
+            return "playing";
+        return "unknown";
+    }
+
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata) {
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
+        Integer playbackState;
         synchronized(customerMediaSessionLock) {
             if(session!=null&&!customerActiveMediaSessions.containsKey(session))return;
             currentCustomerMediaSession=session;
+            playbackState=session==null?null:customerSessionPlaybackStates.get(session);
         }
         syncCustomerSongState();
         CURRENT_CUSTOMER_SONG.observe(metadata);
+        CURRENT_CUSTOMER_SONG.setPlaybackStatus(customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after==null) {
             customerVersionStatusRequestId=null;

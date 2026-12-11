@@ -72,16 +72,17 @@ final class NativeCurrentSong {
 
     static final class State {
         final Snapshot song;
-        final String versionStatus, versionFailure, connectionStatus;
+        final String versionStatus, versionFailure, connectionStatus, playbackStatus;
         final boolean signedIn;
         final long revision;
 
         State(Snapshot song,String versionStatus,String versionFailure,
-                String connectionStatus,boolean signedIn,long revision) {
+                String connectionStatus,String playbackStatus,boolean signedIn,long revision) {
             this.song=song;
             this.versionStatus=versionStatus;
             this.versionFailure=versionFailure;
             this.connectionStatus=connectionStatus;
+            this.playbackStatus=playbackStatus;
             this.signedIn=signedIn;
             this.revision=revision;
         }
@@ -95,10 +96,15 @@ final class NativeCurrentSong {
         }
 
         String connectionLabel() {
-            if("working".equals(connectionStatus))return song==null?"Ищем трек…":"Работает";
-            if("connecting".equals(connectionStatus))return "Восстанавливаем связь…";
             if("error".equals(connectionStatus))return "Сбой интеграции";
-            return "Остановлен";
+            if("connecting".equals(connectionStatus))return "Восстанавливаем связь…";
+            if("working".equals(connectionStatus)) {
+                if(song==null)return "Ищем трек…";
+                if("paused".equals(playbackStatus))return "Пауза";
+                if("buffering".equals(playbackStatus))return "Загрузка…";
+                return "Работает";
+            }
+            return "Отключено";
         }
 
         String versionLabel() {
@@ -128,14 +134,16 @@ final class NativeCurrentSong {
     private String versionStatus="unknown";
     private String versionFailure="";
     private String connectionStatus="original";
+    private String playbackStatus="unknown";
     private boolean signedIn;
 
     void observe(Metadata metadata) {
         boolean changed=false;
         synchronized(this) {
             if(metadata==null) {
-                if(current!=null) {
+                if(current!=null||!"unknown".equals(playbackStatus)) {
                     current=null;
+                    playbackStatus="unknown";
                     versionStatus="unknown";
                     versionFailure="";
                     revision++;
@@ -150,6 +158,7 @@ final class NativeCurrentSong {
                     &&current.durationMs==metadata.durationMs;
                 if(!sameMetadata) {
                     revision++;
+                    playbackStatus="unknown";
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
                         metadata.album,metadata.durationMs,revision);
                     if(!sameId||"checking".equals(versionStatus)) {
@@ -169,7 +178,7 @@ final class NativeCurrentSong {
 
     synchronized State state() {
         return new State(current,versionStatus,versionFailure,
-            connectionStatus,signedIn,revision);
+            connectionStatus,playbackStatus,signedIn,revision);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -233,6 +242,20 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(!Objects.equals(connectionStatus,status)) {
                 connectionStatus=status;
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    /** Playback state is observed from the selected Yandex MediaSession only. */
+    void setPlaybackStatus(String status) {
+        if(!"playing".equals(status)&&!"paused".equals(status)
+                &&!"buffering".equals(status))status="unknown";
+        boolean changed=false;
+        synchronized(this) {
+            if(!Objects.equals(playbackStatus,status)) {
+                playbackStatus=status;
                 changed=true;
             }
         }
