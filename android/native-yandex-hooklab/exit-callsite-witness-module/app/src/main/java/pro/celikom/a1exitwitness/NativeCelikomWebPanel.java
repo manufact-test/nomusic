@@ -342,6 +342,13 @@ final class NativeCelikomWebPanel {
             case "suggest":
                 if(!control.hasSession()||suggestionBusy)return;
                 NativeCurrentSong.Snapshot suggested=songState.snapshot();
+                if(suggested!=null
+                        &&control.hasFreshFileInfoGrant(suggested.id,suggested.revision)) {
+                    songState.setVersionStatus(suggested,"approved");
+                    send("notice",json("message",
+                        "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
+                    return;
+                }
                 if(suggested==null||!songState.same(suggested,false)
                         ||!songState.state().canSuggest()) {
                     commands.forceRefreshSongStatus();
@@ -350,12 +357,19 @@ final class NativeCelikomWebPanel {
                 }
                 suggestionBusy=true;
                 control.requestTrack(suggested.id,suggested.artist,suggested.title,
-                    ()->songState.same(suggested,false),status->{
+                    ()->songState.same(suggested,false)
+                        &&!control.hasFreshFileInfoGrant(suggested.id,suggested.revision),status->{
                         suggestionBusy=false;
-                        if("track_request_submitted".equals(status))
-                            songState.setVersionStatus(suggested,"pending");
-                        else commands.forceRefreshSongStatus();
-                        send("suggest",json("status",status));
+                        if(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)) {
+                            songState.setVersionStatus(suggested,"approved");
+                            send("notice",json("message",
+                                "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
+                        } else {
+                            if("track_request_submitted".equals(status))
+                                songState.setVersionStatus(suggested,"pending");
+                            else commands.forceRefreshSongStatus();
+                            send("suggest",json("status",status));
+                        }
                     });
                 return;
             case "support":
@@ -385,7 +399,10 @@ final class NativeCelikomWebPanel {
             case "choose-file":
                 if(!control.hasSession()||uploadBusy)return;
                 NativeCurrentSong.Snapshot pinned=songState.snapshot();
-                if(pinned==null||!songState.same(pinned,true)
+                boolean existingGrant=pinned!=null
+                    &&control.hasFreshFileInfoGrant(pinned.id,pinned.revision);
+                if(existingGrant)songState.setVersionStatus(pinned,"approved");
+                if(pinned==null||!songState.same(pinned,true)||existingGrant
                         ||!songState.state().canUpload()) {
                     send("file",json("ok",false));
                     send("upload",json("message",
@@ -398,7 +415,11 @@ final class NativeCelikomWebPanel {
                         pinned.id,pinned.artist,pinned.title,pinned.album,
                         pinned.durationText(),d.optBoolean("rights",false));
                     NativeCustomerFilePicker.launch(activity,metadata,control,uri->{
-                        if(!songState.same(pinned,true)||!songState.state().canUpload()) {
+                        boolean grantArrived=control.hasFreshFileInfoGrant(
+                            pinned.id,pinned.revision);
+                        if(grantArrived)songState.setVersionStatus(pinned,"approved");
+                        if(grantArrived||!songState.same(pinned,true)
+                                ||!songState.state().canUpload()) {
                             send("file",json("ok",false));
                             send("upload",json("message",
                                 "Песня изменилась во время выбора файла. Выберите версию заново."));
@@ -426,7 +447,11 @@ final class NativeCelikomWebPanel {
                 if(uploadBusy||chosenUri==null||chosenMetadata==null||chosenSong==null)return;
                 if(!control.hasSession())return;
                 final NativeCurrentSong.Snapshot pinnedUpload=chosenSong;
-                if(!songState.same(pinnedUpload,true)||!songState.state().canUpload()) {
+                boolean existingUploadGrant=control.hasFreshFileInfoGrant(
+                    pinnedUpload.id,pinnedUpload.revision);
+                if(existingUploadGrant)songState.setVersionStatus(pinnedUpload,"approved");
+                if(existingUploadGrant||!songState.same(pinnedUpload,true)
+                        ||!songState.state().canUpload()) {
                     chosenUri=null;chosenMetadata=null;chosenSong=null;
                     send("upload",json("message",
                         "Песня изменилась либо версия уже существует. Выберите файл заново."));
@@ -437,14 +462,18 @@ final class NativeCelikomWebPanel {
                 final Uri chosen=chosenUri;
                 final NativeCustomerUpload.Metadata metadata=chosenMetadata;
                 control.customerUpload(activity,chosen,metadata,
-                    ()->songState.same(pinnedUpload,true)&&songState.state().canUpload(),
+                    ()->songState.same(pinnedUpload,true)&&songState.state().canUpload()
+                        &&!control.hasFreshFileInfoGrant(
+                            pinnedUpload.id,pinnedUpload.revision),
                     (result,error)->{
                     uploadBusy=false;
                     chosenUri=null;
                     chosenMetadata=null;
                     chosenSong=null;
                     String status=result==null?"error":result.optString("status","");
-                    if("pending".equals(status))
+                    if(control.hasFreshFileInfoGrant(pinnedUpload.id,pinnedUpload.revision))
+                        songState.setVersionStatus(pinnedUpload,"approved");
+                    else if("pending".equals(status))
                         songState.setVersionStatus(pinnedUpload,"pending");
                     else commands.forceRefreshSongStatus();
                     send("upload",json("status",status,

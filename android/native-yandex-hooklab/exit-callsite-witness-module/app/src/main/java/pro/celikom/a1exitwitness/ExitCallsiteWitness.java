@@ -130,6 +130,19 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualStopped;
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
+
+    static long currentCustomerSongRevisionForTrack(String trackId) {
+        if(trackId==null)return -1L;
+        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+        return current!=null&&trackId.equals(current.id)?current.revision:-1L;
+    }
+
+    static void markCurrentCustomerSongVersionApproved(String trackId,long revision) {
+        if(trackId==null||revision<0L)return;
+        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+        if(current!=null&&trackId.equals(current.id)&&current.revision==revision)
+            CURRENT_CUSTOMER_SONG.setVersionStatus(current,"approved");
+    }
     private boolean customerMetadataHookReady;
     private boolean customerActiveHookReady;
     private boolean customerReleaseHookReady;
@@ -9313,23 +9326,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
-                    String lateTrackId=NATIVE_RENDERER_EVIDENCE
-                        .refreshLatePublisherTrackIdEvidence();
-                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
-                        "LATE_SOURCE_TRACK_ID",lateTrackId);
-                    else emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE",
-                        "LATE_SOURCE_TRACK_ID","NO_CURRENT_SNAPSHOT");
-                    emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","STOP",
-                        NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
-                            pinned==null?null:pinned.id));
-                    control.stop(); // Revoke future CELIKOM grants first.
-                    long position=NativePublisherTransport.currentPositionMs(
-                        publisher,pinned);
-                    String result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
-                        pinned==null?null:pinned.id,position);
+                    String result=NativePublisherTransport.stop(publisher,pinned);
+                    control.stop(); // Revoke future CELIKOM grants after pausing this exact session.
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
-                    // No intrusive native toast: dispatch is not verified audio
-                    // and must never be shown as a successful acoustic switch.
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void restore() {
@@ -9338,23 +9337,31 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
-                    String lateTrackId=NATIVE_RENDERER_EVIDENCE
-                        .refreshLatePublisherTrackIdEvidence();
-                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
-                        "LATE_SOURCE_TRACK_ID",lateTrackId);
-                    else emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE",
-                        "LATE_SOURCE_TRACK_ID","NO_CURRENT_SNAPSHOT");
-                    emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","RESTORE",
-                        NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
-                            pinned==null?null:pinned.id));
-                    control.stop(); // Must precede publisher source reprepare.
+                    control.stop(); // Disable replacement before requesting publisher original.
                     long position=NativePublisherTransport.currentPositionMs(
                         publisher,pinned);
+                    String transport=NativePublisherTransport.restore(publisher,pinned);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_TRANSPORT",transport);
+                    String refreshedTrackId=NATIVE_RENDERER_EVIDENCE
+                        .refreshLatePublisherTrackIdEvidence();
+                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
+                        "LATE_SOURCE_TRACK_ID",refreshedTrackId);
                     String result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
                         pinned==null?null:pinned.id,position);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
-                    // Same exact-track request path, without a misleading
-                    // "original requested" overlay or toast.
+                    if(("REPREPARE_REQUESTED".equals(transport)
+                            ||"PREPARE_AND_PLAY_REQUESTED".equals(transport))
+                            &&!"EXACT_SOURCE_REPREPARE_REQUESTED".equals(result)
+                            &&pinned!=null) {
+                        new android.os.Handler(android.os.Looper.getMainLooper())
+                            .postDelayed(()->{
+                                if(!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
+                                NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                                String retry=NATIVE_RENDERER_EVIDENCE
+                                    .reprepareCurrentOriginalSource(pinned.id,position);
+                                emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RETRY",retry);
+                            },400L);
+                    }
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void exportDiagnostics() {

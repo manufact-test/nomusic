@@ -15,10 +15,8 @@ final class NativePublisherTransport {
     private NativePublisherTransport() {}
 
     /**
-     * Stop CELIKOM substitution, NOT publisher playback. Owner grant revocation
-     * is performed by caller first. An already opened alternative source needs
-     * an exact same-track publisher reprepare to hear original bytes now.
-     * Never pause or stop the Yandex MediaSession as a substitute.
+     * Stop replacement audio on the exact selected publisher MediaSession.
+     * The caller separately revokes CELIKOM grants; Restore uses source reprepare.
      */
     /**
      * Exact publisher position is mandatory for source-level reprepare. Do not
@@ -45,7 +43,27 @@ final class NativePublisherTransport {
     }
 
     static String stop(MediaSession session,NativeCurrentSong.Snapshot pinned) {
-        return restore(session,pinned);
+        MediaController controller=verified(session,pinned);
+        if(controller==null)return "NO_EXACT_SESSION";
+        try {
+            PlaybackState state=controller.getPlaybackState();
+            if(state==null)return "NO_PLAYBACK_STATE";
+            MediaController.TransportControls controls=controller.getTransportControls();
+            if(controls==null)return "NO_TRANSPORT";
+            long action=NativeCurrentSong.preferredStopAction(state.getActions(),
+                PlaybackState.ACTION_PAUSE,PlaybackState.ACTION_STOP);
+            if(action==PlaybackState.ACTION_PAUSE) {
+                controls.pause();
+                return "PAUSE_REQUESTED";
+            }
+            if(action==PlaybackState.ACTION_STOP) {
+                controls.stop();
+                return "STOP_REQUESTED";
+            }
+            return "STOP_NOT_SUPPORTED";
+        }catch(Throwable ignored) {
+            return "TRANSPORT_UNAVAILABLE";
+        }
     }
 
     static String restore(MediaSession session,NativeCurrentSong.Snapshot pinned) {
@@ -78,7 +96,7 @@ final class NativePublisherTransport {
                 return "PREPARE_AND_PLAY_REQUESTED";
             }
             // A dispatch is not proof of fresh original audio. No blind seek,
-            // queue skip, pause/stop or arbitrary track is ever issued.
+            // queue skip or arbitrary track is ever issued.
             return "REPREPARE_NOT_SUPPORTED";
         }catch(Throwable ignored) {
             return "TRANSPORT_UNAVAILABLE";

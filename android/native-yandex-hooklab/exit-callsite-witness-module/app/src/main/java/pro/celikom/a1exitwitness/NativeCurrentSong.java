@@ -91,6 +91,12 @@ final class NativeCurrentSong {
         return "cancelled".equals(error)&&sameSnapshot&&signedIn;
     }
 
+    static long preferredStopAction(long actions,long pauseAction,long stopAction) {
+        if(pauseAction!=0L&&(actions&pauseAction)==pauseAction)return pauseAction;
+        if(stopAction!=0L&&(actions&stopAction)==stopAction)return stopAction;
+        return 0L;
+    }
+
     static final class State {
         final Snapshot song;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
@@ -210,11 +216,16 @@ final class NativeCurrentSong {
             &&(!requiresDuration||current.canUpload());
     }
 
+    private static boolean isPositiveVersionStatus(String status) {
+        return "pending".equals(status)||"approved".equals(status);
+    }
+
     void beginVersionStatus(Snapshot pinned) {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)) {
+                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)
+                    &&!isPositiveVersionStatus(versionStatus)) {
                 versionStatus="checking";
                 versionFailure="";
                 changed=true;
@@ -229,7 +240,10 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)) {
+                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)
+                    &&(!isPositiveVersionStatus(versionStatus)
+                        ||"approved".equals(status)
+                            &&!"approved".equals(versionStatus))) {
                 versionStatus=status;
                 versionFailure="";
                 changed=true;
@@ -247,7 +261,7 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)
+                    &&pinned.id.equals(current.id)&&!isPositiveVersionStatus(versionStatus)
                     &&(!"unknown".equals(versionStatus)
                         ||!Objects.equals(versionFailure,failure))) {
                 versionStatus="unknown";

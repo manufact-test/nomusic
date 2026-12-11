@@ -28,6 +28,12 @@ public final class NativeCurrentSongTest {
         check(!NativeCurrentSong.shouldSelectMediaSession(
                 "stopped",100L,"unknown",1L),
             "terminal session never becomes a candidate");
+        check(NativeCurrentSong.preferredStopAction(3L,2L,1L)==2L,
+            "pause is preferred when the exact session advertises it");
+        check(NativeCurrentSong.preferredStopAction(1L,2L,1L)==1L,
+            "stop is used when pause is unavailable but stop is advertised");
+        check(NativeCurrentSong.preferredStopAction(4L,2L,1L)==0L,
+            "stop fails closed when the session advertises neither action");
         check(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
                 "cancelled",true,true),
             "owner-epoch cancellation retries same signed-in track");
@@ -106,6 +112,19 @@ public final class NativeCurrentSongTest {
         check(state.state().canSuggest()&&state.state().canUpload(),"none enables exact current actions");
         check("".equals(state.state().versionFailure),
             "successful presence verification clears stale error");
+        state.setVersionStatus(pinned,"approved");
+        check("approved".equals(state.state().versionStatus)
+                &&!state.state().canSuggest()&&!state.state().canUpload(),
+            "an exact approved grant blocks both duplicate actions");
+        state.beginVersionStatus(pinned);
+        check("approved".equals(state.state().versionStatus),
+            "a refresh cannot expose an already-approved song as checking");
+        state.setVersionStatus(pinned,"none");
+        check("approved".equals(state.state().versionStatus),
+            "a late NONE response cannot downgrade an approved grant");
+        state.setVersionFailure(pinned,"http_5xx");
+        check("approved".equals(state.state().versionStatus),
+            "a failed late presence request cannot downgrade an approved grant");
 
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
@@ -154,6 +173,9 @@ public final class NativeCurrentSongTest {
 
         state.setVersionStatus(songB,"pending");
         check(!state.state().canSuggest(),"pending hides duplicate actions");
+        state.setVersionStatus(songB,"none");
+        check("pending".equals(state.state().versionStatus),
+            "late NONE cannot downgrade a pending catalogue entry");
         state.setVersionStatus(songB,"approved");
         check(!state.state().canSuggest(),"approved hides duplicate actions");
 

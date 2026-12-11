@@ -44,6 +44,8 @@ final class NativeOwnerControlPlane {
     private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3);
     private final FileInfoGrantCache<NativeGrantContract.Grant> fileInfoGrantCache =
         new FileInfoGrantCache<>();
+    private final java.util.concurrent.ConcurrentHashMap<String,Long>
+        fileInfoGrantRevisions=new java.util.concurrent.ConcurrentHashMap<>();
     private static final long FILE_INFO_GRANT_TTL_MS=30000L;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final AtomicLong epoch=new AtomicLong();
@@ -78,6 +80,7 @@ final class NativeOwnerControlPlane {
         if(pending!=null)pending.countDown();
         // Owner start/stop invalidates every FileInfo TrackId independently.
         fileInfoGrantCache.clear();
+        fileInfoGrantRevisions.clear();
     }
     void warmFromPublisherTrackId(String originalTrackId) {
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
@@ -176,11 +179,17 @@ final class NativeOwnerControlPlane {
         ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,
             "GRANT_CACHE","ACQUIRE");
         final long owner=epoch.get();
+        final long customerRevision=
+            ExitCallsiteWitness.currentCustomerSongRevisionForTrack(originalTrackId);
         FileInfoGrantCache.Request<NativeGrantContract.Grant> slot =
             fileInfoGrantCache.acquire(originalTrackId,owner,
                 System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
         if(slot.cachedGrant!=null) {
             if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant)) {
+                if(customerRevision>=0L
+                        &&hasFreshFileInfoGrant(originalTrackId,customerRevision))
+                    ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
+                        originalTrackId,customerRevision);
                 NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT);
                 ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,
                     "GRANT_CACHE","HIT");
@@ -278,6 +287,11 @@ final class NativeOwnerControlPlane {
                         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
                         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
+                    }
+                    if(customerRevision>=0L) {
+                        fileInfoGrantRevisions.put(originalTrackId,customerRevision);
+                        ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
+                            originalTrackId,customerRevision);
                     }
                     if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
                         ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
@@ -418,6 +432,26 @@ final class NativeOwnerControlPlane {
         ExitCallsiteWitness.emitFileInfoCorrelation(publisherTrackId,
             "RESPONSE_GRANT","REVALIDATED");
         return scoped;
+    }
+
+    boolean hasFreshFileInfoGrant(String trackId,long metadataRevision) {
+        if(!enabled||metadataRevision<0L
+                ||!NativeFileInfoReplacementPolicy.allowsTrackId(trackId))return false;
+        Long pinnedRevision=fileInfoGrantRevisions.get(trackId);
+        if(pinnedRevision==null||pinnedRevision.longValue()!=metadataRevision)return false;
+        long owner=epoch.get();
+        NativeGrantContract.Grant grant=fileInfoGrantCache.get(
+            trackId,owner,System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
+        if(grant==null) {
+            fileInfoGrantRevisions.remove(trackId,pinnedRevision);
+            return false;
+        }
+        if(!validFileInfoTrialGrant(trackId,grant)) {
+            fileInfoGrantCache.invalidate(trackId,owner,grant);
+            fileInfoGrantRevisions.remove(trackId,pinnedRevision);
+            return false;
+        }
+        return enabled&&owner==epoch.get();
     }
 
     NativeOwnerControlPlane(Context context,NativeEarlySourceLifecycleBridge bridge) {
