@@ -4,8 +4,8 @@
 
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Verified branch HEAD before this docs-only handoff:** `1fdb4d8e7dde42ab61e1bf0a1e15046504114c7f`  
-**Current code HEAD:** `e2a4396a20598a80ef037b8529efad3f7bc43ccc`  
+**Last verified branch HEAD before A1-383 handoff docs:** `ab8886241823261cb09f5dd31019ea960f423afb`  
+**Latest Android code HEAD:** `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
 ## 1. Owner result — latest A1-378 test is not accepted
@@ -113,18 +113,16 @@
 - Не собирать APK до исправления, локальных тестов и полного CI. Следующая APK — только приватная UPDATE_EXISTING owner-test, не product release.
 - Документационный handoff не меняет Java/audio source и не подтверждает исправление.
 
-## 6. Первое сообщение для следующего чата
+## 6. Актуальная передача работы
 
-Продолжаем CELIKOM Android A1 в `manufact-test/nomusic`. Это прямое продолжение, не начинай с нуля и не меняй архитектуру MAINLINE-1.
+Старое первое сообщение ниже было написано до A1-381/A1-382 и больше не является актуальной инструкцией. Не использовать его как план следующего чата.
 
-Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Перед работой проверь live HEAD. База этого docs-only handoff — `1fdb4d8e7dde42ab61e1bf0a1e15046504114c7f`; последний code HEAD — `e2a4396a20598a80ef037b8529efad3f7bc43ccc`. Переданные ранее `7de06ad...` и `39a0c86...` уже являются предками текущей истории, не откатывайся к ним. Owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` заморожен.
+Сейчас действуют:
+- `docs/android/NEXT-CHAT.md` — актуальная краткая точка входа;
+- `A1-383-CODE-FIRST-STOP-RESTORE-EXACT-IDENTITY-OWNER-APK-HANDOFF-20261211.md` — обязательный пошаговый план реализации и выпуска приватной owner-test APK.
 
-Владелец проверил текущий A1-378 APK и сообщил: правильная песня отображается в приложении и Android-шторке, но интерфейс считает её незнакомой и разрешает повторно загрузить/предложить уже существующую песню. Кнопки «Стоп» и «Вернуть оригинал» не работают.
+A1-381 уже исправил приоритет реально играющей MediaSession и добавил перемещаемый/сохраняющий координаты логотип без изменения размера. A1-382 уже привязал presence к точной metadata revision, в том числе при неизменном числовом Track ID. Эти изменения оставить и продолжить от текущего live HEAD.
 
-Сначала найди в личной Library файл `CELIKOM-A1-Diagnostics-1797013354274.txt` (2 613 строк) и полностью разбери его. Подробные подтверждённые события и номера строк записаны в `docs/android/A1-380-OWNER-DIAGNOSTIC-TRACK-IDENTITY-STOP-RESTORE-LOGO-20261211.md`. Затем проверь актуальный код на `e2a4396...`: `NativeCurrentSong`, version-status/presence, FileInfo response hook/body parsing, publisher setter/current Period/source, Stop/Restore dispatch.
+**Не начинать новый диагностический цикл.** Диагностический TXT уже разобран, подтверждённые факты и строки перечислены выше. Следующий чат должен перейти к точечной реализации: единая Track ID + revision через FileInfo/Resolve/grant/current publisher source, корректная блокировка повторных Suggest/Upload, реальный Stop/Restore/Start на том же источнике. После focused tests и обязательных build/CI/DEX/signing gates — один приватный UPDATE_EXISTING APK для проверки владельцем. Не выдавать ARM13 NO_GO за PASS и не обходить проваленные обязательные проверки.
 
-Главная задача — доказать и восстановить одну сквозную identity текущего трека (точный Track ID + revision) от MediaSession до version-status, Resolve/cache/grant и активного publisher source. Затем устранить false negative и запретить Suggest/Upload для уже имеющейся песни. После этого исправить Stop/Restore, не ослабляя PeriodID/SLOT_B/source/owner-generation guards. Проверить Start в том же сценарии.
-
-Дополнительная задача: логотип не уменьшать. Сдвинуть стандартное положение вниз на 20–30 px, разрешить перетаскивание по экрану и сохранять пользовательские координаты между закрытием/повторным открытием Яндекс Музыки и перезапуском приложения.
-
-Не создавай новый APK до исправления причин и прохождения тестов/CI. Не проси владельца повторно ставить тот же APK. Не меняй frozen baseline, глобальный main, backend, аккаунт, signer или package. Старые критерии состояний «Работает/Пауза/Отключено» и компактной Android-шторки остаются открытыми, пока владелец явно их не примет.
+См. полный порядок, запреты и критерии готовности в A1-383. Frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` не менять.
