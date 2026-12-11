@@ -146,7 +146,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private volatile String customerVersionStatusRequestId;
     private volatile long customerVersionStatusRequestRevision;
     private volatile long customerVersionStatusVerifiedAt;
-    private volatile long customerVersionStatusRequestSequence;
+    private final java.util.concurrent.atomic.AtomicLong customerVersionStatusRequestSequence =
+        new java.util.concurrent.atomic.AtomicLong();
     private final java.util.ArrayList<java.util.function.Consumer<String>>
         customerVersionStatusWaiters=new java.util.ArrayList<>();
     private NativeCelikomNotification customerNotification;
@@ -8872,7 +8873,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private synchronized void invalidateCustomerVersionStatusRequest() {
-        customerVersionStatusRequestSequence++;
+        customerVersionStatusRequestSequence.incrementAndGet();
         customerVersionStatusRequestId=null;
         customerVersionStatusRequestRevision=0L;
         customerVersionStatusVerifiedAt=0L;
@@ -8954,10 +8955,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(callback!=null)customerVersionStatusWaiters.add(callback);
         }
         CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned);
-        final long requestSequence=++customerVersionStatusRequestSequence;
+        final long requestSequence=customerVersionStatusRequestSequence.incrementAndGet();
         control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
             (data,error)->{
-                if(requestSequence!=customerVersionStatusRequestSequence)return;
+                if(requestSequence!=customerVersionStatusRequestSequence.get())return;
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
                 if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
                 if("cancelled".equals(error)) {
@@ -9119,6 +9120,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             View existing=root.findViewWithTag(DIAGNOSTIC_BUTTON_TAG);
             if(existing instanceof TextView) {
                 installFloatingLogoDrag(activity,root,(TextView)existing);
+                restoreFloatingLogoPosition(activity,root,(TextView)existing);
                 updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }

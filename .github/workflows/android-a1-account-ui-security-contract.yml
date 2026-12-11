@@ -147,7 +147,7 @@ jobs:
                   "current song must follow the playing MediaSession, not the most recently touched stale session")
           require('shouldRetryPresenceAfterCancellation' in current_song
                   and 'PRESENCE_RETRY' in ui
-                  and 'requestSequence!=customerVersionStatusRequestSequence' in ui,
+                  and 'requestSequence!=customerVersionStatusRequestSequence.get()' in ui,
                   "owner-epoch cancellation must retry the same exact Track ID/revision instead of presenting a false unknown")
           require('songState.addObserver(songObserver)' in popup
                   and 'publishSongState' in popup
