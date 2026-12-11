@@ -94,13 +94,16 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     private void update(NativeCurrentSong.State state) {
-        if(!active||state==null||targetContext==null||manager==null
-                ||!permissionGranted())return;
-        ensureChannel();
-        if(state.song==null&&"original".equals(state.connectionStatus)) {
+        if(state==null||targetContext==null||manager==null)return;
+        // A CELIKOM song notification must not survive the loss of the active
+        // Yandex song, even if the owner-side service toggle remains enabled.
+        if(state.song==null) {
+            active=false;
             try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
             return;
         }
+        if(!active||!permissionGranted())return;
+        ensureChannel();
 
         String content=state.song==null?"Текущая песня не определена":state.song.display();
         // One song line; the OS controls notification font colors.
@@ -117,8 +120,9 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .setOngoing(state.song!=null||"working".equals(state.connectionStatus)
-                ||"connecting".equals(state.connectionStatus))
+            // The status card is not a foreground-service notification.
+            // Honor/Android must allow dismissing it when Yandex is closed.
+            .setOngoing(false)
             .setLocalOnly(true)
             .setColor(Color.rgb(0,146,123))
             .setCategory(Notification.CATEGORY_STATUS)
