@@ -4,8 +4,8 @@
 
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Latest Android code HEAD:** `0aa269009067a27b90c4fe7c43214830056f4edd`  
-**Latest branch/documentation HEAD at this handoff:** `790b89231cf51be5a848c699f0f8ba2ef6e1f0cc`  
+**Latest Android code HEAD:** `3768627767812a278d109e36bed2b25491ac5fec`  
+**Branch HEAD:** check the live branch ref before every write; this handoff snapshot was prepared from `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0`.  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
 ## Main instruction
@@ -35,17 +35,20 @@ The full diagnostic is already in the owner's private Library and its relevant f
 - A1-381/A1-382 remain in place, including playing-MediaSession selection and metadata-revision identity.
 - `2cf8a29bf1f4732d482b2946fd99c5cbd586895e` — A1-384 implementation: grant-to-revision binding, native duplicate guards at Suggest/Upload boundaries, monotonic approved/pending state, exact-session Stop, Restore request plus guarded source reprepare/retry, and regression tests.
 - `0aa269009067a27b90c4fe7c43214830056f4edd` — old-revision grant is invalidated and re-resolved when the same Track ID arrives with a new metadata revision.
+- `3768627767812a278d109e36bed2b25491ac5fec` — playback commands additionally require the exact current metadata snapshot revision.
+- `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0` — owner APK delivery test expects the A1-384 filename.
 - `ba2bb69a013900733b998a3d4f58c57225dedfca` and `8137dec922b4efa8060bcc090ced16ca482cac50` — CI contract now requires exact-session Pause/Stop and guarded Restore rather than prohibiting real Stop.
 - `790b89231cf51be5a848c699f0f8ba2ef6e1f0cc` — private owner-test packaging renamed to A1-384 with focused Russian instructions. No APK has been exported yet.
 
 ## CI state at last verified check
 
-- Account/UI security contract #92: PASS.
-- Renderer observer JVM regression #809: PASS.
-- A1 #170 read-only compile #423: in progress.
-- Targeted ARM13 owner-test #1438: in progress. Previous #1437 was NO_GO; do not call ARM13 PASS unless a later run actually passes.
-- x64 full private module compile #136: in progress.
+- Account/UI security contract #94: PASS.
+- Renderer observer JVM regression #810: PASS.
+- A1 #170 read-only module compile #426: PASS.
+- Targeted ARM13 owner-test #1444: in progress on the latest code. Previous #1437 was NO_GO; do not call ARM13 PASS unless a later run actually passes.
+- x64 full private module compile #140: queued.
 - No owner APK has been delivered. The A1-384 package workflow must retain signer, DEX, source-safety and UPDATE_EXISTING gates.
+- FileInfo response recognition remains strict; no arbitrary HTTP 200 or unknown DTO is accepted. Duplicate blocking uses the exact-revision verified grant path.
 
 ## What remains
 
