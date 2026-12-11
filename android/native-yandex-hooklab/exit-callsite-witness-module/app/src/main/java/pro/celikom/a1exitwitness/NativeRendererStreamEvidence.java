@@ -688,10 +688,10 @@ final class NativeRendererStreamEvidence {
         if(publisherPositionMs<0L || publisherPositionMs>86400000L)
             return "NO_EXACT_POSITION";
         // In the signed 2025 app the original request's numeric TrackID can
-        // arrive AFTER the source setter. A missing setter ID is admitted only
-        // when the exact current Timeline MediaItem is the same object retained
-        // by the current source AND its immutable logical ID parses to the
-        // pinned MediaSession TrackID. PeriodID/queue/source checks remain mandatory.
+        // arrive AFTER the source setter. Missing ID is admitted only through
+        // the exact current engine/selected PeriodID/live holder/weak source
+        // checks below, plus the pinned active publisher MediaSession TrackID
+        // and position supplied by the caller.
         String identity=ownerCurrentOriginalSourceLink(currentTrackId);
         if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
                 &&!"SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(identity)
@@ -725,11 +725,8 @@ final class NativeRendererStreamEvidence {
             Object queue=engineQueueField.get(engine);
             if(queue==null)return "CURRENT_SELECTED_PERIOD_QUEUE_UNAVAILABLE";
             Object holder=queueSlotBField.get(queue);
-            boolean needsMediaItemId="NO_EXACT_SOURCE_TRACK_ID".equals(identity)
-                ||"NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(identity);
-            String selectedPeriod=ownerSelectedPeriodStatus(
-                engine,holder,source,currentTrackId,needsMediaItemId);
-            if(!selectedPeriodMatch(selectedPeriod))
+            String selectedPeriod=ownerSelectedPeriodStatus(engine,holder,source);
+            if(!"MATCH".equals(selectedPeriod))
                 return "CURRENT_SELECTED_PERIOD_"+selectedPeriod;
             // Avoid replaying an obsolete source if the publisher advanced
             // while checking its exact current holder.
@@ -737,9 +734,8 @@ final class NativeRendererStreamEvidence {
                     || owner.setterGeneration!=earlySourceGeneration
                     || originalPlayerEngineField.get(player)!=engine)
                 return "CURRENT_SELECTED_PERIOD_CHANGED";
-            String selectedAgain=ownerSelectedPeriodStatus(
-                engine,holder,source,currentTrackId,needsMediaItemId);
-            if(!selectedPeriodMatch(selectedAgain))
+            String selectedAgain=ownerSelectedPeriodStatus(engine,holder,source);
+            if(!"MATCH".equals(selectedAgain))
                 return "CURRENT_SELECTED_PERIOD_CHANGED_"+selectedAgain;
             ownerOriginalReprepareInFlight=true;
             ownerRepreparePlayer=player;
@@ -844,101 +840,6 @@ final class NativeRendererStreamEvidence {
         if(!originalPeriodIdStillCurrent(engine,holder))return "PERIOD_ID_UNPROVEN";
         if(!holderStillHasOriginalSource(holder,source))return "SOURCE_UNPROVEN";
         return "MATCH";
-    }
-
-    private static boolean selectedPeriodMatch(String status) {
-        return "MATCH".equals(status)||"MEDIAITEM_TRACK_ID_MATCH".equals(status);
-    }
-
-    /**
-     * Independent exact TrackID bridge for a setter whose synchronous
-     * Track+Album annotation was unavailable. The same current PeriodID and
-     * live queue slot must select the same MediaItem object held by the source;
-     * that MediaItem's immutable logical ID must equal the pinned MediaSession
-     * TrackID. No title/artist, URI fallback, queue-neighbour or stale item.
-     */
-    synchronized String ownerSelectedPeriodStatus(
-            Object engine,Object holder,Object source,String currentTrackId,
-            boolean requireMediaItemId) {
-        String periodStatus=ownerSelectedPeriodStatus(engine,holder,source);
-        if(!"MATCH".equals(periodStatus))return periodStatus;
-        if(!requireMediaItemId)return "MATCH";
-        if(currentTrackId==null||!currentTrackId.matches("[1-9][0-9]{0,23}"))
-            return "CURRENT_TRACK_ID_INVALID";
-        if(selectedItemSourceHook<=0||selectedLogicalIdHook<=0
-                ||currentEnginePlaybackInfoField==null||currentPlaybackIdField==null
-                ||currentHolderInfoField==null||currentHolderIdField==null
-                ||currentPeriodUidField==null||currentPeriodFirstIntField==null
-                ||currentPeriodSecondIntField==null||selectedPlaybackTimelineField==null
-                ||selectedPeriodWindowIndexField==null||selectedWindowMediaItemField==null
-                ||selectedSourceMediaItemField==null||selectedLogicalItemIdField==null
-                ||selectedPeriodByUid==null||selectedWindowByIndex==null
-                ||selectedPeriodConstructor==null||selectedWindowConstructor==null)
-            return "MEDIAITEM_ID_NOT_CONFIGURED";
-        if(!selectedSourceMediaItemField.getDeclaringClass().isInstance(source))
-            return "SOURCE_MEDIAITEM_FIELD_NOT_APPLICABLE";
-        try {
-            Object info=currentEnginePlaybackInfoField.get(engine);
-            Object holderInfo=currentHolderInfoField.get(holder);
-            if(info==null||holderInfo==null)return "PLAYBACK_OR_HOLDER_INFO_MISSING";
-            Object playbackId=currentPlaybackIdField.get(info);
-            Object holderId=currentHolderIdField.get(holderInfo);
-            if(playbackId==null||holderId==null)return "PLAYBACK_OR_HOLDER_ID_MISSING";
-            Object uid=currentPeriodUidField.get(playbackId);
-            int first=currentPeriodFirstIntField.getInt(playbackId);
-            int second=currentPeriodSecondIntField.getInt(playbackId);
-            if(uid==null||uid!=currentPeriodUidField.get(holderId)
-                    ||first!=currentPeriodFirstIntField.getInt(holderId)
-                    ||second!=currentPeriodSecondIntField.getInt(holderId))
-                return "PERIOD_ID_NOT_CURRENT";
-            Object timeline=selectedPlaybackTimelineField.get(info);
-            if(timeline==null)return "TIMELINE_MISSING";
-            Object periodScratch=selectedPeriodConstructor.newInstance();
-            Object period=selectedPeriodByUid.invoke(timeline,uid,periodScratch);
-            if(period!=periodScratch)return "TIMELINE_PERIOD_LOOKUP_FAILED";
-            int windowIndex=selectedPeriodWindowIndexField.getInt(periodScratch);
-            if(windowIndex<0)return "TIMELINE_WINDOW_INDEX_MISSING";
-            Object windowScratch=selectedWindowConstructor.newInstance();
-            Object window=selectedWindowByIndex.invoke(
-                timeline,windowIndex,windowScratch,0L);
-            if(window!=windowScratch)return "TIMELINE_WINDOW_LOOKUP_FAILED";
-            Object timelineItem=selectedWindowMediaItemField.get(windowScratch);
-            Object sourceItem=selectedSourceMediaItemField.get(source);
-            if(timelineItem==null||sourceItem==null)return "MEDIAITEM_MISSING";
-            if(timelineItem!=sourceItem)return "MEDIAITEM_REFERENCE_MISMATCH";
-            Object rawId=selectedLogicalItemIdField.get(timelineItem);
-            if(!(rawId instanceof String)||((String)rawId).isEmpty())
-                return "MEDIAITEM_LOGICAL_ID_EMPTY";
-            String logicalTrackId=(String)rawId;
-            if(!logicalTrackId.matches("[1-9][0-9]{0,23}"))
-                return "MEDIAITEM_LOGICAL_ID_NOT_EXACT";
-            if(!currentTrackId.equals(logicalTrackId))
-                return "MEDIAITEM_TRACK_ID_MISMATCH";
-            Object finalId=selectedLogicalItemIdField.get(timelineItem);
-            if(!(finalId instanceof String)
-                    ||!((String)rawId).equals((String)finalId)
-                    ||!((String)finalId).matches("[1-9][0-9]{0,23}")
-                    ||currentEnginePlaybackInfoField.get(engine)!=info
-                    ||currentPlaybackIdField.get(info)!=playbackId
-                    ||currentHolderInfoField.get(holder)!=holderInfo
-                    ||currentHolderIdField.get(holderInfo)!=holderId
-                    ||selectedPlaybackTimelineField.get(info)!=timeline
-                    ||selectedWindowMediaItemField.get(windowScratch)!=timelineItem
-                    ||selectedSourceMediaItemField.get(source)!=sourceItem
-                    ||currentPeriodUidField.get(playbackId)!=uid
-                    ||currentPeriodUidField.get(holderId)!=uid
-                    ||currentPeriodFirstIntField.getInt(playbackId)!=first
-                    ||currentPeriodFirstIntField.getInt(holderId)!=first
-                    ||currentPeriodSecondIntField.getInt(playbackId)!=second
-                    ||currentPeriodSecondIntField.getInt(holderId)!=second
-                    ||liveQueueSlotMatches(engine,holder)!=1
-                    ||!originalPeriodIdStillCurrent(engine,holder)
-                    ||!holderStillHasOriginalSource(holder,source))
-                return "MEDIAITEM_IDENTITY_CHANGED_DURING_OBSERVE";
-            return "MEDIAITEM_TRACK_ID_MATCH";
-        } catch(Throwable ignored) {
-            return "MEDIAITEM_ID_READ_FAILED";
-        }
     }
 
     synchronized void setOriginalPlayerEngineField(Field exact) {

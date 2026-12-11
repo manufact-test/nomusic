@@ -5837,48 +5837,6 @@ public final class NativeRendererStreamEvidenceTest {
             "CREATOR_PREFETCH_NON_NUMERIC_ID_REJECTED");
     }
 
-    private static void testOwnerSelectedPeriodRequiresExactMediaItemTrackIdWhenSetterIdMissing() {
-        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
-        nav47Setup(e);
-        nav44SetupItem(e);
-        Object uid=new Object();
-        FakeSource source=new FakeSource();
-        FakeMediaItem item=new FakeMediaItem("2010");
-        source.item=item;
-        Nav41Id id=new Nav41Id(uid,-1,5);
-        Nav41Holder holder=new Nav41Holder(id,
-            new FakeStreamAdapter(new FakeChildStream()));
-        holder.nested=new FakePeriod(source);
-        Nav41Engine engine=new Nav41Engine(holder,id);
-        engine.playback.timeline=new ItemTimeline(uid,item);
-        check("MEDIAITEM_TRACK_ID_MATCH".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2010",true)),
-            "OWNER_MISSING_SETTER_ID_EXACT_CURRENT_MEDIAITEM_ID_MATCH");
-        check("MEDIAITEM_TRACK_ID_MISMATCH".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2020",true)),
-            "OWNER_MISSING_SETTER_ID_DIFFERENT_MEDIASESSION_ID_REJECTED");
-        engine.playback.timeline=new ItemTimeline(uid,new FakeMediaItem("2010"));
-        check("MEDIAITEM_REFERENCE_MISMATCH".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2010",true)),
-            "OWNER_MEDIAITEM_ID_EQUAL_BUT_SOURCE_REFERENCE_DIFFERENT_REJECTED");
-        FakeMediaItem malformed=new FakeMediaItem("track:2010");
-        source.item=malformed;
-        engine.playback.timeline=new ItemTimeline(uid,malformed);
-        check("MEDIAITEM_LOGICAL_ID_NOT_EXACT".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2010",true)),
-            "OWNER_MEDIAITEM_NONCANONICAL_LOGICAL_ID_REJECTED");
-        FakeMediaItem blank=new FakeMediaItem("");
-        source.item=blank;
-        engine.playback.timeline=new ItemTimeline(uid,blank);
-        check("MEDIAITEM_LOGICAL_ID_EMPTY".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2010",true)),
-            "OWNER_MEDIAITEM_EMPTY_LOGICAL_ID_REJECTED");
-        engine.playback.currentId=new Nav41Id(uid,-1,6);
-        check("PERIOD_ID_UNPROVEN".equals(
-            e.ownerSelectedPeriodStatus(engine,holder,source,"2010",true)),
-            "OWNER_MEDIAITEM_TRACK_ID_CANNOT_BYPASS_PERIOD_ID");
-    }
-
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
@@ -5974,7 +5932,6 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testOwnerSelectedPeriodReasonCodes();
-        testOwnerSelectedPeriodRequiresExactMediaItemTrackIdWhenSetterIdMissing();
         testOwnerSourceTrackIdPendingIsExplicit();
         testCreatorPrefetchOnlyMatchesPinnedCurrentTrack();
         testB96FirstOpenUidCurrentChildReadOnly();

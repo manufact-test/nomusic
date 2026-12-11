@@ -9132,6 +9132,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
+                    String lateTrackId=NATIVE_RENDERER_EVIDENCE
+                        .refreshLatePublisherTrackIdEvidence();
+                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
+                        "LATE_SOURCE_TRACK_ID",lateTrackId);
+                    else emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE",
+                        "LATE_SOURCE_TRACK_ID","NO_CURRENT_SNAPSHOT");
                     emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","STOP",
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
                             pinned==null?null:pinned.id));
@@ -9151,6 +9157,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
+                    String lateTrackId=NATIVE_RENDERER_EVIDENCE
+                        .refreshLatePublisherTrackIdEvidence();
+                    if(pinned!=null)emitFileInfoCorrelation(pinned.id,
+                        "LATE_SOURCE_TRACK_ID",lateTrackId);
+                    else emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE",
+                        "LATE_SOURCE_TRACK_ID","NO_CURRENT_SNAPSHOT");
                     emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","RESTORE",
                         NATIVE_RENDERER_EVIDENCE.ownerCurrentOriginalSourceLink(
                             pinned==null?null:pinned.id));
@@ -9360,6 +9372,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         emitFileInfoCorrelation(manual.id,"CURRENT_MEDIASESSION_PIN",
             "REVISION_"+manual.revision);
+        String lateBeforeWait=NATIVE_RENDERER_EVIDENCE
+            .refreshLatePublisherTrackIdEvidence();
+        emitFileInfoCorrelation(manual.id,"LATE_SOURCE_TRACK_ID",lateBeforeWait);
         control.whenCurrentTrackAudioReady(manual.id,ready->{
             if(ownerManualStopped||!control.enabled()) {
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_REPREPARE");
@@ -9373,6 +9388,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","CURRENT_GRANT_NOT_READY");
                 return;
             }
+            String lateBeforeReprepare=NATIVE_RENDERER_EVIDENCE
+                .refreshLatePublisherTrackIdEvidence();
+            emitFileInfoCorrelation(manual.id,"LATE_SOURCE_TRACK_ID",lateBeforeReprepare);
             android.media.session.MediaSession publisher=selectedPublisherMediaSession();
             long position=NativePublisherTransport.currentPositionMs(publisher,manual);
             String requested=NATIVE_RENDERER_EVIDENCE
