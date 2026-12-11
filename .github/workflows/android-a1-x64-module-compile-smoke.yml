@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - '.github/workflows/android-a1-x64-module-compile-smoke.yml'
+      - 'android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py'
+      - 'docs/android/A1-378-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
