@@ -5,11 +5,11 @@
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Owner-provided starting HEAD:** `6cc4905bbf27aa3e022387fe44b5fe1445d16b92`  
-**Live branch HEAD:** `53c5e247423d18ab63a70cd3d1cae0dea886207a`  
+**Latest CI-contract commit:** `53c5e247423d18ab63a70cd3d1cae0dea886207a`  
 **Latest Android code HEAD:** `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
-The owner-provided HEAD `6cc4905...` is now six commits behind the live branch: four Android code commits (A1-381 and two follow-ups, then A1-382), one handoff-document update, and one CI-contract update. The latest Android source commit is `dfd72dd...`; live branch HEAD is `53c5e247...`. Recheck before every write; never reset to `6cc4905...` or `e2a4396...`.
+The owner-provided HEAD `6cc4905...` is behind four Android code commits (A1-381 and two follow-ups, then A1-382), plus documentation/CI handoff commits. The latest Android source commit is `dfd72dd...`; the CI-contract update is `53c5e247...`. Recheck the live branch before every write; never reset to `6cc4905...` or `e2a4396...`.
 
 ## Latest owner result
 
@@ -33,7 +33,7 @@ Full owner diagnostic is already in the owner's **private Library**: `CELIKOM-A1
 
 ## Current code / delivery status
 
-- Live branch HEAD is `53c5e247423d18ab63a70cd3d1cae0dea886207a`; latest Android code HEAD is `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`. Verify the live branch before further writes.
+- Latest Android code HEAD is `dfd72dd45dd1e42d6e5c085af69ffc6aa499e6e8`; latest CI-contract commit is `53c5e247423d18ab63a70cd3d1cae0dea886207a`. Verify the live branch before further writes.
 - A1-381 prioritizes the actually playing MediaSession over a stale paused session, retries presence after owner-epoch cancellation, reports «Работает» only for confirmed Yandex `PLAYING`, and implements draggable/persisted logo placement (same circle size, default moved down 24dp). Owner verification is still pending.
 - A1-382 resets version presence on every metadata revision, including same Track ID, so stale `none/approved` cannot enable actions for a newer revision. Regression assertions require a fresh check for the new revision and reject late results from the old revision.
 - Local JDK 21 tests for A1-382 passed: 56 current-song/revision cases and 16 strict Yandex Track ID link cases. The account/UI CI contract was updated to enforce the revision guard in commit `53c5e247...`, but no Actions run was triggered for the connector-created commit; A1-382 is **not CI-green yet**.
@@ -61,4 +61,4 @@ Full owner diagnostic is already in the owner's **private Library**: `CELIKOM-A1
 
 ## First action
 
-The full Library diagnostic has been read and mapped against the previous code. Continue from live branch HEAD `53c5e247...` / Android code HEAD `dfd72dd...`. Finish the exact MediaSession-to-current-source identity link plus Stop/Restore. Keep PeriodID, SLOT_B, source-reference and owner-generation guards intact. No new APK.
+The full Library diagnostic has been read and mapped against the previous code. Continue from the current live branch head (recheck it first); latest Android code HEAD is `dfd72dd...`. Finish the exact MediaSession-to-current-source identity link plus Stop/Restore. Keep PeriodID, SLOT_B, source-reference and owner-generation guards intact. No new APK.
