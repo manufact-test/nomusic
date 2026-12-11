@@ -4853,6 +4853,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
         // A1-341 owner diagnostic: bounded read-only per-response reasons, never a DTO patch gate.
         if(eligible && recent) {
+            String lateSourceTrackId=NATIVE_RENDERER_EVIDENCE
+                .refreshLatePublisherTrackIdEvidence();
+            emit("CUSTOMER_NATIVE_ORIGINAL_SOURCE","LATE_SOURCE_TRACK_ID",
+                lateSourceTrackId);
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_ID_RELATION",
                 STAGE_B_AUDIO.classifyConfirmedFileInfoCurrentSourceId(trackId));
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN_REASON",

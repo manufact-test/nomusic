@@ -606,6 +606,7 @@ final class NativeRendererStreamEvidence {
         // never used to authorize a write to player or a grant decision.
         final String publisherTrackId;
         final boolean publisherTrackIdCandidatePending;
+        volatile String latePublisherTrackId;
         OriginalSetterLineage(EarlyOriginalSourceFrame frame) {
             wrapper=new WeakReference<>(frame.wrapper);
             track=new WeakReference<>(frame.track);
@@ -694,6 +695,7 @@ final class NativeRendererStreamEvidence {
         // publisher MediaSession TrackID and position supplied by caller.
         String identity=ownerCurrentOriginalSourceLink(currentTrackId);
         if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
+                &&!"SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(identity)
                 &&!"NO_EXACT_SOURCE_TRACK_ID".equals(identity)
                 &&!"NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(identity))
             return "NO_EXACT_CURRENT_SOURCE";
@@ -771,14 +773,63 @@ final class NativeRendererStreamEvidence {
         // A missing synchronous setter TrackID is not a different song.
         // Preserve whether this exact Track+Album was waiting for its issuer
         // key; the selected PeriodID/source gate below remains mandatory.
-        if(setter.publisherTrackId==null)
+        String exactTrackId=setter.publisherTrackId;
+        boolean late= false;
+        if(exactTrackId==null) {
+            exactTrackId=setter.latePublisherTrackId;
+            late=exactTrackId!=null;
+        }
+        if(exactTrackId==null)
             return setter.publisherTrackIdCandidatePending
                 ?"NO_EXACT_SOURCE_TRACK_ID_PENDING":"NO_EXACT_SOURCE_TRACK_ID";
-        if(!currentTrackId.equals(setter.publisherTrackId))
+        if(!currentTrackId.equals(exactTrackId))
             return "SOURCE_TRACK_ID_MISMATCH";
         // Still not a selected-period or acoustic proof. Source refresh is
         // NOT safe until live queue/period identity is independently verified.
-        return "SAME_TRACK_SETTER_STRUCTURAL_ONLY";
+        return late?"SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY"
+            :"SAME_TRACK_SETTER_STRUCTURAL_ONLY";
+    }
+
+    /**
+     * Resolve a publisher TrackID that was explicitly pending at this exact
+     * source setter. Snapshot the same weak Track/Album/Wrapper under our lock,
+     * ask Stage B outside the lock, then revalidate the setter generation
+     * before caching. This avoids lock inversion and never guesses by metadata.
+     */
+    String refreshLatePublisherTrackIdEvidence() {
+        final OriginalSetterLineage setter;
+        final ExactPublisherTrackIdEvidence evidence;
+        final Object wrapper,track,album;
+        synchronized(this) {
+            setter=exactOriginalSetterLineage;
+            if(setter==null)return "NO_CURRENT_SETTER";
+            if(setter.publisherTrackId!=null || setter.latePublisherTrackId!=null)
+                return "TRACK_ID_ALREADY_PRESENT";
+            if(!setter.publisherTrackIdCandidatePending)return "NOT_PENDING";
+            evidence=exactPublisherTrackIdEvidence;
+            wrapper=setter.wrapper.get();
+            track=setter.track.get();
+            album=setter.album.get();
+            if(evidence==null || wrapper==null || track==null || album==null)
+                return "SOURCE_REFS_UNAVAILABLE";
+        }
+        final String candidate;
+        try { candidate=evidence.exact(wrapper,track,album); }
+        catch(Throwable ignored) { return "LATE_RESOLVER_FAILED"; }
+        if(candidate==null)return "LATE_ID_NOT_READY";
+        if(!candidate.matches("[1-9][0-9]{0,23}"))return "LATE_ID_INVALID";
+        synchronized(this) {
+            if(exactOriginalSetterLineage!=setter
+                    || setter.generation!=earlySourceGeneration)
+                return "SOURCE_SETTER_CHANGED";
+            if(setter.wrapper.get()!=wrapper || setter.track.get()!=track
+                    || setter.album.get()!=album)
+                return "SOURCE_SETTER_REFS_CHANGED";
+            if(setter.publisherTrackId!=null || setter.latePublisherTrackId!=null)
+                return "TRACK_ID_ALREADY_PRESENT";
+            setter.latePublisherTrackId=candidate;
+        }
+        return "LATE_EXACT_TRACK_ID_CAPTURED";
     }
 
     synchronized String ownerSelectedPeriodStatus(Object engine,Object holder,Object source) {

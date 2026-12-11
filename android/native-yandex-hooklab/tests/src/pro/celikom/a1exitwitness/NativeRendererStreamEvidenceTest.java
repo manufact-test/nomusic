@@ -5793,7 +5793,9 @@ public final class NativeRendererStreamEvidenceTest {
         } catch(ReflectiveOperationException ex) {throw new AssertionError(ex);}
         e.setEarlyOriginalSourceEvidence(w ->
             w==wrapper?new Object[]{track,album}:null);
-        e.setExactPublisherTrackIdEvidence((w,t,a)->null);
+        final String[] lateTrackId={null};
+        e.setExactPublisherTrackIdEvidence((w,t,a)->
+            w==wrapper && t==track && a==album?lateTrackId[0]:null);
         e.setPublisherTrackIdPendingEvidence((w,t,a)->
             w==wrapper && t==track && a==album);
         NativeRendererStreamEvidence.TrackPlayerScope setter=
@@ -5809,6 +5811,19 @@ public final class NativeRendererStreamEvidenceTest {
         check("NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
             "OWNER_PENDING_TRACK_ID_DISTINCT_FROM_NO_CANDIDATE");
+        lateTrackId[0]="123456";
+        check("LATE_EXACT_TRACK_ID_CAPTURED".equals(
+            e.refreshLatePublisherTrackIdEvidence()),
+            "OWNER_LATE_EXACT_TRACK_ID_CAPTURED_FROM_SAME_SETTER");
+        check("SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(
+            e.ownerCurrentOriginalSourceLink("123456")),
+            "OWNER_LATE_TRACK_ID_MATCHES_CURRENT_MEDIASESSION");
+        check("SOURCE_TRACK_ID_MISMATCH".equals(
+            e.ownerCurrentOriginalSourceLink("654321")),
+            "OWNER_LATE_TRACK_ID_MISMATCH_REJECTED");
+        check("TRACK_ID_ALREADY_PRESENT".equals(
+            e.refreshLatePublisherTrackIdEvidence()),
+            "OWNER_LATE_TRACK_ID_CAPTURED_ONCE");
     }
 
     private static void testCreatorPrefetchOnlyMatchesPinnedCurrentTrack() {
