@@ -53,6 +53,8 @@ jobs:
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
           mkdir -p "$RUNNER_TEMP/celikom-own-metrica-module"
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
+          # Keep only the copied APK for pre-vendor checks; the post-vendor phase performs a fresh module build.
+          rm -rf android/native-yandex-hooklab/exit-callsite-witness-module/app/build
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
