@@ -126,6 +126,9 @@ final class NativeCelikomWebPanel {
                 songState.addObserver(songObserver);
                 publishSongState(songState.state());
                 commands.refreshSongStatus();
+                // Recheck admin after WebView JS is live; do not race onPageFinished.
+                control.checkDiagnosticAccess(status->
+                    send("admin",json("allowed","diagnostics_allowed".equals(status))));
                 if(initialAction!=null&&!initialActionSent) {
                     initialActionSent=true;
                     send("notification-action",json("action",initialAction));
@@ -173,10 +176,6 @@ final class NativeCelikomWebPanel {
             window.setLayout(Math.min(Math.max(290,width-side),maxWidth),
                 Math.max(300,(int)(height*.89)));
         }
-        // Independently confirm administrator identity. JS cannot grant admin.
-        control.checkDiagnosticAccess(status->{
-            send("admin",json("allowed","diagnostics_allowed".equals(status)));
-        });
     }
 
     private final class Bridge {
