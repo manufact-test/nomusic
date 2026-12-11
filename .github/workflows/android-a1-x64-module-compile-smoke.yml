@@ -63,6 +63,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-test-tmp"
+          export TMPDIR="$RUNNER_TEMP/ci-test-tmp"
+          df -h /tmp "$RUNNER_TEMP"
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
           python3 -B -m py_compile android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py
