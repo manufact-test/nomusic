@@ -302,7 +302,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk", raw[:start])
         # Native signed export keeps its stable internal output name, but only
         # the new A1-384 correctly-labelled owner binary can be distributed.
-        self.assertIn("CELIKOM-A1-384-STOP-START-PRESENCE-HONOR50-20261211.apk", block)
+        self.assertIn("CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk", block)
         self.assertIn('README-A1-384-RU.txt', block)
         self.assertIn('mv -- "$apk"', raw[:start])
         self.assertIn("[owner-approved-a1-384-test]", raw)
