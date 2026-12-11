@@ -57,6 +57,13 @@
       "asarSha256": "5d8d31ef89d05be0b3c05eb48c435c867db517a47988448b1632527882e3dade",
       "status": "verified",
       "proof": "https://github.com/manufact-test/nomusic/actions/runs/47146414400"
+    },
+    {
+      "version": "5.131.0.r22544793",
+      "exeSha256": "b7e5a09c541c4f58b2bb97aa3638146ce21bcb36c3a0fefab70bcb55410f47f1",
+      "asarSha256": "6cda331fc72790245a7e93b31266cd03eb29fdd067b5e4e0738abe44c87349c7",
+      "status": "verified",
+      "proof": "https://github.com/manufact-test/nomusic/actions/runs/48707530918"
     }
   ]
 }
