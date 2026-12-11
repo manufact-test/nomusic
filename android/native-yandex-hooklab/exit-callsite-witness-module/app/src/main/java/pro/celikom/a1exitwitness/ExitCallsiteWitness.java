@@ -2102,6 +2102,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 preparePassportDiagnostics((Application) candidate);
                             else
                                 prepareOwnerDiagnostics((Application) candidate);
+                            emit("APP_INSTALL_WINDOW", "CLONE",
+                                cloneInstallAge((Application) candidate));
                         }
                     } catch (Throwable ignored) { }
                     // Diagnostics Context now exists in this process. Make
@@ -8379,6 +8381,50 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /** A1-367: read-only install-window and finish-call attribution.
+     * The old native-companion OTA receiver is NOT packaged inside this
+     * independent Yandex 2025 clone. Never infer that its callback ran here.
+     * No raw stack, package path, timestamps, account fields or exception text.
+     */
+    private static String cloneInstallAge(Context context) {
+        try {
+            android.content.pm.PackageInfo info=context.getPackageManager()
+                .getPackageInfo(PACKAGE,0);
+            long now=System.currentTimeMillis();
+            long age=now-info.lastUpdateTime;
+            if(age<0)return "CLOCK_UNCERTAIN";
+            if(age<300000L)return "INSTALLED_WITHIN_5_MIN";
+            if(age<3600000L)return "INSTALLED_WITHIN_1H";
+            if(age<86400000L)return "INSTALLED_WITHIN_1D";
+            return "INSTALLED_EARLIER";
+        }catch(Throwable ignored){return "INSTALL_TIME_UNAVAILABLE";}
+    }
+
+    private static String finishCallerFamily() {
+        try {
+            StackTraceElement[] frames=Thread.currentThread().getStackTrace();
+            for(StackTraceElement frame:frames) {
+                String name=frame.getClassName();
+                if(name==null || name.startsWith("java.lang.Thread")
+                        || name.startsWith("pro.celikom.a1exitwitness.ExitCallsiteWitness")
+                        || name.startsWith("org.lsposed") || name.startsWith("io.github.libxposed")
+                        || name.startsWith("de.robv.android.xposed"))continue;
+                String lower=name.toLowerCase(java.util.Locale.ROOT);
+                // Only finite coarse categories. Even an update-shaped finish
+                // is evidence to investigate, not proof the updater succeeded.
+                if(lower.contains("update")||lower.contains("install"))
+                    return "UPDATE_SHAPED_CALLER";
+                if(name.startsWith("android.")||name.startsWith("com.android."))
+                    continue;
+                if(name.startsWith("pro.celikom."))return "CELIKOM_CALLER";
+                if(name.startsWith("ru.yandex.")||name.startsWith("com.yandex."))
+                    return "YANDEX_CALLER";
+                return "OTHER_APP_CALLER";
+            }
+        }catch(Throwable ignored){}
+        return "CALLER_UNKNOWN";
+    }
+
     private boolean observeOwnActivityFinish(String methodName) {
         try {
             Method method = Activity.class.getDeclaredMethod(methodName);
@@ -8395,6 +8441,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 : "finishAndRemoveTask".equals(methodName) ? "FINISH_REMOVE_TASK"
                                 : "FINISH_AFTER_TRANSITION";
                             emit("ACTIVITY_FINISH", activityFamily((Activity) receiver), action);
+                            emit("ACTIVITY_FINISH_CAUSE", finishCallerFamily(),
+                                cloneInstallAge((Activity) receiver));
                         }
                     } catch (Throwable ignored) { }
                     return chain.proceed();
