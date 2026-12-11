@@ -8833,9 +8833,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     CURRENT_CUSTOMER_SONG.setVersionFailure(now,failure);
                     // Bounded error categories only; no Track ID, token or API body.
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE","FAILED");
+                    // Safe finite error code only, never raw HTTP body, token,
+                    // track metadata or a user email in the diagnostic export.
+                    emit("CUSTOMER_VERSION_STATUS","PRESENCE_FAILURE",
+                        failure.toUpperCase(java.util.Locale.ROOT));
                 } else {
                     customerVersionStatusVerifiedAt=System.currentTimeMillis();
                     CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
+                    emit("CUSTOMER_VERSION_STATUS","PRESENCE_OK",
+                        status.toUpperCase(java.util.Locale.ROOT));
                 }
                 completeCustomerVersionStatusWaiters(status);
             });
