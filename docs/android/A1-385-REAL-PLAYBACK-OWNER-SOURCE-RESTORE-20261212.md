@@ -50,3 +50,19 @@ Owner A1-384: REJECTED. Никакой новой APK в рамках этого
 - Никакой APK, CI owner export или релиза; не переустанавливать A1-384.
 - Не создавать второй плеер, не force-stop Yandex, не чистить данные, не трогать frozen baseline.
 - Следующая кодовая правка должна быть адресной: exact direct Player stop + fresh original Source construction, с проверкой изменения песни, stale generation и сохранённым поведением переключения. Нужен реальный owner audio test, а не одно лишь успешное CI.
+
+
+## Короткий исполняемый план для следующего чата (зафиксировано при передаче)
+
+**Не начинать новый виток исследования. Сразу работать от уже найденных мест кода.**
+
+1. `ExitCallsiteWitness.java` — `openBrandedCelikomPanel(...).Commands.stop/restore/start`, success-hook `androidx.media3.exoplayer.d.e(Sl6,long)`. На успехе hook вызывается `observeOriginalPlayerEngineAfterSetter` только если `frame!=null`; расширять доступ к текущему player/engine можно лишь при проверенной идентичности, без подмены или ослабления audio-admission.
+2. `NativeRendererStreamEvidence.java` — уже есть `originalPlayerEngineLink`, `ownerSelectedPeriodStatus`, `liveQueueSlotMatches`, `originalPeriodIdStillCurrent`, `holderStillHasOriginalSource`, setter `reprepareCurrentOriginalSource`. Доработать управление **текущим** holder/source, а не last-successful setter. Прежде чем вызывать Player.stop/prepare/play, проверить по подписанному build реальное имя/дескриптор и допустимый поток вызова этих методов; не предполагать публичного `getMethod("stop")`.
+3. **Stop:** текущий Track ID из `NativeCurrentSong` + active SLOT_B/Period + actual ExoPlayer. Отозвать новые grants и остановить *тот же* Player/Source; исключить неверный/устаревший receiver. Если точная identity не определена, нельзя гасить чужой Player.
+4. **Restore:** не использовать старый подменённый Source как доказательство оригинала. Путь должен инициировать **новый оригинальный FileInfo/Source** при выключенном CELIKOM, после чего работать через тот же штатный Yandex Player. Найти существующий Yandex queue/MediaItem reselect/reload для той же песни, проверить, что реально приводит к новому FileInfo и не рушит next/previous. Только если этот механизм конструктивно недоступен — документированно оценить отдельный CELIKOM output; не внедрять его «на удачу».
+5. **Status:** `NativeCurrentSong`, `NativeOwnerControlPlane.hasFreshFileInfoGrant`, `refreshCustomerSongStatus`, `NativeCelikomWebPanel`. Разделить «CELIKOM enabled», «signed approved grant», «активно играет ALT» и «текущий Yandex playback state». Stop/Restore и смена трека обязаны инвалидировать устаревшие состояния; Suggest/Upload не видны при verified approved/pending, включая race.
+6. Сделать **маленький связный кодовый патч + адресные регрессионные проверки**, затем один private owner APK лишь после достаточной уверенности в механизме. Никаких новых долгих census/диагностических обходов, циклов «пробуем то же ещё раз» и повторной A1-384.
+
+**Что ещё не сделано:** в этом чате **не было кодовых коммитов и не было сборки APK**, только карта исходников. Старый Android code HEAD — `3768627767812a278d109e36bed2b25491ac5fec`. A1-384 отклонена владельцем. Не выдавать compile / dispatch за акустическую приёмку.
+
+**Критерии приёмки:** CELIKOM играет; Stop выключает нашу версию, не просто Pause; Restore возвращает слышимый оригинал; переключение следующего/предыдущего и актуальные статусы работают.
