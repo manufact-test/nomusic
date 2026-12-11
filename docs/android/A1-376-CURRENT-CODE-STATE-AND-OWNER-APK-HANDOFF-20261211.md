@@ -55,7 +55,7 @@ The owner-only repeat path calls prepareExactOwnerSameSourceReprepare() before t
 ### Updated execution order
 
 1. Keep P0-A fail-closed: verify exact late resolver result on same setter, current pinned Track ID through Resolve/cache/grant and source lineage; finish the bounded 41732/35B dispatch audit only if exact receiver proof can be established. If not, retain static NO_GO.
-2. Finish full x64 compile and required CI; record ARM13 result honestly. If ARM13 repeats NO_GO, use only the explicit owner-approved manual-test export path, with the NO_GO and override preserved as NO_GO, never PASS.
+2. Full x64 compile is already PASS (#48830407146) for code HEAD `e2a4396a20598a80ef037b8529efad3f7bc43ccc`; current changes after it are workflow/docs only. Finish the remaining required CI and record ARM13 honestly. If ARM13 repeats NO_GO, use only the explicit owner-approved manual-test export path, preserving NO_GO and the override as NO_GO, never PASS.
 3. Owner-test one private APK on HONOR 50: Start → Stop → Start → Restore on a known track with an approved version; verify exact track identity, version actions, Pause/Working/Disabled labels and notification layout.
 4. Only after code/CI/signature checks, produce one private UPDATE_EXISTING APK with same package/signer, provenance, SHA256 and concise Russian checklist. No production release.
 
