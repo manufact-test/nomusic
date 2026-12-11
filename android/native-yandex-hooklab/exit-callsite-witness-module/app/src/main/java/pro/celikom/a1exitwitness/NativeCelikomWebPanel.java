@@ -362,7 +362,7 @@ final class NativeCelikomWebPanel {
                         return;
                     }
                     control.customerSupportSong(message,pinned,
-                        d.optString("category","other"),
+                        d.optString("category","other"),songState.state(),
                         ()->songState.same(pinned,false),(data,error)->{
                             send("support",json("ticket_id",
                                 data==null?0:data.optLong("ticket_id",0),"error",error));
