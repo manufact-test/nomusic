@@ -509,6 +509,46 @@ jobs:
           f="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$f")" = 45961661
           test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Read-only offline postinstall update/close phrase audit in exact signed Yandex 2025
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import io,zipfile,os
+          p=os.environ['RUNNER_TEMP']+'/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk'
+          needles={
+              'RU_CLOSE_FOR_UPDATE':'при обновлении приложение должно быть закрыто',
+              'RU_APP_MUST_CLOSE':'приложение должно быть закрыто',
+              'RU_UPDATE_STEM':'обновлени',
+              'EN_UPDATE_MANAGER':'AppUpdateManager',
+              'EN_PACKAGE_INSTALLER':'PackageInstaller',
+              'EN_INSTALL_STATUS':'STATUS_SUCCESS',
+          }
+          totals={k:0 for k in needles}
+          def inspect(file_id,payload):
+              if not (file_id.endswith('resources.arsc') or
+                      file_id.endswith('.dex') or file_id.endswith('.xml') or
+                      file_id.endswith('.json')):
+                  return
+              found=[]
+              for k,value in needles.items():
+                  if any(value.encode(enc,errors='ignore') in payload
+                         for enc in ('utf-8','utf-16le')):
+                      totals[k]+=1
+                      found.append(k)
+              if found:
+                  print('SIGNED_ORIGINAL_RESOURCE_MATCH',file_id[:96],','.join(found))
+          with zipfile.ZipFile(p) as x:
+              for item in x.infolist():
+                  if item.filename.lower().endswith('.apk'):
+                      with zipfile.ZipFile(io.BytesIO(x.read(item))) as a:
+                          for entry in a.infolist():
+                              if entry.file_size<=30000000:
+                                  inspect(item.filename+'/'+entry.filename,a.read(entry))
+                  elif item.file_size<=30000000:
+                      inspect(item.filename,x.read(item))
+          print('SIGNED_POSTINSTALL_UPDATE_PHRASE_COUNTS',
+                ' '.join(k+'='+str(v) for k,v in totals.items()))
+          PY
       - name: Audit verified original Exo factory return (fixed enums only, no vendor identities)
         run: |
           python3 -B android/native-yandex-hooklab/ci/a1_private_exo_factory_shape.py \
