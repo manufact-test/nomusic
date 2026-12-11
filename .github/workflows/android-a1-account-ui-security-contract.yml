@@ -240,11 +240,13 @@ jobs:
                   and 'flex:0 0 20px!important' in mobile
                   and 'label.upload-file-picker{display:flex!important' in mobile,
                   "HONOR mobile checkbox and file-picker form geometry regression")
-          require('const ready=presence==="none"&&hasTrack&&allowedSigned;' in script
-                  and 'submit.hidden=!ready' in script
-                  and 'show("[data-upload-form]",!duplicate&&(ready||uploading))' in script
+          require('const duplicate=["pending","approved"].includes(presence);' in script
+                  and 'suggestButton.hidden=!canSuggest' in script
+                  and 'uploadButton.hidden=!canUpload' in script
+                  and 'submit.hidden=!canSuggest' in script
+                  and 'show("[data-upload-form]",!duplicate&&(canUpload||uploading))' in script
                   and 'show("[data-upload-result]",duplicate)' in script,
-                  "already-uploaded/pending status must show result, never active form")
+                  "unknown/checking and approved/pending states must hide actions and never show an active upload form")
           require('запрашиваем оригинал у Яндекс Музыки' not in script
                   and 'Запрошен оригинал текущей песни' not in ui
                   and 'ACTIVITY_FINISH_CAUSE' in ui
