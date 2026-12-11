@@ -183,10 +183,11 @@ final class NativeCurrentSong {
                     playbackStatus="unknown";
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
                         metadata.album,metadata.durationMs,revision);
-                    if(!sameId||"checking".equals(versionStatus)) {
-                        versionStatus="unknown";
-                        versionFailure="";
-                    }
+                    // Presence is pinned to the exact UI metadata revision,
+                    // not merely the numeric Track ID. A same-ID metadata revision
+                    // must re-check before any Suggest/Upload action is exposed.
+                    versionStatus="unknown";
+                    versionFailure="";
                     changed=true;
                 }
             }

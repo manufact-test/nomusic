@@ -119,13 +119,25 @@ public final class NativeCurrentSongTest {
         check(changedMetadata.revision>firstRevision,
             "metadata change creates new revision");
         check(!state.same(pinned,true),"stale action rejected after metadata revision");
-        check("none".equals(state.state().versionStatus),
-            "same ID retains server presence");
-        check(state.state().revision==changedMetadata.revision,"snapshot revision used across UI surfaces");
+        check("unknown".equals(state.state().versionStatus),
+            "same ID metadata revision invalidates prior presence");
+        check(!state.state().canSuggest()&&!state.state().canUpload(),
+            "new metadata revision hides actions until fresh presence check");
+        check(state.state().revision==changedMetadata.revision,
+            "snapshot revision used across UI surfaces");
         state.setVersionStatus(pinned,"approved");
-        check("none".equals(state.state().versionStatus),"late same-ID earlier revision ignored");
+        check("unknown".equals(state.state().versionStatus),
+            "late same-ID earlier revision ignored");
         state.beginVersionStatus(pinned);
-        check("none".equals(state.state().versionStatus),"stale revision cannot trigger check");
+        check("unknown".equals(state.state().versionStatus),
+            "stale revision cannot trigger check");
+        state.beginVersionStatus(changedMetadata);
+        check("checking".equals(state.state().versionStatus),
+            "fresh presence check starts for current metadata revision");
+        state.setVersionStatus(changedMetadata,"none");
+        check("none".equals(state.state().versionStatus)
+                &&state.state().canSuggest()&&state.state().canUpload(),
+            "only current revision presence result can enable actions");
 
         NativeCurrentSong.Snapshot oldSong=changedMetadata;
         state.observe(NativeCurrentSong.Metadata.from(
