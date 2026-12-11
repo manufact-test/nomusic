@@ -39,3 +39,11 @@ Use a single known song: Start -> audible CELIKOM, Stop -> Yandex playback pause
 - No new APK existed at this document's creation. Check workflow status before changing that fact.
 
 No production server deploy, billing, payments, account reset, audio baseline, source admission, FileInfo, Cipher, Codec, AudioTrack, or global `main` changes.
+
+## Final exported owner APK — verified CI outcome (2026-12-11)
+
+Owner-authorized run [#48738824828](https://github.com/manufact-test/nomusic/actions/runs/48738824828) completed **SUCCESS**; JVM and module compilation passed and it produced a distinct GitHub **unpublished DRAFT** release [celikom-a1-362-owner-test-48738824828-1](https://github.com/manufact-test/nomusic/releases/tag/untagged-f9ca3b772fbc12d9e847). This is **new A1-365 source**, despite unchanged historical `A1-362` naming inside workflow and APK. Release ID `477846724`; APK asset ID `864352218`, name `CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk`, size **71,942,124 bytes**, SHA-256 `a5020352fa9a5e0ebaded4b53dc425a6d05ae9e850f054d8e9e085cf51bdc2c5`. It includes `BUILD-PROVENANCE.json` and `SHA256SUMS.txt`; CI verified five expected assets and SHA. SOURCE COMMIT (NOT tag/main): `95fc4163ffec5df586828c99df535d897777a7a1`; additional subsequent commits are docs only.
+
+**Crucial distinction:** native clone installed in disposable Android13; **NO_GO** remains (`METRICA_READONLY_NATIVE_MAIN_NO_GO`, main activity 0/25 resumed, no fatal crash/exit observed). The workflow explicitly used the previously owner-approved MANUAL TEST override; its SUCCESS means export/guard-compliant private owner diagnostic APK, **not** native runtime PASS. Package `pro.celikom.yandex.nativeclonelab`; installed and owner signing certificate SHA-256 pinned `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `owner_apk_signer_verified=true`; mode `UPDATE_EXISTING`. No HONOR testing performed; acceptance **PENDING**. Never suggest the historical A1-363 APK as replacement.
+
+Owner should install this new APK **on top of the installed app** (no uninstall/clear data/logout), and first test the limited steps in this document. Never claim restored original, status presence, UI parity, shade or sound without owner feedback. No changes were made to global main code; the draft's `target_commitish=main` is distribution metadata only.
