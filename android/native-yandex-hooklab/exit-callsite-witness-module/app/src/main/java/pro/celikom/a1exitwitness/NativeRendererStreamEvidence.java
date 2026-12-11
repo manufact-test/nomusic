@@ -705,7 +705,14 @@ final class NativeRendererStreamEvidence {
     }
 
     synchronized String stopExactCurrentPlayer(String currentTrackId) {
-        if(!onPublisherMainLooper())return "PLAYER_THREAD_UNVERIFIED";
+        return stopExactCurrentPlayerBounded(currentTrackId,onPublisherMainLooper());
+    }
+
+    // Private deterministic seam: the real entrypoint ALWAYS checks Android's
+    // main Looper. Tests may simulate that guard to verify receiver identity.
+    private synchronized String stopExactCurrentPlayerBounded(
+            String currentTrackId,boolean verifiedMainThread) {
+        if(!verifiedMainThread)return "PLAYER_THREAD_UNVERIFIED";
         if(!isExactCurrentSourceTrackIdentity(
                 ownerCurrentOriginalSourceLink(currentTrackId)))
             return "NO_EXACT_CURRENT_SOURCE";

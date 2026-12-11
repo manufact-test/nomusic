@@ -2445,7 +2445,10 @@ public final class NativeRendererStreamEvidenceTest {
 
     private static final class Nav41SourceSettingPlayer {
         Nav41Engine internal;
+        int stopCalls;
         Nav41SourceSettingPlayer(Nav41Engine engine){internal=engine;}
+        public void stop(){stopCalls++;}
+        public void sourceSet(FakeSource source,long position) {}
     }
     private static void testMode0SourceSetterEngineCurrentBeforeHolderAttach() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -5826,6 +5829,91 @@ public final class NativeRendererStreamEvidenceTest {
             "OWNER_LATE_TRACK_ID_CAPTURED_ONCE");
     }
 
+
+    private static String invokeExactOwnerStopForTest(
+            NativeRendererStreamEvidence evidence,String trackId,boolean onMain) {
+        try {
+            java.lang.reflect.Method method=NativeRendererStreamEvidence.class
+                .getDeclaredMethod("stopExactCurrentPlayerBounded",
+                    String.class,boolean.class);
+            method.setAccessible(true);
+            return (String)method.invoke(evidence,trackId,Boolean.valueOf(onMain));
+        } catch(ReflectiveOperationException rejected) {
+            throw new AssertionError(rejected);
+        }
+    }
+
+    private static void testExactOwnerStopTargetsOnlyCurrentPlayerAndPeriod() {
+        NativeRendererStreamEvidence evidence=new NativeRendererStreamEvidence();
+        nav47Setup(evidence);
+        Object uid=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,new Object());
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        Nav41SourceSettingPlayer activePlayer=new Nav41SourceSettingPlayer(engine);
+        Nav41SourceSettingPlayer unrelatedPlayer=new Nav41SourceSettingPlayer(engine);
+        try {
+            evidence.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+            // Synthetic test-only exact publisher method, never used in APK.
+            java.lang.reflect.Field setter=NativeRendererStreamEvidence.class
+                .getDeclaredField("ownerOriginalSourceSetter");
+            setter.setAccessible(true);
+            setter.set(evidence,Nav41SourceSettingPlayer.class.getDeclaredMethod(
+                "sourceSet",FakeSource.class,long.class));
+            evidence.setOwnerExactPlayerStop(
+                Nav41SourceSettingPlayer.class.getDeclaredMethod("stop"));
+        } catch(ReflectiveOperationException invalid) {
+            throw new AssertionError(invalid);
+        }
+        evidence.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        evidence.setExactPublisherTrackIdEvidence((w,t,a)->
+            w==wrapper && t==track && a==album?"123456":null);
+        NativeRendererStreamEvidence.TrackPlayerScope scope=
+            evidence.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                evidence.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"STOP_EXACT_SOURCE_SETTER_FRAME");
+            evidence.finishEarlyOriginalSourceSet(frame,true);
+        } finally {evidence.exitTrackPlayerSource(scope);}
+        check(evidence.observeOriginalPlayerEngineAfterSetter(activePlayer,source),
+            "STOP_EXACT_PLAYER_CAPTURED_AFTER_SUCCESSFUL_SETTER");
+        check("PLAYER_THREAD_UNVERIFIED".equals(
+            invokeExactOwnerStopForTest(evidence,"123456",false)),
+            "STOP_REJECTS_UNVERIFIED_HOST_THREAD");
+        check("NO_EXACT_CURRENT_SOURCE".equals(
+            invokeExactOwnerStopForTest(evidence,"999999",true)),
+            "STOP_REJECTS_DIFFERENT_TRACK_ID");
+        check(activePlayer.stopCalls==0&&unrelatedPlayer.stopCalls==0,
+            "STOP_NEVER_TOUCHES_OWNER_FOR_WRONG_TRACK_OR_THREAD");
+        check("EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(
+            invokeExactOwnerStopForTest(evidence,"123456",true)),
+            "STOP_DISPATCHES_TO_VERIFIED_LIVE_PLAYER");
+        check(activePlayer.stopCalls==1&&unrelatedPlayer.stopCalls==0,
+            "STOP_ONLY_TARGETS_ACTIVE_PLAYER_OBJECT");
+        period.source=new FakeSource();
+        check("CURRENT_SELECTED_PERIOD_NOT_MATCHED".equals(
+            invokeExactOwnerStopForTest(evidence,"123456",true)),
+            "STOP_REJECTS_REBOUND_PERIOD_SOURCE");
+        period.source=source;
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        check("CURRENT_SELECTED_PERIOD_NOT_MATCHED".equals(
+            invokeExactOwnerStopForTest(evidence,"123456",true)),
+            "STOP_REJECTS_CHANGED_PERIOD_ID");
+        engine.playback.currentId=id;
+        engine.queue.slotB=new Nav41Holder(id,new Object());
+        check("CURRENT_SELECTED_PERIOD_NOT_MATCHED".equals(
+            invokeExactOwnerStopForTest(evidence,"123456",true)),
+            "STOP_REJECTS_CHANGED_QUEUE_SLOT");
+        check(activePlayer.stopCalls==1&&unrelatedPlayer.stopCalls==0,
+            "STOP_MUTATED_PERIOD_OR_QUEUE_NEVER_STOPS_ANOTHER_PLAYER");
+    }
+
     private static void testOwnerReprepareRequiresExactPublisherTrackId() {
         check(NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
             "SAME_TRACK_SETTER_STRUCTURAL_ONLY"),
@@ -5951,6 +6039,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testOwnerSelectedPeriodReasonCodes();
         testOwnerSourceTrackIdPendingIsExplicit();
+        testExactOwnerStopTargetsOnlyCurrentPlayerAndPeriod();
         testOwnerReprepareRequiresExactPublisherTrackId();
         testCreatorPrefetchOnlyMatchesPinnedCurrentTrack();
         testB96FirstOpenUidCurrentChildReadOnly();
