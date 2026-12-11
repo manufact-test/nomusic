@@ -3,14 +3,28 @@
 Дата: 11.12.2026  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Последний проверенный branch HEAD до doc consolidation: `669b05a346a032e043b776112b5620a9ea5118b7` (A1-379 workflow-only CI correction). Code HEAD: `e2a4396a20598a80ef037b8529efad3f7bc43ccc`; текущие изменения после него не затрагивают Java/audio source.  
+Последний подтверждённый branch HEAD до A1-380 docs-only handoff: `1fdb4d8e7dde42ab61e1bf0a1e15046504114c7f`. Code HEAD: `e2a4396a20598a80ef037b8529efad3f7bc43ccc`; последующие изменения в branch base — workflow/docs only, Java/audio source после code HEAD не менялся.  
 Последний code HEAD: `e2a4396a20598a80ef037b8529efad3f7bc43ccc`  
 Последние UI/playback commits: A1-377 `ee9477e05d1dfe7289618b08313f2a2be887f308` + follow-ups `9560bc6aeb69fcb2b07023dd4f038368ce72fd90`, `52d30e865149094793e6e065281bc9f26afaebd5`, `a765219344e4c9a609ea2ba56cdc6050d76215c7`, `7ff42a4844e4bdc0686e7e3d04576b4c56a27e98`  
 Последний audio-code commit: A1-378 `50ee1c7f79be5934f7ad57ee6d4a9df14762428d`  
 Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
 
-## CURRENT ADDENDUM — A1-377 / A1-378 (supersedes stale next-step statements below)
+## CURRENT OWNER RESULT — A1-380 (11.12.2026; supersedes the A1-378 owner-test next step)
+
+**Latest owner test:** A1-378 is not accepted for current-track identity/version status and audible Stop/Restore. The owner reports that the correct song name appears in the CELIKOM panel and Android shade, but the same song is treated as unknown/not loaded and can still be submitted through Suggest/Upload even though it already exists in CELIKOM. Stop and Restore original do not work.
+
+**New diagnostic:** `CELIKOM-A1-Diagnostics-1797013354274.txt` (2,613 lines, ~236 KB) is already in the owner's private Library. Retrieve it with Files search on `scope.surfaces=["library"]`; do not ask for re-upload. The GitHub repository is public, so the raw diagnostic is intentionally not committed there. Evidence and exact line references are in [A1-380](A1-380-OWNER-DIAGNOSTIC-TRACK-IDENTITY-STOP-RESTORE-LOGO-20261211.md).
+
+Key evidence: MediaSession observer is ready; identity transitions from UNKNOWN to EXACT_TRACK_ID; FileInfo request/response Track ID can match while response eligibility/parser hooks still fail; presence is inconsistent; original source joins are not joined; current source/Period is not attested; Stop and Restore log `SOURCE_TRACK_ID_MISMATCH` + `NO_EXACT_CURRENT_SOURCE`. Correct visible metadata is not proof of a shared current-song identity.
+
+**Next order:** (P0) exact current Track ID + revision shared across MediaSession, NativeCurrentSong, version-status, FileInfo/Resolve/cache/grant and publisher source/Period; (P0) hide/block duplicate Suggest/Upload for a song already present and fix false `unknown`; (P0) make Stop/Restore audibly operate on the exact current source without weakening PeriodID/SLOT_B/source/owner-generation guards; (P1) draggable logo with unchanged size, default position 20–30 px lower, saved coordinates across Yandex close/reopen and app restart. Previously open pause-state labels and compact shade criteria remain open until owner accepted.
+
+Verified live branch base before this docs-only update: `1fdb4d8e7dde42ab61e1bf0a1e15046504114c7f`; latest code HEAD remains `e2a4396a20598a80ef037b8529efad3f7bc43ccc`. The supplied `7de06ad...` branch HEAD and `39a0c86...` code HEAD are ancestors (27 and 18 commits behind respectively). Do not reset or replan. Frozen baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` remains unchanged.
+
+Do not create another APK until root causes are fixed and tests/CI pass. The current handoff is documentation-only; no Java/audio source or APK was changed.
+
+## CURRENT ADDENDUM — A1-377 / A1-378 (historical implementation details; superseded next step below)
 
 ### Code changes now present
 
@@ -180,4 +194,4 @@ Commit `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` — только CI/static-aud
 4. `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md` — обязательный регламент.
 5. Source files named in sections 2–3 and latest CI logs above.
 
-Первое действие: перепроверить live branch HEAD, открыть A1-378 draft APK и продолжить с owner manual test. Не создавать второй APK и не заявлять аудиопереключение рабочим до фактического прослушивания.
+Первое действие следующего чата: получить полный `CELIKOM-A1-Diagnostics-1797013354274.txt` из личной Library и продолжить по `docs/android/NEXT-CHAT.md` и A1-380. Owner test A1-378 уже проведён и отклонён; не просить владельца повторять установку и не создавать новый APK до исправления причин.
