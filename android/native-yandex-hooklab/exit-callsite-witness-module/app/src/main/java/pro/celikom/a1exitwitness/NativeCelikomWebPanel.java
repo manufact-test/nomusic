@@ -280,8 +280,6 @@ final class NativeCelikomWebPanel {
             case "restore":
                 commands.restore();
                 snapshot();
-                send("notice",json("message",
-                    "Подмена отключена. Если оригинал не возобновился, перезапустите песню в Яндекс Музыке."));
                 return;
             case "login":
                 control.login(email,password,status->{
