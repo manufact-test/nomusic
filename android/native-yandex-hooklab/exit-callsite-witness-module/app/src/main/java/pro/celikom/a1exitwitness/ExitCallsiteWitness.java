@@ -9314,8 +9314,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
+                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+                    if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
                     ownerManualStopped=false;
-                    ownerManualStartSong=CURRENT_CUSTOMER_SONG.snapshot();
+                    ownerManualStartSong=pinned;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
@@ -9326,7 +9328,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
-                    String result=NativePublisherTransport.stop(publisher,pinned);
+                    String result=pinned!=null&&CURRENT_CUSTOMER_SONG.same(pinned,false)
+                        ?NativePublisherTransport.stop(publisher,pinned):"STALE_SNAPSHOT";
                     control.stop(); // Revoke future CELIKOM grants after pausing this exact session.
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
@@ -9337,6 +9340,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     ownerAutoStartStatus="ВЫКЛ";
+                    if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                        control.stop();
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
+                    }
                     control.stop(); // Disable replacement before requesting publisher original.
                     long position=NativePublisherTransport.currentPositionMs(
                         publisher,pinned);
