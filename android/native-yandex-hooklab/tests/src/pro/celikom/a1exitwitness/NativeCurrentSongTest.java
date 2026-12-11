@@ -67,8 +67,11 @@ public final class NativeCurrentSongTest {
         check("03:02".equals(pinned.durationText()),"duration formatting");
         check(pinned.canSuggest()&&pinned.canUpload(),"valid metadata supports actions");
         state.setConnectionStatus("working");
+        check("Проверяем воспроизведение…".equals(state.state().connectionLabel()),
+            "unknown Yandex playback is not mislabeled as working");
+        state.setPlaybackStatus("playing");
         check("Работает".equals(state.state().connectionLabel()),
-            "enabled integration reports working while Yandex plays");
+            "working label requires real Yandex PLAYING state");
         state.setPlaybackStatus("paused");
         check("Пауза".equals(state.state().connectionLabel()),
             "selected MediaSession pause is visible");

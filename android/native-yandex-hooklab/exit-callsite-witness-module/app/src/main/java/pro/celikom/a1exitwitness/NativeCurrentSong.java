@@ -123,7 +123,8 @@ final class NativeCurrentSong {
                 if(song==null)return "Ищем трек…";
                 if("paused".equals(playbackStatus))return "Пауза";
                 if("buffering".equals(playbackStatus))return "Загрузка…";
-                return "Работает";
+                if("playing".equals(playbackStatus))return "Работает";
+                return "Проверяем воспроизведение…";
             }
             return "Отключено";
         }

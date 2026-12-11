@@ -156,6 +156,8 @@ jobs:
                   "popup must observe the same live current-song state")
           require('class NativeCurrentSong' in current_song
                   and 'versionStatus="unknown"' in current_song
+                  and 'if("playing".equals(playbackStatus))return "Работает";' in current_song
+                  and 'Проверяем воспроизведение…' in current_song
                   and 'return canSuggest()&&song.canUpload()' in current_song,
                   "current-song state must fail closed until the server confirms no version")
           require('state.canSuggest()&&state.song!=null' in notification
