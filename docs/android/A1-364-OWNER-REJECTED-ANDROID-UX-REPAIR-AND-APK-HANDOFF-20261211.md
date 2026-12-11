@@ -21,7 +21,7 @@
 
 ## Что уже сделано в SOURCE после отклонения APK
 
-10 узких code commits от `84f455cc2ca14dd0c4f502913eeb903db8808962` до `4c242c5c5a5232fb53fbd0dc3a34e5ac8841b406` и сопутствующие docs checkpoints. Не считать владельцем проверенным:
+Серия узких code commits от `84f455cc2ca14dd0c4f502913eeb903db8808962` до `4c242c5c5a5232fb53fbd0dc3a34e5ac8841b406` и сопутствующие docs checkpoints. Не считать владельцем проверенным:
 1. `NativeCelikomWebPanel`: нативное скругление и clip WebView, мобильные размеры элементов, компактный HTML-выбор вида обращения и категории с сохранением значений из расширения, уменьшение формы промокода, видимый повтор read-only version-status, видимые, но **disabled** Suggest/Upload во время unknown/checking, live connection для динамической подписи «Старт/Стоп». Embedded canonical `extension/popup/popup.html/css` не переопределять как готовый полноценный parity-контракт: Chrome popup controller отличается от Android bridge.
 2. `NativeCurrentSong` + `ExitCallsiteWitness`: фейл-клоуз категории ошибок version-status (404/429/5xx/network, invalid response), повторная проверка не выдаёт unknown за `none`; тесты устаревших revisions и отрицательных статусов. Реальная причина production ответа остаётся неизвестна.
 3. `NativeOwnerControlPlane` + панель: song-support отправляет точно закреплённые поля трека и разрешённые PHP whitelist diagnostics: `enabled`, `phase`, `controllerPresent`, `durationMs`. `server/src/Support/SongReport.php` игнорирует любые произвольные поля. Полной Chrome diagnostics parity ещё нет, отправку настоящей заявки без отдельного согласия не тестировать.
