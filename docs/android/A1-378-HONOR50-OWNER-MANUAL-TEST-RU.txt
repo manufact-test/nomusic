@@ -28,3 +28,9 @@ Do not repeat a whole album. Save one fresh CELIKOM diagnostic TXT immediately a
 
 Install mode: UPDATE_EXISTING only.
 Scope: owner manual test of A1-378 changes. No server, account, installer/lifecycle, global main or frozen audio-baseline changes.
+
+CI OWNER-TEST EXPORT RECEIPT (2026-12-11)
+- Full x64 private module compile: PASS, run 48830407146, source e2a4396a20598a80ef037b8529efad3f7bc43ccc.
+- Native disposable ARM13: NO_GO, run 48830407155; never label this PASS.
+- Manual owner-device export is intentionally private, single APK, UPDATE_EXISTING only.
+- If signed/provenance checks fail, no APK may be published even as a draft.
