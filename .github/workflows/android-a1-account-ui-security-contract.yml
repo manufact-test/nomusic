@@ -227,6 +227,25 @@ jobs:
                   "local-only popup or admin role verification missing")
           require('fetch(' not in script and 'chrome.runtime' not in script,
                   "mobile UI must use native server bridge, not Chrome extension API")
+          require('error==null||error.isEmpty()' in ui
+                  and 'CUSTOMER_VERSION_STATUS","PRESENCE_FAILURE' in ui,
+                  "native successful status with empty error must be accepted and diagnosed")
+          require('label.upload-rights{display:flex!important' in mobile
+                  and 'input[type=checkbox]{display:block!important' in mobile
+                  and 'flex:0 0 20px!important' in mobile
+                  and 'label.upload-file-picker{display:flex!important' in mobile,
+                  "HONOR mobile checkbox and file-picker form geometry regression")
+          require('const ready=presence==="none"&&hasTrack&&allowedSigned;' in script
+                  and 'submit.hidden=!ready' in script
+                  and 'show("[data-upload-form]",!duplicate&&(ready||uploading))' in script
+                  and 'show("[data-upload-result]",duplicate)' in script,
+                  "already-uploaded/pending status must show result, never active form")
+          require('запрашиваем оригинал у Яндекс Музыки' not in script
+                  and 'Запрошен оригинал текущей песни' not in ui
+                  and 'ACTIVITY_FINISH_CAUSE' in ui
+                  and 'APP_INSTALL_WINDOW' in ui
+                  and 'CUSTOMER_NATIVE_ORIGINAL_SOURCE' in ui,
+                  "no fake audio success toast; preserve post-install and publisher-source diagnostics")
           Path('/tmp/celikom-android-popup.js').write_text(script,encoding='utf-8')
           subprocess.run(['node','--check','/tmp/celikom-android-popup.js'],check=True)
           print("PASS: copied exact extension CSS and Chrome popup structure, offline WebView and safe native bridge")
