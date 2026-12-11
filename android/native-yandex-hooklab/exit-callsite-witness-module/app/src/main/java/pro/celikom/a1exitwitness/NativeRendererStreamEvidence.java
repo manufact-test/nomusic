@@ -684,8 +684,15 @@ final class NativeRendererStreamEvidence {
         if(ownerOriginalReprepareInFlight)return "REPREPARE_IN_FLIGHT";
         if(publisherPositionMs<0L || publisherPositionMs>86400000L)
             return "NO_EXACT_POSITION";
-        if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(
-                ownerCurrentOriginalSourceLink(currentTrackId)))
+        // In the signed 2025 app the original request's numeric TrackID can
+        // arrive AFTER the source setter. Do not equate that missing *early*
+        // annotation with an invalid current publisher source. Missing ID is
+        // admitted ONLY through the exact current engine/selected PeriodID/
+        // live holder/weak source checks below, plus a verified active
+        // publisher MediaSession TrackID and position supplied by caller.
+        String identity=ownerCurrentOriginalSourceLink(currentTrackId);
+        if(!"SAME_TRACK_SETTER_STRUCTURAL_ONLY".equals(identity)
+                &&!"NO_EXACT_SOURCE_TRACK_ID".equals(identity))
             return "NO_EXACT_CURRENT_SOURCE";
         if(poisoned || earlySourceInFlight!=null)
             return "SOURCE_EPOCH_UNSTABLE";
@@ -757,6 +764,9 @@ final class NativeRendererStreamEvidence {
         if(original==null||player.source.get()!=original
                 ||player.player.get()==null||player.engine.get()==null)
             return "SOURCE_OR_PLAYER_WEAK_LOST";
+        // A missing synchronous setter TrackID is not a different song.
+        // The *actual playing* source+period must still be verified before
+        // any owner-triggered reprepare; see reprepareCurrentOriginalSource.
         if(setter.publisherTrackId==null)return "NO_EXACT_SOURCE_TRACK_ID";
         if(!currentTrackId.equals(setter.publisherTrackId))
             return "SOURCE_TRACK_ID_MISMATCH";

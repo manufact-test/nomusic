@@ -8875,6 +8875,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&pinned.revision==customerVersionStatusRequestRevision
                 &&customerVersionStatusVerifiedAt>0L
                 &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
+            // Resolve's exact signed positive grant may have completed after
+            // the previous presence response. Never keep displaying 'none'
+            // when the same original TrackID has a valid approved CELIKOM file.
+            if("none".equals(current.versionStatus)
+                    &&control.hasVerifiedCurrentTrackReplacement(pinned.id)) {
+                CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"approved");
+                emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
+                    "EXACT_APPROVED");
+                current=CURRENT_CUSTOMER_SONG.state();
+            }
             if(callback!=null)callback.accept(current.versionStatus);
             return;
         }
@@ -8905,6 +8915,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_FAILURE",
                         failure.toUpperCase(java.util.Locale.ROOT));
                 } else {
+                    // A fresh signed /resolve grant for THIS SAME selected
+                    // Yandex track is stronger positive evidence than a
+                    // stale negative moderation-presence response. Do not
+                    // trust merely enabled connection or another track's grant.
+                    if("none".equals(status)
+                            &&control.hasVerifiedCurrentTrackReplacement(now.id)) {
+                        status="approved";
+                        emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
+                            "EXACT_APPROVED");
+                    }
                     customerVersionStatusVerifiedAt=System.currentTimeMillis();
                     CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_OK",
@@ -9287,12 +9307,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualStartSong=null;
                 if(manual!=null&&!ownerManualStopped&&control.enabled()
                         &&CURRENT_CUSTOMER_SONG.same(manual,false)) {
-                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
-                    long position=NativePublisherTransport.currentPositionMs(
-                        publisher,manual);
-                    String requested=NATIVE_RENDERER_EVIDENCE
-                        .reprepareCurrentOriginalSource(manual.id,position);
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
+                    control.whenCurrentTrackAudioReady(manual.id,ready->{
+                        if(!"grant_ready".equals(ready)
+                                || ownerManualStopped || !control.enabled()
+                                || !CURRENT_CUSTOMER_SONG.same(manual,false)) {
+                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                                "CURRENT_GRANT_NOT_READY_OR_TRACK_CHANGED");
+                            return;
+                        }
+                        android.media.session.MediaSession publisher=
+                            selectedPublisherMediaSession();
+                        long position=NativePublisherTransport.currentPositionMs(
+                            publisher,manual);
+                        String requested=NATIVE_RENDERER_EVIDENCE
+                            .reprepareCurrentOriginalSource(manual.id,position);
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
+                        refreshCustomerSongStatus(false);
+                    });
                 }
             } else {
                 ownerManualStartSong=null;

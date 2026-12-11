@@ -448,6 +448,50 @@ final class NativeOwnerControlPlane {
             return NativeSourceBatchTrace.WarmStatus.MP4_READY;
         return NativeSourceBatchTrace.WarmStatus.UNAVAILABLE;
     }
+    /** UI-only positive presence: SAME current track, SAME owner epoch,
+     * signed+unexpired approved grant. No network, no source changes. */
+    boolean hasVerifiedCurrentTrackReplacement(String exactTrackId) {
+        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(exactTrackId))
+            return false;
+        long generation=epoch.get(), now=System.currentTimeMillis();
+        NativeGrantContract.Grant cached=fileInfoGrantCache.get(
+            exactTrackId,generation,now,FILE_INFO_GRANT_TTL_MS);
+        if(cached!=null && NativeFileInfoReplacementPolicy.signedGrant(
+                exactTrackId,cached,ORIGIN,now)!=null
+                &&generation==epoch.get() &&enabled)return true;
+        WarmGrant warm=warmGrant;
+        return warm!=null && warm.owner==generation
+            && exactTrackId.equals(warm.track)
+            && now>=warm.atMs && now-warm.atMs<30000L
+            && NativeFileInfoReplacementPolicy.signedGrant(
+                exactTrackId,warm.grant,ORIGIN,now)!=null
+            &&generation==epoch.get() &&enabled;
+    }
+
+    /** The owner presses Start: the current song must get its own verified
+     * signed grant BEFORE an exact native source restart. No UI-thread wait,
+     * no speculative track/album matching and no auto-start of a new song. */
+    void whenCurrentTrackAudioReady(String exactTrackId,Status callback) {
+        final long generation=epoch.get();
+        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(exactTrackId)) {
+            reply(callback,"grant_unavailable",generation);return;
+        }
+        warmFileInfoGrantFromPublisherTrackId(exactTrackId);
+        customerNetwork.execute(()->{
+            FileInfoGrantCache.Pending pending=
+                fileInfoGrantCache.pending(exactTrackId,generation);
+            if(pending!=null)try {
+                pending.await(3000L,TimeUnit.MILLISECONDS);
+            } catch(InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            String result=enabled && epoch.get()==generation
+                && hasVerifiedCurrentTrackReplacement(exactTrackId)
+                    ?"grant_ready":"grant_unavailable";
+            reply(callback,result,generation);
+        });
+    }
+
     boolean hasSession() {
         return !session.read().optString("refresh_token").isEmpty();
     }
