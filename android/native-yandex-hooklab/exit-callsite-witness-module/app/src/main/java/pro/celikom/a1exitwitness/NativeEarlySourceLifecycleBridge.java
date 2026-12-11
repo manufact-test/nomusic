@@ -288,6 +288,14 @@ final class NativeEarlySourceLifecycleBridge
         lifecycle.start();
         requestLimitedBetaIfReady(latestSetterGeneration);
     }
+    // This is invoked ONLY from the exact same-source owner reprepare hook,
+    // before the publisher setter proceeds. The already committed old ALT
+    // cursor drains under the existing supersedeSelection contract, while
+    // a newly opened source cannot inherit stale bytes or an old grant.
+    // No original source, decoder, FileInfo or Yandex playback state is edited.
+    synchronized void prepareExactOwnerSameSourceReprepare() {
+        nativeExoBytes.supersedeSelection();
+    }
     synchronized void stopForAuthenticatedOwner() {
         lifecycle.stop();
         requestedLimitedBetaTrackId=null;

@@ -3489,6 +3489,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // flow through the unchanged full source lineage.
                         if(NATIVE_RENDERER_EVIDENCE.isExactOwnerSourceReprepareInvocation(
                                 chain.getThisObject(),originalSource)) {
+                            // Old committed alternative DataSource may still
+                            // drain until vendor close, but cannot be reused
+                            // by the new selected source after Stop/Start.
+                            NATIVE_EARLY_ADMISSION.prepareExactOwnerSameSourceReprepare();
                             return chain.proceed();
                         }
                         NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=null;
