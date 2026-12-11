@@ -1,3 +1,7 @@
+A1-369 OWNER RESULT — 2026-12-11: **REJECTED.** The owner confirmed only the Stop button's dark/non-red color is correct. Start, Stop and Restore original still do not audibly switch. Current song is still labeled «Версия песни CELIKOM ещё не загружена» and Upload/Suggest remain visible. Panel and shade show «Работает» during Yandex pause; shade action titles wrap to two lines. See `A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md` for fresh diagnostic analysis and next tasks. This file below is the original A1-369 test checklist, retained as historical reference; do not treat it as acceptance.
+
+---
+
 CELIKOM A1-369 · ОДНА короткая проверка на HONOR 50
 Три задачи, никаких других экранов и никаких повторов целого альбома.
 
