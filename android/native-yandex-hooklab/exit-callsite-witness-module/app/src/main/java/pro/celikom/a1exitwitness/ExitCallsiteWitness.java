@@ -8785,10 +8785,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                     customerVersionStatusRequestId=null;
                     customerVersionStatusVerifiedAt=0L;
                     status="unknown";
+                    String failure=error==null||error.isEmpty()?"invalid_status":error;
+                    CURRENT_CUSTOMER_SONG.setVersionFailure(now,failure);
+                    // Bounded error categories only; no Track ID, token or API body.
+                    emit("CUSTOMER_VERSION_STATUS","PRESENCE","FAILED");
                 } else {
                     customerVersionStatusVerifiedAt=System.currentTimeMillis();
+                    CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
                 }
-                CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
                 completeCustomerVersionStatusWaiters(status);
             });
     }
