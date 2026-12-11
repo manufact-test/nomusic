@@ -46,7 +46,7 @@ HEAD до этого docs-only handoff: `5a77ba2ea28adee010bbd8ad361e48112a8327e
 
 - `AUDIO_STAGE_B_STATUS / CELIKOM_REPLACEMENT = NOT_CONNECTED` (строка 864).
 - `A1_SOURCE_BATCH / SOURCE_FIRST = NOT_CONNECTED` (строка 1384).
-- `AUDIO_OWNER_PCM_TRIAL`: stage/transition `REVOKED`, accepted bytes 0, write attempts 0 (строки 1407–1419).
+- `AUDIO_OWNER_PCM_TRIAL`: stage/transition `REVOKED`, accepted bytes 0, write attempts 0 (строки 1386–1397 и 1392–1393).
 - Значит, наличие одного APPROVED signed grant не доказывает, что он относится к текущему выбранному треку, что FileInfo/DTO patch реально применён или что replacement audio дошёл до активного renderer. Не объявлять подмену рабочей по одному grant.
 
 ### 1.4 Version status и видимость действий
