@@ -94,6 +94,7 @@ jobs:
           require('control.requestTrack(' in ui and 'ORIGIN+"/api/v1/track-requests"' in control,
                   "missing-track request must use existing service")
           current_song = (base / "NativeCurrentSong.java").read_text()
+          current_song_test = (Path("android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java")).read_text()
           notification = (base / "NativeCelikomNotification.java").read_text()
           publisher_transport = (base / "NativePublisherTransport.java").read_text()
           source_evidence = (base / "NativeRendererStreamEvidence.java").read_text()
@@ -160,6 +161,12 @@ jobs:
                   and 'Проверяем воспроизведение…' in current_song
                   and 'return canSuggest()&&song.canUpload()' in current_song,
                   "current-song state must fail closed until the server confirms no version")
+          require('versionStatus="unknown";' in current_song
+                  and 'versionFailure="";' in current_song
+                  and 'same ID metadata revision invalidates prior presence' in current_song_test
+                  and 'fresh presence check starts for current metadata revision' in current_song_test
+                  and 'late same-ID earlier revision ignored' in current_song_test,
+                  "same-ID metadata revisions must re-check presence and reject stale revision results")
           require('state.canSuggest()&&state.song!=null' in notification
                   and 'state.canUpload()&&state.song!=null' in notification
                   and 'Notification.CATEGORY_STATUS' in notification
