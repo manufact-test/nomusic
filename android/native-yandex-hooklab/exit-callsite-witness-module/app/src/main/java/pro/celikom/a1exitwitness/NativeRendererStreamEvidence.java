@@ -693,9 +693,19 @@ final class NativeRendererStreamEvidence {
      * the live queue's SLOT_B/Period/Source, never a merely selected Session.
      * This is a dispatch result, not an acoustic attestation.
      */
+    // Reflection keeps this pure-Java evidence model JVM-testable; only the
+    // real Android host is allowed to dispatch ExoPlayer commands.
+    private static boolean onPublisherMainLooper() {
+        try {
+            Class<?> looper=Class.forName("android.os.Looper");
+            Object current=looper.getMethod("myLooper").invoke(null);
+            Object main=looper.getMethod("getMainLooper").invoke(null);
+            return current!=null && current==main;
+        } catch(Throwable unavailable) {return false;}
+    }
+
     synchronized String stopExactCurrentPlayer(String currentTrackId) {
-        if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())
-            return "PLAYER_THREAD_UNVERIFIED";
+        if(!onPublisherMainLooper())return "PLAYER_THREAD_UNVERIFIED";
         if(!isExactCurrentSourceTrackIdentity(
                 ownerCurrentOriginalSourceLink(currentTrackId)))
             return "NO_EXACT_CURRENT_SOURCE";

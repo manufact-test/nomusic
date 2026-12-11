@@ -28,8 +28,8 @@ public final class NativeCurrentSongTest {
         check(!NativeCurrentSong.shouldSelectMediaSession(
                 "stopped",100L,"unknown",1L),
             "terminal session never becomes a candidate");
-        check(NativeCurrentSong.preferredStopAction(3L,2L,1L)==2L,
-            "pause is preferred when the exact session advertises it");
+        check(NativeCurrentSong.preferredStopAction(3L,2L,1L)==1L,
+            "a real stop takes priority when the exact session advertises STOP");
         check(NativeCurrentSong.preferredStopAction(1L,2L,1L)==1L,
             "stop is used when pause is unavailable but stop is advertised");
         check(NativeCurrentSong.preferredStopAction(4L,2L,1L)==0L,
