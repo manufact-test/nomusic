@@ -31,4 +31,15 @@ jobs:
             200) echo '::error::VERSION_STATUS_LIVE_PUBLIC_RESPONSE_UNEXPECTED';exit 6;;
             *) echo "::error::VERSION_STATUS_LIVE_HTTP_${status}";exit 7;;
           esac
+          # A negative-control route distinguishes a real auth challenge
+          # from an edge service returning 401 for every unknown URL.
+          negative="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --connect-timeout 5 --max-time 15 \
+            --max-redirs 0 --header 'Accept: application/json' \
+            'https://api.celikom.com/api/v1/tracks/route-that-does-not-exist-a1' || true)"
+          if [ "$status" = 401 ] && [ "$negative" = 404 ]; then
+            echo 'VERSION_STATUS_LIVE_ENDPOINT_DISTINGUISHED_FROM_UNKNOWN_ROUTE'
+          else
+            echo "VERSION_STATUS_LIVE_AUTH_EDGE_UNRESOLVED_CONTROL_HTTP_${negative}"
+          fi
           echo 'READ_ONLY_PUBLIC_ROUTE_PROBE_ONLY_NO_AUTHENTICATED_PRESENCE_PROVEN'
