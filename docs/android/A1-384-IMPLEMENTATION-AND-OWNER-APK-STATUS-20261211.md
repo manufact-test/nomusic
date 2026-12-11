@@ -1,40 +1,46 @@
 # A1-384 — implementation and owner-test status
 
-Дата: 11.12.2026
+Дата: 12.12.2026
 
 **Repository:** `manufact-test/nomusic`  
 **Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 **Latest Android code HEAD:** `3768627767812a278d109e36bed2b25491ac5fec`  
+**Latest CI/test source commit:** `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0`  
+**Branch/documentation HEAD before this status update:** `9b7dfdad38360553085bf24ac0fbf006fb1beb16`  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
-## Код уже внесён
+## Реализовано в коде
 
-- `2cf8a29bf1f4732d482b2946fd99c5cbd586895e` — A1-384: exact-revision grant tracking, native duplicate guards, exact-session Stop, guarded Restore and regression tests.
-- `0aa269009067a27b90c4fe7c43214830056f4edd` — при смене metadata revision grant прежней ревизии не переиспользуется: запускается новый Resolve для той же точной Track ID.
+- `2cf8a29bf1f4732d482b2946fd99c5cbd586895e` — A1-384: привязка FileInfo grant к точной metadata revision, native duplicate guards на границах Suggest/Upload, защита approved/pending от позднего NONE/error, Stop точной MediaSession, guarded Restore с source reprepare/retry и regression tests.
+- `0aa269009067a27b90c4fe7c43214830056f4edd` — при смене metadata revision grant прежней ревизии не переиспользуется: запускается новый Resolve для той же Track ID.
 - `3768627767812a278d109e36bed2b25491ac5fec` — Start/Stop/Restore дополнительно привязаны к актуальному snapshot revision; устаревшая команда не отправляется.
-- `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0` — обновлён тест точного имени A1-384 owner APK.
-- `ba2bb69a013900733b998a3d4f58c57225dedfca` / `8137dec922b4efa8060bcc090ced16ca482cac50` — CI-контракт обновлён под требование реального Stop через точную MediaSession и Restore через source reprepare.
+- `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0` — CI delivery-test assertion исправлен на фактическое имя A1-384 APK.
 
-## Что изменено
+A1-381/A1-382 не переписывались и не откатывались. MAINLINE-1 и frozen audio baseline не менялись.
 
-1. Успешный FileInfo grant закрепляется за точным Track ID и metadata revision. Grant другой ревизии не может открыть Suggest/Upload.
-2. UI и native handlers блокируют дублирующие Suggest/Upload; проверка повторяется при выборе файла и непосредственно перед отправкой.
-3. Поздний NONE или ошибка presence не могут понизить подтверждённые pending/approved.
-4. Stop отправляет PAUSE/STOP только если действие объявлено точной текущей MediaSession.
-5. Restore сначала запрашивает точный текущий mediaId, затем использует исходный guarded reprepare; при позднем setter допускается одна bounded retry. Проверки Track ID, setter generation, PeriodID, SLOT_B и source reference сохранены.
+## Последние подтверждённые проверки
 
-## Проверки
+- A1 #170 read-only module compile #426: PASS, run `48873498085`, source `0a94e33...`.
+- Account/diagnostic UI isolated #94: PASS, run `48873237504`.
+- Native renderer observer JVM regressions #810: PASS, run `48873237513`.
+- A1-384 owner-test workflow #1444: IN PROGRESS, run `48873498103`. JVM issuer/proxy contract job — PASS; ARM13 job `actual-2025-own-lspatch2-disposable-native-arm13` ещё выполнялся при последней проверке.
+- x64 full private module compile #140: QUEUED, run `48873498498`.
+- Предыдущий A1-384 workflow #1443 падал из-за устаревшего ожидания старого имени APK в тесте доставки. Исправление внесено в `0a94e33...`, после чего запущен #1444.
+- Предыдущий clone-alone ARM13 differential #888 завершился failure на no-suppression fresh Android13 differential. ARM13 PASS не подтверждён.
+- APK пока не экспортирована.
 
-- Account/UI security contract run #94: PASS.
-- Renderer observer JVM regression run #810: PASS.
-- A1 #170 read-only module compile run #426: PASS.
-- Targeted ARM13 owner-test run #1444: выполняется на актуальном code HEAD; предыдущий #1437 был NO_GO. ARM13 NO_GO нельзя переименовывать в PASS.
-- x64 full private module compile run #140: queued; до завершения не считать сборку подтверждённой.
-- Owner APK ещё не сформирована. A1-378 остаётся отклонённой и не должна устанавливаться повторно.
-- FileInfo response recognition остаётся строгим: не добавлялась blanket-обработка неизвестных DTO или любого HTTP 200. Дубли блокируются по подтверждённому Resolve/FileInfo grant с точной ревизией.
+## Что осталось
 
-## Следующий шаг
+1. Обновить статусы уже запущенных #1444 и #140; не создавать дублирующие workflow.
+2. Если #1444 упадёт — посмотреть только конкретный failing step и устранить именно этот блокер. Не начинать широкую диагностику заново.
+3. Дождаться полной x64-компиляции и подтвердить обязательные compile/DEX/source-safety/signer/UPDATE_EXISTING gates.
+4. При ARM13 NO_GO допускается только уже предусмотренный pipeline owner-test exception, если его точные условия выполнены. Статус остаётся `NO_GO_MANUAL_OWNER_TEST`; никакого переименования в PASS и обхода обязательных проверок.
+5. После прохождения допустимых gates сформировать одну приватную A1-384 UPDATE_EXISTING APK для HONOR 50 с SHA256, provenance, runtime-gate report и краткой инструкцией.
 
-Дождаться завершения полного x64/ARM13 pipeline. Только если обязательные compile, DEX и signer gates пройдут, использовать существующий pipeline для одной приватной UPDATE_EXISTING A1-384 APK. Если ARM13 останется NO_GO, допустим только явно разрешённый pipeline owner-test exception с честным `NO_GO_MANUAL_OWNER_TEST`; никаких обходов проваленных проверок.
+## Проверка владельцем
 
-Проверка владельца — только один трек: наличие версии/отсутствие дублей → Stop → Restore original → Start/Resume. Не просить повторно проверять весь альбом, менять VPN/сеть или присылать прежнюю диагностику.
+Пять шагов в `A1-384-HONOR50-OWNER-MANUAL-TEST-RU.txt` — только короткая первоначальная smoke-проверка, а не лимит времени или количества песен. Владелец вправе тестировать сколько угодно треков и сколько угодно времени, включая паузы, перемотку, смену песен, Stop, Restore, Start, уход из приложения и повторное подключение. Не ограничивать проверку пятью минутами или одним треком.
+
+Не требовать повторного прогона всего альбома до передачи APK; не просить повторную диагностику, смену VPN/сети, удаление приложения или очистку данных. A1-378 не устанавливать.
+
+**Не считать задачу завершённой, пока владелец не получил APK для установки поверх текущей версии.** Не выдавать очередной документ вместо сборки.
