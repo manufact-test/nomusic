@@ -117,7 +117,7 @@ final class NativeCurrentSong {
             if("http_5xx".equals(versionFailure))
                 return "Сервер CELIKOM временно недоступен. Повторите проверку.";
             if("invalid_status".equals(versionFailure))
-                return "Сервер CELIKOM вернул неизвестный статус версии.";
+                return "Не удалось уточнить наличие версии CELIKOM.";
             return "Не удалось проверить версию песни CELIKOM. Повторите проверку.";
         }
     }
