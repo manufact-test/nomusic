@@ -14,29 +14,14 @@ import android.media.session.PlaybackState;
 final class NativePublisherTransport {
     private NativePublisherTransport() {}
 
+    /**
+     * Stop CELIKOM substitution, NOT publisher playback. Owner grant revocation
+     * is performed by caller first. An already opened alternative source needs
+     * an exact same-track publisher reprepare to hear original bytes now.
+     * Never pause or stop the Yandex MediaSession as a substitute.
+     */
     static String stop(MediaSession session,NativeCurrentSong.Snapshot pinned) {
-        MediaController controller=verified(session,pinned);
-        if(controller==null)return "NO_EXACT_SESSION";
-        try {
-            PlaybackState state=controller.getPlaybackState();
-            if(state==null)return "NO_PLAYBACK_STATE";
-            if(state.getState()==PlaybackState.STATE_PAUSED
-                    ||state.getState()==PlaybackState.STATE_STOPPED)
-                return "ALREADY_STOPPED";
-            MediaController.TransportControls controls=controller.getTransportControls();
-            if(controls==null)return "NO_TRANSPORT";
-            if(advertises(state,PlaybackState.ACTION_PAUSE)) {
-                controls.pause();
-                return "PAUSE_DISPATCHED";
-            }
-            if(advertises(state,PlaybackState.ACTION_STOP)) {
-                controls.stop();
-                return "STOP_DISPATCHED";
-            }
-            return "PAUSE_NOT_SUPPORTED";
-        }catch(Throwable ignored) {
-            return "TRANSPORT_UNAVAILABLE";
-        }
+        return restore(session,pinned);
     }
 
     static String restore(MediaSession session,NativeCurrentSong.Snapshot pinned) {
@@ -53,14 +38,24 @@ final class NativePublisherTransport {
                     ||!pinned.id.equals(NativeYandexTrackLink.trackId(rawMediaId)))
                 return "NO_EXACT_MEDIA_ID";
             PlaybackState state=controller.getPlaybackState();
-            if(state==null||!advertises(state,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID))
-                return "REPREPARE_NOT_SUPPORTED";
+            if(state==null)return "NO_PLAYBACK_STATE";
             MediaController.TransportControls controls=controller.getTransportControls();
             if(controls==null)return "NO_TRANSPORT";
-            controls.playFromMediaId(rawMediaId,null);
-            // A transport request is not evidence that the publisher reopened
-            // its source. Owner handset confirmation is still required.
-            return "REPREPARE_REQUESTED";
+            if(advertises(state,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)) {
+                controls.playFromMediaId(rawMediaId,null);
+                return "REPREPARE_REQUESTED";
+            }
+            // Some publisher sessions advertise a separate prepare + play pair.
+            // Both actions must be supported for the *same* exact media ID.
+            if(advertises(state,PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID)
+                    &&advertises(state,PlaybackState.ACTION_PLAY)) {
+                controls.prepareFromMediaId(rawMediaId,null);
+                controls.play();
+                return "PREPARE_AND_PLAY_REQUESTED";
+            }
+            // A dispatch is not proof of fresh original audio. No blind seek,
+            // queue skip, pause/stop or arbitrary track is ever issued.
+            return "REPREPARE_NOT_SUPPORTED";
         }catch(Throwable ignored) {
             return "TRANSPORT_UNAVAILABLE";
         }
