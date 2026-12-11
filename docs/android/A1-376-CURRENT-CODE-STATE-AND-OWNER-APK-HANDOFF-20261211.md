@@ -47,17 +47,22 @@ The owner-only repeat path calls prepareExactOwnerSameSourceReprepare() before t
 - A1 #170 read-only module compile — PASS (#48824707656).
 - Account/diagnostic UI contract — PASS (#48824182799).
 - Full x64 private module compile — PASS (#48830407146), source `e2a4396a20598a80ef037b8529efad3f7bc43ccc`.
-- Native disposable ARM13 — NO_GO (#48830407155); do not label PASS.
-- Owner export attempt #48838230935 failed before compile/export because the workflow still asserted the retired `prefetchRecentCreatorKeys` method. Subsequent steps were skipped; artifact list was empty.
-- Workflow guard corrected in `669b05a346a032e043b776112b5620a9ea5118b7` to validate `prefetchCurrentCreatorKey` and exact pinned current-track replay. Retry #48840198393 started; inspect live result.
-- No APK has been produced or delivered. Do not send intermediate builds.
+- Owner export attempt #48838230935 initially failed before compile/export because the workflow still asserted the retired `prefetchRecentCreatorKeys` API. The CI guard was corrected in workflow-only commit `669b05a346a032e043b776112b5620a9ea5118b7` to validate `prefetchCurrentCreatorKey` and exact pinned current-track replay.
+- Corrected owner-export retry #48840198393 — **SUCCESS**. All workflow jobs and the final draft-release verification completed.
+- ARM13 remained **NO_GO**: 25 observations, 0 resumed observations, no fatal and no main-exit record; post-login entry visible. FCK response hook remained `NOT_SEEN`. This is not an audio PASS.
+- Explicit owner manual-test exception was eligible and used: `owner_manual_test_export=true`; `owner_phone_touched=false`; `native_launch_gate=NO_GO_MANUAL_OWNER_TEST`; `product_release=false`; `acoustic_replacement_proven=false`.
+- Draft release ID `478635983`: [A1-378 HONOR 50 owner test](https://github.com/manufact-test/nomusic/releases/tag/untagged-ff2726f288d27d0ddccb). Draft/unpublished; no commit or merge to global `main`.
+- APK asset: [CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-ff2726f288d27d0ddccb/CELIKOM-A1-378-STOP-START-PRESENCE-HONOR50-20261211.apk). Size `71950316` bytes; SHA256 `792b05635f5f4cb4c552077176eec88f12daa1c856e1d3651f5b3e2782cfbed9`.
+- Package `pro.celikom.yandex.nativeclonelab`; signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, verified equal to installed certificate; `UPDATE_EXISTING` only.
+- Draft includes `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`, runtime NO_GO report and Russian README. Workflow verified the source commit, expected asset set, file sizes and asset SHA256 digests.
+- This is the single owner-test APK. No second APK unless owner evidence reveals a code defect requiring a new build.
 
 ### Updated execution order
 
 1. Keep P0-A fail-closed: verify exact late resolver result on same setter, current pinned Track ID through Resolve/cache/grant and source lineage; finish the bounded 41732/35B dispatch audit only if exact receiver proof can be established. If not, retain static NO_GO.
 2. Full x64 compile is already PASS (#48830407146) for code HEAD `e2a4396a20598a80ef037b8529efad3f7bc43ccc`; current changes after it are workflow/docs only. Finish the remaining required CI and record ARM13 honestly. If ARM13 repeats NO_GO, use only the explicit owner-approved manual-test export path, preserving NO_GO and the override as NO_GO, never PASS.
-3. Owner-test one private APK on HONOR 50: Start → Stop → Start → Restore on a known track with an approved version; verify exact track identity, version actions, Pause/Working/Disabled labels and notification layout.
-4. Only after code/CI/signature checks, produce one private UPDATE_EXISTING APK with same package/signer, provenance, SHA256 and concise Russian checklist. No production release.
+3. Owner-test the already-created A1-378 draft APK on HONOR 50: Start → Stop → Start → Restore on one known track with an approved version; verify audible source identity, version actions, Pause/Working/Disabled labels and notification layout. Do not build another APK before this result.
+4. If owner evidence reveals a code defect, fix only that defect, preserve all identity/PeriodID/SLOT_B/source/generation guards, then build a replacement only if necessary. No production release.
 
 The remaining sections below preserve the A1-376 historical reasoning; this addendum is the current source of truth.
 
@@ -175,4 +180,4 @@ Commit `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` — только CI/static-aud
 4. `docs/android/CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md` — обязательный регламент.
 5. Source files named in sections 2–3 and latest CI logs above.
 
-Первое действие: перепроверить live branch HEAD и run `48840198393`; продолжить с актуального результата CI и пункта 1 раздела 5. Не начинать проект заново.
+Первое действие: перепроверить live branch HEAD, открыть A1-378 draft APK и продолжить с owner manual test. Не создавать второй APK и не заявлять аудиопереключение рабочим до фактического прослушивания.
