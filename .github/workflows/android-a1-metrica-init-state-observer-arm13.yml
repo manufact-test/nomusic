@@ -108,7 +108,7 @@ on:
   workflow_dispatch:
     inputs:
       export_diagnostic_apk:
-        description: Export one private A1-378 HONOR 50 owner-test APK after CI; a native NO_GO manual export requires the explicit owner-approved token and remains NO_GO
+        description: Export one private A1-384 HONOR 50 owner-test APK after CI; a native NO_GO manual export requires the explicit owner-approved token and remains NO_GO
         required: false
         type: boolean
         default: false
