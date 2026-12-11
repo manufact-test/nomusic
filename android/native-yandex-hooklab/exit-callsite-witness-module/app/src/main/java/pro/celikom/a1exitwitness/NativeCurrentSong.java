@@ -72,13 +72,15 @@ final class NativeCurrentSong {
 
     static final class State {
         final Snapshot song;
-        final String versionStatus, connectionStatus;
+        final String versionStatus, versionFailure, connectionStatus;
         final boolean signedIn;
         final long revision;
 
-        State(Snapshot song,String versionStatus,String connectionStatus,boolean signedIn,long revision) {
+        State(Snapshot song,String versionStatus,String versionFailure,
+                String connectionStatus,boolean signedIn,long revision) {
             this.song=song;
             this.versionStatus=versionStatus;
+            this.versionFailure=versionFailure;
             this.connectionStatus=connectionStatus;
             this.signedIn=signedIn;
             this.revision=revision;
@@ -93,7 +95,7 @@ final class NativeCurrentSong {
         }
 
         String connectionLabel() {
-            if("working".equals(connectionStatus))return "Работает";
+            if("working".equals(connectionStatus))return song==null?"Ищем трек…":"Работает";
             if("connecting".equals(connectionStatus))return "Восстанавливаем связь…";
             if("error".equals(connectionStatus))return "Сбой интеграции";
             return "Остановлен";
@@ -106,7 +108,17 @@ final class NativeCurrentSong {
             if("pending".equals(versionStatus))return "Версия песни CELIKOM на проверке";
             if("approved".equals(versionStatus))return "Версия песни CELIKOM доступна для подмены";
             if("checking".equals(versionStatus))return "Проверяем наличие версии CELIKOM…";
-            return "Не удалось проверить версию песни CELIKOM";
+            if("login_required".equals(versionFailure))
+                return "Проверка версии требует повторного входа в CELIKOM";
+            if("http_404".equals(versionFailure))
+                return "Сервер CELIKOM не поддерживает проверку версии. Обратитесь в поддержку.";
+            if("http_429".equals(versionFailure))
+                return "Проверка версии временно ограничена. Повторите позже.";
+            if("http_5xx".equals(versionFailure))
+                return "Сервер CELIKOM временно недоступен. Повторите проверку.";
+            if("invalid_status".equals(versionFailure))
+                return "Сервер CELIKOM вернул неизвестный статус версии.";
+            return "Не удалось проверить версию песни CELIKOM. Повторите проверку.";
         }
     }
 
@@ -114,6 +126,7 @@ final class NativeCurrentSong {
     private Snapshot current;
     private long revision;
     private String versionStatus="unknown";
+    private String versionFailure="";
     private String connectionStatus="original";
     private boolean signedIn;
 
@@ -124,6 +137,7 @@ final class NativeCurrentSong {
                 if(current!=null) {
                     current=null;
                     versionStatus="unknown";
+                    versionFailure="";
                     revision++;
                     changed=true;
                 }
@@ -138,7 +152,10 @@ final class NativeCurrentSong {
                     revision++;
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
                         metadata.album,metadata.durationMs,revision);
-                    if(!sameId||"checking".equals(versionStatus))versionStatus="unknown";
+                    if(!sameId||"checking".equals(versionStatus)) {
+                        versionStatus="unknown";
+                        versionFailure="";
+                    }
                     changed=true;
                 }
             }
@@ -151,7 +168,8 @@ final class NativeCurrentSong {
     synchronized Snapshot snapshot() {return current;}
 
     synchronized State state() {
-        return new State(current,versionStatus,connectionStatus,signedIn,revision);
+        return new State(current,versionStatus,versionFailure,
+            connectionStatus,signedIn,revision);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -166,6 +184,7 @@ final class NativeCurrentSong {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
                     &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)) {
                 versionStatus="checking";
+                versionFailure="";
                 changed=true;
             }
         }
@@ -180,6 +199,27 @@ final class NativeCurrentSong {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
                     &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)) {
                 versionStatus=status;
+                versionFailure="";
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    /** UI-only transport failure; never grants permission to suggest/upload. */
+    void setVersionFailure(Snapshot pinned,String failure) {
+        if(!"login_required".equals(failure)&&!"http_404".equals(failure)
+                &&!"http_429".equals(failure)&&!"http_5xx".equals(failure)
+                &&!"invalid_status".equals(failure))
+            failure="network_or_response_error";
+        boolean changed=false;
+        synchronized(this) {
+            if(pinned!=null&&current!=null&&pinned.revision==current.revision
+                    &&pinned.id.equals(current.id)
+                    &&(!"unknown".equals(versionStatus)
+                        ||!Objects.equals(versionFailure,failure))) {
+                versionStatus="unknown";
+                versionFailure=failure;
                 changed=true;
             }
         }
@@ -204,7 +244,10 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(signedIn!=value) {
                 signedIn=value;
-                if(!value)versionStatus="unknown";
+                if(!value) {
+                    versionStatus="unknown";
+                    versionFailure="";
+                }
                 changed=true;
             }
         }
