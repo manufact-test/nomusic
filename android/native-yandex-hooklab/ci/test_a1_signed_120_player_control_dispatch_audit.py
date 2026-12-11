@@ -56,6 +56,65 @@ class PlayerControlDispatchAuditTest(unittest.TestCase):
         self.assertEqual(found, {})
         self.assertTrue(truncated)
 
+    def test_receiver_provenance_reports_exact_instance_field_fingerprint(self):
+        class FakeDex:
+            method_count = 2
+
+            def __init__(self):
+                self.data = bytearray(144)
+                struct.pack_into("<II", self.data, 72, 1, 112)
+                struct.pack_into("<III", self.data, 112, 0, 0, 0)
+                struct.pack_into("<II", self.data, 80, 1, 128)
+                struct.pack_into("<HHI", self.data, 128, 1, 2, 1)
+
+            @staticmethod
+            def method_signature(method_id):
+                return {
+                    0: ("Lsynthetic/Holder;", "run", 0),
+                    1: ("Lsynthetic/Command;", "dispatch", 0),
+                }[method_id]
+
+            @staticmethod
+            def method(method_id):
+                owner, name, _proto = FakeDex.method_signature(method_id)
+                return owner, name
+
+            @staticmethod
+            def type(type_index):
+                return {
+                    0: "V",
+                    1: "Lsynthetic/Holder;",
+                    2: "Lsynthetic/Command;",
+                }[type_index]
+
+            @staticmethod
+            def string(_index):
+                return "callback"
+
+        dex = FakeDex()
+        code = bytes([
+            0x54, 0x10, 0x00, 0x00,
+            0x72, 0x10, 0x01, 0x00, 0x00, 0x00,
+            0x0E, 0x00,
+        ])
+        flow = _receiver_flow_summary(
+            dex, code, 0, 0,
+            {"registers_size": 2, "ins_size": 1, "access_flags": 0},
+            set(), {}, {}, {},
+            {"Lsynthetic/Command;": 0x200},
+            {"Lsynthetic/Command;"},
+            [dex],
+        )
+        self.assertEqual(len(flow), 1)
+        self.assertEqual(flow[0]["receiver_origin"], "FIELD")
+        self.assertIsNotNone(flow[0]["receiver_field_fingerprint"])
+        self.assertEqual(
+            flow[0]["receiver_field_type_fingerprint"],
+            _safe_type_fingerprint("Lsynthetic/Command;"),
+        )
+        self.assertNotIn("callback", str(flow))
+        self.assertNotIn("Lsynthetic/Command;", str(flow))
+
     def test_exact_concrete_runnable_selector_never_expands_all_implementors(self):
         owner = "Lsynthetic/ConcreteRunnable;"
         index = {

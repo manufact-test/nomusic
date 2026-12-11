@@ -725,7 +725,7 @@ def _reachable_player_actions_bounded(
 
 MAX_CALLBACK_IMPLEMENTOR_BODIES = 32
 MAX_CALLBACK_IMPLEMENTOR_CALL_CATEGORIES = 24
-MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 16
+MAX_CALLBACK_NESTED_DISPATCH_IMPLEMENTORS = 32
 
 
 
@@ -885,6 +885,24 @@ def _field_type_descriptor(dex, field_id):
     return dex.type(type_index)
 
 
+def _safe_field_identity_fingerprints(dex, field_id):
+    field_count, field_off = struct.unpack_from("<II", dex.data, 80)
+    if field_id < 0 or field_id >= field_count or field_off + field_count * 8 > len(dex.data):
+        return None
+    class_index, type_index, name_index = struct.unpack_from(
+        "<HHI", dex.data, field_off + field_id * 8
+    )
+    owner = dex.type(class_index)
+    field_type = dex.type(type_index)
+    name = dex.string(name_index)
+    identity = owner + "->" + name + ":" + field_type
+    return {
+        "fingerprint": hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12].upper(),
+        "owner_fingerprint": _safe_type_fingerprint(owner),
+        "type_fingerprint": _safe_type_fingerprint(field_type),
+    }
+
+
 def _invoke_registers(code, pc, opcode):
     if 0x6E <= opcode <= 0x72:
         count = code[pc + 1] >> 4
@@ -983,6 +1001,7 @@ def _receiver_flow_summary(
     ins_size = method_metadata["ins_size"]
     access_flags = method_metadata["access_flags"]
     register_state = {}
+    register_field_id = {}
     register = registers_size - ins_size
     if not (access_flags & 0x8):
         register_state[register] = ("THIS", owner)
@@ -1033,6 +1052,14 @@ def _receiver_flow_summary(
                 register_state.get(registers[0], ("LOCAL", None))
                 if registers and not is_static else ("STATIC", None)
             )
+            receiver_field_id = (
+                register_field_id.get(registers[0])
+                if registers and not is_static else None
+            )
+            receiver_field = (
+                _safe_field_identity_fingerprints(dex, receiver_field_id)
+                if receiver_field_id is not None else None
+            )
             explicit_registers = registers[1:] if registers and not is_static else registers
             argument_states = [
                 register_state.get(item, ("LOCAL", None))
@@ -1079,6 +1106,16 @@ def _receiver_flow_summary(
                     "target_fingerprint": _safe_method_fingerprint(
                         target_owner, target_name, target_proto
                     ),
+                    "receiver_field_id": receiver_field_id,
+                    "receiver_field_fingerprint": (
+                        receiver_field.get("fingerprint") if receiver_field else None
+                    ),
+                    "receiver_field_owner_fingerprint": (
+                        receiver_field.get("owner_fingerprint") if receiver_field else None
+                    ),
+                    "receiver_field_type_fingerprint": (
+                        receiver_field.get("type_fingerprint") if receiver_field else None
+                    ),
                     "target_contract": _known_dispatch_contract(target_owner),
                     "target_owner_family": target_family,
                     "target_owner_kind": target_kind,
@@ -1114,6 +1151,10 @@ def _receiver_flow_summary(
                 register_state[dest] = register_state[source]
             else:
                 register_state.pop(dest, None)
+            if source in register_field_id:
+                register_field_id[dest] = register_field_id[source]
+            else:
+                register_field_id.pop(dest, None)
         elif opcode in (0x02, 0x05, 0x08):
             dest = code[pc + 1]
             source = struct.unpack_from("<H", code, pc + 2)[0]
@@ -1121,6 +1162,10 @@ def _receiver_flow_summary(
                 register_state[dest] = register_state[source]
             else:
                 register_state.pop(dest, None)
+            if source in register_field_id:
+                register_field_id[dest] = register_field_id[source]
+            else:
+                register_field_id.pop(dest, None)
         elif opcode in (0x03, 0x06, 0x09):
             dest = struct.unpack_from("<H", code, pc + 2)[0]
             source = struct.unpack_from("<H", code, pc + 4)[0]
@@ -1128,19 +1173,27 @@ def _receiver_flow_summary(
                 register_state[dest] = register_state[source]
             else:
                 register_state.pop(dest, None)
+            if source in register_field_id:
+                register_field_id[dest] = register_field_id[source]
+            else:
+                register_field_id.pop(dest, None)
         elif opcode in (0x0A, 0x0B, 0x0C):
             dest = code[pc + 1]
             if opcode == 0x0C and pending_return_type:
                 register_state[dest] = ("CALL_RESULT", pending_return_type)
             else:
                 register_state.pop(dest, None)
+            register_field_id.pop(dest, None)
             pending_return_type = None
         elif opcode == 0x0D:
             register_state[code[pc + 1]] = ("EXCEPTION", "Ljava/lang/Throwable;")
+            register_field_id.pop(code[pc + 1], None)
         elif opcode in (0x1A, 0x1B):
             register_state[code[pc + 1]] = ("CONST_STRING", "Ljava/lang/String;")
+            register_field_id.pop(code[pc + 1], None)
         elif opcode == 0x1C:
             register_state[code[pc + 1]] = ("CONST_CLASS", "Ljava/lang/Class;")
+            register_field_id.pop(code[pc + 1], None)
         elif opcode == 0x1F:
             register = code[pc + 1]
             type_index = struct.unpack_from("<H", code, pc + 2)[0]
@@ -1149,40 +1202,52 @@ def _receiver_flow_summary(
         elif opcode == 0x22:
             type_index = struct.unpack_from("<H", code, pc + 2)[0]
             register_state[code[pc + 1]] = ("NEW_INSTANCE", dex.type(type_index))
+            register_field_id.pop(code[pc + 1], None)
         elif opcode == 0x23:
             type_index = struct.unpack_from("<H", code, pc + 2)[0]
             register_state[code[pc + 1]] = ("NEW_ARRAY", dex.type(type_index))
+            register_field_id.pop(code[pc + 1], None)
         elif opcode == 0x54:
             dest = code[pc + 1] & 0x0F
             field_id = struct.unpack_from("<H", code, pc + 2)[0]
             register_state[dest] = ("FIELD", _field_type_descriptor(dex, field_id))
+            register_field_id[dest] = field_id
         elif opcode == 0x62:
             dest = code[pc + 1]
             field_id = struct.unpack_from("<H", code, pc + 2)[0]
             register_state[dest] = ("STATIC_FIELD", _field_type_descriptor(dex, field_id))
+            register_field_id[dest] = field_id
         elif opcode == 0x46:
             dest = code[pc + 1]
             array_reg = code[pc + 2]
             array_type = register_state.get(array_reg, ("LOCAL", None))[1]
             element_type = array_type[1:] if array_type and array_type.startswith("[") else None
             register_state[dest] = ("ARRAY_ELEMENT", element_type)
+            register_field_id.pop(dest, None)
         elif opcode == 0x12:
             register_state.pop(code[pc + 1] & 0x0F, None)
+            register_field_id.pop(code[pc + 1] & 0x0F, None)
         elif opcode in tuple(range(0x13, 0x1A)) + (0x20, 0x21) + tuple(range(0x2D, 0x32)):
             register_state.pop(code[pc + 1], None)
+            register_field_id.pop(code[pc + 1], None)
         elif opcode in tuple(range(0x44, 0x4B)):
             if opcode != 0x46:
                 register_state.pop(code[pc + 1], None)
+                register_field_id.pop(code[pc + 1], None)
         elif opcode in tuple(range(0x52, 0x59)):
             if opcode != 0x54:
                 register_state.pop(code[pc + 1] & 0x0F, None)
+                register_field_id.pop(code[pc + 1] & 0x0F, None)
         elif opcode in tuple(range(0x60, 0x67)):
             if opcode != 0x62:
                 register_state.pop(code[pc + 1], None)
+                register_field_id.pop(code[pc + 1], None)
         elif opcode in tuple(range(0x7B, 0x90)) + tuple(range(0xB0, 0xD0)) + tuple(range(0xD0, 0xE3)):
             register_state.pop(code[pc + 1] & 0x0F, None)
+            register_field_id.pop(code[pc + 1] & 0x0F, None)
         elif opcode in tuple(range(0x90, 0xB0)):
             register_state.pop(code[pc + 1], None)
+            register_field_id.pop(code[pc + 1], None)
     return result
 
 
