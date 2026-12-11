@@ -99,11 +99,17 @@ jobs:
           publisher_transport = (base / "NativePublisherTransport.java").read_text()
           source_evidence = (base / "NativeRendererStreamEvidence.java").read_text()
           require(ui.count('NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(')>=2
-                  and ui.count('NativePublisherTransport.currentPositionMs(')>=2
+                  and ui.count('NativePublisherTransport.currentPositionMs(')>=1
+                  and 'NativePublisherTransport.stop(publisher,pinned)' in ui
+                  and 'NativePublisherTransport.restore(publisher,pinned)' in ui
                   and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
                   and 'return (android.media.session.MediaSession)selected;' in ui
-                  and 'controls.pause();' not in publisher_transport
-                  and 'controls.stop();' not in publisher_transport
+                  and 'MediaController controller=verified(session,pinned);' in publisher_transport
+                  and 'NativeCurrentSong.preferredStopAction' in publisher_transport
+                  and 'PlaybackState.ACTION_PAUSE' in publisher_transport
+                  and 'PlaybackState.ACTION_STOP' in publisher_transport
+                  and 'controls.pause();' in publisher_transport
+                  and 'controls.stop();' in publisher_transport
                   and 'pinned.id.equals(exact)?controller:null' in publisher_transport
                   and 'PlaybackState.STATE_PLAYING' in publisher_transport
                   and 'PlaybackState.STATE_PAUSED' in publisher_transport
