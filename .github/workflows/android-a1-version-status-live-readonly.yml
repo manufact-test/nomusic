@@ -1,0 +1,34 @@
+name: CELIKOM A1 exact version-status live route — read-only
+on:
+  push:
+    branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
+    paths:
+      - '.github/workflows/android-a1-version-status-live-readonly.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deployed-api-version-presence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe only the public authentication boundary, never send credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A synthetic numeric track ID; never use an owner's track, token or account.
+          # GET only, no redirects and no response body in logs. The endpoint must
+          # demand authentication before it can return any song presence state.
+          status="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --connect-timeout 5 --max-time 15 \
+            --max-redirs 0 --header 'Accept: application/json' \
+            'https://api.celikom.com/api/v1/tracks/version-status?service=yandex&track_id=1' || true)"
+          case "$status" in
+            401) echo 'VERSION_STATUS_LIVE_ROUTE_AUTH_CHALLENGE_401';;
+            403) echo 'VERSION_STATUS_LIVE_AUTH_OR_EDGE_REJECTED_403';;
+            404) echo '::error::VERSION_STATUS_LIVE_ROUTE_404_OR_DISABLED';exit 4;;
+            000|'') echo '::error::VERSION_STATUS_LIVE_UNREACHABLE';exit 5;;
+            200) echo '::error::VERSION_STATUS_LIVE_PUBLIC_RESPONSE_UNEXPECTED';exit 6;;
+            *) echo "::error::VERSION_STATUS_LIVE_HTTP_${status}";exit 7;;
+          esac
+          echo 'READ_ONLY_PUBLIC_ROUTE_PROBE_ONLY_NO_AUTHENTICATED_PRESENCE_PROVEN'
