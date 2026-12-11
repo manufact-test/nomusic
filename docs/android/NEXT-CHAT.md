@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — NEXT CHAT HANDOFF (A1-384 OWNER REJECTED)
 
+> **A1-385 update (12.12.2026):** Added `docs/android/A1-385-REAL-PLAYBACK-OWNER-SOURCE-RESTORE-20261212.md`. Source-backed finding: `CelikoFileInfoResponsePatcher` rewrites FileInfo **in place** and does not retain original URL/key/codec on success; reusing the same Source is NOT a proven original Restore. Real output is original Yandex ExoPlayer; selected MediaSession control path is not proven the exact owner. Exact direct Player Stop needs current SLOT_B/Period/MediaItem identity; Restore additionally needs proven fresh original Source construction. A1-384 remains owner-rejected. No new code or APK accepted. Owner baseline frozen.
+
+
 Дата: 12.12.2026
 
 **Repository:** `manufact-test/nomusic`  
