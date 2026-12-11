@@ -128,6 +128,15 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
+        // Presence is not confirmed: never send a real request or upload
+        // from the shade. Offer a safe way to retry the read-only check.
+        if(state.song!=null
+                &&("unknown".equals(state.versionStatus)
+                    ||"checking".equals(state.versionStatus))) {
+            PendingIntent check=activityIntent("open",state.song,REQUEST_OPEN);
+            if(check!=null)builder.addAction(new Notification.Action.Builder(
+                smallIcon,"Проверить версию",check).build());
+        }
         if(state.canSuggest()&&state.song!=null) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
