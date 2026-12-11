@@ -92,8 +92,10 @@ jobs:
                   and 'NativePublisherTransport.restore(publisher,pinned)' in ui
                   and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
                   and 'return (android.media.session.MediaSession)selected;' in ui
-                  and 'controls.pause();' in publisher_transport
+                  and 'controls.pause();' not in publisher_transport
+                  and 'controls.stop();' not in publisher_transport
                   and 'controls.playFromMediaId(rawMediaId,null);' in publisher_transport
+                  and 'PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID' in publisher_transport
                   and 'PlaybackState.ACTION_PLAY_FROM_MEDIA_ID' in publisher_transport
                   and 'pinned.id.equals(NativeYandexTrackLink.trackId(rawMediaId))' in publisher_transport
                   and 'pinned.id.equals(exact)?controller:null' in publisher_transport
@@ -202,6 +204,20 @@ jobs:
                   'data-support-panel','data-auth-promo-panel']:
               require(landmark in html and landmark in extension_html,
                       "mobile popup missing canonical extension landmark "+landmark)
+          require('data-action="start"' in html and 'data-action="stop"' in html
+                  and 'grid-template-columns:repeat(2,minmax(0,1fr))!important' in mobile
+                  and '.replace("<button type=' not in popup
+                  and 'const start=q("[data-action=start]"),stop=q("[data-action=stop]");' in script
+                  and 'toggle.dataset.action' not in script
+                  and 'celikom-version-retry' not in script
+                  and 'Повторить проверку версии' not in script,
+                  "mobile UI must retain the exact two extension playback buttons without invented retry")
+          require('show("[data-action=diagnostics]",false)' in script
+                  and 'if(event==="admin"){show("[data-action=diagnostics]",signed&&data.allowed===true);return;}' in script
+                  and 'case "admin-check":' in popup
+                  and 'control.checkDiagnosticAccess(status->' in popup
+                  and 'if("diagnostics_allowed".equals(status))commands.exportDiagnostics();' in popup,
+                  "diagnostic button must be admin-only, hidden after account change, and server-rechecked on export")
           require('WebView' in popup and 'loadDataWithBaseURL(null,page' in popup
                   and 'settings.setAllowFileAccess(false);' in popup
                   and 'settings.setAllowContentAccess(false);' in popup
