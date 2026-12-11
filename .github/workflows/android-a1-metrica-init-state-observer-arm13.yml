@@ -1,3 +1,4 @@
+# A1-366: owner-requested new private HONOR50 APK after screenshot-verified desktop UI rewrite; same frozen audio and signer, no product release.
 # A1-365 retry: source inventory now accounts for NativePublisherTransport, retaining all guards.
 # A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
