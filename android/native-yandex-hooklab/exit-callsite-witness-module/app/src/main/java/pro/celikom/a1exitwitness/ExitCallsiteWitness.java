@@ -9091,12 +9091,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     control.stop(); // Revoke future CELIKOM grants first.
                     String result=NativePublisherTransport.stop(publisher,pinned);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
-                    Toast.makeText(activity,
-                        "REPREPARE_REQUESTED".equals(result)
-                            ||"PREPARE_AND_PLAY_REQUESTED".equals(result)
-                            ?"Подмена выключена. Запросили оригинал текущей песни у Яндекс Музыки."
-                            :"Подмена выключена. Перезапустите текущую песню в Яндекс Музыке для оригинала.",
-                        Toast.LENGTH_LONG).show();
+                    // No intrusive native toast: dispatch is not verified audio
+                    // and must never be shown as a successful acoustic switch.
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void restore() {
@@ -9107,12 +9103,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     control.stop(); // Must precede publisher source reprepare.
                     String result=NativePublisherTransport.restore(publisher,pinned);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
-                    Toast.makeText(activity,
-                        "REPREPARE_REQUESTED".equals(result)
-                            ||"PREPARE_AND_PLAY_REQUESTED".equals(result)
-                            ?"Запрошен оригинал текущей песни у Яндекс Музыки. Проверьте звук."
-                            :"Подмена отключена. Для оригинала перезапустите песню в Яндекс Музыке.",
-                        Toast.LENGTH_LONG).show();
+                    // Same exact-track request path, without a misleading
+                    // "original requested" overlay or toast.
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void exportDiagnostics() {
