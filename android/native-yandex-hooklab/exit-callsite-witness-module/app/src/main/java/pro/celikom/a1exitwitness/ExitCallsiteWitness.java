@@ -8718,8 +8718,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
                         Object result=chain.proceed(); // exactly one vendor call.
-                        if(!(candidate instanceof android.media.session.PlaybackState))
+                        if(!(candidate instanceof android.media.session.PlaybackState)) {
+                            boolean selected;
+                            synchronized(customerMediaSessionLock) {
+                                customerSessionPlaybackStates.remove(session);
+                                selected=currentCustomerMediaSession==session;
+                            }
+                            if(selected)CURRENT_CUSTOMER_SONG.setPlaybackStatus("unknown");
                             return result;
+                        }
                         int state=((android.media.session.PlaybackState)candidate).getState();
                         boolean selected,active;
                         NativeCurrentSong.Metadata metadata;
