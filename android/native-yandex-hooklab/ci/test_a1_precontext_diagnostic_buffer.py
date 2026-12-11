@@ -40,7 +40,7 @@ class PreContextDiagnosticBufferTest(unittest.TestCase):
 
     def test_fileinfo_cipher_decoder_and_transport_are_correlated_read_only(self):
         for marker in (
-            "MAINLINE_PLAYBACK_TRACE", "TRACK_GENERATION", "CIPHER_MARKER_INIT",
+            "MAINLINE_PLAYBACK_TRACE", "CORRELATION_GENERATION", "CIPHER_MARKER_INIT",
             "CIPHER_PASSTHROUGH", "CODEC_CONFIG", "CODEC_START", "CODEC_FLUSH",
             "AUDIOTRACK_PLAY", "PLAYER_CONTROL", "MEDIASESSION_SET_CALLBACK",
             "elapsed_ms="

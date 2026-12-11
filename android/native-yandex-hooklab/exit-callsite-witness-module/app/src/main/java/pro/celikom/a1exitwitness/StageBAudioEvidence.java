@@ -647,12 +647,6 @@ final class StageBAudioEvidence {
             NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CALLBACK_BOUND);
     }
     /**
-     * A TCA creator can precede Activity resume and owner activation. Its exact
-     * key is retained in the bounded weak birth ledger, but the callback may be
-     * absent or the owner disabled at that instant. Replay only recent,
-     * non-conflicted exact creator keys after the owner is enabled.
-     */
-    /**
      * A creator can precede owner activation. Replay it only when its exact
      * key is the pinned current MediaSession Track ID. Recent sibling and
      * queue-prefetch keys must never be substituted for the current song.
