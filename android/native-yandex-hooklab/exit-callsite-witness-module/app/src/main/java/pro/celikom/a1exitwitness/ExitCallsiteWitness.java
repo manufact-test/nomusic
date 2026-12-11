@@ -9264,6 +9264,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             ownerAutoStartStatus="ВКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
+            NativeCurrentSong.Snapshot manual=ownerManualStartSong;
+            ownerManualStartSong=null;
+            if(manual!=null)requestManualCurrentTrackStart(control,manual);
             return;
         }
         if(!control.hasSession()) {
@@ -9310,13 +9313,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ?manual:CURRENT_CUSTOMER_SONG.snapshot();
                 boolean pinCurrent=currentPin!=null && !ownerManualStopped
                     && control.enabled() && CURRENT_CUSTOMER_SONG.same(currentPin,false);
-                if(pinCurrent) {
+                if(pinCurrent && manual==null) {
                     emitFileInfoCorrelation(currentPin.id,"CURRENT_MEDIASESSION_PIN",
                         "REVISION_"+currentPin.revision);
                     int replayed=STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","CURRENT_TRACK_ONLY",
                         replayed>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
-                } else {
+                } else if(!pinCurrent) {
                     STAGE_B_AUDIO.prefetchCurrentCreatorKey(null);
                     String reason=ownerManualStopped || !control.enabled()
                         ?"OWNER_DISABLED_BEFORE_PREFETCH"
@@ -9324,42 +9327,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         :currentSnapshotMismatch(currentPin);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","CURRENT_TRACK_ONLY",reason);
                 }
-                // Start must not be a cosmetic toggle. Re-open only the
-                // still-pinned exact publisher source after the authenticated
-                // CELIKOM owner grant gate has actually become enabled.
-                if(manual!=null&&!ownerManualStopped&&control.enabled()
-                        &&CURRENT_CUSTOMER_SONG.same(manual,false)) {
-                    control.whenCurrentTrackAudioReady(manual.id,ready->{
-                        if(ownerManualStopped || !control.enabled()) {
-                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                                "OWNER_DISABLED_BEFORE_REPREPARE");
-                            return;
-                        }
-                        if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
-                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                                currentSnapshotMismatch(manual));
-                            return;
-                        }
-                        if(!"grant_ready".equals(ready)) {
-                            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                                "CURRENT_GRANT_NOT_READY");
-                            return;
-                        }
-                        android.media.session.MediaSession publisher=
-                            selectedPublisherMediaSession();
-                        long position=NativePublisherTransport.currentPositionMs(
-                            publisher,manual);
-                        String requested=NATIVE_RENDERER_EVIDENCE
-                            .reprepareCurrentOriginalSource(manual.id,position);
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
-                        refreshCustomerSongStatus(false);
-                    });
-                } else if(manual!=null) {
-                    String reason=ownerManualStopped || !control.enabled()
-                        ?"OWNER_DISABLED_BEFORE_REPREPARE"
-                        :currentSnapshotMismatch(manual);
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",reason);
-                }
+                if(manual!=null)requestManualCurrentTrackStart(control,manual);
             } else {
                 ownerManualStartSong=null;
             }
@@ -9372,6 +9340,46 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"refresh_failed".equals(code)?"REFRESH_FAILED"
                 :"activation_failed".equals(code)?"ACTIVATION_FAILED":"FAILED";
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",event);
+        });
+    }
+
+    /**
+     * Resolve the exact MediaSession-pinned track's signed grant, then reprepare
+     * only while the same NativeCurrentSong ID+revision is still current.
+     */
+    private void requestManualCurrentTrackStart(
+            NativeOwnerControlPlane control,NativeCurrentSong.Snapshot manual) {
+        if(manual==null)return;
+        if(ownerManualStopped||!control.enabled()) {
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_GRANT_WAIT");
+            return;
+        }
+        if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
+            return;
+        }
+        emitFileInfoCorrelation(manual.id,"CURRENT_MEDIASESSION_PIN",
+            "REVISION_"+manual.revision);
+        control.whenCurrentTrackAudioReady(manual.id,ready->{
+            if(ownerManualStopped||!control.enabled()) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_REPREPARE");
+                return;
+            }
+            if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
+                return;
+            }
+            if(!"grant_ready".equals(ready)) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START","CURRENT_GRANT_NOT_READY");
+                return;
+            }
+            android.media.session.MediaSession publisher=selectedPublisherMediaSession();
+            long position=NativePublisherTransport.currentPositionMs(publisher,manual);
+            String requested=NATIVE_RENDERER_EVIDENCE
+                .reprepareCurrentOriginalSource(manual.id,position);
+            emitFileInfoCorrelation(manual.id,"START_REPREPARE",requested);
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
+            refreshCustomerSongStatus(false);
         });
     }
 

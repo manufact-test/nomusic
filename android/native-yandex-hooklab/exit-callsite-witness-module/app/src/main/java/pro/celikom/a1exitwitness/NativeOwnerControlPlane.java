@@ -476,19 +476,29 @@ final class NativeOwnerControlPlane {
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(exactTrackId)) {
             reply(callback,"grant_unavailable",generation);return;
         }
+        ExitCallsiteWitness.emitFileInfoCorrelation(exactTrackId,
+            "START_GRANT_WAIT","REQUESTED");
         warmFileInfoGrantFromPublisherTrackId(exactTrackId);
         customerNetwork.execute(()->{
             FileInfoGrantCache.Pending pending=
                 fileInfoGrantCache.pending(exactTrackId,generation);
+            boolean completed=pending==null;
+            boolean interrupted=false;
             if(pending!=null)try {
-                pending.await(3000L,TimeUnit.MILLISECONDS);
-            } catch(InterruptedException interrupted) {
+                completed=pending.await(3000L,TimeUnit.MILLISECONDS);
+            } catch(InterruptedException failure) {
+                interrupted=true;
                 Thread.currentThread().interrupt();
             }
-            String result=enabled && epoch.get()==generation
-                && hasVerifiedCurrentTrackReplacement(exactTrackId)
-                    ?"grant_ready":"grant_unavailable";
-            reply(callback,result,generation);
+            boolean ready=enabled && epoch.get()==generation
+                && hasVerifiedCurrentTrackReplacement(exactTrackId);
+            String waitResult=ready?"GRANT_READY"
+                :pending==null?"NO_PENDING_GRANT"
+                :!completed?(interrupted?"PENDING_INTERRUPTED":"PENDING_TIMEOUT")
+                :"GRANT_UNAVAILABLE";
+            ExitCallsiteWitness.emitFileInfoCorrelation(exactTrackId,
+                "START_GRANT_WAIT",waitResult);
+            reply(callback,ready?"grant_ready":"grant_unavailable",generation);
         });
     }
 
