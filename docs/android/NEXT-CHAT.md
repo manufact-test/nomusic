@@ -1,6 +1,6 @@
 # CURRENT HANDOFF — A1-376: продолжить точную identity и реальное переключение аудио, затем выдать один owner APK
 
-**Текущий рабочий HEAD:** `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` в ветке `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Последний audio-code commit — A1-374 `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2`; A1-375 HEAD-коммит меняет только static audit. Frozen owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` не трогать.
+**Текущий HEAD ветки:** `940751eaa0ab7336b8f5f4f5357252cbd7077397` (docs-only handoff commit A1-376); **последний code HEAD:** `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` в ветке `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Последний audio-code commit — A1-374 `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2`; A1-375 HEAD-коммит меняет только static audit. Frozen owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` не трогать.
 
 **Сначала прочитать:** [A1-376 — текущий код, CI, точные следующие шаги и итоговый owner APK](A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md), затем [A1-370 — исходный отказ владельца и требования](A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md) и [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md).
 

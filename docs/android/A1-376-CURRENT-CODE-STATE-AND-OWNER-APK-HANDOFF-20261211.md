@@ -3,9 +3,10 @@
 Дата: 11.12.2026  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Текущий HEAD: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3`  
+Текущий HEAD ветки: `940751eaa0ab7336b8f5f4f5357252cbd7077397` (docs-only A1-376)  
+Последний code HEAD: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3`  
 Последний audio-code commit: `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2` (A1-374)  
-Последний commit HEAD: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` (A1-375, только static audit)  
+Последний code commit: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` (A1-375, только static audit)  
 Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
 ## 1. Что владелец принял и что остаётся
