@@ -1,3 +1,4 @@
+# A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
 name: CELIKOM A1-362 owner test build with MAINLINE-1 runtime gates HONOR50
 # A1-362: one owner-approved private test draft. Native NO_GO is preserved; only the exact no-resume/no-crash + entry-screen-pass case may export after explicit owner approval. Never a product release.
