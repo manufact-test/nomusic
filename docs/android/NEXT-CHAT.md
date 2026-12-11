@@ -1,20 +1,44 @@
-# CURRENT HANDOFF — A1-376: продолжить точную identity и реальное переключение аудио, затем выдать один owner APK
+# CURRENT HANDOFF — A1-378: exact TrackID gate, truthful version actions, pause state, one final owner APK
 
-**Текущий HEAD ветки:** `940751eaa0ab7336b8f5f4f5357252cbd7077397` (docs-only handoff commit A1-376); **последний code HEAD:** `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` в ветке `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Последний audio-code commit — A1-374 `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2`; A1-375 HEAD-коммит меняет только static audit. Frozen owner-accepted audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` не трогать.
+**Live code HEAD:** 50ee1c7f79be5934f7ad57ee6d4a9df14762428d  
+**Working branch:** experiment/android-a1-metrica-init-state-observer-arm13-20261112  
+**Repository:** manufact-test/nomusic  
+**Frozen owner-accepted audio baseline:** 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — do not touch.
 
-**Сначала прочитать:** [A1-376 — текущий код, CI, точные следующие шаги и итоговый owner APK](A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md), затем [A1-370 — исходный отказ владельца и требования](A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md) и [главный регламент](CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md).
+**Read first:** A1-376-CURRENT-CODE-STATE-AND-OWNER-APK-HANDOFF-20261211.md (contains A1-377/A1-378 addendum), A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md, CELIKOM-A1-OPERATING-RULES-AND-ROADMAP-20261210.md.
 
-**Owner acceptance:** A1-369 REJECTED. Единственное принятое изменение — Stop тёмная/нейтральная; не красить. Start/Stop/Restore ещё не доказали слышимое переключение. Открыты точная identity/grant/source, version-status и кнопки, Pause status в панели/шторке, однострочные действия шторки. Позднее закрытие после установки — monitor-only.
+**Owner acceptance:** A1-369 REJECTED. Only accepted UI change is dark/neutral Stop. Keep it unchanged. No Start/Stop/Restore audible PASS has been established. No APK from A1-377/A1-378 has been delivered.
 
-**Что уже закоммичено:** A1-371 late exact publisher TrackID resolver; A1-372 pinned manual Start + grant-wait diagnostics; A1-373 self-contained numeric ID check; A1-374 вызов late resolver перед Stop/Restore/Start; A1-375 точный Runnable receiver field static audit. Подробности и SHA — в A1-376.
+## What changed
 
-**Последний CI:** A1-375 static-only [#48814016715] PASS, без APK/ARM13/full module compile. A1-374 ARM13 [#48812509965] NO_GO из-за clone main activity 0/25 resumed и отсутствия native audio hooks; x64 compile [#48812510073] сорвался из-за runner disk-full (OSError 28), не из-за установленной Java compile error. Не объявлять эти проверки product PASS.
+- A1-377: Suggest/Upload visibility now follows canSuggest / canUpload; unknown/checking and approved/pending hide actions. Selected Yandex MediaSession playback state now reaches the panel and shade: «Работает», «Пауза», «Отключено». Disabled notification remains visible for an exact selected song; action captions shortened for one-line fit. Follow-up fixes removed stale JS ready references, aligned CI UI contract and made playback-hook readiness retryable.
+- A1-378: source reprepare now requires an exact publisher Track ID from the same successful setter lineage. Missing/pending/mismatched IDs fail closed. Existing PeriodID, SLOT_B, source and owner-generation guards are unchanged.
+- The late resolver remains exact: same weak wrapper/Track/Album references and setter generation; it is not a title/artist guess.
 
-**Важная поправка:** не повторять прежний поспешный вывод, что reprepare того же source — no-op. Текущий код повторно вызывает точный publisher setter, а hook перед ним делает `nativeExoBytes.supersedeSelection()`. Но фактическое создание нового DataSource/Period и audible original ещё не доказано. Подробности в A1-376.
+## Critical findings
 
-**Первая задача:** проверить live HEAD и продолжить P0-A: доказать один Track ID/revision от MediaSession через late resolver, Resolve/cache/FileInfo и selected source/Period; одновременно закончить узкий static dispatch audit A1-375 по field 41732 / candidate 35B15A…. Не ослаблять guards и не менять frozen audio. Затем закрыть version status и Pause/notification UI. Только после всего — один согласованный приватный owner-test APK (UPDATE_EXISTING, прежний signer, provenance/SHA/checklist) и передать его владельцу. Не делать промежуточные APK.
-  
-**Остальной текст ниже — архив предыдущих handoff; он не отменяет этот верхний актуальный блок.**
+- Owner diagnostic CELIKOM-A1-Diagnostics-1796996618578.txt: 6BF10778BC254197 and 8ED9588C9B2F4C53 are privacy-safe correlation IDs derived from exact Track IDs. The correlation layer reuses one ID for the same Track ID within 120s. Two different NEW_TRACK_ID correlations ~35s apart therefore represent different Track IDs. First flow began while MediaSession identity was UNKNOWN and got APPROVED; later pinned current MediaSession ID got NOT_FOUND. Never reuse the first grant for the second track. FileInfoGrantCache is keyed by exact Track ID.
+- A1-375 static player-dispatch audit: Runnable body B5F6C653F131 invokes interface field 41732; interface target has 22 possible implementors including 35B15A37FE64. Exact receiver target count is zero; runtime dispatch/current-player receiver identity remain unproven. Verdict stays STATIC_DIRECT_CALLSITE_CENSUS_ONLY — STATIC NO_GO.
+- Owner same-source reprepare calls supersedeSelection() before the original publisher setter and then chain.proceed() once. JVM route tests cover stale selection rejection; actual signed publisher Period/DataSource reprepare and audible result remain unproven.
+
+## CI at A1-378 code HEAD
+
+- Exact native renderer observer JVM regressions: PASS (#48824707534).
+- A1 #170 read-only module compile: PASS (#48824707656).
+- Account/diagnostic UI contract: PASS (#48824182799).
+- Full x64 private module compile: queued/in progress (#48824707473 at last check).
+- Disposable native ARM13 owner test and clone-alone ARM13: in progress (#48824707530 / #48824707526 at last check).
+- No APK yet. Do not send intermediate builds.
+
+## Next actions
+
+1. Finish full x64 compile and required CI. Record ARM13 result honestly; a repeated NO_GO is not PASS.
+2. Keep exact Track ID binding fail-closed. Verify late resolver on the same setter and current pinned ID through Resolve/cache/grant/source. Do not loosen PeriodID/SLOT_B/source/owner-generation checks.
+3. Do not claim the 41732/35B dispatch is proven unless receiver identity is uniquely resolved.
+4. Complete owner manual test of one private APK on HONOR 50: Start → Stop → Start → Restore on a track with a known approved CELIKOM version; verify version action visibility, «Работает»/«Пауза»/«Отключено» and notification layout.
+5. Produce exactly one private APK only after complete CI/compile, signature and provenance checks. Same package and signer, UPDATE_EXISTING only, SHA256 and short Russian checklist. If ARM13 is NO_GO, use only the explicit owner-approved manual-test export path and preserve the NO_GO in provenance; never substitute PASS.
+
+**Never touch:** frozen audio baseline, global main, server, installer/lifecycle, account or owner signer. No production release. Do not announce audio switching works until HONOR 50 listening confirms it.
 
 ---
 

@@ -3,11 +3,61 @@
 Дата: 11.12.2026  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Текущий HEAD ветки: `940751eaa0ab7336b8f5f4f5357252cbd7077397` (docs-only A1-376)  
-Последний code HEAD: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3`  
-Последний audio-code commit: `15525331bd6fd005ba2a711c292dc3c1d8e7f4e2` (A1-374)  
-Последний code commit: `39a0c86c317d6ddcf9aa96ca320eecccb168f1d3` (A1-375, только static audit)  
+Текущий HEAD ветки перед этим docs-only обновлением: `50ee1c7f79be5934f7ad57ee6d4a9df14762428d` (A1-378, strict exact publisher TrackID gate)  
+Последний code HEAD: `50ee1c7f79be5934f7ad57ee6d4a9df14762428d`  
+Последние UI/playback commits: A1-377 `ee9477e05d1dfe7289618b08313f2a2be887f308` + follow-ups `9560bc6aeb69fcb2b07023dd4f038368ce72fd90`, `52d30e865149094793e6e065281bc9f26afaebd5`, `a765219344e4c9a609ea2ba56cdc6050d76215c7`, `7ff42a4844e4bdc0686e7e3d04576b4c56a27e98`  
+Последний audio-code commit: A1-378 `50ee1c7f79be5934f7ad57ee6d4a9df14762428d`  
 Owner-accepted audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
+
+
+## CURRENT ADDENDUM — A1-377 / A1-378 (supersedes stale next-step statements below)
+
+### Code changes now present
+
+**A1-377 — version-action visibility and real MediaSession playback state**
+- NativeCelikomWebPanel now binds Suggest/Upload visibility to canSuggest / canUpload. Unknown/checking and approved/pending do not expose submission actions; Upload additionally requires uploadable duration. The stale JS ready reference was removed and the account UI contract was updated to assert the fail-closed behavior.
+- NativeCurrentSong now carries a separate playbackStatus; the selected Yandex MediaSession.setPlaybackState hook updates it per session. The hook retry guard now includes playback-hook readiness, and null/released states clear the cached playback value.
+- Panel and shade labels distinguish «Работает», «Пауза», «Отключено» (buffering is «Загрузка…»). The shade remains visible for an exact selected song when CELIKOM is disabled, so «Отключено» can actually be shown. Notification action captions were shortened to fit one line.
+- These are code changes, not HONOR 50 acceptance. Screenshot/OEM rendering still needs the owner check.
+
+**A1-378 — strict publisher TrackID before owner source reprepare**
+- reprepareCurrentOriginalSource() no longer accepts NO_EXACT_SOURCE_TRACK_ID or NO_EXACT_SOURCE_TRACK_ID_PENDING.
+- Only SAME_TRACK_SETTER_STRUCTURAL_ONLY or SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY may pass the TrackID gate. Exact current MediaSession Track ID must match the same successful publisher source setter lineage before the original setter can be called.
+- Added policy tests for synchronous ID, late exact ID, missing ID, pending ID and mismatch. PeriodID, SLOT_B, source reference and owner generation checks remain mandatory.
+- If the late resolver does not produce the exact ID, Start/Stop/Restore fail closed; do not reintroduce the old missing-ID exception to make a button appear to work.
+
+### Resolve-flow finding from owner diagnostic 1796996618578
+
+- FileInfoPlaybackCorrelation hashes the exact numeric Track ID with SHA-256 and reuses a correlation ID for the same Track ID within a 120-second window (TRACK_WINDOW_MS=120000).
+- The two trace IDs 6BF10778BC254197 and 8ED9588C9B2F4C53 each began as NEW_TRACK_ID, only ~35 seconds apart. They therefore represent different publisher Track IDs, not duplicate requests for the same ID.
+- The first flow began while CUSTOMER_CURRENT_SONG;IDENTITY=UNKNOWN and received APPROVED; the later current MediaSession-pinned ID received NOT_FOUND.
+- FileInfoGrantCache is keyed by exact Track ID and its tests cover independent IDs/coalescing. The first grant must never satisfy the second ID. The observed divergence is an early/non-current publisher FileInfo ID versus the later pinned current song; do not merge or cross-use these grants.
+
+### A1-375 static dispatch result — still NO_GO
+
+The exact Runnable body B5F6C653F131 invokes interface field 41732 (A4AAD51D3CF7, type 6516C5A9E0D0). The interface target EC1BB6B65E5E has 22 possible in-package implementor bodies, including candidate 35B15A37FE64. The audit reports receiver_exact_target_body_count=0, runtime_dispatch_proven=false, current_player_receiver_identity_proven=false, verdict STATIC_DIRECT_CALLSITE_CENSUS_ONLY. Candidate presence is not proof that this is the current player handler. Keep this as static NO_GO; do not label Start/Stop dispatch confirmed.
+
+### Source setter / supersedeSelection
+
+The owner-only repeat path calls prepareExactOwnerSameSourceReprepare() before the original publisher setter; that method calls nativeExoBytes.supersedeSelection(), then the hooked setter proceeds exactly once. Existing route tests cover stale selection non-reopen/non-rearm. This is still not runtime proof that the signed publisher setter creates the intended current Period/DataSource or that original audio becomes audible.
+
+### CI and delivery status at code HEAD 50ee1c7
+
+- CELIKOM A1 exact native renderer observer JVM regressions — PASS (#48824707534).
+- A1 #170 read-only module compile — PASS (#48824707656).
+- Account/diagnostic UI contract — PASS (#48824182799); UI change is also covered by the subsequent isolated UI run.
+- Full x64 private module compile — queued/in progress (#48824707473 at last check).
+- Disposable ARM13 owner test and clone-alone differential ARM13 — in progress (#48824707530 / #48824707526 at last check). These are not acceptance until completed.
+- No APK has been produced or delivered from A1-377/A1-378. No intermediate APK is to be sent.
+
+### Updated execution order
+
+1. Keep P0-A fail-closed: verify exact late resolver result on same setter, current pinned Track ID through Resolve/cache/grant and source lineage; finish the bounded 41732/35B dispatch audit only if exact receiver proof can be established. If not, retain static NO_GO.
+2. Finish full x64 compile and required CI; record ARM13 result honestly. If ARM13 repeats NO_GO, use only the explicit owner-approved manual-test export path, with the NO_GO and override preserved as NO_GO, never PASS.
+3. Owner-test one private APK on HONOR 50: Start → Stop → Start → Restore on a known track with an approved version; verify exact track identity, version actions, Pause/Working/Disabled labels and notification layout.
+4. Only after code/CI/signature checks, produce one private UPDATE_EXISTING APK with same package/signer, provenance, SHA256 and concise Russian checklist. No production release.
+
+The remaining sections below preserve the A1-376 historical reasoning; this addendum is the current source of truth.
 
 ## 1. Что владелец принял и что остаётся
 
