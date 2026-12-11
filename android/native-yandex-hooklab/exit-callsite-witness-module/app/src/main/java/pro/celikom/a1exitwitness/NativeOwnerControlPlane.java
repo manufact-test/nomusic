@@ -844,15 +844,13 @@ final class NativeOwnerControlPlane {
                 // Extension-parity report: bounded categorical state only.
                 // Never attach email, tokens, raw logs or audio bytes.
                 JSONObject diagnostics=new JSONObject()
-                    .put("client","android_a1")
                     .put("enabled",enabled())
                     .put("phase",songState==null?"UNKNOWN":
                         "working".equals(songState.connectionStatus)?"READY":
                         "connecting".equals(songState.connectionStatus)?"CONNECTING":
                         "error".equals(songState.connectionStatus)?"ERROR":"STOPPED")
-                    .put("versionStatus",songState==null?"unknown":songState.versionStatus)
-                    .put("durationMs",song.durationMs)
-                    .put("currentSongRevision",song.revision);
+                    .put("controllerPresent",songState!=null&&songState.song!=null)
+                    .put("durationMs",song.durationMs);
                 JSONObject report=new JSONObject().put("category",category)
                     .put("track",track).put("version","1.0.0")
                     .put("diagnostics",diagnostics);
