@@ -42,8 +42,20 @@ public final class NativeCurrentSongTest {
         state.beginVersionStatus(pinned);
         check("checking".equals(state.state().versionStatus),"version check is explicit");
         check(!state.state().canSuggest(),"unknown/checking never means none");
+        state.setVersionFailure(pinned,"http_404");
+        check("unknown".equals(state.state().versionStatus),
+            "HTTP 404 remains fail-closed and cannot enable actions");
+        check(state.state().versionLabel().contains("не поддерживает проверку"),
+            "version endpoint unavailable has actionable text");
+        check(!state.state().canSuggest()&&!state.state().canUpload(),
+            "network errors cannot unlock submissions");
+        state.beginVersionStatus(pinned);
+        check("checking".equals(state.state().versionStatus),
+            "retry resets the failed status to checking");
         state.setVersionStatus(pinned,"none");
         check(state.state().canSuggest()&&state.state().canUpload(),"none enables exact current actions");
+        check("".equals(state.state().versionFailure),
+            "successful presence verification clears stale error");
 
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
