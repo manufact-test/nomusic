@@ -860,10 +860,10 @@ final class NativeRendererStreamEvidence {
     synchronized String ownerSelectedPeriodStatus(
             Object engine,Object holder,Object source,String currentTrackId,
             boolean requireMediaItemId) {
-        String period=ownerSelectedPeriodStatus(engine,holder,source);
-        if(!"MATCH".equals(period))return period;
+        String periodStatus=ownerSelectedPeriodStatus(engine,holder,source);
+        if(!"MATCH".equals(periodStatus))return periodStatus;
         if(!requireMediaItemId)return "MATCH";
-        if(currentTrackId==null||!NativeGrantContract.isExactTrackId(currentTrackId))
+        if(currentTrackId==null||!currentTrackId.matches("[1-9][0-9]{0,23}"))
             return "CURRENT_TRACK_ID_INVALID";
         if(selectedItemSourceHook<=0||selectedLogicalIdHook<=0
                 ||currentEnginePlaybackInfoField==null||currentPlaybackIdField==null
@@ -909,13 +909,15 @@ final class NativeRendererStreamEvidence {
             Object rawId=selectedLogicalItemIdField.get(timelineItem);
             if(!(rawId instanceof String)||((String)rawId).isEmpty())
                 return "MEDIAITEM_LOGICAL_ID_EMPTY";
-            String logicalTrackId=NativeYandexTrackLink.trackId((String)rawId);
-            if(logicalTrackId==null)return "MEDIAITEM_LOGICAL_ID_NOT_EXACT";
+            String logicalTrackId=(String)rawId;
+            if(!logicalTrackId.matches("[1-9][0-9]{0,23}"))
+                return "MEDIAITEM_LOGICAL_ID_NOT_EXACT";
             if(!currentTrackId.equals(logicalTrackId))
                 return "MEDIAITEM_TRACK_ID_MISMATCH";
             Object finalId=selectedLogicalItemIdField.get(timelineItem);
             if(!(finalId instanceof String)
                     ||!((String)rawId).equals((String)finalId)
+                    ||!((String)finalId).matches("[1-9][0-9]{0,23}")
                     ||currentEnginePlaybackInfoField.get(engine)!=info
                     ||currentPlaybackIdField.get(info)!=playbackId
                     ||currentHolderInfoField.get(holder)!=holderInfo
