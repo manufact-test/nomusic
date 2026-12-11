@@ -95,9 +95,10 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     private void update(NativeCurrentSong.State state) {
         if(state==null||targetContext==null||manager==null)return;
-        // A CELIKOM song notification must not survive the loss of the active
-        // Yandex song, even if the owner-side service toggle remains enabled.
-        if(state.song==null) {
+        // CELIKOM status is relevant only while its bridge is active and
+        // an exact Yandex song remains selected. Stop closes this extra card;
+        // Yandex's own player notification stays under Yandex's control.
+        if(state.song==null||"original".equals(state.connectionStatus)) {
             active=false;
             try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
             return;
