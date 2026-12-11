@@ -9,6 +9,20 @@
 **Owner APK export workflow HEAD:** `f994c59ca51294ad1c6ae6ebf40399815d8b2a2f` (documentation-only; Android code unchanged)  
 **Owner-accepted audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
+## Owner acceptance — FAILED (12.12.2026)
+
+A1-384 APK was installed and tested on HONOR 50. The owner **rejected** the build for the main audio task.
+
+Observed by owner:
+- Floating CELIKOM circle now moves and stays in the correct position. This is the only confirmed user-visible improvement.
+- Stop pauses instead of actually stopping the CELIKOM replacement playback.
+- Restore original does not switch audible playback back to the original Yandex version.
+- CELIKOM replacement audio remains active and cannot be reliably switched off.
+- Track switching remains broken.
+- Status is incorrect: while CELIKOM replacement plays, the current song is treated as unknown/not approved and Suggest/Upload remain available.
+
+Do not describe this APK as functionally ready. Do not ask the owner to repeat the same test and do not resend this APK as a fix. CI/export success was not audio acceptance.
+
 ## Реализовано в коде
 
 - `2cf8a29bf1f4732d482b2946fd99c5cbd586895e` — A1-384: привязка FileInfo grant к точной metadata revision, native duplicate guards на границах Suggest/Upload, защита approved/pending от позднего NONE/error, Stop точной MediaSession, guarded Restore с source reprepare/retry и regression tests.
@@ -17,6 +31,37 @@
 - `0a94e33ba1f73cf3845a3cfd4fcaea75a905b0a0` — CI delivery-test assertion исправлен на фактическое имя A1-384 APK.
 
 A1-381/A1-382 не переписывались и не откатывались. MAINLINE-1 и frozen audio baseline не менялись.
+
+## Текущая control chain — source-confirmed facts, not a complete fix
+
+The owner-visible Stop/Restore bridge is wired through:
+`NativeCelikomWebPanel` action → `commands.stop()/restore()` → anonymous `NativeCelikomWebPanel.Commands` in `ExitCallsiteWitness.openBrandedCelikomPanel(...)`.
+
+Stop currently:
+1. snapshots `CURRENT_CUSTOMER_SONG`;
+2. selects `selectedPublisherMediaSession()`;
+3. marks `ownerManualStopped=true`, clears manual start and sets status OFF;
+4. calls `NativePublisherTransport.stop(publisher,pinned)`;
+5. calls `control.stop()` (comment: revoke future CELIKOM grants);
+6. emits `CUSTOMER_PUBLISHER_TRANSPORT/STOP`.
+
+`NativePublisherTransport.stop()` chooses its action with:
+`preferredStopAction(state.getActions(), ACTION_PAUSE, ACTION_STOP)`.
+When both are available, PAUSE wins. This is a confirmed code defect and matches the owner's observed Pause. However, the method dispatches publisher MediaSession TransportControls; it does not directly stop the exact active Exo/Media3 Player/source/decoder/AudioTrack that outputs CELIKOM bytes. `control.stop()` revokes future grants; it does not prove that already-active replacement output is stopped.
+
+Restore currently:
+1. disables future replacement grants through `control.stop()`;
+2. reads the publisher position;
+3. asks the selected MediaSession to `playFromMediaId` or prepare+play the exact mediaId;
+4. calls `NativeRendererStreamEvidence.reprepareCurrentOriginalSource(trackId,position)`, guarded by exact setter generation, Player/Engine/Source references, Queue Slot B and selected Period identity.
+
+A successful MediaSession dispatch is explicitly not acoustic proof. The actual relation between `selectedPublisherMediaSession()` and the live Player that owns the active source has not been proven.
+
+The MAINLINE-1 map describes the replacement path as the original Yandex Player/Exo/Media3 pipeline: eligible FileInfo DTO patch to signed CELIKOM URL/marker → marker Cipher passthrough → original decoder/output. CELIKOM is not established as owning a separate ExoPlayer. Therefore the next fix must target the actual owner of the audible replacement, not just revoke future grants or send an unverified publisher transport command.
+
+The previously reviewed A1-380 owner diagnostic recorded `ORIGINAL_SOURCE_JOIN=NOT_JOINED`, `SOURCE_TRACK_ID_MISMATCH` and `NO_EXACT_CURRENT_SOURCE`. These are prior-run observations, not fresh measurements from A1-384. Do not request that same diagnostic again.
+
+Suggest/Upload gates use `NativeCurrentSong` state and revision-bound presence/FileInfo grant state (`canSuggest()`, `canUpload()`, `hasFreshFileInfoGrant(...)`). Those are not themselves proof of the actual audible output owner. Treat status/duplicate-action mismatch as a separate acceptance requirement.
 
 ## CI — финальный результат
 
@@ -42,7 +87,7 @@ Observed in the owner-test run:
 
 The pipeline's explicitly approved manual-owner-test exception allowed export only. It does not relabel ARM13 as PASS and does not prove acoustic correctness.
 
-## Приватная APK — передана в draft release
+## Приватная APK — draft artifact, OWNER REJECTED
 
 **Draft release:**  
 https://github.com/manufact-test/nomusic/releases/tag/untagged-237332141e8a6d1bf44d
@@ -91,6 +136,6 @@ GitHub release asset digest for the APK is also `sha256:99424a08bf47007b59cc7174
 
 ## Что означает готовность
 
-APK собрана, подписана постоянным owner signer, SHA/provenance/runtime report включены в приватный draft release. Это готовая сборка для ручной проверки владельцем, но не подтверждение исправности аудио и не публичный релиз. Финальный функциональный результат A1-384 определяется реальным поведением на HONOR 50.
+APK была технически собрана, подписана постоянным owner signer и помещена в приватный draft release. Но после реального теста на HONOR 50 владелец отклонил её: Stop/Restore/track switching/status не исправлены. Это failed owner-test artifact, а не готовая рабочая версия. Не публиковать draft release.
 
 Не менять MAINLINE-1, package identity, signer, backend, аккаунт, VPN/сеть или frozen audio baseline. Не публиковать draft release.
