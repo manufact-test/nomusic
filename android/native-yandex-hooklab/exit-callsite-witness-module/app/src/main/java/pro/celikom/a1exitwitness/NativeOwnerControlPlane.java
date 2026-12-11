@@ -705,7 +705,13 @@ final class NativeOwnerControlPlane {
             try {
                 data=request(path,null,access(generation));
             } catch(Exception failure) {
-                error=sessionRejected(failure)?"login_required":"network_or_response_error";
+                if(sessionRejected(failure))error="login_required";
+                else if(failure instanceof HttpRejected) {
+                    int http=((HttpRejected)failure).status;
+                    // Codes only, not response bodies, tokens or endpoints.
+                    error=http==404?"http_404":http==429?"http_429":
+                        http>=500?"http_5xx":"http_rejected";
+                } else error="network_or_response_error";
             }
             customerReply(callback,data,error,generation);
         });
