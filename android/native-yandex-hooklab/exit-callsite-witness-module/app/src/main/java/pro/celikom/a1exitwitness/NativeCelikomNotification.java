@@ -117,7 +117,6 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setContentTitle(header)
             .setContentText(content)
             .setSubText(state.connectionLabel())
-            .setStyle(new Notification.BigTextStyle().bigText(content))
             .setContentIntent(activityIntent("open",state.song,REQUEST_OPEN))
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
