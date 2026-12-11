@@ -25,7 +25,9 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -144,6 +146,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private volatile String customerVersionStatusRequestId;
     private volatile long customerVersionStatusRequestRevision;
     private volatile long customerVersionStatusVerifiedAt;
+    private volatile long customerVersionStatusRequestSequence;
     private final java.util.ArrayList<java.util.function.Consumer<String>>
         customerVersionStatusWaiters=new java.util.ArrayList<>();
     private NativeCelikomNotification customerNotification;
@@ -8639,10 +8642,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if(active&&metadata!=null)customerActiveMediaSessions.put(
                                 session,++customerMediaSessionSequence);
                         }
-                        if(active) {
-                            if(metadata==null)selectLatestActiveCustomerMediaSession();
-                            else publishCurrentCustomerMediaSession(session,metadata);
-                        }
+                        if(active)selectLatestActiveCustomerMediaSession();
                         return result;
                     });
                 customerMetadataHookReady=true;
@@ -8659,19 +8659,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object session=chain.getThisObject();
                         boolean active=Boolean.TRUE.equals(chain.getArg(0));
                         Object result=chain.proceed();
-                        NativeCurrentSong.Metadata metadata=null;
                         if(active) {
                             synchronized(customerMediaSessionLock) {
                                 customerActiveMediaSessions.put(
                                     session,++customerMediaSessionSequence);
-                                metadata=customerSessionMetadata.get(session);
                             }
-                            if(metadata==null)selectLatestActiveCustomerMediaSession();
-                            else publishCurrentCustomerMediaSession(session,metadata);
+                            selectLatestActiveCustomerMediaSession();
                         } else {
                             boolean wasCurrent;
                             synchronized(customerMediaSessionLock) {
                                 customerActiveMediaSessions.remove(session);
+                                customerSessionPlaybackStates.remove(session);
                                 wasCurrent=currentCustomerMediaSession==session;
                             }
                             if(wasCurrent)selectLatestActiveCustomerMediaSession();
@@ -8719,41 +8717,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
                         Object result=chain.proceed(); // exactly one vendor call.
-                        if(!(candidate instanceof android.media.session.PlaybackState)) {
-                            boolean selected;
-                            synchronized(customerMediaSessionLock) {
-                                customerSessionPlaybackStates.remove(session);
-                                selected=currentCustomerMediaSession==session;
-                            }
-                            if(selected)CURRENT_CUSTOMER_SONG.setPlaybackStatus("unknown");
-                            return result;
-                        }
-                        int state=((android.media.session.PlaybackState)candidate).getState();
-                        boolean selected,active;
-                        NativeCurrentSong.Metadata metadata;
+                        boolean active,selected;
                         synchronized(customerMediaSessionLock) {
-                            customerSessionPlaybackStates.put(session,state);
-                            selected=currentCustomerMediaSession==session;
-                            active=customerActiveMediaSessions.containsKey(session);
-                            metadata=customerSessionMetadata.get(session);
-                        }
-                        if(selected&&(state==android.media.session.PlaybackState.STATE_NONE
-                                ||state==android.media.session.PlaybackState.STATE_STOPPED
-                                ||state==android.media.session.PlaybackState.STATE_ERROR)) {
-                            CURRENT_CUSTOMER_SONG.clear();
-                            customerVersionStatusRequestId=null;
-                            customerVersionStatusVerifiedAt=0L;
-                            completeCustomerVersionStatusWaiters("unknown");
-                            if(customerNotification!=null)customerNotification.refresh();
-                        } else {
-                            if(selected)CURRENT_CUSTOMER_SONG.setPlaybackStatus(
-                                customerPlaybackStatus(state));
-                            if(active&&metadata!=null
-                                    &&state==android.media.session.PlaybackState.STATE_PLAYING
-                                    &&CURRENT_CUSTOMER_SONG.snapshot()==null) {
-                                publishCurrentCustomerMediaSession(session,metadata);
+                            if(candidate instanceof android.media.session.PlaybackState) {
+                                int state=((android.media.session.PlaybackState)candidate).getState();
+                                customerSessionPlaybackStates.put(session,state);
+                            } else {
+                                customerSessionPlaybackStates.remove(session);
                             }
+                            active=customerActiveMediaSessions.containsKey(session);
+                            selected=currentCustomerMediaSession==session;
+                            if(active)customerActiveMediaSessions.put(
+                                session,++customerMediaSessionSequence);
                         }
+                        // Re-select on every active playback-state transition.
+                        // A newly PLAYING session must replace a stale PAUSED
+                        // session; terminal sessions must not keep stale metadata.
+                        if(active||selected)selectLatestActiveCustomerMediaSession();
                         return result;
                     });
                 customerPlaybackStateHookReady=true;
@@ -8781,6 +8761,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         return "unknown";
     }
 
+    private static String customerPlaybackSelectionStatus(Integer state) {
+        if(state==null)return "unknown";
+        if(state==android.media.session.PlaybackState.STATE_NONE
+                ||state==android.media.session.PlaybackState.STATE_STOPPED
+                ||state==android.media.session.PlaybackState.STATE_ERROR)
+            return "stopped";
+        return customerPlaybackStatus(state);
+    }
+
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata) {
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
@@ -8795,13 +8784,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after==null) {
-            customerVersionStatusRequestId=null;
-            customerVersionStatusVerifiedAt=0L;
+            invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("unknown");
         } else if(before==null||before.revision!=after.revision) {
-            customerVersionStatusRequestId=null;
-            customerVersionStatusRequestRevision=0L;
-            customerVersionStatusVerifiedAt=0L;
+            invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("track_changed");
             refreshCustomerSongStatus(true);
         }
@@ -8813,19 +8799,52 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void selectLatestActiveCustomerMediaSession() {
         Object selected=null;
         NativeCurrentSong.Metadata metadata=null;
+        String selectedStatus="stopped";
+        int selectedPriority=0;
         long newest=Long.MIN_VALUE;
+        boolean ambiguous=false;
         synchronized(customerMediaSessionLock) {
             for(Map.Entry<Object,Long> entry:customerActiveMediaSessions.entrySet()) {
                 Long sequence=entry.getValue();
                 NativeCurrentSong.Metadata candidate=customerSessionMetadata.get(entry.getKey());
-                if(sequence!=null&&sequence>newest&&candidate!=null) {
+                if(sequence==null||candidate==null)continue;
+                String candidateStatus=customerPlaybackSelectionStatus(
+                    customerSessionPlaybackStates.get(entry.getKey()));
+                int priority=NativeCurrentSong.mediaSessionPriority(candidateStatus);
+                if(priority<=0)continue;
+                if(selected==null||priority>selectedPriority) {
                     newest=sequence;
                     selected=entry.getKey();
                     metadata=candidate;
+                    selectedStatus=candidateStatus;
+                    selectedPriority=priority;
+                    ambiguous=false;
+                } else if(priority==selectedPriority) {
+                    // Two equally active sessions reporting different exact
+                    // Track IDs are ambiguous. Do not let map order or a
+                    // metadata callback choose one and poison source identity.
+                    if(!candidate.id.equals(metadata.id)) {
+                        ambiguous=true;
+                    } else if(!ambiguous
+                            &&(entry.getKey()==currentCustomerMediaSession
+                                ||selected!=currentCustomerMediaSession
+                                    &&NativeCurrentSong.shouldSelectMediaSession(
+                                        candidateStatus,sequence.longValue(),
+                                        selectedStatus,newest))) {
+                        newest=sequence;
+                        selected=entry.getKey();
+                        metadata=candidate;
+                        selectedStatus=candidateStatus;
+                    }
                 }
+            }
+            if(ambiguous) {
+                selected=null;
+                metadata=null;
             }
             currentCustomerMediaSession=selected;
         }
+        if(ambiguous)emit("CUSTOMER_CURRENT_SONG","SELECTION","AMBIGUOUS_TRACK_IDS");
         publishCurrentCustomerMediaSession(selected,metadata);
     }
 
@@ -8852,13 +8871,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private synchronized void invalidateCustomerVersionStatusRequest() {
+        customerVersionStatusRequestSequence++;
+        customerVersionStatusRequestId=null;
+        customerVersionStatusRequestRevision=0L;
+        customerVersionStatusVerifiedAt=0L;
+    }
+
     private void syncCustomerSongState() {
         NativeOwnerControlPlane control=nativeOwnerControl;
         boolean signed=control!=null&&control.hasSession();
-        if(!signed) {
-            customerVersionStatusRequestId=null;
-            customerVersionStatusVerifiedAt=0L;
-        }
+        if(!signed&&customerVersionStatusRequestId!=null)
+            invalidateCustomerVersionStatusRequest();
         CURRENT_CUSTOMER_SONG.setSignedIn(signed);
         String status=ownerAutoStartStatus;
         String connection;
@@ -8884,16 +8908,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         syncCustomerSongState();
         NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
         if(pinned==null) {
-            customerVersionStatusRequestId=null;
-            customerVersionStatusVerifiedAt=0L;
+            invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("unknown");
             if(callback!=null)callback.accept("unknown");
             return;
         }
         NativeOwnerControlPlane control=nativeOwnerControl;
         if(control==null||!control.hasSession()) {
-            customerVersionStatusRequestId=null;
-            customerVersionStatusVerifiedAt=0L;
+            invalidateCustomerVersionStatusRequest();
             CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"unknown");
             completeCustomerVersionStatusWaiters("unknown");
             if(callback!=null)callback.accept("unknown");
@@ -8932,16 +8954,30 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(callback!=null)customerVersionStatusWaiters.add(callback);
         }
         CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned);
+        final long requestSequence=++customerVersionStatusRequestSequence;
         control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
             (data,error)->{
+                if(requestSequence!=customerVersionStatusRequestSequence)return;
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
                 if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
+                if("cancelled".equals(error)) {
+                    invalidateCustomerVersionStatusRequest();
+                    if(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
+                            error,true,control.hasSession())) {
+                        emit("CUSTOMER_VERSION_STATUS","PRESENCE_RETRY",
+                            "OWNER_EPOCH_CHANGED");
+                        refreshCustomerSongStatus(true);
+                    } else {
+                        CURRENT_CUSTOMER_SONG.setVersionFailure(now,"login_required");
+                        completeCustomerVersionStatusWaiters("unknown");
+                    }
+                    return;
+                }
                 String status=(error==null||error.isEmpty())&&data!=null
                     ?data.optString("status",""):"";
                 if(!"none".equals(status)&&!"pending".equals(status)
                         &&!"approved".equals(status)) {
-                    customerVersionStatusRequestId=null;
-                    customerVersionStatusVerifiedAt=0L;
+                    invalidateCustomerVersionStatusRequest();
                     status="unknown";
                     String failure=error==null||error.isEmpty()?"invalid_status":error;
                     CURRENT_CUSTOMER_SONG.setVersionFailure(now,failure);
@@ -9082,6 +9118,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             FrameLayout root=(FrameLayout)decor;
             View existing=root.findViewWithTag(DIAGNOSTIC_BUTTON_TAG);
             if(existing instanceof TextView) {
+                installFloatingLogoDrag(activity,root,(TextView)existing);
                 updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
@@ -9108,10 +9145,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
                 diagnosticDp(activity,42),
                 diagnosticDp(activity,42),
-                Gravity.TOP|Gravity.END);
-            params.topMargin=diagnosticDp(activity,52);
-            params.rightMargin=diagnosticDp(activity,8);
+                Gravity.TOP|Gravity.LEFT);
             root.addView(button,params);
+            installFloatingLogoDrag(activity,root,button);
+            restoreFloatingLogoPosition(activity,root,button);
 
             NativeOwnerControlPlane control=ownerControl(activity);
             if(control.enabled())ownerAutoStartStatus="ВКЛ";
@@ -9123,6 +9160,115 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(Throwable ignored) {
             emit("DIAGNOSTIC_UI","BUTTON","ATTACH_FAILED");
         }
+    }
+
+    private static int clampFloatingLogoCoordinate(int value,int maximum) {
+        return Math.max(0,Math.min(maximum,value));
+    }
+
+    private static float clampFloatingLogoRatio(float value) {
+        if(Float.isNaN(value)||Float.isInfinite(value))return 0f;
+        return Math.max(0f,Math.min(1f,value));
+    }
+
+    private static android.content.SharedPreferences floatingLogoPreferences(
+            Activity activity) {
+        return activity.getSharedPreferences(
+            "celikom_a1_floating_logo",Context.MODE_PRIVATE);
+    }
+
+    private static void restoreFloatingLogoPosition(Activity activity,
+            FrameLayout root,TextView button) {
+        root.post(()->{
+            if(button.getParent()!=root)return;
+            int width=button.getWidth()>0?button.getWidth():diagnosticDp(activity,42);
+            int height=button.getHeight()>0?button.getHeight():diagnosticDp(activity,42);
+            int maxLeft=Math.max(0,root.getWidth()-width);
+            int maxTop=Math.max(0,root.getHeight()-height);
+            android.content.SharedPreferences preferences=floatingLogoPreferences(activity);
+            boolean saved=preferences.contains("x_ratio")
+                &&preferences.contains("y_ratio");
+            int left,top;
+            if(saved) {
+                left=Math.round(maxLeft*clampFloatingLogoRatio(
+                    preferences.getFloat("x_ratio",1f)));
+                top=Math.round(maxTop*clampFloatingLogoRatio(
+                    preferences.getFloat("y_ratio",0f)));
+            } else {
+                // Preserve the right-side default and move it down by 24dp.
+                left=maxLeft-diagnosticDp(activity,8);
+                top=diagnosticDp(activity,76);
+            }
+            FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)button.getLayoutParams();
+            params.gravity=Gravity.TOP|Gravity.LEFT;
+            params.leftMargin=clampFloatingLogoCoordinate(left,maxLeft);
+            params.topMargin=clampFloatingLogoCoordinate(top,maxTop);
+            button.setLayoutParams(params);
+        });
+    }
+
+    private static void saveFloatingLogoPosition(Activity activity,
+            FrameLayout root,View button) {
+        if(!(button.getLayoutParams() instanceof FrameLayout.LayoutParams))return;
+        FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)button.getLayoutParams();
+        int maxLeft=Math.max(0,root.getWidth()-button.getWidth());
+        int maxTop=Math.max(0,root.getHeight()-button.getHeight());
+        float x=maxLeft==0?0f:clampFloatingLogoRatio(params.leftMargin/(float)maxLeft);
+        float y=maxTop==0?0f:clampFloatingLogoRatio(params.topMargin/(float)maxTop);
+        floatingLogoPreferences(activity).edit()
+            .putFloat("x_ratio",x).putFloat("y_ratio",y).commit();
+    }
+
+    private void installFloatingLogoDrag(Activity activity,FrameLayout root,
+            TextView button) {
+        final int touchSlop=ViewConfiguration.get(activity).getScaledTouchSlop();
+        final float[] downX={0f},downY={0f};
+        final int[] startLeft={0},startTop={0};
+        final boolean[] dragging={false};
+        button.setOnTouchListener((view,event)->{
+            switch(event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: {
+                    if(!(view.getLayoutParams() instanceof FrameLayout.LayoutParams))
+                        return false;
+                    FrameLayout.LayoutParams params=
+                        (FrameLayout.LayoutParams)view.getLayoutParams();
+                    downX[0]=event.getRawX();
+                    downY[0]=event.getRawY();
+                    startLeft[0]=params.leftMargin;
+                    startTop[0]=params.topMargin;
+                    dragging[0]=false;
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    int dx=Math.round(event.getRawX()-downX[0]);
+                    int dy=Math.round(event.getRawY()-downY[0]);
+                    if(!dragging[0]&&Math.max(Math.abs(dx),Math.abs(dy))>touchSlop)
+                        dragging[0]=true;
+                    if(dragging[0]) {
+                        FrameLayout.LayoutParams params=
+                            (FrameLayout.LayoutParams)view.getLayoutParams();
+                        params.gravity=Gravity.TOP|Gravity.LEFT;
+                        params.leftMargin=clampFloatingLogoCoordinate(
+                            startLeft[0]+dx,Math.max(0,root.getWidth()-view.getWidth()));
+                        params.topMargin=clampFloatingLogoCoordinate(
+                            startTop[0]+dy,Math.max(0,root.getHeight()-view.getHeight()));
+                        view.setLayoutParams(params);
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    if(dragging[0])saveFloatingLogoPosition(activity,root,view);
+                    else view.performClick();
+                    dragging[0]=false;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    if(dragging[0])saveFloatingLogoPosition(activity,root,view);
+                    dragging[0]=false;
+                    return true;
+                default:
+                    return true;
+            }
+        });
     }
 
     private void updateDiagnosticButtonStatus(Activity activity,String status) {

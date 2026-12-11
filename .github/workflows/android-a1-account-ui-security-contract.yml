@@ -63,6 +63,14 @@ jobs:
                   "old TXT menu entry must open branded popup")
           require('button.setText("C");' in ui and 'NativeCelikomWebPanel.show(' in ui,
                   "circular brand entry / actual unified popup missing")
+          require('installFloatingLogoDrag(activity,root,button);' in ui
+                  and 'restoreFloatingLogoPosition(activity,root,button);' in ui
+                  and 'getSharedPreferences(' in ui
+                  and '"celikom_a1_floating_logo"' in ui
+                  and 'putFloat("x_ratio",x).putFloat("y_ratio",y).commit()' in ui
+                  and 'diagnosticDp(activity,76)' in ui
+                  and 'diagnosticDp(activity,42)' in ui,
+                  "floating CELIKOM logo must retain size, move 24dp down by default, drag and persist its last position")
           require('button.setOnClickListener(view->exportDiagnosticReport' not in ui,
                   "unrestricted TXT click still exists")
           require('private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin)' in ui,
@@ -131,9 +139,16 @@ jobs:
                   "mobile popup must not expose manual track ID or current-song metadata fields")
           require('NativeCurrentSong.Metadata.from(' in ui
                   and 'getDeclaredMethod("setActive",boolean.class)' in ui
+                  and 'getDeclaredMethod("setPlaybackState"' in ui
                   and 'customerActiveMediaSessions' in ui
+                  and 'customerPlaybackSelectionStatus' in ui
+                  and 'NativeCurrentSong.shouldSelectMediaSession(' in ui
                   and 'tracks/version-status?service=yandex&track_id=' in ui,
-                  "current song must be read from an exact active MediaSession and checked against the existing version-status API")
+                  "current song must follow the playing MediaSession, not the most recently touched stale session")
+          require('shouldRetryPresenceAfterCancellation' in current_song
+                  and 'PRESENCE_RETRY' in ui
+                  and 'requestSequence!=customerVersionStatusRequestSequence' in ui,
+                  "owner-epoch cancellation must retry the same exact Track ID/revision instead of presenting a false unknown")
           require('songState.addObserver(songObserver)' in popup
                   and 'publishSongState' in popup
                   and 'event==="current-song"' in script

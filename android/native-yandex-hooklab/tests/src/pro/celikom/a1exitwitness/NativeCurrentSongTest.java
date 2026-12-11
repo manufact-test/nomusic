@@ -8,6 +8,35 @@ public final class NativeCurrentSongTest {
     }
 
     public static void main(String[] args) {
+        check(NativeCurrentSong.mediaSessionPriority("playing")
+                >NativeCurrentSong.mediaSessionPriority("paused"),
+            "playing MediaSession outranks stale paused session");
+        check(NativeCurrentSong.mediaSessionPriority("paused")
+                >NativeCurrentSong.mediaSessionPriority("unknown"),
+            "paused MediaSession outranks session without playback state");
+        check(NativeCurrentSong.mediaSessionPriority("stopped")==0,
+            "terminal MediaSession is excluded from current-song selection");
+        check(NativeCurrentSong.shouldSelectMediaSession(
+                "playing",1L,"paused",99L),
+            "playing session wins even when another session has newer metadata");
+        check(!NativeCurrentSong.shouldSelectMediaSession(
+                "paused",99L,"playing",1L),
+            "stale paused session cannot replace playing session");
+        check(NativeCurrentSong.shouldSelectMediaSession(
+                "paused",5L,"paused",4L),
+            "newer session wins only within the same playback priority");
+        check(!NativeCurrentSong.shouldSelectMediaSession(
+                "stopped",100L,"unknown",1L),
+            "terminal session never becomes a candidate");
+        check(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
+                "cancelled",true,true),
+            "owner-epoch cancellation retries same signed-in track");
+        check(!NativeCurrentSong.shouldRetryPresenceAfterCancellation(
+                "cancelled",false,true),
+            "cancelled old-track request is never retried for new snapshot");
+        check(!NativeCurrentSong.shouldRetryPresenceAfterCancellation(
+                "cancelled",true,false),
+            "cancelled request does not retry after logout");
         NativeCurrentSong state=new NativeCurrentSong();
         final int[] updates={0};
         NativeCurrentSong.Observer observer=ignored->updates[0]++;

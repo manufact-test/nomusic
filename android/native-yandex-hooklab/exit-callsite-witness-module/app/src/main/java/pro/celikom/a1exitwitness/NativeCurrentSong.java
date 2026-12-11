@@ -70,6 +70,27 @@ final class NativeCurrentSong {
         }
     }
 
+    static int mediaSessionPriority(String playbackStatus) {
+        if("playing".equals(playbackStatus))return 4;
+        if("buffering".equals(playbackStatus))return 3;
+        if("paused".equals(playbackStatus))return 2;
+        if("unknown".equals(playbackStatus))return 1;
+        return 0;
+    }
+
+    static boolean shouldSelectMediaSession(String candidateStatus,long candidateSequence,
+            String selectedStatus,long selectedSequence) {
+        int candidate=mediaSessionPriority(candidateStatus);
+        int selected=mediaSessionPriority(selectedStatus);
+        return candidate>0 && (candidate>selected
+            || candidate==selected && candidateSequence>selectedSequence);
+    }
+
+    static boolean shouldRetryPresenceAfterCancellation(String error,
+            boolean sameSnapshot,boolean signedIn) {
+        return "cancelled".equals(error)&&sameSnapshot&&signedIn;
+    }
+
     static final class State {
         final Snapshot song;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
