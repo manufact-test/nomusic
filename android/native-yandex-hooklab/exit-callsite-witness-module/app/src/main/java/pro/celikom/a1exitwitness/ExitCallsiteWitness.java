@@ -9029,14 +9029,35 @@ public final class ExitCallsiteWitness extends XposedModule {
                     autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
+                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     ownerManualStopped=true;
                     ownerAutoStartStatus="ВЫКЛ";
-                    control.stop();
+                    control.stop(); // Revoke future CELIKOM grants first.
+                    String result=NativePublisherTransport.stop(publisher,pinned);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
+                    Toast.makeText(activity,
+                        "PAUSE_DISPATCHED".equals(result)||"STOP_DISPATCHED".equals(result)
+                            ||"ALREADY_STOPPED".equals(result)
+                            ?"Подмена отключена. Команда остановки отправлена Яндекс Музыке."
+                            :"Подмена отключена. Остановите воспроизведение в Яндекс Музыке.",
+                        Toast.LENGTH_LONG).show();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void restore() {
-                    // No mid-track source rewrite: stop the CELIKOM route safely.
-                    stop();
+                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
+                    ownerManualStopped=true;
+                    ownerAutoStartStatus="ВЫКЛ";
+                    control.stop(); // Must precede publisher source reprepare.
+                    String result=NativePublisherTransport.restore(publisher,pinned);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",result);
+                    Toast.makeText(activity,
+                        "REPREPARE_REQUESTED".equals(result)
+                            ?"Запрошен перезапуск текущей песни без CELIKOM. Проверьте оригинал."
+                            :"Подмена отключена. Для оригинала перезапустите песню в Яндекс Музыке.",
+                        Toast.LENGTH_LONG).show();
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public void exportDiagnostics() {
                     exportDiagnosticReport(activity,true);
@@ -9054,6 +9075,17 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         if(!opened)Toast.makeText(activity,
             "Не удалось открыть панель CELIKOM",Toast.LENGTH_LONG).show();
+    }
+
+    /** Snapshot only the selected publisher session; transport rechecks ID/actions. */
+    private android.media.session.MediaSession selectedPublisherMediaSession() {
+        synchronized(customerMediaSessionLock) {
+            Object selected=currentCustomerMediaSession;
+            if(selected instanceof android.media.session.MediaSession
+                    &&customerActiveMediaSessions.containsKey(selected))
+                return (android.media.session.MediaSession)selected;
+        }
+        return null;
     }
 
     private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin) {
