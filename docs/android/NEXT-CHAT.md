@@ -65,3 +65,18 @@
 - `docs/android/A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`
 
 Начинать с реализации существующих команд, а не с новой диагностики.
+
+
+## Обновление 2026-12-12 — реализация и приватный APK
+
+- Последний Android code HEAD: `7f932515827e4428b4e48fc39407e789afb2619e`.
+- Реализованы exact-current-track Start/Stop/Original handlers, fresh Source/FileInfo reselect и восстановление позиции; устаревшие callbacks Start/Stop/Original/Suggest и статусы защищены сравнением Track ID + metadata revision.
+- Stop не использует Pause как замену остановке: сначала exact active Player.stop(), затем только поддерживаемый MediaSession STOP fallback.
+- Статусы versionStatus теперь принимают только актуальный ответ для текущей revision; pending/approved не понижаются поздним ответом старого трека. UI принудительно обновляет статус перед Suggest.
+- Адресные проверки: `NativeCurrentSongTest` — 73 assertions; `NativePublisherReloadTicketTest` — 27 cases; account UI/security contract, native renderer observer JVM regressions и полный x64/module compile — success.
+- Подготовлена одна приватная UPDATE_EXISTING APK для HONOR 50. GitHub draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-58ec3b5756d6eeb0463f
+- APK: `CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk`, SHA-256: `7638d10d7c1e6a20d6d340b5650d90ac9902810b31b0ab602bd81cef7af375dc`.
+- Подпись проверена постоянным owner signer; install mode — UPDATE_EXISTING; fresh install запрещён; устройство владельца не затрагивалось; продуктовый релиз не опубликован.
+- Важно: disposable ARM13 runtime gate остался NO_GO — нативные аудиохуки не наблюдались. Экспорт разрешён только как owner-approved manual test после проверки отсутствия crash/resume/exit. CI не подтверждает реальный звук.
+
+Следующий шаг — только ручная проверка владельцем на HONOR 50: Start → Stop → Original с контролем той же песни/позиции, затем Next/Previous и соответствие статусов; отдельно проверить Suggest/Upload. Не объявлять задачу решённой до подтверждения реального звука.
