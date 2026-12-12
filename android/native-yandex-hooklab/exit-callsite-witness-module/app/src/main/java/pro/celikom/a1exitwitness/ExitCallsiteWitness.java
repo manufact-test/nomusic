@@ -5909,13 +5909,24 @@ public final class ExitCallsiteWitness extends XposedModule {
         installMediaSessionTransportWitness();
     }
 
-    private boolean hasPublisherCallbackForSession(Object session) {
-        if(session==null)return false;
+    private boolean hasPublisherCallbackForSession(Object session,String callbackName) {
+        if(session==null||callbackName==null)return false;
+        Object callback=null;
         synchronized(customerMediaSessionLock) {
             for(Map.Entry<Object,java.lang.ref.WeakReference<Object>> entry:
                     mediaSessionCallbackOwners.entrySet()) {
                 java.lang.ref.WeakReference<Object> ref=entry.getValue();
-                if(ref!=null && ref.get()==session)return true;
+                if(ref!=null && ref.get()==session) {
+                    callback=entry.getKey();
+                    break;
+                }
+            }
+        }
+        if(callback==null)return false;
+        synchronized(this) {
+            for(Method method:mediaSessionCallbackHookedMethods) {
+                if(method.getName().equals(callbackName)
+                        &&method.getDeclaringClass().isInstance(callback))return true;
             }
         }
         return false;
@@ -9590,15 +9601,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    if(!hasPublisherCallbackForSession(publisher)) {
-                        ownerAutoStartStatus="ОШИБКА";
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
-                            "EXACT_SESSION_CALLBACK_NOT_BOUND");
-                        Toast.makeText(activity,"Не удалось подтвердить обработчик Яндекса",
-                            Toast.LENGTH_SHORT).show();
-                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                        return;
-                    }
                     NativePublisherTransport.ReloadTicket reloadTicket=
                         NativePublisherTransport.prepareRestore(publisher,pinned);
                     if(!reloadTicket.available()||reloadTicket.callbackName()==null) {
@@ -9607,6 +9609,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                             reloadTicket.unavailableReason());
                         Toast.makeText(activity,
                             "Яндекс не разрешает повторную загрузку текущей песни",
+                            Toast.LENGTH_SHORT).show();
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
+                    }
+                    if(!hasPublisherCallbackForSession(
+                            publisher,reloadTicket.callbackName())) {
+                        ownerAutoStartStatus="ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
+                            "EXACT_SESSION_CALLBACK_NOT_HOOKED");
+                        Toast.makeText(activity,"Не удалось подтвердить обработчик Яндекса",
                             Toast.LENGTH_SHORT).show();
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
