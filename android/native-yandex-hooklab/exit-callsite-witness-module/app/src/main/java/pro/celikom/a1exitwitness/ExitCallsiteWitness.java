@@ -4921,6 +4921,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
+            recordPublisherOriginalFileInfoResponse(
+                trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
             fckFileInfoReplacementMisses.incrementAndGet();
             if (count <= 32)
@@ -5004,6 +5006,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
         }
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
+        recordPublisherFileInfoRequest(id);
         return true;
     }
 
@@ -5904,6 +5907,156 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_ARRAY_WRITE","NO_HOOK");
         }
         installMediaSessionTransportWitness();
+    }
+
+    private boolean hasPublisherCallbackForSession(Object session) {
+        if(session==null)return false;
+        synchronized(customerMediaSessionLock) {
+            for(Map.Entry<Object,java.lang.ref.WeakReference<Object>> entry:
+                    mediaSessionCallbackOwners.entrySet()) {
+                java.lang.ref.WeakReference<Object> ref=entry.getValue();
+                if(ref!=null && ref.get()==session)return true;
+            }
+        }
+        return false;
+    }
+
+    private void recordPublisherReloadCallback(
+            Object callback,String methodName,Object[] args) {
+        if(callback==null||args==null||args.length<2
+                ||!(args[0] instanceof String))return;
+        Object session=null;
+        synchronized(customerMediaSessionLock) {
+            java.lang.ref.WeakReference<Object> ref=
+                mediaSessionCallbackOwners.get(callback);
+            if(ref!=null)session=ref.get();
+        }
+        if(session==null)return;
+        String mediaId=(String)args[0];
+        String trackId=NativeYandexTrackLink.trackId(mediaId);
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(ownerRestoreLock) {
+            PublisherRestoreAttempt attempt=ownerRestoreAttempt;
+            if(attempt==null||attempt.finished||attempt.callbackSeen
+                    ||attempt.selectedSession!=session
+                    ||!attempt.callbackName.equals(methodName)
+                    ||!attempt.mediaId.equals(mediaId)
+                    ||!attempt.pinned.id.equals(trackId)
+                    ||now<attempt.armedAtMs)return;
+            attempt.callbackSeen=true;
+            attempt.callbackAtMs=now;
+        }
+    }
+
+    private void recordPublisherFileInfoRequest(String trackId) {
+        if(trackId==null)return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(ownerRestoreLock) {
+            PublisherRestoreAttempt attempt=ownerRestoreAttempt;
+            if(attempt==null||attempt.finished||!attempt.callbackSeen
+                    ||!attempt.pinned.id.equals(trackId)
+                    ||now<attempt.callbackAtMs)return;
+            attempt.fileInfoRequestSeen=true;
+            if(attempt.fileInfoRequestAtMs==0L)
+                attempt.fileInfoRequestAtMs=now;
+        }
+    }
+
+    private void recordPublisherOriginalFileInfoResponse(
+            String trackId,boolean eligible,boolean recent,boolean bodyPresent,
+            int responseCode) {
+        if(trackId==null||!eligible||!recent||!bodyPresent
+                ||responseCode<200||responseCode>=300)return;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null||owner.enabled())return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(ownerRestoreLock) {
+            PublisherRestoreAttempt attempt=ownerRestoreAttempt;
+            if(attempt==null||attempt.finished||!attempt.callbackSeen
+                    ||!attempt.fileInfoRequestSeen
+                    ||!attempt.pinned.id.equals(trackId)
+                    ||now<attempt.fileInfoRequestAtMs)return;
+            attempt.originalFileInfoResponseSeen=true;
+            attempt.fileInfoResponseAtMs=now;
+        }
+    }
+
+    private void dispatchExactOwnerPlayerStop(
+            String trackId,java.util.function.Consumer<String> completion) {
+        Object appLooper=NATIVE_RENDERER_EVIDENCE.currentOwnerPlayerApplicationLooper();
+        if(!(appLooper instanceof Looper)) {
+            new android.os.Handler(Looper.getMainLooper()).post(
+                ()->completion.accept("PLAYER_APPLICATION_LOOPER_UNAVAILABLE"));
+            return;
+        }
+        android.os.Handler target=new android.os.Handler((Looper)appLooper);
+        boolean queued=target.post(()->{
+            String result=NATIVE_RENDERER_EVIDENCE
+                .stopExactCurrentPlayerOnApplicationLooper(trackId);
+            new android.os.Handler(Looper.getMainLooper()).post(
+                ()->completion.accept(result));
+        });
+        if(!queued)new android.os.Handler(Looper.getMainLooper()).post(
+            ()->completion.accept("PLAYER_APPLICATION_LOOPER_REJECTED"));
+    }
+
+    private void finishPublisherRestoreAttempt(Activity activity,
+            PublisherRestoreAttempt attempt,boolean success,String reason) {
+        synchronized(ownerRestoreLock) {
+            if(ownerRestoreAttempt!=attempt||attempt.finished)return;
+            attempt.finished=true;
+            ownerRestoreAttempt=null;
+        }
+        ownerAutoStartStatus=success?"ВЫКЛ":"ОШИБКА";
+        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
+            success?"FRESH_ORIGINAL_SOURCE_VERIFIED":reason);
+        if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed()) {
+            Toast.makeText(activity,success
+                ?"Оригинальная версия восстановлена"
+                :"Не удалось подтвердить возврат оригинала",
+                Toast.LENGTH_SHORT).show();
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+        }
+    }
+
+    private void schedulePublisherRestoreVerification(
+            Activity activity,PublisherRestoreAttempt attempt,int remaining) {
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
+            synchronized(ownerRestoreLock) {
+                if(ownerRestoreAttempt!=attempt||attempt.finished)return;
+            }
+            if(!CURRENT_CUSTOMER_SONG.same(attempt.pinned,false)) {
+                finishPublisherRestoreAttempt(activity,attempt,false,
+                    "CURRENT_TRACK_CHANGED_DURING_RESTORE");
+                return;
+            }
+            boolean callback,request,response;
+            synchronized(ownerRestoreLock) {
+                callback=attempt.callbackSeen;
+                request=attempt.fileInfoRequestSeen;
+                response=attempt.originalFileInfoResponseSeen;
+            }
+            if(callback&&request&&response) {
+                NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                String source=NATIVE_RENDERER_EVIDENCE
+                    .verifyFreshPublisherSourceReload(attempt.sourceTicket);
+                attempt.lastSourceResult=source;
+                if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)) {
+                    finishPublisherRestoreAttempt(activity,attempt,true,source);
+                    return;
+                }
+            }
+            if(remaining>1) {
+                schedulePublisherRestoreVerification(activity,attempt,remaining-1);
+                return;
+            }
+            String reason=!callback?"PUBLISHER_MEDIA_ID_CALLBACK_NOT_OBSERVED"
+                :!request?"FRESH_FILEINFO_REQUEST_NOT_OBSERVED"
+                :!response?"UNPATCHED_ORIGINAL_FILEINFO_RESPONSE_NOT_OBSERVED"
+                :attempt.lastSourceResult;
+            finishPublisherRestoreAttempt(activity,attempt,false,
+                "FRESH_SOURCE_NOT_VERIFIED_"+reason);
+        },250L);
     }
 
     private synchronized void installMediaSessionTransportWitness() {
