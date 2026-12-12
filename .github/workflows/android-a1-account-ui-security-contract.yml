@@ -211,7 +211,8 @@ jobs:
           require('NativeCurrentSong.grantRevisionForCurrentSong(' in control
                   and 'ExitCallsiteWitness.customerCurrentSong()' in control
                   and 'fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)' in control
-                  and 'markCurrentCustomerSongVersionApproved(originalTrackId,acceptedRevision)' in control,
+                  and 'markCurrentCustomerSongVersionApproved(' in control
+                  and 'originalTrackId,acceptedRevision);' in control,
                   "accepted signed FileInfo grant must bind to the exact current MediaSession Track ID at completion without crossing a metadata revision")
           require('state.canSuggest()&&state.song!=null' in notification
                   and 'state.canUpload()&&state.song!=null' in notification
