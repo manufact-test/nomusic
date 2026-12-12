@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -11,6 +12,7 @@ OUTPUT_DIRECTORY = "celikom-a1-owner-phone-test"
 OUTPUT_NAME = "CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk"
 RUNTIME_REPORT_NAME = "A1-362-CI-RUNTIME-GATE.json"
 OUTPUT_NAME_388 = "CELIKOM-A1-388-TRACK-VERSION-STATUS-HONOR50-20261212.apk"
+OUTPUT_NAME_389 = "CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -269,8 +271,15 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
     target_dir = root / OUTPUT_DIRECTORY
     if target_dir.exists() or target_dir.is_symlink():
         raise ValueError("OWNER_BUILD_ONLY_DESTINATION_EXISTS")
+    output_version = os.getenv("CELIKOM_A1_BUILD_OUTPUT_VERSION", "388")
+    if output_version == "389":
+        output_name = OUTPUT_NAME_389
+    elif output_version == "388":
+        output_name = OUTPUT_NAME_388
+    else:
+        raise ValueError("OWNER_BUILD_ONLY_OUTPUT_VERSION_UNSUPPORTED")
     target_dir.mkdir(mode=0o700)
-    target = target_dir / OUTPUT_NAME_388
+    target = target_dir / output_name
     try:
         shutil.copyfile(source, target)
         size = target.stat().st_size
@@ -287,7 +296,7 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
 
     return {
         "exported": True,
-        "name": OUTPUT_NAME_388,
+        "name": output_name,
         "size_bytes": size,
         "sha256": target_hash,
         "owner_build_only_test_only": True,

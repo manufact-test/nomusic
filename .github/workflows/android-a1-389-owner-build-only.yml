@@ -1,0 +1,272 @@
+name: CELIKOM A1-389 private owner APK build-only
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+      - 'android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py'
+      - 'android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py'
+      - 'docs/android/A1-389-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-389-PUBLISHER-TRACK-ID-UI-20261212.md'
+      - 'docs/android/NEXT-CHAT.md'
+      - '.github/workflows/android-a1-389-owner-build-only.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deliver:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-389]') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    env:
+      CELIKOM_A1_BUILD_ONLY: '1'
+      CELIKOM_A1_BUILD_OUTPUT_VERSION: '389'
+      CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
+      CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
+      CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
+      CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
+      CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'
+      CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
+      CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
+      CELIKOM_A1_OWNER_KEY_ALIAS: ${{ secrets.CELIKOM_A1_OWNER_KEY_ALIAS }}
+      CELIKOM_A1_OWNER_KEY_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEY_PASSWORD }}
+      CELIKOM_A1_OWNER_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}
+      CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_INSTALLED_CERT_SHA256 || '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Prepare Android 35 and pinned ARM aapt2 for the CELIKOM module
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          mkdir -p "$RUNNER_TEMP/celikom-native-aapt2"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            https://github.com/Commit451/android-arm-build-tools/releases/download/platform-tools-35.0.1/aapt2 \
+            --output "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          echo "c57d02d2986d7d68147d74525ad8a5fbb105f12723b33f1ce9eab12acd238cf0  $RUNNER_TEMP/celikom-native-aapt2/aapt2" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          "$RUNNER_TEMP/celikom-native-aapt2/aapt2" version
+          mkdir -p "$HOME/.gradle"
+          echo "android.aapt2FromMavenOverride=$RUNNER_TEMP/celikom-native-aapt2/aapt2" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Build the current CELIKOM module from this branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = manufact-test/nomusic
+          test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
+          module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
+          python3 -B android/native-yandex-hooklab/ci/a1_own_mode0_packaged_dex_abi.py "$module"
+          mkdir -p "$RUNNER_TEMP/celikom-own-metrica-module"
+          cp "$module" "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
+          rm -rf android/native-yandex-hooklab/exit-callsite-witness-module/app/build
+          echo "ANDROID_CODE_HEAD=$(git rev-parse HEAD^)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run current-track ID/status regressions and build-export safety tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/a1-389-current-song-tests"
+          mkdir -p "$build"
+          javac --release 17 -d "$build" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java
+          java -cp "$build" pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongTest
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py
+
+      - name: Provision pinned GitHub CLI
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if command -v gh >/dev/null 2>&1; then exit 0; fi
+          bin="$RUNNER_TEMP/celikom-a1-gh/bin"
+          mkdir -p "$bin"
+          archive="$RUNNER_TEMP/gh_2.105.0_linux_arm64.tar.gz"
+          curl -fLsS --connect-timeout 12 --max-time 90 --retry 1 \
+            -o "$archive" "https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_arm64.tar.gz"
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          install -m 700 "$RUNNER_TEMP/gh_2.105.0_linux_arm64/bin/gh" "$bin/gh"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Download and verify the exact publisher-signed source XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-lspatch2-private"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-lspatch2-private" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Install host APK signing and metadata tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+
+      - name: Prepare Android package tools without starting an emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/celikom-2025-lspatch2-sdk"
+          mkdir -p "$sdk/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
+          done
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: Package one signed CELIKOM APK from the current module
+        shell: bash
+        env:
+          CELIKOM_A1_METRICA_OWN_MODULE_PATH: ${{ runner.temp }}/celikom-own-metrica-module/app-debug.apk
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py \
+            --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" \
+            | tee "$RUNNER_TEMP/a1-389-build-report.json"
+
+      - name: Prepare Russian owner-test instructions and build provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
+          apk="$bundle/CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk"
+          test -s "$apk"
+          cp docs/android/A1-389-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-389-RU.txt"
+          python3 - "$RUNNER_TEMP/a1-389-build-report.json" "$bundle" <<'PY'
+          import hashlib, json, os, pathlib, sys
+          lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
+          report = json.loads(lines[-1])
+          bundle = pathlib.Path(sys.argv[2])
+          apk = bundle / "CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk"
+          artifact = report["owner_build_only_artifact"]
+          assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
+          assert report["native_runtime_tested"] is False
+          assert report["owner_apk_signer_verified"] is True
+          assert report["owner_apk_install_mode"] == "UPDATE_EXISTING"
+          assert report["owner_apk_signer_provenance"] == "PERSISTENT_OWNER_SIGNER"
+          assert artifact["owner_build_only_test_only"] is True
+          assert artifact["native_runtime_tested"] is False
+          assert artifact["sha256"] == hashlib.file_digest(apk.open("rb"), "sha256").hexdigest()
+          signer = str(report["owner_apk_signer_sha256"]).replace(":", "").lower()
+          installed = str(report["owner_apk_installed_cert_sha256"]).replace(":", "").lower()
+          assert len(signer) == 64 and signer == installed
+          receipt = {
+              "schema": 1,
+              "distribution_only": True,
+              "source_repository": os.environ["GITHUB_REPOSITORY"],
+              "source_branch": os.environ["GITHUB_REF_NAME"],
+              "source_commit": os.environ["GITHUB_SHA"],
+              "android_code_head": os.environ["ANDROID_CODE_HEAD"],
+              "workflow_run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "workflow_run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "build_mode": "PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST",
+              "native_runtime_tested": False,
+              "native_runtime_gate": "NOT_RUN_BUILD_ONLY",
+              "audio_tested": False,
+              "owner_signer_verified": True,
+              "owner_signer_sha256": signer,
+              "install_mode": "UPDATE_EXISTING",
+              "package_name": report["signed_clone_package"],
+              "source_version_code": "24025542",
+              "apk": apk.name,
+              "apk_size": apk.stat().st_size,
+              "apk_sha256": artifact["sha256"],
+              "product_release": False,
+          }
+          (bundle / "BUILD-PROVENANCE.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+          sha256sum "$apk" "$bundle/README-A1-389-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
+
+      - name: Deliver one unpublished A1-389 owner-test draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_REPOSITORY" = manufact-test/nomusic
+          test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json defaultBranchRef --jq .defaultBranchRef.name)" = main
+          bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
+          tag="celikom-a1-389-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          apk="$bundle/CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk"
+          test -f "$apk" && test ! -L "$apk"
+          test -f "$bundle/README-A1-389-RU.txt" && test ! -L "$bundle/README-A1-389-RU.txt"
+          test -f "$bundle/BUILD-PROVENANCE.json" && test ! -L "$bundle/BUILD-PROVENANCE.json"
+          test -f "$bundle/SHA256SUMS.txt" && test ! -L "$bundle/SHA256SUMS.txt"
+          gh release create "$tag" "$apk" "$bundle/README-A1-389-RU.txt" \
+            "$bundle/BUILD-PROVENANCE.json" "$bundle/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" --target main --draft \
+            --title "CELIKOM A1-389 — publisher Track ID HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "PRIVATE OWNER TEST — NOT A PRODUCT RELEASE. This APK packages the current A1-389 publisher Track ID UI fix. Build-only path: no Android emulator runtime test and no audio test were run. The existing music substitution path is unchanged. Install as UPDATE_EXISTING only; do not uninstall, clear data or log out. Check only: an already substituted track shows CELIKOM version available and hides Suggest/Upload; after 30 seconds and reopening the panel the status remains; a track without a version allows Suggest/Upload; pending blocks repeat actions; stale replies do not change the newly selected track. Do not retest audio, Start, Stop or Original in this build."
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-389-release-receipt.json"
+          python3 - "$RUNNER_TEMP/a1-389-release-receipt.json" "$tag" "$bundle" <<'PY'
+          import hashlib, json, pathlib, sys
+          receipt = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+          assert receipt["isDraft"] is True and receipt["tagName"] == sys.argv[2]
+          assert receipt["targetCommitish"] == "main"
+          root = pathlib.Path(sys.argv[3])
+          expected = {p.name: p for p in root.iterdir() if p.is_file()}
+          assert set(expected) == {
+              "CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk",
+              "README-A1-389-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"
+          }
+          assert len(receipt["assets"]) == len(expected)
+          assert {a["name"] for a in receipt["assets"]} == set(expected)
+          for asset in receipt["assets"]:
+              path = expected[asset["name"]]
+              assert asset["size"] == path.stat().st_size
+              if asset.get("digest"):
+                  assert asset["digest"] == "sha256:" + hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
+          provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
+          assert provenance["product_release"] is False
+          assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"
+          print("CELIKOM_A1_389_OWNER_TEST_DRAFT_READY", receipt["url"])
+          PY
