@@ -170,6 +170,57 @@ public final class NativeCurrentSongTest {
         check(!state.state().canSuggest()&&!state.state().canUpload(),
             "a failed refresh never unlocks duplicate actions");
 
+        // Signed grant proof outlives the short-lived audio grant cache, but
+        // remains pinned to the exact current MediaSession revision and owner epoch.
+        NativeCurrentSong signedGrantState=new NativeCurrentSong();
+        signedGrantState.observe(NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A","Artist A","Album A"));
+        signedGrantState.setSignedIn(true);
+        NativeCurrentSong.Snapshot signedGrantSong=signedGrantState.snapshot();
+        signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,41L);
+        check("approved".equals(signedGrantState.state().versionStatus)
+                &&signedGrantState.hasSignedGrantApproval(signedGrantSong,41L),
+            "accepted signed grant records exact-track positive presence");
+        signedGrantState.beginVersionStatus(signedGrantSong,41L);
+        check("approved".equals(signedGrantState.state().versionStatus),
+            "refresh does not hide an already confirmed signed version");
+        signedGrantState.setVersionStatusFromPresence(signedGrantSong,"none",41L);
+        check("approved".equals(signedGrantState.state().versionStatus)
+                &&!signedGrantState.state().canSuggest()&&!signedGrantState.state().canUpload(),
+            "negative catalogue response cannot erase same-revision signed proof after audio-cache expiry");
+        signedGrantState.setVersionFailureFromPresence(signedGrantSong,"http_5xx",41L);
+        check("approved".equals(signedGrantState.state().versionStatus)
+                &&!signedGrantState.state().canSuggest(),
+            "failed presence refresh preserves same-epoch signed approval");
+        signedGrantState.setVersionStatusFromPresence(signedGrantSong,"pending",41L);
+        check("pending".equals(signedGrantState.state().versionStatus)
+                &&!signedGrantState.hasSignedGrantApproval(signedGrantSong,41L),
+            "authoritative pending status supersedes an earlier signed approval");
+        signedGrantState.setVersionStatusFromPresence(signedGrantSong,"none",41L);
+        check("none".equals(signedGrantState.state().versionStatus)
+                &&signedGrantState.state().canSuggest(),
+            "fresh NONE unlocks actions after pending supersedes the grant proof");
+        signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,41L);
+        signedGrantState.invalidateSignedGrantApproval(42L);
+        check("unknown".equals(signedGrantState.state().versionStatus)
+                &&!signedGrantState.hasSignedGrantApproval(signedGrantSong,42L),
+            "owner epoch change invalidates signed presence proof");
+        signedGrantState.setVersionStatusFromPresence(signedGrantSong,"none",42L);
+        check("none".equals(signedGrantState.state().versionStatus)
+                &&signedGrantState.state().canSuggest(),
+            "new owner epoch can accept fresh NONE for the same Track ID");
+        signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,42L);
+        signedGrantState.observe(NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A (remastered)","Artist A","Album A"));
+        NativeCurrentSong.Snapshot signedGrantNextRevision=signedGrantState.snapshot();
+        check(!signedGrantState.hasSignedGrantApproval(signedGrantNextRevision,42L)
+                &&"unknown".equals(signedGrantState.state().versionStatus),
+            "same-ID metadata revision invalidates prior signed presence proof");
+        signedGrantState.setVersionStatusFromPresence(signedGrantNextRevision,"none",42L);
+        check("none".equals(signedGrantState.state().versionStatus)
+                &&signedGrantState.state().canSuggest(),
+            "new metadata revision requires its own presence result before actions");
+
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A"));

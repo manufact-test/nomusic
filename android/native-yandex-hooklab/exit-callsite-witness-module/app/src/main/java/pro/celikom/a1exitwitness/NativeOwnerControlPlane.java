@@ -190,8 +190,7 @@ final class NativeOwnerControlPlane {
                     ||hasFreshFileInfoGrant(originalTrackId,customerRevision);
                 if(sameRevision) {
                     if(customerRevision>=0L)
-                        ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
-                            originalTrackId,customerRevision);
+                        markCurrentCustomerSongVersionApproved(originalTrackId,customerRevision);
                     NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT);
                     ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,
                         "GRANT_CACHE","HIT");
@@ -305,8 +304,7 @@ final class NativeOwnerControlPlane {
                             ExitCallsiteWitness.customerCurrentSong());
                     if(acceptedRevision>=0L) {
                         fileInfoGrantRevisions.put(originalTrackId,acceptedRevision);
-                        ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
-                            originalTrackId,acceptedRevision);
+                        markCurrentCustomerSongVersionApproved(originalTrackId,acceptedRevision);
                     }
                     if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
                         ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
@@ -446,6 +444,10 @@ final class NativeOwnerControlPlane {
         }
         ExitCallsiteWitness.emitFileInfoCorrelation(publisherTrackId,
             "RESPONSE_GRANT","REVALIDATED");
+        long currentRevision=
+            ExitCallsiteWitness.currentCustomerSongRevisionForTrack(publisherTrackId);
+        if(currentRevision>=0L)
+            markCurrentCustomerSongVersionApproved(publisherTrackId,currentRevision);
         return scoped;
     }
 
@@ -517,6 +519,21 @@ final class NativeOwnerControlPlane {
             &&generation==epoch.get() &&enabled;
     }
 
+    /**
+     * Preserve exact-track positive presence after the short-lived audio grant
+     * cache expires. The proof is accepted only while the same owner epoch is
+     * enabled and the current MediaSession revision still matches.
+     */
+    void markCurrentCustomerSongVersionApproved(String trackId,long metadataRevision) {
+        if(!enabled || metadataRevision<0L
+                || !NativeFileInfoReplacementPolicy.allowsTrackId(trackId))return;
+        long owner=epoch.get();
+        if(!hasVerifiedCurrentTrackReplacement(trackId)
+                ||owner!=epoch.get()||!enabled)return;
+        ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
+            this,trackId,metadataRevision,owner);
+    }
+
     /** The owner presses Start: the current song must get its own verified
      * signed grant BEFORE an exact native source restart. No UI-thread wait,
      * no speculative track/album matching and no auto-start of a new song. */
@@ -555,6 +572,7 @@ final class NativeOwnerControlPlane {
         return !session.read().optString("refresh_token").isEmpty();
     }
     boolean enabled() {return enabled;}
+    long ownerEpoch() {return epoch.get();}
     private void reply(Status callback,String code,long generation) {
         if(callback==null)return;
         main.post(()->{if(epoch.get()==generation)callback.done(code);});

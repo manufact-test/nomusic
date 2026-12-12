@@ -199,6 +199,12 @@ final class NativeCurrentSong {
     private String connectionStatus="original";
     private String playbackStatus="unknown";
     private boolean signedIn;
+    // A validated signed FileInfo grant is durable positive presence evidence
+    // for this exact MediaSession snapshot and owner epoch. It is deliberately
+    // separate from the short-lived audio grant cache.
+    private boolean versionStatusFromSignedGrant;
+    private long signedGrantOwnerEpoch=-1L;
+    private long signedGrantRevision=-1L;
 
     void observe(Metadata metadata) {
         boolean changed=false;
@@ -209,6 +215,7 @@ final class NativeCurrentSong {
                     playbackStatus="unknown";
                     versionStatus="unknown";
                     versionFailure="";
+                    clearSignedGrantApprovalLocked();
                     revision++;
                     changed=true;
                 }
@@ -229,6 +236,7 @@ final class NativeCurrentSong {
                     // must re-check before any Suggest/Upload action is exposed.
                     versionStatus="unknown";
                     versionFailure="";
+                    clearSignedGrantApprovalLocked();
                     changed=true;
                 }
             }
@@ -251,18 +259,137 @@ final class NativeCurrentSong {
             &&(!requiresDuration||current.canUpload());
     }
 
+    private boolean matchesCurrentSnapshotLocked(Snapshot pinned) {
+        return pinned!=null&&current!=null&&pinned.revision==current.revision
+            &&pinned.id.equals(current.id);
+    }
+
+    private boolean hasSignedGrantApprovalLocked(Snapshot pinned,long ownerEpoch) {
+        return pinned!=null&&ownerEpoch>=0L&&versionStatusFromSignedGrant
+            &&signedGrantOwnerEpoch==ownerEpoch
+            &&signedGrantRevision==pinned.revision
+            &&matchesCurrentSnapshotLocked(pinned);
+    }
+
+    private void clearSignedGrantApprovalLocked() {
+        versionStatusFromSignedGrant=false;
+        signedGrantOwnerEpoch=-1L;
+        signedGrantRevision=-1L;
+    }
+
+    /** Record positive presence only after the existing signed grant was accepted. */
+    void setVersionApprovedFromSignedGrant(Snapshot pinned,long ownerEpoch) {
+        if(ownerEpoch<0L)return;
+        boolean changed=false;
+        synchronized(this) {
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                if(!hasSignedGrantApprovalLocked(pinned,ownerEpoch)
+                        ||!"approved".equals(versionStatus)||!versionFailure.isEmpty())
+                    changed=true;
+                versionStatusFromSignedGrant=true;
+                signedGrantOwnerEpoch=ownerEpoch;
+                signedGrantRevision=pinned.revision;
+                versionStatus="approved";
+                versionFailure="";
+            }
+        }
+        if(changed)publish();
+    }
+
+    synchronized boolean hasSignedGrantApproval(Snapshot pinned,long ownerEpoch) {
+        return hasSignedGrantApprovalLocked(pinned,ownerEpoch);
+    }
+
+    /** Drop a positive proof when the owner session generation changes. */
+    void invalidateSignedGrantApproval(long currentOwnerEpoch) {
+        boolean changed=false;
+        synchronized(this) {
+            if(versionStatusFromSignedGrant
+                    &&(currentOwnerEpoch<0L||signedGrantOwnerEpoch!=currentOwnerEpoch)) {
+                clearSignedGrantApprovalLocked();
+                if("approved".equals(versionStatus))versionStatus="unknown";
+                versionFailure="";
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
     private static boolean isPositiveVersionStatus(String status) {
         return "pending".equals(status)||"approved".equals(status);
     }
 
     void beginVersionStatus(Snapshot pinned) {
+        beginVersionStatus(pinned,Long.MIN_VALUE);
+    }
+
+    void beginVersionStatus(Snapshot pinned,long ownerEpoch) {
         boolean changed=false;
         synchronized(this) {
-            if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)) {
-                versionStatus="checking";
-                versionFailure="";
-                changed=true;
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                if(hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
+                    if(!"approved".equals(versionStatus)||!versionFailure.isEmpty()) {
+                        versionStatus="approved";
+                        versionFailure="";
+                        changed=true;
+                    }
+                } else if(!"checking".equals(versionStatus)) {
+                    versionStatus="checking";
+                    versionFailure="";
+                    changed=true;
+                }
+            }
+        }
+        if(changed)publish();
+    }
+
+    /**
+     * Apply the catalogue response without allowing NONE to erase a stronger
+     * exact-ID signed-grant proof from the same owner epoch and metadata revision.
+     */
+    void setVersionStatusFromPresence(Snapshot pinned,String status,long ownerEpoch) {
+        if(!"none".equals(status)&&!"pending".equals(status)
+                &&!"approved".equals(status))status="unknown";
+        boolean changed=false;
+        synchronized(this) {
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                if("none".equals(status)
+                        &&hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
+                    status="approved";
+                } else {
+                    clearSignedGrantApprovalLocked();
+                }
+                if(!Objects.equals(versionStatus,status)||!versionFailure.isEmpty()) {
+                    versionStatus=status;
+                    versionFailure="";
+                    changed=true;
+                }
+            }
+        }
+        if(changed)publish();
+    }
+
+    /** Keep an exact signed-grant approval visible through a failed presence refresh. */
+    void setVersionFailureFromPresence(Snapshot pinned,String failure,long ownerEpoch) {
+        if(!"login_required".equals(failure)&&!"http_404".equals(failure)
+                &&!"http_429".equals(failure)&&!"http_5xx".equals(failure)
+                &&!"invalid_status".equals(failure))
+            failure="network_or_response_error";
+        boolean changed=false;
+        synchronized(this) {
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                if(hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
+                    if(!"approved".equals(versionStatus)||!versionFailure.isEmpty())
+                        changed=true;
+                    versionStatus="approved";
+                    versionFailure="";
+                } else {
+                    clearSignedGrantApprovalLocked();
+                    if(!"unknown".equals(versionStatus)
+                            ||!Objects.equals(versionFailure,failure))changed=true;
+                    versionStatus="unknown";
+                    versionFailure=failure;
+                }
             }
         }
         if(changed)publish();
@@ -273,13 +400,15 @@ final class NativeCurrentSong {
                 &&!"approved".equals(status))status="unknown";
         boolean changed=false;
         synchronized(this) {
-            if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)) {
-                // A fresh exact-ID server response is authoritative. Stale
-                // responses are rejected by sequence and revision guards first.
-                versionStatus=status;
-                versionFailure="";
-                changed=true;
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                clearSignedGrantApprovalLocked();
+                if(!Objects.equals(versionStatus,status)||!versionFailure.isEmpty()) {
+                    // Direct state changes (for example upload pending) are
+                    // authoritative; presence refreshes use the guarded method above.
+                    versionStatus=status;
+                    versionFailure="";
+                    changed=true;
+                }
             }
         }
         if(changed)publish();
@@ -293,13 +422,14 @@ final class NativeCurrentSong {
             failure="network_or_response_error";
         boolean changed=false;
         synchronized(this) {
-            if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)
-                    &&(!"unknown".equals(versionStatus)
-                        ||!Objects.equals(versionFailure,failure))) {
-                versionStatus="unknown";
-                versionFailure=failure;
-                changed=true;
+            if(matchesCurrentSnapshotLocked(pinned)) {
+                clearSignedGrantApprovalLocked();
+                if(!"unknown".equals(versionStatus)
+                        ||!Objects.equals(versionFailure,failure)) {
+                    versionStatus="unknown";
+                    versionFailure=failure;
+                    changed=true;
+                }
             }
         }
         if(changed)publish();
@@ -340,6 +470,7 @@ final class NativeCurrentSong {
                 if(!value) {
                     versionStatus="unknown";
                     versionFailure="";
+                    clearSignedGrantApprovalLocked();
                 }
                 changed=true;
             }

@@ -137,11 +137,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         return current!=null&&trackId.equals(current.id)?current.revision:-1L;
     }
 
-    static void markCurrentCustomerSongVersionApproved(String trackId,long revision) {
-        if(trackId==null||revision<0L)return;
+    static void markCurrentCustomerSongVersionApproved(NativeOwnerControlPlane control,
+            String trackId,long revision,long ownerEpoch) {
+        if(control==null||control!=nativeOwnerControl||!control.enabled()
+                ||control.ownerEpoch()!=ownerEpoch||trackId==null||revision<0L)return;
         NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
         if(current!=null&&trackId.equals(current.id)&&current.revision==revision)
-            CURRENT_CUSTOMER_SONG.setVersionStatus(current,"approved");
+            CURRENT_CUSTOMER_SONG.setVersionApprovedFromSignedGrant(current,ownerEpoch);
     }
     private boolean customerMetadataHookReady;
     private boolean customerActiveHookReady;
@@ -4947,7 +4949,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
             if(now!=null && trackId.equals(now.id)
                     && CURRENT_CUSTOMER_SONG.same(now,false))
-                CURRENT_CUSTOMER_SONG.setVersionStatus(now,"approved");
+                owner.markCurrentCustomerSongVersionApproved(trackId,now.revision);
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "FILEINFO_DTO", "PATCHED");
         } else {
@@ -9371,6 +9373,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean signed=control!=null&&control.hasSession();
         if(!signed&&customerVersionStatusRequestId!=null)
             invalidateCustomerVersionStatusRequest();
+        CURRENT_CUSTOMER_SONG.invalidateSignedGrantApproval(
+            control==null?Long.MIN_VALUE:control.ownerEpoch());
         CURRENT_CUSTOMER_SONG.setSignedIn(signed);
         String status=ownerAutoStartStatus;
         String connection;
@@ -9426,11 +9430,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Resolve's exact signed positive grant may have completed after
             // the previous presence response. Never keep displaying 'none'
             // when the same original TrackID has a valid approved CELIKOM file.
-            if("none".equals(current.versionStatus)
-                    &&control.hasVerifiedCurrentTrackReplacement(pinned.id)) {
-                CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"approved");
-                emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
-                    "EXACT_APPROVED");
+            if("none".equals(current.versionStatus)) {
+                control.markCurrentCustomerSongVersionApproved(pinned.id,pinned.revision);
+                CURRENT_CUSTOMER_SONG.setVersionStatusFromPresence(
+                    pinned,"none",control.ownerEpoch());
+                if(CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(pinned,control.ownerEpoch()))
+                    emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
+                        "EXACT_APPROVED");
                 current=CURRENT_CUSTOMER_SONG.state();
             }
             if(callback!=null)callback.accept(current.versionStatus);
@@ -9442,7 +9448,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         synchronized(customerVersionStatusWaiters) {
             if(callback!=null)customerVersionStatusWaiters.add(callback);
         }
-        CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned);
+        CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned,control.ownerEpoch());
         final long requestSequence=customerVersionStatusRequestSequence.incrementAndGet();
         control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
             (data,error)->{
@@ -9457,8 +9463,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                             "OWNER_EPOCH_CHANGED");
                         refreshCustomerSongStatus(true);
                     } else {
-                        CURRENT_CUSTOMER_SONG.setVersionFailure(now,"login_required");
-                        completeCustomerVersionStatusWaiters("unknown");
+                        CURRENT_CUSTOMER_SONG.setVersionFailureFromPresence(
+                            now,"login_required",control.ownerEpoch());
+                        completeCustomerVersionStatusWaiters(
+                            CURRENT_CUSTOMER_SONG.state().versionStatus);
                     }
                     return;
                 }
@@ -9469,7 +9477,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     invalidateCustomerVersionStatusRequest();
                     status="unknown";
                     String failure=error==null||error.isEmpty()?"invalid_status":error;
-                    CURRENT_CUSTOMER_SONG.setVersionFailure(now,failure);
+                    CURRENT_CUSTOMER_SONG.setVersionFailureFromPresence(
+                        now,failure,control.ownerEpoch());
+                    status=CURRENT_CUSTOMER_SONG.state().versionStatus;
                     // Bounded error categories only; no Track ID, token or API body.
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE","FAILED");
                     // Safe finite error code only, never raw HTTP body, token,
@@ -9481,16 +9491,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // Yandex track is stronger positive evidence than a
                     // stale negative moderation-presence response. Do not
                     // trust merely enabled connection or another track's grant.
-                    if("none".equals(status)
-                            &&control.hasVerifiedCurrentTrackReplacement(now.id)) {
-                        status="approved";
-                        emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
-                            "EXACT_APPROVED");
+                    String serverStatus=status;
+                    if("none".equals(serverStatus)) {
+                        control.markCurrentCustomerSongVersionApproved(now.id,now.revision);
+                        if(CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(
+                                now,control.ownerEpoch()))
+                            emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
+                                "EXACT_APPROVED");
                     }
                     customerVersionStatusVerifiedAt=System.currentTimeMillis();
-                    CURRENT_CUSTOMER_SONG.setVersionStatus(now,status);
+                    CURRENT_CUSTOMER_SONG.setVersionStatusFromPresence(
+                        now,serverStatus,control.ownerEpoch());
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_OK",
-                        status.toUpperCase(java.util.Locale.ROOT));
+                        serverStatus.toUpperCase(java.util.Locale.ROOT));
+                    status=CURRENT_CUSTOMER_SONG.state().versionStatus;
                 }
                 completeCustomerVersionStatusWaiters(status);
             });

@@ -221,8 +221,10 @@ final class NativeCelikomWebPanel {
         NativeCurrentSong.Snapshot song=state.song;
         if(song!=null && "none".equals(state.versionStatus)
                 &&(control.hasFreshFileInfoGrant(song.id,song.revision)
-                    ||control.hasVerifiedCurrentTrackReplacement(song.id))) {
-            songState.setVersionStatus(song,"approved");
+                    ||control.hasVerifiedCurrentTrackReplacement(song.id)
+                    ||songState.hasSignedGrantApproval(song,control.ownerEpoch()))) {
+            control.markCurrentCustomerSongVersionApproved(song.id,song.revision);
+            songState.setVersionStatusFromPresence(song,"none",control.ownerEpoch());
             return; // Observer republishes the corrected, revision-bound state.
         }
         send("current-song",json(
@@ -350,8 +352,10 @@ final class NativeCelikomWebPanel {
                 NativeCurrentSong.Snapshot suggested=songState.snapshot();
                 if(suggested!=null&&songState.same(suggested,true)
                         &&(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                            ||control.hasVerifiedCurrentTrackReplacement(suggested.id))) {
-                    songState.setVersionStatus(suggested,"approved");
+                            ||control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                            ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch()))) {
+                    control.markCurrentCustomerSongVersionApproved(suggested.id,suggested.revision);
+                    songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
                     send("notice",json("message",
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
@@ -366,7 +370,8 @@ final class NativeCelikomWebPanel {
                 control.requestTrack(suggested.id,suggested.artist,suggested.title,
                     ()->songState.same(suggested,true)
                         &&!control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(suggested.id),status->{
+                        &&!control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                        &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
                         suggestionBusy=false;
                         if(!songState.same(suggested,true)) {
                             commands.forceRefreshSongStatus();
@@ -374,8 +379,10 @@ final class NativeCelikomWebPanel {
                             return;
                         }
                         if(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                                ||control.hasVerifiedCurrentTrackReplacement(suggested.id)) {
-                            songState.setVersionStatus(suggested,"approved");
+                                ||control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                                ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
+                            control.markCurrentCustomerSongVersionApproved(suggested.id,suggested.revision);
+                            songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
                             send("notice",json("message",
                                 "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                         } else {
@@ -415,8 +422,12 @@ final class NativeCelikomWebPanel {
                 NativeCurrentSong.Snapshot pinned=songState.snapshot();
                 boolean existingGrant=pinned!=null
                     &&(control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
-                        ||control.hasVerifiedCurrentTrackReplacement(pinned.id));
-                if(existingGrant)songState.setVersionStatus(pinned,"approved");
+                        ||control.hasVerifiedCurrentTrackReplacement(pinned.id)
+                        ||songState.hasSignedGrantApproval(pinned,control.ownerEpoch()));
+                if(existingGrant) {
+                    control.markCurrentCustomerSongVersionApproved(pinned.id,pinned.revision);
+                    songState.setVersionStatusFromPresence(pinned,"none",control.ownerEpoch());
+                }
                 if(pinned==null||!songState.same(pinned,true)||existingGrant
                         ||!songState.state().canUpload()) {
                     send("file",json("ok",false));
@@ -432,8 +443,12 @@ final class NativeCelikomWebPanel {
                     NativeCustomerFilePicker.launch(activity,metadata,control,uri->{
                         boolean grantArrived=control.hasFreshFileInfoGrant(
                             pinned.id,pinned.revision)
-                            ||control.hasVerifiedCurrentTrackReplacement(pinned.id);
-                        if(grantArrived)songState.setVersionStatus(pinned,"approved");
+                            ||control.hasVerifiedCurrentTrackReplacement(pinned.id)
+                            ||songState.hasSignedGrantApproval(pinned,control.ownerEpoch());
+                        if(grantArrived) {
+                            control.markCurrentCustomerSongVersionApproved(pinned.id,pinned.revision);
+                            songState.setVersionStatusFromPresence(pinned,"none",control.ownerEpoch());
+                        }
                         if(grantArrived||!songState.same(pinned,true)
                                 ||!songState.state().canUpload()) {
                             send("file",json("ok",false));
@@ -465,8 +480,12 @@ final class NativeCelikomWebPanel {
                 final NativeCurrentSong.Snapshot pinnedUpload=chosenSong;
                 boolean existingUploadGrant=control.hasFreshFileInfoGrant(
                     pinnedUpload.id,pinnedUpload.revision)
-                    ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id);
-                if(existingUploadGrant)songState.setVersionStatus(pinnedUpload,"approved");
+                    ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id)
+                    ||songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch());
+                if(existingUploadGrant) {
+                    control.markCurrentCustomerSongVersionApproved(pinnedUpload.id,pinnedUpload.revision);
+                    songState.setVersionStatusFromPresence(pinnedUpload,"none",control.ownerEpoch());
+                }
                 if(existingUploadGrant||!songState.same(pinnedUpload,true)
                         ||!songState.state().canUpload()) {
                     chosenUri=null;chosenMetadata=null;chosenSong=null;
@@ -482,7 +501,8 @@ final class NativeCelikomWebPanel {
                     ()->songState.same(pinnedUpload,true)&&songState.state().canUpload()
                         &&!control.hasFreshFileInfoGrant(
                             pinnedUpload.id,pinnedUpload.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id),
+                        &&!control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id)
+                        &&!songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch()),
                     (result,error)->{
                     uploadBusy=false;
                     chosenUri=null;
@@ -490,8 +510,11 @@ final class NativeCelikomWebPanel {
                     chosenSong=null;
                     String status=result==null?"error":result.optString("status","");
                     if(control.hasFreshFileInfoGrant(pinnedUpload.id,pinnedUpload.revision)
-                            ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id))
-                        songState.setVersionStatus(pinnedUpload,"approved");
+                            ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id)
+                            ||songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch())) {
+                        control.markCurrentCustomerSongVersionApproved(pinnedUpload.id,pinnedUpload.revision);
+                        songState.setVersionStatusFromPresence(pinnedUpload,"none",control.ownerEpoch());
+                    }
                     else if("pending".equals(status))
                         songState.setVersionStatus(pinnedUpload,"pending");
                     else commands.forceRefreshSongStatus();
