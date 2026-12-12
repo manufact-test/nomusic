@@ -9477,7 +9477,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(control==null||!control.hasSession())return;
             customerSuggestionInFlight=true;
             control.requestTrack(pinned.id,pinned.artist,pinned.title,
-                ()->CURRENT_CUSTOMER_SONG.same(pinned,false),result->{
+                ()->CURRENT_CUSTOMER_SONG.same(pinned,false)
+                        &&CURRENT_CUSTOMER_SONG.state().canSuggest()
+                        &&!control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
+                        &&!control.hasVerifiedCurrentTrackReplacement(pinned.id),result->{
                     customerSuggestionInFlight=false;
                     if("track_request_submitted".equals(result)) {
                         CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
