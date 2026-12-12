@@ -1,3 +1,20 @@
+## A1-386 owner APK delivered — 12.12.2026
+
+- Workflow run: `48962842098` — completed **success**.
+- Private draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-9ab454b6c1e1adab5dcd
+- APK: [CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-9ab454b6c1e1adab5dcd/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk)
+- APK size: `71,966,700` bytes.
+- APK SHA-256: `129c092a4b043d0efe1b2fdcfa6fa52965f06cbb34b8da8f804a3912e57df668`.
+- Source branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; workflow source HEAD: `f202a1c8c1acefd5be37995508762f6928d57fb5`; Android implementation commit: `0ee29570bfe935491ccb5861d2afd45557e38b1f`.
+- Persistent owner signer verified: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode is **UPDATE_EXISTING only**.
+- Frozen audio baseline remains `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
+
+**Important runtime qualification:** the run completed using the owner-approved manual-test exception, not a native PASS. Runtime verdict remains `METRICA_READONLY_NATIVE_MAIN_NO_GO` / `NO_GO_MANUAL_OWNER_TEST`: 25 observations, 0 resumed observations, no observed fatal crash or main exit, but FileInfo and Host-0 native playback hooks were `NOT_SEEN`. No sound or account flow was tested in CI. The APK is only a private owner-test candidate; it is not a product release and the audio task is not accepted until the owner tests actual sound on HONOR 50.
+
+Owner test: install over existing CELIKOM only. Do not uninstall, clear data or log out. Check Start (CELIKOM version), true Stop, Restore original, Next/Previous and Suggest/Upload states. Test for as long as needed; there is no five-minute limit. Russian checklist is attached as `README-A1-386-RU.txt` in the draft release.
+
+---
+
 ## Latest owner-test gate / export correction — 12.12.2026
 
 - Owner ARM13 run `48961358489`: `METRICA_READONLY_NATIVE_MAIN_NO_GO`. No crash or exit was observed; 25 samples, 0 resumed observations; publisher-first and persistent signer / UPDATE_EXISTING checks passed. FileInfo/Host-0 hooks were not seen. This is **not PASS** and not audio proof.
