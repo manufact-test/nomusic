@@ -110,6 +110,12 @@ jobs:
                   and 'ownerManualRestartTicket' in ui
                   and 'ownerManualRestartSession' in ui
                   and 'ownerManualRestartTrackId' in ui
+                  and 'ownerManualRestartSong' in ui
+                  and 'ownerManualRestartSourceTicket' in ui
+                  and 'PublisherStartAttempt' in ui
+                  and 'schedulePublisherStartVerification(activity,attempt,20)' in ui
+                  and 'FRESH_CELIKOM_SOURCE_VERIFIED' in ui
+                  and 'hasVerifiedCurrentTrackReplacement(attempt.pinned.id)' in ui
                   and 'NativePublisherTransport.prepareRestore(' in ui
                   and 'ReloadTicket prepareRestore(MediaSession session' in publisher_transport
                   and 'if(dispatched)return "RELOAD_ALREADY_DISPATCHED";' in publisher_transport
