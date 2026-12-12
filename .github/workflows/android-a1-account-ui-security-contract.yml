@@ -107,7 +107,10 @@ jobs:
                   and 'recordPublisherOriginalFileInfoResponse' in ui
                   and 'NativePublisherTransport.prepareRestore(publisher,pinned)' in ui
                   and 'reloadTicket.dispatchOnce()' in ui
-                  and 'NativePublisherTransport.restore(publisher,manual)' in ui
+                  and 'ownerManualRestartTicket' in ui
+                  and 'ownerManualRestartSession' in ui
+                  and 'ownerManualRestartTrackId' in ui
+                  and 'NativePublisherTransport.prepareRestore(' in ui
                   and 'ReloadTicket prepareRestore(MediaSession session' in publisher_transport
                   and 'if(dispatched)return "RELOAD_ALREADY_DISPATCHED";' in publisher_transport
                   and 'reprepareCurrentOriginalSource(' not in ui
