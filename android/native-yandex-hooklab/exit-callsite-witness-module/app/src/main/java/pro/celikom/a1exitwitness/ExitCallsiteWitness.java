@@ -6025,7 +6025,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             synchronized(ownerRestoreLock) {
                 if(ownerRestoreAttempt!=attempt||attempt.finished)return;
             }
-            if(!CURRENT_CUSTOMER_SONG.same(attempt.pinned,false)) {
+            NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+            if(current!=null&&!attempt.pinned.id.equals(current.id)) {
                 finishPublisherRestoreAttempt(activity,attempt,false,
                     "CURRENT_TRACK_CHANGED_DURING_RESTORE");
                 return;
@@ -6041,7 +6042,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 String source=NATIVE_RENDERER_EVIDENCE
                     .verifyFreshPublisherSourceReload(attempt.sourceTicket);
                 attempt.lastSourceResult=source;
-                if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)) {
+                if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
+                        &&current!=null&&attempt.pinned.id.equals(current.id)) {
                     finishPublisherRestoreAttempt(activity,attempt,true,source);
                     return;
                 }
