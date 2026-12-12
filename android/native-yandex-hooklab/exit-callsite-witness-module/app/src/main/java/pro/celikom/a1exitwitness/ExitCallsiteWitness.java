@@ -131,18 +131,21 @@ public final class ExitCallsiteWitness extends XposedModule {
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
 
-    static long currentCustomerSongRevisionForTrack(String trackId) {
-        if(trackId==null)return -1L;
-        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-        return current!=null&&trackId.equals(current.id)?current.revision:-1L;
-    }
-
     static void markCurrentCustomerSongVersionApproved(NativeOwnerControlPlane control,
             String trackId,long revision,long ownerEpoch) {
         if(control==null||control!=nativeOwnerControl||!control.enabled()
                 ||control.ownerEpoch()!=ownerEpoch||trackId==null||revision<0L)return;
         NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
         if(current!=null&&trackId.equals(current.id)&&current.revision==revision)
+            CURRENT_CUSTOMER_SONG.setVersionApprovedFromSignedGrant(current,ownerEpoch);
+    }
+
+    static void markCurrentCustomerSongVersionApprovedForRevision(
+            NativeOwnerControlPlane control,long revision,long ownerEpoch) {
+        if(control==null||control!=nativeOwnerControl||!control.enabled()
+                ||control.ownerEpoch()!=ownerEpoch||revision<0L)return;
+        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+        if(current!=null&&current.revision==revision)
             CURRENT_CUSTOMER_SONG.setVersionApprovedFromSignedGrant(current,ownerEpoch);
     }
     private boolean customerMetadataHookReady;
@@ -5038,14 +5041,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return -1L;
             return revision.longValue();
         }
-    }
-
-    private String publisherTrackIdForCurrentSong(NativeCurrentSong.Snapshot song) {
-        if(song==null)return "";
-        String candidate=NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi();
-        if(candidate==null)return "";
-        return recentFileInfoRequestSongRevision(candidate)==song.revision
-            ?candidate:"";
     }
 
     private boolean hasRecentFileInfoRequestTrackId(String id) {
@@ -10074,10 +10069,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 @Override public void forceRefreshSongStatus() {
                     refreshCustomerSongStatus(true);
                 }
-                @Override public String currentPublisherTrackId(
-                        NativeCurrentSong.Snapshot song) {
-                    return publisherTrackIdForCurrentSong(song);
-                }
             },initialAction);
         if(opened&&customerNotification!=null) {
             customerNotification.ensurePermission(activity);
@@ -10143,7 +10134,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     /** Explicit owner-only activation in the CELIKOM clone, not stock Yandex. */
     private synchronized NativeOwnerControlPlane ownerControl(Context context) {
         if(nativeOwnerControl==null) {
-            nativeOwnerControl=new NativeOwnerControlPlane(context,NATIVE_EARLY_ADMISSION);
+            nativeOwnerControl=new NativeOwnerControlPlane(context,NATIVE_EARLY_ADMISSION,
+                this::recentFileInfoRequestSongRevision);
             NATIVE_EARLY_ADMISSION.setAuthenticatedSourceGrantRequester(
                 nativeOwnerControl::requestForCertifiedSource);
             NATIVE_EARLY_ADMISSION.setLimitedBetaGrantRequester(

@@ -33,10 +33,14 @@ import javax.net.ssl.HttpsURLConnection;
 final class NativeOwnerControlPlane {
     interface Status { void done(String code); }
     interface CustomerData { void done(JSONObject data,String status); }
+    interface FileInfoRequestRevision {
+        long forPublisherTrackId(String trackId);
+    }
     private static final String ORIGIN =
         "https://api.celikom.com";
     private final NativeOwnerSession session;
     private final NativeEarlySourceLifecycleBridge bridge;
+    private final FileInfoRequestRevision fileInfoRequestRevision;
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     // Customer uploads/support never occupy the signed audio grant network lane.
     private final ExecutorService customerNetwork=Executors.newFixedThreadPool(2);
@@ -180,7 +184,7 @@ final class NativeOwnerControlPlane {
             "GRANT_CACHE","ACQUIRE");
         final long owner=epoch.get();
         final long customerRevision=
-            ExitCallsiteWitness.currentCustomerSongRevisionForTrack(originalTrackId);
+            fileInfoRequestRevision.forPublisherTrackId(originalTrackId);
         FileInfoGrantCache.Request<NativeGrantContract.Grant> slot =
             fileInfoGrantCache.acquire(originalTrackId,owner,
                 System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
@@ -303,8 +307,7 @@ final class NativeOwnerControlPlane {
                     }
                     long acceptedRevision=
                         NativeCurrentSong.grantRevisionForCurrentSong(
-                            originalTrackId,customerRevision,
-                            ExitCallsiteWitness.customerCurrentSong());
+                            customerRevision,ExitCallsiteWitness.customerCurrentSong());
                     if(acceptedRevision>=0L) {
                         fileInfoGrantRevisions.put(originalTrackId,acceptedRevision);
                         markCurrentCustomerSongVersionApprovedFromAcceptedGrant(
@@ -448,8 +451,10 @@ final class NativeOwnerControlPlane {
         }
         ExitCallsiteWitness.emitFileInfoCorrelation(publisherTrackId,
             "RESPONSE_GRANT","REVALIDATED");
-        long currentRevision=
-            ExitCallsiteWitness.currentCustomerSongRevisionForTrack(publisherTrackId);
+        long requestRevision=
+            fileInfoRequestRevision.forPublisherTrackId(publisherTrackId);
+        long currentRevision=NativeCurrentSong.grantRevisionForCurrentSong(
+            requestRevision,ExitCallsiteWitness.customerCurrentSong());
         if(currentRevision>=0L)
             markCurrentCustomerSongVersionApprovedFromAcceptedGrant(
                 publisherTrackId,currentRevision,owner,scoped);
@@ -476,10 +481,13 @@ final class NativeOwnerControlPlane {
         return enabled&&owner==epoch.get();
     }
 
-    NativeOwnerControlPlane(Context context,NativeEarlySourceLifecycleBridge bridge) {
-        if(context==null || bridge==null)throw new IllegalArgumentException("OWNER_REQUIRED");
+    NativeOwnerControlPlane(Context context,NativeEarlySourceLifecycleBridge bridge,
+            FileInfoRequestRevision fileInfoRequestRevision) {
+        if(context==null || bridge==null || fileInfoRequestRevision==null)
+            throw new IllegalArgumentException("OWNER_REQUIRED");
         this.session=new NativeOwnerSession(context);
         this.bridge=bridge;
+        this.fileInfoRequestRevision=fileInfoRequestRevision;
         bridge.setWarmGrantProbe(this::readOnlyWarmGrantAtPrepare);
     }
     /** One immutable warm-grant observation; never triggers a request or admits audio. */
@@ -551,11 +559,15 @@ final class NativeOwnerControlPlane {
         if(!enabled || metadataRevision<0L || expectedOwner<0L
                 || expectedOwner!=epoch.get()
                 || !NativeFileInfoReplacementPolicy.allowsTrackId(trackId))return;
+        long requestRevision=fileInfoRequestRevision.forPublisherTrackId(trackId);
+        Long pinnedRevision=fileInfoGrantRevisions.get(trackId);
+        if(requestRevision!=metadataRevision || pinnedRevision==null
+                || pinnedRevision.longValue()!=metadataRevision)return;
         if(NativeFileInfoReplacementPolicy.signedGrant(
                 trackId,acceptedGrant,ORIGIN,System.currentTimeMillis())==null)return;
         if(expectedOwner!=epoch.get() || !enabled)return;
-        ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
-            this,trackId,metadataRevision,expectedOwner);
+        ExitCallsiteWitness.markCurrentCustomerSongVersionApprovedForRevision(
+            this,metadataRevision,expectedOwner);
     }
 
     /** The owner presses Start: the current song must get its own verified

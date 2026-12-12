@@ -53,22 +53,27 @@ public final class NativeCurrentSongTest {
         check(!NativeCurrentSong.shouldRetryPresenceAfterCancellation(
                 "cancelled",true,false),
             "cancelled request does not retry after logout");
+        String publisherTrackId="9876543210123";
+        String mediaSessionId="1";
         NativeCurrentSong.Snapshot grantCurrent=new NativeCurrentSong.Snapshot(
-            "12345","Song A","Artist A","Album A",182000L,7L);
+            mediaSessionId,"Song A","Artist A","Album A",182000L,7L);
+        check(!publisherTrackId.equals(mediaSessionId)
+                &&NativeCurrentSong.grantRevisionForCurrentSong(
+                    7L,grantCurrent)==7L,
+            "accepted publisher grant binds by the captured request revision, not MediaSession ID");
         check(NativeCurrentSong.grantRevisionForCurrentSong(
-                "12345",-1L,grantCurrent)==7L,
-            "grant started before MediaSession metadata can bind when the exact Track ID becomes current");
+                -1L,grantCurrent)==-1L,
+            "missing FileInfo request revision cannot bind later to a current song");
         check(NativeCurrentSong.grantRevisionForCurrentSong(
-                "67890",-1L,grantCurrent)==-1L,
-            "grant for another Track ID cannot approve the current song");
-        check(NativeCurrentSong.grantRevisionForCurrentSong(
-                "12345",6L,grantCurrent)==-1L,
+                6L,grantCurrent)==-1L,
             "grant from an older known metadata revision cannot approve a newer revision");
+        NativeCurrentSong.Snapshot grantNextRevision=new NativeCurrentSong.Snapshot(
+            mediaSessionId,"Song A (remastered)","Artist A","Album A",182000L,8L);
         check(NativeCurrentSong.grantRevisionForCurrentSong(
-                "12345",7L,grantCurrent)==7L,
-            "grant remains bound when the original exact metadata revision is still current");
+                7L,grantNextRevision)==-1L,
+            "late grant for revision R cannot approve current revision R+1");
         check(NativeCurrentSong.grantRevisionForCurrentSong(
-                "12345",-1L,null)==-1L,
+                7L,null)==-1L,
             "grant cannot bind while no current MediaSession song exists");
 
         NativeCurrentSong state=new NativeCurrentSong();
