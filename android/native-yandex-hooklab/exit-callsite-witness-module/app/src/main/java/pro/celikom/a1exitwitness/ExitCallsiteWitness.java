@@ -5023,6 +5023,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (id == null) return false;
         String digest = trackIdDigest(id);
         if (digest == null) return false;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         NativeCurrentSong.Snapshot requestSong=CURRENT_CUSTOMER_SONG.snapshot();
         long requestRevision=requestSong==null?-1L:requestSong.revision;
         synchronized (recentFileInfoRequestTrackIds) {
@@ -5038,8 +5040,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         recordPublisherFileInfoRequest(id);
         // Bind the exact FileInfo argument to the snapshot revision captured
         // at this request. This is independent of the audio source-setter bridge.
-        NativeOwnerControlPlane owner=nativeOwnerControl;
-        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         boolean bound=requestSong!=null&&requestRevision>=0L
             &&CURRENT_CUSTOMER_SONG.setPublisherTrackId(
                 requestSong,id,ownerEpoch);
