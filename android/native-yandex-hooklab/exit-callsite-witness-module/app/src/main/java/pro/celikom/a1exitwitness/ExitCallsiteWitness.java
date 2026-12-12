@@ -9746,14 +9746,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     });
                 }
                 @Override public void restore() {
-                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+                    NativeCurrentSong.Snapshot pinnedSnapshot=CURRENT_CUSTOMER_SONG.snapshot();
                     NativePublisherTransport.ReloadTicket reloadTicket=null;
                     NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=null;
                     Object savedSession=null;
                     synchronized(ownerRestoreLock) {
-                        if(pinned==null)pinned=ownerManualRestartSong;
+                        if(pinnedSnapshot==null)pinnedSnapshot=ownerManualRestartSong;
                         ownerPublisherStartAttempt=null;
-                        if(pinned!=null&&pinned.id.equals(ownerManualRestartTrackId)) {
+                        if(pinnedSnapshot!=null
+                                &&pinnedSnapshot.id.equals(ownerManualRestartTrackId)) {
                             reloadTicket=ownerManualRestartTicket;
                             sourceTicket=ownerManualRestartSourceTicket;
                             savedSession=ownerManualRestartSession;
@@ -9762,12 +9763,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     if(publisher==null&&savedSession instanceof android.media.session.MediaSession)
                         publisher=(android.media.session.MediaSession)savedSession;
-                    if(pinned==null) {
+                    if(pinnedSnapshot==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
+                    final NativeCurrentSong.Snapshot pinned=pinnedSnapshot;
                     if(reloadTicket==null)
                         reloadTicket=NativePublisherTransport.prepareRestore(publisher,pinned);
                     if(!reloadTicket.available()||reloadTicket.callbackName()==null) {
