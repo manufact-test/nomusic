@@ -53,6 +53,24 @@ public final class NativeCurrentSongTest {
         check(!NativeCurrentSong.shouldRetryPresenceAfterCancellation(
                 "cancelled",true,false),
             "cancelled request does not retry after logout");
+        NativeCurrentSong.Snapshot grantCurrent=new NativeCurrentSong.Snapshot(
+            "12345","Song A","Artist A","Album A",182000L,7L);
+        check(NativeCurrentSong.grantRevisionForCurrentSong(
+                "12345",-1L,grantCurrent)==7L,
+            "grant started before MediaSession metadata can bind when the exact Track ID becomes current");
+        check(NativeCurrentSong.grantRevisionForCurrentSong(
+                "67890",-1L,grantCurrent)==-1L,
+            "grant for another Track ID cannot approve the current song");
+        check(NativeCurrentSong.grantRevisionForCurrentSong(
+                "12345",6L,grantCurrent)==-1L,
+            "grant from an older known metadata revision cannot approve a newer revision");
+        check(NativeCurrentSong.grantRevisionForCurrentSong(
+                "12345",7L,grantCurrent)==7L,
+            "grant remains bound when the original exact metadata revision is still current");
+        check(NativeCurrentSong.grantRevisionForCurrentSong(
+                "12345",-1L,null)==-1L,
+            "grant cannot bind while no current MediaSession song exists");
+
         NativeCurrentSong state=new NativeCurrentSong();
         final int[] updates={0};
         NativeCurrentSong.Observer observer=ignored->updates[0]++;

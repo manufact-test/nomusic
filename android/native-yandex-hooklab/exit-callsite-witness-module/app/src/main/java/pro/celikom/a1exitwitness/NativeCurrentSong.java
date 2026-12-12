@@ -70,6 +70,21 @@ final class NativeCurrentSong {
         }
     }
 
+    /**
+     * Bind an accepted signed FileInfo grant to the current Yandex MediaSession
+     * snapshot. A prefetch may start before MediaSession metadata is published;
+     * in that case requestRevision is -1 and the exact Track ID may be bound
+     * once it becomes current. If a known snapshot changed while resolving,
+     * reject the stale result rather than approving a later revision.
+     */
+    static long grantRevisionForCurrentSong(String exactTrackId,
+            long requestRevision,Snapshot current) {
+        if(exactTrackId==null || current==null
+                || !exactTrackId.equals(current.id))return -1L;
+        if(requestRevision>=0L && requestRevision!=current.revision)return -1L;
+        return current.revision;
+    }
+
     static int mediaSessionPriority(String playbackStatus) {
         if("playing".equals(playbackStatus))return 4;
         if("buffering".equals(playbackStatus))return 3;

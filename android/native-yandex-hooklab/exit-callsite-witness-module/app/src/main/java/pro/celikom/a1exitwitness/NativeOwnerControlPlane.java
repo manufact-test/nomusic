@@ -299,10 +299,14 @@ final class NativeOwnerControlPlane {
                         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
-                    if(customerRevision>=0L) {
-                        fileInfoGrantRevisions.put(originalTrackId,customerRevision);
+                    long acceptedRevision=
+                        NativeCurrentSong.grantRevisionForCurrentSong(
+                            originalTrackId,customerRevision,
+                            ExitCallsiteWitness.customerCurrentSong());
+                    if(acceptedRevision>=0L) {
+                        fileInfoGrantRevisions.put(originalTrackId,acceptedRevision);
                         ExitCallsiteWitness.markCurrentCustomerSongVersionApproved(
-                            originalTrackId,customerRevision);
+                            originalTrackId,acceptedRevision);
                     }
                     if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
                         ExitCallsiteWitness.warmOwnerDecodedAudio(grant);

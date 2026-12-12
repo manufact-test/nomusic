@@ -208,6 +208,11 @@ jobs:
                   and 'fresh presence check starts for current metadata revision' in current_song_test
                   and 'late same-ID earlier revision ignored' in current_song_test,
                   "same-ID metadata revisions must re-check presence and reject stale revision results")
+          require('NativeCurrentSong.grantRevisionForCurrentSong(' in control
+                  and 'ExitCallsiteWitness.customerCurrentSong()' in control
+                  and 'fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)' in control
+                  and 'markCurrentCustomerSongVersionApproved(originalTrackId,acceptedRevision)' in control,
+                  "accepted signed FileInfo grant must bind to the exact current MediaSession Track ID at completion without crossing a metadata revision")
           require('state.canSuggest()&&state.song!=null' in notification
                   and 'state.canUpload()&&state.song!=null' in notification
                   and 'Notification.CATEGORY_STATUS' in notification
