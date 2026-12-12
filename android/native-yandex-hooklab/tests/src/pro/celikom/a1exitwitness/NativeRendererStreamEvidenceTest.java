@@ -5914,6 +5914,87 @@ public final class NativeRendererStreamEvidenceTest {
             "STOP_MUTATED_PERIOD_OR_QUEUE_NEVER_STOPS_ANOTHER_PLAYER");
     }
 
+    private static void testFreshPublisherSourceReloadRequiresNewSameTrackSelectedSource() {
+        NativeRendererStreamEvidence evidence=new NativeRendererStreamEvidence();
+        nav47Setup(evidence);
+        Object uid=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+        FakeSource originalSource=new FakeSource();
+        FakePeriod period=new FakePeriod(originalSource);
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,new Object());
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            evidence.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+            java.lang.reflect.Field setter=NativeRendererStreamEvidence.class
+                .getDeclaredField("ownerOriginalSourceSetter");
+            setter.setAccessible(true);
+            setter.set(evidence,Nav41SourceSettingPlayer.class.getDeclaredMethod(
+                "sourceSet",FakeSource.class,long.class));
+        } catch(ReflectiveOperationException invalid) {
+            throw new AssertionError(invalid);
+        }
+        evidence.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        evidence.setExactPublisherTrackIdEvidence((w,t,a)->
+            w==wrapper&&t==track&&a==album?"123456":null);
+
+        NativeRendererStreamEvidence.TrackPlayerScope first=
+            evidence.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                evidence.beginEarlyOriginalSourceSet(originalSource);
+            check(frame!=null,"FRESH_RELOAD_ORIGINAL_SETTER_FRAME");
+            evidence.onNativePlayerSourceSetter(originalSource);
+            evidence.finishEarlyOriginalSourceSet(frame,true);
+        } finally {evidence.exitTrackPlayerSource(first);}
+        check(evidence.observeOriginalPlayerEngineAfterSetter(player,originalSource),
+            "FRESH_RELOAD_ORIGINAL_PLAYER_LINKED");
+        NativeRendererStreamEvidence.FreshPublisherSourceTicket ticket=
+            evidence.armFreshPublisherSourceReload("123456");
+        check(ticket!=null,"FRESH_RELOAD_TICKET_REQUIRES_EXACT_CURRENT_SOURCE");
+        check("WAITING_NEW_SOURCE_SETTER".equals(
+            evidence.verifyFreshPublisherSourceReload(ticket)),
+            "FRESH_RELOAD_DOES_NOT_ACCEPT_OLD_SOURCE");
+
+        FakeSource freshSource=new FakeSource();
+        NativeRendererStreamEvidence.TrackPlayerScope second=
+            evidence.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                evidence.beginEarlyOriginalSourceSet(freshSource);
+            check(frame!=null,"FRESH_RELOAD_NEW_SETTER_FRAME");
+            evidence.onNativePlayerSourceSetter(freshSource);
+            evidence.finishEarlyOriginalSourceSet(frame,true);
+        } finally {evidence.exitTrackPlayerSource(second);}
+        period.source=freshSource;
+        check(evidence.observeOriginalPlayerEngineAfterSetter(player,freshSource),
+            "FRESH_RELOAD_NEW_PLAYER_LINKED");
+        check("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(
+            evidence.verifyFreshPublisherSourceReload(ticket)),
+            "FRESH_RELOAD_ACCEPTS_DIFFERENT_SOURCE_FOR_SAME_CURRENT_TRACK");
+
+        NativeRendererStreamEvidence.FreshPublisherSourceTicket secondTicket=
+            evidence.armFreshPublisherSourceReload("123456");
+        check(secondTicket!=null,"FRESH_RELOAD_SECOND_TICKET");
+        NativeRendererStreamEvidence.TrackPlayerScope third=
+            evidence.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                evidence.beginEarlyOriginalSourceSet(freshSource);
+            check(frame!=null,"FRESH_RELOAD_REUSED_SOURCE_SETTER_FRAME");
+            evidence.onNativePlayerSourceSetter(freshSource);
+            evidence.finishEarlyOriginalSourceSet(frame,true);
+        } finally {evidence.exitTrackPlayerSource(third);}
+        check(evidence.observeOriginalPlayerEngineAfterSetter(player,freshSource),
+            "FRESH_RELOAD_REUSED_SOURCE_PLAYER_LINKED");
+        check("PREVIOUS_SOURCE_REUSED".equals(
+            evidence.verifyFreshPublisherSourceReload(secondTicket)),
+            "FRESH_RELOAD_REJECTS_REUSED_SOURCE_OBJECT");
+    }
+
     private static void testOwnerReprepareRequiresExactPublisherTrackId() {
         check(NativeRendererStreamEvidence.isExactCurrentSourceTrackIdentity(
             "SAME_TRACK_SETTER_STRUCTURAL_ONLY"),
@@ -6040,6 +6121,7 @@ public final class NativeRendererStreamEvidenceTest {
         testOwnerSelectedPeriodReasonCodes();
         testOwnerSourceTrackIdPendingIsExplicit();
         testExactOwnerStopTargetsOnlyCurrentPlayerAndPeriod();
+        testFreshPublisherSourceReloadRequiresNewSameTrackSelectedSource();
         testOwnerReprepareRequiresExactPublisherTrackId();
         testCreatorPrefetchOnlyMatchesPinnedCurrentTrack();
         testB96FirstOpenUidCurrentChildReadOnly();
