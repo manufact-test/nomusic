@@ -5922,9 +5922,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void recordPublisherReloadCallback(
-            Object callback,String methodName,Object[] args) {
-        if(callback==null||args==null||args.length<2
-                ||!(args[0] instanceof String))return;
+            Object callback,String methodName,List<?> args) {
+        if(callback==null||args==null||args.size()<2
+                ||!(args.get(0) instanceof String))return;
         Object session=null;
         synchronized(customerMediaSessionLock) {
             java.lang.ref.WeakReference<Object> ref=
@@ -5932,7 +5932,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(ref!=null)session=ref.get();
         }
         if(session==null)return;
-        String mediaId=(String)args[0];
+        String mediaId=(String)args.get(0);
         String trackId=NativeYandexTrackLink.trackId(mediaId);
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(ownerRestoreLock) {
