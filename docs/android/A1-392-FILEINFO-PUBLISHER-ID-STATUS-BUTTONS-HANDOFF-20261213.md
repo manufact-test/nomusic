@@ -184,4 +184,38 @@ A1-391 сделала publisher ID обязательным, но привяза
 4. Старая подпись, тот же package identity, установка только `UPDATE_EXISTING`. Не удалять приложение, не очищать данные, не выходить из аккаунта.
 5. Передать владельцу APK, SHA-256 и короткую инструкцию. Проверка владельца — только нижний статус и две кнопки на песне с approved/pending/none. Не проверять звук, Start, Stop или Original.
 
-**Следующий чат должен сразу выполнить эту задачу. Не начинать новый аудит и не возвращаться к A1-390/A1-391.**
+## Результат реализации A1-392 — 13.12.2026
+
+Реализация выполнена в рабочей ветке. Источник истины для сборки — commit `e0b8d2cdde77ebe0bb8680b31b7b21bde2f5a256`.
+
+### Что изменено
+
+1. Существующий `Proxy.newProxyInstance` hook теперь выбирает `FileInfoApi` из фактического `requestedInterfaces` через `PublisherTrackIdProxyContract.findApiRoot()`. Больше нет зависимости от совпадения Class identity с ранним ClassLoader.
+2. Точный аргумент `values[known.trackArgumentIndex]` сохраняется как publisher Track ID и привязывается к текущей snapshot revision и owner epoch в `NativeCurrentSong`. `Snapshot.id` остаётся MediaSession ID и не используется как fallback.
+3. `NativeOwnerControlPlane.currentPublisherTrackIdForRevision()` получает ID из этого состояния и сохраняет существующую digest → revision проверку.
+4. Тот же publisher ID идёт в presence-запрос и оба grant cache checks.
+5. `NativeCelikomWebPanel` передаёт ID только в скрытый `data-track-id`; видимого текста с ID нет.
+6. Смена песни/revision, logout и смена owner epoch очищают привязанный ID. Существующие правила двух кнопок не переписывались.
+
+Новые detector, observer, player, polling и дополнительные запросы к Яндексу не добавлялись. Аудиотракт, MAINLINE-1, Start, Stop, «Вернуть оригинал», аккаунт и frozen audio baseline не менялись.
+
+### CI и APK
+
+- GitHub Actions run: `49040176389`, run #30 — **success**.
+- Java regressions, FileInfo proxy lookup, A1-392 source-contract tests и owner build-export tests — пройдены.
+- Android module build — успешно.
+- Собрана одна APK: `CELIKOM-A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HONOR50-20261213.apk`.
+- SHA-256: `846a48786c33fa3b74d24a8d706f2dbe550a0ed1f45d28d2e6fc376ced0a1c54`.
+- Размер: 71,970,796 bytes.
+- Package: `pro.celikom.yandex.nativeclonelab`; version code: `24025542`.
+- Прежний signer подтверждён: `owner_signer_verified=true`; signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Установка: только `UPDATE_EXISTING`.
+- `product_release=false`; GitHub draft не опубликован.
+- Эмулятор и runtime/audio тесты не запускались: это owner-test APK только для проверки нижнего статуса и двух кнопок.
+
+### Следующее действие владельца
+
+Установить APK поверх существующей CELIKOM, не удаляя приложение, не очищая данные и не выходя из аккаунта. Проверить только нижний статус и две кнопки на песне с состояниями approved/pending/none. Звук, Start, Stop и «Вернуть оригинал» не проверять.
+
+**Следующий чат не повторяет реализацию и диагностику. Он ждёт результат проверки A1-392 на телефоне и продолжает только по нему.**
+
