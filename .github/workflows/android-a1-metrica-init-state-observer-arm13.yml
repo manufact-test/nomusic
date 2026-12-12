@@ -1,4 +1,4 @@
-# A1-384 private owner-test candidate: exact-revision duplicate blocking, exact-session Stop and guarded original-source Restore. Audio remains unproven until HONOR 50 acceptance.
+# A1-386 private owner-test candidate: exact active ExoPlayer Stop, fresh unpatched FileInfo/Source Restore, exact-track Start and revision-bound Suggest/Upload. Audio remains unproven until HONOR 50 acceptance.
 # A1-368 single owner export retry after complete CI receipts and explicit native NO_GO marker; audio freeze preserved.
 # A1-368 private single-pass owner export retry after CI delivery-name assertion update, source/audio freeze unchanged.
 # A1-368 one consolidated owner-approved private install-over-existing candidate; strict CI/provenance and signer; audio baseline frozen.
@@ -10,7 +10,7 @@
 # A1-365 retry: source inventory now accounts for NativePublisherTransport, retaining all guards.
 # A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
-name: CELIKOM A1-384 exact identity Stop Restore HONOR50 owner test
+name: CELIKOM A1-386 exact Player Stop fresh Source Restore HONOR50 owner test
 # A1-362: one owner-approved private test draft. Native NO_GO is preserved; only the exact no-resume/no-crash + entry-screen-pass case may export after explicit owner approval. Never a product release.
 on:
   push:
@@ -102,13 +102,13 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/ci/test_native_clone_java_rootcause_triage.py'
-      - 'docs/android/A1-384-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-386-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - '.github/workflows/android-a1-metrica-init-state-observer-arm13.yml'
       - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
   workflow_dispatch:
     inputs:
       export_diagnostic_apk:
-        description: Export one private A1-384 HONOR 50 owner-test APK after CI; a native NO_GO manual export requires the explicit owner-approved token and remains NO_GO
+        description: Export one private A1-386 HONOR 50 owner-test APK after CI; native NO_GO export is limited to the exact owner-approved no-crash/no-resume exception and remains NO_GO
         required: false
         type: boolean
         default: false
@@ -117,7 +117,7 @@ on:
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
-# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-a1-384-owner-test].
+# 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. A1-386 owner APK export stays explicit opt-in via [export-a1-386-owner-test].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
 # 2026-12-06: Explicit owner-only export requested only after JVM success. Existing immutable owner signer, no new signatures; release remains DRAFT, private, cannot claim audible ALT.
 # 2026-12-06: BETA89 owner-only finite UC2 fix: HONOR 50 BETA88 original first open requests POSITIVE length. Only zero-offset full signed ALT fitting finite request may commit; never truncate, fail closed; read-only all other tracks. This export requires complete JVM + ARM13 + fixed existing signer PASS before PRIVATE DRAFT.
@@ -153,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
       - name: Check MAINLINE-1 response grant ordering and exact-current creator replay before owner export
-        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-384-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
+        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-386-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -729,8 +729,8 @@ jobs:
         shell: bash
         env:
           CELIKOM_A1_METRICA_OWN_MODULE_PATH: ${{ runner.temp }}/celikom-own-metrica-module/app-debug.apk
-          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-384-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
-          CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[owner-approved-a1-384-test]')) && '1' || '0' }}
+          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-386-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) && '1' || '0' }}
+          CELIKOM_A1_OWNER_APPROVED_MANUAL_TEST_EXPORT: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[owner-approved-a1-386-test]')) && '1' || '0' }}
           CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
           CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
           CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
@@ -741,8 +741,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
-      - name: Package Russian A1-384 owner-test instructions and runtime gate report
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-384-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+      - name: Package Russian A1-386 owner-test instructions and runtime gate report
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-386-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         run: |
           set -euo pipefail
@@ -751,12 +751,12 @@ jobs:
           test -s "$apk"
           test -s "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Preserve the signed bytes and certificate; only rename the final asset.
-          mv -- "$apk" "$bundle/CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk"
-          apk="$bundle/CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk"
-          cp docs/android/A1-384-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-384-RU.txt"
+          mv -- "$apk" "$bundle/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk"
+          apk="$bundle/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk"
+          cp docs/android/A1-386-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-386-RU.txt"
           sha256sum "$apk" "$bundle/A1-362-CI-RUNTIME-GATE.json"
-      - name: Deliver A1-384 owner-test APK as an unpublished GitHub draft for HONOR 50
-        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-384-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
+      - name: Deliver A1-386 owner-test APK as an unpublished GitHub draft for HONOR 50
+        if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-386-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -768,9 +768,9 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk"
+          apk="$bundle/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk"
           test -f "$apk" && test ! -L "$apk"
-          test -f "$bundle/README-A1-384-RU.txt" && test ! -L "$bundle/README-A1-384-RU.txt"
+          test -f "$bundle/README-A1-386-RU.txt" && test ! -L "$bundle/README-A1-386-RU.txt"
           test -f "$bundle/A1-362-CI-RUNTIME-GATE.json" && test ! -L "$bundle/A1-362-CI-RUNTIME-GATE.json"
           # Existing A1 draft releases are delivery entries on main.
           # No code tag is created on a branch with different workflows.
@@ -779,7 +779,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk"
+          name = "CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk"
           apk = pathlib.Path(name)
           runtime = json.loads(pathlib.Path("A1-362-CI-RUNTIME-GATE.json").read_bytes())
           with apk.open("rb") as f:
@@ -798,7 +798,7 @@ jobs:
               "runtime_gate_report": "A1-362-CI-RUNTIME-GATE.json",
               "owner_accepted_baseline_audio_proven": True,
               "owner_accepted_album_pass": True,
-              "a1_384_owner_device_acceptance": "PENDING",
+              "a1_386_owner_device_acceptance": "PENDING",
               "owner_manual_test_approval": runtime["owner_approved"],
               "owner_signer_verified": runtime["owner_signer_verified"],
               "install_mode": runtime["install_mode"],
@@ -811,14 +811,14 @@ jobs:
               json.dump(receipt, f, indent=2, sort_keys=True)
               f.write("\n")
           PY
-          sha256sum "$(basename "$apk")" README-A1-384-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
-          tag="celikom-a1-384-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sha256sum "$(basename "$apk")" README-A1-386-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json > SHA256SUMS.txt
+          tag="celikom-a1-386-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Draft only. The main target is distribution metadata, NOT the APK
           # source. The actual Android source SHA is recorded in the receipt.
-          gh release create "$tag" "$apk" README-A1-384-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
+          gh release create "$tag" "$apk" README-A1-386-RU.txt A1-362-CI-RUNTIME-GATE.json BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1-384 — exact-revision identity, Stop, Restore and Start owner test HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "OWNER-APPROVED PRIVATE A1-384 LIMITED OWNER TEST — NOT A PRODUCT RELEASE. Scope: (1) duplicate Suggest/Upload are blocked when a signed FileInfo grant exists for the exact current Track ID and metadata revision; approved/pending catalogue states cannot be downgraded by a late NONE or failed presence response. (2) Stop sends PAUSE, or STOP only when advertised, to the exact selected publisher MediaSession whose metadata matches the current Track ID. (3) Restore disables CELIKOM replacement, requests the exact current publisher mediaId, then uses the existing same-source reprepare guarded by Track ID, successful setter generation, PeriodID, SLOT_B, exact source reference and owner generation; one bounded retry is allowed if the exact setter update arrives late. (4) Start/Resume continues through the existing signed-grant and exact-source path. No source guard is weakened. A command dispatch is not acoustic proof; owner must confirm audible behavior. No backend, account, package identity, signer, installer lifecycle or frozen audio baseline changes. UPDATE_EXISTING only; no uninstall, data clear, logout, upload or support submission. NO_GO_MANUAL_OWNER_TEST stays NO_GO, never PASS. If Android13 is NO_GO and the existing explicit owner-test exception is used, preserve exact observed runtime counts in A1-362-CI-RUNTIME-GATE.json. See README-A1-384-RU.txt for ONLY these checks."
+            --title "CELIKOM A1-386 — exact Player Stop, fresh original Source Restore and track-state owner test HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "OWNER-APPROVED PRIVATE A1-386 LIMITED OWNER TEST — NOT A PRODUCT RELEASE. Scope: (1) Suggest/Upload are blocked for the exact current Track ID and metadata revision when a signed grant or approved/pending catalogue state exists; a late NONE cannot downgrade approved. (2) Start uses the exact current Yandex Media ID, waits for the current signed grant, then verifies a fresh Source setter for the same selected Track ID and active Player/Period/SLOT_B. (3) Stop revokes future CELIKOM grants and invokes ExoPlayer.stop() on the exact active Yandex Player bound to current Track ID, Period, Source and SLOT_B; it does not substitute MediaSession Pause. (4) Restore keeps the exact current Media ID, disables CELIKOM FileInfo patching, dispatches Yandex reselect, observes the unpatched original FileInfo response, and only accepts a different Source installed after that response for the same Track ID and selected Period/SLOT_B. (5) Track switching and statuses follow current Yandex metadata/revision and invalidate stale attempts. CI is not acoustic proof; the owner must confirm real sound. No backend, account, package identity, signer, installer lifecycle or frozen audio baseline changes. UPDATE_EXISTING only; no uninstall, data clear, logout, upload or support submission. If ARM13 is NO_GO, the owner-approved exception applies only to the exact no-crash/no-resume/no-exit, publisher-first, signer-verified UPDATE_EXISTING case; the runtime report remains NO_GO and this is not a product release. See README-A1-386-RU.txt for ONLY these checks."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -828,7 +828,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk", "README-A1-384-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk", "README-A1-386-RU.txt", "A1-362-CI-RUNTIME-GATE.json", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
@@ -843,7 +843,7 @@ jobs:
                       assert a["digest"] == "sha256:" + file_digest(f, "sha256").hexdigest()
           assert provenance["product_release"] is False
           assert provenance["runtime_gate_report"] == "A1-362-CI-RUNTIME-GATE.json"
-          print("CELIKOM_A1_384_OWNER_TEST_DRAFT_READY", receipt["url"])
+          print("CELIKOM_A1_386_OWNER_TEST_DRAFT_READY", receipt["url"])
           PY
 
   signed-player-control-static-only:

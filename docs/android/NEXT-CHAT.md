@@ -1,3 +1,27 @@
+# CURRENT HANDOFF — CELIKOM Android A1 — 12.12.2026
+
+Не начинать с нуля и не повторять карту MAINLINE-1. Продолжать с текущей ветки и code HEAD.
+
+- Repository: `manufact-test/nomusic`
+- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+- Android code HEAD: `0ee29570bfe935491ccb5861d2afd45557e38b1f`
+- Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — frozen.
+- Latest Restore fix: source-setter generation is captured when the unpatched original FileInfo response is observed; only a later successful setter for a different Source on the same Track ID/current selected Period/SLOT_B can complete Restore.
+- Renderer JVM regressions PASS: run 48961358393.
+- Account/UI policy checks PASS: run 48961358375.
+- Full scoped module build PASS in owner ARM13 workflow; owner runtime gate still needs its result.
+- Do not use or reinstall A1-384. The only owner candidate is a new private A1-386 draft APK produced by the updated workflow.
+- Export workflow commit uses explicit owner-test flags. If ARM13 is NO_GO, manual export is constrained to the existing exact no-crash/no-resume/no-exit, publisher-first, persistent-signer, UPDATE_EXISTING exception. Any such export remains NO_GO and is only for HONOR 50 owner verification.
+- No publication, no backend changes, no signer/package identity changes, no frozen baseline changes.
+- Do not call the task complete until the owner confirms actual sound for Start, true Stop, original Restore, track switching and statuses.
+
+First read:
+1. `docs/android/A1-386-EXACT-STOP-FRESH-RESELECT-IN-PROGRESS-20261212.md`
+2. `docs/android/A1-385-REAL-PLAYBACK-OWNER-SOURCE-RESTORE-20261212.md`
+3. `docs/android/A1-337-MAINLINE-1-MUSIC-AND-CONTROL-DISPATCH-MAP-20261210.md`
+
+---
+
 > **A1-386, продолжение 12.12.2026 (последняя проверенная точка входа).**
 > Последний Android code HEAD: `25a5f64a93d4c66cfd73962ad6b31c310c63121e`; последний focused test HEAD: `448acff515df2ad811873667fffb15837a18c4e0`. Подтверждена SIGNED ExoPlayer `d.stop():void` в классе `androidx.media3.exoplayer.d` с собственным телом в pinned Yandex #120 (static-only run 48955814061). У оригинальной signed сборки есть по два конкретных callback body `onPlayFromMediaId` и `onPrepareFromMediaId` (static-only run 48955978309); НЕ доказано, что выбранная MediaSession запускает именно их или создаёт новый оригинальный Source. Теперь Restore захватывает `ReloadTicket` (строго exact media ID, advertised action) ДО `Player.stop()` и вызывает его ровно один раз после `NativeOwnerControlPlane.stop()`. Код `25a5f64`, отдельный JVM test `448acff` — PASS (run 48956172250), JVM renderer/current song/UI — PASS. Старую `d.e(source,position)` Start/Restore не используют. ARM13 гостевая среда с kernel 7.0.0-1020-azure завершилась до Android boot с exit 129 (3 попытки), поэтому нативная проверка/новая APK не подтверждены. **A1-384 отклонена, A1-386 НЕ ПРИНЯТА, новую APK не выдавать пока не закрыт runtime gate и fresh-source mechanism.** Не ходить по прежним обходам: следующий шаг — доказать конкретно original reload to fresh FileInfo/Source и реальную смену текущего Track ID/selection, затем один приватный APK HONOR50. Frozen baseline/signing/backend не трогать.
 >

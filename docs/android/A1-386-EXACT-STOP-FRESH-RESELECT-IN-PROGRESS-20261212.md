@@ -1,3 +1,30 @@
+## Implementation update — 12.12.2026
+
+**Android code HEAD:** `0ee29570bfe935491ccb5861d2afd45557e38b1f`  
+**Branch:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+**Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — unchanged.
+
+### Реализация
+- Stop: direct `ExoPlayer.stop()` на exact active Yandex Player после проверки текущего Track ID, SLOT_B, Period и Source; вызов выполняется на application Looper Player.
+- Restore: точный Media ID сохраняется до Stop; CELIKOM FileInfo patch выключается; штатный Yandex MediaSession reselect запускает новый FileInfo/Source.
+- Дополнительная защита Restore: фиксируется generation Source-setter в момент получения непатченного оригинального FileInfo. Restore принимается только если после этого ответа успешно установлен другой Source для того же Track ID и выбранного Period/SLOT_B. Source, созданный до оригинального ответа, больше не может дать ложный PASS.
+- Start: после получения текущего signed grant выполняется точный reselect; проверяется новый Source для той же песни.
+- Track switching/status: используются актуальные metadata/Track ID; старые Start/Restore attempts инвалидируются при смене трека.
+- Suggest/Upload: блокируются для текущей revision при approved/pending или действующем signed grant; поздний NONE не должен понижать approved.
+
+### Проверки
+- Native renderer JVM regressions — PASS: [run 48961358393](https://github.com/manufact-test/nomusic/actions/runs/48961358393). Включает точный Stop и новый тест «Source setter обязан быть после оригинального FileInfo response».
+- Account/UI policy checks — PASS: [run 48961358375](https://github.com/manufact-test/nomusic/actions/runs/48961358375).
+- Полная сборка scoped module в owner ARM13 workflow — BUILD SUCCESSFUL.
+- Owner ARM13 publisher-first gate — в отдельном workflow run; его результат не равен акустической приёмке.
+- Отдельный clone-only differential run 48961358408 завершился NO_GO на clone-alone main/FCK boundary; это diagnostic-only experiment, не owner-product acceptance.
+- A1-384 APK не переиспользуется. APK A1-386 создаётся отдельным приватным owner-test workflow и остаётся draft; публикации нет.
+
+### Owner acceptance
+**Не считать задачу принятой до реальной проверки звука на HONOR 50.** Требуются Start CELIKOM, настоящий Stop, Restore оригинала, Next/Previous и корректные статусы/Suggest/Upload. Frozen baseline, signer, package identity и backend не менялись.
+
+---
+
 # A1-386 — direct Exo Stop и безопасная повторная загрузка трека: НЕ ЗАКОНЧЕНО
 
 Дата: 12.12.2026. Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
