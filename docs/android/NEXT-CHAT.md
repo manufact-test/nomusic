@@ -3,59 +3,45 @@
 
 ## Сначала прочитать
 1. Этот файл.
-2. `docs/android/A1-386-EXACT-STOP-FRESH-RESELECT-IN-PROGRESS-20261212.md`.
+2. `docs/android/A1-388-CURRENT-TRACK-ID-UI-20261212.md` — текущая задача, код, проверки и APK.
+3. `docs/android/A1-386-EXACT-STOP-FRESH-RESELECT-IN-PROGRESS-20261212.md` — история A1-386/A1-387 и ранее принятые ограничения. Не начинать эти задачи заново.
 
 ## Рабочая точка
 - GitHub: `manufact-test/nomusic`
 - Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- Android code HEAD: `01c60f704372498c61dcaeb79e15bde657d32144`
+- Android code HEAD: `df77b4004e3aff3a546481e1cb8becbf167a1970`
 - Documentation: текущий HEAD этой ветки.
-- Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — не менять.
-- MAINLINE-1 — не менять.
+- Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN, не менять.
+- MAINLINE-1 не менять.
 
-## Исправление A1-387
-Проблема была в приоритете статуса:
-- Существующий FileInfo signed grant и успешный DTO patch подтверждали CELIKOM-версию текущего трека.
-- Поздний presence-ответ `none` мог перезаписать `approved`, когда временный аудиокеш grant (TTL 30 секунд) уже не проходил проверку.
-- В `NativeCurrentSong` добавлено положительное подтверждение signed grant, привязанное к точному snapshot: Track ID + metadata revision + owner epoch.
-- Presence `none` и сетевой сбой не стирают подтверждение в том же snapshot/epoch.
-- Серверный `pending` остаётся авторитетным и блокирует повторную отправку.
-- Смена owner epoch или metadata revision инвалидирует proof.
-- Существующий `NativeOwnerControlPlane` записывает proof только после проверки действующего signed grant. WebPanel и Suggest/Upload guards используют это состояние.
+## Последняя задача — A1-388: вывести существующий Track ID
+Пользователь просил не создавать новый поиск или второй детектор, а вывести в CELIKOM тот ID, который уже определён для текущей песни.
 
-Не создан новый детектор, Player, статусный объект или UI. Backend не менялся. FileInfo/Cipher audio implementation не переписывался.
+Сделано:
+- `NativeCurrentSong` уже получает Track ID из существующего MediaSession через `NativeYandexTrackLink`.
+- `CURRENT_CUSTOMER_SONG` уже хранит этот ID.
+- `NativeCelikomWebPanel.publishSongState()` уже передавал `song.id` в интерфейс.
+- В `renderCurrentSong()` добавлен только вывод того же `currentSongState.id` под названием и исполнителем.
+- При отсутствии песни показывается «ID трека: не определён».
+- Нового поиска, нового запроса к Яндексу или второго механизма определения нет.
+- Аудиокод и frozen audio baseline не менялись.
 
-## Проверки кода
-- `NativeCurrentSongTest`: 88 cases PASS.
-- Account/UI security contract: PASS.
-- Native renderer observer JVM regressions: PASS.
-- A1 #170 read-only module compile: PASS.
-- Android module compile в owner workflow: PASS.
-- Owner ARM13 workflow `48992445640`: SUCCESS; draft APK export создан.
-- Первая попытка `48991968074` завершилась инфраструктурным guest-boot failure; повторная с owner approval прошла boot и завершилась экспортом.
+## Проверки и APK
+- Android module build: PASS.
+- UI security contract, JS syntax и canonical CSS: PASS.
+- NativeCurrentSong / NativeYandexTrackLink / NativeDiagnosticAccess tests: PASS.
+- Owner build/export safety tests и source XAPK verification: PASS.
+- Owner signer verified; install mode UPDATE_EXISTING.
+- Build-only workflow `49014735888`: SUCCESS.
+- Draft APK и SHA-256 находятся в `A1-388-CURRENT-TRACK-ID-UI-20261212.md`.
+- Это build-only сборка: emulator runtime test и аудиотест не проводились; устройство не затрагивалось. Не считать runtime PASS или продуктовым релизом.
 
-## Новая приватная APK — использовать её, старую не ставить
-- Draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-3bf6ce393c152a54b017
-- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-3bf6ce393c152a54b017/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk
-- SHA-256: `f1392a9c84f3dc8afba78503cd6d8a0af8a56dea85c9d8e5731bb248ed0ff196`
-- Размер: 71,970,796 bytes.
-- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; совпадает с установленным сертификатом, signer verified.
-- Install mode: `UPDATE_EXISTING`; fresh install запрещён.
-- Draft only, не опубликована.
+## Что делать дальше
+Не возвращаться к диагностике и не переписывать уже существующую логику. Пользователь должен установить APK только поверх текущей версии (UPDATE_EXISTING) и проверить:
+1. На известной песне в панели виден правильный ID.
+2. При переключении песни название, исполнитель и ID обновляются вместе.
+3. Старый ID не остаётся привязанным к новой песне.
 
-Важно: runtime verdict — `NO_GO_MANUAL_OWNER_TEST`, не runtime PASS и не акустическое подтверждение. Owner-approved manual-test exception разрешила экспорт только после signer/install checks. `owner_phone_touched=false`; реальное устройство не затрагивалось. Эта APK предназначена для ручной проверки исправления статуса, не для продуктового релиза.
+В этой проверке не нажимать Start / Stop / Original, не загружать MP3, не очищать данные и не выходить из аккаунта. Диагностический TXT заранее не запрашивать.
 
-## Ручная проверка HONOR 50
-Встроенная инструкция: `docs/android/A1-386-HONOR50-OWNER-MANUAL-TEST-RU.txt`.
-Проверять только:
-1. Известную песню с уже подтверждённой CELIKOM-подменой: правильное наличие версии, Suggest/Upload скрыты.
-2. Оставить её играть дольше 30 секунд, закрыть и снова открыть панель: approved должен сохраниться.
-3. Для песни без версии после presence `none` должны быть доступны Suggest/Upload.
-4. Для `pending` повторные действия должны оставаться недоступны.
-
-Start / Stop / Original не трогать. Ничего повторно не загружать. Не удалять приложение и пользовательские данные. Диагностический TXT не создавать.
-
-## Предыдущая APK — отрицательная, повторно не выдавать
-- Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-5df0484d808ed85ca7fa
-- SHA-256: `1f555eb04505a1d718efeae5d8c12ac148cb588b37cfd7dfefbc48b01b2dec36`
-- Владелец проверил её на HONOR 50; статус версии оставался неправильным.
+Если пользователь подтвердит, что ID отображается и обновляется правильно, только тогда обсуждать следующий шаг. Не придумывать дополнительные механизмы определения песни.
