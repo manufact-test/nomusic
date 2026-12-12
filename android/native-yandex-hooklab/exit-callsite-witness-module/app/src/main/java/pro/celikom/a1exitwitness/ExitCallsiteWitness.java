@@ -9599,8 +9599,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    control.stop(); // Disable replacement before any asynchronous publisher reload.
                     dispatchExactOwnerPlayerStop(pinned.id,stopped->{
-                        control.stop();
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
                         if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
                             ownerAutoStartStatus="ОШИБКА";
