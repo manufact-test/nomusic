@@ -5627,6 +5627,17 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean mediaSessionControlWitnessAttempted;
     private final Set<Method> mediaSessionSetCallbackHookedMethods = new HashSet<>();
     private final Set<Method> mediaSessionCallbackHookedMethods = new HashSet<>();
+    private static final class PublisherStartAttempt {
+        final NativeCurrentSong.Snapshot pinned;
+        final NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket;
+        final NativeOwnerControlPlane control;
+        String lastSourceResult="WAITING_NEW_SOURCE_SETTER";
+        PublisherStartAttempt(NativeCurrentSong.Snapshot pinned,
+                NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket,
+                NativeOwnerControlPlane control) {
+            this.pinned=pinned;this.sourceTicket=sourceTicket;this.control=control;
+        }
+    }
     private static final class PublisherRestoreAttempt {
         final NativeCurrentSong.Snapshot pinned;
         final Object selectedSession;
@@ -5646,6 +5657,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
     private final Object ownerRestoreLock=new Object();
     private PublisherRestoreAttempt ownerRestoreAttempt;
+    private PublisherStartAttempt ownerPublisherStartAttempt;
     private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
     private Object ownerManualRestartSession;
     private String ownerManualRestartTrackId;
@@ -6037,6 +6049,63 @@ public final class ExitCallsiteWitness extends XposedModule {
                 Toast.LENGTH_SHORT).show();
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         }
+    }
+
+    private void finishPublisherStartAttempt(
+            Activity activity,PublisherStartAttempt attempt,boolean success,String reason) {
+        synchronized(ownerRestoreLock) {
+            if(ownerPublisherStartAttempt!=attempt)return;
+            ownerPublisherStartAttempt=null;
+        }
+        ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
+        emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+            success?"FRESH_CELIKOM_SOURCE_VERIFIED":reason);
+        if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed()) {
+            if(!success)Toast.makeText(activity,
+                "Не удалось подтвердить запуск версии CELIKOM",
+                Toast.LENGTH_SHORT).show();
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+        }
+    }
+
+    private void schedulePublisherStartVerification(
+            Activity activity,PublisherStartAttempt attempt,int remaining) {
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
+            synchronized(ownerRestoreLock) {
+                if(ownerPublisherStartAttempt!=attempt)return;
+            }
+            if(ownerManualStopped||!attempt.control.enabled()) {
+                finishPublisherStartAttempt(activity,attempt,false,
+                    "OWNER_DISABLED_DURING_START");
+                return;
+            }
+            NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+            if(current!=null&&!attempt.pinned.id.equals(current.id)) {
+                finishPublisherStartAttempt(activity,attempt,false,
+                    "CURRENT_TRACK_CHANGED_DURING_START");
+                return;
+            }
+            NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+            String source=NATIVE_RENDERER_EVIDENCE
+                .verifyFreshPublisherSourceReload(attempt.sourceTicket);
+            attempt.lastSourceResult=source;
+            boolean approved=attempt.control.hasFreshFileInfoGrant(
+                attempt.pinned.id,attempt.pinned.revision)
+                ||attempt.control.hasVerifiedCurrentTrackReplacement(attempt.pinned.id);
+            if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
+                    &&approved&&current!=null
+                    &&attempt.pinned.id.equals(current.id)) {
+                finishPublisherStartAttempt(activity,attempt,true,source);
+                return;
+            }
+            if(remaining>1) {
+                schedulePublisherStartVerification(activity,attempt,remaining-1);
+                return;
+            }
+            finishPublisherStartAttempt(activity,attempt,false,
+                "FRESH_CELIKOM_SOURCE_NOT_VERIFIED_"+source
+                    +(approved?"":"_NO_APPROVED_REPLACEMENT"));
+        },250L);
     }
 
     private void schedulePublisherRestoreVerification(
