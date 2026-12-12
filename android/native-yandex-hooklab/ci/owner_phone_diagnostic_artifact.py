@@ -15,6 +15,7 @@ OUTPUT_NAME_388 = "CELIKOM-A1-388-TRACK-VERSION-STATUS-HONOR50-20261212.apk"
 OUTPUT_NAME_389 = "CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk"
 OUTPUT_NAME_390 = "CELIKOM-A1-390-CURRENT-SONG-VERSION-STATUS-HONOR50-20261213.apk"
 OUTPUT_NAME_391 = "CELIKOM-A1-391-CURRENT-SONG-VERSION-STATUS-HONOR50-20261213.apk"
+OUTPUT_NAME_392 = "CELIKOM-A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HONOR50-20261213.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -274,7 +275,9 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
     if target_dir.exists() or target_dir.is_symlink():
         raise ValueError("OWNER_BUILD_ONLY_DESTINATION_EXISTS")
     output_version = os.getenv("CELIKOM_A1_BUILD_OUTPUT_VERSION", "388")
-    if output_version == "391":
+    if output_version == "392":
+        output_name = OUTPUT_NAME_392
+    elif output_version == "391":
         output_name = OUTPUT_NAME_391
     elif output_version == "390":
         output_name = OUTPUT_NAME_390
