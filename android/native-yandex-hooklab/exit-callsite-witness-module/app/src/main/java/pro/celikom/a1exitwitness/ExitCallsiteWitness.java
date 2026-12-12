@@ -9258,8 +9258,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualRestartSong=null;
                     ownerManualRestartSourceTicket=null;
                 }
-                if(before!=null&&!sameCustomerSongSnapshot(before,after))
+                if(before!=null&&!sameCustomerSongSnapshot(before,after)) {
                     ownerManualStopVerified=false;
+                    if("ЗАПУСК".equals(ownerAutoStartStatus)
+                            ||"ОСТАНОВКА".equals(ownerAutoStartStatus)
+                            ||"ВОЗВРАТ".equals(ownerAutoStartStatus)
+                            ||"ОШИБКА".equals(ownerAutoStartStatus)) {
+                        ownerAutoStartStatus=ownerManualStopped||nativeOwnerControl==null
+                            ||!nativeOwnerControl.enabled()?"ВЫКЛ":"ВКЛ";
+                    }
+                }
             }
         }
         if(after==null) {
@@ -9271,6 +9279,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             refreshCustomerSongStatus(true);
         }
         if(customerNotification!=null)customerNotification.refresh();
+        syncCustomerSongState();
         emit("CUSTOMER_CURRENT_SONG","IDENTITY",
             after==null?"UNKNOWN":"EXACT_TRACK_ID");
     }
