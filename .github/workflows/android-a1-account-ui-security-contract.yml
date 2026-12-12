@@ -211,9 +211,19 @@ jobs:
           require('NativeCurrentSong.grantRevisionForCurrentSong(' in control
                   and 'ExitCallsiteWitness.customerCurrentSong()' in control
                   and 'fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)' in control
-                  and 'markCurrentCustomerSongVersionApproved(' in control
-                  and 'originalTrackId,acceptedRevision);' in control,
-                  "accepted signed FileInfo grant must bind to the exact current MediaSession Track ID at completion without crossing a metadata revision")
+                  and 'markCurrentCustomerSongVersionApprovedFromAcceptedGrant(' in control
+                  and 'originalTrackId,acceptedRevision,owner,grant);' in control
+                  and 'Long cachedRevision=fileInfoGrantRevisions.get(originalTrackId);' in control
+                  and 'cachedRevision.longValue()==customerRevision' in control
+                  and '||hasFreshFileInfoGrant(originalTrackId,customerRevision)' not in control,
+                  "accepted signed FileInfo grant must bind to the exact current MediaSession Track ID without a second expiring-cache lookup")
+          accepted_grant_bridge = control.split('void markCurrentCustomerSongVersionApprovedFromAcceptedGrant(', 1)[1].split('/** The owner presses Start', 1)[0]
+          require('NativeFileInfoReplacementPolicy.signedGrant(' in accepted_grant_bridge
+                  and 'expectedOwner!=epoch.get()' in accepted_grant_bridge
+                  and 'hasVerifiedCurrentTrackReplacement(' not in accepted_grant_bridge
+                  and 'fileInfoGrantCache' not in accepted_grant_bridge,
+                  "accepted grant must persist exact-track presence without relying on the short-lived audio cache")
+
           require('state.canSuggest()&&state.song!=null' in notification
                   and 'state.canUpload()&&state.song!=null' in notification
                   and 'Notification.CATEGORY_STATUS' in notification
