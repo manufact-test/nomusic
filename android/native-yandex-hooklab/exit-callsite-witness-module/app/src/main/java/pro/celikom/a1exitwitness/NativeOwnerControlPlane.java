@@ -305,9 +305,14 @@ final class NativeOwnerControlPlane {
                         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
+                    // Stage B may start this prefetch before the FileInfo hook
+                    // records its request revision. Resolve the saved revision
+                    // again at acceptance, after rememberFileInfoRequestTrackId().
+                    long acceptedRequestRevision=
+                        fileInfoRequestRevision.forPublisherTrackId(originalTrackId);
                     long acceptedRevision=
                         NativeCurrentSong.grantRevisionForCurrentSong(
-                            customerRevision,ExitCallsiteWitness.customerCurrentSong());
+                            acceptedRequestRevision,ExitCallsiteWitness.customerCurrentSong());
                     if(acceptedRevision>=0L) {
                         fileInfoGrantRevisions.put(originalTrackId,acceptedRevision);
                         markCurrentCustomerSongVersionApprovedFromAcceptedGrant(
