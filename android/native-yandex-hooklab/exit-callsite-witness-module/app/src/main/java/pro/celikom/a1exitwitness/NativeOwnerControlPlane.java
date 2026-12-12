@@ -466,6 +466,16 @@ final class NativeOwnerControlPlane {
         return scoped;
     }
 
+    String currentPublisherTrackIdForRevision(long metadataRevision) {
+        if(metadataRevision<0L)return null;
+        String exactTrackId=bridge.currentPublisherTrackIdForUi();
+        if(!NativeGrantContract.isExactTrackId(exactTrackId))return null;
+        long requestRevision=fileInfoRequestRevision.forPublisherTrackId(exactTrackId);
+        return NativeCurrentSong.grantRevisionForCurrentSong(
+            requestRevision,ExitCallsiteWitness.customerCurrentSong())==metadataRevision
+                ?exactTrackId:null;
+    }
+
     boolean hasFreshFileInfoGrant(String trackId,long metadataRevision) {
         if(!enabled||metadataRevision<0L
                 ||!NativeFileInfoReplacementPolicy.allowsTrackId(trackId))return false;

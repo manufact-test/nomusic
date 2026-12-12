@@ -219,12 +219,20 @@ final class NativeCelikomWebPanel {
     private void publishSongState(NativeCurrentSong.State state) {
         if(!pageReady||state==null)return;
         NativeCurrentSong.Snapshot song=state.song;
-        if(song!=null && "none".equals(state.versionStatus)
-                &&(control.hasFreshFileInfoGrant(song.id,song.revision)
-                    ||control.hasVerifiedCurrentTrackReplacement(song.id)
-                    ||songState.hasSignedGrantApproval(song,control.ownerEpoch()))) {
-            control.markCurrentCustomerSongVersionApproved(song.id,song.revision);
-            songState.setVersionStatusFromPresence(song,"none",control.ownerEpoch());
+        String publisherTrackId=song==null?null:
+            control.currentPublisherTrackIdForRevision(song.revision);
+        long ownerEpoch=control.ownerEpoch();
+        if(song!=null&&publisherTrackId==null&&!"unknown".equals(state.versionStatus)) {
+            songState.setVersionStatus(song,"unknown");
+            return;
+        }
+        if(song!=null&&publisherTrackId!=null&&"none".equals(state.versionStatus)
+                &&(control.hasFreshFileInfoGrant(publisherTrackId,song.revision)
+                    ||control.hasVerifiedCurrentTrackReplacement(publisherTrackId)
+                    ||songState.hasSignedGrantApproval(song,ownerEpoch))) {
+            ExitCallsiteWitness.markCurrentCustomerSongVersionApprovedForRevision(
+                control,song.revision,ownerEpoch);
+            songState.setVersionStatusFromPresence(song,"none",ownerEpoch);
             return; // Observer republishes the corrected, revision-bound state.
         }
         send("current-song",json(

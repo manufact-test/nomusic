@@ -226,6 +226,19 @@ public final class NativeCurrentSongTest {
                 &&signedGrantState.state().canSuggest(),
             "new metadata revision requires its own presence result before actions");
 
+        NativeCurrentSong sourceGenerationState=new NativeCurrentSong();
+        sourceGenerationState.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Song source","Artist source","Album source"));
+        sourceGenerationState.setSignedIn(true);
+        NativeCurrentSong.Snapshot sourceGenerationSong=sourceGenerationState.snapshot();
+        sourceGenerationState.setVersionApprovedFromSignedGrant(sourceGenerationSong,43L);
+        check(sourceGenerationState.hasSignedGrantApproval(sourceGenerationSong,43L),
+            "confirmed publisher grant is pinned to the current revision");
+        sourceGenerationState.setVersionStatus(sourceGenerationSong,"unknown");
+        check("unknown".equals(sourceGenerationState.state().versionStatus)
+                &&!sourceGenerationState.hasSignedGrantApproval(sourceGenerationSong,43L),
+            "source-generation invalidation clears stale revision-bound approval");
+
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A"));

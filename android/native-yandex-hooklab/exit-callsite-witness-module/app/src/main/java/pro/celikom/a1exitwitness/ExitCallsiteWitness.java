@@ -163,9 +163,18 @@ public final class ExitCallsiteWitness extends XposedModule {
     private long customerMediaSessionSequence;
     private final java.util.Set<Method> customerNotificationIntentHooks=
         Collections.synchronizedSet(new java.util.HashSet<>());
-    private volatile String customerVersionStatusRequestId;
+    private volatile String customerVersionStatusRequestPublisherTrackId;
+    private volatile String customerVersionStatusRequestMediaSessionId;
     private volatile long customerVersionStatusRequestRevision;
+    private volatile long customerVersionStatusRequestOwnerEpoch=-1L;
     private volatile long customerVersionStatusVerifiedAt;
+    private volatile long customerVersionStatusVerifiedOwnerEpoch=-1L;
+    private final java.util.concurrent.atomic.AtomicLong customerSongStatusRefreshEvents =
+        new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicBoolean customerSongStatusRefreshQueued =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    private final java.util.concurrent.atomic.AtomicBoolean
+        customerSongStatusRefreshNeedsInvalidation=new java.util.concurrent.atomic.AtomicBoolean();
     private final java.util.concurrent.atomic.AtomicLong customerVersionStatusRequestSequence =
         new java.util.concurrent.atomic.AtomicLong();
     private final java.util.ArrayList<java.util.function.Consumer<String>>
@@ -555,7 +564,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         installOwnedResourceRouteTrial();
         installCloneAccountTypeBridge();
         if (isPassportProcess()) armPassport();
-        else arm();
+        else {
+            NATIVE_EARLY_ADMISSION.setCurrentSongUiRefresh(
+                this::scheduleCustomerSongVersionStatusRefresh);
+            arm();
+        }
     }
 
     @Override public void onPackageReady(PackageReadyParam param) {
@@ -5025,8 +5038,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         recordPublisherFileInfoRequest(id);
         // If this exact source candidate was already confirmed, refresh the
         // existing event now that its request-to-song revision is available.
-        if(NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi()!=null)
-            CURRENT_CUSTOMER_SONG.refresh();
+        if(id.equals(NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi())
+                &&requestRevision>=0L)
+            scheduleCustomerSongVersionStatusRefresh(false);
         return true;
     }
 
@@ -9378,6 +9392,42 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private void scheduleCustomerSongVersionStatusRefresh() {
+        scheduleCustomerSongVersionStatusRefresh(true);
+    }
+
+    private void scheduleCustomerSongVersionStatusRefresh(boolean invalidate) {
+        if(invalidate) {
+            customerSongStatusRefreshNeedsInvalidation.set(true);
+            customerVersionStatusRequestSequence.incrementAndGet();
+        }
+        customerSongStatusRefreshEvents.incrementAndGet();
+        postCustomerSongVersionStatusRefresh();
+    }
+
+    private void postCustomerSongVersionStatusRefresh() {
+        if(!customerSongStatusRefreshQueued.compareAndSet(false,true))return;
+        try {
+            boolean posted=new android.os.Handler(Looper.getMainLooper()).post(()->{
+                long handled=customerSongStatusRefreshEvents.get();
+                try {
+                    boolean invalidate=customerSongStatusRefreshNeedsInvalidation.getAndSet(false);
+                    if(invalidate)invalidateCustomerVersionStatusRequest();
+                    refreshCustomerSongStatus(invalidate);
+                    CURRENT_CUSTOMER_SONG.refresh();
+                } finally {
+                    customerSongStatusRefreshQueued.set(false);
+                    if(handled!=customerSongStatusRefreshEvents.get())
+                        postCustomerSongVersionStatusRefresh();
+                }
+            });
+            if(!posted)customerSongStatusRefreshQueued.set(false);
+        } catch(Throwable ignored) {
+            customerSongStatusRefreshQueued.set(false);
+            CURRENT_CUSTOMER_SONG.refresh();
+        }
+    }
+
     private void completeCustomerVersionStatusWaiters(String status) {
         java.util.ArrayList<java.util.function.Consumer<String>> pending;
         synchronized(customerVersionStatusWaiters) {
@@ -9394,15 +9444,18 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private synchronized void invalidateCustomerVersionStatusRequest() {
         customerVersionStatusRequestSequence.incrementAndGet();
-        customerVersionStatusRequestId=null;
+        customerVersionStatusRequestPublisherTrackId=null;
+        customerVersionStatusRequestMediaSessionId=null;
         customerVersionStatusRequestRevision=0L;
+        customerVersionStatusRequestOwnerEpoch=-1L;
         customerVersionStatusVerifiedAt=0L;
+        customerVersionStatusVerifiedOwnerEpoch=-1L;
     }
 
     private void syncCustomerSongState() {
         NativeOwnerControlPlane control=nativeOwnerControl;
         boolean signed=control!=null&&control.hasSession();
-        if(!signed&&customerVersionStatusRequestId!=null)
+        if(!signed&&customerVersionStatusRequestPublisherTrackId!=null)
             invalidateCustomerVersionStatusRequest();
         CURRENT_CUSTOMER_SONG.invalidateSignedGrantApproval(
             control==null?Long.MIN_VALUE:control.ownerEpoch());
@@ -9445,27 +9498,43 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(callback!=null)callback.accept("unknown");
             return;
         }
+        String publisherTrackId=control.currentPublisherTrackIdForRevision(pinned.revision);
+        if(publisherTrackId==null) {
+            invalidateCustomerVersionStatusRequest();
+            CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"unknown");
+            completeCustomerVersionStatusWaiters("unknown");
+            if(callback!=null)callback.accept("unknown");
+            return;
+        }
+        if(!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
+        final long requestOwnerEpoch=control.ownerEpoch();
         NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
-        if(pinned.id.equals(customerVersionStatusRequestId)
+        if(publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)
+                &&pinned.id.equals(customerVersionStatusRequestMediaSessionId)
                 &&pinned.revision==customerVersionStatusRequestRevision
+                &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
                 &&"checking".equals(current.versionStatus)) {
             if(callback!=null)synchronized(customerVersionStatusWaiters) {
                 customerVersionStatusWaiters.add(callback);
             }
             return;
         }
-        if(!force&&pinned.id.equals(customerVersionStatusRequestId)
+        if(!force&&publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)
+                &&pinned.id.equals(customerVersionStatusRequestMediaSessionId)
                 &&pinned.revision==customerVersionStatusRequestRevision
+                &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
+                &&requestOwnerEpoch==customerVersionStatusVerifiedOwnerEpoch
                 &&customerVersionStatusVerifiedAt>0L
                 &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
-            // Resolve's exact signed positive grant may have completed after
-            // the previous presence response. Never keep displaying 'none'
-            // when the same original TrackID has a valid approved CELIKOM file.
             if("none".equals(current.versionStatus)) {
-                control.markCurrentCustomerSongVersionApproved(pinned.id,pinned.revision);
+                if(control.hasFreshFileInfoGrant(publisherTrackId,pinned.revision)
+                        ||control.hasVerifiedCurrentTrackReplacement(publisherTrackId))
+                    markCurrentCustomerSongVersionApprovedForRevision(
+                        control,pinned.revision,requestOwnerEpoch);
                 CURRENT_CUSTOMER_SONG.setVersionStatusFromPresence(
-                    pinned,"none",control.ownerEpoch());
-                if(CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(pinned,control.ownerEpoch()))
+                    pinned,"none",requestOwnerEpoch);
+                if(CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(
+                        pinned,requestOwnerEpoch))
                     emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
                         "EXACT_APPROVED");
                 current=CURRENT_CUSTOMER_SONG.state();
@@ -9473,19 +9542,29 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(callback!=null)callback.accept(current.versionStatus);
             return;
         }
-        customerVersionStatusRequestId=pinned.id;
+        customerVersionStatusRequestPublisherTrackId=publisherTrackId;
+        customerVersionStatusRequestMediaSessionId=pinned.id;
         customerVersionStatusRequestRevision=pinned.revision;
+        customerVersionStatusRequestOwnerEpoch=requestOwnerEpoch;
         customerVersionStatusVerifiedAt=0L;
+        customerVersionStatusVerifiedOwnerEpoch=-1L;
         synchronized(customerVersionStatusWaiters) {
             if(callback!=null)customerVersionStatusWaiters.add(callback);
         }
-        CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned,control.ownerEpoch());
+        CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned,requestOwnerEpoch);
         final long requestSequence=customerVersionStatusRequestSequence.incrementAndGet();
-        control.customerGet("tracks/version-status?service=yandex&track_id="+pinned.id,
+        control.customerGet("tracks/version-status?service=yandex&track_id="+publisherTrackId,
             (data,error)->{
                 if(requestSequence!=customerVersionStatusRequestSequence.get())return;
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
                 if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
+                String currentPublisherTrackId=
+                    control.currentPublisherTrackIdForRevision(now.revision);
+                if(!publisherTrackId.equals(currentPublisherTrackId)
+                        ||!publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)
+                        ||!pinned.id.equals(customerVersionStatusRequestMediaSessionId)
+                        ||now.revision!=customerVersionStatusRequestRevision
+                        ||requestOwnerEpoch!=customerVersionStatusRequestOwnerEpoch)return;
                 if("cancelled".equals(error)) {
                     invalidateCustomerVersionStatusRequest();
                     if(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
@@ -9501,38 +9580,37 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     return;
                 }
+                if(control.ownerEpoch()!=requestOwnerEpoch||!control.hasSession())return;
                 String status=(error==null||error.isEmpty())&&data!=null
                     ?data.optString("status",""):"";
                 if(!"none".equals(status)&&!"pending".equals(status)
                         &&!"approved".equals(status)) {
                     invalidateCustomerVersionStatusRequest();
-                    status="unknown";
                     String failure=error==null||error.isEmpty()?"invalid_status":error;
                     CURRENT_CUSTOMER_SONG.setVersionFailureFromPresence(
-                        now,failure,control.ownerEpoch());
+                        now,failure,requestOwnerEpoch);
                     status=CURRENT_CUSTOMER_SONG.state().versionStatus;
-                    // Bounded error categories only; no Track ID, token or API body.
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE","FAILED");
-                    // Safe finite error code only, never raw HTTP body, token,
-                    // track metadata or a user email in the diagnostic export.
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_FAILURE",
                         failure.toUpperCase(java.util.Locale.ROOT));
                 } else {
-                    // A fresh signed /resolve grant for THIS SAME selected
-                    // Yandex track is stronger positive evidence than a
-                    // stale negative moderation-presence response. Do not
-                    // trust merely enabled connection or another track's grant.
                     String serverStatus=status;
-                    if("none".equals(serverStatus)) {
-                        control.markCurrentCustomerSongVersionApproved(now.id,now.revision);
+                    if("none".equals(serverStatus)
+                            &&(control.hasFreshFileInfoGrant(
+                                    publisherTrackId,now.revision)
+                                ||control.hasVerifiedCurrentTrackReplacement(
+                                    publisherTrackId))) {
+                        markCurrentCustomerSongVersionApprovedForRevision(
+                            control,now.revision,requestOwnerEpoch);
                         if(CURRENT_CUSTOMER_SONG.hasSignedGrantApproval(
-                                now,control.ownerEpoch()))
+                                now,requestOwnerEpoch))
                             emit("CUSTOMER_VERSION_STATUS","SIGNED_CURRENT_GRANT",
                                 "EXACT_APPROVED");
                     }
                     customerVersionStatusVerifiedAt=System.currentTimeMillis();
+                    customerVersionStatusVerifiedOwnerEpoch=requestOwnerEpoch;
                     CURRENT_CUSTOMER_SONG.setVersionStatusFromPresence(
-                        now,serverStatus,control.ownerEpoch());
+                        now,serverStatus,requestOwnerEpoch);
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_OK",
                         serverStatus.toUpperCase(java.util.Locale.ROOT));
                     status=CURRENT_CUSTOMER_SONG.state().versionStatus;
