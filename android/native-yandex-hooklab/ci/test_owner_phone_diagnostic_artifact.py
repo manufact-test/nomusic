@@ -291,7 +291,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
     def test_delivery_keeps_runtime_no_go_visible_and_owner_draft_private(self):
         workflow = Path(__file__).resolve().parents[3] / ".github/workflows/android-a1-metrica-init-state-observer-arm13.yml"
         raw = workflow.read_text()
-        start = raw.index("      - name: Deliver A1-384 owner-test APK as an unpublished GitHub draft for HONOR 50")
+        start = raw.index("      - name: Deliver A1-386 owner-test APK as an unpublished GitHub draft for HONOR 50")
         # Bound assertions to the private delivery step, not subsequent static-only jobs.
         end = raw.index("\n  signed-player-control-static-only:", start)
         block = raw[start:end]
@@ -301,15 +301,15 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
         self.assertIn("CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk", raw[:start])
         # Native signed export keeps its stable internal output name, but only
-        # the new A1-384 correctly-labelled owner binary can be distributed.
-        self.assertIn("CELIKOM-A1-384-TRACK-IDENTITY-STOP-RESTORE-HONOR50-20261211.apk", block)
-        self.assertIn('README-A1-384-RU.txt', block)
+        # the new A1-386 correctly-labelled owner binary can be distributed.
+        self.assertIn("CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk", block)
+        self.assertIn('README-A1-386-RU.txt', block)
         self.assertIn('mv -- "$apk"', raw[:start])
-        self.assertIn("[owner-approved-a1-384-test]", raw)
+        self.assertIn("[owner-approved-a1-386-test]", raw)
         self.assertIn("NO_GO_MANUAL_OWNER_TEST", raw)
         self.assertIn("A1-362-CI-RUNTIME-GATE.json", block)
         self.assertIn("NOT A PRODUCT RELEASE", block)
-        self.assertIn("[export-a1-384-owner-test]", block)
+        self.assertIn("[export-a1-386-owner-test]", block)
         self.assertNotIn("[export-beta-audio]", block)
         self.assertIn("NOT A PRODUCT RELEASE", block)
         self.assertIn("preserve exact observed runtime counts in A1-362-CI-RUNTIME-GATE.json", block)
@@ -319,7 +319,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
         self.assertIn("pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest", raw)
         self.assertIn("NativeRamilTrackOnlyLineageTest", raw)
-        self.assertIn("contains(github.event.head_commit.message, '[export-a1-384-owner-test]')", block)
+        self.assertIn("contains(github.event.head_commit.message, '[export-a1-386-owner-test]')", block)
         self.assertIn('--target main --draft', block)
         self.assertIn('source_commit": os.environ["GITHUB_SHA"]', block)
         self.assertIn('receipt["targetCommitish"] == "main"', block)
@@ -330,7 +330,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertNotIn("actions/upload-artifact", block)
         self.assertNotIn("gh release edit", block)
         self.assertNotIn("--clobber", block)
-        self.assertIn('celikom-a1-384-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
+        self.assertIn('celikom-a1-386-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
         self.assertIn("No-suppression native ARM13 publisher-first 75s gate", raw[:start])
 
 

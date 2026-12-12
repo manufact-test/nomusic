@@ -1,3 +1,10 @@
+## Latest owner-test gate / export correction — 12.12.2026
+
+- Owner ARM13 run `48961358489`: `METRICA_READONLY_NATIVE_MAIN_NO_GO`. No crash or exit was observed; 25 samples, 0 resumed observations; publisher-first and persistent signer / UPDATE_EXISTING checks passed. FileInfo/Host-0 hooks were not seen. This is **not PASS** and not audio proof.
+- The exact outcome matches the existing owner-approved manual-test exception for one private HONOR 50 APK. The runtime report must remain `NO_GO_MANUAL_OWNER_TEST`.
+- First A1-386 export run `48962603578` failed only at the CI contract assertion because it still expected the A1-384 step and filenames. The assertion and workflow note are now aligned to A1-386; rerun with the same explicit private-export and owner-approval flags.
+- No APK was created by run `48962603578`; do not reuse A1-384.
+
 # CURRENT HANDOFF — CELIKOM Android A1 — 12.12.2026
 
 Не начинать с нуля и не повторять карту MAINLINE-1. Продолжать с текущей ветки и code HEAD.

@@ -1,3 +1,14 @@
+## Owner ARM13 gate result — 12.12.2026
+
+Run `48961358489` completed with `METRICA_READONLY_NATIVE_MAIN_NO_GO`. The publisher-first setup and persistent owner signer/update-existing checks passed; the disposable clone had 25 observations, 0 resumed observations, no observed fatal crash and no exit record. The FileInfo response/Host-0 native hooks were NOT_SEEN, so this remains **NO_GO**, not an acceptance pass and not audio proof.
+
+This exact no-crash/no-resume/no-exit, publisher-first, persistent-signer, UPDATE_EXISTING result matches the pre-existing owner-approved manual-test exception. It may be used for one private HONOR 50 test APK only; the bundled runtime report must retain `NO_GO_MANUAL_OWNER_TEST`.
+
+The first A1-386 export workflow run `48962603578` stopped before ARM13 because a CI contract test still expected the old A1-384 delivery-step name. The workflow and contract test are being aligned to A1-386; no APK was created by that failed run.
+
+
+---
+
 ## Implementation update — 12.12.2026
 
 **Android code HEAD:** `0ee29570bfe935491ccb5861d2afd45557e38b1f`  
