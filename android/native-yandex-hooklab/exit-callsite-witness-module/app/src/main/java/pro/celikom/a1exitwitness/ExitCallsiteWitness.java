@@ -9129,6 +9129,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             preserveStoppedTrack=metadata==null&&before!=null
                 &&(ownerManualStopped||ownerPublisherStartAttempt!=null
                     ||ownerRestoreAttempt!=null);
+            String selection=customerPlaybackSelectionStatus(playbackState);
+            if("playing".equals(selection)||"buffering".equals(selection))
+                ownerManualStopVerified=false;
         }
         if(!preserveStoppedTrack)CURRENT_CUSTOMER_SONG.observe(metadata);
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(preserveStoppedTrack
@@ -10168,6 +10171,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualRestartTrackId=null;
                 ownerManualRestartSong=null;
                 ownerManualRestartSourceTicket=null;
+                ownerManualStopVerified=false;
                 ownerPublisherStartAttempt=attempt;
             }
             ownerAutoStartStatus="ЗАПУСК";
