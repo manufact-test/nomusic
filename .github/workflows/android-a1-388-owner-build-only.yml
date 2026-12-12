@@ -12,7 +12,6 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyLookupTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
-      - 'android/native-yandex-hooklab/ci/test_a1_391_current_song_version_status.py'
       - 'android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py'
       - 'docs/android/A1-392-HONOR50-OWNER-MANUAL-TEST-RU.txt'
@@ -101,7 +100,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run current-song version-status regressions and build-export safety tests
+      - name: Run A1-392 FileInfo publisher-ID, status and button regressions
         shell: bash
         run: |
           set -euo pipefail
@@ -120,7 +119,7 @@ jobs:
           java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_391_current_song_version_status.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
@@ -235,11 +234,43 @@ jobs:
           PY
           sha256sum "$apk" "$bundle/README-A1-392-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
 
-      - name: Upload one private A1-392 owner-test bundle
+      - name: Encrypt the owner APK for a private handoff
+        shell: bash
+        env:
+          A1_392_HANDOFF_PUBLIC_KEY_B64: "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUF2eUFSbE13TjZSWHlxMUFNYWRPYQpkNmpoNEhOYjQwbE4wN1RaNWR4TU5uSy9wWXVaWUVpc2RVeXBOZExqSVFZeFpKU0VaTjJtNlhkMWNxeHZFQnRxCi9pWEdPRTRMNVVjdkhCMXF2UWlFQ3dHeTFmSDVOcjFEYlUwS0lId1Faa2k2UGZ6aHM4eml6NDJUVGRIQ3IwbnUKOHBxanByZDRWWmx6UElsc2xBRDlKeEs5UmorTGtJK0RwSkErRlRsWWxSK3I0LzhpRDVCWEJQRE02N1NqcHhZcQpWK3BHUmttck5KYlZEZzNnYTdBeG9WVHRQL1Q0WkpCLzlHckUrRlVWd213LzlRY3hzWHpGOVA3RzNDRjRuZ2hDCjJJa2orUEZKS0xwWHZtL25OZFFTVjhTK3lrVjNtakRvS1F6UGE5OC9pTnZ1MXRZZ0xsSzB3MHRxR0orVnhBblMKenBrU3REdWRhZ3lvSllVRUdLbDg3bWhrLy9rR3BwMDc5Wm5ZajVob1FhbDEzS1hNSWk3blIveW5GSXpmRnlTTApCR0dsT1FGM1pMcFlqMkpkKzRNMjhFVDlQZU9MUDdhQTcxaDlVekhwT1hWd01mS2ZFNlU1RTVWMkI5Z3I5RStGCllEdFdmTUw5bFdjdjc0Zmk1WllObW9uVStJR1F1QURTR2orbThyN3kyL1B0QWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg=="
+        run: |
+          set -euo pipefail
+          plain_bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
+          encrypted_bundle="$RUNNER_TEMP/celikom-a1-392-encrypted"
+          mkdir -p "$encrypted_bundle"
+          public_key="$RUNNER_TEMP/a1-392-handoff-public.pem"
+          key_file="$RUNNER_TEMP/a1-392-handoff-aes.key"
+          iv_file="$RUNNER_TEMP/a1-392-handoff-aes.iv"
+          apk="$plain_bundle/CELIKOM-A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HONOR50-20261213.apk"
+          printf '%s' "$A1_392_HANDOFF_PUBLIC_KEY_B64" | base64 -d > "$public_key"
+          openssl rand -out "$key_file" 32
+          openssl rand -out "$iv_file" 16
+          key_hex="$(od -An -vtx1 "$key_file" | tr -d ' \n')"
+          iv_hex="$(od -An -vtx1 "$iv_file" | tr -d ' \n')"
+          openssl enc -aes-256-cbc -nosalt -K "$key_hex" -iv "$iv_hex" \
+            -in "$apk" -out "$encrypted_bundle/CELIKOM-A1-392.apk.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$public_key" -in "$key_file" \
+            -out "$encrypted_bundle/aes.key.enc" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          cp "$iv_file" "$encrypted_bundle/aes.iv"
+          cp "$plain_bundle/README-A1-392-RU.txt" "$encrypted_bundle/README-A1-392-RU.txt"
+          cp "$plain_bundle/BUILD-PROVENANCE.json" "$encrypted_bundle/BUILD-PROVENANCE.json"
+          cp "$plain_bundle/SHA256SUMS.txt" "$encrypted_bundle/PLAINTEXT-SHA256SUMS.txt"
+          sha256sum "$encrypted_bundle/CELIKOM-A1-392.apk.enc" \
+            "$encrypted_bundle/aes.key.enc" "$encrypted_bundle/aes.iv" \
+            > "$encrypted_bundle/ENCRYPTED-SHA256SUMS.txt"
+          rm -f "$key_file" "$iv_file" "$public_key"
+
+      - name: Upload encrypted A1-392 owner-test bundle
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-392-owner-test
-          path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
+          name: celikom-a1-392-owner-test-encrypted
+          path: ${{ runner.temp }}/celikom-a1-392-encrypted/*
           if-no-files-found: error
           retention-days: 7
 
