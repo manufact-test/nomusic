@@ -9123,13 +9123,22 @@ public final class ExitCallsiteWitness extends XposedModule {
             playbackState=session==null?null:customerSessionPlaybackStates.get(session);
         }
         syncCustomerSongState();
-        CURRENT_CUSTOMER_SONG.observe(metadata);
-        CURRENT_CUSTOMER_SONG.setPlaybackStatus(customerPlaybackStatus(playbackState));
+        boolean preserveStoppedTrack=false;
+        synchronized(ownerRestoreLock) {
+            preserveStoppedTrack=metadata==null&&before!=null
+                &&(ownerManualStopped||ownerPublisherStartAttempt!=null
+                    ||ownerRestoreAttempt!=null);
+        }
+        if(!preserveStoppedTrack)CURRENT_CUSTOMER_SONG.observe(metadata);
+        CURRENT_CUSTOMER_SONG.setPlaybackStatus(preserveStoppedTrack
+            ?"stopped":customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after!=null) {
             synchronized(ownerRestoreLock) {
-                if(ownerManualRestartTrackId!=null
-                        &&!after.id.equals(ownerManualRestartTrackId)) {
+                if((ownerManualRestartTrackId!=null
+                        &&!after.id.equals(ownerManualRestartTrackId))
+                        ||(ownerManualRestartSong!=null
+                            &&!after.id.equals(ownerManualRestartSong.id))) {
                     ownerManualRestartTicket=null;
                     ownerManualRestartSession=null;
                     ownerManualRestartTrackId=null;
@@ -9738,25 +9747,29 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
                 @Override public void restore() {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
-                    ownerManualStopped=true;
-                    ownerManualStartSong=null;
+                    NativePublisherTransport.ReloadTicket reloadTicket=null;
+                    NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=null;
+                    Object savedSession=null;
                     synchronized(ownerRestoreLock) {
+                        if(pinned==null)pinned=ownerManualRestartSong;
                         ownerPublisherStartAttempt=null;
-                        ownerManualRestartTicket=null;
-                        ownerManualRestartSession=null;
-                        ownerManualRestartTrackId=null;
-                        ownerManualRestartSong=null;
-                        ownerManualRestartSourceTicket=null;
+                        if(pinned!=null&&pinned.id.equals(ownerManualRestartTrackId)) {
+                            reloadTicket=ownerManualRestartTicket;
+                            sourceTicket=ownerManualRestartSourceTicket;
+                            savedSession=ownerManualRestartSession;
+                        }
                     }
-                    if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
+                    if(publisher==null&&savedSession instanceof android.media.session.MediaSession)
+                        publisher=(android.media.session.MediaSession)savedSession;
+                    if(pinned==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    NativePublisherTransport.ReloadTicket reloadTicket=
-                        NativePublisherTransport.prepareRestore(publisher,pinned);
+                    if(reloadTicket==null)
+                        reloadTicket=NativePublisherTransport.prepareRestore(publisher,pinned);
                     if(!reloadTicket.available()||reloadTicket.callbackName()==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
@@ -9778,8 +9791,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         return;
                     }
                     NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                    NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=
-                        NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(pinned.id);
+                    if(sourceTicket==null)
+                        sourceTicket=NATIVE_RENDERER_EVIDENCE
+                            .armFreshPublisherSourceReload(pinned.id);
                     if(sourceTicket==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
@@ -9789,9 +9803,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
+                    final android.media.session.MediaSession restoreSession=publisher;
+                    final NativePublisherTransport.ReloadTicket restoreTicket=reloadTicket;
+                    final NativeRendererStreamEvidence.FreshPublisherSourceTicket
+                        restoreSourceTicket=sourceTicket;
+                    ownerManualStopped=true;
+                    ownerManualStartSong=null;
+                    synchronized(ownerRestoreLock) {
+                        ownerManualRestartSong=pinned;
+                        ownerManualRestartTicket=null;
+                        ownerManualRestartSession=null;
+                        ownerManualRestartTrackId=null;
+                        ownerManualRestartSourceTicket=null;
+                    }
                     ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                    control.stop(); // Disable replacement before any asynchronous publisher reload.
+                    control.stop();
                     dispatchExactOwnerPlayerStop(pinned.id,stopped->{
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
                         if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
@@ -9807,12 +9834,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                             return;
                         }
                         PublisherRestoreAttempt attempt=new PublisherRestoreAttempt(
-                            pinned,publisher,reloadTicket.mediaId(),
-                            reloadTicket.callbackName(),sourceTicket);
+                            pinned,restoreSession,restoreTicket.mediaId(),
+                            restoreTicket.callbackName(),restoreSourceTicket);
                         synchronized(ownerRestoreLock) {
                             ownerRestoreAttempt=attempt;
                         }
-                        String reload=reloadTicket.dispatchOnce();
+                        String reload=restoreTicket.dispatchOnce();
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RELOAD",reload);
                         boolean requested="REPREPARE_REQUESTED".equals(reload)
                             ||"PREPARE_AND_PLAY_REQUESTED".equals(reload);
