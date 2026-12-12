@@ -6084,17 +6084,26 @@ public final class ExitCallsiteWitness extends XposedModule {
                     &&named.getParameterCount()==0&&named.getReturnType()==Looper.class)
                 return named;
         } catch(NoSuchMethodException ignored) { }
+        Method implementation=null;
         Method unique=null;
         for(Method candidate:playerClass.getMethods()) {
             if(java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
                     ||candidate.getParameterCount()!=0
                     ||candidate.getReturnType()!=Looper.class)continue;
-            if(unique!=null)throw new NoSuchMethodException(
-                "AMBIGUOUS_PLAYER_APPLICATION_LOOPER_ABI");
-            unique=candidate;
+            if(candidate.getDeclaringClass()==playerClass) {
+                if(implementation!=null)throw new NoSuchMethodException(
+                    "AMBIGUOUS_PLAYER_IMPLEMENTATION_LOOPER_ABI");
+                implementation=candidate;
+            }
+            if(unique!=null)unique=null;
+            else unique=candidate;
         }
+        // The signed class d implements the Player interface's obfuscated
+        // switch():Looper ABI. Prefer its concrete implementation if reflection
+        // exposes both that method and its interface declaration.
+        if(implementation!=null)return implementation;
         if(unique==null)throw new NoSuchMethodException(
-            "PLAYER_APPLICATION_LOOPER_ABI_UNAVAILABLE");
+            "PLAYER_APPLICATION_LOOPER_ABI_UNAVAILABLE_OR_AMBIGUOUS");
         return unique;
     }
 
