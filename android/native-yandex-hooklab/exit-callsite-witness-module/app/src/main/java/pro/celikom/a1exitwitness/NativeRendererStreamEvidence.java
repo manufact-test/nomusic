@@ -721,11 +721,26 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable unavailable) {return false;}
     }
 
-    synchronized String stopExactCurrentPlayer(String currentTrackId) {
+    synchronized Object currentOwnerPlayerApplicationLooper() {
         OriginalPlayerEngineLink owner=originalPlayerEngineLink;
         Object player=owner==null?null:owner.player.get();
-        return stopExactCurrentPlayerBounded(currentTrackId,
-            onExactPlayerApplicationLooper(player));
+        Method method=ownerPlayerApplicationLooper;
+        if(player==null||method==null)return null;
+        try {return method.invoke(player);}
+        catch(Throwable unavailable) {return null;}
+    }
+
+    synchronized String stopExactCurrentPlayerOnApplicationLooper(String currentTrackId) {
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Object player=owner==null?null:owner.player.get();
+        if(ownerPlayerApplicationLooper!=null
+                &&!onExactPlayerApplicationLooper(player))
+            return "PLAYER_APPLICATION_LOOPER_MISMATCH";
+        return stopExactCurrentPlayerBounded(currentTrackId,true);
+    }
+
+    synchronized String stopExactCurrentPlayer(String currentTrackId) {
+        return stopExactCurrentPlayerOnApplicationLooper(currentTrackId);
     }
 
     // Private deterministic seam: the real entrypoint ALWAYS checks Android's
@@ -755,6 +770,9 @@ final class NativeRendererStreamEvidence {
                 || setter.source.get()!=source)
             return "PLAYER_SOURCE_WEAK_LOST";
         try {
+            if(ownerPlayerApplicationLooper!=null
+                    &&!onExactPlayerApplicationLooper(player))
+                return "PLAYER_APPLICATION_LOOPER_MISMATCH";
             if(!stopMethod.getDeclaringClass().isInstance(player)
                     || originalPlayerEngineField.get(player)!=engine)
                 return "PLAYER_IDENTITY_CHANGED";
