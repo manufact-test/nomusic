@@ -5664,9 +5664,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private NativeCurrentSong.Snapshot ownerManualRestartSong;
     private NativeRendererStreamEvidence.FreshPublisherSourceTicket
         ownerManualRestartSourceTicket;
-    private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
-    private Object ownerManualRestartSession;
-    private String ownerManualRestartTrackId;
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
