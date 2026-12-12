@@ -100,7 +100,11 @@ jobs:
           source_evidence = (base / "NativeRendererStreamEvidence.java").read_text()
           # A1-386: Stop targets the same live Exo receiver as SLOT_B/Period.
           # Start/Restore must NOT resubmit an already DTO-patched Source.
-          require(ui.count('.stopExactCurrentPlayer(pinned.id)')==2
+          require(ui.count('dispatchExactOwnerPlayerStop(pinned.id,')==2
+                  and 'armFreshPublisherSourceReload(pinned.id)' in ui
+                  and 'verifyFreshPublisherSourceReload(attempt.sourceTicket)' in ui
+                  and 'recordPublisherReloadCallback' in ui
+                  and 'recordPublisherOriginalFileInfoResponse' in ui
                   and 'NativePublisherTransport.prepareRestore(publisher,pinned)' in ui
                   and 'reloadTicket.dispatchOnce()' in ui
                   and 'NativePublisherTransport.restore(publisher,manual)' in ui
@@ -108,12 +112,17 @@ jobs:
                   and 'if(dispatched)return "RELOAD_ALREADY_DISPATCHED";' in publisher_transport
                   and 'reprepareCurrentOriginalSource(' not in ui
                   and 'NativePublisherTransport.stop(publisher,pinned)' not in ui
-                  and 'setOwnerExactPlayerStop(exactStop)' in ui
+                  and 'setOwnerExactPlayerStop(' in ui
+                  and 'exactStop,applicationLooper' in ui
                   and 'Method exactStop=nativePlayer.getMethod("stop")' in ui
+                  and 'Method applicationLooper=nativePlayer.getMethod("getApplicationLooper")' in ui
                   and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
                   and 'MediaController controller=verified(session,pinned);' in publisher_transport
                   and 'pinned.id.equals(exact)?controller:null' in publisher_transport
-                  and 'setOwnerExactPlayerStop(Method method)' in source_evidence
+                  and 'setOwnerExactPlayerStop(Method method,Method applicationLooper)' in source_evidence
+                  and 'stopExactCurrentPlayerOnApplicationLooper(String currentTrackId)' in source_evidence
+                  and 'FreshPublisherSourceTicket armFreshPublisherSourceReload(' in source_evidence
+                  and 'verifyFreshPublisherSourceReload(FreshPublisherSourceTicket ticket)' in source_evidence
                   and 'stopExactCurrentPlayer(String currentTrackId)' in source_evidence
                   and 'ownerSelectedPeriodStatus(engine,holder,source)' in source_evidence
                   and 'originalPlayerEngineField.get(player)!=engine' in source_evidence
@@ -122,7 +131,8 @@ jobs:
                   and 'liveQueueSlotMatches(engine,holder)' in source_evidence
                   and 'holderStillHasOriginalSource(holder,source)' in source_evidence
                   and 'originalPeriodIdStillCurrent(engine,holder)' in source_evidence
-                  and '"FRESH_SOURCE_RELOAD_DISPATCHED_NOT_VERIFIED"' in ui
+                  and '"FRESH_SOURCE_CURRENT_TRACK_SELECTED"' in source_evidence
+                  and 'onPrepareFromMediaId' in ui
                   and '.seekTo(' not in publisher_transport
                   and '.skipToNext(' not in publisher_transport,
                   "Stop must address the exact live Exo player, Restore must not reuse patched Source")
