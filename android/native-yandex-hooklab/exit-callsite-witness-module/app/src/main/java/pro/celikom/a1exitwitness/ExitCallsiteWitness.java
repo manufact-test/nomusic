@@ -9135,6 +9135,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after!=null) {
             synchronized(ownerRestoreLock) {
+                if(ownerPublisherStartAttempt!=null
+                        &&!after.id.equals(ownerPublisherStartAttempt.pinned.id))
+                    ownerPublisherStartAttempt=null;
                 if((ownerManualRestartTrackId!=null
                         &&!after.id.equals(ownerManualRestartTrackId))
                         ||(ownerManualRestartSong!=null
