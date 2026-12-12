@@ -239,6 +239,63 @@ public final class NativeCurrentSongTest {
                 &&!sourceGenerationState.hasSignedGrantApproval(sourceGenerationSong,43L),
             "source-generation invalidation clears stale revision-bound approval");
 
+        NativeCurrentSong publisherTrackState=new NativeCurrentSong();
+        publisherTrackState.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Publisher ID song","Artist","Album"));
+        NativeCurrentSong.Snapshot publisherSong=publisherTrackState.snapshot();
+        check(publisherTrackState.setPublisherTrackId(publisherSong,"987654",44L),
+            "exact FileInfo publisher ID binds to current snapshot revision");
+        check("987654".equals(publisherTrackState.state().publisherTrackId),
+            "publisher ID is present in internal current-song state");
+        check("54321".equals(publisherSong.id),
+            "MediaSession snapshot identity remains unchanged");
+        check("987654".equals(publisherTrackState.publisherTrackIdForRevision(
+                publisherSong.revision,44L)),
+            "status path reads the exact publisher ID for the same revision");
+        check(!"54321".equals(publisherTrackState.publisherTrackIdForRevision(
+                publisherSong.revision,44L)),
+            "MediaSession ID is never substituted for publisher Track ID");
+        check(!publisherTrackState.setPublisherTrackId(publisherSong,"0",44L),
+            "non-exact publisher IDs are rejected");
+        publisherTrackState.invalidatePublisherTrackIdForOwnerEpoch(45L);
+        check(publisherTrackState.publisherTrackIdForRevision(
+                publisherSong.revision,44L)==null
+                &&publisherTrackState.state().publisherTrackId==null,
+            "owner epoch change clears the captured publisher ID");
+
+        NativeCurrentSong revisionBoundPublisher=new NativeCurrentSong();
+        revisionBoundPublisher.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Song A","Artist","Album"));
+        NativeCurrentSong.Snapshot beforePublisherRevision=revisionBoundPublisher.snapshot();
+        revisionBoundPublisher.setPublisherTrackId(beforePublisherRevision,"987654",7L);
+        revisionBoundPublisher.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Song A remastered","Artist","Album"));
+        NativeCurrentSong.Snapshot afterPublisherRevision=revisionBoundPublisher.snapshot();
+        check(afterPublisherRevision.revision>beforePublisherRevision.revision
+                &&revisionBoundPublisher.state().publisherTrackId==null
+                &&revisionBoundPublisher.publisherTrackIdForRevision(
+                    afterPublisherRevision.revision,7L)==null,
+            "metadata revision change clears the previous publisher ID");
+
+        NativeCurrentSong logoutPublisherState=new NativeCurrentSong();
+        logoutPublisherState.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Song","Artist","Album"));
+        logoutPublisherState.setSignedIn(true);
+        NativeCurrentSong.Snapshot logoutPublisherSong=logoutPublisherState.snapshot();
+        logoutPublisherState.setPublisherTrackId(logoutPublisherSong,"987654",8L);
+        logoutPublisherState.setSignedIn(false);
+        check(logoutPublisherState.state().publisherTrackId==null
+                &&logoutPublisherState.publisherTrackIdForRevision(
+                    logoutPublisherSong.revision,8L)==null,
+            "logout clears the current publisher ID");
+
+        NativeCurrentSong noPublisherFallback=new NativeCurrentSong();
+        noPublisherFallback.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Song","Artist","Album"));
+        check(noPublisherFallback.publisherTrackIdForRevision(
+                noPublisherFallback.snapshot().revision,0L)==null,
+            "MediaSession ID alone never supplies a publisher ID");
+
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A"));
