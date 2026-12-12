@@ -9927,7 +9927,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
             NativeCurrentSong.Snapshot manual=ownerManualStartSong;
             ownerManualStartSong=null;
-            if(manual!=null)requestManualCurrentTrackStart(control,manual);
+            if(manual!=null)requestManualCurrentTrackStart(activity,control,manual);
             return;
         }
         if(!control.hasSession()) {
@@ -9998,7 +9998,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         :currentSnapshotMismatch(currentPin);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","CURRENT_TRACK_ONLY",reason);
                 }
-                if(manual!=null)requestManualCurrentTrackStart(control,manual);
+                if(manual!=null)requestManualCurrentTrackStart(activity,control,manual);
             } else {
                 ownerManualStartSong=null;
             }
@@ -10019,7 +10019,8 @@ public final class ExitCallsiteWitness extends XposedModule {
      * only while the same NativeCurrentSong ID+revision is still current.
      */
     private void requestManualCurrentTrackStart(
-            NativeOwnerControlPlane control,NativeCurrentSong.Snapshot manual) {
+            Activity activity,NativeOwnerControlPlane control,
+            NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
         if(ownerManualStopped||!control.enabled()) {
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_GRANT_WAIT");
@@ -10047,7 +10048,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         emitFileInfoCorrelation(manual.id,"LATE_SOURCE_TRACK_ID",lateBeforeWait);
         control.whenCurrentTrackAudioReady(manual.id,ready->{
             if(ownerManualStopped||!control.enabled()) {
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_REPREPARE");
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_RESELECT");
                 return;
             }
             NativeCurrentSong.Snapshot live=CURRENT_CUSTOMER_SONG.snapshot();
@@ -10063,28 +10064,26 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             if(!"grant_ready".equals(ready)) {
+                ownerAutoStartStatus="ОШИБКА";
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","CURRENT_GRANT_NOT_READY");
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
-            String lateBeforeReprepare=NATIVE_RENDERER_EVIDENCE
-                .refreshLatePublisherTrackIdEvidence();
-            emitFileInfoCorrelation(manual.id,"LATE_SOURCE_TRACK_ID",lateBeforeReprepare);
-            // Prefer the exact MediaSession transport ticket captured BEFORE
-            // Stop retired the publisher session metadata. Otherwise prepare
-            // a new ticket from the currently selected exact publisher session.
+            NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
             NativePublisherTransport.ReloadTicket reloadTicket=null;
             Object reloadSession=null;
+            NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=null;
             synchronized(ownerRestoreLock) {
                 if(manual.id.equals(ownerManualRestartTrackId)) {
                     reloadTicket=ownerManualRestartTicket;
                     reloadSession=ownerManualRestartSession;
-                    ownerManualRestartTicket=null;
-                    ownerManualRestartSession=null;
-                    ownerManualRestartTrackId=null;
-                    ownerManualRestartSong=null;
-                    ownerManualRestartSourceTicket=null;
+                    sourceTicket=ownerManualRestartSourceTicket;
                 }
             }
+            if(sourceTicket==null)
+                sourceTicket=NATIVE_RENDERER_EVIDENCE
+                    .armFreshPublisherSourceReload(manual.id);
             if(reloadTicket==null) {
                 reloadSession=selectedPublisherMediaSession();
                 reloadTicket=NativePublisherTransport.prepareRestore(
@@ -10092,18 +10091,46 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             if(!reloadTicket.available()||reloadTicket.callbackName()==null
                     ||!hasPublisherCallbackForSession(
-                        reloadSession,reloadTicket.callbackName())) {
+                        reloadSession,reloadTicket.callbackName())
+                    ||sourceTicket==null) {
                 String unavailable=reloadTicket.unavailableReason();
                 emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",
                     "EXACT_RESELECT_UNAVAILABLE_"+unavailable);
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
                     "EXACT_RESELECT_UNAVAILABLE_"+unavailable);
+                ownerAutoStartStatus="ОШИБКА";
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
             String requested=reloadTicket.dispatchOnce();
             emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
-            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",requested);
-            refreshCustomerSongStatus(false);
+            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
+                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
+            if(!dispatched) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "EXACT_RESELECT_FAILED_"+requested);
+                ownerAutoStartStatus="ОШИБКА";
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                return;
+            }
+            PublisherStartAttempt attempt=new PublisherStartAttempt(
+                manual,sourceTicket,control);
+            synchronized(ownerRestoreLock) {
+                ownerManualRestartTicket=null;
+                ownerManualRestartSession=null;
+                ownerManualRestartTrackId=null;
+                ownerManualRestartSong=null;
+                ownerManualRestartSourceTicket=null;
+                ownerPublisherStartAttempt=attempt;
+            }
+            ownerAutoStartStatus="ЗАПУСК";
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                "RESELECT_DISPATCHED_WAITING_FOR_APPROVED_FRESH_SOURCE");
+            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            schedulePublisherStartVerification(activity,attempt,20);
         });
     }
 
