@@ -97,6 +97,21 @@ final class NativeCurrentSong {
         return 0L;
     }
 
+    static long expectedPositionMs(long originalPositionMs,long seekRequestedAtMs,
+            long nowMs,boolean playing) {
+        if(originalPositionMs<0L)return -1L;
+        if(playing&&seekRequestedAtMs>=0L&&nowMs>seekRequestedAtMs)
+            return originalPositionMs+(nowMs-seekRequestedAtMs);
+        return originalPositionMs;
+    }
+
+    static boolean positionMatches(long actualPositionMs,long expectedPositionMs,
+            long toleranceMs) {
+        if(actualPositionMs<0L||expectedPositionMs<0L||toleranceMs<0L)return false;
+        long delta=actualPositionMs-expectedPositionMs;
+        return delta>=-toleranceMs&&delta<=toleranceMs;
+    }
+
     static final class State {
         final Snapshot song;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
@@ -131,6 +146,11 @@ final class NativeCurrentSong {
                 if("buffering".equals(playbackStatus))return "Загрузка…";
                 if("playing".equals(playbackStatus))return "Работает";
                 return "Проверяем воспроизведение…";
+            }
+            if("original".equals(connectionStatus)) {
+                if("playing".equals(playbackStatus))return "Играет оригинал";
+                if("paused".equals(playbackStatus))return "Пауза · оригинал";
+                if("buffering".equals(playbackStatus))return "Загрузка оригинала…";
             }
             return "Отключено";
         }
@@ -224,8 +244,7 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)
-                    &&!isPositiveVersionStatus(versionStatus)) {
+                    &&pinned.id.equals(current.id)&&!"checking".equals(versionStatus)) {
                 versionStatus="checking";
                 versionFailure="";
                 changed=true;
@@ -240,10 +259,9 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)
-                    &&(!isPositiveVersionStatus(versionStatus)
-                        ||"approved".equals(status)
-                            &&!"approved".equals(versionStatus))) {
+                    &&pinned.id.equals(current.id)&&!Objects.equals(versionStatus,status)) {
+                // A fresh exact-ID server response is authoritative. Stale
+                // responses are rejected by sequence and revision guards first.
                 versionStatus=status;
                 versionFailure="";
                 changed=true;
@@ -261,7 +279,7 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(pinned!=null&&current!=null&&pinned.revision==current.revision
-                    &&pinned.id.equals(current.id)&&!isPositiveVersionStatus(versionStatus)
+                    &&pinned.id.equals(current.id)
                     &&(!"unknown".equals(versionStatus)
                         ||!Objects.equals(versionFailure,failure))) {
                 versionStatus="unknown";

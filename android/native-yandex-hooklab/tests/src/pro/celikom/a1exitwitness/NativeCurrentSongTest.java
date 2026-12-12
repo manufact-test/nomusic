@@ -34,6 +34,16 @@ public final class NativeCurrentSongTest {
             "stop is used when pause is unavailable but stop is advertised");
         check(NativeCurrentSong.preferredStopAction(4L,2L,1L)==0L,
             "stop fails closed when the session advertises neither action");
+        check(NativeCurrentSong.expectedPositionMs(12000L,1000L,2500L,true)==13500L,
+            "playing position advances from the exact seek point");
+        check(NativeCurrentSong.expectedPositionMs(12000L,1000L,2500L,false)==12000L,
+            "paused position remains exact");
+        check(NativeCurrentSong.positionMatches(13500L,13500L,250L),
+            "restored position accepts only the configured drift window");
+        check(!NativeCurrentSong.positionMatches(14000L,13500L,250L),
+            "restored position rejects an audible jump");
+        check(!NativeCurrentSong.positionMatches(-1L,13500L,250L),
+            "unknown position cannot be accepted");
         check(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
                 "cancelled",true,true),
             "owner-epoch cancellation retries same signed-in track");
@@ -86,8 +96,14 @@ public final class NativeCurrentSongTest {
             "resume restores working label");
         state.setPlaybackStatus("paused");
         state.setConnectionStatus("original");
-        check("Отключено".equals(state.state().connectionLabel()),
-            "disabled CELIKOM takes priority over Yandex pause");
+        check("Пауза · оригинал".equals(state.state().connectionLabel()),
+            "disabled CELIKOM reports the actual original-player pause");
+        state.setPlaybackStatus("playing");
+        check("Играет оригинал".equals(state.state().connectionLabel()),
+            "disabled CELIKOM reports when original Yandex audio is playing");
+        state.setPlaybackStatus("buffering");
+        check("Загрузка оригинала…".equals(state.state().connectionLabel()),
+            "disabled CELIKOM reports original-player buffering");
         state.setConnectionStatus("working");
         state.setPlaybackStatus("buffering");
         check("Загрузка…".equals(state.state().connectionLabel()),
@@ -117,14 +133,24 @@ public final class NativeCurrentSongTest {
                 &&!state.state().canSuggest()&&!state.state().canUpload(),
             "an exact approved grant blocks both duplicate actions");
         state.beginVersionStatus(pinned);
-        check("approved".equals(state.state().versionStatus),
-            "a refresh cannot expose an already-approved song as checking");
+        check("checking".equals(state.state().versionStatus),
+            "forced refresh hides actions while authoritative status is checked");
+        state.setVersionStatus(pinned,"pending");
+        check("pending".equals(state.state().versionStatus)
+                &&!state.state().canSuggest()&&!state.state().canUpload(),
+            "fresh pending status replaces an older approved state");
+        state.beginVersionStatus(pinned);
         state.setVersionStatus(pinned,"none");
-        check("approved".equals(state.state().versionStatus),
-            "a late NONE response cannot downgrade an approved grant");
+        check("none".equals(state.state().versionStatus)
+                &&state.state().canSuggest()&&state.state().canUpload(),
+            "fresh catalogue NONE replaces stale positive status for this exact revision");
+        state.setVersionStatus(pinned,"approved");
+        state.beginVersionStatus(pinned);
         state.setVersionFailure(pinned,"http_5xx");
-        check("approved".equals(state.state().versionStatus),
-            "a failed late presence request cannot downgrade an approved grant");
+        check("unknown".equals(state.state().versionStatus),
+            "failed forced refresh clears stale positive status");
+        check(!state.state().canSuggest()&&!state.state().canUpload(),
+            "a failed refresh never unlocks duplicate actions");
 
         long firstRevision=pinned.revision;
         state.observe(NativeCurrentSong.Metadata.from(
@@ -174,8 +200,8 @@ public final class NativeCurrentSongTest {
         state.setVersionStatus(songB,"pending");
         check(!state.state().canSuggest(),"pending hides duplicate actions");
         state.setVersionStatus(songB,"none");
-        check("pending".equals(state.state().versionStatus),
-            "late NONE cannot downgrade a pending catalogue entry");
+        check("none".equals(state.state().versionStatus)&&state.state().canSuggest(),
+            "fresh exact status can remove a stale pending state");
         state.setVersionStatus(songB,"approved");
         check(!state.state().canSuggest(),"approved hides duplicate actions");
 

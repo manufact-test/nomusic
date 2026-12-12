@@ -50,16 +50,11 @@ final class NativePublisherTransport {
             if(state==null)return "NO_PLAYBACK_STATE";
             MediaController.TransportControls controls=controller.getTransportControls();
             if(controls==null)return "NO_TRANSPORT";
-            long action=NativeCurrentSong.preferredStopAction(state.getActions(),
-                PlaybackState.ACTION_PAUSE,PlaybackState.ACTION_STOP);
-            if(action==PlaybackState.ACTION_PAUSE) {
-                controls.pause();
-                return "PAUSE_REQUESTED";
-            }
-            if(action==PlaybackState.ACTION_STOP) {
+            if((state.getActions()&PlaybackState.ACTION_STOP)==PlaybackState.ACTION_STOP) {
                 controls.stop();
                 return "STOP_REQUESTED";
             }
+            // Never downgrade Stop to Pause.
             return "STOP_NOT_SUPPORTED";
         }catch(Throwable ignored) {
             return "TRANSPORT_UNAVAILABLE";
@@ -76,23 +71,26 @@ final class NativePublisherTransport {
         private final MediaController.TransportControls controls;
         private final String mediaId;
         private final boolean playFromId,prepareAndPlay;
+        private final long originalPositionMs;
+        private final boolean seekSupported;
         private final String failure;
-        private boolean dispatched;
-        private ReloadTicket(MediaController.TransportControls controls,
-                String mediaId,boolean playFromId,boolean prepareAndPlay,String failure) {
-            this.controls=controls;
-            this.mediaId=mediaId;
-            this.playFromId=playFromId;
-            this.prepareAndPlay=prepareAndPlay;
-            this.failure=failure;
+        private boolean dispatched,positionSeekDispatched;
+        private long positionSeekRequestedAtMs=-1L;
+        private ReloadTicket(MediaController.TransportControls controls,String mediaId,
+                boolean playFromId,boolean prepareAndPlay,long originalPositionMs,
+                boolean seekSupported,String failure) {
+            this.controls=controls;this.mediaId=mediaId;this.playFromId=playFromId;
+            this.prepareAndPlay=prepareAndPlay;this.originalPositionMs=originalPositionMs;
+            this.seekSupported=seekSupported;this.failure=failure;
         }
         static ReloadTicket unavailable(String reason) {
-            return new ReloadTicket(null,null,false,false,reason);
+            return new ReloadTicket(null,null,false,false,-1L,false,reason);
         }
         boolean available() {
-            return failure==null && controls!=null && mediaId!=null
-                &&(playFromId || prepareAndPlay);
+            return failure==null&&controls!=null&&mediaId!=null&&!mediaId.isEmpty()
+                &&(playFromId||prepareAndPlay)&&originalPositionMs>=0L&&seekSupported;
         }
+        boolean canDispatch() { return available()&&!dispatched; }
         String unavailableReason() {return failure==null?"AVAILABLE":failure;}
         String mediaId() {return mediaId;}
         String callbackName() {
@@ -115,6 +113,32 @@ final class NativePublisherTransport {
                 return "TRANSPORT_UNAVAILABLE";
             }
         }
+        synchronized String seekToOriginalPosition() {
+            if(!available())return unavailableReason();
+            if(!dispatched)return "RELOAD_NOT_DISPATCHED";
+            if(positionSeekDispatched)return "ORIGINAL_POSITION_ALREADY_SEEKED";
+            try {
+                controls.seekTo(originalPositionMs);
+                positionSeekRequestedAtMs=System.currentTimeMillis();
+                positionSeekDispatched=true;
+                return "ORIGINAL_POSITION_SEEK_REQUESTED";
+            } catch(Throwable ignored) {
+                return "ORIGINAL_POSITION_SEEK_FAILED";
+            }
+        }
+        synchronized boolean isOriginalPositionRestored(MediaSession session,
+                NativeCurrentSong.Snapshot pinned) {
+            if(!positionSeekDispatched||positionSeekRequestedAtMs<0L)return false;
+            MediaController controller=verified(session,pinned);
+            if(controller==null)return false;
+            PlaybackState state=controller.getPlaybackState();
+            if(state==null)return false;
+            long expected=NativeCurrentSong.expectedPositionMs(originalPositionMs,
+                positionSeekRequestedAtMs,System.currentTimeMillis(),
+                state.getState()==PlaybackState.STATE_PLAYING);
+            return NativeCurrentSong.positionMatches(state.getPosition(),expected,2500L);
+        }
+        long originalPositionMs() { return originalPositionMs; }
     }
 
     static ReloadTicket prepareRestore(MediaSession session,
@@ -137,7 +161,13 @@ final class NativePublisherTransport {
                 &&advertises(state,PlaybackState.ACTION_PLAY);
             if(!playFromId && !prepareAndPlay)
                 return ReloadTicket.unavailable("REPREPARE_NOT_SUPPORTED");
-            return new ReloadTicket(controls,rawMediaId,playFromId,prepareAndPlay,null);
+            long originalPositionMs=currentPositionMs(session,pinned);
+            if(originalPositionMs<0L)
+                return ReloadTicket.unavailable("ORIGINAL_POSITION_UNAVAILABLE");
+            if(!advertises(state,PlaybackState.ACTION_SEEK_TO))
+                return ReloadTicket.unavailable("ORIGINAL_POSITION_SEEK_NOT_SUPPORTED");
+            return new ReloadTicket(controls,rawMediaId,playFromId,prepareAndPlay,
+                originalPositionMs,true,null);
         } catch(Throwable ignored) {
             return ReloadTicket.unavailable("TRANSPORT_UNAVAILABLE");
         }

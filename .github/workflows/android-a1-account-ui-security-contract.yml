@@ -16,6 +16,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCustomerFilePicker.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePublisherTransport.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'extension/popup/popup.html'
@@ -118,13 +119,16 @@ jobs:
                   and 'ownerManualRestartSong!=null' in ui
                   and 'PublisherStartAttempt' in ui
                   and 'schedulePublisherStartVerification(activity,attempt,20)' in ui
-                  and 'FRESH_CELIKOM_SOURCE_VERIFIED' in ui
+                  and 'FRESH_CELIKOM_SOURCE_AND_POSITION_VERIFIED' in ui
                   and 'hasVerifiedCurrentTrackReplacement(attempt.pinned.id)' in ui
                   and 'NativePublisherTransport.prepareRestore(' in ui
                   and 'ReloadTicket prepareRestore(MediaSession session' in publisher_transport
                   and 'if(dispatched)return "RELOAD_ALREADY_DISPATCHED";' in publisher_transport
                   and 'reprepareCurrentOriginalSource(' not in ui
-                  and 'NativePublisherTransport.stop(publisher,pinned)' not in ui
+                  and 'NativePublisherTransport.stop(session,pinned)' in ui
+                  and '"STOP_REQUESTED".equals(transport)' in ui
+                  and 'sameCustomerSongSnapshot(' in ui
+                  and 'ownerAutoStartInFlight=false;' in ui
                   and 'setOwnerExactPlayerStop(' in ui
                   and 'exactStop,applicationLooper' in ui
                   and 'Method exactStop=nativePlayer.getMethod("stop")' in ui
@@ -148,7 +152,9 @@ jobs:
                   and 'originalPeriodIdStillCurrent(engine,holder)' in source_evidence
                   and '"FRESH_SOURCE_CURRENT_TRACK_SELECTED"' in source_evidence
                   and 'onPrepareFromMediaId' in ui
-                  and '.seekTo(' not in publisher_transport
+                  and 'controls.seekTo(originalPositionMs)' in publisher_transport
+                  and 'currentPositionMs(session,pinned)' in publisher_transport
+                  and 'isOriginalPositionRestored(' in publisher_transport
                   and '.skipToNext(' not in publisher_transport,
                   "Stop must address the exact live Exo player, Restore must not reuse patched Source")
           require('setOngoing(false)' in notification

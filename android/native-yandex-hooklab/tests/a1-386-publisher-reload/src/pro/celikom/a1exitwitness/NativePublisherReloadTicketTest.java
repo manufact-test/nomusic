@@ -15,7 +15,8 @@ public final class NativePublisherReloadTicketTest {
         MediaController c=new MediaController();
         c.metadata=new MediaMetadata().put(MediaMetadata.METADATA_KEY_MEDIA_ID,id)
             .put(MediaMetadata.METADATA_KEY_MEDIA_URI,uri);
-        c.playback=new PlaybackState(PlaybackState.STATE_PLAYING,actions,12000L);
+        c.playback=new PlaybackState(PlaybackState.STATE_PLAYING,
+            actions|PlaybackState.ACTION_SEEK_TO,12000L);
         return new MediaSession(c);
     }
     public static void main(String[] args) {
@@ -28,6 +29,10 @@ public final class NativePublisherReloadTicketTest {
         check("onPlayFromMediaId".equals(ticket.callbackName()),
             "ticket binds exact PlayFromMediaId callback");
         check("AVAILABLE".equals(ticket.unavailableReason()),"preflight success");
+        check(ticket.originalPositionMs()==12000L,
+            "preflight pins the exact live publisher position");
+        check("RELOAD_NOT_DISPATCHED".equals(ticket.seekToOriginalPosition()),
+            "position cannot be changed before exact reselect");
         // Exact Player.stop() can make the platform Session inactive and erase
         // metadata BEFORE reload; the preflight ticket retains the pinned id.
         MediaController.TransportControls controls=live.controller.controls;
@@ -44,6 +49,21 @@ public final class NativePublisherReloadTicketTest {
         check("NO_EXACT_SESSION".equals(
             NativePublisherTransport.restore(live,pinned)),
             "old post-stop fresh lookup would lose current session");
+        live.active=true;
+        live.controller.metadata=new MediaMetadata()
+            .put(MediaMetadata.METADATA_KEY_MEDIA_ID,id);
+        live.controller.playback=new PlaybackState(PlaybackState.STATE_PAUSED,
+            PlaybackState.ACTION_SEEK_TO|PlaybackState.ACTION_STOP,12000L);
+        check("ORIGINAL_POSITION_SEEK_REQUESTED".equals(
+            ticket.seekToOriginalPosition()),
+            "reselected original source receives the captured seek position");
+        check(controls.seekCount==1&&controls.lastSeekPositionMs==12000L,
+            "only the captured same-track position is sent");
+        check(ticket.isOriginalPositionRestored(live,pinned),
+            "same-track position is verified after seek");
+        check("ORIGINAL_POSITION_ALREADY_SEEKED".equals(
+            ticket.seekToOriginalPosition()),
+            "position restoration is one-shot");
 
         check(!NativePublisherTransport.prepareRestore(
             session("654321",null,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID),
@@ -56,6 +76,29 @@ public final class NativePublisherReloadTicketTest {
             NativePublisherTransport.prepareRestore(session(id,null,
                 PlaybackState.ACTION_PLAY),pinned).unavailableReason()),
             "absent publisher reload actions fail closed");
+        MediaSession noSeek=session(id,null,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID);
+        noSeek.controller.playback=new PlaybackState(PlaybackState.STATE_PLAYING,
+            PlaybackState.ACTION_PLAY_FROM_MEDIA_ID,12000L);
+        check("ORIGINAL_POSITION_SEEK_NOT_SUPPORTED".equals(
+            NativePublisherTransport.prepareRestore(noSeek,pinned).unavailableReason()),
+            "restore fails closed when exact seek is not advertised");
+        MediaSession noPosition=session(id,null,
+            PlaybackState.ACTION_PLAY_FROM_MEDIA_ID|PlaybackState.ACTION_SEEK_TO);
+        noPosition.controller.playback=new PlaybackState(PlaybackState.STATE_PLAYING,
+            PlaybackState.ACTION_PLAY_FROM_MEDIA_ID|PlaybackState.ACTION_SEEK_TO,-1L);
+        check("ORIGINAL_POSITION_UNAVAILABLE".equals(
+            NativePublisherTransport.prepareRestore(noPosition,pinned).unavailableReason()),
+            "restore fails closed without a real publisher position");
+        MediaSession stoppable=session(id,null,
+            PlaybackState.ACTION_STOP|PlaybackState.ACTION_PAUSE);
+        check("STOP_REQUESTED".equals(NativePublisherTransport.stop(stoppable,pinned))
+                &&stoppable.controller.controls.stopCount==1
+                &&stoppable.controller.controls.pauseCount==0,
+            "Stop dispatches real MediaSession STOP when advertised");
+        MediaSession pauseOnly=session(id,null,PlaybackState.ACTION_PAUSE);
+        check("STOP_NOT_SUPPORTED".equals(NativePublisherTransport.stop(pauseOnly,pinned))
+                &&pauseOnly.controller.controls.pauseCount==0,
+            "Stop never degrades into ordinary Pause");
 
         MediaSession prepare=session(id,null,
             PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID|PlaybackState.ACTION_PLAY);
