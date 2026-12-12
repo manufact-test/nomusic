@@ -9676,6 +9676,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
+                    synchronized(ownerRestoreLock) {
+                        ownerPublisherStartAttempt=null;
+                    }
                     if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
                         control.stop();
                         synchronized(ownerRestoreLock) {
@@ -9742,6 +9745,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     synchronized(ownerRestoreLock) {
+                        ownerPublisherStartAttempt=null;
                         ownerManualRestartTicket=null;
                         ownerManualRestartSession=null;
                         ownerManualRestartTrackId=null;
