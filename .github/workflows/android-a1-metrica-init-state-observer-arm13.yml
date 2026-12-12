@@ -384,7 +384,7 @@ jobs:
           java -cp "$d" pro.celikom.a1exitwitness.NativeExoFactoryProductWitnessTest
 
   actual-2025-own-lspatch2-disposable-native-arm13:
-    if: ${{ !contains(github.event.head_commit.message, '[static-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[static-only]') && !contains(github.event.head_commit.message, '[build-only-a1-388]') }}
     needs: jvm-issuer-proxy-contract
     permissions:
       contents: write

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Native ARM13 real A/B: namespaced CELIKOM clone from publisher-input LSPatch2.
+"""Build the namespaced CELIKOM APK from verified publisher input.
 
-Only disposable CI, verified previously uploaded original and our own signer.
-No foreign competitor module, no account, no audio and never owner device.
+The normal ARM13 runtime experiment remains separate. Explicit build-only mode
+packages and signs the current module but makes no runtime or audio claim.
 """
 from __future__ import annotations
 import hashlib
@@ -45,7 +45,8 @@ from ci.a1_passport_sync_exact import (
     PassportResourceMismatch)
 import ci.owner_2025_gpr_arm13_signed_control as publisher_control
 from owner_phone_diagnostic_artifact import (
-    export_after_native_acceptance, export_after_owner_approved_manual_test)
+    export_after_native_acceptance, export_after_owner_approved_manual_test,
+    export_after_build_only)
 from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, normalize_sha256
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
@@ -664,7 +665,9 @@ def _finite_service_snapshot(package):
 
 
 def run(xapk):
-    require_guest()
+    build_only=os.getenv("CELIKOM_A1_BUILD_ONLY")=="1"
+    if not build_only:
+        require_guest()
     with tempfile.TemporaryDirectory(prefix="celikom-2025-namespaced-lspatch2-") as tmp:
         work=Path(tmp)
         originals=verified_orig_paths(xapk,work)
@@ -797,6 +800,21 @@ def run(xapk):
             "stage_a":"NO_GO",
             "host0_priority":"ONLY_CURRENT_TASK",
         }
+        if build_only:
+            if not export_requested:
+                stop("BUILD_ONLY_EXPORT_NOT_REQUESTED")
+            report.update({
+                "verdict":"OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED",
+                "build_only":True,
+                "native_runtime_tested":False,
+                "stage_a":"NOT_RUN_BUILD_ONLY",
+                "owner_phone_touched":False,
+                "binary_published":False,
+            })
+            report["owner_build_only_artifact"]=export_after_build_only(
+                single,report,os.environ["RUNNER_TEMP"])
+            report["owner_build_only_export"]=True
+            return report
         # ONE strictly isolated differential: without the publisher installed,
         # does the exact same independently signed clone still crash?
         # This is *not* a product acceptance path. Default remains untouched.
@@ -1000,8 +1018,11 @@ if __name__=="__main__":
         manual_owner_test_export = (
             result.get("owner_phone_diagnostic_artifact", {}).get("owner_manual_test_only") is True
         )
+        build_only_owner_test_export = (
+            result.get("owner_build_only_artifact", {}).get("owner_build_only_test_only") is True
+        )
         allowed=(result["verdict"]=="METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO" or
-                 manual_owner_test_export or
+                 manual_owner_test_export or build_only_owner_test_export or
                  (control and result["verdict"]==
                   "CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS"))
         sys.exit(0 if allowed else 1)

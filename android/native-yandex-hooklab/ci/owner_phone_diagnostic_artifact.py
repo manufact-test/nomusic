@@ -1,4 +1,4 @@
-"""Export one private A1-362 owner-test APK; preserve strict native gates and record any explicit manual-test exception."""
+"""Private A1 owner-test APK export helpers with explicit signer and scope gates."""
 from __future__ import annotations
 
 import hashlib
@@ -10,6 +10,7 @@ EXPECTED_VERDICT = "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
 OUTPUT_DIRECTORY = "celikom-a1-owner-phone-test"
 OUTPUT_NAME = "CELIKOM-A1-362-NOW-PLAYING-SHADE-OWNER-TEST-HONOR50-20261211.apk"
 RUNTIME_REPORT_NAME = "A1-362-CI-RUNTIME-GATE.json"
+OUTPUT_NAME_388 = "CELIKOM-A1-388-TRACK-VERSION-STATUS-HONOR50-20261212.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -225,6 +226,76 @@ def export_after_owner_approved_manual_test(
         "product_release": False,
     }
     return _copy_owner_test_apk(source_apk, runner_temp, runtime_report)
+
+
+def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
+    """Export a signed UPDATE_EXISTING owner APK without claiming runtime acceptance."""
+    def normalized(value):
+        text = str(value or "").strip().lower().replace(":", "")
+        return text if len(text) == 64 and all(
+            ch in "0123456789abcdef" for ch in text) else ""
+
+    signer = normalized(report.get("owner_apk_signer_sha256")) if isinstance(report, dict) else ""
+    installed = normalized(report.get("owner_apk_installed_cert_sha256")) if isinstance(report, dict) else ""
+    accepted = (
+        isinstance(report, dict)
+        and report.get("verdict") == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
+        and report.get("build_only") is True
+        and report.get("native_runtime_tested") is False
+        and report.get("verified_publisher_source_splits") == 16
+        and report.get("LSPatch_level") == 2
+        and report.get("LSPatch_direct_input_publisher_verified") is True
+        and report.get("single_apk_achieved") is True
+        and report.get("own_readonly_witness_module_embedded") is True
+        and report.get("owner_apk_signer_provenance") == "PERSISTENT_OWNER_SIGNER"
+        and report.get("owner_apk_signer_verified") is True
+        and report.get("owner_apk_install_mode") == "UPDATE_EXISTING"
+        and report.get("owner_apk_fresh_install_authorized") is False
+        and len(signer) == 64 and signer == installed
+        and report.get("audio_or_account_tested") is False
+        and report.get("owner_phone_touched") is False
+        and report.get("binary_published") is False
+        and report.get("diagnostic_only_not_product_or_releasable") is True
+    )
+    if not accepted:
+        raise ValueError("OWNER_BUILD_ONLY_EXPORT_NOT_ACCEPTED")
+
+    source = Path(source_apk)
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("OWNER_BUILD_ONLY_SOURCE_INVALID")
+    root = Path(runner_temp).resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("OWNER_BUILD_ONLY_RUNNER_TEMP_INVALID")
+    target_dir = root / OUTPUT_DIRECTORY
+    if target_dir.exists() or target_dir.is_symlink():
+        raise ValueError("OWNER_BUILD_ONLY_DESTINATION_EXISTS")
+    target_dir.mkdir(mode=0o700)
+    target = target_dir / OUTPUT_NAME_388
+    try:
+        shutil.copyfile(source, target)
+        size = target.stat().st_size
+        if size < MIN_APK_BYTES or size > MAX_APK_BYTES:
+            raise ValueError("OWNER_BUILD_ONLY_SIZE_OUT_OF_RANGE")
+        source_hash = _sha256(source)
+        target_hash = _sha256(target)
+        if source_hash != target_hash:
+            raise ValueError("OWNER_BUILD_ONLY_HASH_MISMATCH")
+    except Exception:
+        target.unlink(missing_ok=True)
+        target_dir.rmdir()
+        raise
+
+    return {
+        "exported": True,
+        "name": OUTPUT_NAME_388,
+        "size_bytes": size,
+        "sha256": target_hash,
+        "owner_build_only_test_only": True,
+        "native_runtime_tested": False,
+        "install_mode": "UPDATE_EXISTING",
+        "signer_provenance": "PERSISTENT_OWNER_SIGNER",
+        "signer_sha256": signer,
+    }
 
 
 EXPECTED_170GPR_VERDICT = "A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"

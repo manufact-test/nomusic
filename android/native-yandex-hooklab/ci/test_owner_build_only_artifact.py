@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from owner_phone_diagnostic_artifact import export_after_build_only, OUTPUT_NAME_388
+
+
+class OwnerBuildOnlyArtifactTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source = self.root / "source.apk"
+        self.source.write_bytes(b"CELIKOM-A1-388-BUILD-ONLY" * 100_000)
+        self.runner = self.root / "runner-temp"
+        self.runner.mkdir()
+
+    def accepted_report(self):
+        return {
+            "verdict": "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED",
+            "build_only": True,
+            "native_runtime_tested": False,
+            "verified_publisher_source_splits": 16,
+            "LSPatch_level": 2,
+            "LSPatch_direct_input_publisher_verified": True,
+            "single_apk_achieved": True,
+            "own_readonly_witness_module_embedded": True,
+            "owner_apk_signer_provenance": "PERSISTENT_OWNER_SIGNER",
+            "owner_apk_signer_verified": True,
+            "owner_apk_install_mode": "UPDATE_EXISTING",
+            "owner_apk_fresh_install_authorized": False,
+            "owner_apk_signer_sha256": "a" * 64,
+            "owner_apk_installed_cert_sha256": "a" * 64,
+            "audio_or_account_tested": False,
+            "owner_phone_touched": False,
+            "binary_published": False,
+            "diagnostic_only_not_product_or_releasable": True,
+        }
+
+    def test_exports_only_the_signed_update_apk_without_runtime_report(self):
+        result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_388
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertTrue(result["owner_build_only_test_only"])
+        self.assertFalse(result["native_runtime_tested"])
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
+
+    def test_rejects_runtime_or_signer_or_install_mismatch(self):
+        mutations = (
+            ("native_runtime_tested", True),
+            ("owner_apk_signer_verified", False),
+            ("owner_apk_install_mode", "BLOCKED"),
+            ("owner_apk_fresh_install_authorized", True),
+            ("own_readonly_witness_module_embedded", False),
+            ("verified_publisher_source_splits", 15),
+        )
+        for key, value in mutations:
+            report = self.accepted_report()
+            report[key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(
+                    ValueError, "OWNER_BUILD_ONLY_EXPORT_NOT_ACCEPTED"):
+                export_after_build_only(self.source, report, self.runner)
+            self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
+        report = self.accepted_report()
+        report["owner_apk_installed_cert_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "OWNER_BUILD_ONLY_EXPORT_NOT_ACCEPTED"):
+            export_after_build_only(self.source, report, self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
+    def test_rejects_symlink_source(self):
+        link = self.root / "source-link.apk"
+        link.symlink_to(self.source)
+        with self.assertRaisesRegex(ValueError, "OWNER_BUILD_ONLY_SOURCE_INVALID"):
+            export_after_build_only(link, self.accepted_report(), self.runner)
+
+    def test_refuses_existing_destination(self):
+        (self.runner / "celikom-a1-owner-phone-test").mkdir()
+        with self.assertRaisesRegex(ValueError, "OWNER_BUILD_ONLY_DESTINATION_EXISTS"):
+            export_after_build_only(self.source, self.accepted_report(), self.runner)
+
+    def test_output_name_is_a1_388_status_test(self):
+        self.assertEqual(
+            OUTPUT_NAME_388,
+            "CELIKOM-A1-388-TRACK-VERSION-STATUS-HONOR50-20261212.apk",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
