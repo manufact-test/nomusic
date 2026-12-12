@@ -5649,6 +5649,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
     private Object ownerManualRestartSession;
     private String ownerManualRestartTrackId;
+    private NativeCurrentSong.Snapshot ownerManualRestartSong;
+    private NativeRendererStreamEvidence.FreshPublisherSourceTicket
+        ownerManualRestartSourceTicket;
+    private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
+    private Object ownerManualRestartSession;
+    private String ownerManualRestartTrackId;
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
@@ -9056,11 +9062,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after!=null) {
             synchronized(ownerRestoreLock) {
-                if(ownerManualRestartTicket!=null
+                if(ownerManualRestartTrackId!=null
                         &&!after.id.equals(ownerManualRestartTrackId)) {
                     ownerManualRestartTicket=null;
                     ownerManualRestartSession=null;
                     ownerManualRestartTrackId=null;
+                    ownerManualRestartSong=null;
+                    ownerManualRestartSourceTicket=null;
                 }
             }
         }
@@ -9582,7 +9590,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
+                    if(pinned==null) {
+                        synchronized(ownerRestoreLock) {
+                            pinned=ownerManualRestartSong;
+                        }
+                    }
+                    NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+                    if(pinned==null||(current!=null&&!pinned.id.equals(current.id)))return;
                     ownerManualStopped=false;
                     ownerManualStartSong=pinned;
                     ownerStartRequiresLogin=false;
@@ -9599,6 +9613,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ownerManualRestartTicket=null;
                             ownerManualRestartSession=null;
                             ownerManualRestartTrackId=null;
+                            ownerManualRestartSong=null;
+                            ownerManualRestartSourceTicket=null;
                         }
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP","STALE_SNAPSHOT");
@@ -9612,17 +9628,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                         &&restartTicket.callbackName()!=null
                         &&hasPublisherCallbackForSession(publisher,restartTicket.callbackName());
                     synchronized(ownerRestoreLock) {
+                        ownerManualRestartSong=pinned;
+                        ownerManualRestartTrackId=pinned.id;
                         if(restartReady) {
                             ownerManualRestartTicket=restartTicket;
                             ownerManualRestartSession=publisher;
-                            ownerManualRestartTrackId=pinned.id;
-                        } else if(!pinned.id.equals(ownerManualRestartTrackId)) {
+                        } else {
                             ownerManualRestartTicket=null;
                             ownerManualRestartSession=null;
-                            ownerManualRestartTrackId=null;
                         }
                     }
                     NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                    NativeRendererStreamEvidence.FreshPublisherSourceTicket restartSource=
+                        NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(pinned.id);
+                    synchronized(ownerRestoreLock) {
+                        ownerManualRestartSourceTicket=restartSource;
+                    }
                     control.stop();
                     ownerAutoStartStatus="ОСТАНОВКА";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
@@ -9633,6 +9654,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 ownerManualRestartTicket=null;
                                 ownerManualRestartSession=null;
                                 ownerManualRestartTrackId=null;
+                                ownerManualRestartSong=null;
+                                ownerManualRestartSourceTicket=null;
                             }
                         }
                         ownerAutoStartStatus=stopped?"ВЫКЛ":"ОШИБКА";
@@ -9653,6 +9676,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerManualRestartTicket=null;
                         ownerManualRestartSession=null;
                         ownerManualRestartTrackId=null;
+                        ownerManualRestartSong=null;
+                        ownerManualRestartSourceTicket=null;
                     }
                     if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
                         ownerAutoStartStatus="ОШИБКА";
@@ -9878,8 +9903,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualStartSong=null;
                 NativeCurrentSong.Snapshot currentPin=manual!=null
                     ?manual:CURRENT_CUSTOMER_SONG.snapshot();
+                NativeCurrentSong.Snapshot livePin=CURRENT_CUSTOMER_SONG.snapshot();
+                boolean samePinnedTrack=livePin!=null
+                    ?currentPin!=null&&currentPin.id.equals(livePin.id)
+                    :manual!=null&&manual.id.equals(ownerManualRestartTrackId);
                 boolean pinCurrent=currentPin!=null && !ownerManualStopped
-                    && control.enabled() && CURRENT_CUSTOMER_SONG.same(currentPin,false);
+                    && control.enabled() && samePinnedTrack;
                 if(pinCurrent && manual==null) {
                     emitFileInfoCorrelation(currentPin.id,"CURRENT_MEDIASESSION_PIN",
                         "REVISION_"+currentPin.revision);
@@ -9921,10 +9950,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_GRANT_WAIT");
             return;
         }
-        if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
+        NativeCurrentSong.Snapshot livePin=CURRENT_CUSTOMER_SONG.snapshot();
+        if(livePin!=null&&!manual.id.equals(livePin.id)) {
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
             return;
         }
+        int prefetched=STAGE_B_AUDIO.prefetchCurrentCreatorKey(manual.id);
+        emit("AUDIO_FCK_CREATOR_PREFETCH","MANUAL_START",
+            prefetched>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
         emitFileInfoCorrelation(manual.id,"CURRENT_MEDIASESSION_PIN",
             "REVISION_"+manual.revision);
         String lateBeforeWait=NATIVE_RENDERER_EVIDENCE
@@ -9935,7 +9968,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_REPREPARE");
                 return;
             }
-            if(!CURRENT_CUSTOMER_SONG.same(manual,false)) {
+            NativeCurrentSong.Snapshot live=CURRENT_CUSTOMER_SONG.snapshot();
+            if(live!=null&&!manual.id.equals(live.id)) {
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
                 return;
             }
@@ -9958,6 +9992,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualRestartTicket=null;
                     ownerManualRestartSession=null;
                     ownerManualRestartTrackId=null;
+                    ownerManualRestartSong=null;
+                    ownerManualRestartSourceTicket=null;
                 }
             }
             if(reloadTicket==null) {
