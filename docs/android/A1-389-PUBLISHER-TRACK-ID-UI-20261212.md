@@ -1,42 +1,38 @@
 # A1-389 — publisher Track ID в current-song UI
 
-**Статус:** кодовая часть внесена; приватная APK UPDATE_EXISTING собирается отдельным build-only workflow. Runtime-проверка на телефоне ещё не выполнена.
+<badge-placeholder />
 
-## Исходное состояние
+**СТАТУС: ОТКЛОНЕНА ВЛАДЕЛЬЦЕМ. ЗАМЕНЕНА ЗАДАЧЕЙ A1-390.**
 
-A1-388 отклонена: строка `data-track-id` выводила `NativeCurrentSong.Snapshot.id`, то есть MediaSession ID. Для «Как в 2010» это короткое значение `1`, а не настоящий publisher Track ID.
+Последняя проверка владельцем 12.12.2026 не принята:
+- в панели появилась ненужная строка «ID трека: не определён»;
+- статус версии остался «Версия песни CELIKOM ещё не загружена»;
+- кнопки «Загрузить версию» и «Предложить песню» остались доступными, хотя версия CELIKOM уже воспроизводилась.
 
-## Реализация
+Отображение publisher Track ID в пользовательском интерфейсе не является целью. Строку ID и связанный UI-рендеринг убрать. Не продолжать ручную проверку A1-389 и не использовать её критерий приёмки.
 
-- В существующий event `current-song` добавлено отдельное поле `publisherTrackId`.
-- Название, исполнитель, внутренний `id`, revision, статусы версии, Suggest и Upload оставлены без изменения.
-- Источник publisher ID — существующая FileInfo API аргументация `values[known.trackArgumentIndex]`, контракт определяется существующей аннотацией `Query("trackId")`.
-- Позднее точное разрешение ID передаётся через отдельный UI-only callback из `NativeRendererStreamEvidence` в `NativeEarlySourceLifecycleBridge`.
-- UI getter возвращает ID только при успешном исходном setter, подтверждённом текущем renderer source read и совпадении поколения.
-- Для FileInfo request сохраняется revision текущего MediaSession. ID не переносится на другой revision; старый кандидат очищается при invalidation нового source generation.
-- Если точная связь не подтверждена, UI показывает «ID трека: не определён». MediaSession ID как запасной вариант не используется.
+Актуальная задача: docs/android/A1-390-CURRENT-SONG-VERSION-STATUS-UI-20261212.md. Она исправляет привязку уже принятого FileInfo signed grant к revision текущей песни через существующую точку FileInfo request capture и восстанавливает правильный статус/кнопки.
 
-## Ограничения
+---
 
-Не создавались поиск песни, detector, observer, player, polling или дополнительные запросы к Яндексу. UI-only late callback не меняет NativeSourceBatchTrace, grants, lifecycle admission или аудиомаршрут.
+## Историческая запись A1-389
 
-Не менялись:
-- MAINLINE-1 и frozen audio baseline;
-- аудиотракт;
-- Start / Stop / Original;
-- backend, signer, package identity и режим UPDATE_EXISTING.
+**Исходная идея:** добавить publisher Track ID в существующий current-song UI event, чтобы отличать его от MediaSession ID.
 
-## Коммиты
+**Реализация в коде:** в current-song event добавлено поле publisherTrackId; позднее разрешение ID шло через UI-only callback из NativeRendererStreamEvidence в NativeEarlySourceLifecycleBridge. В панели появилась строка data-track-id.
 
-- Android code HEAD: `cf4232a7d8db8e27e5dcdc5f4f268addc5f6c741`
-- Документационная база до A1-389 handoff: `91c93215ff5f6e88d6801266aa575117e87659c8`
+**Почему не продолжать:** это привело к лишней строке интерфейса и не решило исходную задачу статуса версии. Последняя проверка показала «не определён» и неправильное состояние версии. Сам точный publisher ID уже доступен в существующем FileInfo API hook; повторно строить отдельную UI-цепочку не нужно.
 
-## Сборка и проверка
+## Кодовая точка
+- Repository: manufact-test/nomusic
+- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
+- Android code HEAD на момент A1-389: cf4232a7d8db8e27e5dcdc5f4f268addc5f6c741
+- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN
 
-Workflow: `.github/workflows/android-a1-389-owner-build-only.yml`
+## Не использовать
+- Не собирать A1-389 APK повторно для проверки ID.
+- Не просить пользователя проверять длинный Track ID.
+- Не менять MediaSession ID и не выводить publisher ID в UI.
+- Не менять аудиотракт, MAINLINE-1, Start / Stop / Original.
 
-Ожидаемое имя APK: `CELIKOM-A1-389-PUBLISHER-TRACK-ID-HONOR50-20261212.apk`
-
-CI выполняет Gradle build, JVM regression tests, package/signer checks и создаёт только unpublished draft release. Android runtime/audio tests не выполняются.
-
-Ручная проверка: `A1-389-HONOR50-OWNER-MANUAL-TEST-RU.txt`. Сборка принимается только если «Как в 2010» показывает длинный publisher Track ID, а при переключении ID очищается и затем меняется на ID нового трека. Пустое значение не считается успешным результатом.
+См. A1-390 для актуального плана и критериев.
