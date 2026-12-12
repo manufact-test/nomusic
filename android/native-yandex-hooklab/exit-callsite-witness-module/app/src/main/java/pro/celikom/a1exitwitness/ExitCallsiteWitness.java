@@ -9854,6 +9854,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerAutoStartStatus="ОСТАНОВКА";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     dispatchExactOwnerPlayerStop(pinned.id,publisher,pinned,result->{
+                        if(!sameCustomerSongSnapshot(
+                                pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                                ||!"ОСТАНОВКА".equals(ownerAutoStartStatus))return;
                         boolean stopped=ownerPlayerStopDispatched(result);
                         synchronized(ownerRestoreLock) {
                             ownerManualStopVerified=stopped;
@@ -9961,6 +9964,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     java.util.function.Consumer<String> afterExactStop=stopped->{
+                        if(!sameCustomerSongSnapshot(
+                                pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                                ||!"ВОЗВРАТ".equals(ownerAutoStartStatus))return;
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
                         if(!ownerPlayerStopDispatched(stopped)) {
                             ownerAutoStartStatus="ОШИБКА";
