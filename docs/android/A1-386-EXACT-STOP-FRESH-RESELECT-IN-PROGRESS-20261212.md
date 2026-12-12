@@ -1,17 +1,37 @@
 # A1-386 — current implementation and owner-test handoff
+
+## Актуальное обновление 12.12.2026 — status-only follow-up
+
+В этой итерации Start / Stop / Original и аудиопуть не менялись.
+
+Исправлена гонка: FileInfo prefetch мог начаться до публикации текущего трека в MediaSession. При успешном подписанном grant код теперь повторно читает текущий MediaSession snapshot и привязывает grant только при совпадении точного Track ID; известная на момент запроса revision также должна совпасть. После точного совпадения текущий статус переводится в `approved`, и Suggest / Upload блокируются.
+
+Проверки: `NativeCurrentSongTest` PASS (78 cases), account UI contract PASS, native renderer observer JVM PASS, Android module compile PASS. Owner ARM13 runtime verdict остаётся `NO_GO_MANUAL_OWNER_TEST`; APK экспортирована только по owner-approved manual-test exception. Это не аудиоподтверждение и не продуктовый релиз.
+
+Текущая приватная APK:
+- [Draft release](https://github.com/manufact-test/nomusic/releases/tag/untagged-5df0484d808ed85ca7fa)
+- [APK download](https://github.com/manufact-test/nomusic/releases/download/untagged-5df0484d808ed85ca7fa/CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk)
+- SHA-256: `1f555eb04505a1d718efeae5d8c12ac148cb588b37cfd7dfefbc48b01b2dec36`
+- Size: 71,966,700 bytes; signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`
+- UPDATE_EXISTING only; no uninstall/data clear/logout.
+
+Проверять только статус текущей песни и доступность Suggest / Upload. Start / Stop / Original не нажимать в этой итерации. Не загружать файлы и не отправлять предложения.
+
+---
 Дата обновления: 12.12.2026
 
-**Текущий статус:** PRIVATE OWNER-TEST APK PREPARED; ОЖИДАЕТСЯ РАЗБОР ДИАГНОСТИКИ ВЛАДЕЛЬЦА. Задача НЕ принята и НЕ решена: реальный звук на HONOR 50 не подтверждён.
+**Текущий статус:** STATUS-ONLY PATCH BUILT; PRIVATE UPDATE_EXISTING APK READY FOR HONOR 50. Ожидается ручная проверка статуса песни. Start / Stop / Original не менялись; реальный звук и продуктовая приёмка не подтверждены.
 
 ## Рабочая точка
 
 - Repository: `manufact-test/nomusic`
 - Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- Последний Android code HEAD: `7f932515827e4428b4e48fc39407e789afb2619e`
+- Последний Android code HEAD: `7338068d10041ec41335fb59f55e3170ba008ebc`
+- Documentation base HEAD before this update: `8b6bf1352fa850f94e61cc9324253d1d92be79f6`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN
 - Документационный HEAD до текущего handoff: `10e887669a58af02cd5a38348973d8bb6c6ea32e`
 
-## Приватная APK A1-386
+## Предыдущая приватная APK A1-386 (superseded by status-only follow-up)
 
 - GitHub private draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-58ec3b5756d6eeb0463f
 - Файл: `CELIKOM-A1-386-EXACT-PLAYER-STOP-FRESH-SOURCE-RESTORE-HONOR50-20261212.apk`
@@ -21,7 +41,7 @@
 - Install mode: `UPDATE_EXISTING`; fresh install не разрешён.
 - Это приватная ручная тестовая сборка, не продуктовый релиз. Не публиковать.
 
-## Что изменено в коде
+## Ранее внесённые изменения A1-386 (не изменялись в текущем status-only follow-up)
 
 1. **Start:** привязка запуска к актуальному Track ID и metadata revision текущей песни.
 2. **Stop:** exact active Player.stop() с поддерживаемым MediaSession STOP fallback. Обычная Pause не используется как эквивалент Stop.
