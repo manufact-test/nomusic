@@ -122,7 +122,8 @@ jobs:
                   and 'setOwnerExactPlayerStop(Method method,Method applicationLooper)' in source_evidence
                   and 'stopExactCurrentPlayerOnApplicationLooper(String currentTrackId)' in source_evidence
                   and 'FreshPublisherSourceTicket armFreshPublisherSourceReload(' in source_evidence
-                  and 'verifyFreshPublisherSourceReload(FreshPublisherSourceTicket ticket)' in source_evidence
+                  and 'synchronized String verifyFreshPublisherSourceReload(' in source_evidence
+                  and 'FreshPublisherSourceTicket ticket)' in source_evidence
                   and 'stopExactCurrentPlayer(String currentTrackId)' in source_evidence
                   and 'ownerSelectedPeriodStatus(engine,holder,source)' in source_evidence
                   and 'originalPlayerEngineField.get(player)!=engine' in source_evidence
