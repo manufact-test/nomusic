@@ -2069,6 +2069,7 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
         raise ValueError("PLAYER_HIERARCHY_BOUND")
     refs = {name: set() for name in ("play", "pause", "stop")}
     application_looper_owners = set()
+    named_application_looper_owners = set()
     for dex in dexes:
         for i in range(dex.method_count):
             defined_owner, name, proto_id = dex.method_signature(i)
@@ -2077,8 +2078,10 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
             descriptor = _safe_proto_descriptor(dex, proto_id)
             if name in refs and descriptor == "()V":
                 refs[name].add(defined_owner)
-            if name == "getApplicationLooper" and descriptor == "()Landroid/os/Looper;":
+            if descriptor == "()Landroid/os/Looper;":
                 application_looper_owners.add(defined_owner)
+                if name == "getApplicationLooper":
+                    named_application_looper_owners.add(defined_owner)
     stop_body = any(
         body_owner in hierarchy and name == "stop" and proto == "()V"
         for body_owner, name, proto in body_index
@@ -2086,14 +2089,15 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
     if not refs["stop"] or not stop_body:
         raise ValueError("SIGNED_EXOPLAYER_STOP_METHOD_OR_BODY_MISSING")
     if not application_looper_owners:
-        raise ValueError("SIGNED_EXOPLAYER_APPLICATION_LOOPER_METHOD_MISSING")
+        raise ValueError("SIGNED_EXOPLAYER_APPLICATION_LOOPER_SHAPE_MISSING")
     return {
         "signed_original_exoplayer_d_class_in_graph": owner in relations,
         "public_noarg_void_method_refs_on_class_or_parents": {
             name: bool(refs[name]) for name in ("play", "pause", "stop")
         },
-        "player_application_looper_method_present": bool(application_looper_owners),
-        "player_application_looper_method_owners": sorted(application_looper_owners),
+        "player_application_looper_shape_present": bool(application_looper_owners),
+        "player_application_looper_shape_owner_count": len(application_looper_owners),
+        "player_application_looper_name_preserved": bool(named_application_looper_owners),
         "stop_declared_directly_on_d": owner in refs["stop"],
         "stop_code_body_in_player_hierarchy": stop_body,
         "exoplayer_stop_runtime_receiver_and_thread_proven": False,

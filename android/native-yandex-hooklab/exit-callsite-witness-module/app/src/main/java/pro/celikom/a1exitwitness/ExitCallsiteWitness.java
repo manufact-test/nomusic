@@ -3504,7 +3504,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // loaded publisher's public stop() ABI with void/no arguments.
                 try {
                     Method exactStop=nativePlayer.getMethod("stop");
-                    Method applicationLooper=nativePlayer.getMethod("getApplicationLooper");
+                    Method applicationLooper=findExactPlayerApplicationLooper(nativePlayer);
                     NATIVE_RENDERER_EVIDENCE.setOwnerExactPlayerStop(
                         exactStop,applicationLooper);
                     emit("AUDIO_NATIVE_PLAYER_STOP","SIGNED_RUNTIME_ABI","READY");
@@ -6059,6 +6059,29 @@ public final class ExitCallsiteWitness extends XposedModule {
             finishPublisherRestoreAttempt(activity,attempt,false,
                 "FRESH_SOURCE_NOT_VERIFIED_"+reason);
         },250L);
+    }
+
+    private static Method findExactPlayerApplicationLooper(Class<?> playerClass)
+            throws NoSuchMethodException {
+        if(playerClass==null)throw new NoSuchMethodException("PLAYER_CLASS_MISSING");
+        try {
+            Method named=playerClass.getMethod("getApplicationLooper");
+            if(!java.lang.reflect.Modifier.isStatic(named.getModifiers())
+                    &&named.getParameterCount()==0&&named.getReturnType()==Looper.class)
+                return named;
+        } catch(NoSuchMethodException ignored) { }
+        Method unique=null;
+        for(Method candidate:playerClass.getMethods()) {
+            if(java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                    ||candidate.getParameterCount()!=0
+                    ||candidate.getReturnType()!=Looper.class)continue;
+            if(unique!=null)throw new NoSuchMethodException(
+                "AMBIGUOUS_PLAYER_APPLICATION_LOOPER_ABI");
+            unique=candidate;
+        }
+        if(unique==null)throw new NoSuchMethodException(
+            "PLAYER_APPLICATION_LOOPER_ABI_UNAVAILABLE");
+        return unique;
     }
 
     private synchronized void installMediaSessionTransportWitness() {

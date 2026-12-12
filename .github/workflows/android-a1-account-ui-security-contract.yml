@@ -115,7 +115,8 @@ jobs:
                   and 'setOwnerExactPlayerStop(' in ui
                   and 'exactStop,applicationLooper' in ui
                   and 'Method exactStop=nativePlayer.getMethod("stop")' in ui
-                  and 'Method applicationLooper=nativePlayer.getMethod("getApplicationLooper")' in ui
+                  and 'findExactPlayerApplicationLooper(nativePlayer)' in ui
+                  and 'candidate.getReturnType()!=Looper.class' in ui
                   and 'private android.media.session.MediaSession selectedPublisherMediaSession()' in ui
                   and 'MediaController controller=verified(session,pinned);' in publisher_transport
                   and 'pinned.id.equals(exact)?controller:null' in publisher_transport
