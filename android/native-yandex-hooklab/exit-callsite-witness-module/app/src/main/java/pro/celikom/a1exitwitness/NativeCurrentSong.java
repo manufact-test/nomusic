@@ -5,8 +5,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * One read-only source of current-song, version-presence and connection state.
- * Identity is accepted only from an exact Yandex Track ID published by an
- * active MediaSession. FileInfo/prefetch and title/artist guesses are excluded.
+ * Snapshot.id comes only from the selected active MediaSession. The exact
+ * publisher FileInfo Track ID is stored separately and never replaces it.
+ * FileInfo/prefetch and title/artist guesses never select the current song.
  */
 final class NativeCurrentSong {
     interface Observer { void onChanged(State state); }
@@ -126,13 +127,15 @@ final class NativeCurrentSong {
 
     static final class State {
         final Snapshot song;
+        final String publisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
         final boolean signedIn;
         final long revision;
 
-        State(Snapshot song,String versionStatus,String versionFailure,
+        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
                 String connectionStatus,String playbackStatus,boolean signedIn,long revision) {
             this.song=song;
+            this.publisherTrackId=publisherTrackId;
             this.versionStatus=versionStatus;
             this.versionFailure=versionFailure;
             this.connectionStatus=connectionStatus;
@@ -202,17 +205,22 @@ final class NativeCurrentSong {
     private boolean versionStatusFromSignedGrant;
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
+    // Exact publisher FileInfo Track ID; never aliases Snapshot.id (MediaSession).
+    private String publisherTrackId;
+    private long publisherTrackIdRevision=-1L;
+    private long publisherTrackIdOwnerEpoch=-1L;
 
     void observe(Metadata metadata) {
         boolean changed=false;
         synchronized(this) {
             if(metadata==null) {
-                if(current!=null||!"unknown".equals(playbackStatus)) {
+                if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null) {
                     current=null;
                     playbackStatus="unknown";
                     versionStatus="unknown";
                     versionFailure="";
                     clearSignedGrantApprovalLocked();
+                    clearPublisherTrackIdLocked();
                     revision++;
                     changed=true;
                 }
@@ -234,6 +242,7 @@ final class NativeCurrentSong {
                     versionStatus="unknown";
                     versionFailure="";
                     clearSignedGrantApprovalLocked();
+                    clearPublisherTrackIdLocked();
                     changed=true;
                 }
             }
@@ -246,7 +255,9 @@ final class NativeCurrentSong {
     synchronized Snapshot snapshot() {return current;}
 
     synchronized State state() {
-        return new State(current,versionStatus,versionFailure,
+        String exactPublisherTrackId=current!=null
+                &&publisherTrackIdRevision==current.revision?publisherTrackId:null;
+        return new State(current,exactPublisherTrackId,versionStatus,versionFailure,
             connectionStatus,playbackStatus,signedIn,revision);
     }
 
@@ -254,6 +265,52 @@ final class NativeCurrentSong {
         return pinned!=null&&current!=null&&pinned.revision==current.revision
             &&pinned.id.equals(current.id)
             &&(!requiresDuration||current.canUpload());
+    }
+
+    /** Store only the exact numeric publisher ID captured by the existing FileInfo API hook. */
+    boolean setPublisherTrackId(Snapshot pinned,String exactTrackId,long ownerEpoch) {
+        if(pinned==null||ownerEpoch<0L||!isExactPublisherTrackId(exactTrackId))return false;
+        boolean changed=false;
+        synchronized(this) {
+            if(!matchesCurrentSnapshotLocked(pinned))return false;
+            changed=!Objects.equals(publisherTrackId,exactTrackId)
+                ||publisherTrackIdRevision!=pinned.revision
+                ||publisherTrackIdOwnerEpoch!=ownerEpoch;
+            publisherTrackId=exactTrackId;
+            publisherTrackIdRevision=pinned.revision;
+            publisherTrackIdOwnerEpoch=ownerEpoch;
+        }
+        if(changed)publish();
+        return true;
+    }
+
+    /** Return the publisher ID only for the exact current revision and owner epoch. */
+    synchronized String publisherTrackIdForRevision(long metadataRevision,long ownerEpoch) {
+        if(publisherTrackId==null)return null;
+        if(ownerEpoch<0L||current==null
+                ||publisherTrackIdRevision!=current.revision
+                ||publisherTrackIdOwnerEpoch!=ownerEpoch) {
+            clearPublisherTrackIdLocked();
+            return null;
+        }
+        return publisherTrackIdRevision==metadataRevision?publisherTrackId:null;
+    }
+
+    /** Drop a captured publisher ID when the owner session generation changes. */
+    void invalidatePublisherTrackIdForOwnerEpoch(long currentOwnerEpoch) {
+        boolean changed=false;
+        synchronized(this) {
+            if(publisherTrackId!=null
+                    &&(currentOwnerEpoch<0L||publisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
+                clearPublisherTrackIdLocked();
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    private static boolean isExactPublisherTrackId(String value) {
+        return value!=null&&value.matches("[1-9][0-9]{0,23}");
     }
 
     private boolean matchesCurrentSnapshotLocked(Snapshot pinned) {
@@ -272,6 +329,12 @@ final class NativeCurrentSong {
         versionStatusFromSignedGrant=false;
         signedGrantOwnerEpoch=-1L;
         signedGrantRevision=-1L;
+    }
+
+    private void clearPublisherTrackIdLocked() {
+        publisherTrackId=null;
+        publisherTrackIdRevision=-1L;
+        publisherTrackIdOwnerEpoch=-1L;
     }
 
     /** Record positive presence only after the existing signed grant was accepted. */
@@ -468,6 +531,7 @@ final class NativeCurrentSong {
                     versionStatus="unknown";
                     versionFailure="";
                     clearSignedGrantApprovalLocked();
+                    clearPublisherTrackIdLocked();
                 }
                 changed=true;
             }
