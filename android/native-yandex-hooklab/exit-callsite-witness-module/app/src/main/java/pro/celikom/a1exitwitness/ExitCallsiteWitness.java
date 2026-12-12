@@ -393,6 +393,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestTrackIds =
         new java.util.LinkedHashMap<>();
+    // Digest -> MediaSession revision observed at the exact FileInfo API request.
+    // This prevents a prefetched/previous request from leaking into a new song.
+    private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestSongRevisions =
+        new java.util.LinkedHashMap<>();
     private boolean nativeTrackContinuationResumeHookReady;
     private boolean nativeMainContinuationResumeHookReady;
     private final java.util.HashSet<Method> issuerTrackIdProxyMethods =
@@ -425,6 +429,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             () -> System.nanoTime()/1_000_000L,
             NATIVE_ALT_EXO_BYTES,System::currentTimeMillis);
     static {
+        // Re-publish the existing current-song event when the exact original
+        // source generation is invalidated, confirmed, or receives its ID.
+        NATIVE_EARLY_ADMISSION.setCurrentSongUiRefresh(CURRENT_CUSTOMER_SONG::refresh);
         // Keep the original READ_ONLY source-batch diagnostic/PCM baseline.
         // On this single PRIVATE owner branch, exactly one allowlisted
         // original 2010 source is eligible for a separately authenticated
@@ -5000,16 +5007,45 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (id == null) return false;
         String digest = trackIdDigest(id);
         if (digest == null) return false;
+        NativeCurrentSong.Snapshot requestSong=CURRENT_CUSTOMER_SONG.snapshot();
+        long requestRevision=requestSong==null?-1L:requestSong.revision;
         synchronized (recentFileInfoRequestTrackIds) {
             recentFileInfoRequestTrackIds.put(digest, android.os.SystemClock.elapsedRealtime());
+            recentFileInfoRequestSongRevisions.put(digest,requestRevision);
             while (recentFileInfoRequestTrackIds.size() > 64) {
                 String first = recentFileInfoRequestTrackIds.keySet().iterator().next();
                 recentFileInfoRequestTrackIds.remove(first);
+                recentFileInfoRequestSongRevisions.remove(first);
             }
         }
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
+        // If this exact source candidate was already confirmed, refresh the
+        // existing event now that its request-to-song revision is available.
+        if(NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi()!=null)
+            CURRENT_CUSTOMER_SONG.refresh();
         return true;
+    }
+
+    private long recentFileInfoRequestSongRevision(String id) {
+        String digest=trackIdDigest(id);
+        if(digest==null)return -1L;
+        synchronized(recentFileInfoRequestTrackIds) {
+            Long seenAt=recentFileInfoRequestTrackIds.get(digest);
+            Long revision=recentFileInfoRequestSongRevisions.get(digest);
+            if(seenAt==null || revision==null
+                    || android.os.SystemClock.elapsedRealtime()-seenAt.longValue()>120000L)
+                return -1L;
+            return revision.longValue();
+        }
+    }
+
+    private String publisherTrackIdForCurrentSong(NativeCurrentSong.Snapshot song) {
+        if(song==null)return "";
+        String candidate=NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi();
+        if(candidate==null)return "";
+        return recentFileInfoRequestSongRevision(candidate)==song.revision
+            ?candidate:"";
     }
 
     private boolean hasRecentFileInfoRequestTrackId(String id) {
@@ -10037,6 +10073,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
                 @Override public void forceRefreshSongStatus() {
                     refreshCustomerSongStatus(true);
+                }
+                @Override public String currentPublisherTrackId(
+                        NativeCurrentSong.Snapshot song) {
+                    return publisherTrackIdForCurrentSong(song);
                 }
             },initialAction);
         if(opened&&customerNotification!=null) {

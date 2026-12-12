@@ -119,6 +119,12 @@ final class NativeEarlySourceLifecycleBridge
 
 
     private String originalPublisherTrackIdCandidate;
+    // Display-only copy of the exact source-bound publisher ID. It never feeds
+    // NativeSourceBatchTrace, grants, lifecycle admission or audio routing.
+    private String uiPublisherTrackIdCandidate;
+    private long uiPublisherTrackIdGeneration=-1;
+    private boolean uiPublisherTrackIdConflict;
+    private Runnable currentSongUiRefresh;
     private String requestedLimitedBetaTrackId;
     private boolean publisherTrackIdConflict;
     private boolean publisherTrackIdCandidatePending;
@@ -333,7 +339,34 @@ final class NativeEarlySourceLifecycleBridge
         ownerPcmGrantGeneration=-1;
         pcmOnlyApproved=false;
         exactAlternateDataSourceInstalled=false;
+        uiPublisherTrackIdCandidate=null;
+        uiPublisherTrackIdGeneration=-1;
+        uiPublisherTrackIdConflict=false;
         notifyAll();
+        notifyCurrentSongUiRefresh();
+    }
+
+    synchronized void setCurrentSongUiRefresh(Runnable refresh) {
+        currentSongUiRefresh=refresh;
+        notifyCurrentSongUiRefresh();
+    }
+
+    private void notifyCurrentSongUiRefresh() {
+        Runnable refresh=currentSongUiRefresh;
+        if(refresh!=null) {
+            try { refresh.run(); } catch(Throwable ignored) { }
+        }
+    }
+
+    synchronized String currentPublisherTrackIdForUi() {
+        if(!originalSetterSucceeded || publisherTrackIdConflict
+                || uiPublisherTrackIdConflict
+                || latestSetterGeneration<0
+                || confirmedCurrentOriginalGeneration!=latestSetterGeneration
+                || uiPublisherTrackIdGeneration!=latestSetterGeneration
+                || !NativeGrantContract.isExactTrackId(uiPublisherTrackIdCandidate))
+            return null;
+        return uiPublisherTrackIdCandidate;
     }
 
     @Override public synchronized void invalidated(long generation) {
@@ -393,19 +426,58 @@ final class NativeEarlySourceLifecycleBridge
             // A second identity for one setter generation is ambiguity, not
             // a reason to replace the first grant candidate.
             publisherTrackIdConflict=true;
+            uiPublisherTrackIdConflict=true;
+            uiPublisherTrackIdCandidate=null;
+            uiPublisherTrackIdGeneration=-1;
             sourceBatchTrace.rejected(generation);
             publisherTrackIdCandidatePending=false;
             originalPublisherTrackIdCandidate=null;
             pendingApprovedAudio=null;
             lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
             notifyAll();
+            notifyCurrentSongUiRefresh();
             return;
         }
         originalPublisherTrackIdCandidate=originalId;
+        if(uiPublisherTrackIdCandidate!=null
+                && !uiPublisherTrackIdCandidate.equals(originalId)) {
+            uiPublisherTrackIdConflict=true;
+            uiPublisherTrackIdCandidate=null;
+            uiPublisherTrackIdGeneration=-1;
+        } else {
+            uiPublisherTrackIdCandidate=originalId;
+            uiPublisherTrackIdGeneration=generation;
+        }
         sourceBatchTrace.identified(generation,originalId);
         publisherTrackIdCandidatePending=false;
         notifyAll();
         requestLimitedBetaIfReady(generation);
+        notifyCurrentSongUiRefresh();
+    }
+
+    @Override public synchronized void uiPublisherTrackIdCandidate(
+            long generation,String trackId) {
+        if(generation!=latestSetterGeneration || publisherTrackIdConflict
+                || !NativeGrantContract.isExactTrackId(trackId))return;
+        if(originalPublisherTrackIdCandidate!=null
+                && !originalPublisherTrackIdCandidate.equals(trackId)) {
+            uiPublisherTrackIdConflict=true;
+            uiPublisherTrackIdCandidate=null;
+            uiPublisherTrackIdGeneration=-1;
+            notifyCurrentSongUiRefresh();
+            return;
+        }
+        if(uiPublisherTrackIdCandidate!=null
+                && !uiPublisherTrackIdCandidate.equals(trackId)) {
+            uiPublisherTrackIdConflict=true;
+            uiPublisherTrackIdCandidate=null;
+            uiPublisherTrackIdGeneration=-1;
+            notifyCurrentSongUiRefresh();
+            return;
+        }
+        uiPublisherTrackIdCandidate=trackId;
+        uiPublisherTrackIdGeneration=generation;
+        notifyCurrentSongUiRefresh();
     }
 
     @Override public synchronized void publisherTrackIdCandidatePending(
@@ -439,6 +511,7 @@ final class NativeEarlySourceLifecycleBridge
         // Flow. A later exact same-Track Flow observation can supply the
         // publisher ID and will re-enter this same guarded request path.
         requestLimitedBetaIfReady(generation);
+        notifyCurrentSongUiRefresh();
     }
 
     private void requestLimitedBetaIfReady(long generation) {
@@ -1101,6 +1174,7 @@ final class NativeEarlySourceLifecycleBridge
         sourceBatchTrace.observeRendererCurrent(
             originalTrack,originalAlbum,activeOriginalSource);
         confirmedCurrentOriginalGeneration=latestSetterGeneration;
+        notifyCurrentSongUiRefresh();
     }
 
     /**

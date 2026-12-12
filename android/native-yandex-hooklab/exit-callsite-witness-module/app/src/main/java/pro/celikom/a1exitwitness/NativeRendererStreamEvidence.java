@@ -572,6 +572,8 @@ final class NativeRendererStreamEvidence {
         // Exact source-bound original Retrofit ID candidate if and ONLY if
         // publisher Track+Album+tCa numeric key all agree. Still no edition.
         default void originalPublisherTrackIdCandidate(long generation,String trackId) { }
+        // Display-only late resolution. Must not authorize or mutate audio admission.
+        default void uiPublisherTrackIdCandidate(long generation,String trackId) { }
         default void publisherTrackIdCandidatePending(long generation,boolean pending) { }
         void completed(long generation,boolean originalSetterSucceeded);
     }
@@ -1020,9 +1022,11 @@ final class NativeRendererStreamEvidence {
     String refreshLatePublisherTrackIdEvidence() {
         final OriginalSetterLineage setter;
         final ExactPublisherTrackIdEvidence evidence;
+        final EarlyOriginalSourceObserver observer;
         final Object wrapper,track,album;
         synchronized(this) {
             setter=exactOriginalSetterLineage;
+            observer=earlyOriginalSourceObserver;
             if(setter==null)return "NO_CURRENT_SETTER";
             if(setter.publisherTrackId!=null || setter.latePublisherTrackId!=null)
                 return "TRACK_ID_ALREADY_PRESENT";
@@ -1049,6 +1053,12 @@ final class NativeRendererStreamEvidence {
             if(setter.publisherTrackId!=null || setter.latePublisherTrackId!=null)
                 return "TRACK_ID_ALREADY_PRESENT";
             setter.latePublisherTrackId=candidate;
+        }
+        // This UI-only notification is separate from the pre-prepare admission
+        // callback above. It cannot change the selected source or audio route.
+        if(observer!=null) {
+            try { observer.uiPublisherTrackIdCandidate(setter.generation,candidate); }
+            catch(Throwable ignored) { }
         }
         return "LATE_EXACT_TRACK_ID_CAPTURED";
     }

@@ -488,6 +488,10 @@ final class NativeCurrentSong {
         if(observer!=null)observers.remove(observer);
     }
 
+    void refresh() {
+        publish();
+    }
+
     private void publish() {
         State snapshot=state();
         for(Observer observer:observers) {
