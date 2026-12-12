@@ -9904,9 +9904,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 NativeCurrentSong.Snapshot currentPin=manual!=null
                     ?manual:CURRENT_CUSTOMER_SONG.snapshot();
                 NativeCurrentSong.Snapshot livePin=CURRENT_CUSTOMER_SONG.snapshot();
+                boolean savedPinMatches=false;
+                if(livePin==null&&manual!=null) {
+                    synchronized(ownerRestoreLock) {
+                        savedPinMatches=manual.id.equals(ownerManualRestartTrackId);
+                    }
+                }
                 boolean samePinnedTrack=livePin!=null
                     ?currentPin!=null&&currentPin.id.equals(livePin.id)
-                    :manual!=null&&manual.id.equals(ownerManualRestartTrackId);
+                    :savedPinMatches;
                 boolean pinCurrent=currentPin!=null && !ownerManualStopped
                     && control.enabled() && samePinnedTrack;
                 if(pinCurrent && manual==null) {
@@ -9951,7 +9957,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         NativeCurrentSong.Snapshot livePin=CURRENT_CUSTOMER_SONG.snapshot();
-        if(livePin!=null&&!manual.id.equals(livePin.id)) {
+        boolean savedPinMatches=false;
+        if(livePin==null) {
+            synchronized(ownerRestoreLock) {
+                savedPinMatches=manual.id.equals(ownerManualRestartTrackId);
+            }
+        }
+        if((livePin!=null&&!manual.id.equals(livePin.id))
+                ||(livePin==null&&!savedPinMatches)) {
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
             return;
         }
@@ -9969,7 +9982,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             NativeCurrentSong.Snapshot live=CURRENT_CUSTOMER_SONG.snapshot();
-            if(live!=null&&!manual.id.equals(live.id)) {
+            boolean savedPinStillMatches=false;
+            if(live==null) {
+                synchronized(ownerRestoreLock) {
+                    savedPinStillMatches=manual.id.equals(ownerManualRestartTrackId);
+                }
+            }
+            if((live!=null&&!manual.id.equals(live.id))
+                    ||(live==null&&!savedPinStillMatches)) {
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
                 return;
             }
