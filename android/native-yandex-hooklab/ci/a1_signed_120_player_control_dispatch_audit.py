@@ -2070,6 +2070,7 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
     refs = {name: set() for name in ("play", "pause", "stop")}
     application_looper_owners = set()
     named_application_looper_owners = set()
+    application_looper_candidates = set()
     for dex in dexes:
         for i in range(dex.method_count):
             defined_owner, name, proto_id = dex.method_signature(i)
@@ -2080,6 +2081,7 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
                 refs[name].add(defined_owner)
             if descriptor == "()Landroid/os/Looper;":
                 application_looper_owners.add(defined_owner)
+                application_looper_candidates.add((defined_owner, name))
                 if name == "getApplicationLooper":
                     named_application_looper_owners.add(defined_owner)
     stop_body = any(
@@ -2098,6 +2100,10 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
         "player_application_looper_shape_present": bool(application_looper_owners),
         "player_application_looper_shape_owner_count": len(application_looper_owners),
         "player_application_looper_name_preserved": bool(named_application_looper_owners),
+        "player_application_looper_candidates": [
+            {"owner": owner, "method": name}
+            for owner, name in sorted(application_looper_candidates)
+        ],
         "stop_declared_directly_on_d": owner in refs["stop"],
         "stop_code_body_in_player_hierarchy": stop_body,
         "exoplayer_stop_runtime_receiver_and_thread_proven": False,
