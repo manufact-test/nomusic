@@ -9043,6 +9043,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         CURRENT_CUSTOMER_SONG.observe(metadata);
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
+        if(after!=null) {
+            synchronized(ownerRestoreLock) {
+                if(ownerManualRestartTicket!=null
+                        &&!after.id.equals(ownerManualRestartTrackId)) {
+                    ownerManualRestartTicket=null;
+                    ownerManualRestartSession=null;
+                    ownerManualRestartTrackId=null;
+                }
+            }
+        }
         if(after==null) {
             invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("unknown");
