@@ -24,8 +24,15 @@ class A1390CurrentSongVersionStatusTests(unittest.TestCase):
         self.assertIn("fileInfoRequestRevision.forPublisherTrackId(originalTrackId)", OWNER)
         self.assertIn("fileInfoRequestRevision.forPublisherTrackId(publisherTrackId)", OWNER)
         self.assertIn("NativeCurrentSong.grantRevisionForCurrentSong(", OWNER)
-        self.assertIn("long acceptedRequestRevision=fileInfoRequestRevision.forPublisherTrackId(originalTrackId)", OWNER)
-        self.assertIn("acceptedRequestRevision,ExitCallsiteWitness.customerCurrentSong()", OWNER)
+        self.assertRegex(
+            OWNER,
+            r"long acceptedRequestRevision=\s*fileInfoRequestRevision\.forPublisherTrackId\(originalTrackId\)",
+        )
+        self.assertRegex(
+            OWNER,
+            r"acceptedRequestRevision,\s*ExitCallsiteWitness\.customerCurrentSong\(\)",
+        )
+        self.assertNotIn("customerRevision,ExitCallsiteWitness.customerCurrentSong()", OWNER)
         self.assertIn("fileInfoRequestRevision.forPublisherTrackId(trackId)", OWNER)
         self.assertIn("markCurrentCustomerSongVersionApprovedForRevision", OWNER)
         accepted = OWNER.split("void markCurrentCustomerSongVersionApprovedFromAcceptedGrant", 1)[1]

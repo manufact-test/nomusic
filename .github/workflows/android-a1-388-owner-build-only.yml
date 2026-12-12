@@ -229,7 +229,7 @@ jobs:
           PY
           sha256sum "$apk" "$bundle/README-A1-390-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
 
-      - name: Deliver one unpublished A1-389 owner-test draft
+      - name: Deliver one unpublished A1-390 owner-test draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
