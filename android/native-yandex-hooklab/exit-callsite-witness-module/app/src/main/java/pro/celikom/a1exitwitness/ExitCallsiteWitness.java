@@ -152,6 +152,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final Map<Object,Long> customerActiveMediaSessions=new WeakHashMap<>();
     private final Map<Object,Integer> customerSessionPlaybackStates=
         new java.util.WeakHashMap<>();
+    private final Map<Object,java.lang.ref.WeakReference<Object>>
+        mediaSessionCallbackOwners=new WeakHashMap<>();
     private Object currentCustomerMediaSession;
     private long customerMediaSessionSequence;
     private final java.util.Set<Method> customerNotificationIntentHooks=
@@ -3502,7 +3504,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // loaded publisher's public stop() ABI with void/no arguments.
                 try {
                     Method exactStop=nativePlayer.getMethod("stop");
-                    NATIVE_RENDERER_EVIDENCE.setOwnerExactPlayerStop(exactStop);
+                    Method applicationLooper=nativePlayer.getMethod("getApplicationLooper");
+                    NATIVE_RENDERER_EVIDENCE.setOwnerExactPlayerStop(
+                        exactStop,applicationLooper);
                     emit("AUDIO_NATIVE_PLAYER_STOP","SIGNED_RUNTIME_ABI","READY");
                 } catch(Throwable unavailable) {
                     emit("AUDIO_NATIVE_PLAYER_STOP","SIGNED_RUNTIME_ABI","UNAVAILABLE");
@@ -5620,6 +5624,25 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean mediaSessionControlWitnessAttempted;
     private final Set<Method> mediaSessionSetCallbackHookedMethods = new HashSet<>();
     private final Set<Method> mediaSessionCallbackHookedMethods = new HashSet<>();
+    private static final class PublisherRestoreAttempt {
+        final NativeCurrentSong.Snapshot pinned;
+        final Object selectedSession;
+        final String mediaId,callbackName;
+        final NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket;
+        final long armedAtMs;
+        boolean callbackSeen,fileInfoRequestSeen,originalFileInfoResponseSeen,finished;
+        long callbackAtMs,fileInfoRequestAtMs,fileInfoResponseAtMs;
+        String lastSourceResult="WAITING_NEW_SOURCE_SETTER";
+        PublisherRestoreAttempt(NativeCurrentSong.Snapshot pinned,Object session,
+                String mediaId,String callbackName,
+                NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket) {
+            this.pinned=pinned;this.selectedSession=session;this.mediaId=mediaId;
+            this.callbackName=callbackName;this.sourceTicket=sourceTicket;
+            armedAtMs=android.os.SystemClock.elapsedRealtime();
+        }
+    }
+    private final Object ownerRestoreLock=new Object();
+    private PublisherRestoreAttempt ownerRestoreAttempt;
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
@@ -5899,7 +5922,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object callback=chain.getArg(0);
+                        Object session=chain.getThisObject();
                         try { MAINLINE_AUDIT.setCallbackCalled(); } catch(Throwable ignored) { }
+                        synchronized(customerMediaSessionLock) {
+                            mediaSessionCallbackOwners.entrySet().removeIf(entry ->
+                                entry.getValue()==null || entry.getValue().get()==session);
+                            if(callback!=null)
+                                mediaSessionCallbackOwners.put(callback,
+                                    new java.lang.ref.WeakReference<>(session));
+                        }
                         if(callback!=null)
                             installMediaSessionCallbackWitness(callback.getClass());
                         return chain.proceed();
@@ -5932,6 +5963,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                             String correlation=FILEINFO_CORRELATION.currentAudioCorrelationId();
                             emitPlaybackCorrelation(correlation,"PLAYER_CONTROL",
                                 mediaSessionActionToken(method.getName()));
+                            try {
+                                recordPublisherReloadCallback(chain.getThisObject(),
+                                    method.getName(),chain.getArgs());
+                            } catch(Throwable ignored) { }
                             Object result=chain.proceed();
                             if(isTransportGenerationBoundary(method.getName()))
                                 FILEINFO_CORRELATION.closeGeneration(correlation);
@@ -5961,7 +5996,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             return p.length==1 && p[0]==long.class;
         if("onSetPlaybackSpeed".equals(name))
             return p.length==1 && p[0]==float.class;
-        if("onPlayFromMediaId".equals(name) || "onPlayFromSearch".equals(name))
+        if("onPlayFromMediaId".equals(name) || "onPrepareFromMediaId".equals(name)
+                || "onPlayFromSearch".equals(name))
             return p.length==2 && p[0]==String.class && p[1]==android.os.Bundle.class;
         if("onPlayFromUri".equals(name))
             return p.length==2 && p[0]==android.net.Uri.class
@@ -5980,6 +6016,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if("onRewind".equals(name))return "REWIND";
         if("onSkipToQueueItem".equals(name))return "QUEUE_ITEM";
         if("onPlayFromMediaId".equals(name))return "PLAY_FROM_MEDIA_ID";
+        if("onPrepareFromMediaId".equals(name))return "PREPARE_FROM_MEDIA_ID";
         if("onPlayFromSearch".equals(name))return "PLAY_FROM_SEARCH";
         if("onPlayFromUri".equals(name))return "PLAY_FROM_URI";
         return "SELECT";
@@ -5988,8 +6025,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static boolean isTransportGenerationBoundary(String name) {
         return "onStop".equals(name) || "onSkipToNext".equals(name)
             || "onSkipToPrevious".equals(name) || "onSkipToQueueItem".equals(name)
-            || "onPlayFromMediaId".equals(name) || "onPlayFromSearch".equals(name)
-            || "onPlayFromUri".equals(name);
+            || "onPlayFromMediaId".equals(name) || "onPrepareFromMediaId".equals(name)
+            || "onPlayFromSearch".equals(name) || "onPlayFromUri".equals(name);
     }
 
     private synchronized ClassLoader resolveNative120HostLinkedModuleLoader(
