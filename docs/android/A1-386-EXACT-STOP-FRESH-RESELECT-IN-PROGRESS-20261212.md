@@ -1,14 +1,14 @@
 # A1-386 — direct Exo Stop и безопасная повторная загрузка трека: НЕ ЗАКОНЧЕНО
 
 Дата: 12.12.2026. Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-Последний Android code HEAD: `4cdcb3e97a6b93e8c84e51f0ade9782f0ca1fb5a`.
+Последний Android code HEAD: `25a5f64a93d4c66cfd73962ad6b31c310c63121e`.
 Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — без изменений.
 A1-384 **OWNER REJECTED**.
 
 ## Реально внесённый код
 
 - `4747551`: `NativeRendererStreamEvidence.stopExactCurrentPlayer` допускает команду только на оригинальном Player, захваченном после успешного source setter, если текущий Track ID, engine, SLOT_B, Period ID и Source совпадают. Не использует произвольную MediaSession для Stop. На несовпадении — отказ без остановки чужого Player.
-- При загрузке signed `androidx.media3.exoplayer.d` `ExitCallsiteWitness` ищет и проверяет `stop()` как публичный void/no-args метод. Если ABI недоступен — fail-closed. **Отсутствует статическое доказательство, что конкретная подписанная версия имеет этот метод и что поток исполнения подходит.**
+- При загрузке signed `androidx.media3.exoplayer.d` `ExitCallsiteWitness` ищет `stop()` как public void/no-args метод; если метод недоступен — fail-closed. **Точный `d.stop():void` с code body в закреплённой подписанной версии подтверждён статически**, run `48955814061`. Наличие public visibility, runtime receiver/Looper и фактического аудиостопа на HONOR 50 всё ещё не доказано.
 - Start/Restore больше не вызывают `reprepareCurrentOriginalSource` для того же уже потенциально пропатченного Source. Используется `NativePublisherTransport.restore` с точным идентификатором текущего трека: `playFromMediaId` или `prepareFromMediaId + play` только если команда объявлена оригинальной MediaSession. Этот dispatch **не доказывает новый FileInfo и оригинальные байты**.
 - `6a9b6ca`: Android Looper проверяется без зависимости на Android классы при JVM-компиляции; `NativeCurrentSongTest` предпочитает Stop над Pause.
 - `3653bd0`: адресный unit test через synthetic Player: Stop ровно у активного Player, отказ при изменённом Track ID, Slot, Period, Source и невалидном потоке.
@@ -30,3 +30,17 @@ A1-384 **OWNER REJECTED**.
 4. После доказанных механизмов — адресные проверки, **одна** private owner APK HONOR 50; не релиз и не публикация. Лишь владелец подтверждает 4 аудиофункции.
 
 Не повторять старые FileInfo/Exo исследования, не увеличивать диагностику без необходимости. Не менять `MAINLINE-1`, audio baseline, signer, package identity, backend. 
+
+
+## Продолжение в этом чате: A1-386, 12.12.2026
+
+**Кодовый коммит:** `25a5f64a93d4c66cfd73962ad6b31c310c63121e`.
+
+- В `NativePublisherTransport` добавлен `ReloadTicket`. В Restore `ExitCallsiteWitness` строго валидирует MediaSession mediaId и разрешённые publisher `ACTION_PLAY_FROM_MEDIA_ID` или `ACTION_PREPARE_FROM_MEDIA_ID + ACTION_PLAY` **до** прямого `Player.stop()`, а после остановки/revoke grants выполняет захваченный one-shot `dispatchOnce()`. Синхронно очищенная MediaSession metadata больше не лишает нас исходного mediaId. Не выполняется прежний reprepare уже пропатченного Source.
+- Изолированная регрессия `NativePublisherReloadTicketTest`: exact mediaId, изменившийся Track ID, противоречивый media URI, неподдерживаемые действия, одноразовая отправка и deactivated session after stop. `448acff515df2ad811873667fffb15837a18c4e0`, CI `48956172250` — SUCCESS.
+- Signed-only audit `babeeb3`, CI `48955814061`: у оригинального `androidx.media3.exoplayer.d` есть `stop():void`, свой method body; Play/Pause аналогично. Идентичность Receiver/Looper — runtime guard, не факт аудиостопа.
+- Signed-only audit `40247ab`, CI `48955978309`: у исходного Yandex есть две конкретные реализации `onPlayFromMediaId` и две `onPrepareFromMediaId`. Но какие MediaSession действительно связаны с текущим источником, и инициируют ли callback повторный оригинальный FileInfo/Source, НЕ ДОКАЗАНО.
+- JVM renderer/current song/UI и A1-386 one-shot тесты PASS. Широкая x64 module compile для нового кода запускалась, результат пока не зафиксирован. ARM13 guest в предыдущем прогоне на kernel 7.0.0-1020-azure трижды `GUEST_EXITED_BEFORE_BOOT`, exit 129, без issuer APK и без проверки звука; native gate НЕ PASS.
+- НОВОЙ OWNER APK нет. A1-384 owner rejected; не переименовывать её в успешную. Оригинальный аудиобазис, CelikoFileInfoResponsePatcher, Cipher, signer, package identity и backend не изменялись.
+
+**Следующая узкая задача:** не новый census, а гарантировать связь конкретной selected MediaSession `playFromMediaId` → создание NEW same-track Yandex FileInfo/Source → активный Player; при отсутствии такого пути заменить reload на доказанный publisher reselect, не копировать патченный Source. Затем проверить реальный current Track ID при Next/Previous, native ARM13 gate и один приватный APK для HONOR 50. Если ARM13 гость остаётся недоступным, не подменять native PASS результатом JVM compile.
