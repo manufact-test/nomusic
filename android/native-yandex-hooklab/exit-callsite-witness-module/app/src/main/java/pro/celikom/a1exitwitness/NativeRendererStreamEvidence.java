@@ -830,15 +830,34 @@ final class NativeRendererStreamEvidence {
      * player/engine link and the new Source in the currently selected SLOT_B
      * Period. Merely accepting MediaSession transport is not enough.
      */
+    synchronized long currentOriginalSourceGeneration() {
+        // Includes a setter already in flight. A later successful setter must
+        // advance beyond this value before it can satisfy a post-FileInfo reload.
+        return earlySourceGeneration;
+    }
+
     synchronized String verifyFreshPublisherSourceReload(
             FreshPublisherSourceTicket ticket) {
+        return verifyFreshPublisherSourceReload(ticket,
+            ticket==null?-1L:ticket.previousGeneration);
+    }
+
+    synchronized String verifyFreshPublisherSourceReload(
+            FreshPublisherSourceTicket ticket,long minimumSourceGenerationExclusive) {
         if(ticket==null)return "NO_FRESH_SOURCE_TICKET";
+        long minimumGeneration=Math.max(
+            ticket.previousGeneration,minimumSourceGenerationExclusive);
+        boolean afterOriginalFileInfo=minimumGeneration>ticket.previousGeneration;
+        String waiting=afterOriginalFileInfo
+            ?"WAITING_SOURCE_SETTER_AFTER_FILEINFO_RESPONSE"
+            :"WAITING_NEW_SOURCE_SETTER";
         if(poisoned||earlySourceInFlight!=null)return "SOURCE_EPOCH_UNSTABLE";
-        if(earlySourceGeneration<=ticket.previousGeneration)
-            return "WAITING_NEW_SOURCE_SETTER";
+        if(earlySourceGeneration<=minimumGeneration)return waiting;
         OriginalSetterLineage setter=exactOriginalSetterLineage;
-        if(setter==null||setter.generation<=ticket.previousGeneration)
-            return "WAITING_SUCCESSFUL_SOURCE_SETTER";
+        if(setter==null||setter.generation<=minimumGeneration)
+            return afterOriginalFileInfo
+                ?"WAITING_SUCCESSFUL_SOURCE_SETTER_AFTER_FILEINFO_RESPONSE"
+                :"WAITING_SUCCESSFUL_SOURCE_SETTER";
         Object source=setter.source.get();
         if(source==null)return "NEW_SOURCE_WEAK_LOST";
         if(source==ticket.previousSource)return "PREVIOUS_SOURCE_REUSED";

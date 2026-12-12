@@ -5646,6 +5646,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         final long armedAtMs;
         boolean callbackSeen,fileInfoRequestSeen,originalFileInfoResponseSeen,finished;
         long callbackAtMs,fileInfoRequestAtMs,fileInfoResponseAtMs;
+        long sourceGenerationAtFileInfoResponse=-1L;
         String lastSourceResult="WAITING_NEW_SOURCE_SETTER";
         PublisherRestoreAttempt(NativeCurrentSong.Snapshot pinned,Object session,
                 String mediaId,String callbackName,
@@ -6000,14 +6001,22 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane owner=nativeOwnerControl;
         if(owner==null||owner.enabled())return;
         long now=android.os.SystemClock.elapsedRealtime();
+        // Capture the source-setter generation at the moment the unpatched
+        // original FileInfo response is observed. A Source installed before
+        // this response (even after the reload callback) cannot satisfy Restore.
+        long sourceGenerationAtResponse=
+            NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
         synchronized(ownerRestoreLock) {
             PublisherRestoreAttempt attempt=ownerRestoreAttempt;
             if(attempt==null||attempt.finished||!attempt.callbackSeen
                     ||!attempt.fileInfoRequestSeen
                     ||!attempt.pinned.id.equals(trackId)
                     ||now<attempt.fileInfoRequestAtMs)return;
-            attempt.originalFileInfoResponseSeen=true;
-            attempt.fileInfoResponseAtMs=now;
+            if(!attempt.originalFileInfoResponseSeen) {
+                attempt.originalFileInfoResponseSeen=true;
+                attempt.fileInfoResponseAtMs=now;
+                attempt.sourceGenerationAtFileInfoResponse=sourceGenerationAtResponse;
+            }
         }
     }
 
@@ -6119,15 +6128,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             boolean callback,request,response;
+            long sourceGenerationAtResponse;
             synchronized(ownerRestoreLock) {
                 callback=attempt.callbackSeen;
                 request=attempt.fileInfoRequestSeen;
                 response=attempt.originalFileInfoResponseSeen;
+                sourceGenerationAtResponse=attempt.sourceGenerationAtFileInfoResponse;
             }
-            if(callback&&request&&response) {
+            if(callback&&request&&response&&sourceGenerationAtResponse>=0L) {
                 NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
                 String source=NATIVE_RENDERER_EVIDENCE
-                    .verifyFreshPublisherSourceReload(attempt.sourceTicket);
+                    .verifyFreshPublisherSourceReload(
+                        attempt.sourceTicket,sourceGenerationAtResponse);
                 attempt.lastSourceResult=source;
                 if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
                         &&current!=null&&attempt.pinned.id.equals(current.id)) {
@@ -6142,7 +6154,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             String reason=!callback?"PUBLISHER_MEDIA_ID_CALLBACK_NOT_OBSERVED"
                 :!request?"FRESH_FILEINFO_REQUEST_NOT_OBSERVED"
                 :!response?"UNPATCHED_ORIGINAL_FILEINFO_RESPONSE_NOT_OBSERVED"
-                :attempt.lastSourceResult;
+                :sourceGenerationAtResponse<0L
+                    ?"ORIGINAL_RESPONSE_SOURCE_GENERATION_UNAVAILABLE"
+                    :attempt.lastSourceResult;
             finishPublisherRestoreAttempt(activity,attempt,false,
                 "FRESH_SOURCE_NOT_VERIFIED_"+reason);
         },250L);
