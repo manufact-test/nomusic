@@ -73,7 +73,7 @@ A1-388 нельзя считать готовой или успешной сбо
 - Repository: manufact-test/nomusic
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - Android code HEAD: df77b4004e3aff3a546481e1cb8becbf167a1970
-- Documentation HEAD: обновляется следующим handoff-коммитом.
+- Documentation HEAD: актуальный HEAD рабочей ветки; handoff-инструкции — в docs/android/NEXT-CHAT.md.
 - Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
 - MAINLINE-1 не менять.
 
