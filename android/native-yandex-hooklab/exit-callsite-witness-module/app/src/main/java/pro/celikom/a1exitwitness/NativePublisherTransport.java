@@ -7,6 +7,7 @@ import android.media.session.PlaybackState;
 
 /**
  * User-requested publisher transport, distinct from CELIKOM grant activation.
+ * A1-386 owner-test: exact STOP and same-position original-source reselect; no product-release claim.
  * Only public actions advertised by the selected ORIGINAL publisher MediaSession
  * may be dispatched. No synthetic seek, queue skip, audio/source rewrite or
  * guessed track ID is permitted. A successful dispatch is NOT acoustic proof.
