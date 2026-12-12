@@ -5036,11 +5036,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
-        // If this exact source candidate was already confirmed, refresh the
-        // existing event now that its request-to-song revision is available.
-        if(id.equals(NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi())
-                &&requestRevision>=0L)
-            scheduleCustomerSongVersionStatusRefresh(false);
+        // Bind the exact FileInfo argument to the snapshot revision captured
+        // at this request. This is independent of the audio source-setter bridge.
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        boolean bound=requestSong!=null&&requestRevision>=0L
+            &&CURRENT_CUSTOMER_SONG.setPublisherTrackId(
+                requestSong,id,ownerEpoch);
+        if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
     }
 
@@ -5145,13 +5148,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void installPublisherTrackIdProxyWitness(ClassLoader loader) {
         if(loader==null || issuerTrackIdProxyHookReady)return;
         try {
-            final Class<?> fileApi=Class.forName(
-                "com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi",
-                false,loader);
-            final Class<?> downloadApi=Class.forName(
-                "com.yandex.music.shared.player.content.remote.downloadinfo.DownloadInfoApi",
-                false,loader);
-            if(!fileApi.isInterface() || !downloadApi.isInterface())return;
             Method make=java.lang.reflect.Proxy.class.getDeclaredMethod(
                 "newProxyInstance",ClassLoader.class,Class[].class,
                 java.lang.reflect.InvocationHandler.class);
@@ -5166,17 +5162,26 @@ public final class ExitCallsiteWitness extends XposedModule {
                     Class<?>[] proxyInterfaces = requestedInterfaces instanceof Class[]
                         ? (Class<?>[]) requestedInterfaces : null;
                     try {
-                        if(fileApi.isInstance(real)) {
+                        // Resolve from the actual requested Class[] rather than
+                        // the early app loader. A child/split loader can define
+                        // a different FileInfoApi Class with the same name.
+                        Class<?> fileApi=PublisherTrackIdProxyContract.findApiRoot(
+                            proxyInterfaces,
+                            "com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi");
+                        if(fileApi!=null&&fileApi.isInstance(real)) {
                             NativeTrackIdBetaPolicy.mark(
                                 NativeTrackIdBetaPolicy.Step.ISSUER_PROXY_CREATED);
                             hookConcretePublisherTrackIdProxy(
-                                real, fileApi, proxyLoader, proxyInterfaces);
+                                real,fileApi,proxyLoader,proxyInterfaces);
                         }
-                        if(downloadApi.isInstance(real)) {
+                        Class<?> downloadApi=PublisherTrackIdProxyContract.findApiRoot(
+                            proxyInterfaces,
+                            "com.yandex.music.shared.player.content.remote.downloadinfo.DownloadInfoApi");
+                        if(downloadApi!=null&&downloadApi.isInstance(real)) {
                             NativeTrackIdBetaPolicy.mark(
                                 NativeTrackIdBetaPolicy.Step.ISSUER_PROXY_CREATED);
                             hookConcretePublisherTrackIdProxy(
-                                real, downloadApi, proxyLoader, proxyInterfaces);
+                                real,downloadApi,proxyLoader,proxyInterfaces);
                         }
                     } catch(Throwable ignored) { }
                     return real;
@@ -9079,11 +9084,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /** Read only the metadata published by the selected ACTIVE Yandex session.
-     * FileInfo request IDs are deliberately never consulted: they include prefetch.
-     */
+    /** Read metadata from the selected ACTIVE Yandex session; this remains MediaSession identity. */
     static NativeCurrentSong.Snapshot customerCurrentSong() {
         return CURRENT_CUSTOMER_SONG.snapshot();
+    }
+
+    /** Exact FileInfo publisher ID, separate from Snapshot.id and pinned to revision + owner epoch. */
+    static String customerPublisherTrackIdForRevision(long metadataRevision,long ownerEpoch) {
+        return CURRENT_CUSTOMER_SONG.publisherTrackIdForRevision(metadataRevision,ownerEpoch);
     }
 
     static boolean customerSongStillCurrent(NativeCurrentSong.Snapshot pinned,
@@ -9457,6 +9465,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean signed=control!=null&&control.hasSession();
         if(!signed&&customerVersionStatusRequestPublisherTrackId!=null)
             invalidateCustomerVersionStatusRequest();
+        if(control!=null)
+            CURRENT_CUSTOMER_SONG.invalidatePublisherTrackIdForOwnerEpoch(control.ownerEpoch());
         CURRENT_CUSTOMER_SONG.invalidateSignedGrantApproval(
             control==null?Long.MIN_VALUE:control.ownerEpoch());
         CURRENT_CUSTOMER_SONG.setSignedIn(signed);
