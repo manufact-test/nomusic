@@ -9127,8 +9127,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean preserveStoppedTrack=false;
         synchronized(ownerRestoreLock) {
             preserveStoppedTrack=metadata==null&&before!=null
-                &&(ownerManualStopped||ownerPublisherStartAttempt!=null
-                    ||ownerRestoreAttempt!=null);
+                &&(ownerManualStopped||ownerManualRestartSong!=null
+                    ||ownerPublisherStartAttempt!=null||ownerRestoreAttempt!=null);
             String selection=customerPlaybackSelectionStatus(playbackState);
             if("playing".equals(selection)||"buffering".equals(selection))
                 ownerManualStopVerified=false;
