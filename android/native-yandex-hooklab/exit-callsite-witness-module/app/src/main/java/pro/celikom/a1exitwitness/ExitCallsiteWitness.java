@@ -9534,7 +9534,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
             if(pinned==null||trackId==null||!trackId.equals(pinned.id)
-                    ||revision!=pinned.revision||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                    ||revision!=pinned.revision||!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
                 Toast.makeText(activity,
                     "Текущая песня изменилась. Обновите CELIKOM.",
                     Toast.LENGTH_LONG).show();
@@ -9561,7 +9561,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeCurrentSong.Snapshot pinned) {
         if(customerSuggestionInFlight)return;
         refreshCustomerSongStatus(true,status->{
-            if(!CURRENT_CUSTOMER_SONG.same(pinned,false)
+            if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
                     ||!"none".equals(status)||!CURRENT_CUSTOMER_SONG.state().canSuggest()) {
                 if(activity!=null)Toast.makeText(activity,
                     "Предложение недоступно: версия уже есть или песня изменилась.",
@@ -9572,11 +9572,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(control==null||!control.hasSession())return;
             customerSuggestionInFlight=true;
             control.requestTrack(pinned.id,pinned.artist,pinned.title,
-                ()->CURRENT_CUSTOMER_SONG.same(pinned,false)
+                ()->sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
                         &&CURRENT_CUSTOMER_SONG.state().canSuggest()
                         &&!control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
                         &&!control.hasVerifiedCurrentTrackReplacement(pinned.id),result->{
                     customerSuggestionInFlight=false;
+                    if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
+                        refreshCustomerSongStatus(true);
+                        return;
+                    }
                     if("track_request_submitted".equals(result)) {
                         CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
                         if(activity!=null)Toast.makeText(activity,

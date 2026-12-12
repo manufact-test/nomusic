@@ -348,7 +348,7 @@ final class NativeCelikomWebPanel {
             case "suggest":
                 if(!control.hasSession()||suggestionBusy)return;
                 NativeCurrentSong.Snapshot suggested=songState.snapshot();
-                if(suggested!=null
+                if(suggested!=null&&songState.same(suggested,true)
                         &&(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
                             ||control.hasVerifiedCurrentTrackReplacement(suggested.id))) {
                     songState.setVersionStatus(suggested,"approved");
@@ -356,7 +356,7 @@ final class NativeCelikomWebPanel {
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
                 }
-                if(suggested==null||!songState.same(suggested,false)
+                if(suggested==null||!songState.same(suggested,true)
                         ||!songState.state().canSuggest()) {
                     commands.forceRefreshSongStatus();
                     send("suggest",json("status","track_changed"));
@@ -364,10 +364,15 @@ final class NativeCelikomWebPanel {
                 }
                 suggestionBusy=true;
                 control.requestTrack(suggested.id,suggested.artist,suggested.title,
-                    ()->songState.same(suggested,false)
+                    ()->songState.same(suggested,true)
                         &&!control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
                         &&!control.hasVerifiedCurrentTrackReplacement(suggested.id),status->{
                         suggestionBusy=false;
+                        if(!songState.same(suggested,true)) {
+                            commands.forceRefreshSongStatus();
+                            send("suggest",json("status","track_changed"));
+                            return;
+                        }
                         if(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
                                 ||control.hasVerifiedCurrentTrackReplacement(suggested.id)) {
                             songState.setVersionStatus(suggested,"approved");
