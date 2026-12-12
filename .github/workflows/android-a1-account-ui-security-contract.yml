@@ -112,6 +112,10 @@ jobs:
                   and 'ownerManualRestartTrackId' in ui
                   and 'ownerManualRestartSong' in ui
                   and 'ownerManualRestartSourceTicket' in ui
+                  and 'ownerManualStopVerified' in ui
+                  and 'if(alreadyStopped)afterExactStop.accept(' in ui
+                  and 'preserveStoppedTrack' in ui
+                  and 'ownerManualRestartSong!=null' in ui
                   and 'PublisherStartAttempt' in ui
                   and 'schedulePublisherStartVerification(activity,attempt,20)' in ui
                   and 'FRESH_CELIKOM_SOURCE_VERIFIED' in ui
