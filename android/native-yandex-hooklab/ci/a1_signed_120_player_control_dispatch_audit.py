@@ -2050,6 +2050,46 @@ SAFE_REASON_CODES = {
 }
 
 
+def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
+    """Bounded exact d hierarchy check, not an inferred or guessed method name.
+
+    Only stable Media3 'stop' / 'play' / 'pause' ABI shapes are counted.
+    The public visibility and correct Looper remain runtime requirements.
+    """
+    owner = "Landroidx/media3/exoplayer/d;"
+    pending = [owner]
+    hierarchy = set()
+    while pending and len(hierarchy) < 40:
+        current = pending.pop()
+        if current in hierarchy or current == "Ljava/lang/Object;":
+            continue
+        hierarchy.add(current)
+        pending.extend(relations.get(current, ()))
+    if pending:
+        raise ValueError("PLAYER_HIERARCHY_BOUND")
+    refs = {name: set() for name in ("play", "pause", "stop")}
+    for dex in dexes:
+        for i in range(dex.method_count):
+            defined_owner, name, proto_id = dex.method_signature(i)
+            if defined_owner not in hierarchy or name not in refs:
+                continue
+            if _safe_proto_descriptor(dex, proto_id) == "()V":
+                refs[name].add(defined_owner)
+    return {
+        "signed_original_exoplayer_d_class_in_graph": owner in relations,
+        "public_noarg_void_method_refs_on_class_or_parents": {
+            name: bool(refs[name]) for name in ("play", "pause", "stop")
+        },
+        "stop_declared_directly_on_d": owner in refs["stop"],
+        "stop_code_body_in_player_hierarchy": any(
+            owner in hierarchy and name == "stop" and proto == "()V"
+            for owner, name, proto in body_index
+        ),
+        "exoplayer_stop_runtime_receiver_and_thread_proven": False,
+        "actual_method_public_visibility_proven": False,
+    }
+
+
 def scan_signed_xapk(path):
     stage = "CI_GUARD"
     try:
@@ -2362,6 +2402,9 @@ def scan_signed_xapk(path):
             "code_bodies": totals["code_bodies"],
             "undecoded_code_bodies": totals["undecoded_code_bodies"],
             "player_interface_discovery": player_discovery,
+            "exact_signed_exoplayer_stop_abi": _signed_original_exoplayer_stop_contract(
+                dex_objects, all_relations, global_body_index
+            ),
             "player_api_method_refs": counters(totals["player_api_method_refs"]),
             "player_control_callsites": counters(totals["player_control_callsites"]),
             "unique_direct_callers": counters(totals["unique_direct_callers"]),
