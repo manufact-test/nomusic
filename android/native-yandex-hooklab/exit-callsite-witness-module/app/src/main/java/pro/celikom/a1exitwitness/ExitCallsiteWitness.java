@@ -8843,6 +8843,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private synchronized void installReadOnlyCurrentSongMetadata() {
+        installMediaSessionTransportWitness();
         if(customerMetadataHookReady&&customerActiveHookReady
                 &&customerPlaybackStateHookReady)return;
         try {

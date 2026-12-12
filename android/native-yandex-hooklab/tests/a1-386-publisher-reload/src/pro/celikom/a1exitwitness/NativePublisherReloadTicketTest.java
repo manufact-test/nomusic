@@ -25,6 +25,8 @@ public final class NativePublisherReloadTicketTest {
         NativePublisherTransport.ReloadTicket ticket=
             NativePublisherTransport.prepareRestore(live,pinned);
         check(ticket.available(),"exact publisher supports one-shot reload");
+        check("onPlayFromMediaId".equals(ticket.callbackName()),
+            "ticket binds exact PlayFromMediaId callback");
         check("AVAILABLE".equals(ticket.unavailableReason()),"preflight success");
         // Exact Player.stop() can make the platform Session inactive and erase
         // metadata BEFORE reload; the preflight ticket retains the pinned id.
@@ -60,6 +62,8 @@ public final class NativePublisherReloadTicketTest {
         NativePublisherTransport.ReloadTicket prepared=
             NativePublisherTransport.prepareRestore(prepare,pinned);
         check(prepared.available(),"advertised prepare and play accepted");
+        check("onPrepareFromMediaId".equals(prepared.callbackName()),
+            "ticket binds exact PrepareFromMediaId callback");
         prepare.active=false;
         check("PREPARE_AND_PLAY_REQUESTED".equals(prepared.dispatchOnce()),
             "pre-stopped prepare and play dispatched");
