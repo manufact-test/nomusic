@@ -5664,6 +5664,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private NativeCurrentSong.Snapshot ownerManualRestartSong;
     private NativeRendererStreamEvidence.FreshPublisherSourceTicket
         ownerManualRestartSourceTicket;
+    private boolean ownerManualStopVerified;
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
@@ -9689,6 +9690,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerPublisherStartAttempt=null;
                     }
                     if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                        synchronized(ownerRestoreLock) {ownerManualStopVerified=false;}
                         control.stop();
                         synchronized(ownerRestoreLock) {
                             ownerManualRestartTicket=null;
@@ -9725,11 +9727,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     synchronized(ownerRestoreLock) {
                         ownerManualRestartSourceTicket=restartSource;
                     }
+                    synchronized(ownerRestoreLock) {ownerManualStopVerified=false;}
                     control.stop();
                     ownerAutoStartStatus="ОСТАНОВКА";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     dispatchExactOwnerPlayerStop(pinned.id,result->{
                         boolean stopped="EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result);
+                        synchronized(ownerRestoreLock) {
+                            ownerManualStopVerified=stopped;
+                        }
                         if(!stopped) {
                             synchronized(ownerRestoreLock) {
                                 ownerManualRestartTicket=null;
@@ -9753,9 +9759,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativePublisherTransport.ReloadTicket reloadTicket=null;
                     NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=null;
                     Object savedSession=null;
+                    boolean alreadyStopped;
                     synchronized(ownerRestoreLock) {
                         if(pinnedSnapshot==null)pinnedSnapshot=ownerManualRestartSong;
                         ownerPublisherStartAttempt=null;
+                        alreadyStopped=ownerManualStopVerified&&ownerManualStopped;
                         if(pinnedSnapshot!=null
                                 &&pinnedSnapshot.id.equals(ownerManualRestartTrackId)) {
                             reloadTicket=ownerManualRestartTicket;
@@ -9820,11 +9828,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerManualRestartSession=null;
                         ownerManualRestartTrackId=null;
                         ownerManualRestartSourceTicket=null;
+                        ownerManualStopVerified=false;
                     }
                     ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     control.stop();
-                    dispatchExactOwnerPlayerStop(pinned.id,stopped->{
+                    java.util.function.Consumer<String> afterExactStop=stopped->{
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
                         if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
                             ownerAutoStartStatus="ОШИБКА";
@@ -9856,7 +9865,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
                             "RELOAD_DISPATCHED_WAITING_FOR_NEW_FILEINFO_AND_SOURCE");
                         schedulePublisherRestoreVerification(activity,attempt,20);
-                    });
+                    };
+                    if(alreadyStopped)afterExactStop.accept(
+                        "EXACT_ACTIVE_PLAYER_STOP_DISPATCHED");
+                    else dispatchExactOwnerPlayerStop(pinned.id,afterExactStop);
                 }
                 @Override public void exportDiagnostics() {
                     exportDiagnosticReport(activity,true);
