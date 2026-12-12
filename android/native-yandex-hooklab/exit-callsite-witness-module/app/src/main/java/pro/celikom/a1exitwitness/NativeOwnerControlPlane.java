@@ -468,7 +468,9 @@ final class NativeOwnerControlPlane {
 
     String currentPublisherTrackIdForRevision(long metadataRevision) {
         if(metadataRevision<0L)return null;
-        String exactTrackId=bridge.currentPublisherTrackIdForUi();
+        long ownerEpoch=epoch.get();
+        String exactTrackId=ExitCallsiteWitness.customerPublisherTrackIdForRevision(
+            metadataRevision,ownerEpoch);
         if(!NativeGrantContract.isExactTrackId(exactTrackId))return null;
         long requestRevision=fileInfoRequestRevision.forPublisherTrackId(exactTrackId);
         return NativeCurrentSong.grantRevisionForCurrentSong(
