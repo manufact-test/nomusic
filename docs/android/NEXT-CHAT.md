@@ -2,36 +2,34 @@
 
 Продолжение существующей разработки. Не начинать с нуля.
 
-**GitHub:** manufact-test/nomusic  
-**Рабочая ветка:** experiment/android-a1-metrica-init-state-observer-arm13-20261112  
-**Android code HEAD:** 44154108c0414c91e8c76d31eb5a715b903b8eb9  
-**Documentation HEAD:** актуальный HEAD рабочей ветки после последнего docs-only коммита  
-**Frozen audio baseline:** 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN
+**GitHub:** `manufact-test/nomusic`  
+**Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+**Android code HEAD:** `525671a495e1dff305aeaee22db932252139f062`  
+**Documentation HEAD:** актуальный HEAD ветки после этого docs-only обновления  
+**Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN
 
 ## Прочитать только один документ
 
-docs/android/A1-391-EXISTING-TRACK-ID-TO-VERSION-STATUS-BUTTONS-HANDOFF-20261213.md
+`docs/android/A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HANDOFF-20261213.md`
 
-Старые A1-388 / A1-389 / A1-390 и A1-386 документы — история. Не открывать их для повторного исследования. В A1-391 уже собраны нужные места кода, текущий дефект, точная связка и критерии.
+Все нужные факты из последней диагностики, точный существующий источник publisher Track ID, места кода, причина провала A1-391, конкретные правки и критерии APK находятся там.
 
 ## Что делать
 
-1. Сразу выполнять A1-391. Не проводить новый аудит, не искать песню или ID, не придумывать архитектуру.
-2. Использовать существующий NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi() и существующий FileInfo API hook. Не использовать MediaSession Snapshot.id в запросах/проверках, рассчитанных на publisher Track ID.
-3. Подключить появление/смену уже существующего publisher ID к уже существующей refreshCustomerSongStatus(). Сейчас callback только повторно публикует UI-состояние.
-4. Исправить ID в presence-запросе и grant cache checks, сохранив привязку к текущей snapshot revision, source generation и owner epoch.
-5. Не менять готовый UI: NativeCurrentSong.State → publishSongState() → renderCurrentSong() уже управляет нижним статусом и двумя кнопками.
-6. Добавить узкие тесты, собрать одну приватную owner APK и передать её владельцу.
+1. Сразу выполнять A1-392. Не начинать новый аудит и не просить новую диагностику.
+2. Использовать только существующий FileInfo API proxy hook и точный аргумент `values[known.trackArgumentIndex]`, разрешённый через `PublisherTrackIdProxyContract` / `Query("trackId")`.
+3. Передать этот publisher Track ID во внутреннее состояние текущей песни как revision-bound `data-track-id`; не показывать ID пользователю.
+4. Подключить этот ID к уже существующему `refreshCustomerSongStatus()`, presence-запросу и grant cache checks. Не использовать MediaSession ID как publisher ID и не блокировать UI-проверку обязательным audio source-setter bridge.
+5. Сохранить готовые правила нижнего статуса и двух кнопок. Не менять аудио, MAINLINE-1, Start, Stop, «Вернуть оригинал», аккаунт, backend, signer, package identity и frozen baseline.
+6. Добавить узкие регрессионные тесты, выполнить CI и собрать одну приватную owner APK A1-392 с прежней подписью и режимом `UPDATE_EXISTING`.
+7. Передать владельцу APK, SHA-256 и короткую инструкцию проверки только нижнего статуса и двух кнопок.
 
-## Что проверить владельцу
+## Не читать и не повторять
 
-Только нижний статус и две кнопки на текущей песне:
-- approved — обе кнопки скрыты;
-- pending — обе кнопки скрыты;
-- none — обе кнопки доступны по существующим правилам.
+- A1-391 handoff и manual test помечены устаревшими: runtime-проверка A1-391 провалилась.
+- A1-390 / A1-389 / A1-388 / A1-386 — история, не открывать для повторного исследования.
+- Не исправлять audio source-setter generation guard ради этой задачи и не ослаблять audio safety checks.
+- Не добавлять detector, observer, player, polling, новый источник ID или дополнительные запросы к Яндексу.
+- Не публиковать продуктовый релиз.
 
-Не проверять и не менять аудио, Start, Stop, Original, аккаунт, диагностику и другие функции.
-
-**Важно:** A1-390 была собрана, но не подтверждена владельцем. Не считать её завершённой и не просить повторно проверять старую APK. Цель следующего чата — конкретная правка связки и новая рабочая APK.
-
-Не публиковать релиз. Сохранить прежнюю подпись, package identity и режим установки UPDATE_EXISTING. Не менять MAINLINE-1 и frozen audio baseline.
+**Цель следующего чата — законченная правка и одна новая APK для проверки владельцем, а не ещё один круг диагностики.**
