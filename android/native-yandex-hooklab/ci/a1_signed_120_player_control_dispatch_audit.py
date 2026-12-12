@@ -2071,7 +2071,8 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
     application_looper_owners = set()
     named_application_looper_owners = set()
     application_looper_candidates = set()
-    for dex in dexes:
+    implementation_looper_method_ids = {}
+    for dex_index, dex in enumerate(dexes):
         for i in range(dex.method_count):
             defined_owner, name, proto_id = dex.method_signature(i)
             if defined_owner not in hierarchy:
@@ -2082,16 +2083,26 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
             if descriptor == "()Landroid/os/Looper;":
                 application_looper_owners.add(defined_owner)
                 application_looper_candidates.add((defined_owner, name))
+                if defined_owner == owner:
+                    implementation_looper_method_ids.setdefault(
+                        dex_index, set()).add(i)
                 if name == "getApplicationLooper":
                     named_application_looper_owners.add(defined_owner)
     stop_body = any(
         body_owner in hierarchy and name == "stop" and proto == "()V"
         for body_owner, name, proto in body_index
     )
+    public_player_looper_impl = False
+    for dex_index, method_ids in implementation_looper_method_ids.items():
+        metadata = _selected_code_method_metadata(dexes[dex_index], method_ids)
+        if any((item.get("access_flags", 0) & 0x1)
+                and not (item.get("access_flags", 0) & 0x8)
+                for item in metadata.values()):
+            public_player_looper_impl = True
     if not refs["stop"] or not stop_body:
         raise ValueError("SIGNED_EXOPLAYER_STOP_METHOD_OR_BODY_MISSING")
-    if not application_looper_owners:
-        raise ValueError("SIGNED_EXOPLAYER_APPLICATION_LOOPER_SHAPE_MISSING")
+    if not application_looper_owners or not public_player_looper_impl:
+        raise ValueError("SIGNED_EXOPLAYER_PUBLIC_APPLICATION_LOOPER_IMPL_MISSING")
     return {
         "signed_original_exoplayer_d_class_in_graph": owner in relations,
         "public_noarg_void_method_refs_on_class_or_parents": {
@@ -2100,6 +2111,7 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
         "player_application_looper_shape_present": bool(application_looper_owners),
         "player_application_looper_shape_owner_count": len(application_looper_owners),
         "player_application_looper_name_preserved": bool(named_application_looper_owners),
+        "player_application_looper_public_on_exoplayer_d": public_player_looper_impl,
         "player_application_looper_candidates": [
             {"owner": owner, "method": name}
             for owner, name in sorted(application_looper_candidates)
