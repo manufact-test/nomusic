@@ -66,41 +66,80 @@ final class NativePublisherTransport {
         }
     }
 
-    static String restore(MediaSession session,NativeCurrentSong.Snapshot pinned) {
+    /**
+     * Capture the exact Yandex MediaSession reselect command BEFORE stopping
+     * its active ExoPlayer. Player.stop() can synchronously clear session
+     * metadata/actions; post-stop lookup is too late and loses the track ID.
+     * This is a one-shot, request-only ticket, NOT proof of fresh source/audio.
+     */
+    static final class ReloadTicket {
+        private final MediaController.TransportControls controls;
+        private final String mediaId;
+        private final boolean playFromId,prepareAndPlay;
+        private final String failure;
+        private boolean dispatched;
+        private ReloadTicket(MediaController.TransportControls controls,
+                String mediaId,boolean playFromId,boolean prepareAndPlay,String failure) {
+            this.controls=controls;
+            this.mediaId=mediaId;
+            this.playFromId=playFromId;
+            this.prepareAndPlay=prepareAndPlay;
+            this.failure=failure;
+        }
+        static ReloadTicket unavailable(String reason) {
+            return new ReloadTicket(null,null,false,false,reason);
+        }
+        boolean available() {
+            return failure==null && controls!=null && mediaId!=null
+                &&(playFromId || prepareAndPlay);
+        }
+        String unavailableReason() {return failure==null?"AVAILABLE":failure;}
+        synchronized String dispatchOnce() {
+            if(dispatched)return "RELOAD_ALREADY_DISPATCHED";
+            dispatched=true;
+            if(!available())return unavailableReason();
+            try {
+                if(playFromId) {
+                    controls.playFromMediaId(mediaId,null);
+                    return "REPREPARE_REQUESTED";
+                }
+                controls.prepareFromMediaId(mediaId,null);
+                controls.play();
+                return "PREPARE_AND_PLAY_REQUESTED";
+            } catch(Throwable rejected) {
+                return "TRANSPORT_UNAVAILABLE";
+            }
+        }
+    }
+
+    static ReloadTicket prepareRestore(MediaSession session,
+            NativeCurrentSong.Snapshot pinned) {
         MediaController controller=verified(session,pinned);
-        if(controller==null)return "NO_EXACT_SESSION";
+        if(controller==null)return ReloadTicket.unavailable("NO_EXACT_SESSION");
         try {
             MediaMetadata metadata=controller.getMetadata();
             String rawMediaId=metadata==null?null:metadata.getString(
                 MediaMetadata.METADATA_KEY_MEDIA_ID);
-            // Do not feed a URL, a guessed numeric track or a cached next-song
-            // key to publisher playback controls: dispatch the publisher's
-            // *exact* currently advertised mediaId, or do nothing.
             if(rawMediaId==null||rawMediaId.isEmpty()||rawMediaId.length()>512
                     ||!pinned.id.equals(NativeYandexTrackLink.trackId(rawMediaId)))
-                return "NO_EXACT_MEDIA_ID";
+                return ReloadTicket.unavailable("NO_EXACT_MEDIA_ID");
             PlaybackState state=controller.getPlaybackState();
-            if(state==null)return "NO_PLAYBACK_STATE";
+            if(state==null)return ReloadTicket.unavailable("NO_PLAYBACK_STATE");
             MediaController.TransportControls controls=controller.getTransportControls();
-            if(controls==null)return "NO_TRANSPORT";
-            if(advertises(state,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)) {
-                controls.playFromMediaId(rawMediaId,null);
-                return "REPREPARE_REQUESTED";
-            }
-            // Some publisher sessions advertise a separate prepare + play pair.
-            // Both actions must be supported for the *same* exact media ID.
-            if(advertises(state,PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID)
-                    &&advertises(state,PlaybackState.ACTION_PLAY)) {
-                controls.prepareFromMediaId(rawMediaId,null);
-                controls.play();
-                return "PREPARE_AND_PLAY_REQUESTED";
-            }
-            // A dispatch is not proof of fresh original audio. No blind seek,
-            // queue skip or arbitrary track is ever issued.
-            return "REPREPARE_NOT_SUPPORTED";
-        }catch(Throwable ignored) {
-            return "TRANSPORT_UNAVAILABLE";
+            if(controls==null)return ReloadTicket.unavailable("NO_TRANSPORT");
+            boolean playFromId=advertises(state,PlaybackState.ACTION_PLAY_FROM_MEDIA_ID);
+            boolean prepareAndPlay=advertises(state,PlaybackState.ACTION_PREPARE_FROM_MEDIA_ID)
+                &&advertises(state,PlaybackState.ACTION_PLAY);
+            if(!playFromId && !prepareAndPlay)
+                return ReloadTicket.unavailable("REPREPARE_NOT_SUPPORTED");
+            return new ReloadTicket(controls,rawMediaId,playFromId,prepareAndPlay,null);
+        } catch(Throwable ignored) {
+            return ReloadTicket.unavailable("TRANSPORT_UNAVAILABLE");
         }
+    }
+
+    static String restore(MediaSession session,NativeCurrentSong.Snapshot pinned) {
+        return prepareRestore(session,pinned).dispatchOnce();
     }
 
     private static MediaController verified(MediaSession session,

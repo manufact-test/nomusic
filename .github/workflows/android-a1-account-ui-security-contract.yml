@@ -101,8 +101,11 @@ jobs:
           # A1-386: Stop targets the same live Exo receiver as SLOT_B/Period.
           # Start/Restore must NOT resubmit an already DTO-patched Source.
           require(ui.count('.stopExactCurrentPlayer(pinned.id)')==2
-                  and 'NativePublisherTransport.restore(publisher,pinned)' in ui
+                  and 'NativePublisherTransport.prepareRestore(publisher,pinned)' in ui
+                  and 'reloadTicket.dispatchOnce()' in ui
                   and 'NativePublisherTransport.restore(publisher,manual)' in ui
+                  and 'ReloadTicket prepareRestore(MediaSession session' in publisher_transport
+                  and 'if(dispatched)return "RELOAD_ALREADY_DISPATCHED";' in publisher_transport
                   and 'reprepareCurrentOriginalSource(' not in ui
                   and 'NativePublisherTransport.stop(publisher,pinned)' not in ui
                   and 'setOwnerExactPlayerStop(exactStop)' in ui

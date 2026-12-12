@@ -9368,6 +9368,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
+                    // Freeze the exact Session mediaId/actions BEFORE direct
+                    // Exo.stop(). Stop can retire the Session synchronously.
+                    NativePublisherTransport.ReloadTicket reloadTicket=
+                        NativePublisherTransport.prepareRestore(publisher,pinned);
+                    if(!reloadTicket.available()) {
+                        ownerAutoStartStatus="ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
+                            reloadTicket.unavailableReason());
+                        Toast.makeText(activity,
+                            "Яндекс не разрешает повторную загрузку текущей песни",
+                            Toast.LENGTH_SHORT).show();
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
+                    }
                     // Stop the exact live Exo receiver first, then revoke the
                     // grant BEFORE Yandex is asked for a fresh publisher source.
                     NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
@@ -9388,7 +9402,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // Never re-send the already DTO-patched Source to d.e().
                     // Only publisher's exact mediaId reload may allocate a
                     // fresh FileInfo/Source with CELIKOM disabled.
-                    String reload=NativePublisherTransport.restore(publisher,pinned);
+                    String reload=reloadTicket.dispatchOnce();
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RELOAD",reload);
                     boolean requested="REPREPARE_REQUESTED".equals(reload)
                         ||"PREPARE_AND_PLAY_REQUESTED".equals(reload);
