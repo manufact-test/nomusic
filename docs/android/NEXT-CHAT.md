@@ -4,7 +4,7 @@
 
 **GitHub:** `manufact-test/nomusic`  
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Android code HEAD:** `525671a495e1dff305aeaee22db932252139f062`  
+**Android code HEAD:** `e0b8d2cdde77ebe0bb8680b31b7b21bde2f5a256`  
 **Documentation HEAD:** актуальный HEAD ветки после этого docs-only обновления  
 **Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN
 
@@ -16,13 +16,11 @@
 
 ## Что делать
 
-1. Сразу выполнять A1-392. Не начинать новый аудит и не просить новую диагностику.
-2. Использовать только существующий FileInfo API proxy hook и точный аргумент `values[known.trackArgumentIndex]`, разрешённый через `PublisherTrackIdProxyContract` / `Query("trackId")`.
-3. Передать этот publisher Track ID во внутреннее состояние текущей песни как revision-bound `data-track-id`; не показывать ID пользователю.
-4. Подключить этот ID к уже существующему `refreshCustomerSongStatus()`, presence-запросу и grant cache checks. Не использовать MediaSession ID как publisher ID и не блокировать UI-проверку обязательным audio source-setter bridge.
-5. Сохранить готовые правила нижнего статуса и двух кнопок. Не менять аудио, MAINLINE-1, Start, Stop, «Вернуть оригинал», аккаунт, backend, signer, package identity и frozen baseline.
-6. Добавить узкие регрессионные тесты, выполнить CI и собрать одну приватную owner APK A1-392 с прежней подписью и режимом `UPDATE_EXISTING`.
-7. Передать владельцу APK, SHA-256 и короткую инструкцию проверки только нижнего статуса и двух кнопок.
+1. Не повторять A1-392: реализация и APK уже готовы.
+2. Дождаться результата установки APK владельцем в режиме `UPDATE_EXISTING`.
+3. Проверить только нижний статус и две кнопки на песне с состояниями approved/pending/none.
+4. Если проверка не пройдёт, продолжать от Android code HEAD `e0b8d2cdde77ebe0bb8680b31b7b21bde2f5a256` и фактического результата телефона. Не начинать новый аудит и не просить диагностику без конкретной необходимости.
+5. Не менять аудио, MAINLINE-1, Start, Stop, «Вернуть оригинал», аккаунт, backend, signer, package identity и frozen baseline.
 
 ## Не читать и не повторять
 
