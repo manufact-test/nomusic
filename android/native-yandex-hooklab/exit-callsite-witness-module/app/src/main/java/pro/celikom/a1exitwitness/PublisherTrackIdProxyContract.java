@@ -101,6 +101,37 @@ final class PublisherTrackIdProxyContract {
         }
     }
 
+    /**
+     * Resolve an API interface from the actual interface Class objects supplied
+     * to Proxy.newProxyInstance. Do not Class.forName it from an earlier app
+     * loader: split/child loaders can define a distinct FileInfoApi Class with
+     * the same binary name. Multiple same-name Class objects are ambiguous and
+     * must fail closed.
+     */
+    static Class<?> findApiRoot(Class<?>[] requestedInterfaces,String expectedName) {
+        if(requestedInterfaces==null||expectedName==null||expectedName.isEmpty())
+            return null;
+        List<Class<?>> visited=new ArrayList<>();
+        List<Class<?>> matches=new ArrayList<>();
+        for(Class<?> requested:requestedInterfaces)
+            collectApiRoots(requested,expectedName,visited,matches);
+        return matches.size()==1?matches.get(0):null;
+    }
+
+    private static void collectApiRoots(Class<?> type,String expectedName,
+            List<Class<?>> visited,List<Class<?>> matches) {
+        if(type==null||!type.isInterface())return;
+        for(Class<?> previous:visited)if(previous==type)return;
+        visited.add(type);
+        if(expectedName.equals(type.getName())) {
+            boolean alreadyFound=false;
+            for(Class<?> match:matches)if(match==type)alreadyFound=true;
+            if(!alreadyFound)matches.add(type);
+        }
+        for(Class<?> parent:type.getInterfaces())
+            collectApiRoots(parent,expectedName,visited,matches);
+    }
+
     static Inspection inspect(Object proxy, Class<?> apiRoot,
             ClassLoader requestedProxyLoader, Class<?>[] requestedInterfaces) {
         if (proxy == null || apiRoot == null || !apiRoot.isInterface()
