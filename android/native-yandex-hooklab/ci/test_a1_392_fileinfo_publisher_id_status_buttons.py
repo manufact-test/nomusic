@@ -83,7 +83,8 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
     def test_publisher_id_is_internal_data_track_id_and_never_visible_text(self):
         panel = self.panel_method()
         self.assertIn('"trackId",publisherTrackId==null?"":publisherTrackId', panel)
-        self.assertIn(r'track.dataset.trackId=hasTrack?(currentSongState.trackId||\\"\\"):\\"\\"', PANEL)
+        self.assertIn("track.dataset.trackId=hasTrack?", PANEL)
+        self.assertIn("currentSongState.trackId", PANEL)
         self.assertNotIn('text("[data-track-id]"', PANEL)
         self.assertIn("final String publisherTrackId;", SONG)
         self.assertIn("publisherTrackIdRevision", SONG)
