@@ -2068,18 +2068,24 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
     if pending:
         raise ValueError("PLAYER_HIERARCHY_BOUND")
     refs = {name: set() for name in ("play", "pause", "stop")}
+    application_looper_owners = set()
     for dex in dexes:
         for i in range(dex.method_count):
             defined_owner, name, proto_id = dex.method_signature(i)
-            if defined_owner not in hierarchy or name not in refs:
+            if defined_owner not in hierarchy:
                 continue
-            if _safe_proto_descriptor(dex, proto_id) == "()V":
+            descriptor = _safe_proto_descriptor(dex, proto_id)
+            if name in refs and descriptor == "()V":
                 refs[name].add(defined_owner)
+            if name == "getApplicationLooper" and descriptor == "()Landroid/os/Looper;":
+                application_looper_owners.add(defined_owner)
     return {
         "signed_original_exoplayer_d_class_in_graph": owner in relations,
         "public_noarg_void_method_refs_on_class_or_parents": {
             name: bool(refs[name]) for name in ("play", "pause", "stop")
         },
+        "player_application_looper_method_present": bool(application_looper_owners),
+        "player_application_looper_method_owners": sorted(application_looper_owners),
         "stop_declared_directly_on_d": owner in refs["stop"],
         "stop_code_body_in_player_hierarchy": any(
             owner in hierarchy and name == "stop" and proto == "()V"
