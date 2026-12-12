@@ -2090,6 +2090,41 @@ def _signed_original_exoplayer_stop_contract(dexes, relations, body_index):
     }
 
 
+def _signed_publisher_media_id_reload_callbacks(relations, body_index):
+    """Only exact platform/compat callback overrides, not a callgraph census.
+
+    A media-ID transport dispatch cannot load a new FileInfo if its selected
+    publisher session does not provide any such callback. Counts alone do
+    NOT prove the session selects a fresh MediaSource.
+    """
+    callback_roots = (
+        "Landroid/media/session/MediaSession$Callback;",
+        "Landroid/support/v4/media/session/MediaSessionCompat$Callback;",
+        "Landroidx/media/session/MediaSessionCompat$Callback;",
+    )
+    interesting = (
+        "onPlayFromMediaId", "onPrepareFromMediaId",
+        "onSkipToNext", "onSkipToPrevious",
+    )
+    found = {name: 0 for name in interesting}
+    for owner, name, proto in body_index:
+        if name not in found or proto != "(Ljava/lang/String;Landroid/os/Bundle;)V" and (
+                name in ("onPlayFromMediaId", "onPrepareFromMediaId")):
+            continue
+        if name in ("onSkipToNext", "onSkipToPrevious") and proto != "()V":
+            continue
+        if any(owner != root and _is_assignable(owner, root, relations)
+               for root in callback_roots):
+            found[name] += 1
+    return {
+        "concrete_callback_bodies_by_name": found,
+        "any_media_id_reload_callback_body": (
+            found["onPlayFromMediaId"] + found["onPrepareFromMediaId"] > 0),
+        "current_selected_session_is_this_callback_proven": False,
+        "fresh_fileinfo_and_source_construction_proven": False,
+    }
+
+
 def scan_signed_xapk(path):
     stage = "CI_GUARD"
     try:
@@ -2405,6 +2440,9 @@ def scan_signed_xapk(path):
             "exact_signed_exoplayer_stop_abi": _signed_original_exoplayer_stop_contract(
                 dex_objects, all_relations, global_body_index
             ),
+            "exact_signed_publisher_reselect_callbacks":
+                _signed_publisher_media_id_reload_callbacks(
+                    all_relations, global_body_index),
             "player_api_method_refs": counters(totals["player_api_method_refs"]),
             "player_control_callsites": counters(totals["player_control_callsites"]),
             "unique_direct_callers": counters(totals["unique_direct_callers"]),
