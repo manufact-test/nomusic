@@ -651,6 +651,7 @@ final class NativeRendererStreamEvidence {
     // actual publisher class exposes an unambiguous void/no-arg method.
     // The receiver is rechecked against live SLOT_B / Period / Source on click.
     private Method ownerExactPlayerStop;
+    private Method ownerPlayerApplicationLooper;
     private boolean ownerOriginalReprepareInFlight;
     private Object ownerRepreparePlayer, ownerReprepareSource;
 
@@ -677,6 +678,10 @@ final class NativeRendererStreamEvidence {
     }
 
     synchronized void setOwnerExactPlayerStop(Method method) {
+        setOwnerExactPlayerStop(method,null);
+    }
+
+    synchronized void setOwnerExactPlayerStop(Method method,Method applicationLooper) {
         if(method==null || ownerOriginalSourceSetter==null
                 || java.lang.reflect.Modifier.isStatic(method.getModifiers())
                 || method.getParameterCount()!=0
@@ -684,8 +689,18 @@ final class NativeRendererStreamEvidence {
                 || !method.getDeclaringClass().isAssignableFrom(
                     ownerOriginalSourceSetter.getDeclaringClass()))
             throw new IllegalArgumentException("ORIGINAL_PLAYER_STOP_SHAPE_REQUIRED");
+        if(applicationLooper!=null
+                &&(java.lang.reflect.Modifier.isStatic(applicationLooper.getModifiers())
+                    ||applicationLooper.getParameterCount()!=0
+                    ||!"android.os.Looper".equals(
+                        applicationLooper.getReturnType().getName())
+                    ||!applicationLooper.getDeclaringClass().isAssignableFrom(
+                        ownerOriginalSourceSetter.getDeclaringClass())))
+            throw new IllegalArgumentException("ORIGINAL_PLAYER_LOOPER_SHAPE_REQUIRED");
         method.setAccessible(true);
+        if(applicationLooper!=null)applicationLooper.setAccessible(true);
         ownerExactPlayerStop=method;
+        ownerPlayerApplicationLooper=applicationLooper;
     }
 
     /**
@@ -693,19 +708,24 @@ final class NativeRendererStreamEvidence {
      * the live queue's SLOT_B/Period/Source, never a merely selected Session.
      * This is a dispatch result, not an acoustic attestation.
      */
-    // Reflection keeps this pure-Java evidence model JVM-testable; only the
-    // real Android host is allowed to dispatch ExoPlayer commands.
-    private static boolean onPublisherMainLooper() {
+    // Stop must run on the exact ExoPlayer application's Looper, not an
+    // assumed Android main thread. Media3 exposes this through Player API.
+    private boolean onExactPlayerApplicationLooper(Object player) {
+        Method method=ownerPlayerApplicationLooper;
+        if(player==null||method==null)return false;
         try {
+            Object playerLooper=method.invoke(player);
             Class<?> looper=Class.forName("android.os.Looper");
             Object current=looper.getMethod("myLooper").invoke(null);
-            Object main=looper.getMethod("getMainLooper").invoke(null);
-            return current!=null && current==main;
+            return playerLooper!=null&&current==playerLooper;
         } catch(Throwable unavailable) {return false;}
     }
 
     synchronized String stopExactCurrentPlayer(String currentTrackId) {
-        return stopExactCurrentPlayerBounded(currentTrackId,onPublisherMainLooper());
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Object player=owner==null?null:owner.player.get();
+        return stopExactCurrentPlayerBounded(currentTrackId,
+            onExactPlayerApplicationLooper(player));
     }
 
     // Private deterministic seam: the real entrypoint ALWAYS checks Android's
@@ -755,6 +775,85 @@ final class NativeRendererStreamEvidence {
             return "EXACT_ACTIVE_PLAYER_STOP_DISPATCHED";
         } catch(Throwable rejected) {
             return "EXACT_ACTIVE_PLAYER_STOP_REJECTED";
+        }
+    }
+
+    /** Immutable pre-stop source identity used to prove a real Yandex reselect. */
+    static final class FreshPublisherSourceTicket {
+        final String trackId;
+        final long previousGeneration;
+        final Object previousSource;
+        FreshPublisherSourceTicket(String trackId,long generation,Object source) {
+            this.trackId=trackId;
+            this.previousGeneration=generation;
+            this.previousSource=source;
+        }
+    }
+
+    synchronized FreshPublisherSourceTicket armFreshPublisherSourceReload(
+            String currentTrackId) {
+        if(poisoned||earlySourceInFlight!=null
+                ||!isExactCurrentSourceTrackIdentity(
+                    ownerCurrentOriginalSourceLink(currentTrackId)))return null;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink player=originalPlayerEngineLink;
+        if(setter==null||player==null
+                ||setter.generation!=earlySourceGeneration
+                ||player.setterGeneration!=setter.generation
+                ||setter.source.get()==null
+                ||setter.source.get()!=player.source.get())return null;
+        return new FreshPublisherSourceTicket(
+            currentTrackId,setter.generation,setter.source.get());
+    }
+
+    /**
+     * A reselect is accepted only after a NEW successful original Yandex
+     * source setter for the same Track ID, a different Source object, a fresh
+     * player/engine link and the new Source in the currently selected SLOT_B
+     * Period. Merely accepting MediaSession transport is not enough.
+     */
+    synchronized String verifyFreshPublisherSourceReload(
+            FreshPublisherSourceTicket ticket) {
+        if(ticket==null)return "NO_FRESH_SOURCE_TICKET";
+        if(poisoned||earlySourceInFlight!=null)return "SOURCE_EPOCH_UNSTABLE";
+        if(earlySourceGeneration<=ticket.previousGeneration)
+            return "WAITING_NEW_SOURCE_SETTER";
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        if(setter==null||setter.generation<=ticket.previousGeneration)
+            return "WAITING_SUCCESSFUL_SOURCE_SETTER";
+        Object source=setter.source.get();
+        if(source==null)return "NEW_SOURCE_WEAK_LOST";
+        if(source==ticket.previousSource)return "PREVIOUS_SOURCE_REUSED";
+        String identity=ownerCurrentOriginalSourceLink(ticket.trackId);
+        if(!isExactCurrentSourceTrackIdentity(identity))
+            return "NEW_SOURCE_TRACK_ID_"+identity;
+        OriginalPlayerEngineLink player=originalPlayerEngineLink;
+        if(player==null||player.setterGeneration!=setter.generation
+                ||player.source.get()!=source)
+            return "WAITING_NEW_PLAYER_ENGINE_LINK";
+        Object playerObject=player.player.get(),engine=player.engine.get();
+        if(playerObject==null||engine==null||originalPlayerEngineField==null
+                ||engineQueueField==null||queueSlotBField==null||liveQueueSlotHook<=0)
+            return "NEW_PLAYER_ENGINE_UNAVAILABLE";
+        try {
+            if(!originalPlayerEngineField.getDeclaringClass().isInstance(playerObject)
+                    ||originalPlayerEngineField.get(playerObject)!=engine)
+                return "NEW_PLAYER_ENGINE_IDENTITY_CHANGED";
+            Object queue=engineQueueField.get(engine);
+            if(queue==null)return "WAITING_NEW_CURRENT_QUEUE";
+            Object holder=queueSlotBField.get(queue);
+            String selected=ownerSelectedPeriodStatus(engine,holder,source);
+            if(!"MATCH".equals(selected))return "WAITING_NEW_SELECTED_PERIOD_"+selected;
+            if(exactOriginalSetterLineage!=setter||originalPlayerEngineLink!=player
+                    ||earlySourceGeneration!=setter.generation
+                    ||originalPlayerEngineField.get(playerObject)!=engine
+                    ||!isExactCurrentSourceTrackIdentity(
+                        ownerCurrentOriginalSourceLink(ticket.trackId))
+                    ||!"MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source)))
+                return "NEW_SELECTED_SOURCE_CHANGED_DURING_CHECK";
+            return "FRESH_SOURCE_CURRENT_TRACK_SELECTED";
+        } catch(Throwable rejected) {
+            return "NEW_SELECTED_SOURCE_UNAVAILABLE";
         }
     }
 

@@ -94,6 +94,11 @@ final class NativePublisherTransport {
                 &&(playFromId || prepareAndPlay);
         }
         String unavailableReason() {return failure==null?"AVAILABLE":failure;}
+        String mediaId() {return mediaId;}
+        String callbackName() {
+            return playFromId?"onPlayFromMediaId"
+                :prepareAndPlay?"onPrepareFromMediaId":null;
+        }
         synchronized String dispatchOnce() {
             if(dispatched)return "RELOAD_ALREADY_DISPATCHED";
             dispatched=true;
