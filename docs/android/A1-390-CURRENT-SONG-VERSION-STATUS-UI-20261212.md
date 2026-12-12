@@ -1,85 +1,90 @@
 # A1-390 — статус версии текущей песни и исправление интерфейса
-Дата: 12.12.2026
+
+Дата задачи: 12.12.2026  
+Результат сборки: 13.12.2026
 
 ## Статус
-A1-389 проверена владельцем и НЕ ПРИНЯТА. Последний скриншот показывает, что задача статуса версии не решена, а в интерфейс добавлена ненужная строка ID трека. Следующий проход — A1-390. Не продолжать проверку отображения ID.
 
-## Рабочая точка
-- Repository: manufact-test/nomusic
-- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-- Android code HEAD: cf4232a7d8db8e27e5dcdc5f4f268addc5f6c741
-- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN
-- MAINLINE-1 и аудиотракт не менять.
+**Реализация завершена. Приватная owner-test APK собрана; ожидается только проверка владельцем нижнего статуса и двух кнопок.**
 
-## Что видно на последней проверке
-На HONOR 50 в панели CELIKOM:
-- Текущая песня отображается правильно: «Как в 2010 — Татем, Ямыч Восточный Округ».
-- Появилась лишняя строка «ID трека: не определён». В пользовательском интерфейсе строки ID быть не должно вообще.
-- Статус ошибочно говорит «Версия песни CELIKOM ещё не загружена».
-- Кнопки «Загрузить версию» и «Предложить песню» остаются доступными, хотя для этой песни уже играет версия CELIKOM.
+- Repository: `manufact-test/nomusic`
+- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+- Final checkout/code HEAD: `44154108c0414c91e8c76d31eb5a715b903b8eb9`
+- Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN
+- Build workflow run: [49028400150](https://github.com/manufact-test/nomusic/actions/runs/49028400150) — success
+- Draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-d26c8f31e7978de89f2c
+- APK: `CELIKOM-A1-390-CURRENT-SONG-VERSION-STATUS-HONOR50-20261213.apk`
+- APK size: 71,966,700 bytes
+- APK SHA-256: `89d1d3b5450a7bfd6c10747480baee476de88a5f65c20bc1cf6bc815ef19c5dd`
+- Signer provenance: `PERSISTENT_OWNER_SIGNER`
+- Signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`
+- `owner_apk_signer_verified=true`
+- `owner_apk_install_mode=UPDATE_EXISTING`
+- `single_apk_achieved=true`
+- `native_runtime_tested=false`, `audio_or_account_tested=false`, `owner_phone_touched=false`
+- Draft only. Product release was not published.
 
-Это не задача поиска песни. Название/исполнитель и определение текущей песни уже работают. Нужно правильно отразить наличие версии CELIKOM в нижнем статусе и действиях.
+## Исходный дефект
 
-## Единственная задача A1-390
-Исправить передачу подтверждения наличия версии от уже существующего FileInfo/Resolve пути в состояние текущей песни.
+На HONOR 50 текущая песня определялась правильно, а CELIKOM-версия реально воспроизводилась, но нижний статус оставался `none`. Из-за этого кнопки «Загрузить версию» и «Предложить песню» оставались доступными. Дополнительно в A1-389 была выведена ненужная строка Track ID.
 
-### Где брать точный ID — уже найдено
-Не искать новый источник:
-1. В существующем proxy hook ExitCallsiteWitness.java определяется исходный FileInfo API метод и его аргумент с аннотацией Query("trackId").
-2. Там же берётся точное значение values[known.trackArgumentIndex].
-3. В этом же месте вызывается rememberFileInfoRequestTrackId(). Метод уже сохраняет digest этого точного ID и revision текущего CURRENT_CUSTOMER_SONG в момент реального FileInfo-запроса — recentFileInfoRequestSongRevisions.
-4. После этого уже существующая цепочка запускает warmFileInfoGrantFromPublisherTrackId(), получает Resolve и проверяет подписанный grant.
+Поиск песни не являлся проблемой. Название и исполнитель не менялись.
 
-Использовать именно эту существующую точку и сохранённую для конкретного FileInfo ID ревизию. При принятии grant разрешать статус только для той же самой ревизии CURRENT_CUSTOMER_SONG, которая была зафиксирована при запросе и всё ещё является текущей. Если ревизия уже сменилась или точной связи нет — не переносить подтверждение на другую песню.
+## Точная существующая связь
 
-### Конкретный разрыв в текущем коде
-- rememberFileInfoRequestTrackId() уже сохраняет связь «точный FileInfo Track ID → revision текущей песни на момент запроса».
-- Но warmFileInfoGrantFromPublisherTrackId() получает customerRevision через currentCustomerSongRevisionForTrack(), который дополнительно требует trackId.equals(CURRENT_CUSTOMER_SONG.id).
-- CURRENT_CUSTOMER_SONG.id берётся из MediaSession mediaId/mediaUri. Это внутренний ID MediaSession; он не обязан совпадать с publisher Track ID из FileInfo API.
-- Из-за этого уже принятый grant может не привязаться к текущей ревизии, а versionStatus остаётся none. Тогда существующий UI закономерно показывает «ещё не загружена» и оставляет действия доступными.
+- В FileInfo API hook уже есть точный publisher Track ID из `values[known.trackArgumentIndex]`.
+- `rememberFileInfoRequestTrackId()` сохраняет digest этого ID и revision текущей песни в момент запроса: `recentFileInfoRequestSongRevisions`.
+- `recentFileInfoRequestSongRevision()` возвращает сохранённую revision для точного publisher Track ID с существующим TTL.
+- FileInfo hook, его Query/аргумент и порядок извлечения точного ID не переписывались.
 
-Исправить этот разрыв, используя уже сохранённую request revision для того же точного FileInfo ID. Не подменять внутренний CURRENT_CUSTOMER_SONG.id publisher ID и не придумывать связь по названию/исполнителю, последнему ID или renderer-кандидату.
+### Исправленная передача signed grant
 
-## Как должен вести себя интерфейс
-- Строку «ID трека» удалить из панели полностью. Не показывать ни ID, ни «не определён».
-- Оставить правильное название/исполнителя из существующего MediaSession.
-- Оставить одну строку статуса версии:
-  - approved: «Версия песни CELIKOM доступна для подмены»;
-  - pending: «Версия песни CELIKOM на проверке»;
-  - none: «Версия песни CELIKOM ещё не загружена»;
-  - checking/unknown/error: соответствующий уже существующий текст проверки/ошибки.
-- При approved или pending кнопки «Загрузить версию» и «Предложить песню» скрыты/недоступны.
-- При none и подключённом аккаунте действия доступны по уже существующим ограничениям; загрузка дополнительно зависит от известной длительности.
-- checking/unknown не должны открывать действия до подтверждения статуса.
+1. `NativeOwnerControlPlane` получает resolver существующей связи через `this::recentFileInfoRequestSongRevision`.
+2. В начале prefetch revision используется для проверки уже кэшированного grant.
+3. Stage B может начать prefetch раньше, чем FileInfo hook успеет вызвать `rememberFileInfoRequestTrackId()`. Поэтому при принятии grant revision повторно читается из уже сохранённой FileInfo-связи — не используется устаревшее значение `-1`, захваченное при раннем старте prefetch.
+4. `NativeCurrentSong.grantRevisionForCurrentSong(requestRevision,current)` принимает grant только если request revision известна и совпадает с текущей revision. Publisher Track ID не сравнивается с внутренним MediaSession ID.
+5. Перед обновлением статуса дополнительно проверяются точная request revision, сохранённая revision grant, валидность signed grant, owner epoch и текущая revision.
+6. Подтверждение передаётся в состояние именно этой revision. Если revision неизвестна или текущая песня уже сменилась, подтверждение не переносится.
 
-В NativeCurrentSong.State и NATIVE_JS уже есть логика canSuggest/canUpload и скрытия действий для approved/pending. Не переписывать интерфейс заново: исправить источник versionStatus, чтобы существующее поведение наконец получало правильный статус.
+## UI
 
-## Порядок выполнения
-1. Прочитать этот документ, NEXT-CHAT.md и A1-386 только как список ограничений.
-2. Открыть только названные существующие места: FileInfo proxy hook, rememberFileInfoRequestTrackId/recentFileInfoRequestSongRevision, warmFileInfoGrantFromPublisherTrackId, принятие signed grant, обновление NativeCurrentSong versionStatus и текущие canSuggest/canUpload.
-3. Минимально исправить привязку принятого grant к сохранённой request revision. Сохранить защиту от позднего ответа для уже сменившейся песни и owner epoch.
-4. Удалить из пользовательского UI строку ID трека и ненужное поле publisherTrackId в current-song UI event/рендере, если оно больше не используется. Не трогать точный FileInfo hook и сохранение request revision.
-5. Добавить узкие регрессионные тесты:
-   - точный FileInfo ID и request revision R + принятый signed grant + всё ещё текущая R → approved;
-   - после смены песни на R+1 поздний grant для R не меняет статус новой песни;
-   - поздний presence none не затирает approved в том же snapshot/owner epoch;
-   - approved/pending скрывают оба действия, none оставляет их доступными по существующим правилам.
-6. Собрать одну приватную APK UPDATE_EXISTING с прежним package identity и signer. Не делать fresh install и не публиковать релиз.
-7. Отдать APK для проверки владельцем. Проверять статус и кнопки, не строку ID.
+- Удалена строка «ID трека» и её CSS.
+- Удалены поле `publisherTrackId` из current-song UI event и JS-рендеринг ID.
+- Существующие название и исполнитель не менялись.
+- Логика `canSuggest` / `canUpload` и существующее скрытие кнопок не переписывались.
 
-## Запрещено
-- Не создавать новый поиск песни, detector, observer, player, polling, дополнительный запрос к Яндексу или новый механизм слежения.
-- Не использовать NATIVE_EARLY_ADMISSION.currentPublisherTrackIdForUi() / поздний renderer-кандидат как новый способ связывания статуса.
-- Не связывать песни по названию, исполнителю, произвольному последнему ID или временной близости без сохранённой request revision.
-- Не показывать Track ID в интерфейсе.
-- Не менять MediaSession identity без необходимости и не подменять CURRENT_CUSTOMER_SONG.id.
-- Не менять Start / Stop / Original, аудиотракт, MAINLINE-1, frozen baseline, backend, signer или package identity.
-- Не запускать повторный широкий аудит и не тратить проход на сбор диагностик вместо исправления и сборки. Новую диагностику запрашивать только если после готовой APK останется конкретный воспроизводимый дефект.
+Ожидаемое поведение:
 
-## Критерий приёмки
-На той же песне, для которой CELIKOM-версия уже реально воспроизводится:
-- название/исполнитель остаются правильными;
-- нижний статус показывает, что версия CELIKOM доступна;
-- «Загрузить версию» и «Предложить песню» отсутствуют/недоступны.
+| Состояние | Нижний статус | «Загрузить версию» | «Предложить песню» |
+|---|---|---|---|
+| `approved` | Версия CELIKOM доступна для подмены | Скрыта | Скрыта |
+| `pending` | Версия CELIKOM на проверке | Скрыта | Скрыта |
+| `none` | Версия CELIKOM ещё не загружена | Доступна по существующим правилам | Доступна по существующим правилам |
 
-Для песни без версии статус показывает, что версия не загружена, и действия доступны. Для pending оба действия недоступны. После смены песни старое approved-состояние не переносится.
+## Регрессионные проверки
+
+- JVM `NativeCurrentSongTest`: publisher Track ID может отличаться от MediaSession ID; grant для той же request revision принимается.
+- Отсутствующая request revision `-1` не привязывается к текущей песне позднее.
+- Grant для старой revision R не утверждает новую revision R+1.
+- Существующие тесты состояний проверяют `approved / pending / none` и доступность обеих кнопок.
+- Python source-contract test проверяет неизменность существующего FileInfo capture, повторное чтение revision при принятии grant, отсутствие сравнения publisher Track ID с MediaSession ID в accepted-grant path и отсутствие ID в UI.
+- Build-export tests проверяют отдельное имя A1-390, `UPDATE_EXISTING` и отсутствие runtime report.
+- Gradle module build и все тесты финального workflow прошли.
+
+## APK для владельца
+
+[Скачать CELIKOM A1-390 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-d26c8f31e7978de89f2c/CELIKOM-A1-390-CURRENT-SONG-VERSION-STATUS-HONOR50-20261213.apk)
+
+Инструкция: `docs/android/A1-390-HONOR50-OWNER-MANUAL-TEST-RU.txt`.
+
+Установка только `UPDATE_EXISTING`, с прежней подписью. Не удалять приложение, не очищать данные, не выходить из аккаунта.
+
+**Владелец проверяет только нижний статус и доступность двух кнопок.** Аудио, Start, Stop, Original, диагностику и остальные части интерфейса не проверять.
+
+## Ограничения
+
+- Не создавать новые detector, observer, player, polling, поиск песни или дополнительные запросы к Яндексу.
+- Не добавлять привязки по названию/исполнителю, renderer-кандидату или произвольному ID.
+- Не менять Start / Stop / Original, аудиотракт, MAINLINE-1 и frozen audio baseline.
+- Не менять backend, signer и package identity.
+- Не собирать следующую APK до результата проверки владельцем.
