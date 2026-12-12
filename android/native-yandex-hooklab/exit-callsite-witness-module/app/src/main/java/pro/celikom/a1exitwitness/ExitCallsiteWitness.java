@@ -9791,6 +9791,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     android.media.session.MediaSession publisher=selectedPublisherMediaSession();
                     if(publisher==null&&savedSession instanceof android.media.session.MediaSession)
                         publisher=(android.media.session.MediaSession)savedSession;
+                    ownerManualStopped=true;
+                    ownerManualStartSong=null;
+                    control.stop();
                     if(pinnedSnapshot==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
@@ -9837,8 +9840,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     final NativePublisherTransport.ReloadTicket restoreTicket=reloadTicket;
                     final NativeRendererStreamEvidence.FreshPublisherSourceTicket
                         restoreSourceTicket=sourceTicket;
-                    ownerManualStopped=true;
-                    ownerManualStartSong=null;
                     synchronized(ownerRestoreLock) {
                         ownerManualRestartSong=pinned;
                         ownerManualRestartTicket=null;
@@ -9849,7 +9850,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                    control.stop();
                     java.util.function.Consumer<String> afterExactStop=stopped->{
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
                         if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
