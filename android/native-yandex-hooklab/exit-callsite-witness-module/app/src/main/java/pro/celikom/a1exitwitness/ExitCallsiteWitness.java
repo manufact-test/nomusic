@@ -9532,19 +9532,26 @@ public final class ExitCallsiteWitness extends XposedModule {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
-                    if(pinned!=null && CURRENT_CUSTOMER_SONG.same(pinned,false))
-                        NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                    String result=pinned!=null&&CURRENT_CUSTOMER_SONG.same(pinned,false)
-                        ?NATIVE_RENDERER_EVIDENCE.stopExactCurrentPlayer(pinned.id)
-                        :"STALE_SNAPSHOT";
-                    control.stop(); // Revoke all future grants; not a live Player stop.
-                    ownerAutoStartStatus="EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result)
-                        ?"ВЫКЛ":"ОШИБКА";
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
-                    if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result))
-                        Toast.makeText(activity,"Не удалось остановить текущий плеер",
-                            Toast.LENGTH_SHORT).show();
+                    control.stop();
+                    if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
+                        ownerAutoStartStatus="ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP","STALE_SNAPSHOT");
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
+                    }
+                    NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                    ownerAutoStartStatus="ОСТАНОВКА";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    dispatchExactOwnerPlayerStop(pinned.id,result->{
+                        boolean stopped="EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result);
+                        ownerAutoStartStatus=stopped?"ВЫКЛ":"ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
+                        if(!stopped&&!activity.isFinishing()&&!activity.isDestroyed())
+                            Toast.makeText(activity,"Не удалось остановить текущий плеер",
+                                Toast.LENGTH_SHORT).show();
+                        if(!activity.isFinishing()&&!activity.isDestroyed())
+                            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    });
                 }
                 @Override public void restore() {
                     NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
@@ -9552,17 +9559,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStopped=true;
                     ownerManualStartSong=null;
                     if(pinned==null||!CURRENT_CUSTOMER_SONG.same(pinned,false)) {
-                        control.stop();
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE","STALE_SNAPSHOT");
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    // Freeze the exact Session mediaId/actions BEFORE direct
-                    // Exo.stop(). Stop can retire the Session synchronously.
+                    if(!hasPublisherCallbackForSession(publisher)) {
+                        ownerAutoStartStatus="ОШИБКА";
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
+                            "EXACT_SESSION_CALLBACK_NOT_BOUND");
+                        Toast.makeText(activity,"Не удалось подтвердить обработчик Яндекса",
+                            Toast.LENGTH_SHORT).show();
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
+                    }
                     NativePublisherTransport.ReloadTicket reloadTicket=
                         NativePublisherTransport.prepareRestore(publisher,pinned);
-                    if(!reloadTicket.available()) {
+                    if(!reloadTicket.available()||reloadTicket.callbackName()==null) {
                         ownerAutoStartStatus="ОШИБКА";
                         emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
                             reloadTicket.unavailableReason());
@@ -9572,39 +9585,54 @@ public final class ExitCallsiteWitness extends XposedModule {
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    // Stop the exact live Exo receiver first, then revoke the
-                    // grant BEFORE Yandex is asked for a fresh publisher source.
                     NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                    String stopped=NATIVE_RENDERER_EVIDENCE
-                        .stopExactCurrentPlayer(pinned.id);
-                    control.stop();
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
-                    if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
+                    NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=
+                        NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(pinned.id);
+                    if(sourceTicket==null) {
                         ownerAutoStartStatus="ОШИБКА";
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
-                            "NO_EXACT_ACTIVE_PLAYER_STOP");
-                        Toast.makeText(activity,
-                            "Нельзя подтвердить остановку текущего плеера",
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_PREPARE",
+                            "EXACT_CURRENT_SOURCE_TICKET_UNAVAILABLE");
+                        Toast.makeText(activity,"Не удалось подтвердить текущий источник",
                             Toast.LENGTH_SHORT).show();
                         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                         return;
                     }
-                    // Never re-send the already DTO-patched Source to d.e().
-                    // Only publisher's exact mediaId reload may allocate a
-                    // fresh FileInfo/Source with CELIKOM disabled.
-                    String reload=reloadTicket.dispatchOnce();
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RELOAD",reload);
-                    boolean requested="REPREPARE_REQUESTED".equals(reload)
-                        ||"PREPARE_AND_PLAY_REQUESTED".equals(reload);
-                    ownerAutoStartStatus=requested?"ВЫКЛ":"ОШИБКА";
-                    if(!requested)
-                        Toast.makeText(activity,
-                            "Яндекс не подтвердил повторную загрузку оригинала",
-                            Toast.LENGTH_SHORT).show();
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
-                        requested?"FRESH_SOURCE_RELOAD_DISPATCHED_NOT_VERIFIED":
-                            "FRESH_SOURCE_RELOAD_UNAVAILABLE");
+                    ownerAutoStartStatus="ВОЗВРАТ";
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    dispatchExactOwnerPlayerStop(pinned.id,stopped->{
+                        control.stop();
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_STOP",stopped);
+                        if(!"EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(stopped)) {
+                            ownerAutoStartStatus="ОШИБКА";
+                            emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
+                                "NO_EXACT_ACTIVE_PLAYER_STOP");
+                            if(!activity.isFinishing()&&!activity.isDestroyed()) {
+                                Toast.makeText(activity,
+                                    "Нельзя подтвердить остановку текущего плеера",
+                                    Toast.LENGTH_SHORT).show();
+                                updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                            }
+                            return;
+                        }
+                        PublisherRestoreAttempt attempt=new PublisherRestoreAttempt(
+                            pinned,publisher,reloadTicket.mediaId(),
+                            reloadTicket.callbackName(),sourceTicket);
+                        synchronized(ownerRestoreLock) {
+                            ownerRestoreAttempt=attempt;
+                        }
+                        String reload=reloadTicket.dispatchOnce();
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE_RELOAD",reload);
+                        boolean requested="REPREPARE_REQUESTED".equals(reload)
+                            ||"PREPARE_AND_PLAY_REQUESTED".equals(reload);
+                        if(!requested) {
+                            finishPublisherRestoreAttempt(activity,attempt,false,
+                                "FRESH_SOURCE_RELOAD_UNAVAILABLE_"+reload);
+                            return;
+                        }
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","RESTORE",
+                            "RELOAD_DISPATCHED_WAITING_FOR_NEW_FILEINFO_AND_SOURCE");
+                        schedulePublisherRestoreVerification(activity,attempt,20);
+                    });
                 }
                 @Override public void exportDiagnostics() {
                     exportDiagnosticReport(activity,true);
