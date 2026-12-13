@@ -51,7 +51,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("values[known.trackArgumentIndex]", EXIT)
         self.assertIn("rememberFileInfoRequestTrackId(", EXIT)
 
-    def test_file_info_argument_waits_for_exact_current_or_next_metadata_revision(self):
+    def test_file_info_argument_binds_only_to_exact_current_metadata_revision(self):
         capture = self.remember_file_info()
         self.assertIn("recentFileInfoRequests.record(", capture)
         self.assertIn("requestMetadataSequence", capture)
@@ -63,7 +63,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
             "private boolean bindPendingFileInfoRequestTrackId(", 1
         )[1].split("private void discardPendingFileInfoRequestsForMediaSession(", 1)[0]
         self.assertIn("claimForCurrentMetadata(", binding)
-        self.assertIn("claimForNextMetadata(", binding)
+        self.assertNotIn("claimForNextMetadata(", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
         self.assertIn("markBound(", binding)
@@ -71,9 +71,12 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
             "static final class PublisherFileInfoRevisionCorrelation", 1
         )[1].split("static final class Snapshot", 1)[0]
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
-        self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
+        self.assertIn("if(request.metadataSequence<metadataSequence)", correlation)
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", correlation)
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
+        self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
+        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
 
     def test_owner_uses_revision_bound_publisher_id_and_keeps_digest_revision_correlation(self):
         helper = OWNER.split(
