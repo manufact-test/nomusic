@@ -372,6 +372,30 @@ public final class NativeCurrentSongTest {
                 &&postPlaybackCurrent.revisionFor("digest-prefetch-b",44L,2021L)==18L,
             "different-ID next-song prefetch binds only to B after B metadata arrives");
 
+        // If B already has a known publisher ID, a different pending ID C cannot
+        // be assigned to B merely because it arrived in A's previous generation.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation knownCurrentB =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object knownCurrentBSession=new Object();
+        knownCurrentB.record("known-a","5555555555555",knownCurrentBSession,
+            44L,40L,37L,400L,400L,4000L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request knownA=
+            knownCurrentB.claimForCurrentMetadata(
+                knownCurrentBSession,40L,37L,44L,400L,null,4001L);
+        check(knownA!=null&&knownCurrentB.markBound(knownA,37L,44L),
+            "known-current-B guard setup binds A");
+        knownCurrentB.record("prefetch-c","7777777777777",knownCurrentBSession,
+            44L,40L,37L,401L,400L,4010L);
+        check(knownCurrentB.claimForCurrentMetadata(
+                knownCurrentBSession,40L,37L,44L,400L,"5555555555555",4011L)==null
+                &&knownCurrentB.claimForNextMetadata(
+                    knownCurrentBSession,41L,38L,44L,402L,402L,
+                    "5555555555555","6666666666666",4020L)==null
+                &&knownCurrentB.claimForCurrentMetadata(
+                    knownCurrentBSession,41L,38L,44L,402L,"6666666666666",4021L)==null
+                &&knownCurrentB.revisionFor("prefetch-c",44L,4022L)==-1L,
+            "a known B publisher ID prevents a different C prefetch from being assigned to B");
+
         // If A's publisher ID is not known, the same event shape remains ambiguous
         // and must not be assigned to either A or B.
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation unknownPreviousId =
