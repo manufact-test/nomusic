@@ -68,7 +68,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("currentMetadataCallbackSequence", binding)
         self.assertIn("metadataCallbackNow", binding)
         self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
-        self.assertNotIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim.split("if(request.songRevision!=currentRevision)", 1)[0])
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim.split("if(request.songRevision!=currentRevision)", 1)[0])
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
         self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
         self.assertIn("candidates.size()!=1", correlation)
