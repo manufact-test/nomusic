@@ -5055,8 +5055,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.os.SystemClock.elapsedRealtime());
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
-        // A request captured in the current metadata/activation baseline is current.
-        // Later playback-state callbacks change session priority, not song identity.
+        // Bind only when the request is provably from the exact current metadata
+        // baseline. A non-metadata callback makes a request ambiguous; it must not
+        // be reassigned to the next song when metadata advances.
         boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
@@ -5068,16 +5069,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
         NativeCurrentSong.Metadata selectedMetadata;
-        long metadataSequence,currentCallbackSequence,currentMetadataCallbackSequence;
+        long metadataSequence,currentMetadataCallbackSequence;
         synchronized(customerMediaSessionLock) {
             if(currentCustomerMediaSession!=session
                     ||!customerActiveMediaSessions.containsKey(session))return false;
             selectedMetadata=customerSessionMetadata.get(session);
             Long metadata=customerSessionMetadataSequences.get(session);
-            Long callback=customerActiveMediaSessions.get(session);
             Long metadataCallback=customerSessionMetadataCallbackSequences.get(session);
             metadataSequence=metadata==null?0L:metadata.longValue();
-            currentCallbackSequence=callback==null?0L:callback.longValue();
             currentMetadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
         }
         // This is a MediaSession-to-MediaSession identity check only. The
@@ -5087,10 +5086,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
             recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
-                android.os.SystemClock.elapsedRealtime());
-        if(request==null)
-            request=recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
-                current.revision,currentOwnerEpoch,currentCallbackSequence,
                 android.os.SystemClock.elapsedRealtime());
         if(request==null)return false;
         if(owner!=nativeOwnerControl
