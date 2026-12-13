@@ -46,6 +46,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'docs/android/A1-394-HONOR50-OWNER-MANUAL-TEST-RU.txt'
@@ -246,15 +247,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify A1-393 current-song presence and UI stability regressions
+      - name: Verify A1-393 and A1-397 song identity/presence regressions
         shell: bash
         run: |
           set -euo pipefail
           python3 -B -m py_compile \
             android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py \
-            android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py
+            android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py \
+            android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
           d=$(mktemp -d)
           trap 'rm -rf -- "$d"' EXIT
           javac --release 17 -d "$d" \
