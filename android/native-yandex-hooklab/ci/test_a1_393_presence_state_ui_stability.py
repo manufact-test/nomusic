@@ -189,16 +189,18 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_a1_396_gates_and_draft_asset_are_in_existing_workflows(self):
+    def test_required_a1_397_gates_and_draft_asset_are_in_existing_workflows(self):
         self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
-        self.assertIn("[build-only-a1-396]", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-397]", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", WORKFLOW)
 
 
 if __name__ == "__main__":
