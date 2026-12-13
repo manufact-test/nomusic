@@ -8,6 +8,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherTrackIdProxyContract.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyLookupTest.java'
@@ -15,7 +16,6 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py'
-      - 'docs/android/A1-392-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - 'docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - 'docs/android/A1-390-CURRENT-SONG-VERSION-STATUS-UI-20261212.md'
       - 'docs/android/NEXT-CHAT.md'
@@ -190,7 +190,7 @@ jobs:
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$bundle/CELIKOM-A1-393-STATUS-UI-STABILITY-HONOR50-20261213.apk"
           test -s "$apk"
-          cp docs/android/A1-392-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-393-RU.txt"
+          cp docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-393-RU.txt"
           python3 - "$RUNNER_TEMP/a1-393-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, sys
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -269,7 +269,7 @@ jobs:
             > "$encrypted_bundle/ENCRYPTED-SHA256SUMS.txt"
           rm -f "$key_file" "$iv_file" "$public_key"
 
-      - name: Upload encrypted A1-392 owner-test bundle
+      - name: Upload encrypted A1-393 owner-test bundle
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-393-owner-test-encrypted
@@ -277,7 +277,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Deliver one unpublished A1-392 owner-test draft
+      - name: Deliver one unpublished A1-393 owner-test draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -300,7 +300,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target main --draft \
             --title "CELIKOM A1-393 — stable song status, visible disabled buttons and notification owner test HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
             --notes "PRIVATE A1-393 UI/STATUS OWNER TEST — NOT A PRODUCT RELEASE. Build-only package: no Android emulator runtime test and no audio test were run. The APK contains the current A1-393 UI/status changes, preserves the existing package identity and persistent owner signer, and is verified for UPDATE_EXISTING only. Scope on HONOR 50: initial panel state, current song/status while switching between CELIKOM and ordinary tracks, two primary buttons always visible and disabled when unavailable, and system notification without «Проверить версию». Do not test or change audio, Start, Stop, Restore, account or server. Do not uninstall, clear data or log out. Product release is not created."
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-392-release-receipt.json"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-393-release-receipt.json"
           python3 - "$RUNNER_TEMP/a1-392-release-receipt.json" "$tag" "$bundle" <<'PY'
           import hashlib, json, pathlib, sys
           receipt = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
