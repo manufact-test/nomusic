@@ -5092,7 +5092,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
             recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentCallbackSequence,
-                currentMetadataCallbackSequence,previousPublisherTrackId,nowMs);
+                currentMetadataCallbackSequence,previousPublisherTrackId,
+                currentPublisherTrackId,nowMs);
         if(request==null)
             request=recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
