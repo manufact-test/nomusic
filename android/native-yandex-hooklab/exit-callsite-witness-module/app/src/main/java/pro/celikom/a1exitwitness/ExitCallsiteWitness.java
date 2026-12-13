@@ -5055,9 +5055,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.os.SystemClock.elapsedRealtime());
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
-        // Bind only when the request is provably from the exact current metadata
-        // baseline. A non-metadata callback makes a request ambiguous; it must not
-        // be reassigned to the next song when metadata advances.
+        // A request with the already-bound publisher ID stays on the current song.
+        // A different publisher ID remains pending for the next metadata callback,
+        // where it can be checked against the previous and (if known) next publisher ID.
         boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession,null);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
