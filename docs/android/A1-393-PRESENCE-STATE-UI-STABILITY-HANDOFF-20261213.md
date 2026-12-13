@@ -2,6 +2,8 @@
 
 Дата: 13.12.2026
 
+> **ИТОГ OWNER TEST A1-393 — FAILED, 13.12.2026.** APK установлена на HONOR 50. Название/исполнитель MediaSession определяются, но на всех песнях статус стал «Не удалось проверить версию песни», обе кнопки видны и disabled. Диагностика `CELIKOM-A1-Diagnostics-1797159030676.txt`: 6 FileInfo request captures, но нет `TRACK_ID_BOUND_TO_CURRENT_REVISION`, `CUSTOMER_VERSION_STATUS`, `PRESENCE_OK` или `PRESENCE_FAILURE`; значит, запрос статуса не запускается. В A1-393 `bindPendingFileInfoRequestTrackId()` ищет capture через digest `current.id` и требует `publisherTrackId.equals(current.id)`. Это нарушает A1-392 инвариант: publisher Track ID и MediaSession Snapshot.id — отдельные значения и могут отличаться. A1-393 test ошибочно закрепил это равенство. См. новое обязательное ТЗ `A1-394-FILEINFO-STATUS-RESTORE-HANDOFF-20261213.md`. Не использовать A1-393 APK и не продолжать её корреляционную схему.
+
 ## Рабочая точка
 
 - Repository: `manufact-test/nomusic`
