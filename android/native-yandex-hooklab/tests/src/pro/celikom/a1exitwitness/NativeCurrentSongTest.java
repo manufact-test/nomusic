@@ -294,11 +294,12 @@ public final class NativeCurrentSongTest {
         // Signed grant proof outlives the short-lived audio grant cache, but
         // remains pinned to the exact current MediaSession revision and owner epoch.
         NativeCurrentSong signedGrantState=new NativeCurrentSong();
+        signedGrantState.setOwnerEpoch(41L);
         signedGrantState.observe(NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A"));
         signedGrantState.setSignedIn(true);
         NativeCurrentSong.Snapshot signedGrantSong=signedGrantState.snapshot();
-        signedGrantState.setPublisherTrackId(signedGrantSong,"44445555",0L);
+        signedGrantState.setPublisherTrackId(signedGrantSong,"44445555",41L);
         signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,41L);
         check("approved".equals(signedGrantState.state().versionStatus)
                 &&signedGrantState.hasSignedGrantApproval(signedGrantSong,41L),
@@ -328,9 +329,12 @@ public final class NativeCurrentSongTest {
             "fresh NONE unlocks actions after pending supersedes the grant proof");
         signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,41L);
         signedGrantState.invalidateSignedGrantApproval(42L);
+        signedGrantState.setOwnerEpoch(42L);
         check("unknown".equals(signedGrantState.state().versionStatus)
                 &&!signedGrantState.hasSignedGrantApproval(signedGrantSong,42L),
             "owner epoch change invalidates signed presence proof");
+        check(signedGrantState.setPublisherTrackId(signedGrantSong,"44445555",42L),
+            "current publisher identity is rebound only under the new owner epoch");
         signedGrantState.setVersionStatusFromPresence(signedGrantSong,"none",42L);
         check("none".equals(signedGrantState.state().versionStatus)
                 &&signedGrantState.state().canSuggest(),
@@ -339,6 +343,9 @@ public final class NativeCurrentSongTest {
         signedGrantState.observe(NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A (remastered)","Artist A","Album A"));
         NativeCurrentSong.Snapshot signedGrantNextRevision=signedGrantState.snapshot();
+        check(signedGrantState.setPublisherTrackId(
+                signedGrantNextRevision,"44445555",42L),
+            "new metadata revision receives its own exact Publisher Track ID");
         check(!signedGrantState.hasSignedGrantApproval(signedGrantNextRevision,42L)
                 &&"unknown".equals(signedGrantState.state().versionStatus),
             "same-ID metadata revision invalidates prior signed presence proof");
