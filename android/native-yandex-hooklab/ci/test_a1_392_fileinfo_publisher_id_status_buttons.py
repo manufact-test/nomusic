@@ -78,6 +78,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         next_claim = correlation.split("synchronized Request claimForNextMetadata", 1)[1].split("synchronized boolean markBound", 1)[0]
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
         self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("currentPublisherTrackId!=null", next_claim)
         self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
         self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
         self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
