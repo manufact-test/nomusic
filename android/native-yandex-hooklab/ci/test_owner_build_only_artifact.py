@@ -24,6 +24,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn('provenance["source_version_code"] == "24025542"', workflow)
         self.assertIn('provenance["owner_signer_sha256"] == "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"', workflow)
         self.assertIn('provenance["source_commit"] == os.environ["GITHUB_SHA"]', workflow)
+        self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '0'", workflow)
+        self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'", workflow)
+        self.assertNotIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", workflow)
+        self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", workflow)
         self.assertNotIn('python3 - "$RUNNER_TEMP/a1-393-release-receipt.json"', workflow)
 
     def setUp(self):
