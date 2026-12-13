@@ -499,7 +499,7 @@ final class NativeCurrentSong {
         if(pinned==null||ownerEpoch<0L||!isExactPublisherTrackId(exactTrackId))return false;
         boolean changed=false;
         synchronized(this) {
-            if(!matchesCurrentSnapshotLocked(pinned))return false;
+            if(this.ownerEpoch!=ownerEpoch||!matchesCurrentSnapshotLocked(pinned))return false;
             changed=!Objects.equals(publisherTrackId,exactTrackId)
                 ||publisherTrackIdRevision!=pinned.revision
                 ||publisherTrackIdOwnerEpoch!=ownerEpoch;
@@ -514,7 +514,7 @@ final class NativeCurrentSong {
     /** Return the publisher ID only for the exact current revision and owner epoch. */
     synchronized String publisherTrackIdForRevision(long metadataRevision,long ownerEpoch) {
         if(publisherTrackId==null)return null;
-        if(ownerEpoch<0L||current==null
+        if(ownerEpoch<0L||this.ownerEpoch!=ownerEpoch||current==null
                 ||publisherTrackIdRevision!=current.revision
                 ||publisherTrackIdOwnerEpoch!=ownerEpoch) {
             clearPublisherTrackIdLocked();
@@ -788,7 +788,15 @@ final class NativeCurrentSong {
                 ownerEpoch=value;
                 if(publisherTrackId!=null&&publisherTrackIdOwnerEpoch!=value)
                     clearPublisherTrackIdLocked();
-                if(signedGrantOwnerEpoch!=value)clearSignedGrantApprovalLocked();
+                if(signedGrantOwnerEpoch!=value) {
+                    boolean grantApproved=versionStatusFromSignedGrant;
+                    clearSignedGrantApprovalLocked();
+                    if(grantApproved&&"approved".equals(versionStatus)) {
+                        versionStatus="unknown";
+                        versionFailure="";
+                        versionStatusRefreshing=false;
+                    }
+                }
                 changed=true;
             }
         }

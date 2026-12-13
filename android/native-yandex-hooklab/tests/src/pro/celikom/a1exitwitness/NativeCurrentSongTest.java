@@ -632,6 +632,7 @@ public final class NativeCurrentSongTest {
         }
 
         NativeCurrentSong publisherTrackState=new NativeCurrentSong();
+        publisherTrackState.setOwnerEpoch(44L);
         publisherTrackState.observe(NativeCurrentSong.Metadata.from(
             "54321",null,182000L,"Publisher ID song","Artist","Album"));
         NativeCurrentSong.Snapshot publisherSong=publisherTrackState.snapshot();
@@ -656,6 +657,7 @@ public final class NativeCurrentSongTest {
             "owner epoch change clears the captured publisher ID");
 
         NativeCurrentSong revisionBoundPublisher=new NativeCurrentSong();
+        revisionBoundPublisher.setOwnerEpoch(7L);
         revisionBoundPublisher.observe(NativeCurrentSong.Metadata.from(
             "54321",null,182000L,"Song A","Artist","Album"));
         NativeCurrentSong.Snapshot beforePublisherRevision=revisionBoundPublisher.snapshot();
@@ -670,6 +672,7 @@ public final class NativeCurrentSongTest {
             "metadata revision change clears the previous publisher ID");
 
         NativeCurrentSong logoutPublisherState=new NativeCurrentSong();
+        logoutPublisherState.setOwnerEpoch(8L);
         logoutPublisherState.observe(NativeCurrentSong.Metadata.from(
             "54321",null,182000L,"Song","Artist","Album"));
         logoutPublisherState.setSignedIn(true);
