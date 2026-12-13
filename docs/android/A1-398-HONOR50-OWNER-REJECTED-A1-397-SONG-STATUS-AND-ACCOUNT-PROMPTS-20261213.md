@@ -252,22 +252,22 @@ A1-397 owner build-only workflow был успешен, но standard native ARM
 
 **Этот addendum и документ [A1-399 handoff](A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md) новее старого раздела 8 выше и заменяют его как актуальную точку продолжения.** Старый раздел 8 сохраняется как историческое сообщение до новых коммитов.
 
-Текущая ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`  
-Branch HEAD: \`7377d6f94b424f17066ad61c3e14ee069af851c4\`  
-Последний runtime code commit: \`3a3c1f33e590392cda2b3343ee3a6efca072f4b7\`.
+Текущая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
+Последний non-documentation checkpoint: `7377d6f94b424f17066ad61c3e14ee069af851c4`; после него записаны только handoff-документы.  
+Последний runtime code commit: `3a3c1f33e590392cda2b3343ee3a6efca072f4b7`.
 
 Что сделано:
 - Добавлен failing regression, доказавший ошибочную привязку current A к B по callback sequence; исходный JVM run упал на assertion line 381.
-- Затем добавлен \`prefetchProven\`: по умолчанию false, next-song claim принимает только explicit true. JVM A1-394 на commits c625 и 3a3 прошёл.
-- Добавлен read-only AccountManager witness для \`getAuthToken\` и \`getAuthTokenByFeatures\`, с bounded API/caller/process/account-type evidence.
+- Затем добавлен `prefetchProven`: по умолчанию false, next-song claim принимает только explicit true. JVM A1-394 на commits c625 и 3a3 прошёл.
+- Добавлен read-only AccountManager witness для `getAuthToken` и `getAuthTokenByFeatures`, с bounded API/caller/process/account-type evidence.
 - Добавлен bounded account witness summary и классификация resumed account grant/picker Activity.
 
 Что не сделано:
-- Production \`recentFileInfoRequests.record()\` всё ещё использует overload без boolean, поэтому каждый реальный запрос записывается с \`prefetchProven=false\`; настоящий prefetch не может пройти next-song claim. Не считать P0-B закрытой.
-- \`NativeCurrentSong.State\` всё ещё не содержит ownerEpoch/stateSequence; WebPanel/JS защищён только revision. Единая публикация статуса и двух кнопок ещё не исправлена.
+- Production `recentFileInfoRequests.record()` всё ещё использует overload без boolean, поэтому каждый реальный запрос записывается с `prefetchProven=false`; настоящий prefetch не может пройти next-song claim. Не считать P0-B закрытой.
+- `NativeCurrentSong.State` всё ещё не содержит ownerEpoch/stateSequence; WebPanel/JS защищён только revision. Единая публикация статуса и двух кнопок ещё не исправлена.
 - Реальный account prompt trigger не пойман: runtime witness events отсутствуют; точный requester/API/caller не установлен.
-- Latest account isolated workflow #49146244425 падает на \`IndentationError\` line 297; предыдущий run #49146178734 падал на \`IndexError\`.
-- Native ARM13 #49146178717: 25 observations, 0 resumed, \`native_clone_main_75s=false\`, FCK response boundary NO_GO.
+- Latest account isolated workflow #49146244425 падает на `IndentationError` line 297; предыдущий run #49146178734 падал на `IndexError`.
+- Native ARM13 #49146178717: 25 observations, 0 resumed, `native_clone_main_75s=false`, FCK response boundary NO_GO.
 - x64 compile #49146178787 был IN_PROGRESS на последней проверке; перепроверить.
 
 **APK не собирать.** Все P0, поведенческие регрессии и обязательные CI gates должны быть закрыты до одной приватной UPDATE_EXISTING APK. Полная детализация и первое сообщение следующему чату — в A1-399 handoff.
