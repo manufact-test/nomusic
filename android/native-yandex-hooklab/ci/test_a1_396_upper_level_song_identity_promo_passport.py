@@ -11,6 +11,7 @@ SONG = (APP / "NativeCurrentSong.java").read_text(encoding="utf-8")
 PACKER = (BASE / "ci" / "owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 SYNC_HELPER = (BASE / "ci" / "a1_passport_sync_exact.py").read_text(encoding="utf-8")
 OWNER_WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
+OWNER = (APP / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 STANDARD_WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-metrica-init-state-observer-arm13.yml").read_text(encoding="utf-8")
 
 
@@ -19,28 +20,35 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_current_and_prefetch_claims_use_distinct_sequence_roles(self):
+    def test_ambiguous_previous_generation_never_claims_next_song_and_prefetch_stays_independent(self):
         current_claim = self.between(SONG, "synchronized Request claimForCurrentMetadata",
-                                     "synchronized Request claimForNextMetadata")
-        next_claim = self.between(SONG, "synchronized Request claimForNextMetadata",
-                                  "synchronized boolean markBound")
+                                     "synchronized boolean markBound")
         binding = self.between(EXIT, "private boolean bindPendingFileInfoRequestTrackId(",
                                "private void discardPendingFileInfoRequestsForMediaSession(")
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", current_claim)
         self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", current_claim)
-        self.assertNotIn("request.callbackSequence!=currentCallbackSequence", current_claim)
-        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
-        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
-        self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
+        self.assertIn("if(request.metadataSequence<metadataSequence) {", current_claim)
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
+        self.assertNotIn("claimForNextMetadata", SONG)
+        self.assertNotIn("claimForNextMetadata", binding)
         self.assertIn("request.ownerEpoch!=ownerEpoch", SONG)
         self.assertIn("REQUEST_TTL_MS", SONG)
         self.assertIn("candidates.size()!=1", SONG)
         self.assertIn("currentMetadataCallbackSequence", binding)
         self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
-        self.assertIn("claimForNextMetadata(session,metadataSequence", binding)
         self.assertIn("metadataCallbackNow", binding)
         self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
+
+        # The real FileInfo grant prefetch is independent from revision binding:
+        # it still warms the exact publisher ID and keeps the response path intact.
+        self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
+        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        prefetch = self.between(OWNER, "void warmFileInfoGrantFromPublisherTrackId(",
+                                "NativeGrantContract.Grant grantForFileInfoResponse(")
+        self.assertIn("fileInfoGrantCache.acquire(", prefetch)
+        self.assertIn("fileInfoNetwork.execute(", prefetch)
+        self.assertIn("acceptedRequestRevision", prefetch)
 
     def test_set_active_refreshes_baseline_but_playback_state_only_changes_priority(self):
         active_hook = self.between(EXIT, "if(!customerActiveHookReady)", "customerActiveHookReady=true;")
