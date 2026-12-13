@@ -333,7 +333,7 @@ jobs:
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["product_release"] is False
           assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"
-          print("CELIKOM_A1_395_OWNER_TEST_DRAFT_READY", receipt["url"])
+          print("CELIKOM_A1_396_OWNER_TEST_DRAFT_READY", receipt["url"])
           PY
           download_dir="$RUNNER_TEMP/a1-396-release-assets"
           mkdir -p "$download_dir"
@@ -367,5 +367,5 @@ jobs:
           sums = (downloaded / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
           apk_lines = [line for line in sums if line.rstrip().endswith(apk_name)]
           assert len(apk_lines) == 1 and apk_lines[0].split()[0] == apk_sha
-          print("CELIKOM_A1_395_RELEASE_ASSET_SHA256_VERIFIED", apk_sha)
+          print("CELIKOM_A1_396_RELEASE_ASSET_SHA256_VERIFIED", apk_sha)
           PY
