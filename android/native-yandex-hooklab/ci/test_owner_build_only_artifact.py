@@ -12,6 +12,13 @@ from owner_phone_diagnostic_artifact import (
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
+    def test_a1_393_delivery_validates_the_receipt_file_it_creates(self):
+        workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
+                    / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
+        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-393-release-receipt.json"', workflow)
+        self.assertIn('python3 - "$RUNNER_TEMP/a1-393-release-receipt.json" "$tag" "$bundle"', workflow)
+        self.assertNotIn('python3 - "$RUNNER_TEMP/a1-392-release-receipt.json"', workflow)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
