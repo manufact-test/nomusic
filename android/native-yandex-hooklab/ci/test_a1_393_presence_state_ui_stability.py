@@ -53,6 +53,14 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
         self.assertIn("markBound(", binding)
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
+        current_claim = self.between(
+            correlation,
+            "synchronized Request claimForCurrentMetadata",
+            "synchronized Request claimForNextMetadata",
+        )
+        self.assertIn("if(request.metadataSequence<metadataSequence)continue;", current_claim)
+        self.assertIn("if(request.songRevision!=currentRevision)", current_claim)
+        self.assertNotIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim.split("if(request.songRevision!=currentRevision)", 1)[0])
         self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)

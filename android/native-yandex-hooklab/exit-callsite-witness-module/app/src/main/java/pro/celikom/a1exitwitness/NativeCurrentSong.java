@@ -109,11 +109,13 @@ final class NativeCurrentSong {
             for(Request request:requests.values()) {
                 if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
                 if(request.mediaSession.get()!=session)continue;
-                if(request.metadataSequence<metadataSequence) {
+                // A request from the immediately preceding generation is
+                // reserved for claimForNextMetadata; do not consume it here.
+                if(request.metadataSequence<metadataSequence)continue;
+                if(request.metadataSequence!=metadataSequence)continue;
+                if(request.songRevision!=currentRevision) {
                     request.pending=false;request.boundRevision=-1L;continue;
                 }
-                if(request.metadataSequence!=metadataSequence
-                        ||request.songRevision!=currentRevision)continue;
                 if(request.callbackSequence!=request.metadataCallbackSequence
                         ||request.callbackSequence!=currentCallbackSequence)continue;
                 candidates.add(request);

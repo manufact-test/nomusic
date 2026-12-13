@@ -324,6 +324,9 @@ public final class NativeCurrentSongTest {
         check(correlation.claimForCurrentMetadata(mediaSession,10L,7L,44L,101L,1011L)==null
                 &&correlation.revisionFor("digest-b",44L,1012L)==-1L,
             "prefetched publisher ID cannot bind to the old MediaSession revision");
+        check(correlation.claimForCurrentMetadata(mediaSession,11L,8L,44L,102L,1019L)==null
+                &&correlation.revisionFor("digest-b",44L,1019L)==-1L,
+            "current-revision claim must leave the preceding-generation request pending");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request requestB=
             correlation.claimForNextMetadata(mediaSession,11L,8L,44L,102L,1020L);
         check(requestB!=null&&"9876543210123".equals(requestB.publisherTrackId)
@@ -335,6 +338,9 @@ public final class NativeCurrentSongTest {
         // A -> B -> A: the returned A gets a fresh request and a fresh revision.
         correlation.record("digest-a","1234567890123",mediaSession,
             44L,11L,8L,103L,102L,1030L);
+        check(correlation.claimForCurrentMetadata(mediaSession,12L,9L,44L,104L,1039L)==null
+                &&correlation.revisionFor("digest-a",44L,1039L)==-1L,
+            "A-B-A current-revision check must preserve the next-generation request");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request returnedA=
             correlation.claimForNextMetadata(mediaSession,12L,9L,44L,104L,1040L);
         check(returnedA!=null&&"1234567890123".equals(returnedA.publisherTrackId)
@@ -347,7 +353,8 @@ public final class NativeCurrentSongTest {
             44L,12L,9L,105L,104L,1050L);
         correlation.record("digest-d","3333333333333",mediaSession,
             44L,12L,9L,105L,104L,1051L);
-        check(correlation.claimForNextMetadata(mediaSession,13L,10L,44L,106L,1060L)==null
+        check(correlation.claimForCurrentMetadata(mediaSession,13L,10L,44L,106L,1059L)==null
+                &&correlation.claimForNextMetadata(mediaSession,13L,10L,44L,106L,1060L)==null
                 &&correlation.revisionFor("digest-c",44L,1061L)==-1L
                 &&correlation.revisionFor("digest-d",44L,1061L)==-1L,
             "two requests in one metadata generation are ambiguous and neither is selected");
@@ -373,6 +380,13 @@ public final class NativeCurrentSongTest {
         check(correlation.claimForNextMetadata(mediaSession,16L,13L,44L,112L,1120L)==null
                 &&correlation.claimForNextMetadata(mediaSession,17L,14L,44L,113L,1130L)==null,
             "skipped metadata generations never bind an old request to a later song");
+
+        correlation.record("digest-i","8888888888888",mediaSession,
+            44L,18L,15L,116L,116L,1300L);
+        check(correlation.claimForCurrentMetadata(mediaSession,18L,16L,44L,116L,1301L)==null
+                &&correlation.revisionFor("digest-i",44L,1302L)==-1L
+                &&correlation.claimForNextMetadata(mediaSession,19L,17L,44L,117L,1303L)==null,
+            "a request captured against a different revision in the same metadata generation is invalidated");
 
         correlation.record("digest-h","7777777777777",mediaSession,
             44L,17L,14L,114L,113L,1200L);
