@@ -18,7 +18,7 @@
 - GitHub: manufact-test/nomusic
 - Единственная рабочая ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - Live branch HEAD на момент handoff: 3b68da792b71d597b8777c76296245e48497163b
-- Последний Android runtime code HEAD: b1d3f7997556c9d3b05e43e748de8b531201faf4
+- Последний Android runtime code HEAD на момент сборки A1-396: 705e0b1117fa263a344f721b7d67ae3d39d4977c
 - A1-395 packaging-only commit: a1a746a0a8e5f5e328df589c53921c7a1a8db6bf
 - A1-396 output-name/workflow correction: f9016f13a2180eeaaf56ee5ff0e184e8ecfd2ccb
 - Последний workflow-only commit, исключающий private x64 research из owner build-only: 3b68da792b71d597b8777c76296245e48497163b
@@ -34,7 +34,7 @@
 - Install mode: UPDATE_EXISTING.
 - A1-396 Draft Release — private owner test, не product release.
 
-A1-396 была собрана на runtime-коде b1d3f799 с packaging-настройкой A1-395. Не путать успешный build/CI с успешной ручной проверкой song identity.
+A1-396 была собрана на runtime-коде 705e0b1117fa263a344f721b7d67ae3d39d4977c (после song-correlation change 473b92ffaceae2820ffc601d5015e7b7d569a969) с packaging-настройкой A1-395. Успешный owner build run 49128164507 использовал workflow commit f9016f13a2180eeaaf56ee5ff0e184e8ecfd2ccb; сам f9016 менял только имя APK/упаковочную проверку. Не путать успешный build/CI с успешной ручной проверкой song identity.
 
 ## 2. Фактический результат проверки владельцем на HONOR 50
 
@@ -78,9 +78,9 @@ A1-396 была собрана на runtime-коде b1d3f799 с packaging-на�
 
 android/native-yandex-hooklab/exit-callsite-witness-module/
 
-Ключевые места в runtime code HEAD b1d3f799:
+Ключевые места в runtime code HEAD 705e0b1117fa263a344f721b7d67ae3d39d4977c:
 
-- ExitCallsiteWitness.java, примерно строки 5022–5062: rememberFileInfoRequestTrackId().
+- ExitCallsiteWitness.java в runtime code HEAD 705e0b1117fa263a344f721b7d67ae3d39d4977c, примерно строки 5022–5062: rememberFileInfoRequestTrackId().
 - ExitCallsiteWitness.java, примерно строки 5065–5128: bindPendingFileInfoRequestTrackId().
 - ExitCallsiteWitness.java, примерно строки 9211–9229: MediaSession.setMetadata hook.
 - ExitCallsiteWitness.java, примерно строки 9249–9265: MediaSession.setActive hook.

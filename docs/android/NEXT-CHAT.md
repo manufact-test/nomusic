@@ -5,7 +5,7 @@
 **GitHub:** manufact-test/nomusic  
 **Рабочая ветка:** experiment/android-a1-metrica-init-state-observer-arm13-20261112  
 **Live branch HEAD:** перед работой получить из GitHub; не использовать сохранённый SHA как текущий.  
-**Последний Android runtime code HEAD:** b1d3f7997556c9d3b05e43e748de8b531201faf4  
+**Последний Android runtime code HEAD:** 705e0b1117fa263a344f721b7d67ae3d39d4977c  
 **Frozen audio baseline:** 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
 
 ## Прочитать только один документ
@@ -24,7 +24,7 @@
 
 ## Первое действие
 
-1. Получить live HEAD ветки и проверить, что runtime code HEAD всё ещё b1d3f7997556c9d3b05e43e748de8b531201faf4.
+1. Получить live HEAD ветки и проверить, что runtime code HEAD всё ещё 705e0b1117fa263a344f721b7d67ae3d39d4977c.
 2. Следовать только A1-397 handoff. A1-396 handoff читать только для истории, если понадобится.
 3. Сначала добавить failing behavioral test для FileInfo request A, захваченного ПОСЛЕ playback-state callback, затем metadata B.
 4. Отдельно доказать, что настоящий prefetch B остаётся корректным. Не исправлять один сценарий ценой второго.
