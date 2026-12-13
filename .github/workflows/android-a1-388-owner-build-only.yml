@@ -289,6 +289,12 @@ jobs:
           test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           test "$(gh repo view "$GITHUB_REPOSITORY" --json defaultBranchRef --jq .defaultBranchRef.name)" = main
+          # Keep exactly one current A1-394 owner-test draft; discard stale drafts from earlier attempts.
+          previous_drafts="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == true and (.tagName | startswith("celikom-a1-394-owner-test-"))) | .tagName')"
+          while IFS= read -r previous_tag; do
+            [ -n "$previous_tag" ] || continue
+            gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done <<< "$previous_drafts"
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           tag="celikom-a1-394-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           apk="$bundle/CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213.apk"

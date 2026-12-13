@@ -151,6 +151,9 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('customerGet("entitlement"', snapshot)
         self.assertIn('send("admin",json("allowed",false))', snapshot)
         self.assertIn("diagnostics-slot", PANEL)
+        mobile_css = PANEL.split("private static final String MOBILE_CSS =", 1)[1].split("private static final String NATIVE_JS =", 1)[0]
+        self.assertIn(".diagnostics-slot{height:24px", mobile_css)
+        self.assertIn(".access-status{height:31px", mobile_css)
         self.assertIn("height: 24px", PANEL)
         self.assertIn("height: 31px", PANEL)
         self.assertNotIn("Загрузка доступа…", PANEL)
