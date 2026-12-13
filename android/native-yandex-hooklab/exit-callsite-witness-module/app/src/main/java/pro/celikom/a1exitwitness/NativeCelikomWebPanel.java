@@ -254,6 +254,12 @@ final class NativeCelikomWebPanel {
         }
     }
 
+    private static String publisherTrackIdForState(NativeCurrentSong.State state) {
+        if(state==null||state.song==null||state.revision!=state.song.revision
+                ||state.publisherTrackIdOwnerEpoch!=state.ownerEpoch)return null;
+        return state.publisherTrackId;
+    }
+
     private void publishSongState(NativeCurrentSong.State state) {
         publishSongState(state,null);
     }
@@ -267,7 +273,7 @@ final class NativeCelikomWebPanel {
         if(state.ownerEpoch!=ownerEpoch)return;
         NativeCurrentSong.Snapshot song=state.song;
         String publisherTrackId=song==null?null:
-            control.currentPublisherTrackIdForRevision(song.revision);
+            publisherTrackIdForState(state);
         if(song!=null&&publisherTrackId==null&&!"unknown".equals(state.versionStatus)) {
             songState.setVersionStatus(song,"unknown");
             state=songState.state();
@@ -275,7 +281,7 @@ final class NativeCelikomWebPanel {
             ownerEpoch=state.ownerEpoch;
             song=state.song;
             publisherTrackId=song==null?null:
-                control.currentPublisherTrackIdForRevision(song.revision);
+                publisherTrackIdForState(state);
         }
         if(song!=null&&publisherTrackId!=null&&"none".equals(state.versionStatus)
                 &&(control.hasFreshFileInfoGrant(publisherTrackId,song.revision)
@@ -288,7 +294,7 @@ final class NativeCelikomWebPanel {
             if(state.ownerEpoch!=control.ownerEpoch())return;
             song=state.song;
             publisherTrackId=song==null?null:
-                control.currentPublisherTrackIdForRevision(song.revision);
+                publisherTrackIdForState(state);
         }
         NativeCurrentSong.State latest=songState.state();
         if(latest.ownerEpoch!=ownerEpoch||control.ownerEpoch()!=ownerEpoch)return;
@@ -298,6 +304,7 @@ final class NativeCelikomWebPanel {
         }
         state=latest;
         song=state.song;
+        publisherTrackId=publisherTrackIdForState(state);
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,

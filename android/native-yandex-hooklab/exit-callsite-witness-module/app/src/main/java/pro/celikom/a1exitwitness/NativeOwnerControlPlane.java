@@ -466,16 +466,20 @@ final class NativeOwnerControlPlane {
         return scoped;
     }
 
+    /**
+     * The current-song state already contains a Publisher Track ID bound to its
+     * exact metadata revision and owner epoch. The 120-second request registry
+     * TTL applies only to pending correlation/grant acceptance; it must not
+     * erase an already-bound current song from the UI or presence path.
+     */
     String currentPublisherTrackIdForRevision(long metadataRevision) {
         if(metadataRevision<0L)return null;
         long ownerEpoch=epoch.get();
         String exactTrackId=ExitCallsiteWitness.customerPublisherTrackIdForRevision(
             metadataRevision,ownerEpoch);
-        if(!NativeGrantContract.isExactTrackId(exactTrackId))return null;
-        long requestRevision=fileInfoRequestRevision.forPublisherTrackId(exactTrackId);
-        return NativeCurrentSong.grantRevisionForCurrentSong(
-            requestRevision,ExitCallsiteWitness.customerCurrentSong())==metadataRevision
-                ?exactTrackId:null;
+        if(ownerEpoch!=epoch.get()||!NativeGrantContract.isExactTrackId(exactTrackId))
+            return null;
+        return exactTrackId;
     }
 
     boolean hasFreshFileInfoGrant(String trackId,long metadataRevision) {

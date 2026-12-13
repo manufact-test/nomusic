@@ -488,6 +488,92 @@ public final class NativeCurrentSongTest {
                 &&unknownPreviousId.hasRecent("digest-unknown-prefetch",3022L),
             "without A's known publisher ID an ambiguous request remains unbound but recent");
 
+        // The real production record() caller uses the legacy overload because no
+        // exact next-song prefetch provenance exists. Such a request must stay
+        // ambiguous across the next metadata callback.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation unprovenProductionPrefetch =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object unprovenProductionSession=new Object();
+        unprovenProductionPrefetch.record("ambiguous-b-unproven","7777777777777",
+            unprovenProductionSession,44L,50L,49L,501L,500L,5000L);
+        check(unprovenProductionPrefetch.claimForCurrentMetadata(
+                unprovenProductionSession,50L,49L,44L,500L,"6666666666666",5001L)==null
+                &&unprovenProductionPrefetch.claimForNextMetadata(
+                    unprovenProductionSession,51L,50L,44L,502L,502L,
+                    "6666666666666",null,5002L)==null
+                &&unprovenProductionPrefetch.revisionFor(
+                    "ambiguous-b-unproven",44L,5003L)==-1L
+                &&unprovenProductionPrefetch.hasRecent(
+                    "ambiguous-b-unproven",5003L),
+            "production-default ambiguous B prefetch remains unbound after B metadata");
+
+        // Once a FileInfo request has been bound to the exact current revision,
+        // its short request-provenance TTL must not erase the durable ID stored
+        // in NativeCurrentSong.State or disable the same song's actions.
+        NativeCurrentSong retainedPublisherState=new NativeCurrentSong();
+        retainedPublisherState.setOwnerEpoch(44L);
+        retainedPublisherState.observe(NativeCurrentSong.Metadata.from(
+            "65432",null,182000L,"Song retained","Artist","Album"));
+        retainedPublisherState.setSignedIn(true);
+        NativeCurrentSong.Snapshot retainedPublisherSong=retainedPublisherState.snapshot();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation expiringRequest =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object expiringRequestSession=new Object();
+        expiringRequest.record("bound-request-expiry","9090909090909",expiringRequestSession,
+            44L,70L,retainedPublisherSong.revision,700L,700L,7000L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request retainedRequest =
+            expiringRequest.claimForCurrentMetadata(expiringRequestSession,70L,
+                retainedPublisherSong.revision,44L,700L,null,7001L);
+        check(retainedRequest!=null
+                &&expiringRequest.markBound(retainedRequest,retainedPublisherSong.revision,44L)
+                &&retainedPublisherState.setPublisherTrackId(
+                    retainedPublisherSong,"9090909090909",44L),
+            "bound request establishes the exact durable publisher identity");
+        retainedPublisherState.setVersionStatus(retainedPublisherSong,"none");
+        long afterRequestTtl=7000L
+            +NativeCurrentSong.PublisherFileInfoRevisionCorrelation.REQUEST_TTL_MS+1L;
+        check(expiringRequest.revisionFor("bound-request-expiry",44L,afterRequestTtl)==-1L,
+            "short-lived request provenance expires as designed");
+        check("9090909090909".equals(retainedPublisherState.publisherTrackIdForRevision(
+                    retainedPublisherSong.revision,44L))
+                &&"9090909090909".equals(retainedPublisherState.state().publisherTrackId)
+                &&retainedPublisherState.state().publisherTrackIdOwnerEpoch==44L
+                &&retainedPublisherState.state().canSuggest()
+                &&retainedPublisherState.state().canUpload(),
+            "bound Publisher Track ID and same-song actions survive request TTL");
+
+        // Closing a WebPanel detaches its observer; reopening must immediately
+        // receive the latest B snapshot, never a late presence result for A.
+        NativeCurrentSong panelLifecycleState=new NativeCurrentSong();
+        panelLifecycleState.setOwnerEpoch(44L);
+        panelLifecycleState.setSignedIn(true);
+        java.util.List<NativeCurrentSong.State> firstPanelStates=
+            new java.util.ArrayList<>();
+        NativeCurrentSong.Observer firstPanelObserver=firstPanelStates::add;
+        panelLifecycleState.addObserver(firstPanelObserver);
+        panelLifecycleState.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Panel A","Artist","Album"));
+        NativeCurrentSong.Snapshot panelA=panelLifecycleState.snapshot();
+        panelLifecycleState.setVersionStatus(panelA,"none");
+        panelLifecycleState.removeObserver(firstPanelObserver);
+        panelLifecycleState.observe(NativeCurrentSong.Metadata.from(
+            "65432",null,182000L,"Panel B","Artist","Album"));
+        NativeCurrentSong.Snapshot panelB=panelLifecycleState.snapshot();
+        panelLifecycleState.setVersionStatus(panelA,"approved");
+        java.util.List<NativeCurrentSong.State> reopenedPanelStates=
+            new java.util.ArrayList<>();
+        NativeCurrentSong.Observer reopenedPanelObserver=reopenedPanelStates::add;
+        panelLifecycleState.addObserver(reopenedPanelObserver);
+        check(reopenedPanelStates.size()==1
+                &&reopenedPanelStates.get(0).song!=null
+                &&reopenedPanelStates.get(0).song.revision==panelB.revision
+                &&"Panel B".equals(reopenedPanelStates.get(0).song.title)
+                &&"unknown".equals(reopenedPanelStates.get(0).versionStatus)
+                &&!reopenedPanelStates.get(0).canSuggest()
+                &&!reopenedPanelStates.get(0).canUpload(),
+            "reopened WebPanel immediately receives current B and ignores late A presence");
+        panelLifecycleState.removeObserver(reopenedPanelObserver);
+
         // setActive(true) establishes a fresh current baseline for an already-known
         // metadata object; a request captured after activation is current.
         playbackCorrelation.record("digest-current-after-activation","4444444444444",

@@ -9,6 +9,7 @@ EXIT = (APP / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
 OWNER = (APP / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 SONG = (APP / "NativeCurrentSong.java").read_text(encoding="utf-8")
 JAVA_TEST = (BASE / "tests" / "src" / "pro" / "celikom" / "a1exitwitness" / "NativeCurrentSongTest.java").read_text(encoding="utf-8")
+PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 
 
 class A1397SongIdentityCorrelationTests(unittest.TestCase):
@@ -67,6 +68,17 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("requestMetadataSequence", EXIT)
         self.assertIn("requestCallbackSequence", EXIT)
         self.assertIn("requestMetadataCallbackSequence", EXIT)
+        production_request = self.between(
+            EXIT,
+            "private boolean rememberFileInfoRequestTrackId(Object value)",
+            "private boolean bindPendingFileInfoRequestTrackId(",
+        )
+        record_arguments = production_request.split(
+            "recentFileInfoRequests.record(", 1
+        )[1].split(");", 1)[0]
+        self.assertIn("requestMetadataCallbackSequence", record_arguments)
+        self.assertNotIn("prefetchProven", record_arguments)
+        self.assertNotIn(",true", record_arguments)
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
         self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
         self.assertIn("hasRecentFileInfoRequestTrackId(trackId)", EXIT)
@@ -81,6 +93,49 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("acceptedRequestRevision", prefetch)
         self.assertIn("if(acceptedRevision>=0L)", prefetch)
         self.assertIn("fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)", prefetch)
+
+    def test_ui_consumes_durable_publisher_identity_from_one_immutable_state(self):
+        owner_lookup = self.between(
+            OWNER,
+            "String currentPublisherTrackIdForRevision(",
+            "boolean hasFreshFileInfoGrant(",
+        )
+        self.assertIn("customerPublisherTrackIdForRevision(", owner_lookup)
+        self.assertIn("ownerEpoch!=epoch.get()", owner_lookup)
+        self.assertNotIn("fileInfoRequestRevision.forPublisherTrackId", owner_lookup)
+
+        publish = self.between(
+            PANEL,
+            "private void publishSongState(NativeCurrentSong.State state,Runnable after)",
+            "private void snapshot()",
+        )
+        self.assertIn("publisherTrackIdForState(state)", publish)
+        self.assertNotIn("control.currentPublisherTrackIdForRevision", publish)
+        self.assertIn("latest.stateSequence!=state.stateSequence", publish)
+        for field in [
+            '"trackId",publisherTrackId==null?"":publisherTrackId',
+            '"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch',
+            '"revision",state.revision',
+            '"ownerEpoch",state.ownerEpoch',
+            '"stateSequence",state.stateSequence',
+            '"versionStatus",state.versionStatus',
+            '"canSuggest",state.canSuggest()',
+            '"canUpload",state.canUpload()',
+        ]:
+            self.assertIn(field, publish)
+        self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
+        self.assertIn("songState.addObserver(songObserver)", PANEL)
+        self.assertIn("songState.removeObserver(songObserver)", PANEL)
+        self.assertIn("publishSongState(songState.state()", PANEL)
+        self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", PANEL)
+        self.assertIn("incomingSequence<currentSequence", PANEL)
+        self.assertIn("suggestButton.hidden=false", PANEL)
+        self.assertIn("uploadButton.hidden=false", PANEL)
+        self.assertIn("suggestButton.disabled=!canSuggest", PANEL)
+        self.assertIn("uploadButton.disabled=!canUpload", PANEL)
+        self.assertIn("ambiguous-b-unproven", JAVA_TEST)
+        self.assertIn("bound-request-expiry", JAVA_TEST)
+        self.assertIn("reopened WebPanel immediately receives current B", JAVA_TEST)
 
     def test_regression_covers_current_a_after_playback_true_prefetch_b_and_long_switch_series(self):
         self.assertIn("postPlaybackCurrent", JAVA_TEST)
