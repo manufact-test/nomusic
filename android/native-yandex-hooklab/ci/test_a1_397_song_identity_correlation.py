@@ -12,6 +12,7 @@ OWNER = (APP / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 SONG = (APP / "NativeCurrentSong.java").read_text(encoding="utf-8")
 JAVA_TEST = (BASE / "tests" / "src" / "pro" / "celikom" / "a1exitwitness" / "NativeCurrentSongTest.java").read_text(encoding="utf-8")
 PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+NOTIFICATION = (APP / "NativeCelikomNotification.java").read_text(encoding="utf-8")
 
 
 class A1397SongIdentityCorrelationTests(unittest.TestCase):
@@ -174,6 +175,42 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", SONG)
         self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", SONG)
 
+
+
+    def test_android13_lifecycle_never_auto_requests_notification_permission(self):
+        resume = self.between(
+            EXIT,
+            "@Override public void onActivityResumed(Activity activity)",
+            "@Override public void onActivityPaused(Activity activity)",
+        )
+        self.assertIn("customerNotification.refreshIfPermissionGranted();", resume)
+        self.assertIn("customerNotification.refresh();", resume)
+        self.assertNotIn("requestPermissions(", resume)
+        self.assertNotIn("ensurePermission(", resume)
+        self.assertIn("void refreshIfPermissionGranted()", NOTIFICATION)
+        self.assertNotIn("requestPermissions(", NOTIFICATION)
+        self.assertNotIn("permissionPromptRequested", NOTIFICATION)
+
+    def test_android13_notification_fails_closed_without_a_granted_permission(self):
+        entry = self.between(
+            NOTIFICATION,
+            "void refreshIfPermissionGranted()",
+            "void refresh()",
+        )
+        gate = self.between(
+            NOTIFICATION,
+            "private boolean permissionGranted()",
+            "@Override public void onChanged",
+        )
+        self.assertIn("Build.VERSION.SDK_INT>=33", entry)
+        self.assertIn("checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)", entry)
+        self.assertIn("!=PackageManager.PERMISSION_GRANTED)return;", entry)
+        self.assertIn("checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)", gate)
+        self.assertIn("==PackageManager.PERMISSION_GRANTED", gate)
+        self.assertIn("manager.areNotificationsEnabled()", gate)
+        self.assertIn("Notification.CATEGORY_STATUS", NOTIFICATION)
+        self.assertIn(".setOngoing(false)", NOTIFICATION)
+        self.assertNotIn("new MediaSession(", NOTIFICATION)
 
     def test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic(self):
         node = shutil.which("node")

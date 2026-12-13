@@ -73,9 +73,9 @@ const payload = (overrides = {}) => Object.assign({
   canUpload: true
 }, overrides);
 
-const assertButtons = (suggestDisabled, uploadDisabled, version) => {
-  const suggest = ui.q("[data-action=suggest]");
-  const upload = ui.q("[data-action=add]");
+const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) => {
+  const suggest = target.q("[data-action=suggest]");
+  const upload = target.q("[data-action=add]");
   assert.equal(suggest.hidden, false, "suggest CTA must remain visible");
   assert.equal(upload.hidden, false, "upload CTA must remain visible");
   assert.equal(suggest.disabled, suggestDisabled, "suggest CTA state must match this song snapshot");
@@ -243,4 +243,135 @@ assert.equal(ui.state.revision, 3);
 assert.equal(ui.q("[data-track]").dataset.trackId, "333333333");
 assertButtons(false, false, "none");
 
-console.log("PASS: embedded WebPanel renderCurrentSong atomic identity/status/CTA scenarios");
+
+// Regression 1: A -> B -> A and My Wave must not inherit another track's status.
+// Use 12 real renderer updates (not static string assertions), with an old callback after each.
+const mixed = buildRenderer();
+mixed.q("[data-suggest-panel]").hidden = true;
+mixed.q("[data-upload-panel]").hidden = true;
+let expectedTitle = "";
+let expectedTrackId = "";
+for (let index = 0; index < 12; index++) {
+  const phase = index % 4;
+  const title = phase === 0 ? "Наша A" : phase === 1 ? "Моя волна B"
+    : phase === 2 ? "Наша C" : "Наша A";
+  const trackId = phase === 0 || phase === 3 ? "101010101"
+    : phase === 1 ? "202020202" : "303030303";
+  const versionStatus = phase === 0 || phase === 3 ? "approved"
+    : phase === 1 ? "none" : "pending";
+  const actionable = versionStatus === "none";
+  const revision = index + 10;
+  mixed.renderCurrentSong(payload({
+    id: "media-session-" + index,
+    title,
+    artist: "Артист " + phase,
+    trackId,
+    revision,
+    ownerEpoch: 7,
+    publisherTrackIdOwnerEpoch: 7,
+    stateSequence: index + 1,
+    versionStatus,
+    canSuggest: actionable,
+    canUpload: actionable
+  }));
+  assert.equal(mixed.state.title, title, "12 switches: title mismatch " + index);
+  assert.equal(mixed.q("[data-track]").dataset.trackId, trackId,
+    "12 switches: Publisher ID mismatch " + index);
+  assertButtons(!actionable, !actionable, versionStatus, mixed);
+  if (index > 0) {
+    mixed.renderCurrentSong(payload({
+      title: "ЗАПОЗДАВШИЙ СТАРЫЙ ТРЕК",
+      trackId: "999999999",
+      revision: revision - 1,
+      ownerEpoch: 7,
+      publisherTrackIdOwnerEpoch: 7,
+      stateSequence: index,
+      versionStatus: "approved",
+      canSuggest: false,
+      canUpload: false
+    }));
+    assert.equal(mixed.state.title, title, "stale song overwrote active title " + index);
+    assert.equal(mixed.q("[data-track]").dataset.trackId, trackId,
+      "stale Publisher ID overwrote active " + index);
+    assertButtons(!actionable, !actionable, versionStatus, mixed);
+  }
+  expectedTitle = title;
+  expectedTrackId = trackId;
+}
+assert.equal(expectedTitle, "Наша A");
+assert.equal(expectedTrackId, "101010101");
+
+// Regression 2: closing/reopening WebPanel is a NEW renderer, not cached old UI.
+// Initial empty state is disabled, then the live B snapshot hydrates it atomically.
+const reopened = buildRenderer();
+reopened.q("[data-suggest-panel]").hidden = true;
+reopened.q("[data-upload-panel]").hidden = true;
+reopened.renderCurrentSong(null);
+assert.equal(reopened.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "unknown", reopened);
+reopened.renderCurrentSong(payload({
+  id: "media-session-reopened-B",
+  title: "Возобновлённая B",
+  artist: "Артист B",
+  trackId: "404040404",
+  ownerEpoch: 7,
+  publisherTrackIdOwnerEpoch: 7,
+  revision: 99,
+  stateSequence: 13,
+  versionStatus: "pending",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(reopened.q("[data-track]").textContent, "Возобновлённая B — Артист B");
+assert.equal(reopened.q("[data-track]").dataset.trackId, "404040404");
+assertButtons(true, true, "pending", reopened);
+
+// Regression 3: a process restart must not retain an old Publisher ID or actions.
+// Only a fresh exact identity + NONE can enable both CTAs, not just MediaSession metadata.
+const restarted = buildRenderer();
+restarted.q("[data-suggest-panel]").hidden = true;
+restarted.q("[data-upload-panel]").hidden = true;
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 1,
+  versionStatus: "unknown",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "unknown", restarted);
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 2,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "none", restarted);
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "505050505",
+  publisherTrackIdOwnerEpoch: 8,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 3,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "505050505");
+assertButtons(false, false, "none", restarted);
+
+console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart and CTA regression scenarios");
