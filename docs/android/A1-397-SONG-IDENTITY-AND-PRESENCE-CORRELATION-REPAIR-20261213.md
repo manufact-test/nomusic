@@ -17,7 +17,7 @@
 
 - GitHub: manufact-test/nomusic
 - Единственная рабочая ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-- Live branch HEAD на момент handoff: 3b68da792b71d597b8777c76296245e48497163b
+- Live branch HEAD на момент создания handoff: a879973805bb9a5261ff7f1379108b75004eafd1
 - Последний Android runtime code HEAD на момент сборки A1-396: 705e0b1117fa263a344f721b7d67ae3d39d4977c
 - A1-396 callback regression test commit: a2ae584c5e1a95cf7d9a42a379111e4aca8c4f34.
 - A1-396 runtime correlation/access-cache change: 473b92ffaceae2820ffc601d5015e7b7d569a969.
@@ -28,7 +28,7 @@
 - Последний workflow-only commit, исключающий private x64 research из owner build-only: 3b68da792b71d597b8777c76296245e48497163b
 - Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
 
-Проверить live branch HEAD перед работой. Не считать HEAD ветки Android code HEAD: последние коммиты после b1d3f799 — packaging/workflow/docs. В A1-397 менять runtime только при наличии failing test и точного обоснования.
+Проверить live branch HEAD перед работой. Не считать HEAD ветки Android runtime code HEAD: после runtime code HEAD 705e0b1117fa263a344f721b7d67ae3d39d4977c в ветке идут только packaging/workflow/docs-коммиты и handoff-документация. В A1-397 менять runtime только при наличии failing test и точного обоснования.
 
 ### A1-396, уже установленная владельцем
 
@@ -84,7 +84,7 @@ android/native-yandex-hooklab/exit-callsite-witness-module/
 
 Ключевые места в runtime code HEAD 705e0b1117fa263a344f721b7d67ae3d39d4977c:
 
-- ExitCallsiteWitness.java в runtime code HEAD 705e0b1117fa263a344f721b7d67ae3d39d4977c, примерно строки 5022–5062: rememberFileInfoRequestTrackId().
+- ExitCallsiteWitness.java, примерно строки 5022–5062: rememberFileInfoRequestTrackId().
 - ExitCallsiteWitness.java, примерно строки 5065–5128: bindPendingFileInfoRequestTrackId().
 - ExitCallsiteWitness.java, примерно строки 9211–9229: MediaSession.setMetadata hook.
 - ExitCallsiteWitness.java, примерно строки 9249–9265: MediaSession.setActive hook.
