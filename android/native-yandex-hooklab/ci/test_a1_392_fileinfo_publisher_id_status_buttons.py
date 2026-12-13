@@ -51,19 +51,22 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("values[known.trackArgumentIndex]", EXIT)
         self.assertIn("rememberFileInfoRequestTrackId(", EXIT)
 
-    def test_file_info_argument_binds_only_to_exact_current_metadata_revision(self):
+    def test_file_info_argument_uses_publisher_identity_for_current_and_next_revision(self):
         capture = self.remember_file_info()
         self.assertIn("recentFileInfoRequests.record(", capture)
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
-        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
+        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession,null)", capture)
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
         )[1].split("private void discardPendingFileInfoRequestsForMediaSession(", 1)[0]
-        self.assertIn("claimForCurrentMetadata(", binding)
-        self.assertNotIn("claimForNextMetadata(", binding)
+        self.assertIn("claimForNextMetadata(session,metadataSequence", binding)
+        self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
+        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("previousPublisherTrackId", binding)
+        self.assertIn("publisherTrackIdForRevision(", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
         self.assertIn("markBound(", binding)
@@ -71,8 +74,17 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
             "static final class PublisherFileInfoRevisionCorrelation", 1
         )[1].split("static final class Snapshot", 1)[0]
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
-        self.assertIn("if(request.metadataSequence<metadataSequence)", correlation)
-        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", correlation)
+        current_claim = correlation.split("synchronized Request claimForCurrentMetadata", 1)[1].split("synchronized Request claimForNextMetadata", 1)[0]
+        next_claim = correlation.split("synchronized Request claimForNextMetadata", 1)[1].split("synchronized boolean markBound", 1)[0]
+        self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
+        self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
+        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
+        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertIn("request.metadataCallbackSequence>=currentMetadataCallbackSequence", next_claim)
+        self.assertIn("if(request.metadataSequence<metadataSequence)", current_claim)
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
+        self.assertIn("previousPublisherTrackId=previousSession==session", EXIT)
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
