@@ -198,7 +198,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-PASSPORT-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
         self.assertIn("[build-only-a1-396]", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)

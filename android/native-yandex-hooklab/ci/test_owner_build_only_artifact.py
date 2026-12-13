@@ -244,7 +244,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         )
         self.assertEqual(
             OUTPUT_NAME_396,
-            "CELIKOM-A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-PASSPORT-HONOR50-20261213.apk",
+            "CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk",
         )
 
 

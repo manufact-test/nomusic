@@ -110,7 +110,7 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         self.assertIn("UPDATE_EXISTING", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("[build-only-a1-396]", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-PASSPORT-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
         self.assertIn("A1-396-HONOR50-OWNER-MANUAL-TEST-RU.txt", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '395'", OWNER_WORKFLOW)
 
