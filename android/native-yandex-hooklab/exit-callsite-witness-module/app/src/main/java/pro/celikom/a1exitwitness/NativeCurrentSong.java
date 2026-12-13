@@ -129,11 +129,18 @@ final class NativeCurrentSong {
         final Snapshot song;
         final String publisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
-        final boolean signedIn;
+        final boolean signedIn,versionStatusRefreshing;
         final long revision;
 
         State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
                 String connectionStatus,String playbackStatus,boolean signedIn,long revision) {
+            this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
+                playbackStatus,signedIn,false,revision);
+        }
+
+        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
+                String connectionStatus,String playbackStatus,boolean signedIn,
+                boolean versionStatusRefreshing,long revision) {
             this.song=song;
             this.publisherTrackId=publisherTrackId;
             this.versionStatus=versionStatus;
@@ -141,11 +148,13 @@ final class NativeCurrentSong {
             this.connectionStatus=connectionStatus;
             this.playbackStatus=playbackStatus;
             this.signedIn=signedIn;
+            this.versionStatusRefreshing=versionStatusRefreshing;
             this.revision=revision;
         }
 
         boolean canSuggest() {
-            return song!=null&&song.canSuggest()&&signedIn&&"none".equals(versionStatus);
+            return song!=null&&song.canSuggest()&&signedIn&&!versionStatusRefreshing
+                &&"none".equals(versionStatus);
         }
 
         boolean canUpload() {
@@ -199,6 +208,9 @@ final class NativeCurrentSong {
     private String connectionStatus="original";
     private String playbackStatus="unknown";
     private boolean signedIn;
+    // Keep the last confirmed label while a background presence request is in flight.
+    // Actions remain fail-closed until that request completes.
+    private boolean versionStatusRefreshing;
     // A validated signed FileInfo grant is durable positive presence evidence
     // for this exact MediaSession snapshot and owner epoch. It is deliberately
     // separate from the short-lived audio grant cache.
@@ -219,6 +231,7 @@ final class NativeCurrentSong {
                     playbackStatus="unknown";
                     versionStatus="unknown";
                     versionFailure="";
+                    versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
                     revision++;
@@ -241,6 +254,7 @@ final class NativeCurrentSong {
                     // must re-check before any Suggest/Upload action is exposed.
                     versionStatus="unknown";
                     versionFailure="";
+                    versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
                     changed=true;
@@ -258,7 +272,7 @@ final class NativeCurrentSong {
         String exactPublisherTrackId=current!=null
                 &&publisherTrackIdRevision==current.revision?publisherTrackId:null;
         return new State(current,exactPublisherTrackId,versionStatus,versionFailure,
-            connectionStatus,playbackStatus,signedIn,revision);
+            connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -351,6 +365,7 @@ final class NativeCurrentSong {
                 signedGrantRevision=pinned.revision;
                 versionStatus="approved";
                 versionFailure="";
+                versionStatusRefreshing=false;
             }
         }
         if(changed)publish();
@@ -369,6 +384,7 @@ final class NativeCurrentSong {
                 clearSignedGrantApprovalLocked();
                 if("approved".equals(versionStatus))versionStatus="unknown";
                 versionFailure="";
+                if(versionStatusRefreshing)versionStatusRefreshing=false;
                 changed=true;
             }
         }
@@ -393,9 +409,20 @@ final class NativeCurrentSong {
                         versionFailure="";
                         changed=true;
                     }
-                } else if(!"checking".equals(versionStatus)) {
+                } else if(!"none".equals(versionStatus)
+                        &&!"pending".equals(versionStatus)
+                        &&!"approved".equals(versionStatus)
+                        &&!"checking".equals(versionStatus)) {
                     versionStatus="checking";
                     versionFailure="";
+                    changed=true;
+                }
+                if(!versionFailure.isEmpty()) {
+                    versionFailure="";
+                    changed=true;
+                }
+                if(!versionStatusRefreshing) {
+                    versionStatusRefreshing=true;
                     changed=true;
                 }
             }
@@ -413,6 +440,10 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(matchesCurrentSnapshotLocked(pinned)) {
+                if(versionStatusRefreshing) {
+                    versionStatusRefreshing=false;
+                    changed=true;
+                }
                 if("none".equals(status)
                         &&hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
                     status="approved";
@@ -438,6 +469,10 @@ final class NativeCurrentSong {
         boolean changed=false;
         synchronized(this) {
             if(matchesCurrentSnapshotLocked(pinned)) {
+                if(versionStatusRefreshing) {
+                    versionStatusRefreshing=false;
+                    changed=true;
+                }
                 if(hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
                     if(!"approved".equals(versionStatus)||!versionFailure.isEmpty())
                         changed=true;
@@ -462,6 +497,10 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(matchesCurrentSnapshotLocked(pinned)) {
                 clearSignedGrantApprovalLocked();
+                if(versionStatusRefreshing) {
+                    versionStatusRefreshing=false;
+                    changed=true;
+                }
                 if(!Objects.equals(versionStatus,status)||!versionFailure.isEmpty()) {
                     // Direct state changes (for example upload pending) are
                     // authoritative; presence refreshes use the guarded method above.
@@ -484,10 +523,15 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(matchesCurrentSnapshotLocked(pinned)) {
                 clearSignedGrantApprovalLocked();
+                if(versionStatusRefreshing) {
+                    versionStatusRefreshing=false;
+                    changed=true;
+                }
                 if(!"unknown".equals(versionStatus)
                         ||!Objects.equals(versionFailure,failure)) {
                     versionStatus="unknown";
                     versionFailure=failure;
+                    versionStatusRefreshing=false;
                     changed=true;
                 }
             }
@@ -530,6 +574,7 @@ final class NativeCurrentSong {
                 if(!value) {
                     versionStatus="unknown";
                     versionFailure="";
+                    versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
                 }

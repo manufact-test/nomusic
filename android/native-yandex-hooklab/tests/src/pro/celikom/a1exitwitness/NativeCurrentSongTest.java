@@ -156,17 +156,28 @@ public final class NativeCurrentSongTest {
                 &&!state.state().canSuggest()&&!state.state().canUpload(),
             "an exact approved grant blocks both duplicate actions");
         state.beginVersionStatus(pinned);
-        check("checking".equals(state.state().versionStatus),
-            "forced refresh hides actions while authoritative status is checked");
+        check("approved".equals(state.state().versionStatus)
+                &&state.state().versionStatusRefreshing
+                &&!state.state().canSuggest()&&!state.state().canUpload(),
+            "background refresh preserves approved label while keeping actions disabled");
+        state.setVersionStatusFromPresence(pinned,"approved",0L);
+        check("approved".equals(state.state().versionStatus)
+                &&!state.state().versionStatusRefreshing,
+            "presence response clears the refresh lock without changing approved");
         state.setVersionStatus(pinned,"pending");
         check("pending".equals(state.state().versionStatus)
                 &&!state.state().canSuggest()&&!state.state().canUpload(),
             "fresh pending status replaces an older approved state");
         state.beginVersionStatus(pinned);
-        state.setVersionStatus(pinned,"none");
+        check("pending".equals(state.state().versionStatus)
+                &&state.state().versionStatusRefreshing
+                &&!state.state().canSuggest()&&!state.state().canUpload(),
+            "background refresh preserves pending label and blocks both actions");
+        state.setVersionStatusFromPresence(pinned,"none",0L);
         check("none".equals(state.state().versionStatus)
+                &&!state.state().versionStatusRefreshing
                 &&state.state().canSuggest()&&state.state().canUpload(),
-            "fresh catalogue NONE replaces stale positive status for this exact revision");
+            "fresh catalogue NONE clears refresh lock and replaces pending for this revision");
         state.setVersionStatus(pinned,"approved");
         state.beginVersionStatus(pinned);
         state.setVersionFailure(pinned,"http_5xx");
@@ -174,6 +185,57 @@ public final class NativeCurrentSongTest {
             "failed forced refresh clears stale positive status");
         check(!state.state().canSuggest()&&!state.state().canUpload(),
             "a failed refresh never unlocks duplicate actions");
+
+        NativeCurrentSong refreshState=new NativeCurrentSong();
+        refreshState.observe(NativeCurrentSong.Metadata.from(
+            "13579",null,182000L,"Refresh song","Artist","Album"));
+        refreshState.setSignedIn(true);
+        NativeCurrentSong.Snapshot refreshSong=refreshState.snapshot();
+        refreshState.setVersionStatus(refreshSong,"none");
+        refreshState.beginVersionStatus(refreshSong);
+        check("none".equals(refreshState.state().versionStatus)
+                &&refreshState.state().versionStatusRefreshing
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload()
+                &&refreshState.state().versionLabel().contains("ещё не загружена"),
+            "known NONE stays visible while background refresh disables both actions");
+        refreshState.setVersionStatusFromPresence(refreshSong,"none",0L);
+        check(!refreshState.state().versionStatusRefreshing
+                &&refreshState.state().canSuggest()&&refreshState.state().canUpload(),
+            "fresh NONE re-enables only the exact current actions");
+        refreshState.setVersionStatus(refreshSong,"pending");
+        refreshState.beginVersionStatus(refreshSong);
+        check("pending".equals(refreshState.state().versionStatus)
+                &&refreshState.state().versionStatusRefreshing
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload(),
+            "known PENDING stays visible and both actions stay disabled during refresh");
+        refreshState.setVersionStatusFromPresence(refreshSong,"pending",0L);
+        check("pending".equals(refreshState.state().versionStatus)
+                &&!refreshState.state().versionStatusRefreshing,
+            "fresh PENDING completes refresh without a label flash");
+        refreshState.setVersionStatus(refreshSong,"approved");
+        refreshState.beginVersionStatus(refreshSong);
+        check("approved".equals(refreshState.state().versionStatus)
+                &&refreshState.state().versionStatusRefreshing
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload(),
+            "known APPROVED stays visible and both actions stay disabled during refresh");
+        refreshState.setVersionFailureFromPresence(refreshSong,"http_5xx",0L);
+        check("unknown".equals(refreshState.state().versionStatus)
+                &&!refreshState.state().versionStatusRefreshing
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload(),
+            "failed refresh ends the lock and remains fail-closed");
+        NativeCurrentSong noLoginState=new NativeCurrentSong();
+        noLoginState.observe(NativeCurrentSong.Metadata.from(
+            "24680",null,182000L,"No login","Artist","Album"));
+        noLoginState.setVersionStatus(noLoginState.snapshot(),"none");
+        check(!noLoginState.state().canSuggest()&&!noLoginState.state().canUpload(),
+            "NONE without CELIKOM login never enables either action");
+        NativeCurrentSong noDurationState=new NativeCurrentSong();
+        noDurationState.observe(NativeCurrentSong.Metadata.from(
+            "24681",null,0L,"No duration","Artist","Album"));
+        noDurationState.setSignedIn(true);
+        noDurationState.setVersionStatus(noDurationState.snapshot(),"none");
+        check(noDurationState.state().canSuggest()&&!noDurationState.state().canUpload(),
+            "NONE allows suggestion but upload still requires a known duration");
 
         // Signed grant proof outlives the short-lived audio grant cache, but
         // remains pinned to the exact current MediaSession revision and owner epoch.
@@ -187,8 +249,12 @@ public final class NativeCurrentSongTest {
                 &&signedGrantState.hasSignedGrantApproval(signedGrantSong,41L),
             "accepted signed grant records exact-track positive presence");
         signedGrantState.beginVersionStatus(signedGrantSong,41L);
-        check("approved".equals(signedGrantState.state().versionStatus),
+        check("approved".equals(signedGrantState.state().versionStatus)
+                &&signedGrantState.state().versionStatusRefreshing,
             "refresh does not hide an already confirmed signed version");
+        check(!signedGrantState.state().canSuggest()
+                &&!signedGrantState.state().canUpload(),
+            "signed approval remains non-actionable during refresh");
         signedGrantState.setVersionStatusFromPresence(signedGrantSong,"none",41L);
         check("approved".equals(signedGrantState.state().versionStatus)
                 &&!signedGrantState.state().canSuggest()&&!signedGrantState.state().canUpload(),

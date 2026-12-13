@@ -25,7 +25,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         return EXIT.split(
             "private boolean rememberFileInfoRequestTrackId(Object value)", 1
         )[1].split(
-            "private long recentFileInfoRequestSongRevision(String id)", 1
+            "private boolean bindPendingFileInfoRequestTrackId(", 1
         )[0]
 
     def status_method(self):
@@ -51,13 +51,20 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("values[known.trackArgumentIndex]", EXIT)
         self.assertIn("rememberFileInfoRequestTrackId(", EXIT)
 
-    def test_file_info_argument_is_bound_to_current_song_revision_without_source_setter_gate(self):
+    def test_file_info_argument_is_bound_only_after_exact_current_song_match(self):
         capture = self.remember_file_info()
-        self.assertIn("recentFileInfoRequestSongRevisions.put(digest,requestRevision)", capture)
-        self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", capture)
-        self.assertIn("requestSong,id,ownerEpoch", capture)
-        self.assertIn("scheduleCustomerSongVersionStatusRefresh(false)", capture)
+        self.assertIn("recentFileInfoRequestPublisherTrackIds.put(digest,id)", capture)
+        self.assertIn("recentFileInfoRequestOwnerEpochs.put(digest,ownerEpoch)", capture)
+        self.assertIn("recentFileInfoRequestPending.put(digest,requestSession!=null)", capture)
+        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
+        self.assertNotIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", capture)
         self.assertNotIn("currentPublisherTrackIdForUi()", capture)
+        binding = EXIT.split(
+            "private boolean bindPendingFileInfoRequestTrackId(", 1
+        )[1].split("private void discardPendingFileInfoRequestsForMediaSession(", 1)[0]
+        self.assertIn("publisherTrackId.equals(current.id)", binding)
+        self.assertIn("requestSession.get()!=session", binding)
+        self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
 
     def test_owner_uses_revision_bound_publisher_id_and_keeps_digest_revision_correlation(self):
         helper = OWNER.split(
