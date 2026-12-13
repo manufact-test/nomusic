@@ -105,21 +105,23 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         self.assertIn("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", OWNER_WORKFLOW)
 
-    def test_owner_and_standard_ci_include_a1_396_without_audio_runtime_gate(self):
+    def test_owner_and_standard_ci_include_a1_397_without_audio_runtime_gate(self):
         self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", STANDARD_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", STANDARD_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", STANDARD_WORKFLOW)
         self.assertIn("build-only-a1-388", STANDARD_WORKFLOW)
-        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '396'", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '397'", OWNER_WORKFLOW)
         self.assertIn("24025542", OWNER_WORKFLOW)
         self.assertIn("048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf", OWNER_WORKFLOW)
         self.assertIn("pro.celikom.yandex.nativeclonelab", OWNER_WORKFLOW)
         self.assertIn("UPDATE_EXISTING", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
-        self.assertIn("[build-only-a1-396]", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
-        self.assertIn("A1-396-HONOR50-OWNER-MANUAL-TEST-RU.txt", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-397]", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("A1-397-HONOR50-OWNER-MANUAL-TEST-RU.txt", OWNER_WORKFLOW)
         self.assertNotIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '395'", OWNER_WORKFLOW)
 
 
