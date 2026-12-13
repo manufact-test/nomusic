@@ -136,7 +136,10 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "private void dispatch(String action,JSONObject d)",
             "private void send(String event,JSONObject value)",
         )
-        self.assertIn('!"config".equals(action)', dispatch)
+        self.assertIn('boolean initialConfig="config".equals(action)', dispatch)
+        self.assertIn("initialActionDispatchAllowed", dispatch)
+        self.assertIn('"upload-config".equals(action)', dispatch)
+        self.assertIn('"refresh-song-force".equals(action)', dispatch)
         load_index = PANEL.index('web.loadDataWithBaseURL(null,page,"text/html","UTF-8",null);')
         self.assertGreater(PANEL.rfind("initialHydrationInProgress=true", 0, load_index), 0)
 

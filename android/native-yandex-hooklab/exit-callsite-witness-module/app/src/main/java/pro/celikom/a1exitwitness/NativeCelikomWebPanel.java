@@ -67,6 +67,7 @@ final class NativeCelikomWebPanel {
     private boolean suggestionBusy;
     private boolean pageReady;
     private boolean initialHydrationInProgress;
+    private boolean initialActionDispatchAllowed;
     private boolean initialActionSent;
     private final NativeCurrentSong.Observer songObserver=
         state->ui.post(()->publishSongState(state));
@@ -141,6 +142,7 @@ final class NativeCelikomWebPanel {
                             send("admin",json("allowed","diagnostics_allowed".equals(status))));
                         if(initialAction!=null&&!initialActionSent) {
                             initialActionSent=true;
+                            initialActionDispatchAllowed=true;
                             send("notification-action",json("action",initialAction),
                                 NativeCelikomWebPanel.this::revealInitialPanel);
                         } else {
@@ -168,6 +170,7 @@ final class NativeCelikomWebPanel {
         dialog.setOnDismissListener(ignored->{
             pageReady=false;
             initialHydrationInProgress=false;
+            initialActionDispatchAllowed=false;
             songState.removeObserver(songObserver);
             chosenUri=null;
             chosenMetadata=null;
@@ -231,6 +234,7 @@ final class NativeCelikomWebPanel {
             pageReady=false;
             return;
         }
+        initialActionDispatchAllowed=false;
         initialHydrationInProgress=false;
         if(!dialog.isShowing()) {
             dialog.show();
@@ -313,9 +317,12 @@ final class NativeCelikomWebPanel {
     }
 
     private void dispatch(String action,JSONObject d) {
+        boolean initialConfig="config".equals(action);
+        boolean initialActionBridge=initialActionDispatchAllowed
+            &&("upload-config".equals(action)||"refresh-song-force".equals(action));
         if(web==null||dialog==null
                 ||(!dialog.isShowing()
-                    &&(!initialHydrationInProgress||!"config".equals(action))))return;
+                    &&(!initialHydrationInProgress||(!initialConfig&&!initialActionBridge))))return;
         String email=d.optString("email","").trim();
         String password=d.optString("password","");
         switch(action) {
