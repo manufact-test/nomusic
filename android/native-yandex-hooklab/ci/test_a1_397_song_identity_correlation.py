@@ -175,7 +175,7 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", SONG)
 
 
-    def test_embedded_webpanel_javascript_keeps_current_song_and_ctas_atomic(self):
+    def test_embedded_webpanel_native_js_keeps_current_song_and_ctas_atomic(self):
         node = shutil.which("node")
         self.assertIsNotNone(node, "Node.js is required for the embedded WebPanel behavior test")
         script = BASE / "exit-callsite-witness-module" / "tests" / "webpanel-current-song.test.mjs"

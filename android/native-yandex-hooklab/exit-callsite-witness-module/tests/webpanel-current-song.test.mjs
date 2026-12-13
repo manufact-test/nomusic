@@ -10,15 +10,15 @@ const javaPath = resolve(
 );
 const javaSource = readFileSync(javaPath, "utf8");
 const literalMatch = javaSource.match(
-  /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
+  /private static final String NATIVE_JS = ("(?:\\.|[^"\\])*");/s
 );
-assert.ok(literalMatch, "Could not extract the actual embedded ORIGINAL_HTML Java string");
+assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
-const html = JSON.parse(literalMatch[1]);
-const start = html.indexOf("function renderCurrentSong(data) {");
-const end = html.indexOf("\nfunction accountView(screen) {", start);
+const script = JSON.parse(literalMatch[1]);
+const start = script.indexOf("function renderCurrentSong(data) {");
+const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
-const rendererSource = html.slice(start, end);
+const rendererSource = script.slice(start, end);
 
 const buildRenderer = new Function([
   "const elements = new Map();",
