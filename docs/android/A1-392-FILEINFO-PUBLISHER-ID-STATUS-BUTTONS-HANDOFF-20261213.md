@@ -6,10 +6,12 @@
 
 - Repository: `manufact-test/nomusic`
 - Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- Android code HEAD: `525671a495e1dff305aeaee22db932252139f062`
+- Android code HEAD: `e0b8d2cdde77ebe0bb8680b31b7b21bde2f5a256`
 - Documentation HEAD: актуальный HEAD ветки после этого docs-only handoff.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 - A1-391: собрана, установлена владельцем, runtime-проверка ПРОВАЛЕНА. Не просить повторно проверять A1-391.
+
+> **Актуальность:** этот документ фиксирует реализацию A1-392 и требования, действовавшие на момент её сборки. После телефонной проверки владелец уточнил UX: две основные кнопки при `approved/pending` должны оставаться видимыми, но disabled; действие «Проверить версию» в шторке не нужно; также требуется убрать начальные скачки UI и исправить возврат статуса после переключения песен. Эти новые требования и фактический разбор диагностики находятся в `docs/android/A1-393-PRESENCE-STATE-UI-STABILITY-HANDOFF-20261213.md`. При расхождении следовать A1-393.
 
 ## Единственная задача
 
