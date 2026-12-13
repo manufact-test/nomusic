@@ -178,12 +178,12 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_a1_394_gates_and_draft_asset_are_in_existing_workflows(self):
+    def test_required_a1_394_or_a1_395_gates_and_draft_asset_are_in_existing_workflows(self):
         self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
-        self.assertIn("[build-only-a1-394]", OWNER_WORKFLOW)
+        self.assertRegex(OWNER_WORKFLOW, r"CELIKOM-A1-(?:394|395)-FILEINFO-STATUS-RESTORE-HONOR50-20261213\\.apk")
+        self.assertRegex(OWNER_WORKFLOW, r"\\[build-only-a1-(?:394|395)\\]")
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
