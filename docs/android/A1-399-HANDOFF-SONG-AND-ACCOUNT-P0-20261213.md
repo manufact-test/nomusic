@@ -166,3 +166,20 @@ CI:
 Не трогай патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, Start/Stop/Restore, backend, промокод, «Сохранить диагностику», signer/package identity/UPDATE_EXISTING. Не добавляй новые Track ID sources, generic observers, detectors, polling, альтернативный player или новые запросы к Яндексу.
 
 **APK пока не собирать.** После исправлений — обязательные поведенческие тесты, зелёные JVM/static + x64 compile + standard native ARM13 без suppression/manual exception. Только затем одна приватная UPDATE_EXISTING APK для HONOR 50 и private Draft Release. Product release не публиковать. В конце отдать владельцу APK, SHA-256 и короткую инструкцию проверки.
+
+
+## Addendum A1-400 — новая передача: Android regression + current song UI (13.12.2026)
+
+**Актуальное подробное ТЗ:** [A1-400 implementation spec](A1-400-IMPLEMENTATION-SPEC-ANDROID-REGRESSION-AND-SONG-UI-20261213.md).
+
+На момент начала сохранения live HEAD был `a951291ecac50da3a5b2669e73a239eaf2666ff1`. Сравнение от `7377d6f94b424f17066ad61c3e14ee069af851c4` до `a951291ecac50da3a5b2669e73a239eaf2666ff1` показало шесть commits, затрагивающих только документацию; runtime application code не менялся. Сам A1-400 создан отдельным documentation commit `3a98017f0ecc4258dfbc744761fcd48ccff0d33b`.
+
+**Основной объём следующей работы теперь сформулирован как две задачи:**
+1. Android regression — найти достоверные GOOD/BAD версии по commit/build/device/API/ABI, определить first-bad commit и восстановить минимальный diff.
+2. Current song → UI — подключить существующий CELIKOM consumer к уже существующему production event/state path и исправить согласованную публикацию песни/статуса/кнопок.
+
+Не создавать новую систему диагностики, generic observers, detectors, polling, новые Track ID sources или дополнительные запросы к Яндексу. Не начинать третью задачу по переписыванию AccountManager: prompt из A1-399 остаётся safety/acceptance risk, проверяется только по существующим evidence.
+
+Старый раздел «Первое сообщение следующему чату» выше сохраняется как исторический handoff A1-399. Для нового чата использовать полностью готовое сообщение из раздела 11 документа A1-400. Оно заменяет старую передачу по приоритету и объёму работ.
+
+APK пока не собирать. Финальная цель — обе задачи исправлены, обязательные CI и реальные Android checks PASS, затем одна приватная UPDATE_EXISTING APK для HONOR 50 с проверенным SHA-256 и ссылками на provenance.
