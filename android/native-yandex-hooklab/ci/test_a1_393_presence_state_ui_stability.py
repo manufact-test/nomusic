@@ -154,6 +154,8 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("stateSequence", state)
         self.assertIn("publisherTrackIdOwnerEpoch", state)
         self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
+        self.assertIn("this.ownerEpoch!=ownerEpoch", SONG)
+        self.assertIn("stateSequence++", SONG)
 
         sync = self.between(
             EXIT,
