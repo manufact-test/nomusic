@@ -333,7 +333,7 @@ public final class NativeCurrentSongTest {
                     "digest-current-after-playback",44L,2002L)==17L,
             "playback-state callback after current FileInfo capture must not invalidate A");
 
-        // A1-397 P0: a late FileInfo request for current A is recognized by the
+        // A1-397 P0 (publisher-ID continuity owner build-only gate): a late FileInfo request for current A is recognized by the
         // already-bound Publisher Track ID, while a different-ID prefetch B is
         // held until B's metadata callback. No cross-namespace ID comparison occurs.
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation postPlaybackCurrent =
