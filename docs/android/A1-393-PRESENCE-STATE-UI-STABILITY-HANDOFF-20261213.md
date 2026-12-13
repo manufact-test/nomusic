@@ -10,6 +10,7 @@
 - Documentation HEAD: актуальный HEAD ветки после этого docs-only обновления.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 - Предыдущая owner-test APK A1-392 уже установлена и проверена владельцем. Следующая работа — A1-393; повторно собирать/проверять A1-392 не нужно.
+- Предыдущая APK: `CELIKOM-A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HONOR50-20261213.apk`; SHA-256 `846a48786c33fa3b74d24a8d706f2dbe550a0ed1f45d28d2e6fc376ced0a1c54`; package `pro.celikom.yandex.nativeclonelab`; version code `24025542`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 
 ## Единственная задача A1-393
 
@@ -99,6 +100,8 @@
 5. Вызывается `commands.refreshSongStatus()`.
 
 `send()` дополнительно делает `ui.post(...)`, поэтому DOM сначала успевает показать исходные заглушки HTML: `Проверка…`, `Запустите трек в Яндекс Музыке`, `Загрузка версии песни…`, `Загрузка доступа…`. Лишь затем приходят current-song/account/access данные. Это точная причина видимого начального скачка.
+
+Есть и второй источник мигания статуса: `commands.refreshSongStatus()` при открытии вызывает существующий refresh. Если verified-cache старше 15 секунд, `refreshCustomerSongStatus()` запускает новый запрос и вызывает `NativeCurrentSong.beginVersionStatus()`. Этот метод переводит обычные подтверждённые `none`/`pending` (и `approved`, если он не подкреплён signed grant) обратно в `checking`. Поэтому пользователь видит «Проверяем…», хотя до открытия уже видел известный результат. Не удалять проверку freshness, а сохранить стабильный last-known display во время фоновой перепроверки; пока результат уточняется, действия должны быть безопасно disabled.
 
 Что сделать:
 
