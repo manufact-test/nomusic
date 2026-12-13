@@ -71,7 +71,7 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         self.assertEqual(snapshot.count('customerGet("entitlement"'), 1)
         self.assertIn("rememberAccess(data,ownerEpoch)", snapshot)
         self.assertIn("clearCachedAccess()", snapshot)
-        self.assertIn("diagnosticAccessAllowedForAccount(account)", snapshot)
+        self.assertIn("control.diagnosticAccessAllowedForAccount(data)", snapshot)
         self.assertIn("data-access-status", PANEL)
         self.assertIn("&#160;", PANEL)
         self.assertIn("Сохранить диагностику", PANEL)

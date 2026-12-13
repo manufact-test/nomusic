@@ -358,12 +358,14 @@ final class NativeCelikomWebPanel {
             sendCachedAccess(()->{
                 control.customerGet("auth/me",(data,error)->{
                     if(data!=null) {
-                        JSONObject account=data.optJSONObject("user");
                         send("profile",data);
-                        send("admin",json("allowed",diagnosticAccessAllowedForAccount(account)));
-                    } else if("login_required".equals(error)) {
-                        clearCachedAccess();
-                        send("notice",json("message","Сессия CELIKOM истекла. Войдите снова."));
+                        send("admin",json("allowed",control.diagnosticAccessAllowedForAccount(data)));
+                    } else {
+                        send("admin",json("allowed",false));
+                        if("login_required".equals(error)) {
+                            clearCachedAccess();
+                            send("notice",json("message","Повторите вход в CELIKOM."));
+                        }
                     }
                 });
                 control.customerGet("entitlement",(data,error)->{

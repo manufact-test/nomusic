@@ -170,7 +170,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         account_view = self.between(js, "function accountView", "function applySnapshot")
         self.assertIn('show(\\\"[data-auth-promo-panel]\\\",screen===\\\"signed\\\")', account_view)
-        self.assertIn("diagnosticAccessAllowedForAccount(account)", snapshot)
+        self.assertIn("control.diagnosticAccessAllowedForAccount(data)", snapshot)
         self.assertIn('customerGet("entitlement"', snapshot)
         self.assertIn('send("admin",json("allowed",false))', snapshot)
         self.assertIn("diagnostics-slot", PANEL)
