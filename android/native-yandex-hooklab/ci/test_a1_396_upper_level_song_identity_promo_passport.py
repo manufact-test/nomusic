@@ -20,25 +20,31 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_ambiguous_previous_generation_never_claims_next_song_and_prefetch_stays_independent(self):
+    def test_publisher_id_continuity_disambiguates_current_and_next_song(self):
         current_claim = self.between(SONG, "synchronized Request claimForCurrentMetadata",
-                                     "synchronized boolean markBound")
+                                     "synchronized Request claimForNextMetadata")
+        next_claim = self.between(SONG, "synchronized Request claimForNextMetadata",
+                                  "synchronized boolean markBound")
         binding = self.between(EXIT, "private boolean bindPendingFileInfoRequestTrackId(",
                                "private void discardPendingFileInfoRequestsForMediaSession(")
-        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", current_claim)
-        self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", current_claim)
-        self.assertIn("if(request.metadataSequence<metadataSequence) {", current_claim)
+        publish = self.between(EXIT, "private void publishCurrentCustomerMediaSession(",
+                               "private void selectLatestActiveCustomerMediaSession(")
+        self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
+        self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
+        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
+        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertIn("request.metadataCallbackSequence>=currentMetadataCallbackSequence", next_claim)
         self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
-        self.assertNotIn("claimForNextMetadata", SONG)
-        self.assertNotIn("claimForNextMetadata", binding)
         self.assertIn("request.ownerEpoch!=ownerEpoch", SONG)
         self.assertIn("REQUEST_TTL_MS", SONG)
         self.assertIn("candidates.size()!=1", SONG)
-        self.assertIn("currentMetadataCallbackSequence", binding)
-        self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
-        self.assertIn("metadataCallbackNow", binding)
-        self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
+        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("publisherTrackIdForRevision(", binding)
+        self.assertIn("previousPublisherTrackId=previousSession==session", publish)
+        self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
+        self.assertNotIn("publisherTrackId.equals(selectedMetadata.id)", binding)
 
         # The real FileInfo grant prefetch is independent from revision binding:
         # it still warms the exact publisher ID and keeps the response path intact.
