@@ -19,6 +19,10 @@
 - Единственная рабочая ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - Live branch HEAD на момент handoff: 3b68da792b71d597b8777c76296245e48497163b
 - Последний Android runtime code HEAD на момент сборки A1-396: 705e0b1117fa263a344f721b7d67ae3d39d4977c
+- A1-396 callback regression test commit: a2ae584c5e1a95cf7d9a42a379111e4aca8c4f34.
+- A1-396 runtime correlation/access-cache change: 473b92ffaceae2820ffc601d5015e7b7d569a969.
+- Final A1-396 runtime code change: 705e0b1117fa263a344f721b7d67ae3d39d4977c.
+- Successful owner build run: 49128164507, built from workflow commit f9016f13a2180eeaaf56ee5ff0e184e8ecfd2ccb.
 - A1-395 packaging-only commit: a1a746a0a8e5f5e328df589c53921c7a1a8db6bf
 - A1-396 output-name/workflow correction: f9016f13a2180eeaaf56ee5ff0e184e8ecfd2ccb
 - Последний workflow-only commit, исключающий private x64 research из owner build-only: 3b68da792b71d597b8777c76296245e48497163b
@@ -97,7 +101,7 @@ android/native-yandex-hooklab/exit-callsite-witness-module/
 - customerActiveMediaSessions — используется в том числе как sequence/порядок выбора активной MediaSession;
 - customerSessionMetadataCallbackSequences — хранит sequence последнего metadata callback.
 
-Playback-state callback увеличивает customerMediaSessionSequence и обновляет customerActiveMediaSessions, но не обновляет customerSessionMetadataCallbackSequences. Это правильно для сохранения различия между состоянием воспроизведения и идентичностью metadata, однако дальше корреляция использует эти два счётчика как признак того, current это request или prefetch.
+Playback-state callback увеличивает customerMediaSessionSequence и обновляет customerActiveMediaSessions, но не обновляет customerSessionMetadataCallbackSequences. Повторный setActive(true) также увеличивает active sequence, а metadata callback sequence обновляется только при первой активации уже известной сессии. Это сохраняет различие между состоянием/приоритетом воспроизведения и metadata identity, но дальше корреляция использует расхождение этих счётчиков как признак того, current это request или prefetch.
 
 rememberFileInfoRequestTrackId() записывает для FileInfo request:
 - MediaSession object identity;
