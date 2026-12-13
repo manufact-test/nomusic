@@ -334,8 +334,8 @@ public final class NativeCurrentSongTest {
             "playback-state callback after current FileInfo capture must not invalidate A");
 
         // A1-397 P0: a CURRENT A request can arrive after an ordinary playback-state
-        // callback. Its sequence tuple is identical to the tuple currently accepted
-        // as a B prefetch, so it must not be silently rebound to B.
+        // callback. The request's sequence tuple is indistinguishable from a B prefetch,
+        // so neither current nor next metadata may claim it without stronger evidence.
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation postPlaybackCurrent =
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         Object postPlaybackSession = new Object();
@@ -343,39 +343,37 @@ public final class NativeCurrentSongTest {
             postPlaybackSession,44L,20L,17L,201L,200L,1990L);
         check(postPlaybackCurrent.claimForCurrentMetadata(
                 postPlaybackSession,20L,17L,44L,200L,2001L)==null,
-            "post-playback A request is not a same-baseline current claim");
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request wrongBClaim =
-            postPlaybackCurrent.claimForNextMetadata(
-                postPlaybackSession,21L,18L,44L,202L,2020L);
-        check(wrongBClaim==null
+            "post-playback A request is ambiguous within the current metadata generation");
+        check(postPlaybackCurrent.claimForCurrentMetadata(
+                postPlaybackSession,21L,18L,44L,202L,2020L)==null
                 &&postPlaybackCurrent.revisionFor(
-                    "digest-current-a-after-playback",44L,2021L)==-1L,
-            "post-playback current A request must never be rebound as B prefetch");
+                    "digest-current-a-after-playback",44L,2021L)==-1L
+                &&postPlaybackCurrent.hasRecent(
+                    "digest-current-a-after-playback",2021L),
+            "A request is retired from revision binding at B but remains recent for its exact FileInfo response");
 
-        // A request already captured in A's metadata window must never be reclassified
-        // as a B prefetch merely because a later playback-state callback advanced order.
+        // A request from the previous metadata generation must never be rebound to B.
         playbackCorrelation.record("digest-stale-a","2222222222222",
             playbackSession,44L,21L,18L,210L,210L,2010L);
-        check(playbackCorrelation.claimForNextMetadata(
+        check(playbackCorrelation.claimForCurrentMetadata(
                 playbackSession,22L,19L,44L,212L,2020L)==null
-                &&playbackCorrelation.revisionFor("digest-stale-a",44L,2021L)==-1L,
-            "current A request captured before playback-state callback must not become B prefetch");
+                &&playbackCorrelation.revisionFor("digest-stale-a",44L,2021L)==-1L
+                &&playbackCorrelation.hasRecent("digest-stale-a",2021L),
+            "previous-generation A request remains available to FileInfo response handling but cannot bind to B");
 
-        // A real next-song prefetch is captured after the transition callback and
-        // remains eligible for exactly the next metadata generation.
+        // A real next-song FileInfo prefetch has the same observable sequence shape.
+        // Keep it in the recent request ledger for the independent grant/cache path,
+        // but do not assign its publisher ID to B without proof of song identity.
         playbackCorrelation.record("digest-prefetch-b","3333333333333",
             playbackSession,44L,21L,18L,211L,210L,2030L);
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request prefetchAfterPlayback =
-            playbackCorrelation.claimForNextMetadata(
-                playbackSession,22L,19L,44L,212L,2040L);
-        check(prefetchAfterPlayback!=null
-                &&"3333333333333".equals(prefetchAfterPlayback.publisherTrackId)
-                &&playbackCorrelation.markBound(prefetchAfterPlayback,19L,44L)
-                &&playbackCorrelation.revisionFor("digest-prefetch-b",44L,2041L)==19L,
-            "next-song prefetch after playback-state callback remains eligible");
+        check(playbackCorrelation.claimForCurrentMetadata(
+                playbackSession,22L,19L,44L,212L,2040L)==null
+                &&playbackCorrelation.revisionFor("digest-prefetch-b",44L,2041L)==-1L
+                &&playbackCorrelation.hasRecent("digest-prefetch-b",2041L),
+            "ambiguous B prefetch stays eligible for exact FileInfo response/cache handling but is not assigned to B");
 
         // setActive(true) establishes a fresh current baseline for an already-known
-        // metadata object; a request captured after activation is current, not prefetch.
+        // metadata object; a request captured after activation is current.
         playbackCorrelation.record("digest-current-after-activation","4444444444444",
             playbackSession,44L,23L,20L,213L,213L,2050L);
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAfterActivation =
@@ -387,80 +385,87 @@ public final class NativeCurrentSongTest {
                     "digest-current-after-activation",44L,2052L)==20L,
             "request after setActive baseline binds to current metadata");
 
-
-        // A prefetch request after a transition callback must wait for the next metadata revision.
+        // A request captured after a non-metadata callback is ambiguous: it must
+        // not be claimed for A or reassigned to B. The independent prefetch still
+        // has its recent request entry, and a fresh exact-current request can bind B.
         correlation.record("digest-b","9876543210123",mediaSession,
             44L,10L,7L,101L,100L,1010L);
-        check(correlation.claimForCurrentMetadata(mediaSession,10L,7L,44L,101L,1011L)==null
+        check(correlation.claimForCurrentMetadata(
+                mediaSession,10L,7L,44L,100L,1011L)==null
                 &&correlation.revisionFor("digest-b",44L,1012L)==-1L,
-            "prefetched publisher ID cannot bind to the old MediaSession revision");
-        check(correlation.claimForCurrentMetadata(mediaSession,11L,8L,44L,102L,1019L)==null
-                &&correlation.revisionFor("digest-b",44L,1019L)==-1L,
-            "current-revision claim must leave the preceding-generation request pending");
+            "ambiguous prefetch request cannot bind to old A");
+        check(correlation.claimForCurrentMetadata(
+                mediaSession,11L,8L,44L,102L,1019L)==null
+                &&correlation.revisionFor("digest-b",44L,1019L)==-1L
+                &&correlation.hasRecent("digest-b",1019L),
+            "ambiguous prefetch is retired at B but remains available to the exact response path");
+        correlation.record("digest-b","9876543210123",mediaSession,
+            44L,11L,8L,102L,102L,1022L);
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request requestB=
-            correlation.claimForNextMetadata(mediaSession,11L,8L,44L,102L,1020L);
+            correlation.claimForCurrentMetadata(mediaSession,11L,8L,44L,102L,1023L);
         check(requestB!=null&&"9876543210123".equals(requestB.publisherTrackId)
                 &&requestB.sequence>requestA.sequence
                 &&correlation.markBound(requestB,8L,44L)
-                &&correlation.revisionFor("digest-b",44L,1021L)==8L,
-            "different MediaSession and publisher IDs correlate at the next metadata revision");
+                &&correlation.revisionFor("digest-b",44L,1024L)==8L,
+            "a fresh exact-current FileInfo request binds only to B's own revision");
 
         // A -> B -> A: the returned A gets a fresh request and a fresh revision.
         correlation.record("digest-a","1234567890123",mediaSession,
-            44L,11L,8L,103L,102L,1030L);
-        check(correlation.claimForCurrentMetadata(mediaSession,12L,9L,44L,104L,1039L)==null
-                &&correlation.revisionFor("digest-a",44L,1039L)==-1L,
-            "A-B-A current-revision check must preserve the next-generation request");
+            44L,12L,9L,104L,104L,1030L);
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request returnedA=
-            correlation.claimForNextMetadata(mediaSession,12L,9L,44L,104L,1040L);
+            correlation.claimForCurrentMetadata(mediaSession,12L,9L,44L,104L,1031L);
         check(returnedA!=null&&"1234567890123".equals(returnedA.publisherTrackId)
                 &&correlation.markBound(returnedA,9L,44L)
-                &&correlation.revisionFor("digest-a",44L,1041L)==9L
-                &&correlation.revisionFor("digest-b",44L,1041L)==8L,
-            "A-B-A transitions retain separate publisher IDs and exact revisions");
+                &&correlation.revisionFor("digest-a",44L,1032L)==9L
+                &&correlation.revisionFor("digest-b",44L,1032L)==8L,
+            "A-B-A transitions retain separate publisher IDs and exact current revisions");
 
         correlation.record("digest-c","2222222222222",mediaSession,
             44L,12L,9L,105L,104L,1050L);
         correlation.record("digest-d","3333333333333",mediaSession,
             44L,12L,9L,105L,104L,1051L);
-        check(correlation.claimForCurrentMetadata(mediaSession,13L,10L,44L,106L,1059L)==null
-                &&correlation.claimForNextMetadata(mediaSession,13L,10L,44L,106L,1060L)==null
+        check(correlation.claimForCurrentMetadata(mediaSession,12L,9L,44L,104L,1059L)==null
+                &&correlation.claimForCurrentMetadata(mediaSession,13L,10L,44L,106L,1060L)==null
                 &&correlation.revisionFor("digest-c",44L,1061L)==-1L
-                &&correlation.revisionFor("digest-d",44L,1061L)==-1L,
-            "two requests in one metadata generation are ambiguous and neither is selected");
+                &&correlation.revisionFor("digest-d",44L,1061L)==-1L
+                &&correlation.hasRecent("digest-c",1061L)
+                &&correlation.hasRecent("digest-d",1061L),
+            "multiple ambiguous requests are never selected and remain recent only for exact response handling");
 
         Object otherSession=new Object();
         correlation.record("digest-e","4444444444444",mediaSession,
-            44L,12L,9L,106L,104L,1070L);
-        check(correlation.claimForNextMetadata(otherSession,13L,10L,44L,107L,1080L)==null,
+            44L,13L,10L,107L,107L,1070L);
+        check(correlation.claimForCurrentMetadata(otherSession,13L,10L,44L,107L,1080L)==null,
             "a different MediaSession object cannot claim the captured request");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request requestE=
-            correlation.claimForNextMetadata(mediaSession,13L,10L,44L,107L,1081L);
+            correlation.claimForCurrentMetadata(mediaSession,13L,10L,44L,107L,1081L);
         check(requestE!=null&&correlation.markBound(requestE,10L,44L),
-            "the matching session and next callback can claim the request");
+            "the matching session and exact current metadata can claim the request");
 
         correlation.record("digest-f","5555555555555",mediaSession,
-            44L,13L,10L,108L,107L,1090L);
-        check(correlation.claimForNextMetadata(mediaSession,14L,11L,45L,109L,1100L)==null
+            44L,14L,11L,109L,109L,1090L);
+        check(correlation.claimForCurrentMetadata(mediaSession,14L,11L,45L,109L,1100L)==null
                 &&correlation.revisionFor("digest-f",45L,1101L)==-1L,
             "owner epoch mismatch invalidates a pending FileInfo correlation");
 
         correlation.record("digest-g","6666666666666",mediaSession,
             44L,14L,11L,110L,109L,1110L);
-        check(correlation.claimForNextMetadata(mediaSession,16L,13L,44L,112L,1120L)==null
-                &&correlation.claimForNextMetadata(mediaSession,17L,14L,44L,113L,1130L)==null,
-            "skipped metadata generations never bind an old request to a later song");
+        check(correlation.claimForCurrentMetadata(mediaSession,16L,13L,44L,112L,1120L)==null
+                &&correlation.claimForCurrentMetadata(mediaSession,17L,14L,44L,113L,1130L)==null
+                &&correlation.revisionFor("digest-g",44L,1131L)==-1L
+                &&correlation.hasRecent("digest-g",1131L),
+            "skipped metadata generations retire old revision binding without losing exact response recognition");
 
         correlation.record("digest-i","8888888888888",mediaSession,
             44L,18L,15L,116L,116L,1300L);
         check(correlation.claimForCurrentMetadata(mediaSession,18L,16L,44L,116L,1301L)==null
                 &&correlation.revisionFor("digest-i",44L,1302L)==-1L
-                &&correlation.claimForNextMetadata(mediaSession,19L,17L,44L,117L,1303L)==null,
+                &&correlation.claimForCurrentMetadata(mediaSession,19L,17L,44L,117L,1303L)==null,
             "a request captured against a different revision in the same metadata generation is invalidated");
 
         correlation.record("digest-h","7777777777777",mediaSession,
             44L,17L,14L,114L,113L,1200L);
-        check(correlation.claimForNextMetadata(mediaSession,18L,15L,44L,115L,121201L)==null
+        check(correlation.claimForCurrentMetadata(mediaSession,18L,15L,44L,115L,121201L)==null
                 &&correlation.revisionFor("digest-h",44L,121202L)==-1L,
             "expired FileInfo requests cannot bind to a later metadata revision");
 
