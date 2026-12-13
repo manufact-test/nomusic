@@ -51,6 +51,8 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
         self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
         self.assertIn("request.metadataCallbackSequence>=currentMetadataCallbackSequence", next_claim)
+        self.assertIn("request.metadataCallbackSequence==currentMetadataCallbackSequence", current_claim)
+        self.assertNotIn("request.callbackSequence==request.metadataCallbackSequence", current_claim)
         self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
         self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
         self.assertIn("publisherTrackIdForRevision(", binding)

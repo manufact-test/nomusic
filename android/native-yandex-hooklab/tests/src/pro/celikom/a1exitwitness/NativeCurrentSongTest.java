@@ -364,27 +364,46 @@ public final class NativeCurrentSongTest {
         check(postPlaybackCurrent.claimForCurrentMetadata(
                 postPlaybackSession,20L,17L,44L,200L,"1212121212121",2004L)==null,
             "different Publisher Track ID is not misbound to current A");
-        // A1-398 P0: this exact callback order is ambiguous. A current A
-        // request after playback-state callback must not be assigned to B
-        // merely because it resembles a next-song prefetch by sequence.
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation ambiguousPostPlaybackA =
+        // A1-400: a playback-state callback advances the broader activity sequence,
+        // not the metadata callback/revision. The current A request therefore binds
+        // to A; it is no longer pending when metadata B arrives.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation currentAfterPlaybackA =
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
-        Object ambiguousPostPlaybackSession=new Object();
-        ambiguousPostPlaybackA.record("ambiguous-current-a-after-playback","4444444444444",
-            ambiguousPostPlaybackSession,44L,20L,17L,201L,200L,3000L);
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request ambiguousClaimAsB =
-            ambiguousPostPlaybackA.claimForNextMetadata(
-                ambiguousPostPlaybackSession,21L,18L,44L,202L,202L,
+        Object currentAfterPlaybackSession=new Object();
+        currentAfterPlaybackA.record("current-a-after-playback","4444444444444",
+            currentAfterPlaybackSession,44L,20L,17L,201L,200L,3000L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAClaim =
+            currentAfterPlaybackA.claimForCurrentMetadata(
+                currentAfterPlaybackSession,20L,17L,44L,200L,null,3005L);
+        check(currentAClaim!=null
+                &&currentAfterPlaybackA.markBound(currentAClaim,17L,44L)
+                &&currentAfterPlaybackA.revisionFor(
+                    "current-a-after-playback",44L,3006L)==17L,
+            "current A request after playback-state callback remains bound to A's unchanged metadata revision");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAClaimedAsB =
+            currentAfterPlaybackA.claimForNextMetadata(
+                currentAfterPlaybackSession,21L,18L,44L,202L,202L,
                 "1212121212121",null,3010L);
-        boolean ambiguousCurrentAMarkedAsB=ambiguousClaimAsB!=null
-            &&ambiguousPostPlaybackA.markBound(ambiguousClaimAsB,18L,44L);
-        check(!ambiguousCurrentAMarkedAsB,
-            "current A request after playback-state callback must not bind to B by sequence alone");
-        check(ambiguousPostPlaybackA.revisionFor(
-                "ambiguous-current-a-after-playback",44L,3011L)==-1L
-                &&ambiguousPostPlaybackA.hasRecent(
-                    "ambiguous-current-a-after-playback",3011L),
-            "ambiguous A Publisher Track ID remains unbound and pending instead of contaminating B");
+        check(currentAClaimedAsB==null
+                &&currentAfterPlaybackA.revisionFor(
+                    "current-a-after-playback",44L,3011L)==17L,
+            "A's bound Publisher Track ID cannot be rebound to B");
+        // A request explicitly marked as a proven next-song prefetch is still
+        // excluded from A and may bind only when B metadata arrives.
+        currentAfterPlaybackA.record("true-prefetch-b-after-playback","5555555555555",
+            currentAfterPlaybackSession,44L,20L,17L,201L,200L,3012L,true);
+        check(currentAfterPlaybackA.claimForCurrentMetadata(
+                currentAfterPlaybackSession,20L,17L,44L,200L,"4444444444444",3013L)==null,
+            "proven B prefetch is not consumed by current A");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request provenPrefetchB =
+            currentAfterPlaybackA.claimForNextMetadata(
+                currentAfterPlaybackSession,21L,18L,44L,202L,202L,
+                "4444444444444",null,3020L);
+        check(provenPrefetchB!=null
+                &&currentAfterPlaybackA.markBound(provenPrefetchB,18L,44L)
+                &&currentAfterPlaybackA.revisionFor(
+                    "true-prefetch-b-after-playback",44L,3021L)==18L,
+            "explicitly proven B prefetch binds only to B after B metadata arrives");
 
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request truePrefetchB =
             postPlaybackCurrent.claimForNextMetadata(

@@ -122,9 +122,11 @@ final class NativeCurrentSong {
         }
 
         /**
-         * Current-song path. Exact callback baseline is sufficient only when no
-         * current publisher ID exists yet. Once the current publisher ID is known,
-         * only a request with that same publisher ID may bind to this revision.
+         * Current-song path. The request remains attached to the exact metadata
+         * callback/revision while playback-state callbacks may advance the broader
+         * MediaSession activity sequence. Explicitly proven prefetches are excluded.
+         * Once the current publisher ID is known, only that same publisher ID may
+         * bind to this revision.
          */
         synchronized Request claimForCurrentMetadata(Object session,long metadataSequence,
                 long currentRevision,long ownerEpoch,long currentMetadataCallbackSequence,
@@ -145,9 +147,9 @@ final class NativeCurrentSong {
                 boolean sameKnownPublisher=currentPublisherTrackId!=null
                     &&currentPublisherTrackId.equals(request.publisherTrackId);
                 if(currentPublisherTrackId!=null&&!sameKnownPublisher)continue;
-                boolean exactMetadataBaseline=request.callbackSequence==request.metadataCallbackSequence
+                boolean exactCurrentMetadata=request.metadataCallbackSequence>0L
                     &&request.metadataCallbackSequence==currentMetadataCallbackSequence;
-                if(!exactMetadataBaseline&&!sameKnownPublisher)continue;
+                if(!exactCurrentMetadata&&!sameKnownPublisher)continue;
                 candidates.add(request);
             }
             return claimUnique(candidates);
