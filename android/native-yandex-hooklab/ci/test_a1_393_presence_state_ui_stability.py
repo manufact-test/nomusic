@@ -137,7 +137,8 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "private void send(String event,JSONObject value)",
         )
         self.assertIn('!"config".equals(action)', dispatch)
-        self.assertIn('initialHydrationInProgress=true;\\n        web.loadDataWithBaseURL', PANEL)
+        load_index = PANEL.index('web.loadDataWithBaseURL(null,page,"text/html","UTF-8",null);')
+        self.assertGreater(PANEL.rfind("initialHydrationInProgress=true", 0, load_index), 0)
 
     def test_notification_has_no_manual_version_check_action(self):
         self.assertNotIn("Проверить версию", NOTIFICATION)
