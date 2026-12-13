@@ -364,6 +364,26 @@ public final class NativeCurrentSongTest {
         check(postPlaybackCurrent.claimForCurrentMetadata(
                 postPlaybackSession,20L,17L,44L,200L,"1212121212121",2004L)==null,
             "different Publisher Track ID is not misbound to current A");
+        // A1-398 P0: this exact callback order is ambiguous. A current A
+        // request after playback-state callback must not be assigned to B
+        // merely because it resembles a next-song prefetch by sequence.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation ambiguousPostPlaybackA =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object ambiguousPostPlaybackSession=new Object();
+        ambiguousPostPlaybackA.record("ambiguous-current-a-after-playback","4444444444444",
+            ambiguousPostPlaybackSession,44L,20L,17L,201L,200L,3000L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request ambiguousClaimAsB =
+            ambiguousPostPlaybackA.claimForNextMetadata(
+                ambiguousPostPlaybackSession,21L,18L,44L,202L,202L,
+                "1212121212121",null,3010L);
+        boolean ambiguousCurrentAMarkedAsB=ambiguousClaimAsB!=null
+            &&ambiguousPostPlaybackA.markBound(ambiguousClaimAsB,18L,44L);
+        check(!ambiguousCurrentAMarkedAsB,
+            "current A request after playback-state callback must not bind to B by sequence alone");
+        check(ambiguousPostPlaybackA.revisionFor(
+                "ambiguous-current-a-after-playback",44L,3011L)==-1L,
+            "ambiguous A Publisher Track ID remains unbound instead of contaminating B");
+
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request truePrefetchB =
             postPlaybackCurrent.claimForNextMetadata(
                 postPlaybackSession,21L,18L,44L,202L,202L,"1212121212121",null,2020L);
