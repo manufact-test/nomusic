@@ -36,14 +36,15 @@ final class NativeCurrentSong {
     }
 
     /**
-     * Correlates a captured FileInfo publisher ID only with the exact metadata
-     * generation observed when the request was captured. A request from a previous
-     * generation is ambiguous: it may be a late current-track request or a genuine
-     * next-track prefetch, so it is never reassigned to the next song.
+     * Correlates FileInfo publisher IDs with metadata revisions without comparing
+     * publisher IDs to MediaSession IDs. A late current-track request can be proven
+     * by matching the already-bound publisher ID for the current revision; a
+     * next-track prefetch can be proven by differing from the previous revision's
+     * already-bound publisher ID and arriving before the next metadata callback.
+     * If that publisher-to-publisher evidence is unavailable, the request stays
+     * unbound rather than being guessed.
      *
-     * FileInfo grant/cache prefetch remains independent and uses the exact publisher
-     * Track ID; this class owns only the revision association. The ID namespaces are
-     * never compared: MediaSession identity/revision are guards.
+     * FileInfo grant/cache prefetch remains independent from revision association.
      */
     static final class PublisherFileInfoRevisionCorrelation {
         static final long REQUEST_TTL_MS=120000L;
@@ -104,19 +105,19 @@ final class NativeCurrentSong {
             return selected;
         }
 
-        /** Current-song path: request belongs to the current metadata/activation baseline. */
+        /**
+         * Current-song path. Exact callback baseline is sufficient only when no
+         * current publisher ID exists yet. Once the current publisher ID is known,
+         * only a request with that same publisher ID may bind to this revision.
+         */
         synchronized Request claimForCurrentMetadata(Object session,long metadataSequence,
-                long currentRevision,long ownerEpoch,long currentMetadataCallbackSequence,long nowMs) {
+                long currentRevision,long ownerEpoch,long currentMetadataCallbackSequence,
+                String currentPublisherTrackId,long nowMs) {
             if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
             java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
             for(Request request:requests.values()) {
                 if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
                 if(request.mediaSession.get()!=session)continue;
-                // Once metadata advances, a previous-generation request is
-                // ambiguous (late current-track request vs next-track prefetch).
-                // Retire only revision-binding eligibility; keep the bounded request
-                // entry so the original FileInfo response/prefetch path can still
-                // recognize this exact publisher Track ID.
                 if(request.metadataSequence<metadataSequence) {
                     request.pending=false;request.boundRevision=-1L;continue;
                 }
@@ -124,8 +125,40 @@ final class NativeCurrentSong {
                 if(request.songRevision!=currentRevision) {
                     request.pending=false;request.boundRevision=-1L;continue;
                 }
-                if(request.callbackSequence!=request.metadataCallbackSequence
-                        ||request.metadataCallbackSequence!=currentMetadataCallbackSequence)continue;
+                boolean sameKnownPublisher=currentPublisherTrackId!=null
+                    &&currentPublisherTrackId.equals(request.publisherTrackId);
+                if(currentPublisherTrackId!=null&&!sameKnownPublisher)continue;
+                boolean exactMetadataBaseline=request.callbackSequence==request.metadataCallbackSequence
+                    &&request.metadataCallbackSequence==currentMetadataCallbackSequence;
+                if(!exactMetadataBaseline&&!sameKnownPublisher)continue;
+                candidates.add(request);
+            }
+            return claimUnique(candidates);
+        }
+
+        /**
+         * Next-song prefetch path. It is eligible only when the previous song's
+         * publisher ID is already known and the request carries a different
+         * publisher ID in the immediately following metadata generation.
+         */
+        synchronized Request claimForNextMetadata(Object session,long metadataSequence,
+                long currentRevision,long ownerEpoch,long currentCallbackSequence,
+                long currentMetadataCallbackSequence,String previousPublisherTrackId,long nowMs) {
+            if(session==null||metadataSequence<=0L||currentRevision<0L
+                    ||previousPublisherTrackId==null||previousPublisherTrackId.isEmpty())return null;
+            java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
+            for(Request request:requests.values()) {
+                if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
+                if(request.mediaSession.get()!=session)continue;
+                if(request.metadataSequence<metadataSequence-1L) {
+                    request.pending=false;request.boundRevision=-1L;continue;
+                }
+                if(request.metadataSequence+1L!=metadataSequence
+                        ||request.songRevision==currentRevision
+                        ||request.callbackSequence<=request.metadataCallbackSequence
+                        ||request.callbackSequence>=currentCallbackSequence
+                        ||request.metadataCallbackSequence>=currentMetadataCallbackSequence
+                        ||request.publisherTrackId.equals(previousPublisherTrackId))continue;
                 candidates.add(request);
             }
             return claimUnique(candidates);
