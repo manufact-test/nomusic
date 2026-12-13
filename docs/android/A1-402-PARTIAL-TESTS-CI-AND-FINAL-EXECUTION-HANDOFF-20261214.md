@@ -68,11 +68,11 @@ Paired original-first native ARM13:
 - #49168239711 @ 8fac6c6 — SUCCESS, аналогичный paired gate.
 - #49169235820 @ 6ed7377 — SUCCESS paired; native_clone_main_75s=true, publisher stable before and after, owner signer PERSISTENT_OWNER_SIGNER, verified=true, FCK response boundary PASS. Stage A=NO_GO обозначает, что реальная аудиоподмена вне этой проверки и НЕ принята.
 - #49173073481 @ ded7f04 — SUCCESS clone-alone differential 25/25, FCK PASS, publisher intentionally absent, signer disposable; НЕ paired/product approval.
-- #49173073502 @ ded7f04 — JVM job SUCCESS, paired native на момент записи документа IN_PROGRESS; получить финальный job verdict.
+- #49173073502 @ ded7f04 — итог SUCCESS: JVM SUCCESS; paired native job 151268380502 SUCCESS, 25/25 resumed, original publisher stable, permanent owner signer verified, UPDATE_EXISTING, FCK PASS, Stage A audio NO_GO. Артефактов APK нет.
 - #49174332336 @ 5b67779 — JVM job SUCCESS; paired native на момент записи документа IN_PROGRESS.
 - #49174332196 @ 5b67779 — clone-alone IN_PROGRESS.
 - #49174332245 @ 5b67779 — x64 full module compile QUEUED; не называть PASS.
-- #49174332256 @ 5b67779 — #170 read-only compile IN_PROGRESS.
+- #49174332256 @ 5b67779 — SUCCESS: read-only module compile; owner-update job SKIPPED. Это НЕ финальная owner APK и не x64 full private module compile.
 - #49174332217 @ 5b67779 — private owner APK workflow SKIPPED (не запускали экспорт); APK нет.
 
 Все актуальные run IDs:

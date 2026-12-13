@@ -12,8 +12,8 @@
 - HEAD перед документационными изменениями: 5b67779d0ec179093635f97a30236ebaf60de66a.
 - Last runtime code: 43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae.
 - Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
-- Android paired 25/25 PASS #49169235820; clone-alone 25/25 PASS #49173073481.
-- New 5b67779d JVM job 151272226605 SUCCESS (7/7 A1-397 incl. Node/permissions; 190 Java current song cases); native paired #49174332336, clone-only #49174332196 и x64 #49174332245 должны быть перепроверены до приёмки.
+- Android paired 25/25 PASS #49169235820 и #49173073502 (permanent signer); clone-alone 25/25 PASS #49173073481 (disposable signer).
+- New 5b67779d JVM job 151272226605 SUCCESS (7/7 A1-397 incl. Node/permissions; 190 Java current song cases); read-only #170 compile #49174332256 SUCCESS (owner-update SKIPPED); native paired #49174332336, clone-only #49174332196 и full x64 #49174332245 требуют окончательных статусов.
 - Owner A1-397 ранее FAIL. Полного HONOR 50 PASS нет.
 - APK A1-402 ещё НЕ собирали. Owner build-only #49174332217 SKIPPED.
 
