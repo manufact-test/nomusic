@@ -19,6 +19,8 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn('python3 - "$RUNNER_TEMP/a1-395-release-receipt.json" "$tag" "$bundle"', workflow)
         self.assertIn('gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir"', workflow)
         self.assertIn("CELIKOM_A1_395_RELEASE_ASSET_SHA256_VERIFIED", workflow)
+        self.assertIn(OUTPUT_NAME_395, workflow)
+        self.assertNotIn(OUTPUT_NAME_394, workflow)
         self.assertIn('gh release delete "$previous_tag"', workflow)
         self.assertNotIn('gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag', workflow)
         self.assertIn('provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"', workflow)

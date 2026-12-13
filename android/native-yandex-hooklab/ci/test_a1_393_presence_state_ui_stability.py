@@ -182,7 +182,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertRegex(OWNER_WORKFLOW, r"CELIKOM-A1-(?:394|395)-FILEINFO-STATUS-RESTORE-HONOR50-20261213\.apk")
+        self.assertRegex(OWNER_WORKFLOW, r"(?:CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213|CELIKOM-A1-395-PACKAGE-AUTHORITY-FIX-HONOR50-20261213)\.apk")
         self.assertRegex(OWNER_WORKFLOW, r"\[build-only-a1-(?:394|395)\]")
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
