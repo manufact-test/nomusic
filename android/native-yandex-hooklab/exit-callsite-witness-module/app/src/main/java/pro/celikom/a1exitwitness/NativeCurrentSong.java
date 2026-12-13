@@ -322,17 +322,25 @@ final class NativeCurrentSong {
         final String publisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
         final boolean signedIn,versionStatusRefreshing;
-        final long revision;
+        final long revision,ownerEpoch,stateSequence,publisherTrackIdOwnerEpoch;
 
         State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
                 String connectionStatus,String playbackStatus,boolean signedIn,long revision) {
             this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
-                playbackStatus,signedIn,false,revision);
+                playbackStatus,signedIn,false,revision,0L,0L,-1L);
         }
 
         State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
                 String connectionStatus,String playbackStatus,boolean signedIn,
                 boolean versionStatusRefreshing,long revision) {
+            this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
+                playbackStatus,signedIn,versionStatusRefreshing,revision,0L,0L,-1L);
+        }
+
+        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
+                String connectionStatus,String playbackStatus,boolean signedIn,
+                boolean versionStatusRefreshing,long revision,long ownerEpoch,
+                long stateSequence,long publisherTrackIdOwnerEpoch) {
             this.song=song;
             this.publisherTrackId=publisherTrackId;
             this.versionStatus=versionStatus;
@@ -342,6 +350,9 @@ final class NativeCurrentSong {
             this.signedIn=signedIn;
             this.versionStatusRefreshing=versionStatusRefreshing;
             this.revision=revision;
+            this.ownerEpoch=ownerEpoch;
+            this.stateSequence=stateSequence;
+            this.publisherTrackIdOwnerEpoch=publisherTrackIdOwnerEpoch;
         }
 
         boolean canSuggest() {
@@ -395,6 +406,8 @@ final class NativeCurrentSong {
     private final CopyOnWriteArrayList<Observer> observers=new CopyOnWriteArrayList<>();
     private Snapshot current;
     private long revision;
+    private long ownerEpoch;
+    private long stateSequence;
     private String versionStatus="unknown";
     private String versionFailure="";
     private String connectionStatus="original";
@@ -461,10 +474,18 @@ final class NativeCurrentSong {
     synchronized Snapshot snapshot() {return current;}
 
     synchronized State state() {
-        String exactPublisherTrackId=current!=null
-                &&publisherTrackIdRevision==current.revision?publisherTrackId:null;
-        return new State(current,exactPublisherTrackId,versionStatus,versionFailure,
-            connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision);
+        return stateLocked();
+    }
+
+    private State stateLocked() {
+        boolean exactPublisherTrackId=current!=null
+                &&publisherTrackIdRevision==current.revision
+                &&publisherTrackIdOwnerEpoch==ownerEpoch;
+        String exactPublisherId=exactPublisherTrackId?publisherTrackId:null;
+        long exactPublisherOwnerEpoch=exactPublisherTrackId?publisherTrackIdOwnerEpoch:-1L;
+        return new State(current,exactPublisherId,versionStatus,versionFailure,
+            connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision,
+            ownerEpoch,stateSequence,exactPublisherOwnerEpoch);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -758,6 +779,22 @@ final class NativeCurrentSong {
         if(changed)publish();
     }
 
+    /** Update the existing account-owner generation carried by every UI snapshot. */
+    void setOwnerEpoch(long value) {
+        if(value<0L)value=0L;
+        boolean changed=false;
+        synchronized(this) {
+            if(ownerEpoch!=value) {
+                ownerEpoch=value;
+                if(publisherTrackId!=null&&publisherTrackIdOwnerEpoch!=value)
+                    clearPublisherTrackIdLocked();
+                if(signedGrantOwnerEpoch!=value)clearSignedGrantApprovalLocked();
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
     void setSignedIn(boolean value) {
         boolean changed=false;
         synchronized(this) {
@@ -791,7 +828,11 @@ final class NativeCurrentSong {
     }
 
     private void publish() {
-        State snapshot=state();
+        State snapshot;
+        synchronized(this) {
+            stateSequence++;
+            snapshot=stateLocked();
+        }
         for(Observer observer:observers) {
             try {observer.onChanged(snapshot);}catch(Throwable ignored) {}
         }

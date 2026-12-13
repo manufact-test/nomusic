@@ -9697,6 +9697,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         else if(control!=null&&control.enabled())connection="working";
         else connection="original";
         CURRENT_CUSTOMER_SONG.setConnectionStatus(connection);
+        CURRENT_CUSTOMER_SONG.setOwnerEpoch(control==null?0L:control.ownerEpoch());
     }
 
     private void refreshCustomerSongStatus(boolean force) {

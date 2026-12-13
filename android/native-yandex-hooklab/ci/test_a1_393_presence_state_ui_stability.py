@@ -148,6 +148,41 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("versionStatusRefreshing=false", presence)
         self.assertIn("versionStatusRefreshing=false", failure)
 
+    def test_webpanel_publishes_one_owner_revision_state_sequence(self):
+        state = self.between(SONG, "static final class State", "private final CopyOnWriteArrayList")
+        self.assertIn("ownerEpoch", state)
+        self.assertIn("stateSequence", state)
+        self.assertIn("publisherTrackIdOwnerEpoch", state)
+        self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
+
+        sync = self.between(
+            EXIT,
+            "private void syncCustomerSongState()",
+            "private void refreshCustomerSongStatus(boolean force)",
+        )
+        self.assertIn("CURRENT_CUSTOMER_SONG.setOwnerEpoch(control==null?0L:control.ownerEpoch())", sync)
+
+        publish = self.between(
+            PANEL,
+            "private void publishSongState(NativeCurrentSong.State state,Runnable after)",
+            "private void snapshot()",
+        )
+        self.assertIn("state=songState.state()", publish)
+        self.assertIn("state.ownerEpoch!=ownerEpoch", publish)
+        self.assertIn('"revision",state.revision', publish)
+        self.assertIn('"ownerEpoch",state.ownerEpoch', publish)
+        self.assertIn('"stateSequence",state.stateSequence', publish)
+        self.assertIn('"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch', publish)
+        self.assertIn("latest.stateSequence!=state.stateSequence", publish)
+
+        js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
+        render = self.between(js, "function renderCurrentSong", "function accountView")
+        self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", render)
+        self.assertIn("incomingSequence<currentSequence", render)
+        self.assertIn("publisherTrackIdOwnerEpoch", render)
+        self.assertIn("suggestButton.disabled=!canSuggest", render)
+        self.assertIn("uploadButton.disabled=!canUpload", render)
+
     def test_primary_ctas_are_never_hidden_and_only_disabled_by_permissions(self):
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         render = self.between(js, "function renderCurrentSong", "function accountView")

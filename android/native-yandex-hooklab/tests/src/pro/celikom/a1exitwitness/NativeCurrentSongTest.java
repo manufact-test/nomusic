@@ -97,6 +97,40 @@ public final class NativeCurrentSongTest {
             "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
         check(url!=null&&"98765".equals(url.id),"canonical Yandex track URI accepted");
 
+        NativeCurrentSong orderedState=new NativeCurrentSong();
+        NativeCurrentSong.State orderedInitial=orderedState.state();
+        orderedState.setOwnerEpoch(41L);
+        NativeCurrentSong.State orderedOwner=orderedState.state();
+        check(orderedOwner.ownerEpoch==41L
+                &&orderedOwner.stateSequence>orderedInitial.stateSequence,
+            "owner epoch change advances the immutable UI state sequence");
+        NativeCurrentSong.Metadata orderedMetadata=NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Song A","Artist A","Album A");
+        orderedState.observe(orderedMetadata);
+        NativeCurrentSong.Snapshot orderedSong=orderedState.snapshot();
+        NativeCurrentSong.State orderedMetadataState=orderedState.state();
+        long orderedRevision=orderedSong.revision;
+        orderedState.setPlaybackStatus("playing");
+        NativeCurrentSong.State orderedPlayback=orderedState.state();
+        check(orderedPlayback.revision==orderedRevision
+                &&orderedPlayback.stateSequence>orderedMetadataState.stateSequence
+                &&orderedPlayback.ownerEpoch==41L,
+            "playback-state update advances state sequence without changing metadata revision");
+        orderedState.setSignedIn(true);
+        orderedState.setPublisherTrackId(orderedSong,"987654321",41L);
+        NativeCurrentSong.State orderedPublisher=orderedState.state();
+        check("987654321".equals(orderedPublisher.publisherTrackId)
+                &&orderedPublisher.publisherTrackIdOwnerEpoch==41L,
+            "published Publisher Track ID carries the exact owner epoch");
+        orderedState.setOwnerEpoch(42L);
+        NativeCurrentSong.State orderedNewOwner=orderedState.state();
+        check(orderedNewOwner.ownerEpoch==42L
+                &&orderedNewOwner.publisherTrackId==null
+                &&orderedNewOwner.publisherTrackIdOwnerEpoch==-1L
+                &&orderedNewOwner.stateSequence>orderedPublisher.stateSequence
+                &&orderedNewOwner.revision==orderedRevision,
+            "owner epoch change invalidates old Publisher Track ID without changing song revision");
+
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
         check(first!=null,"exact numeric publisher ID accepted");
