@@ -151,6 +151,9 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("ambiguous-b-unproven", JAVA_TEST)
         self.assertIn("bound-request-expiry", JAVA_TEST)
         self.assertIn("reopened WebPanel immediately receives current B", JAVA_TEST)
+        self.assertIn("My Wave -> our song invalidates", JAVA_TEST)
+        self.assertIn("our song -> My Wave invalidates", JAVA_TEST)
+        self.assertIn("fresh process starts without cached Publisher Track ID", JAVA_TEST)
 
     def test_regression_covers_current_a_after_playback_true_prefetch_b_and_long_switch_series(self):
         self.assertIn("postPlaybackCurrent", JAVA_TEST)

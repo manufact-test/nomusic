@@ -745,6 +745,88 @@ public final class NativeCurrentSongTest {
             seriesCallback=nextCallback;
         }
 
+        // "My Wave -> our song -> My Wave -> our song" is a real-world
+        // session/metadata cycle. Each appearance needs its own publisher ID
+        // correlation and fresh presence result; no prior song state may leak.
+        NativeCurrentSong waveCycle=new NativeCurrentSong();
+        waveCycle.setOwnerEpoch(44L);
+        waveCycle.setSignedIn(true);
+        waveCycle.observe(NativeCurrentSong.Metadata.from(
+            "12345",null,182000L,"Моя волна — трек 1","Artist A","Wave"));
+        NativeCurrentSong.Snapshot waveOne=waveCycle.snapshot();
+        check(waveCycle.setPublisherTrackId(waveOne,"910001",44L),
+            "My Wave first track receives its own publisher identity");
+        waveCycle.setVersionStatus(waveOne,"none");
+        check(waveCycle.state().canSuggest()&&waveCycle.state().canUpload(),
+            "My Wave first track enables actions only after exact correlation");
+
+        waveCycle.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Наша песня","Artist B","Album B"));
+        NativeCurrentSong.Snapshot ourSongOne=waveCycle.snapshot();
+        check(ourSongOne.revision>waveOne.revision
+                &&"unknown".equals(waveCycle.state().versionStatus)
+                &&!waveCycle.state().canSuggest()&&!waveCycle.state().canUpload(),
+            "My Wave -> our song invalidates the previous song identity and presence");
+        check(waveCycle.setPublisherTrackId(ourSongOne,"920002",44L),
+            "our song receives a separate publisher identity");
+        waveCycle.setVersionStatus(ourSongOne,"none");
+        check(waveCycle.state().canSuggest()&&waveCycle.state().canUpload(),
+            "our song actions enable only after its own NONE result");
+
+        waveCycle.observe(NativeCurrentSong.Metadata.from(
+            "67890",null,182000L,"Моя волна — трек 2","Artist C","Wave"));
+        NativeCurrentSong.Snapshot waveTwo=waveCycle.snapshot();
+        check(waveTwo.revision>ourSongOne.revision
+                &&"unknown".equals(waveCycle.state().versionStatus)
+                &&!waveCycle.state().canSuggest()&&!waveCycle.state().canUpload(),
+            "our song -> My Wave invalidates the prior song state");
+        check(waveCycle.setPublisherTrackId(waveTwo,"930003",44L),
+            "second My Wave track receives its own publisher identity");
+        waveCycle.setVersionStatus(waveTwo,"none");
+        check(waveCycle.state().canSuggest()&&waveCycle.state().canUpload(),
+            "second My Wave track requires its own presence result");
+
+        waveCycle.observe(NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Наша песня","Artist B","Album B"));
+        NativeCurrentSong.Snapshot ourSongAgain=waveCycle.snapshot();
+        check(ourSongAgain.revision>waveTwo.revision
+                &&"unknown".equals(waveCycle.state().versionStatus)
+                &&waveCycle.state().publisherTrackId==null
+                &&!waveCycle.state().canSuggest()&&!waveCycle.state().canUpload(),
+            "returning to our song creates a new revision without reusing the old publisher ID");
+        check(waveCycle.setPublisherTrackId(ourSongAgain,"940004",44L),
+            "returning our song receives a new exact publisher identity");
+        waveCycle.setVersionStatus(ourSongAgain,"none");
+        check(waveCycle.state().canSuggest()&&waveCycle.state().canUpload(),
+            "returning our song unlocks only after its new NONE result");
+
+        // A fresh NativeCurrentSong instance models a full CELIKOM process restart:
+        // no previous Publisher Track ID, revision or NONE approval may survive.
+        NativeCurrentSong beforeRestart=new NativeCurrentSong();
+        beforeRestart.setOwnerEpoch(44L);
+        beforeRestart.setSignedIn(true);
+        beforeRestart.observe(NativeCurrentSong.Metadata.from(
+            "76543",null,182000L,"Restart song","Artist","Album"));
+        NativeCurrentSong.Snapshot beforeRestartSong=beforeRestart.snapshot();
+        check(beforeRestart.setPublisherTrackId(beforeRestartSong,"950005",44L),
+            "pre-restart song has an exact publisher identity");
+        beforeRestart.setVersionStatus(beforeRestartSong,"none");
+        check(beforeRestart.state().canSuggest()&&beforeRestart.state().canUpload(),
+            "pre-restart song is actionable after exact NONE");
+        NativeCurrentSong afterRestart=new NativeCurrentSong();
+        afterRestart.setOwnerEpoch(44L);
+        afterRestart.setSignedIn(true);
+        check(afterRestart.state().publisherTrackId==null
+                &&"unknown".equals(afterRestart.state().versionStatus)
+                &&!afterRestart.state().canSuggest()&&!afterRestart.state().canUpload(),
+            "fresh process starts without cached Publisher Track ID or presence approval");
+        afterRestart.observe(NativeCurrentSong.Metadata.from(
+            "76543",null,182000L,"Restart song","Artist","Album"));
+        check("unknown".equals(afterRestart.state().versionStatus)
+                &&afterRestart.state().publisherTrackId==null
+                &&!afterRestart.state().canSuggest()&&!afterRestart.state().canUpload(),
+            "restarted CELIKOM re-correlates current song instead of reusing stale state");
+
         NativeCurrentSong publisherTrackState=new NativeCurrentSong();
         publisherTrackState.setOwnerEpoch(44L);
         publisherTrackState.observe(NativeCurrentSong.Metadata.from(
