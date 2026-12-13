@@ -5058,35 +5058,45 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Bind only when the request is provably from the exact current metadata
         // baseline. A non-metadata callback makes a request ambiguous; it must not
         // be reassigned to the next song when metadata advances.
-        boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession);
+        boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession,null);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
-            NativeCurrentSong.Snapshot current,Object session) {
+            NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId) {
         if(current==null||session==null)return false;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
         NativeCurrentSong.Metadata selectedMetadata;
-        long metadataSequence,currentMetadataCallbackSequence;
+        long metadataSequence,currentCallbackSequence,currentMetadataCallbackSequence;
         synchronized(customerMediaSessionLock) {
             if(currentCustomerMediaSession!=session
                     ||!customerActiveMediaSessions.containsKey(session))return false;
             selectedMetadata=customerSessionMetadata.get(session);
             Long metadata=customerSessionMetadataSequences.get(session);
+            Long callback=customerActiveMediaSessions.get(session);
             Long metadataCallback=customerSessionMetadataCallbackSequences.get(session);
             metadataSequence=metadata==null?0L:metadata.longValue();
+            currentCallbackSequence=callback==null?0L:callback.longValue();
             currentMetadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
         }
-        // This is a MediaSession-to-MediaSession identity check only. The
-        // publisher Track ID is never compared with Snapshot.id.
+        // MediaSession IDs are compared only with MediaSession IDs. Publisher IDs
+        // are compared only with the already-bound publisher ID from the previous
+        // current revision; the two ID namespaces are never mixed.
         if(selectedMetadata==null||!current.id.equals(selectedMetadata.id)
                 ||metadataSequence<=0L)return false;
+        String currentPublisherTrackId=CURRENT_CUSTOMER_SONG.publisherTrackIdForRevision(
+            current.revision,currentOwnerEpoch);
+        long nowMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
-            recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
+            recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
+                current.revision,currentOwnerEpoch,currentCallbackSequence,
+                currentMetadataCallbackSequence,previousPublisherTrackId,nowMs);
+        if(request==null)
+            request=recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
-                android.os.SystemClock.elapsedRealtime());
+                currentPublisherTrackId,nowMs);
         if(request==null)return false;
         if(owner!=nativeOwnerControl
                 ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
@@ -9363,12 +9373,19 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata) {
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
+        Object previousSession;
         Integer playbackState;
         synchronized(customerMediaSessionLock) {
             if(session!=null&&!customerActiveMediaSessions.containsKey(session))return;
+            previousSession=currentCustomerMediaSession;
             currentCustomerMediaSession=session;
             playbackState=session==null?null:customerSessionPlaybackStates.get(session);
         }
+        NativeOwnerControlPlane previousOwner=nativeOwnerControl;
+        long previousOwnerEpoch=previousOwner==null?0L:previousOwner.ownerEpoch();
+        String previousPublisherTrackId=previousSession==session&&before!=null
+            ?CURRENT_CUSTOMER_SONG.publisherTrackIdForRevision(before.revision,previousOwnerEpoch)
+            :null;
         syncCustomerSongState();
         boolean preserveStoppedTrack=false;
         synchronized(ownerRestoreLock) {
@@ -9385,7 +9402,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             ?"stopped":customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
         boolean rebound=!preserveStoppedTrack&&metadata!=null
-            &&bindPendingFileInfoRequestTrackId(after,session);
+            &&bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId);
         if(rebound)after=CURRENT_CUSTOMER_SONG.snapshot();
         if(after!=null) {
             synchronized(ownerRestoreLock) {
