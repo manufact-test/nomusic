@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -172,6 +174,21 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", SONG)
         self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", SONG)
 
+
+    def test_embedded_webpanel_javascript_keeps_current_song_and_ctas_atomic(self):
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "Node.js is required for the embedded WebPanel behavior test")
+        script = BASE / "exit-callsite-witness-module" / "tests" / "webpanel-current-song.test.mjs"
+        self.assertTrue(script.is_file(), f"missing WebPanel behavior test: {script}")
+        result = subprocess.run(
+            [node, str(script)],
+            cwd=BASE,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
