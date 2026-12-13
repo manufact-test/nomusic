@@ -19,7 +19,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_file_info_request_binds_only_to_exact_current_or_next_metadata_revision(self):
+    def test_file_info_request_binds_only_to_exact_current_metadata_revision(self):
         capture = self.between(
             EXIT,
             "private boolean rememberFileInfoRequestTrackId(Object value)",
@@ -46,7 +46,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
         self.assertIn("claimForCurrentMetadata(", binding)
-        self.assertIn("claimForNextMetadata(", binding)
+        self.assertNotIn("claimForNextMetadata(", binding)
         self.assertIn("currentCustomerMediaSession!=session", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
@@ -56,25 +56,21 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         current_claim = self.between(
             correlation,
             "synchronized Request claimForCurrentMetadata",
-            "synchronized Request claimForNextMetadata",
+            "synchronized boolean markBound",
         )
-        self.assertIn("if(request.metadataSequence<metadataSequence)continue;", current_claim)
+        self.assertIn("if(request.metadataSequence<metadataSequence) {", current_claim)
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
         self.assertIn("if(request.songRevision!=currentRevision)", current_claim)
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", current_claim)
         self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", current_claim)
         self.assertNotIn("request.callbackSequence!=currentCallbackSequence", current_claim)
-        next_claim = self.between(
-            correlation,
-            "synchronized Request claimForNextMetadata",
-            "synchronized boolean markBound",
-        )
-        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
-        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertNotIn("claimForNextMetadata", correlation)
         self.assertIn("currentMetadataCallbackSequence", binding)
         self.assertIn("metadataCallbackNow", binding)
         self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
         self.assertNotIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim.split("if(request.songRevision!=currentRevision)", 1)[0])
-        self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
+        self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
+        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
         self.assertIn("bindPendingFileInfoRequestTrackId(after,session)", publish)
