@@ -1,57 +1,37 @@
 # CELIKOM Android A1 — NEXT CHAT
 
-Продолжение существующей разработки. Не начинать с нуля и не менять MAINLINE-1.
+Прямое продолжение разработки. Не начинать с нуля, не менять MAINLINE-1 и не пересматривать принятые решения без доказательств.
 
-**GitHub:** manufact-test/nomusic  
-**Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Последний известный branch HEAD до A1-398 docs updates:** `d6fe4aeff70235533d8598ede54e3bccec0240c3`  
-**Последний функциональный runtime code commit A1-397:** `a4b9b20d281bd6701e9227ded988ac5f501cd822`  
-**Предыдущая runtime code база:** `705e0b1117fa263a344f721b7d67ae3d39d4977c`  
-**Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
+**Сначала прочитать:** [A1-399 handoff — song correlation + account P0](A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md). В нём находится актуальный checkpoint и готовое первое сообщение для следующего чата.
 
-## Прочитать первым
+Затем прочитать:
+1. \`docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md\` — исходная диагностика HONOR 50 и addendum A1-399.
+2. \`docs/android/A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md\` — только история A1-397.
+3. Этот файл — текущий короткий индекс продолжения.
 
-**[A1-398 — HONOR 50 owner rejection A1-397: song status + account prompts](A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md)**
+## Текущая точка
 
-В нём есть полная точка продолжения:
-- результат установки A1-397 на HONOR 50 — NOT ACCEPTED;
-- разбор нового диагностического TXT и точные счётчики;
-- повторное системное окно доступа к аккаунту Яндекса;
-- что доказано про существующий AccountManager bridge и что пока не доказано про trigger самого системного окна;
-- почему song status/buttons остаются нестабильными;
-- точный порядок задач, запреты и критерии приёмки.
+- GitHub: \`manufact-test/nomusic\`
+- Рабочая ветка: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`
+- Branch HEAD: \`7377d6f94b424f17066ad61c3e14ee069af851c4\`
+- Последний runtime code commit: \`3a3c1f33e590392cda2b3343ee3a6efca072f4b7\`
+- Runtime prefetch-proof commit: \`c625d2442e6903663c2e320642067be73d95f6d0\`
+- Последний функциональный runtime code commit A1-397: \`a4b9b20d281bd6701e9227ded988ac5f501cd822\`
+- Frozen audio baseline: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\` — FROZEN.
 
-A1-397 original handoff читать только для истории реализации и исходного failing scenario:
-`docs/android/A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md`.
+## Две P0-задачи остаются открыты
 
-## Текущий результат владельца
-
-A1-397 APK установлена через UPDATE_EXISTING и **отклонена**:
-- «Моя волна» и наши песни показывают непоследовательные статусы;
-- после перезапуска CELIKOM состояние становится смешанным;
-- кнопки «Загрузить версию» и «Предложить песню» не всегда соответствуют текущей песне;
-- снова появилось системное окно account access.
-
-Не просить владельца удалять приложение, очищать данные, выходить из аккаунта или выдавать неизвестному запросу разрешение. Если окно снова открыто — «Отклонить».
-
-## Две независимые P0-задачи
-
-1. **Account access prompt:** определить точный requesting package, Android API и caller, открывающий системный grant-access экран. Диагностика показывает активный account bridge и повторные denied account-add calls, но не доказывает конкретный API-триггер окна. Не отключать весь bridge и не менять account type/permissions наугад.
-2. **Song identity / presence / buttons:** в диагностике A1-397 9 FileInfo requests captured, но только 1 привязан к current revision; зафиксировано только 2 PRESENCE_OK/APPROVED без связи с конкретным видимым треком. Найти, почему запросы остаются unbound; сохранить корректный prefetch; связать title, Publisher Track ID, revision, owner epoch, versionStatus и обе кнопки в одном snapshot.
-
-Это разные контуры. Не менять UI gating, чтобы замаскировать неверную идентичность.
+1. **Song correlation / buttons.** Explicit \`prefetchProven\` guard добавлен, но production recorder не передаёт true ни в одном call site. Все реальные FileInfo requests сейчас default false, поэтому настоящий next-song prefetch не привязывается. Кроме того, State/JS пока не защищены ownerEpoch + stateSequence; JS проверяет только revision. Исправить оба места доказуемо, не добавляя timing heuristics.
+2. **Android account prompt.** Read-only witness для \`getAuthToken\` и \`getAuthTokenByFeatures\` добавлен, но фактический trigger grant screen не пойман. Точный requester/API/caller ещё не установлен. Account CI contract workflow сейчас падает на inline Python indentation error.
 
 ## CI / APK
 
-- Owner build-only run #49134859668 — SUCCESS, приватный Draft Release создан.
-- Standard workflow #49134859661: JVM issuer/proxy contract — SUCCESS; native ARM13 job — **FAILURE / NO_GO**, 0/25 resumed observations, FCK response boundary NO_GO.
-- Не называть CI полностью зелёным и не использовать manual owner-test exception как PASS.
-- **Новую APK пока не собирать.** Сначала доказанное исправление, поведенческие регрессии и честный обязательный CI. Затем одна private UPDATE_EXISTING APK и HONOR 50 test. Product release не публиковать.
+- JVM A1-394 на commits c625 и 3a3 — SUCCESS, включая \`NativeCurrentSongTest\` 159 cases.
+- Native ARM13 #49146178717 — **NO_GO**: 25 observations / 0 resumed; FCK response boundary NO_GO.
+- Account isolated #49146244425 — **FAIL**, \`IndentationError\` line 297.
+- x64 compile #49146178787 — был IN_PROGRESS на момент handoff; перепроверить.
+- Новая APK после A1-397 не собиралась. **Сейчас APK не собирать.**
 
-## Жёсткие границы
+Не трогать внутренний патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, decoder/Cipher/AudioTrack, Start/Stop/«Вернуть оригинал», backend/endpoints, промокод, «Сохранить диагностику», signer, package identity и способ UPDATE_EXISTING. Не добавлять новые Track ID sources, generic observers, detectors, polling, альтернативные плееры или новые запросы к Яндексу. Не удалять аккаунты, не чистить данные, не делать logout и не обходить Android account ownership.
 
-Не трогать внутренний патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, decoder/Cipher/AudioTrack, Start/Stop/«Вернуть оригинал», backend/endpoints, промокод и кнопку «Сохранить диагностику». Не добавлять новый Track ID source, generic observer, detector, polling, альтернативный player или новые запросы к Яндексу.
-
-AccountManager/Passport/permissions теперь открыты к отдельному расследованию только из-за нового owner evidence. Сначала точный call path; никаких spoofed tokens, обхода account ownership, удаления аккаунтов, logout, очистки данных или blanket отключения bridge.
-
-Первое действие: получить live branch HEAD и продолжить строго по A1-398, не повторяя уже выполненную широкую диагностику.
+Финальная цель: доказуемо исправить обе P0-задачи, пройти все поведенческие регрессии и обязательные JVM/static + x64 compile + standard native ARM13 gates без suppression/manual exception. Только затем собрать одну приватную UPDATE_EXISTING APK для HONOR 50 и создать приватный GitHub Draft Release. Product release не публиковать. Отдать владельцу APK и SHA-256.
