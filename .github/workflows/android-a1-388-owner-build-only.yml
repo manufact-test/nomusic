@@ -1,4 +1,4 @@
-name: CELIKOM A1-395 private owner APK build-only
+name: CELIKOM A1-396 private owner APK build-only
 on:
   push:
     branches:
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   build-and-deliver:
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-395]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-396]') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -103,11 +103,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run A1-394 FileInfo/UI regressions and A1-395 package-authority checks
+      - name: Run A1-396 upper-level song identity regressions and A1-395 package-authority guard
         shell: bash
         run: |
           set -euo pipefail
-          build="$RUNNER_TEMP/a1-395-fileinfo-tests"
+          build="$RUNNER_TEMP/a1-396-regression-tests"
           mkdir -p "$build"
           javac --release 17 -d "$build" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \

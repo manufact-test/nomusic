@@ -317,6 +317,44 @@ public final class NativeCurrentSongTest {
         check(requestA!=null&&correlation.markBound(requestA,7L,44L)
                 &&correlation.revisionFor("digest-a",44L,1002L)==7L,
             "current FileInfo request binds only when no session callback followed its metadata");
+        // A current-track request captured before a playback-state callback remains
+        // attached to the same metadata revision; playback state is not a new song.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation playbackCorrelation =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object playbackSession = new Object();
+        playbackCorrelation.record("digest-current-after-playback","1111111111111",
+            playbackSession,44L,20L,17L,200L,200L,2000L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAfterPlayback =
+            playbackCorrelation.claimForCurrentMetadata(
+                playbackSession,20L,17L,44L,201L,2001L);
+        check(currentAfterPlayback!=null
+                &&playbackCorrelation.markBound(currentAfterPlayback,17L,44L)
+                &&playbackCorrelation.revisionFor(
+                    "digest-current-after-playback",44L,2002L)==17L,
+            "playback-state callback after current FileInfo capture must not invalidate A");
+
+        // A request already captured in A's metadata window must never be reclassified
+        // as a B prefetch merely because a later playback-state callback advanced order.
+        playbackCorrelation.record("digest-stale-a","2222222222222",
+            playbackSession,44L,21L,18L,210L,210L,2010L);
+        check(playbackCorrelation.claimForNextMetadata(
+                playbackSession,22L,19L,44L,212L,2020L)==null
+                &&playbackCorrelation.revisionFor("digest-stale-a",44L,2021L)==-1L,
+            "current A request captured before playback-state callback must not become B prefetch");
+
+        // A real next-song prefetch is captured after the transition callback and
+        // remains eligible for exactly the next metadata generation.
+        playbackCorrelation.record("digest-prefetch-b","3333333333333",
+            playbackSession,44L,21L,18L,211L,210L,2030L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request prefetchAfterPlayback =
+            playbackCorrelation.claimForNextMetadata(
+                playbackSession,22L,19L,44L,212L,2040L);
+        check(prefetchAfterPlayback!=null
+                &&"3333333333333".equals(prefetchAfterPlayback.publisherTrackId)
+                &&playbackCorrelation.markBound(prefetchAfterPlayback,19L,44L)
+                &&playbackCorrelation.revisionFor("digest-prefetch-b",44L,2041L)==19L,
+            "next-song prefetch after playback-state callback remains eligible");
+
 
         // A prefetch request after a transition callback must wait for the next metadata revision.
         correlation.record("digest-b","9876543210123",mediaSession,
