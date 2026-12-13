@@ -10,7 +10,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,3 +22,10 @@ jobs:
           tools: none
           coverage: none
       - run: php website/tests/CommercialPrelaunchDraftTest.php
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - run: python website/tests/CommercialPrelaunchBrowserTest.py

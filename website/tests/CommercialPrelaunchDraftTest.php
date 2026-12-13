@@ -20,4 +20,4 @@ $actual=\Celikom\Website\CmsV10OwnerMotion::apply($html);
 foreach (['/downloads/windows/CELIKOM-Windows-stable.exe','Подписка — $2,99 в месяц после запуска оплаты.','faq-question-29'] as $required) {
     if (!str_contains($actual,$required)) throw new RuntimeException('Runtime layer lost commercial content: '.$required);
 }
-echo "COMMERCIAL_DRAFT_RENDER_AND_WINDOWS_LINK_PASS\n";
+if (($argv[1] ?? null) === '--html') { echo $actual; } else { echo "COMMERCIAL_DRAFT_RENDER_AND_WINDOWS_LINK_PASS\n"; }
