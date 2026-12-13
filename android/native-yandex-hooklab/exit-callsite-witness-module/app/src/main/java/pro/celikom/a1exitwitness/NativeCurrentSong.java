@@ -53,12 +53,13 @@ final class NativeCurrentSong {
             final String key,publisherTrackId;
             final long sequence,capturedAtMs,ownerEpoch,metadataSequence,songRevision;
             final long callbackSequence,metadataCallbackSequence;
+            final boolean prefetchProven;
             final java.lang.ref.WeakReference<Object> mediaSession;
             boolean pending;
             long boundRevision=-1L;
             Request(String key,String publisherTrackId,long sequence,long capturedAtMs,
                     Object mediaSession,long ownerEpoch,long metadataSequence,long songRevision,
-                    long callbackSequence,long metadataCallbackSequence) {
+                    long callbackSequence,long metadataCallbackSequence,boolean prefetchProven) {
                 this.key=key;this.publisherTrackId=publisherTrackId;this.sequence=sequence;
                 this.capturedAtMs=capturedAtMs;
                 this.mediaSession=mediaSession==null?null:
@@ -66,6 +67,7 @@ final class NativeCurrentSong {
                 this.ownerEpoch=ownerEpoch;this.metadataSequence=metadataSequence;
                 this.songRevision=songRevision;this.callbackSequence=callbackSequence;
                 this.metadataCallbackSequence=metadataCallbackSequence;
+                this.prefetchProven=prefetchProven;
                 this.pending=mediaSession!=null;
             }
         }
@@ -76,10 +78,23 @@ final class NativeCurrentSong {
         synchronized void record(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs) {
+            record(key,publisherTrackId,mediaSession,ownerEpoch,metadataSequence,songRevision,
+                callbackSequence,metadataCallbackSequence,nowMs,false);
+        }
+
+        /**
+         * A request may enter the next-song path only when its caller has already
+         * been proven to be an explicit next-song prefetch. Callback order alone is
+         * never sufficient to classify a request as prefetch.
+         */
+        synchronized void record(String key,String publisherTrackId,Object mediaSession,
+                long ownerEpoch,long metadataSequence,long songRevision,
+                long callbackSequence,long metadataCallbackSequence,long nowMs,
+                boolean prefetchProven) {
             if(key==null||key.isEmpty()||publisherTrackId==null)return;
             Request request=new Request(key,publisherTrackId,++nextSequence,nowMs,
                 mediaSession,ownerEpoch,metadataSequence,songRevision,
-                callbackSequence,metadataCallbackSequence);
+                callbackSequence,metadataCallbackSequence,prefetchProven);
             requests.put(key,request);
             while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
         }
@@ -118,6 +133,7 @@ final class NativeCurrentSong {
             java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
             for(Request request:requests.values()) {
                 if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
+                if(request.prefetchProven)continue;
                 if(request.mediaSession.get()!=session)continue;
                 if(request.metadataSequence<metadataSequence) {
                     request.pending=false;request.boundRevision=-1L;continue;
@@ -138,10 +154,10 @@ final class NativeCurrentSong {
         }
 
         /**
-         * Next-song prefetch path. It is eligible only when the previous song's
-         * publisher ID is already known and the request carries a different publisher
-         * ID in the immediately following metadata generation. If the next song's
-         * publisher ID is already known, the request must match that ID as well.
+         * Next-song prefetch path. The request must carry explicit prefetch proof;
+         * callback order and a different publisher ID are only secondary consistency
+         * checks, never evidence that a request is a prefetch. The previous song's
+         * publisher ID must be known, and any already-known next ID must match.
          */
         synchronized Request claimForNextMetadata(Object session,long metadataSequence,
                 long currentRevision,long ownerEpoch,long currentCallbackSequence,
@@ -152,6 +168,7 @@ final class NativeCurrentSong {
             java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
             for(Request request:requests.values()) {
                 if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
+                if(!request.prefetchProven)continue;
                 if(request.mediaSession.get()!=session)continue;
                 if(request.metadataSequence<metadataSequence-1L) {
                     request.pending=false;request.boundRevision=-1L;continue;

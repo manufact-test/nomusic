@@ -360,7 +360,7 @@ public final class NativeCurrentSongTest {
             "late current A request matches the already-bound Publisher Track ID and stays on A");
 
         postPlaybackCurrent.record("digest-prefetch-b","3333333333333",
-            postPlaybackSession,44L,20L,17L,201L,200L,2003L);
+            postPlaybackSession,44L,20L,17L,201L,200L,2003L,true);
         check(postPlaybackCurrent.claimForCurrentMetadata(
                 postPlaybackSession,20L,17L,44L,200L,"1212121212121",2004L)==null,
             "different Publisher Track ID is not misbound to current A");
@@ -381,8 +381,10 @@ public final class NativeCurrentSongTest {
         check(!ambiguousCurrentAMarkedAsB,
             "current A request after playback-state callback must not bind to B by sequence alone");
         check(ambiguousPostPlaybackA.revisionFor(
-                "ambiguous-current-a-after-playback",44L,3011L)==-1L,
-            "ambiguous A Publisher Track ID remains unbound instead of contaminating B");
+                "ambiguous-current-a-after-playback",44L,3011L)==-1L
+                &&ambiguousPostPlaybackA.hasRecent(
+                    "ambiguous-current-a-after-playback",3011L),
+            "ambiguous A Publisher Track ID remains unbound and pending instead of contaminating B");
 
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request truePrefetchB =
             postPlaybackCurrent.claimForNextMetadata(
@@ -405,7 +407,7 @@ public final class NativeCurrentSongTest {
         check(knownA!=null&&knownCurrentB.markBound(knownA,37L,44L),
             "known-current-B guard setup binds A");
         knownCurrentB.record("prefetch-c","7777777777777",knownCurrentBSession,
-            44L,40L,37L,401L,400L,4010L);
+            44L,40L,37L,401L,400L,4010L,true);
         check(knownCurrentB.claimForCurrentMetadata(
                 knownCurrentBSession,40L,37L,44L,400L,"5555555555555",4011L)==null
                 &&knownCurrentB.claimForNextMetadata(
@@ -422,7 +424,7 @@ public final class NativeCurrentSongTest {
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         Object unknownPreviousSession=new Object();
         unknownPreviousId.record("digest-unknown-prefetch","4444444444444",
-            unknownPreviousSession,44L,30L,27L,301L,300L,3000L);
+            unknownPreviousSession,44L,30L,27L,301L,300L,3000L,true);
         check(unknownPreviousId.claimForCurrentMetadata(
                 unknownPreviousSession,30L,27L,44L,300L,null,3001L)==null
                 &&unknownPreviousId.claimForNextMetadata(
@@ -449,7 +451,7 @@ public final class NativeCurrentSongTest {
         // A -> B -> A: prefetches are assigned only when their Publisher Track ID
         // differs from the already-bound ID of the previous current song.
         correlation.record("digest-b","9876543210123",mediaSession,
-            44L,10L,7L,101L,100L,1010L);
+            44L,10L,7L,101L,100L,1010L,true);
         check(correlation.claimForCurrentMetadata(
                 mediaSession,10L,7L,44L,100L,"1234567890123",1011L)==null
                 &&correlation.revisionFor("digest-b",44L,1012L)==-1L,
@@ -464,7 +466,7 @@ public final class NativeCurrentSongTest {
             "B prefetch is bound to B's exact metadata revision");
 
         correlation.record("digest-a-return","1234567890123",mediaSession,
-            44L,11L,8L,103L,102L,1030L);
+            44L,11L,8L,103L,102L,1030L,true);
         check(correlation.claimForCurrentMetadata(
                 mediaSession,11L,8L,44L,102L,"9876543210123",1031L)==null,
             "returned A prefetch is not misbound to current B");
@@ -478,9 +480,9 @@ public final class NativeCurrentSongTest {
             "A-B-A transitions retain separate publisher IDs and exact revisions");
 
         correlation.record("digest-c","2222222222222",mediaSession,
-            44L,12L,9L,105L,104L,1050L);
+            44L,12L,9L,105L,104L,1050L,true);
         correlation.record("digest-d","3333333333333",mediaSession,
-            44L,12L,9L,105L,104L,1051L);
+            44L,12L,9L,105L,104L,1051L,true);
         check(correlation.claimForCurrentMetadata(
                 mediaSession,12L,9L,44L,104L,"1234567890123",1059L)==null
                 &&correlation.claimForNextMetadata(
@@ -556,7 +558,7 @@ public final class NativeCurrentSongTest {
             long requestAt=seriesNow+10L+i*10L;
             String key="series-prefetch-"+i;
             longSeries.record(key,nextId,longSeriesSession,44L,
-                seriesMetadata,seriesRevision,requestCallback,seriesCallback,requestAt);
+                seriesMetadata,seriesRevision,requestCallback,seriesCallback,requestAt,true);
             check(longSeries.claimForCurrentMetadata(longSeriesSession,seriesMetadata,seriesRevision,
                     44L,seriesCallback,seriesCurrentId,requestAt+1L)==null,
                 "long-series prefetch is not assigned to the previous current song "+i);
