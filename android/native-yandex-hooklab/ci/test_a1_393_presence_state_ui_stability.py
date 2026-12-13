@@ -55,12 +55,12 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
         self.assertIn("markBound(", binding)
-        self.assertIn("request.callbackSequence==request.metadataCallbackSequence", current_claim)
         current_claim = self.between(
             correlation,
             "synchronized Request claimForCurrentMetadata",
             "synchronized Request claimForNextMetadata",
         )
+        self.assertIn("request.callbackSequence==request.metadataCallbackSequence", current_claim)
         next_claim = self.between(
             correlation,
             "synchronized Request claimForNextMetadata",
