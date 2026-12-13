@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from owner_phone_diagnostic_artifact import (
-    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392)
+    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393)
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
@@ -95,6 +95,19 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
+    def test_exports_a1_393_signed_update_apk_without_runtime_report(self):
+        with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "393"}):
+            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_393
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["name"], OUTPUT_NAME_393)
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertTrue(result["owner_build_only_test_only"])
+        self.assertFalse(result["native_runtime_tested"])
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
+
     def test_default_export_remains_a1_388_for_the_historical_workflow(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "388"}):
             result = export_after_build_only(self.source, self.accepted_report(), self.runner)
@@ -156,6 +169,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(
             OUTPUT_NAME_392,
             "CELIKOM-A1-392-FILEINFO-PUBLISHER-ID-STATUS-BUTTONS-HONOR50-20261213.apk",
+        )
+        self.assertEqual(
+            OUTPUT_NAME_393,
+            "CELIKOM-A1-393-STATUS-UI-STABILITY-HONOR50-20261213.apk",
         )
 
 
