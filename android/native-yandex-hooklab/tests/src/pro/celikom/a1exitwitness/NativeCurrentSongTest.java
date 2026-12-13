@@ -333,6 +333,25 @@ public final class NativeCurrentSongTest {
                     "digest-current-after-playback",44L,2002L)==17L,
             "playback-state callback after current FileInfo capture must not invalidate A");
 
+        // A1-397 P0: a CURRENT A request can arrive after an ordinary playback-state
+        // callback. Its sequence tuple is identical to the tuple currently accepted
+        // as a B prefetch, so it must not be silently rebound to B.
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation postPlaybackCurrent =
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object postPlaybackSession = new Object();
+        postPlaybackCurrent.record("digest-current-a-after-playback","1212121212121",
+            postPlaybackSession,44L,20L,17L,201L,200L,1990L);
+        check(postPlaybackCurrent.claimForCurrentMetadata(
+                postPlaybackSession,20L,17L,44L,200L,2001L)==null,
+            "post-playback A request is not a same-baseline current claim");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request wrongBClaim =
+            postPlaybackCurrent.claimForNextMetadata(
+                postPlaybackSession,21L,18L,44L,202L,2020L);
+        check(wrongBClaim==null
+                &&postPlaybackCurrent.revisionFor(
+                    "digest-current-a-after-playback",44L,2021L)==-1L,
+            "post-playback current A request must never be rebound as B prefetch");
+
         // A request already captured in A's metadata window must never be reclassified
         // as a B prefetch merely because a later playback-state callback advanced order.
         playbackCorrelation.record("digest-stale-a","2222222222222",
