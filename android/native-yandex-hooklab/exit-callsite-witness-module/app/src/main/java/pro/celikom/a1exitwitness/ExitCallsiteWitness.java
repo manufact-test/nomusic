@@ -5144,6 +5144,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             requestMetadataCallbackSequence=metadataCallbackSequence==null
                 ?0L:metadataCallbackSequence.longValue();
         }
+        // This proxy boundary has no exact next-song prefetch provenance.
+        // Keep the default prefetchProven=false; only the exact current-metadata
+        // callback path below may bind this request.
         recentFileInfoRequests.record(digest,id,requestSession,ownerEpoch,
             requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
             requestCallbackSequence,requestMetadataCallbackSequence,
