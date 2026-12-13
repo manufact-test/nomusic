@@ -1,0 +1,24 @@
+name: CELIKOM commercial draft offline check
+on:
+  push:
+    branches: [feature/website-commercial-prelaunch-20261213]
+    paths:
+      - 'website/**'
+      - '.github/workflows/celikom-commercial-draft-20261213.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: website
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+          coverage: none
+      - run: php website/tests/CommercialPrelaunchDraftTest.php
