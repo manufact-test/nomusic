@@ -293,7 +293,7 @@ jobs:
           previous_drafts="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == true and (.tagName | startswith("celikom-a1-394-owner-test-"))) | .tagName')"
           while IFS= read -r previous_tag; do
             [ -n "$previous_tag" ] || continue
-            gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes
           done <<< "$previous_drafts"
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           tag="celikom-a1-394-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
