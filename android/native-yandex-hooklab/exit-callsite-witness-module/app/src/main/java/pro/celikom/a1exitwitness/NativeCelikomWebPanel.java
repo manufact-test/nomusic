@@ -142,7 +142,7 @@ final class NativeCelikomWebPanel {
                         if(initialAction!=null&&!initialActionSent) {
                             initialActionSent=true;
                             send("notification-action",json("action",initialAction),
-                                this::revealInitialPanel);
+                                NativeCelikomWebPanel.this::revealInitialPanel);
                         } else {
                             revealInitialPanel();
                         }
