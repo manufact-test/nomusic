@@ -22,6 +22,7 @@ jobs:
           tools: none
           coverage: none
       - run: php website/tests/CommercialPrelaunchDraftTest.php
+      - run: php website/tests/CommercialDraftMergeTest.php
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
