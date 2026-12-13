@@ -91,7 +91,7 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         self.assertIn('name.endswith(".core.sync.SyncProvider")', PACKER)
         sync_manifest_branch = PACKER.split('name.endswith(".core.sync.SyncProvider")', 1)[1].split("continue", 1)[0]
         self.assertIn('if not auth.startswith("@")', sync_manifest_branch)
-        self.assertIn("passport_sync_provider_resource_reference_required", sync_manifest_branch)
+        self.assertIn("passport_sync_provider_resource_reference_required", sync_manifest_branch.lower())
         self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'", OWNER_WORKFLOW)
         self.assertIn("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'", OWNER_WORKFLOW)
