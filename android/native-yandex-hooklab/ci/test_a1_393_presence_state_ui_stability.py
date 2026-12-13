@@ -119,8 +119,12 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "String currentPublisherTrackIdForRevision(long metadataRevision)",
             "boolean hasFreshFileInfoGrant(",
         )
-        self.assertIn("fileInfoRequestRevision.forPublisherTrackId(exactTrackId)", owner)
-        self.assertIn("NativeCurrentSong.grantRevisionForCurrentSong(", owner)
+        self.assertIn("ExitCallsiteWitness.customerPublisherTrackIdForRevision(", owner)
+        self.assertIn("ownerEpoch!=epoch.get()", owner)
+        self.assertNotIn("fileInfoRequestRevision.forPublisherTrackId(exactTrackId)", owner)
+        self.assertNotIn("NativeCurrentSong.grantRevisionForCurrentSong(", owner)
+        self.assertIn("fileInfoRequestRevision.forPublisherTrackId(trackId)", OWNER)
+        self.assertIn("NativeCurrentSong.grantRevisionForCurrentSong(", OWNER)
         self.assertNotIn("bridge.currentPublisherTrackIdForUi()", owner)
 
     def test_known_presence_label_survives_refresh_but_actions_fail_closed(self):

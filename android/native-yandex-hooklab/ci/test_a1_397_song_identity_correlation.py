@@ -113,14 +113,17 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertNotIn("control.currentPublisherTrackIdForRevision", publish)
         self.assertIn("latest.stateSequence!=state.stateSequence", publish)
         for field in [
-            '"trackId",publisherTrackId==null?"":publisherTrackId',
-            '"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch',
-            '"revision",state.revision',
-            '"ownerEpoch",state.ownerEpoch',
-            '"stateSequence",state.stateSequence',
-            '"versionStatus",state.versionStatus',
-            '"canSuggest",state.canSuggest()',
-            '"canUpload",state.canUpload()',
+            "publisherTrackIdForState(state)",
+            "state.publisherTrackIdOwnerEpoch",
+            "state.revision",
+            "state.ownerEpoch",
+            "state.stateSequence",
+            "state.versionStatus",
+            "state.canSuggest()",
+            "state.canUpload()",
+            "song=state.song",
+            "song.title",
+            "song.artist",
         ]:
             self.assertIn(field, publish)
         self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)

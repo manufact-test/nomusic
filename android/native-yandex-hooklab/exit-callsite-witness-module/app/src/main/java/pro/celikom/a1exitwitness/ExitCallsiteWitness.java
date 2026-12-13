@@ -5150,6 +5150,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Once bound, NativeCurrentSong.State is the durable Publisher Track ID
         // source for the matching revision/owner epoch; request TTL is only for
         // pending correlation and accepted-grant provenance.
+        // UI consumers must read this bound identity from the immutable state,
+        // not revalidate it against the expiring recent-request registry.
         recentFileInfoRequests.record(digest,id,requestSession,ownerEpoch,
             requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
             requestCallbackSequence,requestMetadataCallbackSequence,
