@@ -340,5 +340,16 @@ jobs:
           subprocess.run(['node','--check','/tmp/celikom-android-popup.js'],check=True)
           print("PASS: copied exact extension CSS and Chrome popup structure, offline WebView and safe native bridge")
 
-          print("PASS: safe public account UI + double-checked admin-only export; APK not built")
+          auth_hook = ui.split("private void installAccountAuthTokenRequestWitness()", 1)[1].split("private static String accountAuthTokenCallerPackage()", 1)[0]
+          require('installAccountAuthTokenRequestWitness();' in ui
+                  and '"getAuthToken".equals(method.getName())' in auth_hook
+                  and '"getAuthTokenByFeatures".equals(method.getName())' in auth_hook
+                  and 'ACCOUNT_AUTH_TOKEN_REQUESTER' in auth_hook
+                  and 'ACCOUNT_AUTH_TOKEN_CALLER_PACKAGE' in auth_hook
+                  and 'ACCOUNT_AUTH_TOKEN_CALLER' in auth_hook
+                  and 'return chain.proceed()' in auth_hook
+                  and 'chain.setResult' not in auth_hook
+                  and 'addAccountExplicitly' not in auth_hook,
+                  "AccountManager auth-token witness must be read-only and callsite-scoped")
+                    print("PASS: safe public account UI + double-checked admin-only export; APK not built")
           PY

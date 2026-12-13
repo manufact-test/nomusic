@@ -216,6 +216,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean accountCtorHooked;
     private boolean accountQueryHooked;
     private boolean accountAddHooked;
+    private boolean accountAuthTokenWitnessHooked;
+    private final java.util.concurrent.atomic.AtomicInteger accountAuthTokenWitnessEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     private boolean authenticatorTypesHooked;
     private boolean activityResultHooked;
     private boolean activityResultDeliveryHooked;
@@ -789,11 +792,103 @@ public final class ExitCallsiteWitness extends XposedModule {
             } catch (Throwable ignored) { }
         }
         observeOwnedPasswordReturn();
+        installAccountAuthTokenRequestWitness();
         emit("ACCOUNT_BRIDGE", "REGISTERED",
             accountCtorHooked && accountQueryHooked && accountAddHooked
                 ? "BOTH_PLUS_ADD_OBS" : accountCtorHooked && accountQueryHooked
                 ? "BOTH" : accountCtorHooked ? "CTOR_ONLY"
                 : accountQueryHooked ? "QUERY_ONLY" : "NO_HOOK");
+    }
+
+    /**
+     * Read-only witness for AccountManager APIs that can open Android's
+     * credential-grant UI. It records only the caller package/class/method,
+     * API overload, process and account-type category. The real API call,
+     * arguments, return value and exception are passed through unchanged.
+     */
+    private synchronized void installAccountAuthTokenRequestWitness() {
+        if(accountAuthTokenWitnessHooked)return;
+        int hooked=0;
+        for(Method method:AccountManager.class.getDeclaredMethods()){
+            Class<?>[] parameterTypes=method.getParameterTypes();
+            boolean getAuthToken="getAuthToken".equals(method.getName())
+                    &&parameterTypes.length>=2
+                    &&Account.class.isAssignableFrom(parameterTypes[0])
+                    &&parameterTypes[1]==String.class;
+            boolean getAuthTokenByFeatures="getAuthTokenByFeatures".equals(method.getName())
+                    &&parameterTypes.length>=3
+                    &&parameterTypes[0]==String.class
+                    &&parameterTypes[1]==String.class;
+            if(!getAuthToken&&!getAuthTokenByFeatures)continue;
+            try{
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        int event=accountAuthTokenWitnessEvents.incrementAndGet();
+                        if(event<=32){
+                            String process=isPassportProcess()?"CLONE_PASSPORT":"CLONE_MAIN";
+                            String accountType;
+                            if(getAuthToken){
+                                Object raw=chain.getArg(0);
+                                accountType=ownAccountTypeCategory(
+                                    raw instanceof Account?((Account)raw).type:null);
+                            }else{
+                                Object raw=chain.getArg(0);
+                                accountType=ownAccountTypeCategory(
+                                    raw instanceof String?(String)raw:null);
+                            }
+                            boolean activityContext=false;
+                            String notifyAuthFailure="NA";
+                            StringBuilder signature=new StringBuilder(method.getName());
+                            for(int i=0;i<parameterTypes.length;i++){
+                                Class<?> parameterType=parameterTypes[i];
+                                Object arg=chain.getArg(i);
+                                signature.append('_').append(parameterType.getSimpleName());
+                                if(Activity.class.isAssignableFrom(parameterType)&&arg!=null)
+                                    activityContext=true;
+                                if(parameterType==boolean.class||parameterType==Boolean.class)
+                                    notifyAuthFailure=Boolean.TRUE.equals(arg)?"TRUE":"FALSE";
+                            }
+                            emit("ACCOUNT_AUTH_TOKEN_API",process,signature.toString());
+                            emit("ACCOUNT_AUTH_TOKEN_REQUESTER",process,PACKAGE);
+                            emit("ACCOUNT_AUTH_TOKEN_TYPE",process,accountType);
+                            emit("ACCOUNT_AUTH_TOKEN_CALLER_PACKAGE",process,
+                                accountAuthTokenCallerPackage());
+                            emit("ACCOUNT_AUTH_TOKEN_CALLER",process,accountAuthTokenCaller());
+                            emit("ACCOUNT_AUTH_TOKEN_FLAGS",process,
+                                (activityContext?"ACTIVITY_PRESENT":"NO_ACTIVITY")
+                                    +"_NOTIFY_"+notifyAuthFailure);
+                        }
+                        return chain.proceed();
+                    });
+                hooked++;
+            }catch(Throwable ignored){}
+        }
+        accountAuthTokenWitnessHooked=true;
+        emit("ACCOUNT_AUTH_TOKEN_HOOK",isPassportProcess()?"CLONE_PASSPORT":"CLONE_MAIN",
+            hooked>0?"REGISTERED":"NO_METHOD");
+    }
+
+    private static String accountAuthTokenCallerPackage() {
+        for(StackTraceElement frame:Thread.currentThread().getStackTrace()){
+            String className=frame.getClassName();
+            if(className.startsWith("com.yandex.")||className.startsWith("ru.yandex.")){
+                int separator=className.lastIndexOf('.');
+                return safeDiagnosticToken(separator>0?className.substring(0,separator):className);
+            }
+        }
+        return "NO_YANDEX_PACKAGE";
+    }
+
+    private static String accountAuthTokenCaller() {
+        for(StackTraceElement frame:Thread.currentThread().getStackTrace()){
+            String className=frame.getClassName();
+            if(className.startsWith("com.yandex.")||className.startsWith("ru.yandex.")){
+                int separator=className.lastIndexOf('.');
+                String simpleClass=separator>=0?className.substring(separator+1):className;
+                return safeDiagnosticToken(frame.getMethodName()+"_"+simpleClass);
+            }
+        }
+        return "NO_YANDEX_CALLER";
     }
 
     private static boolean isPassportProcess() {

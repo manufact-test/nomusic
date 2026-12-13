@@ -179,6 +179,42 @@ def _public_permission_dump(package: str) -> str:
     return adb(["shell", "dumpsys", "package", package], timeout=45, allow=True)
 
 
+def _event_field(line: str, name: str) -> str:
+    match = re.search(r"(?:^|;)" + re.escape(name) + r"=([A-Z0-9_]+)", line)
+    return match.group(1) if match else "UNKNOWN"
+
+
+def summarize_account_auth_token_witness(module_logs: str) -> dict:
+    lines = module_logs.splitlines()
+    api_lines = [line for line in lines if "event=ACCOUNT_AUTH_TOKEN_API;" in line]
+    def values(event: str, field: str) -> list[str]:
+        return sorted({_event_field(line, field) for line in lines if f"event={event};" in line})
+    return {
+        "hook_registered": "REGISTERED" in values("ACCOUNT_AUTH_TOKEN_HOOK", "error"),
+        "request_count": len(api_lines),
+        "requester_packages": values("ACCOUNT_AUTH_TOKEN_REQUESTER", "error"),
+        "processes": sorted({_event_field(line, "origin") for line in api_lines}),
+        "api_overloads": values("ACCOUNT_AUTH_TOKEN_API", "error"),
+        "account_types": values("ACCOUNT_AUTH_TOKEN_TYPE", "error"),
+        "caller_packages": values("ACCOUNT_AUTH_TOKEN_CALLER_PACKAGE", "error"),
+        "callers": values("ACCOUNT_AUTH_TOKEN_CALLER", "error"),
+        "flags": values("ACCOUNT_AUTH_TOKEN_FLAGS", "error"),
+    }
+
+
+def resumed_activity_category(activities: str, package: str) -> str:
+    resumed = [line for line in activities.splitlines()
+               if "mResumedActivity" in line or "topResumedActivity" in line]
+    if any("GrantCredentialsPermissionActivity" in line for line in resumed):
+        return "ACCOUNT_GRANT"
+    if any("ChooseTypeAndAccountActivity" in line or "ChooseAccountActivity" in line
+           for line in resumed):
+        return "ACCOUNT_PICKER"
+    if any(package + "/" in line for line in resumed):
+        return "CLONE_APP" if package == CLONE else "PUBLISHER_APP"
+    return "OTHER" if resumed else "NONE"
+
+
 def snapshot(package: str) -> dict:
     if package not in (CLONE, ORIGINAL):
         fail("NATIVE_ARM13_SNAPSHOT_UNAPPROVED_PACKAGE")
@@ -189,10 +225,12 @@ def snapshot(package: str) -> dict:
     resumed = any(package + "/" in x and
                   ("mResumedActivity" in x or "topResumedActivity" in x)
                   for x in activities.splitlines())
+    resumed_category = resumed_activity_category(activities, package)
     focused = any(package + "/" in x and
                   ("mCurrentFocus" in x or "mFocusedApp" in x)
                   for x in window.splitlines())
     return {"main_alive": alive, "activity_resumed": resumed,
+            "resumed_activity_category": resumed_category,
             "window_focus": focused, "raw_pid_or_window_logged": False}
 
 
@@ -217,6 +255,8 @@ def start(package: str) -> tuple[dict, dict]:
     status = observations[-1]
     status["process_temporarily_alive"] = any(x["main_alive"] for x in observations)
     status["activity_temporarily_resumed"] = any(x["activity_resumed"] for x in observations)
+    status["resumed_activity_categories"] = [
+        x.get("resumed_activity_category", "NONE") for x in observations]
     status["launch_intent_accepted"] = ("Starting:" in launch
                                         or "Warning: Activity not started" in launch)
     exit_info = adb(["shell", "dumpsys", "activity", "exit-info", package],
@@ -362,6 +402,19 @@ def test_independent_clone_and_original(clone: Path, original_splits: list[Path]
     module_logs = adb(["shell", "logcat", "-d", "-v", "brief", "-t", "3000",
                        "-s", "CELIKOM-NativeLab:I", "CELIKOM_A1_EXIT_WITNESS:I"],
                       timeout=45, allow=True)
+    account_auth_token_witness = summarize_account_auth_token_witness(module_logs)
+    clone_samples = (clone_splits_alone, direct_alone, clone_alone,
+                     clone_after_original, clone_relaunch, clone_after_75)
+    clone_account_grant_screen_seen = any(
+        category == "ACCOUNT_GRANT"
+        for sample in clone_samples
+        for category in ([sample.get("resumed_activity_category", "NONE")]
+                         + sample.get("resumed_activity_categories", [])))
+    clone_account_picker_seen = any(
+        category == "ACCOUNT_PICKER"
+        for sample in clone_samples
+        for category in ([sample.get("resumed_activity_category", "NONE")]
+                         + sample.get("resumed_activity_categories", [])))
     observer_module_loaded = ("observer: module loaded" in module_logs
                               and "observer: package loaded" in module_logs)
     observer_armed = "observer: native file-info converter hooks armed; read-only" in module_logs
@@ -390,6 +443,9 @@ def test_independent_clone_and_original(clone: Path, original_splits: list[Path]
               "original_main": original_main, "original_crash_category": original_crash,
               "clone_after_original": clone_after_original,
               "clone_after_75s": clone_after_75,
+               "account_auth_token_witness": account_auth_token_witness,
+               "clone_account_grant_screen_seen": clone_account_grant_screen_seen,
+               "clone_account_picker_seen": clone_account_picker_seen,
               "original_after_75s": original_after_75,
               "native_clone_main_75s": native_clone_main_75s,
               "native_original_main_alive_after_clone": native_original_main_alive_after_clone,
