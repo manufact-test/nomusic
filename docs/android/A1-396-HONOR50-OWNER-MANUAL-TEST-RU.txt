@@ -1,0 +1,29 @@
+CELIKOM ANDROID A1-396 — OWNER TEST (HONOR 50)
+Date: 13 December 2026
+Install mode: UPDATE_EXISTING only
+
+BEFORE INSTALL
+- Keep the original Yandex Music app installed.
+- Install this APK over the existing CELIKOM app.
+- Do not uninstall CELIKOM, clear application data, log out, remove accounts or change account settings.
+- Do not test sound quality or the Start / Stop / Restore controls.
+
+CHECKS
+1. Open the CELIKOM panel for the first time. Confirm that the current song title and status are correct.
+2. Confirm that the known access/promo caption is already present when the panel appears on a repeated open. It must not pop into place late or move surrounding controls.
+3. Confirm that the two primary actions, “Загрузить версию” and “Предложить песню”, remain visible. When a CELIKOM version exists, both must be disabled. When no version exists, availability must follow the existing rules. Do not submit anything.
+4. Switch from a CELIKOM song A to an ordinary song B and back to A. Confirm that the title and status follow each song and that A is not mistaken for B.
+5. Switch to “Моя волна”, then return to the tested songs. Confirm that the correct song identity and version status recover.
+6. Confirm that the status does not jump when the panel is opened or when songs change.
+7. Confirm that “Сохранить диагностику” remains stationary and does not jump.
+8. Check the Android notification: song/status must be correct and there must be no “Проверить версию” action.
+
+ANDROID ACCOUNT PROMPT SAFETY
+If Android shows any unexpected request for access to an account, phone number, email address, or another app:
+- DO NOT tap Allow, Confirm, Continue or any equivalent action.
+- Do not enter credentials or select an account.
+- Stop the test and send a screenshot of the complete system dialog.
+- Do not attempt to repair it by changing account settings.
+
+RESULT
+Report which numbered checks passed or failed. If any song identity/status is wrong, note the exact transition (A → B → A or “Моя волна” → return). If an unexpected Android prompt appears, the test is stopped and no permission is granted.

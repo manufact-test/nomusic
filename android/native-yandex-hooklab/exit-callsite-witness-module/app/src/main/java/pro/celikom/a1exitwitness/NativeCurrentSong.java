@@ -101,9 +101,9 @@ final class NativeCurrentSong {
             return selected;
         }
 
-        /** Current-song path: request happened after this metadata callback with no intervening session callback. */
+        /** Current-song path: request belongs to the current metadata/activation baseline. */
         synchronized Request claimForCurrentMetadata(Object session,long metadataSequence,
-                long currentRevision,long ownerEpoch,long currentCallbackSequence,long nowMs) {
+                long currentRevision,long ownerEpoch,long currentMetadataCallbackSequence,long nowMs) {
             if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
             java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
             for(Request request:requests.values()) {
@@ -117,13 +117,13 @@ final class NativeCurrentSong {
                     request.pending=false;request.boundRevision=-1L;continue;
                 }
                 if(request.callbackSequence!=request.metadataCallbackSequence
-                        ||request.callbackSequence!=currentCallbackSequence)continue;
+                        ||request.metadataCallbackSequence!=currentMetadataCallbackSequence)continue;
                 candidates.add(request);
             }
             return claimUnique(candidates);
         }
 
-        /** Prefetch path: exactly one request from this session/generation preceded the next metadata callback. */
+        /** Prefetch path: only a request captured after a non-metadata callback may bind the immediately next metadata generation. */
         synchronized Request claimForNextMetadata(Object session,long metadataSequence,
                 long currentRevision,long ownerEpoch,long currentCallbackSequence,long nowMs) {
             if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
@@ -136,6 +136,7 @@ final class NativeCurrentSong {
                 }
                 if(request.metadataSequence+1L!=metadataSequence
                         ||request.songRevision==currentRevision
+                        ||request.callbackSequence<=request.metadataCallbackSequence
                         ||request.callbackSequence>=currentCallbackSequence)continue;
                 candidates.add(request);
             }

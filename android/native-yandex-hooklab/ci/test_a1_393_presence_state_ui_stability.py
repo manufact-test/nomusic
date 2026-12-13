@@ -60,6 +60,19 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         )
         self.assertIn("if(request.metadataSequence<metadataSequence)continue;", current_claim)
         self.assertIn("if(request.songRevision!=currentRevision)", current_claim)
+        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", current_claim)
+        self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", current_claim)
+        self.assertNotIn("request.callbackSequence!=currentCallbackSequence", current_claim)
+        next_claim = self.between(
+            correlation,
+            "synchronized Request claimForNextMetadata",
+            "synchronized boolean markBound",
+        )
+        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
+        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertIn("currentMetadataCallbackSequence", binding)
+        self.assertIn("metadataCallbackNow", binding)
+        self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
         self.assertNotIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim.split("if(request.songRevision!=currentRevision)", 1)[0])
         self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
         self.assertIn("candidates.size()!=1", correlation)
@@ -151,6 +164,8 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertNotIn("dialog.show()", page_finished)
         self.assertNotIn("checkDiagnosticAccess", page_finished)
         self.assertEqual(snapshot.count('customerGet("auth/me"'), 1)
+        self.assertLess(snapshot.index("sendCachedAccess("), snapshot.index('customerGet("auth/me"'))
+        self.assertIn("rememberAccess(data,ownerEpoch)", snapshot)
         self.assertNotIn('send(\\\"admin-check\\\")', PANEL)
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         account_view = self.between(js, "function accountView", "function applySnapshot")
@@ -178,12 +193,13 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_a1_394_or_a1_395_gates_and_draft_asset_are_in_existing_workflows(self):
+    def test_required_a1_396_gates_and_draft_asset_are_in_existing_workflows(self):
         self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertRegex(OWNER_WORKFLOW, r"(?:CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213|CELIKOM-A1-395-PACKAGE-AUTHORITY-FIX-HONOR50-20261213)\.apk")
-        self.assertRegex(OWNER_WORKFLOW, r"\[build-only-a1-(?:394|395)\]")
+        self.assertIn("CELIKOM-A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-PASSPORT-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-396]", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)

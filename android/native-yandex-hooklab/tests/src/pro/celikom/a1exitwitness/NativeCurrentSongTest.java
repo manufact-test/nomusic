@@ -326,7 +326,7 @@ public final class NativeCurrentSongTest {
             playbackSession,44L,20L,17L,200L,200L,2000L);
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAfterPlayback =
             playbackCorrelation.claimForCurrentMetadata(
-                playbackSession,20L,17L,44L,201L,2001L);
+                playbackSession,20L,17L,44L,200L,2001L);
         check(currentAfterPlayback!=null
                 &&playbackCorrelation.markBound(currentAfterPlayback,17L,44L)
                 &&playbackCorrelation.revisionFor(
@@ -354,6 +354,19 @@ public final class NativeCurrentSongTest {
                 &&playbackCorrelation.markBound(prefetchAfterPlayback,19L,44L)
                 &&playbackCorrelation.revisionFor("digest-prefetch-b",44L,2041L)==19L,
             "next-song prefetch after playback-state callback remains eligible");
+
+        // setActive(true) establishes a fresh current baseline for an already-known
+        // metadata object; a request captured after activation is current, not prefetch.
+        playbackCorrelation.record("digest-current-after-activation","4444444444444",
+            playbackSession,44L,23L,20L,213L,213L,2050L);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request currentAfterActivation =
+            playbackCorrelation.claimForCurrentMetadata(
+                playbackSession,23L,20L,44L,213L,2051L);
+        check(currentAfterActivation!=null
+                &&playbackCorrelation.markBound(currentAfterActivation,20L,44L)
+                &&playbackCorrelation.revisionFor(
+                    "digest-current-after-activation",44L,2052L)==20L,
+            "request after setActive baseline binds to current metadata");
 
 
         // A prefetch request after a transition callback must wait for the next metadata revision.

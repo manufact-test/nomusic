@@ -5055,8 +5055,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.os.SystemClock.elapsedRealtime());
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
-        // Bind immediately only if no MediaSession callback intervened after the
-        // current metadata callback; otherwise wait for the next exact metadata event.
+        // A request captured in the current metadata/activation baseline is current.
+        // Later playback-state callbacks change session priority, not song identity.
         boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
@@ -5068,15 +5068,17 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
         NativeCurrentSong.Metadata selectedMetadata;
-        long metadataSequence,currentCallbackSequence;
+        long metadataSequence,currentCallbackSequence,currentMetadataCallbackSequence;
         synchronized(customerMediaSessionLock) {
             if(currentCustomerMediaSession!=session
                     ||!customerActiveMediaSessions.containsKey(session))return false;
             selectedMetadata=customerSessionMetadata.get(session);
             Long metadata=customerSessionMetadataSequences.get(session);
             Long callback=customerActiveMediaSessions.get(session);
+            Long metadataCallback=customerSessionMetadataCallbackSequences.get(session);
             metadataSequence=metadata==null?0L:metadata.longValue();
             currentCallbackSequence=callback==null?0L:callback.longValue();
+            currentMetadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
         }
         // This is a MediaSession-to-MediaSession identity check only. The
         // publisher Track ID is never compared with Snapshot.id.
@@ -5084,7 +5086,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||metadataSequence<=0L)return false;
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
             recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
-                current.revision,currentOwnerEpoch,currentCallbackSequence,
+                current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
                 android.os.SystemClock.elapsedRealtime());
         if(request==null)
             request=recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
@@ -5103,11 +5105,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&(owner==null||owner.ownerEpoch()==currentOwnerEpoch)) {
             synchronized(customerMediaSessionLock) {
                 Long metadataNow=customerSessionMetadataSequences.get(session);
-                Long callbackNow=customerActiveMediaSessions.get(session);
+                Long metadataCallbackNow=customerSessionMetadataCallbackSequences.get(session);
                 stillCurrent=currentCustomerMediaSession==session
                     &&customerActiveMediaSessions.containsKey(session)
                     &&metadataNow!=null&&metadataNow.longValue()==metadataSequence
-                    &&callbackNow!=null&&callbackNow.longValue()==currentCallbackSequence
+                    &&metadataCallbackNow!=null
+                    &&metadataCallbackNow.longValue()==currentMetadataCallbackSequence
                     &&customerSessionMetadata.get(session)==selectedMetadata;
                 if(stillCurrent)
                     stillCurrent=recentFileInfoRequests.markBound(
@@ -9242,8 +9245,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object result=chain.proceed();
                         if(active) {
                             synchronized(customerMediaSessionLock) {
-                                customerActiveMediaSessions.put(
-                                    session,++customerMediaSessionSequence);
+                                boolean wasActive=customerActiveMediaSessions.containsKey(session);
+                                long activeSequence=++customerMediaSessionSequence;
+                                customerActiveMediaSessions.put(session,activeSequence);
+                                // A newly activated session establishes the current metadata baseline.
+                                // Repeated active callbacks only affect session-selection priority.
+                                if(!wasActive&&customerSessionMetadata.containsKey(session))
+                                    customerSessionMetadataCallbackSequences.put(session,activeSequence);
                             }
                             selectLatestActiveCustomerMediaSession();
                         } else {
@@ -9312,6 +9320,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                             active=customerActiveMediaSessions.containsKey(session);
                             selected=currentCustomerMediaSession==session;
+                            // Playback-state callbacks update selection priority only;
+                            // they must not rewrite the current metadata baseline.
                             if(active)customerActiveMediaSessions.put(
                                 session,++customerMediaSessionSequence);
                         }

@@ -51,6 +51,12 @@ final class NativeCelikomWebPanel {
         "upload-config","diagnostics","admin-check","benefits","referral-create","referral-copy",
         "referral-share","config","profile","subscription")));
 
+    // Presentation-only cache: last successful entitlement display, scoped to owner epoch.
+    // It is never consulted for authorization, subscription checks or button availability.
+    private static final Object ACCESS_CACHE_LOCK=new Object();
+    private static String cachedAccessJson;
+    private static long cachedAccessOwnerEpoch=-1L;
+
     private final Activity activity;
     private final NativeOwnerControlPlane control;
     private final NativeCurrentSong songState;
@@ -294,32 +300,82 @@ final class NativeCelikomWebPanel {
         snapshot(null);
     }
 
-    private void snapshot(Runnable afterInitial) {
-        send("snapshot",json("signed",control.hasSession(),
-            "enabled",control.enabled()),afterInitial);
-        if(!control.hasSession()) {
-            send("admin",json("allowed",false));
-            return;
+
+    private static void clearCachedAccess() {
+        synchronized(ACCESS_CACHE_LOCK) {
+            cachedAccessJson=null;
+            cachedAccessOwnerEpoch=-1L;
         }
-        // One existing auth/me request supplies both account identity and the
-        // same read-only admin predicate. Export still rechecks permission.
-        control.customerGet("auth/me",(account,error)->{
-            if(account!=null) {
-                send("profile",account);
-                send("admin",json("allowed",
-                    control.diagnosticAccessAllowedForAccount(account)));
-            } else {
-                send("admin",json("allowed",false));
-                if("login_required".equals(error))
-                    send("notice",json("message","Повторите вход в CELIKOM."));
-            }
-        });
-        // Entitlement is read-only and asynchronous; its line has fixed geometry.
-        control.customerGet("entitlement",(data,error)->{
-            if(data!=null)send("access",data);
-        });
     }
 
+    private void rememberAccess(JSONObject data,long ownerEpoch) {
+        if(data==null||ownerEpoch!=control.ownerEpoch())return;
+        Object validUntil=data.opt("valid_until");
+        JSONObject display=json(
+            "allowed",data.optBoolean("allowed"),
+            "source",data.optString("source",""),
+            "valid_until",validUntil==null?JSONObject.NULL:validUntil,
+            "reason",data.optString("reason",""));
+        synchronized(ACCESS_CACHE_LOCK) {
+            if(ownerEpoch!=control.ownerEpoch())return;
+            cachedAccessOwnerEpoch=ownerEpoch;
+            cachedAccessJson=display.toString();
+        }
+    }
+
+    private void sendCachedAccess(Runnable after) {
+        long ownerEpoch=control.ownerEpoch();
+        String cached;
+        synchronized(ACCESS_CACHE_LOCK) {
+            if(cachedAccessOwnerEpoch!=ownerEpoch) {
+                cachedAccessJson=null;
+                cachedAccessOwnerEpoch=ownerEpoch;
+            }
+            cached=cachedAccessJson;
+        }
+        if(cached==null||ownerEpoch!=control.ownerEpoch()) {
+            if(after!=null)after.run();
+            return;
+        }
+        try {
+            send("access",new JSONObject(cached),after);
+        } catch(Exception ignored) {
+            if(after!=null)after.run();
+        }
+    }
+
+    private void snapshot(Runnable afterInitial) {
+        send("snapshot",json("signed",control.hasSession(),"enabled",control.enabled()),()->{
+            if(!control.hasSession()) {
+                clearCachedAccess();
+                send("admin",json("allowed",false));
+                if(afterInitial!=null)afterInitial.run();
+                return;
+            }
+            long ownerEpoch=control.ownerEpoch();
+            // Apply the last confirmed display state before the panel is revealed.
+            // Refresh uses the existing requests exactly once and only updates this same line.
+            sendCachedAccess(()->{
+                control.customerGet("auth/me",(data,error)->{
+                    if(data!=null) {
+                        JSONObject account=data.optJSONObject("user");
+                        send("profile",data);
+                        send("admin",json("allowed",diagnosticAccessAllowedForAccount(account)));
+                    } else if("login_required".equals(error)) {
+                        clearCachedAccess();
+                        send("notice",json("message","Сессия CELIKOM истекла. Войдите снова."));
+                    }
+                });
+                control.customerGet("entitlement",(data,error)->{
+                    if(data!=null&&ownerEpoch==control.ownerEpoch()) {
+                        rememberAccess(data,ownerEpoch);
+                        send("access",data);
+                    }
+                });
+                if(afterInitial!=null)afterInitial.run();
+            });
+        });
+    }
     private void dispatch(String action,JSONObject d) {
         boolean initialConfig="config".equals(action);
         boolean initialActionBridge=initialActionDispatchAllowed
