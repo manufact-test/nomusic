@@ -10,6 +10,7 @@ OWNER = (APP / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 SONG = (APP / "NativeCurrentSong.java").read_text(encoding="utf-8")
 NOTIFICATION = (APP / "NativeCelikomNotification.java").read_text(encoding="utf-8")
+OWNER_WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
 WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-metrica-init-state-observer-arm13.yml").read_text(encoding="utf-8")
 
 
@@ -18,7 +19,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_file_info_request_binds_only_to_exact_selected_session_and_revision(self):
+    def test_file_info_request_binds_only_to_exact_current_or_next_metadata_revision(self):
         capture = self.between(
             EXIT,
             "private boolean rememberFileInfoRequestTrackId(Object value)",
@@ -34,32 +35,50 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "private void publishCurrentCustomerMediaSession(",
             "private void selectLatestActiveCustomerMediaSession(",
         )
-        self.assertIn("recentFileInfoRequestPublisherTrackIds.put(digest,id)", capture)
-        self.assertIn("recentFileInfoRequestOwnerEpochs.put(digest,ownerEpoch)", capture)
-        self.assertIn("recentFileInfoRequestPending.put(digest,requestSession!=null)", capture)
-        self.assertIn("new java.lang.ref.WeakReference<>(requestSession)", capture)
+        correlation = self.between(
+            SONG,
+            "static final class PublisherFileInfoRevisionCorrelation",
+            "static final class Snapshot",
+        )
+        self.assertIn("recentFileInfoRequests.record(", capture)
+        self.assertIn("requestMetadataSequence", capture)
+        self.assertIn("requestCallbackSequence", capture)
+        self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
+        self.assertIn("claimForCurrentMetadata(", binding)
+        self.assertIn("claimForNextMetadata(", binding)
         self.assertIn("currentCustomerMediaSession!=session", binding)
-        self.assertIn("requestSession.get()!=session", binding)
-        self.assertIn("publisherTrackId.equals(current.id)", binding)
-        self.assertIn("requestOwnerEpoch.longValue()!=currentOwnerEpoch", binding)
+        self.assertIn("current.id.equals(selectedMetadata.id)", binding)
+        self.assertNotIn("publisherTrackId.equals(current.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
+        self.assertIn("markBound(", binding)
+        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
+        self.assertIn("candidates.size()!=1", correlation)
+        self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
         self.assertIn("bindPendingFileInfoRequestTrackId(after,session)", publish)
+        self.assertIn("if(rebound)scheduleCustomerSongVersionStatusRefresh(false)", publish)
         self.assertLess(
             publish.index("bindPendingFileInfoRequestTrackId(after,session)"),
-            publish.index("refreshCustomerSongStatus(true)"),
+            publish.index("if(rebound)scheduleCustomerSongVersionStatusRefresh(false)"),
         )
 
-    def test_revision_correlation_rejects_pending_expired_or_old_owner_requests(self):
+    def test_revision_lookup_is_bound_only_after_success_and_current_owner_epoch(self):
         lookup = self.between(
             EXIT,
             "private long recentFileInfoRequestSongRevision(String id)",
             "private boolean hasRecentFileInfoRequestTrackId(String id)",
         )
-        self.assertIn("!Boolean.FALSE.equals(pending)", lookup)
-        self.assertIn("requestOwnerEpoch.longValue()!=currentOwnerEpoch", lookup)
-        self.assertIn("revision.longValue()<0L", lookup)
-        self.assertIn("120000L", lookup)
+        self.assertIn("recentFileInfoRequests.revisionFor(", lookup)
+        correlation = self.between(
+            SONG,
+            "static final class PublisherFileInfoRevisionCorrelation",
+            "static final class Snapshot",
+        )
+        self.assertIn("request.pending", correlation)
+        self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
+        self.assertIn("REQUEST_TTL_MS", correlation)
+        self.assertIn("markBound(Request candidate", correlation)
         owner = self.between(
             OWNER,
             "String currentPublisherTrackIdForRevision(long metadataRevision)",
@@ -74,12 +93,12 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         begin = self.between(
             SONG,
             "void beginVersionStatus(Snapshot pinned,long ownerEpoch)",
-            "/**\\n     * Apply the catalogue response",
+            "void setVersionStatusFromPresence(",
         )
         presence = self.between(
             SONG,
             "void setVersionStatusFromPresence(",
-            "/** Keep an exact signed-grant approval",
+            "void setVersionFailureFromPresence(",
         )
         failure = self.between(
             SONG,
@@ -107,41 +126,42 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("submit.hidden=!canSuggest", render)
         self.assertIn("submit.hidden=!canUpload&&!uploading", render)
 
-    def test_dialog_is_shown_only_after_initial_song_and_account_js_render(self):
+    def test_first_frame_hydration_uses_one_auth_request_and_stable_reserved_slots(self):
         page_finished = self.between(
             PANEL,
             "@Override public void onPageFinished(WebView view,String url)",
             "private void send(String event,JSONObject value)",
         )
-        send = self.between(
+        snapshot = self.between(
             PANEL,
-            "private void send(String event,JSONObject value)",
-            "private void publishSongState(",
-        )
-        reveal = self.between(
-            PANEL,
-            "private void revealInitialPanel()",
-            "private void publishSongState(",
+            "private void snapshot(Runnable afterInitial)",
+            "\n    private void ",
         )
         self.assertIn("initialHydrationInProgress=true", page_finished)
         self.assertIn("publishSongState(songState.state(),", page_finished)
         self.assertIn("snapshot(()->", page_finished)
         self.assertNotIn("dialog.show()", page_finished)
-        self.assertIn("dialog.isShowing()||initialHydrationInProgress", send)
-        self.assertIn("web.evaluateJavascript(code,ignored->{if(after!=null)after.run();});", send)
+        self.assertNotIn("checkDiagnosticAccess", page_finished)
+        self.assertEqual(snapshot.count('customerGet("auth/me"'), 1)
+        self.assertNotIn('send(\\\"admin-check\\\")', PANEL)
+        js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
+        account_view = self.between(js, "function accountView", "function applySnapshot")
+        self.assertIn('show(\\\"[data-auth-promo-panel]\\\",screen===\\\"signed\\\")', account_view)
+        self.assertIn("diagnosticAccessAllowedForAccount(account)", snapshot)
+        self.assertIn('customerGet("entitlement"', snapshot)
+        self.assertIn('send("admin",json("allowed",false))', snapshot)
+        self.assertIn("diagnostics-slot", PANEL)
+        self.assertIn("height: 24px", PANEL)
+        self.assertIn("height: 31px", PANEL)
+        self.assertNotIn("Загрузка доступа…", PANEL)
+        self.assertIn("dialog.isShowing()||initialHydrationInProgress", PANEL)
+        reveal = self.between(
+            PANEL,
+            "private void revealInitialPanel()",
+            "private void publishSongState(",
+        )
         self.assertIn("dialog.show()", reveal)
         self.assertIn("setLayout(", reveal)
-        dispatch = self.between(
-            PANEL,
-            "private void dispatch(String action,JSONObject d)",
-            "private void send(String event,JSONObject value)",
-        )
-        self.assertIn('boolean initialConfig="config".equals(action)', dispatch)
-        self.assertIn("initialActionDispatchAllowed", dispatch)
-        self.assertIn('"upload-config".equals(action)', dispatch)
-        self.assertIn('"refresh-song-force".equals(action)', dispatch)
-        load_index = PANEL.index('web.loadDataWithBaseURL(null,page,"text/html","UTF-8",null);')
-        self.assertGreater(PANEL.rfind("initialHydrationInProgress=true", 0, load_index), 0)
 
     def test_notification_has_no_manual_version_check_action(self):
         self.assertNotIn("Проверить версию", NOTIFICATION)
@@ -149,12 +169,15 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_a1_393_gates_are_in_the_owner_workflow(self):
-        self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", WORKFLOW)
-        self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
+    def test_required_a1_394_gates_and_draft_asset_are_in_existing_workflows(self):
+        self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
+        self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213.apk", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-394]", OWNER_WORKFLOW)
+        self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
-        self.assertIn("CELIKOM-A1-393-STATUS-UI-STABILITY-HONOR50-20261213.apk", WORKFLOW)
-        self.assertIn("--draft", WORKFLOW)
+        self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
 
 
 if __name__ == "__main__":

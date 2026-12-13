@@ -51,20 +51,29 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("values[known.trackArgumentIndex]", EXIT)
         self.assertIn("rememberFileInfoRequestTrackId(", EXIT)
 
-    def test_file_info_argument_is_bound_only_after_exact_current_song_match(self):
+    def test_file_info_argument_waits_for_exact_current_or_next_metadata_revision(self):
         capture = self.remember_file_info()
-        self.assertIn("recentFileInfoRequestPublisherTrackIds.put(digest,id)", capture)
-        self.assertIn("recentFileInfoRequestOwnerEpochs.put(digest,ownerEpoch)", capture)
-        self.assertIn("recentFileInfoRequestPending.put(digest,requestSession!=null)", capture)
+        self.assertIn("recentFileInfoRequests.record(", capture)
+        self.assertIn("requestMetadataSequence", capture)
+        self.assertIn("requestCallbackSequence", capture)
+        self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
-        self.assertNotIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", capture)
-        self.assertNotIn("currentPublisherTrackIdForUi()", capture)
+        self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
         )[1].split("private void discardPendingFileInfoRequestsForMediaSession(", 1)[0]
-        self.assertIn("publisherTrackId.equals(current.id)", binding)
-        self.assertIn("requestSession.get()!=session", binding)
+        self.assertIn("claimForCurrentMetadata(", binding)
+        self.assertIn("claimForNextMetadata(", binding)
+        self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
+        self.assertIn("markBound(", binding)
+        correlation = SONG.split(
+            "static final class PublisherFileInfoRevisionCorrelation", 1
+        )[1].split("static final class Snapshot", 1)[0]
+        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", correlation)
+        self.assertIn("candidates.size()!=1", correlation)
+        self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
 
     def test_owner_uses_revision_bound_publisher_id_and_keeps_digest_revision_correlation(self):
         helper = OWNER.split(

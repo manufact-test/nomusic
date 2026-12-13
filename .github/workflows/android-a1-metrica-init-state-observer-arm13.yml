@@ -1,4 +1,4 @@
-# A1-393 private owner-test candidate: stable current-song/presence UI, persistent disabled CTAs and no manual notification check. Audio path and baseline remain frozen.
+# A1-394 private owner-test candidate: exact FileInfo-to-metadata revision correlation and stable first-frame UI. Audio path and baseline remain frozen.
 # A1-368 single owner export retry after complete CI receipts and explicit native NO_GO marker; audio freeze preserved.
 # A1-368 private single-pass owner export retry after CI delivery-name assertion update, source/audio freeze unchanged.
 # A1-368 one consolidated owner-approved private install-over-existing candidate; strict CI/provenance and signer; audio baseline frozen.
@@ -10,7 +10,7 @@
 # A1-365 retry: source inventory now accounts for NativePublisherTransport, retaining all guards.
 # A1-365 owner-approved HONOR50 repair candidate, 2026-12-11. UI/transport only.
 # A1-363 owner-approved one-time private UX APK export on A1-363 source; owner explicitly requested this test. Audio/signature/package identity and runtime gates are unchanged.
-name: CELIKOM A1-393 presence state UI stability HONOR50 owner test
+name: CELIKOM A1-394 FileInfo status restore and first-frame stability CI
 # A1-362: one owner-approved private test draft. Native NO_GO is preserved; only the exact no-resume/no-crash + entry-screen-pass case may export after explicit owner approval. Never a product release.
 on:
   push:
@@ -48,7 +48,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
-      - 'docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-394-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-394-FILEINFO-STATUS-RESTORE-HANDOFF-20261213.md'
       - 'android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py'
       - 'android/native-yandex-hooklab/ci/a1_mainline_current_marker_gate.py'
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_current_marker_gate.py'
@@ -107,7 +108,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/ci/test_native_clone_java_rootcause_triage.py'
-      - 'docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-394-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - '.github/workflows/android-a1-metrica-init-state-observer-arm13.yml'
       - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
   workflow_dispatch:
@@ -775,7 +776,7 @@ jobs:
           # Preserve the signed bytes and certificate; only rename the final asset.
           mv -- "$apk" "$bundle/CELIKOM-A1-393-STATUS-UI-STABILITY-HONOR50-20261213.apk"
           apk="$bundle/CELIKOM-A1-393-STATUS-UI-STABILITY-HONOR50-20261213.apk"
-          cp docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-393-RU.txt"
+          cp docs/android/A1-394-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-393-RU.txt"
           sha256sum "$apk" "$bundle/A1-362-CI-RUNTIME-GATE.json"
       - name: Deliver A1-393 UI/status owner-test APK as an unpublished GitHub draft for HONOR 50
         if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-a1-393-owner-test]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))

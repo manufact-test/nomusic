@@ -698,6 +698,16 @@ final class NativeOwnerControlPlane {
      */
     String verifiedAccountEmail() {return verifiedAccountEmail;}
 
+    /** Same read-only permission predicate, applied to an auth/me payload already fetched by the panel. */
+    boolean diagnosticAccessAllowedForAccount(JSONObject account) {
+        JSONObject user=account==null?null:account.optJSONObject("user");
+        long userId=user==null?0L:user.optLong("id",0L);
+        String status=user==null?"":user.optString("status","");
+        String email=user==null?"":user.optString("email","");
+        verifiedAccountEmail=userId>0L&&"active".equals(status)?email:"";
+        return user!=null&&NativeDiagnosticAccess.allowed(userId,status,email);
+    }
+
     void checkDiagnosticAccess(Status callback) {
         final long generation=epoch.get();
         customerNetwork.execute(()->{

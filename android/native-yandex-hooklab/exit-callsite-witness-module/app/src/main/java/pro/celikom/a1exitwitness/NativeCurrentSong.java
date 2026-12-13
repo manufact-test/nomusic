@@ -35,6 +35,150 @@ final class NativeCurrentSong {
         }
     }
 
+    /**
+     * Correlates a captured FileInfo publisher ID with the current metadata revision
+     * only when no MediaSession callback intervened, or with the immediately next
+     * metadata callback after a transition callback. The ID namespaces are never
+     * compared: MediaSession identity/revision are guards; publisherTrackId remains
+     * exactly the value supplied by the existing FileInfo API hook.
+     */
+    static final class PublisherFileInfoRevisionCorrelation {
+        static final long REQUEST_TTL_MS=120000L;
+        static final class Request {
+            final String key,publisherTrackId;
+            final long sequence,capturedAtMs,ownerEpoch,metadataSequence,songRevision;
+            final long callbackSequence,metadataCallbackSequence;
+            final java.lang.ref.WeakReference<Object> mediaSession;
+            boolean pending;
+            long boundRevision=-1L;
+            Request(String key,String publisherTrackId,long sequence,long capturedAtMs,
+                    Object mediaSession,long ownerEpoch,long metadataSequence,long songRevision,
+                    long callbackSequence,long metadataCallbackSequence) {
+                this.key=key;this.publisherTrackId=publisherTrackId;this.sequence=sequence;
+                this.capturedAtMs=capturedAtMs;
+                this.mediaSession=mediaSession==null?null:
+                    new java.lang.ref.WeakReference<>(mediaSession);
+                this.ownerEpoch=ownerEpoch;this.metadataSequence=metadataSequence;
+                this.songRevision=songRevision;this.callbackSequence=callbackSequence;
+                this.metadataCallbackSequence=metadataCallbackSequence;
+                this.pending=mediaSession!=null;
+            }
+        }
+        private final java.util.LinkedHashMap<String,Request> requests=
+            new java.util.LinkedHashMap<>();
+        private long nextSequence;
+
+        synchronized void record(String key,String publisherTrackId,Object mediaSession,
+                long ownerEpoch,long metadataSequence,long songRevision,
+                long callbackSequence,long metadataCallbackSequence,long nowMs) {
+            if(key==null||key.isEmpty()||publisherTrackId==null)return;
+            Request request=new Request(key,publisherTrackId,++nextSequence,nowMs,
+                mediaSession,ownerEpoch,metadataSequence,songRevision,
+                callbackSequence,metadataCallbackSequence);
+            requests.put(key,request);
+            while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
+        }
+
+        private boolean validPending(Request request,long ownerEpoch,long nowMs) {
+            long age=nowMs-request.capturedAtMs;
+            Object captured=request.mediaSession==null?null:request.mediaSession.get();
+            if(captured==null||age<0L||age>REQUEST_TTL_MS
+                    ||request.ownerEpoch!=ownerEpoch) {
+                request.pending=false;request.boundRevision=-1L;return false;
+            }
+            return true;
+        }
+
+        private Request claimUnique(java.util.ArrayList<Request> candidates) {
+            if(candidates.size()!=1) {
+                for(Request candidate:candidates) {
+                    candidate.pending=false;candidate.boundRevision=-1L;
+                }
+                return null;
+            }
+            Request selected=candidates.get(0);
+            selected.pending=false;selected.boundRevision=-1L;
+            return selected;
+        }
+
+        /** Current-song path: request happened after this metadata callback with no intervening session callback. */
+        synchronized Request claimForCurrentMetadata(Object session,long metadataSequence,
+                long currentRevision,long ownerEpoch,long currentCallbackSequence,long nowMs) {
+            if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
+            java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
+            for(Request request:requests.values()) {
+                if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
+                if(request.mediaSession.get()!=session)continue;
+                if(request.metadataSequence<metadataSequence) {
+                    request.pending=false;request.boundRevision=-1L;continue;
+                }
+                if(request.metadataSequence!=metadataSequence
+                        ||request.songRevision!=currentRevision)continue;
+                if(request.callbackSequence!=request.metadataCallbackSequence
+                        ||request.callbackSequence!=currentCallbackSequence)continue;
+                candidates.add(request);
+            }
+            return claimUnique(candidates);
+        }
+
+        /** Prefetch path: exactly one request from this session/generation preceded the next metadata callback. */
+        synchronized Request claimForNextMetadata(Object session,long metadataSequence,
+                long currentRevision,long ownerEpoch,long currentCallbackSequence,long nowMs) {
+            if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
+            java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
+            for(Request request:requests.values()) {
+                if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
+                if(request.mediaSession.get()!=session)continue;
+                if(request.metadataSequence<metadataSequence-1L) {
+                    request.pending=false;request.boundRevision=-1L;continue;
+                }
+                if(request.metadataSequence+1L!=metadataSequence
+                        ||request.songRevision==currentRevision
+                        ||request.callbackSequence>=currentCallbackSequence)continue;
+                candidates.add(request);
+            }
+            return claimUnique(candidates);
+        }
+
+        synchronized boolean markBound(Request candidate,long revision,long ownerEpoch) {
+            if(candidate==null||revision<0L||candidate.ownerEpoch!=ownerEpoch)return false;
+            Request current=requests.get(candidate.key);
+            if(current!=candidate||current.sequence!=candidate.sequence||current.pending)return false;
+            current.boundRevision=revision;return true;
+        }
+        synchronized void reject(Request candidate) {
+            if(candidate==null)return;
+            Request current=requests.get(candidate.key);
+            if(current==candidate&&current.sequence==candidate.sequence) {
+                current.pending=false;current.boundRevision=-1L;
+            }
+        }
+        synchronized long revisionFor(String key,long ownerEpoch,long nowMs) {
+            Request request=requests.get(key);
+            if(request==null||request.pending||request.boundRevision<0L
+                    ||request.ownerEpoch!=ownerEpoch)return -1L;
+            long age=nowMs-request.capturedAtMs;
+            return age>=0L&&age<=REQUEST_TTL_MS?request.boundRevision:-1L;
+        }
+        synchronized boolean hasRecent(String key,long nowMs) {
+            Request request=requests.get(key);
+            if(request==null)return false;
+            long age=nowMs-request.capturedAtMs;
+            return age>=0L&&age<=REQUEST_TTL_MS;
+        }
+        synchronized void discardPendingForSession(Object session) {
+            if(session==null)return;
+            java.util.Iterator<java.util.Map.Entry<String,Request>> iterator=
+                requests.entrySet().iterator();
+            while(iterator.hasNext()) {
+                Request request=iterator.next().getValue();
+                if(!request.pending||request.mediaSession==null
+                        ||request.mediaSession.get()!=session)continue;
+                iterator.remove();
+            }
+        }
+    }
+
     static final class Snapshot {
         final String id, title, artist, album;
         final long durationMs, revision;

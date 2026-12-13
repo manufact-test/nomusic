@@ -154,6 +154,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean customerPlaybackStateHookReady;
     private final Object customerMediaSessionLock=new Object();
     private final Map<Object,NativeCurrentSong.Metadata> customerSessionMetadata=new WeakHashMap<>();
+    // Per-session metadata generation and the callback sequence that last published it.
+    private final Map<Object,Long> customerSessionMetadataSequences=new WeakHashMap<>();
+    private final Map<Object,Long> customerSessionMetadataCallbackSequences=new WeakHashMap<>();
     private final Map<Object,Long> customerActiveMediaSessions=new WeakHashMap<>();
     private final Map<Object,Integer> customerSessionPlaybackStates=
         new java.util.WeakHashMap<>();
@@ -403,21 +406,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =
         new java.util.concurrent.atomic.AtomicInteger();
-    private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestTrackIds =
-        new java.util.LinkedHashMap<>();
-    // FileInfo request evidence is bounded and bound only after the same selected
-    // MediaSession publishes the exact requested Track ID. The request ID remains
-    // the source of truth; MediaSession identity is only an exact equality key.
-    private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestSongRevisions =
-        new java.util.LinkedHashMap<>();
-    private final java.util.LinkedHashMap<String,String> recentFileInfoRequestPublisherTrackIds =
-        new java.util.LinkedHashMap<>();
-    private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestOwnerEpochs =
-        new java.util.LinkedHashMap<>();
-    private final java.util.LinkedHashMap<String,java.lang.ref.WeakReference<Object>>
-        recentFileInfoRequestMediaSessions = new java.util.LinkedHashMap<>();
-    private final java.util.LinkedHashMap<String,Boolean> recentFileInfoRequestPending =
-        new java.util.LinkedHashMap<>();
+    // Existing FileInfo hook requests are correlated with existing MediaSession callbacks.
+    // This state is not part of the audio grant/DTO pipeline.
+    private final NativeCurrentSong.PublisherFileInfoRevisionCorrelation recentFileInfoRequests =
+        new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
     private boolean nativeTrackContinuationResumeHookReady;
     private boolean nativeMainContinuationResumeHookReady;
     private final java.util.HashSet<Method> issuerTrackIdProxyMethods =
@@ -5028,40 +5020,43 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private boolean rememberFileInfoRequestTrackId(Object value) {
-        String id = numericTrackId(value);
-        if (id == null) return false;
-        String digest = trackIdDigest(id);
-        if (digest == null) return false;
+        String id=numericTrackId(value);
+        if(id==null)return false;
+        String digest=trackIdDigest(id);
+        if(digest==null)return false;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         Object requestSession;
         NativeCurrentSong.Snapshot requestSong;
+        long requestMetadataSequence,requestCallbackSequence,requestMetadataCallbackSequence;
         synchronized(customerMediaSessionLock) {
             requestSession=currentCustomerMediaSession;
             if(requestSession!=null&&!customerActiveMediaSessions.containsKey(requestSession))
                 requestSession=null;
             requestSong=CURRENT_CUSTOMER_SONG.snapshot();
+            NativeCurrentSong.Metadata sessionMetadata=requestSession==null?null:
+                customerSessionMetadata.get(requestSession);
+            if(requestSong==null||sessionMetadata==null
+                    ||!requestSong.id.equals(sessionMetadata.id))requestSong=null;
+            Long metadataSequence=requestSession==null?null:
+                customerSessionMetadataSequences.get(requestSession);
+            Long callbackSequence=requestSession==null?null:
+                customerActiveMediaSessions.get(requestSession);
+            Long metadataCallbackSequence=requestSession==null?null:
+                customerSessionMetadataCallbackSequences.get(requestSession);
+            requestMetadataSequence=metadataSequence==null?0L:metadataSequence.longValue();
+            requestCallbackSequence=callbackSequence==null?0L:callbackSequence.longValue();
+            requestMetadataCallbackSequence=metadataCallbackSequence==null
+                ?0L:metadataCallbackSequence.longValue();
         }
-        synchronized (recentFileInfoRequestTrackIds) {
-            recentFileInfoRequestTrackIds.put(digest,android.os.SystemClock.elapsedRealtime());
-            recentFileInfoRequestSongRevisions.put(digest,-1L);
-            recentFileInfoRequestPublisherTrackIds.put(digest,id);
-            recentFileInfoRequestOwnerEpochs.put(digest,ownerEpoch);
-            recentFileInfoRequestMediaSessions.put(digest,requestSession==null
-                ?null:new java.lang.ref.WeakReference<>(requestSession));
-            recentFileInfoRequestPending.put(digest,requestSession!=null);
-            while (recentFileInfoRequestTrackIds.size() > 64) {
-                String first=recentFileInfoRequestTrackIds.keySet().iterator().next();
-                recentFileInfoRequestTrackIds.remove(first);
-                recentFileInfoRequestSongRevisions.remove(first);
-                recentFileInfoRequestPublisherTrackIds.remove(first);
-                recentFileInfoRequestOwnerEpochs.remove(first);
-                recentFileInfoRequestMediaSessions.remove(first);
-                recentFileInfoRequestPending.remove(first);
-            }
-        }
+        recentFileInfoRequests.record(digest,id,requestSession,ownerEpoch,
+            requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
+            requestCallbackSequence,requestMetadataCallbackSequence,
+            android.os.SystemClock.elapsedRealtime());
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
+        // Bind immediately only if no MediaSession callback intervened after the
+        // current metadata callback; otherwise wait for the next exact metadata event.
         boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
@@ -5073,75 +5068,64 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
         NativeCurrentSong.Metadata selectedMetadata;
+        long metadataSequence,currentCallbackSequence;
         synchronized(customerMediaSessionLock) {
             if(currentCustomerMediaSession!=session
                     ||!customerActiveMediaSessions.containsKey(session))return false;
             selectedMetadata=customerSessionMetadata.get(session);
+            Long metadata=customerSessionMetadataSequences.get(session);
+            Long callback=customerActiveMediaSessions.get(session);
+            metadataSequence=metadata==null?0L:metadata.longValue();
+            currentCallbackSequence=callback==null?0L:callback.longValue();
         }
-        if(selectedMetadata==null||!current.id.equals(selectedMetadata.id))return false;
-        String digest=trackIdDigest(current.id);
-        if(digest==null)return false;
-        String publisherTrackId;
-        long capturedOwnerEpoch;
-        long capturedAt;
-        synchronized(recentFileInfoRequestTrackIds) {
-            Long seenAt=recentFileInfoRequestTrackIds.get(digest);
-            Long requestOwnerEpoch=recentFileInfoRequestOwnerEpochs.get(digest);
-            Boolean pending=recentFileInfoRequestPending.get(digest);
-            java.lang.ref.WeakReference<Object> requestSession=
-                recentFileInfoRequestMediaSessions.get(digest);
-            publisherTrackId=recentFileInfoRequestPublisherTrackIds.get(digest);
-            if(seenAt==null||requestOwnerEpoch==null||!Boolean.TRUE.equals(pending)
-                    ||requestSession==null||requestSession.get()!=session
-                    ||publisherTrackId==null||!publisherTrackId.equals(current.id)
-                    ||requestOwnerEpoch.longValue()!=currentOwnerEpoch
-                    ||android.os.SystemClock.elapsedRealtime()-seenAt.longValue()>120000L)
-                return false;
-            capturedOwnerEpoch=requestOwnerEpoch.longValue();
-            capturedAt=seenAt.longValue();
-            recentFileInfoRequestSongRevisions.put(digest,current.revision);
-            recentFileInfoRequestPending.put(digest,false);
-        }
-        boolean bound=CURRENT_CUSTOMER_SONG.setPublisherTrackId(
-            current,publisherTrackId,capturedOwnerEpoch);
-        if(!bound) {
-            synchronized(recentFileInfoRequestTrackIds) {
-                Long latest=recentFileInfoRequestTrackIds.get(digest);
-                if(latest!=null&&latest.longValue()==capturedAt
-                        &&publisherTrackId.equals(
-                            recentFileInfoRequestPublisherTrackIds.get(digest))
-                        &&Boolean.FALSE.equals(recentFileInfoRequestPending.get(digest))) {
-                    recentFileInfoRequestSongRevisions.put(digest,-1L);
-                    recentFileInfoRequestPending.put(digest,true);
-                }
-            }
+        // This is a MediaSession-to-MediaSession identity check only. The
+        // publisher Track ID is never compared with Snapshot.id.
+        if(selectedMetadata==null||!current.id.equals(selectedMetadata.id)
+                ||metadataSequence<=0L)return false;
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
+            recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
+                current.revision,currentOwnerEpoch,currentCallbackSequence,
+                android.os.SystemClock.elapsedRealtime());
+        if(request==null)
+            request=recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
+                current.revision,currentOwnerEpoch,currentCallbackSequence,
+                android.os.SystemClock.elapsedRealtime());
+        if(request==null)return false;
+        if(owner!=nativeOwnerControl
+                ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
+            recentFileInfoRequests.reject(request);
             return false;
         }
-        emitFileInfoCorrelation(publisherTrackId,"FILEINFO_REQUEST",
+        boolean bound=CURRENT_CUSTOMER_SONG.setPublisherTrackId(
+            current,request.publisherTrackId,request.ownerEpoch);
+        boolean stillCurrent=false;
+        if(bound&&owner==nativeOwnerControl
+                &&(owner==null||owner.ownerEpoch()==currentOwnerEpoch)) {
+            synchronized(customerMediaSessionLock) {
+                Long metadataNow=customerSessionMetadataSequences.get(session);
+                Long callbackNow=customerActiveMediaSessions.get(session);
+                stillCurrent=currentCustomerMediaSession==session
+                    &&customerActiveMediaSessions.containsKey(session)
+                    &&metadataNow!=null&&metadataNow.longValue()==metadataSequence
+                    &&callbackNow!=null&&callbackNow.longValue()==currentCallbackSequence
+                    &&customerSessionMetadata.get(session)==selectedMetadata;
+                if(stillCurrent)
+                    stillCurrent=recentFileInfoRequests.markBound(
+                        request,current.revision,currentOwnerEpoch);
+            }
+        }
+        if(!bound||!stillCurrent||owner!=nativeOwnerControl
+                ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
+            recentFileInfoRequests.reject(request);
+            return false;
+        }
+        emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_REQUEST",
             "TRACK_ID_BOUND_TO_CURRENT_REVISION");
         return true;
     }
 
     private void discardPendingFileInfoRequestsForMediaSession(Object session) {
-        if(session==null)return;
-        synchronized(recentFileInfoRequestTrackIds) {
-            java.util.Iterator<Map.Entry<String,Boolean>> iterator=
-                recentFileInfoRequestPending.entrySet().iterator();
-            while(iterator.hasNext()) {
-                Map.Entry<String,Boolean> entry=iterator.next();
-                if(!Boolean.TRUE.equals(entry.getValue()))continue;
-                java.lang.ref.WeakReference<Object> requestSession=
-                    recentFileInfoRequestMediaSessions.get(entry.getKey());
-                if(requestSession==null||requestSession.get()!=session)continue;
-                String digest=entry.getKey();
-                iterator.remove();
-                recentFileInfoRequestTrackIds.remove(digest);
-                recentFileInfoRequestSongRevisions.remove(digest);
-                recentFileInfoRequestPublisherTrackIds.remove(digest);
-                recentFileInfoRequestOwnerEpochs.remove(digest);
-                recentFileInfoRequestMediaSessions.remove(digest);
-            }
-        }
+        recentFileInfoRequests.discardPendingForSession(session);
     }
 
     private long recentFileInfoRequestSongRevision(String id) {
@@ -5149,28 +5133,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(digest==null)return -1L;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
-        synchronized(recentFileInfoRequestTrackIds) {
-            Long seenAt=recentFileInfoRequestTrackIds.get(digest);
-            Long revision=recentFileInfoRequestSongRevisions.get(digest);
-            Long requestOwnerEpoch=recentFileInfoRequestOwnerEpochs.get(digest);
-            Boolean pending=recentFileInfoRequestPending.get(digest);
-            if(seenAt==null||revision==null||requestOwnerEpoch==null
-                    ||!Boolean.FALSE.equals(pending)||revision.longValue()<0L
-                    ||requestOwnerEpoch.longValue()!=currentOwnerEpoch
-                    ||android.os.SystemClock.elapsedRealtime()-seenAt.longValue()>120000L)
-                return -1L;
-            return revision.longValue();
-        }
+        return recentFileInfoRequests.revisionFor(digest,currentOwnerEpoch,
+            android.os.SystemClock.elapsedRealtime());
     }
 
     private boolean hasRecentFileInfoRequestTrackId(String id) {
-        String digest = trackIdDigest(id);
-        if (digest == null) return false;
-        synchronized (recentFileInfoRequestTrackIds) {
-            Long seenAt = recentFileInfoRequestTrackIds.get(digest);
-            return seenAt != null
-                && android.os.SystemClock.elapsedRealtime() - seenAt.longValue() <= 120000L;
-        }
+        String digest=trackIdDigest(id);
+        return digest!=null&&recentFileInfoRequests.hasRecent(digest,
+            android.os.SystemClock.elapsedRealtime());
     }
 
     private static String numericTrackId(Object value) {
@@ -9235,11 +9205,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                         try {metadata=currentSongMetadata(candidate);}catch(Throwable ignored) {}
                         boolean active;
                         synchronized(customerMediaSessionLock) {
+                            Long previousMetadataSequence=
+                                customerSessionMetadataSequences.get(session);
+                            customerSessionMetadataSequences.put(session,
+                                previousMetadataSequence==null?1L:
+                                    previousMetadataSequence.longValue()+1L);
                             if(metadata==null)customerSessionMetadata.remove(session);
                             else customerSessionMetadata.put(session,metadata);
                             active=customerActiveMediaSessions.containsKey(session);
-                            if(active&&metadata!=null)customerActiveMediaSessions.put(
-                                session,++customerMediaSessionSequence);
+                            if(active&&metadata!=null) {
+                                long callbackSequence=++customerMediaSessionSequence;
+                                customerActiveMediaSessions.put(session,callbackSequence);
+                                customerSessionMetadataCallbackSequences.put(
+                                    session,callbackSequence);
+                            } else if(!customerSessionMetadataCallbackSequences.containsKey(session)) {
+                                customerSessionMetadataCallbackSequences.put(
+                                    session,customerMediaSessionSequence);
+                            }
                         }
                         if(active)selectLatestActiveCustomerMediaSession();
                         return result;
@@ -9292,6 +9274,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         boolean wasCurrent;
                         synchronized(customerMediaSessionLock) {
                             customerSessionMetadata.remove(session);
+                            customerSessionMetadataSequences.remove(session);
+                            customerSessionMetadataCallbackSequences.remove(session);
                             customerActiveMediaSessions.remove(session);
                             customerSessionPlaybackStates.remove(session);
                             wasCurrent=currentCustomerMediaSession==session;
@@ -9439,7 +9423,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         } else if(before==null||before.revision!=after.revision) {
             invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("track_changed");
-            refreshCustomerSongStatus(true);
+            if(rebound)scheduleCustomerSongVersionStatusRefresh(false);
+            else refreshCustomerSongStatus(true);
         } else if(rebound) {
             scheduleCustomerSongVersionStatusRefresh(false);
         }
