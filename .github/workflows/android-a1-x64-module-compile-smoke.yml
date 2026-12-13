@@ -17,6 +17,8 @@ permissions:
   contents: read
 jobs:
   exact-private-target-module-compilation:
+    # Owner build-only commits must not launch private DEX/audio/account-type research.
+    if: ${{ github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[build-only-a1-388]') && !contains(github.event.head_commit.message, '[build-only-a1-396]')) }}
     permissions:
       contents: write
     runs-on: celikom-ci-smoke-only
