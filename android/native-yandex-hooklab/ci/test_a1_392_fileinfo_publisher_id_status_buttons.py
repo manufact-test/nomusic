@@ -73,7 +73,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         correlation = SONG.split(
             "static final class PublisherFileInfoRevisionCorrelation", 1
         )[1].split("static final class Snapshot", 1)[0]
-        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
+        self.assertIn("request.callbackSequence==request.metadataCallbackSequence", current_claim)
         current_claim = correlation.split("synchronized Request claimForCurrentMetadata", 1)[1].split("synchronized Request claimForNextMetadata", 1)[0]
         next_claim = correlation.split("synchronized Request claimForNextMetadata", 1)[1].split("synchronized boolean markBound", 1)[0]
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
