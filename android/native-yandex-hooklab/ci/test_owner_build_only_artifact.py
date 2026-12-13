@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from owner_phone_diagnostic_artifact import (
-    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394)
+    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395)
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
@@ -25,9 +25,9 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn('provenance["source_version_code"] == "24025542"', workflow)
         self.assertIn('provenance["owner_signer_sha256"] == "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"', workflow)
         self.assertIn('provenance["source_commit"] == os.environ["GITHUB_SHA"]', workflow)
-        self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '0'", workflow)
+        self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", workflow)
         self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'", workflow)
-        self.assertNotIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", workflow)
+        self.assertNotIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '0'", workflow)
         self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", workflow)
         self.assertNotIn('python3 - "$RUNNER_TEMP/a1-393-release-receipt.json"', workflow)
 
@@ -140,6 +140,19 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
+    def test_exports_a1_395_signed_update_apk_without_runtime_report(self):
+        with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "395"}):
+            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_395
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["name"], OUTPUT_NAME_395)
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertTrue(result["owner_build_only_test_only"])
+        self.assertFalse(result["native_runtime_tested"])
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
+
     def test_default_export_remains_a1_388_for_the_historical_workflow(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "388"}):
             result = export_after_build_only(self.source, self.accepted_report(), self.runner)
@@ -209,6 +222,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(
             OUTPUT_NAME_394,
             "CELIKOM-A1-394-FILEINFO-STATUS-RESTORE-HONOR50-20261213.apk",
+        )
+        self.assertEqual(
+            OUTPUT_NAME_395,
+            "CELIKOM-A1-395-PACKAGE-AUTHORITY-FIX-HONOR50-20261213.apk",
         )
 
 
