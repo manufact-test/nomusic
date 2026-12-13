@@ -32,7 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(base /
             page.evaluate("document.fonts.ready")
             assert page.locator("#rewards").get_by_text("Подписка — $2,99 в месяц после запуска оплаты.", exact=True).is_visible()
             assert page.locator("main section[id]").count() == 11
-            assert page.locator("#faq details.faq-item").count() == 31
+            assert page.locator("#faq details.faq-item").count() == 37
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"Page overflow at {width}"
             page.locator('#faq button[data-filter="rewards"]').click()
             assert page.locator("#faq-question-29").is_visible()
@@ -40,9 +40,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(base /
             assert not page.locator("#faq-question-31").is_visible()
             page.locator("#faq-question-29 summary").click()
             assert page.locator("#faq-question-29").get_attribute("open") is not None
-            assert page.locator("#faq-question-29 .answer").is_visible()
+            page.locator("#faq-question-29 .answer").wait_for(state="visible", timeout=3000)
+            assert "50% на 12 месяцев" in page.locator("#faq-question-29 .answer").inner_text()
+            page.wait_for_function('!document.querySelector("#faq-question-29 .answer").classList.contains("celikom-answer-animating")')
             page.locator('#faq button[data-filter="start"]').click()
             assert page.locator("#faq-question-31").is_visible()
+            for id in (32, 33, 34):
+                assert page.locator(f"#faq-question-{id}").is_visible()
             assert page.locator('#install a[href="/downloads/windows/CELIKOM-Windows-stable.exe"]').is_visible()
             page.close()
             print(f"COMMERCIAL_CHROMIUM_{width}_PASS")

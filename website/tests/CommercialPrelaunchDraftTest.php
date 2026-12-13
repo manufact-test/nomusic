@@ -10,10 +10,10 @@ $html=\Celikom\Website\CmsEditor::validate(
     file_get_contents($root.'/database/seeds/faq-v10.json'),
     $draft
 );
-foreach (['Подписка — $2,99 в месяц после запуска оплаты.','72 часа','скидки за их оплату пока не начисляются','Оплата ещё не открыта.','faq-question-29','faq-question-30','faq-question-31'] as $required) {
+foreach (['Подписка — $2,99 в месяц после запуска оплаты.','72 часа','50% на 12 месяцев','Оплата пока закрыта','faq-question-29','faq-question-30','faq-question-31','faq-question-32','faq-question-33','faq-question-34','faq-question-35','faq-question-36','faq-question-37'] as $required) {
     if (!str_contains($html,$required)) throw new RuntimeException('Missing commercial copy: '.$required);
 }
-if (substr_count($html,'class="faq-item"')!==31) throw new RuntimeException('FAQ count mismatch');
+if (substr_count($html,'class="faq-item"')!==37) throw new RuntimeException('FAQ count mismatch');
 if (is_file($root.'/RELEASE_READY')) throw new RuntimeException('Unexpected release marker');
 // Check the newer owner motion layer, including the accepted Windows link.
 $actual=\Celikom\Website\CmsV10OwnerMotion::apply($html);
