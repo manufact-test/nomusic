@@ -8285,7 +8285,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     syncCustomerSongState();
                     refreshCustomerSongStatus(false);
                     if(customerNotification!=null) {
-                        customerNotification.ensurePermission(activity);
+                        customerNotification.refreshIfPermissionGranted();
                         customerNotification.refresh();
                     }
                     handleCustomerNotificationIntent(activity,activity.getIntent());
@@ -10373,7 +10373,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
             },initialAction);
         if(opened&&customerNotification!=null) {
-            customerNotification.ensurePermission(activity);
+            customerNotification.refreshIfPermissionGranted();
             customerNotification.refresh();
         }
         if(!opened)Toast.makeText(activity,

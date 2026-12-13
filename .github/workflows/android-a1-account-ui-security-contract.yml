@@ -233,9 +233,11 @@ jobs:
                   and 'Notification.CATEGORY_TRANSPORT' not in notification,
                   "CELIKOM shade notification must be separate, silent and action-gated")
           require('Manifest.permission.POST_NOTIFICATIONS' in notification
-                  and 'activity.requestPermissions(' in notification
+                  and 'targetContext.checkSelfPermission(' in notification
+                  and 'void refreshIfPermissionGranted()' in notification
+                  and 'requestPermissions(' not in notification
                   and 'targetContext.getSystemService(Context.NOTIFICATION_SERVICE)' in notification,
-                  "notification must request the target app permission and post under its own package identity")
+                  "notification must remain permission-gated without opening a system prompt automatically")
           portal = (base / "NativeCustomerScreens.java").read_text()
           upload = (base / "NativeCustomerUpload.java").read_text()
           picker = (base / "NativeCustomerFilePicker.java").read_text()

@@ -1,7 +1,6 @@
 package pro.celikom.a1exitwitness;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -32,7 +31,6 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     private static final int REQUEST_OPEN=3621;
     private static final int REQUEST_SUGGEST=3622;
     private static final int REQUEST_UPLOAD=3623;
-    private static final int REQUEST_PERMISSION=3624;
 
     private final Context targetContext;
     private final NativeCurrentSong songState;
@@ -40,7 +38,6 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     private final NotificationManager manager;
     private final Icon smallIcon;
     private volatile boolean active;
-    private boolean permissionPromptRequested;
 
     NativeCelikomNotification(Context app,NativeCurrentSong songState) {
         Context target=app==null?null:app.getApplicationContext();
@@ -52,25 +49,13 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(songState!=null)songState.addObserver(this);
     }
 
-    /** Permission is checked and requested in the target CELIKOM clone package context. */
-    void ensurePermission(Activity activity) {
+    /** Never open a system permission prompt automatically; publish only if already granted. */
+    void refreshIfPermissionGranted() {
         active=true;
         if(targetContext==null||manager==null)return;
         if(Build.VERSION.SDK_INT>=33
                 &&targetContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                    !=PackageManager.PERMISSION_GRANTED) {
-            if(permissionPromptRequested||activity==null
-                    ||activity.isFinishing()||activity.isDestroyed())return;
-            permissionPromptRequested=true;
-            try {
-                activity.requestPermissions(
-                    new String[]{Manifest.permission.POST_NOTIFICATIONS},REQUEST_PERMISSION);
-            }catch(Throwable ignored) {
-                // Some publisher builds do not declare POST_NOTIFICATIONS.
-                // Notification remains unavailable; playback and CELIKOM stay untouched.
-            }
-            return;
-        }
+                    !=PackageManager.PERMISSION_GRANTED)return;
         update(songState==null?null:songState.state());
     }
 
