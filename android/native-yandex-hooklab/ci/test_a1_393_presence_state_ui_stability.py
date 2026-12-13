@@ -93,7 +93,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertIn("if(rebound)scheduleCustomerSongVersionStatusRefresh(false)", publish)
         self.assertLess(
-            publish.index("bindPendingFileInfoRequestTrackId(after,session)"),
+            publish.index("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)"),
             publish.index("if(rebound)scheduleCustomerSongVersionStatusRefresh(false)"),
         )
 
