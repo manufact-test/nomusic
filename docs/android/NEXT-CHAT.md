@@ -4,7 +4,7 @@
 
 **GitHub:** manufact-test/nomusic  
 **Рабочая ветка:** experiment/android-a1-metrica-init-state-observer-arm13-20261112  
-**Live branch HEAD на момент передачи:** 3b68da792b71d597b8777c76296245e48497163b  
+**Live branch HEAD:** перед работой получить из GitHub; не использовать сохранённый SHA как текущий.  
 **Последний Android runtime code HEAD:** b1d3f7997556c9d3b05e43e748de8b531201faf4  
 **Frozen audio baseline:** 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
 
