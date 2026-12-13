@@ -351,5 +351,5 @@ jobs:
                   and 'chain.setResult' not in auth_hook
                   and 'addAccountExplicitly' not in auth_hook,
                   "AccountManager auth-token witness must be read-only and callsite-scoped")
-                    print("PASS: safe public account UI + double-checked admin-only export; APK not built")
+          print("PASS: safe public account UI + double-checked admin-only export; APK not built")
           PY
