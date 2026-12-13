@@ -366,7 +366,7 @@ public final class NativeCurrentSongTest {
             "different Publisher Track ID is not misbound to current A");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request truePrefetchB =
             postPlaybackCurrent.claimForNextMetadata(
-                postPlaybackSession,21L,18L,44L,202L,202L,"1212121212121",2020L);
+                postPlaybackSession,21L,18L,44L,202L,202L,"1212121212121",null,2020L);
         check(truePrefetchB!=null&&"3333333333333".equals(truePrefetchB.publisherTrackId)
                 &&postPlaybackCurrent.markBound(truePrefetchB,18L,44L)
                 &&postPlaybackCurrent.revisionFor("digest-prefetch-b",44L,2021L)==18L,
@@ -382,7 +382,7 @@ public final class NativeCurrentSongTest {
         check(unknownPreviousId.claimForCurrentMetadata(
                 unknownPreviousSession,30L,27L,44L,300L,null,3001L)==null
                 &&unknownPreviousId.claimForNextMetadata(
-                    unknownPreviousSession,31L,28L,44L,302L,302L,null,3020L)==null
+                    unknownPreviousSession,31L,28L,44L,302L,302L,null,null,3020L)==null
                 &&unknownPreviousId.claimForCurrentMetadata(
                     unknownPreviousSession,31L,28L,44L,302L,null,3021L)==null
                 &&unknownPreviousId.revisionFor("digest-unknown-prefetch",44L,3022L)==-1L
@@ -412,7 +412,7 @@ public final class NativeCurrentSongTest {
             "B prefetch with a different publisher ID cannot bind to A");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request requestB=
             correlation.claimForNextMetadata(
-                mediaSession,11L,8L,44L,102L,102L,"1234567890123",1019L);
+                mediaSession,11L,8L,44L,102L,102L,"1234567890123",null,1019L);
         check(requestB!=null&&"9876543210123".equals(requestB.publisherTrackId)
                 &&requestB.sequence>requestA.sequence
                 &&correlation.markBound(requestB,8L,44L)
@@ -426,7 +426,7 @@ public final class NativeCurrentSongTest {
             "returned A prefetch is not misbound to current B");
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request returnedA=
             correlation.claimForNextMetadata(
-                mediaSession,12L,9L,44L,104L,104L,"9876543210123",1040L);
+                mediaSession,12L,9L,44L,104L,104L,"9876543210123",null,1040L);
         check(returnedA!=null&&"1234567890123".equals(returnedA.publisherTrackId)
                 &&correlation.markBound(returnedA,9L,44L)
                 &&correlation.revisionFor("digest-a-return",44L,1041L)==9L
@@ -440,7 +440,7 @@ public final class NativeCurrentSongTest {
         check(correlation.claimForCurrentMetadata(
                 mediaSession,12L,9L,44L,104L,"1234567890123",1059L)==null
                 &&correlation.claimForNextMetadata(
-                    mediaSession,13L,10L,44L,106L,106L,"1234567890123",1060L)==null
+                    mediaSession,13L,10L,44L,106L,106L,"1234567890123",null,1060L)==null
                 &&correlation.revisionFor("digest-c",44L,1061L)==-1L
                 &&correlation.revisionFor("digest-d",44L,1061L)==-1L
                 &&correlation.hasRecent("digest-c",1061L)
@@ -521,7 +521,7 @@ public final class NativeCurrentSongTest {
             long nextCallback=requestCallback+1L;
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request next=
                 longSeries.claimForNextMetadata(longSeriesSession,nextMetadata,nextRevision,44L,
-                    nextCallback,nextCallback,seriesCurrentId,requestAt+2L);
+                    nextCallback,nextCallback,seriesCurrentId,null,requestAt+2L);
             check(next!=null&&nextId.equals(next.publisherTrackId)
                     &&longSeries.markBound(next,nextRevision,44L)
                     &&longSeries.revisionFor(key,44L,requestAt+3L)==nextRevision,
