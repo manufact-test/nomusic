@@ -46,6 +46,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
+      - 'android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'docs/android/A1-393-HONOR50-OWNER-MANUAL-TEST-RU.txt'
       - 'android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py'
