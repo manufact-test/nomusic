@@ -1,4 +1,4 @@
-name: CELIKOM A1-396 private owner APK build-only
+name: CELIKOM A1-397 private owner APK build-only
 on:
   push:
     branches:
@@ -15,10 +15,11 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py'
-      - 'docs/android/A1-396-HONOR50-OWNER-MANUAL-TEST-RU.txt'
-      - 'docs/android/A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-AND-PASSPORT-HANDOFF-20261213.md'
+      - 'docs/android/A1-397-HONOR50-OWNER-MANUAL-TEST-RU.txt'
+      - 'docs/android/A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md'
       - 'docs/android/A1-390-CURRENT-SONG-VERSION-STATUS-UI-20261212.md'
       - 'docs/android/NEXT-CHAT.md'
       - '.github/workflows/android-a1-388-owner-build-only.yml'
@@ -29,14 +30,14 @@ permissions:
 
 jobs:
   build-and-deliver:
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-396]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-397]') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
       contents: write
     env:
       CELIKOM_A1_BUILD_ONLY: '1'
-      CELIKOM_A1_BUILD_OUTPUT_VERSION: '396'
+      CELIKOM_A1_BUILD_OUTPUT_VERSION: '397'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
@@ -104,11 +105,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run A1-396 song identity, promo and A1-395 Passport authority guards
+      - name: Run A1-397 song identity correlation plus retained A1-396/A1-395 regression guards
         shell: bash
         run: |
           set -euo pipefail
-          build="$RUNNER_TEMP/a1-396-regression-tests"
+          build="$RUNNER_TEMP/a1-397-regression-tests"
           mkdir -p "$build"
           javac --release 17 -d "$build" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
@@ -126,12 +127,14 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_passport_sync_exact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
           python3 -B -m py_compile android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py
 
       - name: Provision pinned GitHub CLI
         shell: bash
@@ -186,22 +189,22 @@ jobs:
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py \
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" \
-            | tee "$RUNNER_TEMP/a1-396-build-report.json"
+            | tee "$RUNNER_TEMP/a1-397-build-report.json"
 
       - name: Prepare Russian owner-test instructions and build provenance
         shell: bash
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk"
+          apk="$bundle/CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
           test -s "$apk"
-          cp docs/android/A1-396-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-396-RU.txt"
-          python3 - "$RUNNER_TEMP/a1-396-build-report.json" "$bundle" <<'PY'
+          cp docs/android/A1-397-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-397-RU.txt"
+          python3 - "$RUNNER_TEMP/a1-397-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, sys
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk"
+          apk = bundle / "CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -240,7 +243,7 @@ jobs:
           (bundle / "BUILD-PROVENANCE.json").write_text(
               json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           PY
-          sha256sum "$apk" "$bundle/README-A1-396-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
+          sha256sum "$apk" "$bundle/README-A1-397-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
 
       - name: Encrypt the owner APK for a private handoff
         shell: bash
@@ -249,40 +252,40 @@ jobs:
         run: |
           set -euo pipefail
           plain_bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          encrypted_bundle="$RUNNER_TEMP/celikom-a1-396-encrypted"
+          encrypted_bundle="$RUNNER_TEMP/celikom-a1-397-encrypted"
           mkdir -p "$encrypted_bundle"
-          public_key="$RUNNER_TEMP/a1-396-handoff-public.pem"
-          key_file="$RUNNER_TEMP/a1-396-handoff-aes.key"
-          iv_file="$RUNNER_TEMP/a1-396-handoff-aes.iv"
-          apk="$plain_bundle/CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk"
+          public_key="$RUNNER_TEMP/a1-397-handoff-public.pem"
+          key_file="$RUNNER_TEMP/a1-397-handoff-aes.key"
+          iv_file="$RUNNER_TEMP/a1-397-handoff-aes.iv"
+          apk="$plain_bundle/CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
           printf '%s' "$A1_393_HANDOFF_PUBLIC_KEY_B64" | base64 -d > "$public_key"
           openssl rand -out "$key_file" 32
           openssl rand -out "$iv_file" 16
           key_hex="$(od -An -vtx1 "$key_file" | tr -d ' \n')"
           iv_hex="$(od -An -vtx1 "$iv_file" | tr -d ' \n')"
           openssl enc -aes-256-cbc -nosalt -K "$key_hex" -iv "$iv_hex" \
-            -in "$apk" -out "$encrypted_bundle/CELIKOM-A1-396.apk.enc"
+            -in "$apk" -out "$encrypted_bundle/CELIKOM-A1-397.apk.enc"
           openssl pkeyutl -encrypt -pubin -inkey "$public_key" -in "$key_file" \
             -out "$encrypted_bundle/aes.key.enc" \
             -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
           cp "$iv_file" "$encrypted_bundle/aes.iv"
-          cp "$plain_bundle/README-A1-396-RU.txt" "$encrypted_bundle/README-A1-396-RU.txt"
+          cp "$plain_bundle/README-A1-397-RU.txt" "$encrypted_bundle/README-A1-397-RU.txt"
           cp "$plain_bundle/BUILD-PROVENANCE.json" "$encrypted_bundle/BUILD-PROVENANCE.json"
           cp "$plain_bundle/SHA256SUMS.txt" "$encrypted_bundle/PLAINTEXT-SHA256SUMS.txt"
-          sha256sum "$encrypted_bundle/CELIKOM-A1-396.apk.enc" \
+          sha256sum "$encrypted_bundle/CELIKOM-A1-397.apk.enc" \
             "$encrypted_bundle/aes.key.enc" "$encrypted_bundle/aes.iv" \
             > "$encrypted_bundle/ENCRYPTED-SHA256SUMS.txt"
           rm -f "$key_file" "$iv_file" "$public_key"
 
-      - name: Upload encrypted A1-396 owner-test bundle
+      - name: Upload encrypted A1-397 owner-test bundle
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-396-owner-test-encrypted
-          path: ${{ runner.temp }}/celikom-a1-396-encrypted/*
+          name: celikom-a1-397-owner-test-encrypted
+          path: ${{ runner.temp }}/celikom-a1-397-encrypted/*
           if-no-files-found: error
           retention-days: 7
 
-      - name: Deliver one unpublished A1-396 owner-test draft
+      - name: Deliver one unpublished A1-397 owner-test draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -293,26 +296,26 @@ jobs:
           test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           test "$(gh repo view "$GITHUB_REPOSITORY" --json defaultBranchRef --jq .defaultBranchRef.name)" = main
-          # Keep exactly one current A1-396 owner-test draft; discard stale drafts from earlier attempts.
-          previous_drafts="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == true and (.tagName | startswith("celikom-a1-396-owner-test-"))) | .tagName')"
+          # Keep exactly one current A1-397 owner-test draft; discard stale drafts from earlier attempts.
+          previous_drafts="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == true and (.tagName | startswith("celikom-a1-397-owner-test-"))) | .tagName')"
           while IFS= read -r previous_tag; do
             [ -n "$previous_tag" ] || continue
             gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes
           done <<< "$previous_drafts"
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          tag="celikom-a1-396-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          apk="$bundle/CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk"
+          tag="celikom-a1-397-owner-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          apk="$bundle/CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
           test -f "$apk" && test ! -L "$apk"
-          test -f "$bundle/README-A1-396-RU.txt" && test ! -L "$bundle/README-A1-396-RU.txt"
+          test -f "$bundle/README-A1-397-RU.txt" && test ! -L "$bundle/README-A1-397-RU.txt"
           test -f "$bundle/BUILD-PROVENANCE.json" && test ! -L "$bundle/BUILD-PROVENANCE.json"
           test -f "$bundle/SHA256SUMS.txt" && test ! -L "$bundle/SHA256SUMS.txt"
-          gh release create "$tag" "$apk" "$bundle/README-A1-396-RU.txt" \
+          gh release create "$tag" "$apk" "$bundle/README-A1-397-RU.txt" \
             "$bundle/BUILD-PROVENANCE.json" "$bundle/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1-396 — song identity, promo and Passport guard HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "PRIVATE A1-396 OWNER TEST — NOT A PRODUCT RELEASE. A1-396 repairs upper-level MediaSession-to-FileInfo revision correlation and paints the last confirmed access caption before entitlement refresh; the existing access line geometry and diagnostics button are preserved. The A1-395 Passport Sync Provider authority namespace is retained for side-by-side installation, while CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL remains disabled. No account type, authorization, token, user data, backend, audio or player behavior is changed. The available A1-395 diagnostic confirms AccountManager activity but does not identify which component caused the Android access prompts; this build does not claim that prompt issue is solved. Build-only package: no Android emulator runtime test and no audio test were run. The APK preserves package identity and persistent owner signer and is verified for UPDATE_EXISTING only. On HONOR 50, install over existing CELIKOM while keeping original Yandex Music installed. Follow README-A1-396-RU.txt. If any unexpected Android account/phone/email access prompt appears, DO NOT allow or confirm it, do not enter credentials, stop the test and capture a screenshot. Do not uninstall, clear data or log out. Product release is not created."
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-396-release-receipt.json"
-          python3 - "$RUNNER_TEMP/a1-396-release-receipt.json" "$tag" "$bundle" <<'PY'
+            --title "CELIKOM A1-397 — song identity, promo and Passport guard HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "PRIVATE A1-397 OWNER TEST — NOT A PRODUCT RELEASE. A1-397 prevents FileInfo requests from an earlier metadata generation from being reassigned to the next song. Ambiguous requests remain unbound to a song revision; the existing exact publisher-ID FileInfo response recognition and independent signed-grant/cache prefetch path remain intact. The owner test covers A → B → A, “Моя волна” → our songs and 10+ transitions. No internal Yandex Music patch, MAINLINE-1/audio path, Start/Stop/Restore, backend, endpoints, account type, AccountManager, Passport, permissions, promo code or diagnostics button behavior is changed. Build-only package: no Android emulator runtime test and no audio test were run. The APK preserves package identity and persistent owner signer and is verified for UPDATE_EXISTING only. On HONOR 50, install over existing CELIKOM while keeping original Yandex Music installed. Follow README-A1-397-RU.txt. Do not uninstall, clear data, log out, change account settings or press Start/Stop/Restore during this test. Product release is not created."
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-397-release-receipt.json"
+          python3 - "$RUNNER_TEMP/a1-397-release-receipt.json" "$tag" "$bundle" <<'PY'
           import hashlib, json, pathlib, sys
           receipt = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
           assert receipt["isDraft"] is True and receipt["tagName"] == sys.argv[2]
@@ -320,8 +323,8 @@ jobs:
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
           assert set(expected) == {
-              "CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk",
-              "README-A1-396-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"
+              "CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk",
+              "README-A1-397-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"
           }
           assert len(receipt["assets"]) == len(expected)
           assert {a["name"] for a in receipt["assets"]} == set(expected)
@@ -333,17 +336,17 @@ jobs:
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["product_release"] is False
           assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"
-          print("CELIKOM_A1_396_OWNER_TEST_DRAFT_READY", receipt["url"])
+          print("CELIKOM_A1_397_OWNER_TEST_DRAFT_READY", receipt["url"])
           PY
-          download_dir="$RUNNER_TEMP/a1-396-release-assets"
+          download_dir="$RUNNER_TEMP/a1-397-release-assets"
           mkdir -p "$download_dir"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir" --clobber >/dev/null
           python3 - "$bundle" "$download_dir" <<'PY'
           import hashlib, json, os, pathlib, sys
           local = pathlib.Path(sys.argv[1])
           downloaded = pathlib.Path(sys.argv[2])
-          apk_name = "CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-20261213.apk"
-          expected = {apk_name, "README-A1-396-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          apk_name = "CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
+          expected = {apk_name, "README-A1-397-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           actual = {p.name for p in downloaded.iterdir() if p.is_file()}
           assert actual == expected, (actual, expected)
           def sha(path):
@@ -367,5 +370,5 @@ jobs:
           sums = (downloaded / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
           apk_lines = [line for line in sums if line.rstrip().endswith(apk_name)]
           assert len(apk_lines) == 1 and apk_lines[0].split()[0] == apk_sha
-          print("CELIKOM_A1_396_RELEASE_ASSET_SHA256_VERIFIED", apk_sha)
+          print("CELIKOM_A1_397_RELEASE_ASSET_SHA256_VERIFIED", apk_sha)
           PY
