@@ -29,6 +29,8 @@ permissions:
   contents: write
 jobs:
   actual-2025-own-lspatch2-disposable-native-arm13:
+    # Build-only CELIKOM owner builds must not launch disposable audio/account-type research.
+    if: ${{ github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[build-only-a1-388]') && !contains(github.event.head_commit.message, '[build-only-a1-396]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 80
     env:
