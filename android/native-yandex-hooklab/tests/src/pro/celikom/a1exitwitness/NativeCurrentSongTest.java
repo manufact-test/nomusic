@@ -333,7 +333,7 @@ public final class NativeCurrentSongTest {
                     "digest-current-after-playback",44L,2002L)==17L,
             "playback-state callback after current FileInfo capture must not invalidate A");
 
-        // A1-397 P0: a CURRENT A request can arrive after an ordinary playback-state
+        // A1-397 P0 regression: a CURRENT A request can arrive after an ordinary playback-state
         // callback. The request's sequence tuple is indistinguishable from a B prefetch,
         // so neither current nor next metadata may claim it without stronger evidence.
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation postPlaybackCurrent =
