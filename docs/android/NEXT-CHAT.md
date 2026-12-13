@@ -1,40 +1,27 @@
-# CELIKOM Android A1 — NEXT CHAT
+# CELIKOM Android A1 — NEXT CHAT (обновлён 14.12.2026)
 
-**Актуальная полная передача и первое сообщение следующему чату:** [A1-401 — Current State & Execution Handoff](A1-401-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261213.md).
+**Текущая главная передача:** [A1-402 — tests/CI/final execution handoff](A1-402-PARTIAL-TESTS-CI-AND-FINAL-EXECUTION-HANDOFF-20261214.md).
 
-Сначала открыть A1-401 целиком. В нём:
-- актуальные code/branch SHA и все документы, которые нужно прочитать;
-- что частично сделано и что осталось по Android regression;
-- что частично сделано и что осталось по current-song → WebPanel;
-- точные известные CI runs/jobs/logs и их статусы;
-- Account prompt как отдельный safety/acceptance risk;
-- строгие ограничения;
-- пошаговый план завершения;
-- готовое первое сообщение для следующего чата в разделе 11.
+**Готовое первое сообщение для следующего чата:** [A1-402 — first message](A1-402-FIRST-MESSAGE-FOR-NEXT-CHAT-20261214.md).
 
-## Рабочая точка до документационных коммитов A1-401
+**Реальный HONOR 50 acceptance-план:** [A1-402 — owner checklist](A1-402-HONOR50-ACCEPTANCE-PLAN-RU-20261214.txt).
 
-- Repository: manufact-test/nomusic
-- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-- Code/test HEAD: 20cda8e50e559317b514042e05a0fa0d74ea0fc8
-- Last runtime code commit: c7a2fbf60eaf6c362823941d6a78dba39b9c01bd
-- User-supplied earlier checkpoint 2fe3e0c1d793f5c3e9b379b8bb9071bec7d26eb8 is superseded.
-- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
+## Что известно при сохранении
+- Repo: manufact-test/nomusic.
+- Ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- HEAD перед документационными изменениями: 5b67779d0ec179093635f97a30236ebaf60de66a.
+- Last runtime code: 43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae.
+- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
+- Android paired 25/25 PASS #49169235820; clone-alone 25/25 PASS #49173073481.
+- New 5b67779d JVM job 151272226605 SUCCESS (7/7 A1-397 incl. Node/permissions; 190 Java current song cases); native paired #49174332336, clone-only #49174332196 и x64 #49174332245 должны быть перепроверены до приёмки.
+- Owner A1-397 ранее FAIL. Полного HONOR 50 PASS нет.
+- APK A1-402 ещё НЕ собирали. Owner build-only #49174332217 SKIPPED.
 
-**Важно:** после документационных коммитов live HEAD будет новее. Следующий чат обязан получить актуальный live ref и отличить documentation-only commits от runtime commits.
+## Исторические документы
+- [A1-401 previous full handoff](A1-401-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261213.md) — исторические SHA/статусы устарели.
+- [A1-400 original specification](A1-400-IMPLEMENTATION-SPEC-ANDROID-REGRESSION-AND-SONG-UI-20261213.md).
+- [A1-399 song/account gaps](A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md).
+- [A1-398 HONOR 50 failed owner test](A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md).
+- [A1-397 older rejected implementation](A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md).
 
-## Текущие статусы
-
-- Android regression: OPEN. Исторические Android 13 ARM13 native PASS есть на commit 7536d7fe18cf4af7d2d10f0bb40fdfcf51222889 (#43632882413 paired и #43632882460 clone-alone, оба 25/25). Новый clone-alone #49161768142 на c7a2fbf — NO_GO, но publisher intentionally absent и disposable signer; это не сопоставимый paired product BAD и не доказанный first-bad. Standard #49161981773 на 20cda8e: JVM SUCCESS, ARM13 был IN_PROGRESS — перепроверить.
-- Song → UI: PARTIAL. Уже есть f37774e current metadata callback fix, 8995ea8 ownerEpoch/stateSequence publication и c7a2fbf owner guards. Незакрытый участок: production recentFileInfoRequests.record() около ExitCallsiteWitness.java:5147 всё ещё не передаёт prefetchProven=true; точный production provenance не доказан.
-- Account prompt: OPEN SAFETY RISK. Не переписывать AccountManager, не менять ownership/account type/permissions/tokens и не обходить Android security.
-- CI: #49161768208 account contract FAILURE (IndexError); #49161768161 x64 QUEUED на старом c7a2fbf; #49161981787 owner build-only SKIPPED. Старый x64 #49146178787 SUCCESS относится к 3a3c1f3, не к текущему HEAD.
-- APK: не собрана; Draft Release не создан.
-
-## Обязательные ограничения
-
-Не трогать внутренний патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, аудиотракт, Start/Stop/«Вернуть оригинал», backend/endpoints, промокод, «Сохранить диагностику», package identity, signer и UPDATE_EXISTING. Не добавлять второй источник песни, новые Track ID sources, generic observers, detectors, polling, дополнительные запросы к Яндексу или диагностические patches.
-
-Не собирать APK до полного PASS. После PASS использовать только существующий .github/workflows/android-a1-388-owner-build-only.yml, создать приватную UPDATE_EXISTING APK и приватный GitHub Draft Release без публикации product release.
-
-**Основная цель:** выполнить обе задачи, пройти реальные проверки и передать одну реально проверенную APK для HONOR 50. Не завершать работу только диагностикой или отчётом.
+**Две задачи всё ещё не приняты.** Следующий чат обязан довести текущий source до technical PASS, собрать одну private UPDATE_EXISTING APK и отдать её для HONOR 50 manual acceptance, не нарушив MAINLINE-1 или signer. Не сводить задачу к очередной диагностике.

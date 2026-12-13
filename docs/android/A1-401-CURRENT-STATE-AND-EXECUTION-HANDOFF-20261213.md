@@ -1,3 +1,5 @@
+> **A1-402 UPDATE (14.12.2026): THIS A1-401 DOCUMENT IS HISTORICAL.** New source/test commits, new paired/clone passes, and a newer live HEAD supersede the CI statuses and first-chat prompt below. Read [A1-402 current handoff](A1-402-PARTIAL-TESTS-CI-AND-FINAL-EXECUTION-HANDOFF-20261214.md), then [A1-402 first chat message](A1-402-FIRST-MESSAGE-FOR-NEXT-CHAT-20261214.md). The two owner-facing tasks remain OPEN and no new A1-402 APK has been released.
+> 
 # A1-401 — текущая точка CELIKOM Android A1 и подробное ТЗ на завершение двух задач
 
 Дата: 13.12.2026  
