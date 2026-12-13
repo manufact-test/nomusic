@@ -168,6 +168,8 @@ public final class NativeCurrentSongTest {
         state.setPlaybackStatus("playing");
 
         state.setSignedIn(true);
+        check(state.setPublisherTrackId(pinned,"9876543210123",0L),
+            "exact Publisher Track ID is captured for the current metadata revision");
         state.beginVersionStatus(pinned);
         check("checking".equals(state.state().versionStatus),"version check is explicit");
         check(!state.state().canSuggest(),"unknown/checking never means none");
@@ -225,6 +227,7 @@ public final class NativeCurrentSongTest {
             "13579",null,182000L,"Refresh song","Artist","Album"));
         refreshState.setSignedIn(true);
         NativeCurrentSong.Snapshot refreshSong=refreshState.snapshot();
+        refreshState.setPublisherTrackId(refreshSong,"11112222",0L);
         refreshState.setVersionStatus(refreshSong,"none");
         refreshState.beginVersionStatus(refreshSong);
         check("none".equals(refreshState.state().versionStatus)
@@ -260,13 +263,30 @@ public final class NativeCurrentSongTest {
         NativeCurrentSong noLoginState=new NativeCurrentSong();
         noLoginState.observe(NativeCurrentSong.Metadata.from(
             "24680",null,182000L,"No login","Artist","Album"));
+        noLoginState.setPublisherTrackId(noLoginState.snapshot(),"22223333",0L);
         noLoginState.setVersionStatus(noLoginState.snapshot(),"none");
         check(!noLoginState.state().canSuggest()&&!noLoginState.state().canUpload(),
             "NONE without CELIKOM login never enables either action");
+        NativeCurrentSong uncorrelatedState=new NativeCurrentSong();
+        uncorrelatedState.observe(NativeCurrentSong.Metadata.from(
+            "24682",null,182000L,"Uncorrelated","Artist","Album"));
+        uncorrelatedState.setSignedIn(true);
+        NativeCurrentSong.Snapshot uncorrelatedSong=uncorrelatedState.snapshot();
+        uncorrelatedState.setVersionStatus(uncorrelatedSong,"none");
+        check("none".equals(uncorrelatedState.state().versionStatus)
+                &&!uncorrelatedState.state().canSuggest()
+                &&!uncorrelatedState.state().canUpload(),
+            "NONE without Publisher Track ID correlation keeps both actions disabled");
+        check(uncorrelatedState.setPublisherTrackId(uncorrelatedSong,"87654321",0L)
+                &&uncorrelatedState.state().canSuggest()
+                &&uncorrelatedState.state().canUpload(),
+            "exact Publisher Track ID correlation unlocks both actions for current NONE");
+
         NativeCurrentSong noDurationState=new NativeCurrentSong();
         noDurationState.observe(NativeCurrentSong.Metadata.from(
             "24681",null,0L,"No duration","Artist","Album"));
         noDurationState.setSignedIn(true);
+        noDurationState.setPublisherTrackId(noDurationState.snapshot(),"33334444",0L);
         noDurationState.setVersionStatus(noDurationState.snapshot(),"none");
         check(noDurationState.state().canSuggest()&&!noDurationState.state().canUpload(),
             "NONE allows suggestion but upload still requires a known duration");
@@ -278,6 +298,7 @@ public final class NativeCurrentSongTest {
             "12345",null,182000L,"Song A","Artist A","Album A"));
         signedGrantState.setSignedIn(true);
         NativeCurrentSong.Snapshot signedGrantSong=signedGrantState.snapshot();
+        signedGrantState.setPublisherTrackId(signedGrantSong,"44445555",0L);
         signedGrantState.setVersionApprovedFromSignedGrant(signedGrantSong,41L);
         check("approved".equals(signedGrantState.state().versionStatus)
                 &&signedGrantState.hasSignedGrantApproval(signedGrantSong,41L),
@@ -804,6 +825,7 @@ public final class NativeCurrentSongTest {
         state.beginVersionStatus(changedMetadata);
         check("checking".equals(state.state().versionStatus),
             "fresh presence check starts for current metadata revision");
+        state.setPublisherTrackId(changedMetadata,"55556666",0L);
         state.setVersionStatus(changedMetadata,"none");
         check("none".equals(state.state().versionStatus)
                 &&state.state().canSuggest()&&state.state().canUpload(),
@@ -818,6 +840,7 @@ public final class NativeCurrentSongTest {
         check(!state.state().canSuggest(),"new ID cannot inherit old none");
         check(!state.state().canUpload(),"missing duration blocks upload");
         NativeCurrentSong.Snapshot songB=state.snapshot();
+        state.setPublisherTrackId(songB,"77778888",0L);
         state.setVersionStatus(oldSong,"pending");
         check("unknown".equals(state.state().versionStatus),
             "late status for old ID is ignored");

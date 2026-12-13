@@ -355,8 +355,13 @@ final class NativeCurrentSong {
             this.publisherTrackIdOwnerEpoch=publisherTrackIdOwnerEpoch;
         }
 
+        boolean hasPublisherIdentity() {
+            return song!=null&&publisherTrackId!=null&&!publisherTrackId.isEmpty()
+                &&revision==song.revision&&publisherTrackIdOwnerEpoch==ownerEpoch;
+        }
+
         boolean canSuggest() {
-            return song!=null&&song.canSuggest()&&signedIn&&!versionStatusRefreshing
+            return hasPublisherIdentity()&&song.canSuggest()&&signedIn&&!versionStatusRefreshing
                 &&"none".equals(versionStatus);
         }
 

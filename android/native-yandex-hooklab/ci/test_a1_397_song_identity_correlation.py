@@ -104,6 +104,16 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("ownerEpoch!=epoch.get()", owner_lookup)
         self.assertNotIn("fileInfoRequestRevision.forPublisherTrackId", owner_lookup)
 
+        state_gate = self.between(
+            SONG,
+            "static final class State",
+            "private final CopyOnWriteArrayList<Observer> observers",
+        )
+        self.assertIn("publisherTrackId!=null", state_gate)
+        self.assertIn("revision==song.revision", state_gate)
+        self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", state_gate)
+        self.assertIn("return hasPublisherIdentity()&&song.canSuggest()", state_gate)
+
         publish = self.between(
             PANEL,
             "private void publishSongState(NativeCurrentSong.State state,Runnable after)",
@@ -136,6 +146,8 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("uploadButton.hidden=false", PANEL)
         self.assertIn("suggestButton.disabled=!canSuggest", PANEL)
         self.assertIn("uploadButton.disabled=!canUpload", PANEL)
+        self.assertIn("const hasPublisherIdentity=!!exactTrackId", PANEL)
+        self.assertIn("&&hasPublisherIdentity", PANEL)
         self.assertIn("ambiguous-b-unproven", JAVA_TEST)
         self.assertIn("bound-request-expiry", JAVA_TEST)
         self.assertIn("reopened WebPanel immediately receives current B", JAVA_TEST)
