@@ -1,0 +1,26 @@
+CELIKOM ANDROID A1-397 — OWNER TEST (HONOR 50)
+Date: 13 December 2026
+Install mode: UPDATE_EXISTING only
+
+BEFORE INSTALL
+- Keep the original Yandex Music app installed.
+- Install this APK over the existing CELIKOM app.
+- Do not uninstall CELIKOM, clear application data, log out or change account settings.
+- Do not press Start, Stop or “Вернуть оригинал”; audio transport is outside this test.
+- Do not submit a song suggestion or upload anything. Only inspect the displayed state.
+
+CHECKS
+1. Open the CELIKOM panel while a song is playing. Check that the title matches the song shown by Yandex Music and the Android notification.
+2. For a known CELIKOM song A, inspect its version status and the two primary actions. Their enabled/disabled state must match the displayed version status. Do not click either action.
+3. Switch from A to an ordinary song B. Confirm that B gets its own title and status; A's status must not carry over to B.
+4. Switch B → A. Confirm that A is identified again and does not inherit B's status.
+5. Switch to “Моя волна”, then return to our songs. Confirm that an ordinary Wave track is never marked as a loaded CELIKOM version.
+6. Repeat at least 10 song transitions, including A → B → A and “Моя волна” → our songs. Watch for stale titles, stale statuses or buttons that contradict the current status.
+7. Close and reopen the CELIKOM panel during playback. Confirm that the title/status do not jump or briefly show the previous song.
+8. Confirm that “Сохранить диагностику” remains stationary and does not jump.
+
+RESULT
+- Report which checks passed or failed.
+- For any mismatch, write the exact transition and the title/status shown before and after it.
+- If the status is unknown, leave it untouched and report it as UNKNOWN; do not infer that the version is present or absent.
+- Do not use Start / Stop / Restore during this test.
