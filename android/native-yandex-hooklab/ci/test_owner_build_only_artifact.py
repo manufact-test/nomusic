@@ -16,7 +16,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
                     / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
         self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-397-release-receipt.json"', workflow)
-        self.assertIn('python3 - "$RUNNER_TEMP/a1-396-release-receipt.json" "$tag" "$bundle"', workflow)
+        self.assertIn('python3 - "$RUNNER_TEMP/a1-397-release-receipt.json" "$tag" "$bundle"', workflow)
         self.assertIn('gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir"', workflow)
         self.assertIn("CELIKOM_A1_397_RELEASE_ASSET_SHA256_VERIFIED", workflow)
         self.assertIn(OUTPUT_NAME_397, workflow)
