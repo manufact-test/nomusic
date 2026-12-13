@@ -111,7 +111,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         page_finished = self.between(
             PANEL,
             "@Override public void onPageFinished(WebView view,String url)",
-            "            }\\n        });",
+            "private void send(String event,JSONObject value)",
         )
         send = self.between(
             PANEL,
