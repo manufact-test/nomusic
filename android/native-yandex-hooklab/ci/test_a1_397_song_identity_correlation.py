@@ -16,27 +16,46 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_previous_generation_requests_never_claim_the_next_song(self):
+    def test_publisher_id_continuity_prevents_cross_song_rebinding(self):
         correlation = self.between(
             SONG,
             "static final class PublisherFileInfoRevisionCorrelation",
             "static final class Snapshot",
+        )
+        current_claim = self.between(
+            correlation,
+            "synchronized Request claimForCurrentMetadata",
+            "synchronized Request claimForNextMetadata",
+        )
+        next_claim = self.between(
+            correlation,
+            "synchronized Request claimForNextMetadata",
+            "synchronized boolean markBound",
         )
         binding = self.between(
             EXIT,
             "private boolean bindPendingFileInfoRequestTrackId(",
             "private void discardPendingFileInfoRequestsForMediaSession(",
         )
-        self.assertNotIn("claimForNextMetadata", SONG)
-        self.assertNotIn("claimForNextMetadata", binding)
-        self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", correlation)
-        self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", correlation)
-        self.assertIn("if(request.metadataSequence<metadataSequence) {", correlation)
-        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", correlation)
-        self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
-        self.assertNotIn("currentCallbackSequence", binding)
+        publish = self.between(
+            EXIT,
+            "private void publishCurrentCustomerMediaSession(",
+            "private void selectLatestActiveCustomerMediaSession(",
+        )
+        self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
+        self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
+        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
+        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertIn("request.metadataCallbackSequence>=currentMetadataCallbackSequence", next_claim)
+        self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
+        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("publisherTrackIdForRevision(", binding)
+        self.assertIn("previousPublisherTrackId=previousSession==session", publish)
+        self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
-        self.assertIn("current.id.equals(selectedMetadata.id)", binding)
+        self.assertNotIn("publisherTrackId.equals(selectedMetadata.id)", binding)
+
 
     def test_file_info_prefetch_and_response_recognition_remain_independent(self):
         self.assertIn("recentFileInfoRequests.record(", EXIT)
@@ -58,13 +77,17 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("if(acceptedRevision>=0L)", prefetch)
         self.assertIn("fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)", prefetch)
 
-    def test_regression_covers_current_a_after_callback_and_ambiguous_prefetch_b(self):
+    def test_regression_covers_late_current_a_true_prefetch_b_and_long_switch_series(self):
         self.assertIn("postPlaybackCurrent", JAVA_TEST)
         self.assertIn("digest-current-a-after-playback", JAVA_TEST)
         self.assertIn("digest-prefetch-b", JAVA_TEST)
+        self.assertIn("unknownPreviousId", JAVA_TEST)
         self.assertIn("hasRecent(", JAVA_TEST)
         self.assertIn("A-B-A transitions", JAVA_TEST)
-        self.assertNotIn("claimForNextMetadata", JAVA_TEST)
+        self.assertIn("claimForNextMetadata", JAVA_TEST)
+        self.assertIn("i<12", JAVA_TEST)
+        self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", SONG)
+        self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", SONG)
 
 
 if __name__ == "__main__":
