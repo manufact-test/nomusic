@@ -36,11 +36,14 @@ final class NativeCurrentSong {
     }
 
     /**
-     * Correlates a captured FileInfo publisher ID with the current metadata revision
-     * only when no MediaSession callback intervened, or with the immediately next
-     * metadata callback after a transition callback. The ID namespaces are never
-     * compared: MediaSession identity/revision are guards; publisherTrackId remains
-     * exactly the value supplied by the existing FileInfo API hook.
+     * Correlates a captured FileInfo publisher ID only with the exact metadata
+     * generation observed when the request was captured. A request from a previous
+     * generation is ambiguous: it may be a late current-track request or a genuine
+     * next-track prefetch, so it is never reassigned to the next song.
+     *
+     * FileInfo grant/cache prefetch remains independent and uses the exact publisher
+     * Track ID; this class owns only the revision association. The ID namespaces are
+     * never compared: MediaSession identity/revision are guards.
      */
     static final class PublisherFileInfoRevisionCorrelation {
         static final long REQUEST_TTL_MS=120000L;
@@ -109,35 +112,20 @@ final class NativeCurrentSong {
             for(Request request:requests.values()) {
                 if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
                 if(request.mediaSession.get()!=session)continue;
-                // A request from the immediately preceding generation is
-                // reserved for claimForNextMetadata; do not consume it here.
-                if(request.metadataSequence<metadataSequence)continue;
+                // Once metadata advances, a previous-generation request is
+                // ambiguous (late current-track request vs next-track prefetch).
+                // Retire only revision-binding eligibility; keep the bounded request
+                // entry so the original FileInfo response/prefetch path can still
+                // recognize this exact publisher Track ID.
+                if(request.metadataSequence<metadataSequence) {
+                    request.pending=false;request.boundRevision=-1L;continue;
+                }
                 if(request.metadataSequence!=metadataSequence)continue;
                 if(request.songRevision!=currentRevision) {
                     request.pending=false;request.boundRevision=-1L;continue;
                 }
                 if(request.callbackSequence!=request.metadataCallbackSequence
                         ||request.metadataCallbackSequence!=currentMetadataCallbackSequence)continue;
-                candidates.add(request);
-            }
-            return claimUnique(candidates);
-        }
-
-        /** Prefetch path: only a request captured after a non-metadata callback may bind the immediately next metadata generation. */
-        synchronized Request claimForNextMetadata(Object session,long metadataSequence,
-                long currentRevision,long ownerEpoch,long currentCallbackSequence,long nowMs) {
-            if(session==null||metadataSequence<=0L||currentRevision<0L)return null;
-            java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
-            for(Request request:requests.values()) {
-                if(!request.pending||!validPending(request,ownerEpoch,nowMs))continue;
-                if(request.mediaSession.get()!=session)continue;
-                if(request.metadataSequence<metadataSequence-1L) {
-                    request.pending=false;request.boundRevision=-1L;continue;
-                }
-                if(request.metadataSequence+1L!=metadataSequence
-                        ||request.songRevision==currentRevision
-                        ||request.callbackSequence<=request.metadataCallbackSequence
-                        ||request.callbackSequence>=currentCallbackSequence)continue;
                 candidates.add(request);
             }
             return claimUnique(candidates);
