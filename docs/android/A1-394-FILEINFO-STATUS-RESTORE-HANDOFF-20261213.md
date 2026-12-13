@@ -6,8 +6,8 @@
 
 - Repository: `manufact-test/nomusic`
 - Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- Branch HEAD после документационного handoff: `137c9b9b09b1fb780bf4d5d68f43752147b64cbf` (docs-only commit).
-- Предыдущий code/CI branch HEAD до документационного handoff: `4c5946ad74834a000473f149f95b341d73a7a278`.
+- Branch HEAD: перед правками получить актуальный HEAD этой ветки; не использовать старый SHA из переписки.
+- Android code HEAD остаётся `592c737d831378e555088118e94b404ca6775568`; более поздние изменения перед handoff не меняли Android source.
 - Последний Android code HEAD: `592c737d831378e555088118e94b404ca6775568`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 - A1-392 — последняя поведенческая база, на которой владелец видел правильные названия и статусы при обычном воспроизведении. Её проблема: после переключения в «Мою волну» и возврата к нашей песне статус мог теряться.
