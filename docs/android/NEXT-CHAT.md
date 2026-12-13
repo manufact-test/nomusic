@@ -1,37 +1,54 @@
 # CELIKOM Android A1 — NEXT CHAT
 
-Прямое продолжение разработки. Не начинать с нуля, не менять MAINLINE-1 и не пересматривать принятые решения без доказательств.
+Прямое продолжение разработки. Главная цель следующего чата — **исправить две задачи и в конце передать владельцу рабочую APK для HONOR 50**, а не завершить ещё одним отчётом.
 
-**Сначала прочитать:** [A1-399 handoff — song correlation + account P0](A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md). В нём находится актуальный checkpoint и готовое первое сообщение для следующего чата.
+## Сначала прочитать
 
-Затем прочитать:
-1. `docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md` — исходная диагностика HONOR 50 и addendum A1-399.
-2. `docs/android/A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md` — только история A1-397.
-3. Этот файл — текущий короткий индекс продолжения.
+1. [A1-400 — подробное ТЗ: Android regression + current song UI](A1-400-IMPLEMENTATION-SPEC-ANDROID-REGRESSION-AND-SONG-UI-20261213.md) — актуальный план по шагам и полное первое сообщение следующему чату.
+2. [A1-399 handoff — song correlation + account P0](A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md) — предыдущая диагностика и открытые технические вопросы.
+3. [A1-398 — HONOR 50 owner rejection](A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md) — исходные наблюдения владельца и история.
+4. [A1-397 — song identity/presence repair](A1-397-SONG-IDENTITY-AND-PRESENCE-CORRELATION-REPAIR-20261213.md) — только история.
 
-## Текущая точка
+## Текущая точка сохранения
 
 - GitHub: `manufact-test/nomusic`
-- Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- Последний non-documentation checkpoint: `7377d6f94b424f17066ad61c3e14ee069af851c4` (после него в ветку записаны только handoff-документы; перед работой получить live HEAD).
-- Последний runtime code commit: `3a3c1f33e590392cda2b3343ee3a6efca072f4b7`
+- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+- Live HEAD до записи A1-400: `a951291ecac50da3a5b2669e73a239eaf2666ff1`
+- Последний code/workflow checkpoint: `7377d6f94b424f17066ad61c3e14ee069af851c4`
+- Последний runtime application code commit из handoff: `3a3c1f33e590392cda2b3343ee3a6efca072f4b7`
 - Runtime prefetch-proof commit: `c625d2442e6903663c2e320642067be73d95f6d0`
-- Последний функциональный runtime code commit A1-397: `a4b9b20d281bd6701e9227ded988ac5f501cd822`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
+- Документ A1-400 создан commit `3a98017f0ecc4258dfbc744761fcd48ccff0d33b`; последующие обновления handoff/NEXT-CHAT — документационные.
 
-## Две P0-задачи остаются открыты
+Перед любыми изменениями повторно получить live HEAD и compare. Между `7377d6f` и `a951291` было шесть коммитов только с документацией; runtime application code не менялся.
 
-1. **Song correlation / buttons.** Explicit `prefetchProven` guard добавлен, но production recorder не передаёт true ни в одном call site. Все реальные FileInfo requests сейчас default false, поэтому настоящий next-song prefetch не привязывается. Кроме того, State/JS пока не защищены ownerEpoch + stateSequence; JS проверяет только revision. Исправить оба места доказуемо, не добавляя timing heuristics.
-2. **Android account prompt.** Read-only witness для `getAuthToken` и `getAuthTokenByFeatures` добавлен, но фактический trigger grant screen не пойман. Точный requester/API/caller ещё не установлен. Account CI contract workflow сейчас падает на inline Python indentation error.
+## Две основные задачи
 
-## CI / APK
+1. **Android regression:** найти все достоверно хорошие и плохие версии по commit/build/device/API/ABI/variant; определить точный first-bad commit; восстановить минимальным revert/cherry-pick/forward-fix, не откатывая всю ветку и не меняя package identity, signer или UPDATE_EXISTING.
+2. **Current song → UI:** проследить существующий production path от current-song metadata до native state/publisher и JS WebPanel; найти точку неправильного подключения нашего consumer и исправить её. Не создавать второй источник песни, новые Track ID sources, generic observers, detectors, polling, диагностические patches или дополнительные запросы к Яндексу.
 
-- JVM A1-394 на commits c625 и 3a3 — SUCCESS, включая `NativeCurrentSongTest` 159 cases.
-- Native ARM13 #49146178717 — **NO_GO**: 25 observations / 0 resumed; FCK response boundary NO_GO.
-- Account isolated #49146244425 — **FAIL**, `IndentationError` line 297.
-- x64 compile #49146178787 — был IN_PROGRESS на момент handoff; перепроверить.
-- Новая APK после A1-397 не собиралась. **Сейчас APK не собирать.**
+Account prompt из A1-399 — существующий safety/acceptance risk, не третья задача для переписывания AccountManager. Не менять аккаунты, ownership, permissions, account type или токены.
 
-Не трогать внутренний патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, decoder/Cipher/AudioTrack, Start/Stop/«Вернуть оригинал», backend/endpoints, промокод, «Сохранить диагностику», signer, package identity и способ UPDATE_EXISTING. Не добавлять новые Track ID sources, generic observers, detectors, polling, альтернативные плееры или новые запросы к Яндексу. Не удалять аккаунты, не чистить данные, не делать logout и не обходить Android account ownership.
+## Известные CI результаты — перепроверить актуальные статусы
 
-Финальная цель: доказуемо исправить обе P0-задачи, пройти все поведенческие регрессии и обязательные JVM/static + x64 compile + standard native ARM13 gates без suppression/manual exception. Только затем собрать одну приватную UPDATE_EXISTING APK для HONOR 50 и создать приватный GitHub Draft Release. Product release не публиковать. Отдать владельцу APK и SHA-256.
+- JVM A1-394 #49146178730 — SUCCESS на runtime commit 3a3c1f3, включая 159 NativeCurrentSongTest cases; это не device PASS.
+- Native ARM13 #49146178717 — NO_GO: 25 observations / 0 resumed; FCK response boundary NO_GO.
+- Account isolated #49146244425 — FAIL: IndentationError line 297.
+- Предыдущий account workflow #49146178734 — FAIL: IndexError.
+- x64 compile #49146178787 — был IN_PROGRESS на момент handoff.
+- JVM A1-394 #49144814291 — намеренно упал на regression assertion, воспроизведя A→B correlation bug.
+- Native ARM13 #49145544019 — FAILURE.
+
+Все статусы выше исторические. Получить актуальные runs, jobs, logs, artifacts и head_sha. Не выдавать NO_GO/FAILURE/IN_PROGRESS/SKIPPED за PASS.
+
+## Ограничения
+
+Не трогать внутренний патч Яндекс Музыки, MAINLINE-1, frozen audio baseline, decoder/Cipher/AudioTrack, Start/Stop/«Вернуть оригинал», backend/endpoints, промокод, «Сохранить диагностику», signer, package identity и UPDATE_EXISTING. Не добавлять новые Track ID sources, generic observers, detectors, polling, альтернативный player или новые запросы к Яндексу. Не удалять аккаунты, не чистить данные, не делать logout/uninstall и не обходить Android ownership.
+
+## Порядок и конечная цель
+
+Сначала доказать last-good/first-bad и существующий song event flow; затем сделать два минимальных логических исправления отдельными коммитами, добавить поведенческие регрессии и пройти обязательные JVM/static, x64 compile, standard native ARM13 и реальные device/owner gates. Не собирать APK до полного PASS.
+
+После PASS использовать существующий owner build-only workflow `.github/workflows/android-a1-388-owner-build-only.yml`, собрать одну приватную UPDATE_EXISTING APK для HONOR 50, проверить package/signature/provenance, SHA-256 и создать приватный GitHub Draft Release без публикации product release. Передать владельцу APK, SHA-256, ссылки на commit/workflow и короткий сценарий приёмки.
+
+**Готовое первое сообщение для следующего чата находится в разделе 11 документа A1-400.**
