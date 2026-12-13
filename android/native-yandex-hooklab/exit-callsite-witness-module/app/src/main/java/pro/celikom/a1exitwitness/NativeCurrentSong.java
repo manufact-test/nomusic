@@ -40,7 +40,8 @@ final class NativeCurrentSong {
      * publisher IDs to MediaSession IDs. A late current-track request can be proven
      * by matching the already-bound publisher ID for the current revision; a
      * next-track prefetch can be proven by differing from the previous revision's
-     * already-bound publisher ID and arriving before the next metadata callback.
+     * already-bound publisher ID and arriving before the next metadata callback;
+     * if the next revision's publisher ID is already known, the request must match it.
      * If that publisher-to-publisher evidence is unavailable, the request stays
      * unbound rather than being guessed.
      *
@@ -138,8 +139,9 @@ final class NativeCurrentSong {
 
         /**
          * Next-song prefetch path. It is eligible only when the previous song's
-         * publisher ID is already known and the request carries a different
-         * publisher ID in the immediately following metadata generation.
+         * publisher ID is already known and the request carries a different publisher
+         * ID in the immediately following metadata generation. If the next song's
+         * publisher ID is already known, the request must match that ID as well.
          */
         synchronized Request claimForNextMetadata(Object session,long metadataSequence,
                 long currentRevision,long ownerEpoch,long currentCallbackSequence,
