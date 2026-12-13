@@ -12,13 +12,13 @@ from owner_phone_diagnostic_artifact import (
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
-    def test_a1_394_delivery_validates_the_same_receipt_path_it_writes(self):
+    def test_a1_395_delivery_validates_the_same_receipt_path_it_writes(self):
         workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
                     / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
-        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-394-release-receipt.json"', workflow)
-        self.assertIn('python3 - "$RUNNER_TEMP/a1-394-release-receipt.json" "$tag" "$bundle"', workflow)
+        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-395-release-receipt.json"', workflow)
+        self.assertIn('python3 - "$RUNNER_TEMP/a1-395-release-receipt.json" "$tag" "$bundle"', workflow)
         self.assertIn('gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir"', workflow)
-        self.assertIn("CELIKOM_A1_394_RELEASE_ASSET_SHA256_VERIFIED", workflow)
+        self.assertIn("CELIKOM_A1_395_RELEASE_ASSET_SHA256_VERIFIED", workflow)
         self.assertIn('gh release delete "$previous_tag"', workflow)
         self.assertNotIn('gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag', workflow)
         self.assertIn('provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"', workflow)
