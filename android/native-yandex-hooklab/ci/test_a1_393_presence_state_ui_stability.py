@@ -74,6 +74,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertNotIn("request.callbackSequence!=currentCallbackSequence", current_claim)
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
         self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("currentPublisherTrackId!=null", next_claim)
         self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
         self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
         self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
