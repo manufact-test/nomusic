@@ -346,3 +346,41 @@ Account prompt из A1-399 — существующий safety risk, а не т�
 Порядок: сначала подтвердить last-good/first-bad и existing song event flow; затем сделать два минимальных логических исправления отдельными коммитами; добавить поведенческие regression tests; пройти JVM/static, x64 compile, standard native ARM13 и реальные device/owner gates. Не подавлять NO_GO и не выдавать compile за runtime PASS.
 
 **Не собирай APK до полного PASS.** После PASS используй существующий owner build-only workflow .github/workflows/android-a1-388-owner-build-only.yml, собери одну приватную UPDATE_EXISTING APK для HONOR 50, проверь package/signature/provenance, SHA-256 и создай приватный GitHub Draft Release без публикации product release. В конце отдай мне APK, SHA-256, commit/workflow ссылки и короткий сценарий проверки. Не заканчивай только отчётом или планом — конечная цель именно исправленная APK.
+
+
+---
+
+## Addendum A1-401 — актуализация после проверки live branch, 13.12.2026
+
+Этот addendum supersedes старые checkpoint SHA и CI статусы в исходной версии A1-400. Полное текущее состояние, доказательства, открытые места, ограничения и первое сообщение следующему чату находятся в новом документе:
+
+- docs/android/A1-401-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261213.md
+
+### Текущая точка
+- Live HEAD до документационных изменений A1-401: 20cda8e50e559317b514042e05a0fa0d74ea0fc8.
+- Последний runtime code commit: c7a2fbf60eaf6c362823941d6a78dba39b9c01bd.
+- Пользовательский checkpoint 2fe3e0c1d793f5c3e9b379b8bb9071bec7d26eb8 уже superseded.
+- Frozen audio baseline остаётся 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
+
+### Android regression — не закрыта
+Исторические Android 13 ARM13 startup/coexistence GOOD остаются доказанными только в рамках соответствующих idle startup gates: commit 7536d7fe18cf4af7d2d10f0bb40fdfcf51222889, paired #43632882413 и clone-alone #43632882460 — SUCCESS 25/25. Текущий clone-alone diagnostic #49161768142 на c7a2fbf — NO_GO, 25 observations / 0 resumed, publisher intentionally absent и disposable signer. Это не сопоставимый paired product BAD и не доказывает first-bad. Standard A1-394 #49161981773 на HEAD 20cda8e был IN_PROGRESS: JVM SUCCESS, ARM13 job IN_PROGRESS. Получить итог и доказать first-bad только на одинаковом workflow/configuration/device/API/ABI.
+
+### Song → UI — частично исправлено, не принято
+После исходного checkpoint 2fe3e0c в ветке появились:
+- f37774e: current metadata request A больше не теряется из-за playback-state callback; current claim сравнивает metadata callback sequence.
+- 8995ea8: ownerEpoch/stateSequence/publisherTrackIdOwnerEpoch в NativeCurrentSong.State и WebPanel payload.
+- c7a2fbf: owner epoch guards для Publisher Track ID и signed approvals.
+- последующие test-only commits довели HEAD до 20cda8e.
+
+Главное открытое место: production recentFileInfoRequests.record() около ExitCallsiteWitness.java:5147 всё ещё использует overload без prefetchProven, то есть production записывает false. Тестовая true-prefetch fixture не доказывает реальный production provenance. Найти существующий точный признак либо оставить ambiguous prefetch unbound; не вводить эвристики/новые observers/polling/Track ID sources.
+
+### Актуальный CI на момент handoff
+- #49161981773 — standard A1-394 на 20cda8e: JVM SUCCESS, ARM13 IN_PROGRESS.
+- #49161768142 — clone-alone ARM13 на c7a2fbf: FAILURE / NO_GO, 0/25 resumed, publisher absent, disposable signer.
+- #49161768208 — account isolated на c7a2fbf: FAILURE, IndexError в Python contract.
+- #49161768161 — x64 compile на c7a2fbf: QUEUED.
+- #49161981787 — owner build-only на 20cda8e: SKIPPED.
+- #49146178787 — x64 SUCCESS только на старом 3a3c1f3.
+- #49146178730 — overall FAILURE: JVM job SUCCESS, native ARM13 job FAILURE.
+
+Ни одна новая APK не собрана. Account prompt остаётся safety/acceptance risk; не переписывать AccountManager и не обходить Android account ownership. Все ограничения A1-400 остаются обязательными.
