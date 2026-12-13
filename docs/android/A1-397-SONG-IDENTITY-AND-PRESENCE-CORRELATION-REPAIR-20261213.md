@@ -1,3 +1,11 @@
+> **OWNER RESULT — A1-397 NOT ACCEPTED, 13.12.2026.** The A1-397 APK was installed over CELIKOM on HONOR 50. Song identity/version status remained unstable across «Моя волна», our songs and app restart; the two song actions still receive inconsistent state. A system account-access prompt reappeared. The new private diagnostic is analyzed in [A1-398](A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md). A1-397 is not accepted; do not make another APK yet.  
+> 
+> **Important correction to the scope below:** the account prompt was previously closed after A1-396 but is now reopened by new owner evidence. A1-397 did not functionally modify the AccountManager/Passport bridge; however the A1-397 diagnostic shows that the existing bridge is active and account-add attempts are repeatedly denied. The exact Android grant-access trigger is not yet proven. See A1-398 for the bounded facts and next task.  
+>
+> The standard native ARM13 job in workflow #49134859661 completed with **FAILURE / NO_GO** (0/25 resumed observations; FCK response boundary NO_GO). The owner build-only job #49134859668 succeeded and produced a private draft APK, but that is not a full CI PASS or owner acceptance.  
+>
+> This A1-397 document remains the historical implementation specification. The current work order and owner evidence are superseded by A1-398 and the updated [NEXT-CHAT](NEXT-CHAT.md).
+
 # A1-397 — исправить привязку FileInfo ID к текущей песне и исключить случайные статусы
 
 Дата: 13.12.2026  
