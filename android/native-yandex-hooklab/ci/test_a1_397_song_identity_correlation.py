@@ -82,12 +82,14 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("if(acceptedRevision>=0L)", prefetch)
         self.assertIn("fileInfoGrantRevisions.put(originalTrackId,acceptedRevision)", prefetch)
 
-    def test_regression_covers_late_current_a_true_prefetch_b_and_long_switch_series(self):
+    def test_regression_covers_current_a_after_playback_true_prefetch_b_and_long_switch_series(self):
         self.assertIn("postPlaybackCurrent", JAVA_TEST)
         self.assertIn("digest-current-a-after-playback", JAVA_TEST)
         self.assertIn("digest-prefetch-b", JAVA_TEST)
-        self.assertIn("ambiguous-current-a-after-playback", JAVA_TEST)
-        self.assertIn("must not bind to B by sequence alone", JAVA_TEST)
+        self.assertIn("current-a-after-playback", JAVA_TEST)
+        self.assertIn("A's bound Publisher Track ID cannot be rebound to B", JAVA_TEST)
+        self.assertIn("true-prefetch-b-after-playback", JAVA_TEST)
+        self.assertIn("explicitly proven B prefetch binds only to B", JAVA_TEST)
         self.assertIn("request.prefetchProven", SONG)
         self.assertIn("unknownPreviousId", JAVA_TEST)
         self.assertIn("hasRecent(", JAVA_TEST)
