@@ -5147,6 +5147,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         // This proxy boundary has no exact next-song prefetch provenance.
         // Keep the default prefetchProven=false; only the exact current-metadata
         // callback path below may bind this request.
+        // Once bound, NativeCurrentSong.State is the durable Publisher Track ID
+        // source for the matching revision/owner epoch; request TTL is only for
+        // pending correlation and accepted-grant provenance.
         recentFileInfoRequests.record(digest,id,requestSession,ownerEpoch,
             requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
             requestCallbackSequence,requestMetadataCallbackSequence,

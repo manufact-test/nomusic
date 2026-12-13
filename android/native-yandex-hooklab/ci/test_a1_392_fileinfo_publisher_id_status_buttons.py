@@ -97,8 +97,10 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
             "String currentPublisherTrackIdForRevision(long metadataRevision)", 1
         )[1].split("boolean hasFreshFileInfoGrant(", 1)[0]
         self.assertIn("ExitCallsiteWitness.customerPublisherTrackIdForRevision(", helper)
-        self.assertIn("fileInfoRequestRevision.forPublisherTrackId(exactTrackId)", helper)
-        self.assertIn("NativeCurrentSong.grantRevisionForCurrentSong(", helper)
+        self.assertIn("ownerEpoch!=epoch.get()", helper)
+        self.assertNotIn("fileInfoRequestRevision.forPublisherTrackId(exactTrackId)", helper)
+        self.assertNotIn("NativeCurrentSong.grantRevisionForCurrentSong(", helper)
+        self.assertIn("fileInfoRequestRevision.forPublisherTrackId(trackId)", OWNER)
         self.assertNotIn("bridge.currentPublisherTrackIdForUi()", helper)
 
     def test_presence_and_grant_checks_use_the_same_publisher_id_not_media_session_id(self):
@@ -107,7 +109,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn('track_id="+publisherTrackId', status)
         self.assertNotIn('track_id="+pinned.id', status)
         panel = self.panel_method()
-        self.assertIn("control.currentPublisherTrackIdForRevision(song.revision)", panel)
+        self.assertIn("publisherTrackIdForState(state)", panel)
+        self.assertNotIn("control.currentPublisherTrackIdForRevision(song.revision)", panel)
+        self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
         self.assertIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)
         self.assertIn("control.hasVerifiedCurrentTrackReplacement(publisherTrackId)", panel)
         self.assertNotIn("hasFreshFileInfoGrant(song.id", panel)
