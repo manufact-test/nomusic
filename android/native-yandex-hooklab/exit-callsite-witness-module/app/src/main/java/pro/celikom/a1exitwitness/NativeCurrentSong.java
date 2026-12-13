@@ -143,7 +143,8 @@ final class NativeCurrentSong {
          */
         synchronized Request claimForNextMetadata(Object session,long metadataSequence,
                 long currentRevision,long ownerEpoch,long currentCallbackSequence,
-                long currentMetadataCallbackSequence,String previousPublisherTrackId,long nowMs) {
+                long currentMetadataCallbackSequence,String previousPublisherTrackId,
+                String currentPublisherTrackId,long nowMs) {
             if(session==null||metadataSequence<=0L||currentRevision<0L
                     ||previousPublisherTrackId==null||previousPublisherTrackId.isEmpty())return null;
             java.util.ArrayList<Request> candidates=new java.util.ArrayList<>();
@@ -158,7 +159,9 @@ final class NativeCurrentSong {
                         ||request.callbackSequence<=request.metadataCallbackSequence
                         ||request.callbackSequence>=currentCallbackSequence
                         ||request.metadataCallbackSequence>=currentMetadataCallbackSequence
-                        ||request.publisherTrackId.equals(previousPublisherTrackId))continue;
+                        ||request.publisherTrackId.equals(previousPublisherTrackId)
+                        ||currentPublisherTrackId!=null
+                            &&!currentPublisherTrackId.equals(request.publisherTrackId))continue;
                 candidates.add(request);
             }
             return claimUnique(candidates);
