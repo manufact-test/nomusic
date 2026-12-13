@@ -1,44 +1,37 @@
 # CELIKOM Android A1 — NEXT CHAT
 
-Продолжение существующей разработки. Не начинать с нуля и не повторять диагностику.
+Продолжение существующей разработки. Не начинать с нуля и не повторять общую диагностику.
 
 **GitHub:** `manufact-test/nomusic`  
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-**Branch HEAD:** перед правками получить актуальный HEAD этой ветки; не использовать старый SHA из переписки.  
-**Последний Android code HEAD:** `592c737d831378e555088118e94b404ca6775568`  
+**Последний Android code HEAD:** `b1d3f7997556c9d3b05e43e748de8b531201faf4`  
 **Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
 ## Прочитать только один документ
 
-`docs/android/A1-394-FILEINFO-STATUS-RESTORE-HANDOFF-20261213.md`
+**`docs/android/A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-AND-PASSPORT-HANDOFF-20261213.md`**
 
-В нём уже есть:
-- результат установки A1-393 и точная причина, найденная в коде;
-- что в A1-392 работало и что сломано в A1-393;
-- конкретные файлы и методы для правки;
-- обязательный алгоритм, тесты, ограничения и критерии приёмки;
-- точный порядок сборки и передачи APK через существующий приватный GitHub draft release.
+[Открыть полное ТЗ A1-396](https://github.com/manufact-test/nomusic/blob/experiment/android-a1-metrica-init-state-observer-arm13-20261112/docs/android/A1-396-UPPER-LEVEL-SONG-IDENTITY-PROMO-AND-PASSPORT-HANDOFF-20261213.md)
 
-Не перечитывать историю проекта, не повторять общий аудит и не просить владельца снова присылать уже изученную диагностику.
+В документе:
+- разобраны две полезные поведенческие точки A1-392 и A1-394/A1-395;
+- указана верхнеуровневая цепочка MediaSession → существующий FileInfo publisher ID → revision → CELIKOM status;
+- найдена конкретная несогласованность metadata callback sequence и playback-state/session sequence;
+- отдельно описаны промокод (он прыгает) и уже исправленная кнопка «Сохранить диагностику» (её не трогать);
+- зафиксированы системные account prompts после A1-395 и точные ограничения расследования;
+- пошаговый план реализации, регрессионные тесты, ограничения и точный процесс сборки/передачи одной APK.
 
-## Единственная задача
+## Первое действие
 
-Исправить существующую цепочку FileInfo publisher Track ID → правильная текущая MediaSession revision → существующий CELIKOM presence endpoint; сохранить корректный UI и убрать начальное мигание панели. Затем запустить CI и передать одну рабочую APK для HONOR 50.
+1. Получить live HEAD рабочей ветки.
+2. Убедиться, что последний Android code HEAD всё ещё `b1d3f7997556c9d3b05e43e748de8b531201faf4`; новые коммиты после него — docs/workflow/packaging, если не доказано обратное.
+3. Следовать только A1-396 handoff. Старые A1-392/A1-394/A1-395 читать только по конкретной ссылке из нового документа, если нужно подтвердить деталь.
+4. Сначала добавить поведенческие тесты на callback/metadata interleaving и A→B→A, затем исправлять код.
 
-## Порядок работы
+## Жёсткая граница
 
-1. Продолжить от указанного branch HEAD. Не создавать новую ветку и не откатывать всю A1-393.
-2. Исправить только неправильную корреляцию в `ExitCallsiteWitness.java`. Не сравнивать publisher Track ID с `Snapshot.id`: это разные поля и они могут различаться. Не привязывать произвольный pending ID к текущей песне.
-3. Сохранить строгие revision, owner epoch, request sequence, MediaSession identity и stale-callback guards. Использовать только уже существующий FileInfo API hook и существующий MediaSession hook.
-4. Восстановить реальную проверку статуса через существующий `tracks/version-status?service=yandex&track_id=<publisherTrackId>`.
-5. Довести initial hydration `NativeCelikomWebPanel`: первый видимый кадр должен быть стабильным; промокод/доступ и «Сохранить диагностику» не должны появляться с задержкой и сдвигать интерфейс.
-6. Сохранить две основные кнопки постоянно видимыми; недоступные действия — только disabled. Оставить удалённым действие «Проверить версию» из шторки.
-7. Добавить тесты на разные значения publisher ID и MediaSession ID, prefetch/переключение A→B→A, старые callback, initial hydration, кнопки и notification.
-8. Запустить обязательные workflow, исправить все провалы.
-9. Собрать одну APK по точному процессу из handoff-документа и отдать прямую ссылку на APK, SHA-256, commit SHA, ссылку на draft release и короткую инструкцию.
+Работать только в уже существующей верхнеуровневой CELIKOM-интеграции. Не изменять внутренний патч оригинальной Яндекс Музыки, original player, аудиотракт, MAINLINE-1, Start, Stop, «Вернуть оригинал», сервер/backend, account type, signer, package identity и frozen baseline. Не добавлять detector, observer, player, polling, новый источник ID или запросы к Яндексу.
 
-## Запреты
+## Итог обязателен
 
-Не менять звук, MAINLINE-1, Start, Stop, «Вернуть оригинал», оригинальный player, FileInfo audio grant pipeline, сервер/backend, аккаунт, подпись, package identity и frozen baseline. Не добавлять detector, observer, player, polling, новый источник ID или запросы к Яндексу. Не публиковать продуктовый релиз. Установка только UPDATE_EXISTING, без удаления приложения и очистки данных.
-
-**Не заканчивать анализом или очередным handoff: результатом должна быть исправленная APK, которую можно установить поверх текущей.**
+Не заканчивать очередным анализом или передачей работы. Нужно исправить код, пройти обязательный CI и передать одну owner-test APK через существующий `.github/workflows/android-a1-388-owner-build-only.yml` в одном новом приватном GitHub Draft Release. Только UPDATE_EXISTING, без удаления приложения/очистки данных/выхода из аккаунта. Продуктовый релиз не публиковать.
