@@ -19,7 +19,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
     def between(source: str, start: str, end: str) -> str:
         return source.split(start, 1)[1].split(end, 1)[0]
 
-    def test_file_info_request_binds_only_to_exact_current_metadata_revision(self):
+    def test_file_info_request_disambiguates_current_and_next_by_publisher_identity(self):
         capture = self.between(
             EXIT,
             "private boolean rememberFileInfoRequestTrackId(Object value)",
@@ -44,9 +44,12 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
-        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession)", capture)
-        self.assertIn("claimForCurrentMetadata(", binding)
-        self.assertNotIn("claimForNextMetadata(", binding)
+        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession,null)", capture)
+        self.assertIn("claimForNextMetadata(session,metadataSequence", binding)
+        self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
+        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("previousPublisherTrackId", binding)
+        self.assertIn("publisherTrackIdForRevision(", binding)
         self.assertIn("currentCustomerMediaSession!=session", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
@@ -56,6 +59,11 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         current_claim = self.between(
             correlation,
             "synchronized Request claimForCurrentMetadata",
+            "synchronized Request claimForNextMetadata",
+        )
+        next_claim = self.between(
+            correlation,
+            "synchronized Request claimForNextMetadata",
             "synchronized boolean markBound",
         )
         self.assertIn("if(request.metadataSequence<metadataSequence) {", current_claim)
@@ -64,7 +72,14 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("request.callbackSequence!=request.metadataCallbackSequence", current_claim)
         self.assertIn("request.metadataCallbackSequence!=currentMetadataCallbackSequence", current_claim)
         self.assertNotIn("request.callbackSequence!=currentCallbackSequence", current_claim)
-        self.assertNotIn("claimForNextMetadata", correlation)
+        self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
+        self.assertIn("request.publisherTrackId.equals(previousPublisherTrackId)", next_claim)
+        self.assertIn("request.metadataSequence+1L!=metadataSequence", next_claim)
+        self.assertIn("request.callbackSequence<=request.metadataCallbackSequence", next_claim)
+        self.assertIn("request.callbackSequence>=currentCallbackSequence", next_claim)
+        self.assertIn("request.metadataCallbackSequence>=currentMetadataCallbackSequence", next_claim)
+        self.assertNotIn("currentCallbackSequence", current_claim)
+        self.assertIn("currentCallbackSequence", next_claim)
         self.assertIn("currentMetadataCallbackSequence", binding)
         self.assertIn("metadataCallbackNow", binding)
         self.assertNotIn("callbackNow.longValue()==currentCallbackSequence", binding)
@@ -73,7 +88,8 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
-        self.assertIn("bindPendingFileInfoRequestTrackId(after,session)", publish)
+        self.assertIn("previousPublisherTrackId=previousSession==session", publish)
+        self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertIn("if(rebound)scheduleCustomerSongVersionStatusRefresh(false)", publish)
         self.assertLess(
             publish.index("bindPendingFileInfoRequestTrackId(after,session)"),
