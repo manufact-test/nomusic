@@ -10909,7 +10909,7 @@ def trace_track_identity_method_cfg(
         | set(range(0xbb, 0xc6)) | set(range(0xcb, 0xd0))
     )
 
-    def transfer(state, op, words):
+    def transfer(state, pc, op, words):
         registers = {
             register: set(origins)
             for register, origins in state["registers"].items()
@@ -10937,7 +10937,8 @@ def trace_track_identity_method_cfg(
             clear(destination)
             if object_type in tracked_types:
                 registers[destination] = {
-                    tracked_types[object_type] + "_NEW_INSTANCE"
+                    tracked_types[object_type] + "_NEW_INSTANCE",
+                    tracked_types[object_type] + "_NEW_INSTANCE_AT_" + str(pc),
                 }
         elif op == 0x62:  # sget-object; type only
             destination = words[0] >> 8
@@ -11009,7 +11010,7 @@ def trace_track_identity_method_cfg(
             raise ValueError("TRACK_IDENTITY_CFG_DATAFLOW_LIMIT")
         state = incoming[pc][key]
         op, words = by_pc[pc]
-        output = transfer(state, op, words)
+        output = transfer(state, pc, op, words)
         output_key = state_key(output)
         for target in successors.get(pc, ()):
             bucket = incoming.setdefault(target, {})
