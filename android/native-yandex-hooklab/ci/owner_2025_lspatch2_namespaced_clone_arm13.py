@@ -51,10 +51,6 @@ from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, nor
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
 BRANCH="experiment/android-a1-metrica-init-state-observer-arm13-20261112"
-REDROID_BRANCHES = {
-    BRANCH,
-    "experiment/android-a1-account-prompt-p0-20261214",
-}
 DEST=source.DEST
 VERSION="24025542"
 ANDROID="{http://schemas.android.com/apk/res/android}"
@@ -101,7 +97,7 @@ def _own_passport_provider_authority(component, current):
 def require_guest():
     if (os.getenv("GITHUB_ACTIONS")!="true"
         or os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic"
-        or os.getenv("GITHUB_REF_NAME") not in REDROID_BRANCHES
+        or os.getenv("GITHUB_REF_NAME")!=BRANCH
         or os.getenv("CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID")!="1"
         or platform.machine()!="aarch64"):
         stop("NAMESPACED_LSPATCH2_DISPOSABLE_ARM13_ONLY")
