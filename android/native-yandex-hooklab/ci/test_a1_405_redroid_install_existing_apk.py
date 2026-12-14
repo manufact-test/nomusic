@@ -1,15 +1,35 @@
 """Synthetic tests for the prebuilt owner APK Redroid gate."""
+import subprocess
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from a1_405_redroid_install_existing_apk import (
     PACKAGE,
     grant_activity_seen,
     process_seen,
     resumed_activity_seen,
+    GateError,
+    _run,
 )
 
 
 class A1405RedroidOwnerApkTests(unittest.TestCase):
+    @patch("a1_405_redroid_install_existing_apk.subprocess.run")
+    def test_host_command_failure_reports_safe_stage_and_exit_code(self, run):
+        run.return_value = SimpleNamespace(returncode=23, stdout="", stderr="private command output")
+        with self.assertRaises(GateError) as raised:
+            _run(["sensitive", "arguments"], stage="APK_SIGNATURE_VERIFY")
+        self.assertEqual(str(raised.exception), "APK_SIGNATURE_VERIFY_COMMAND_FAILED_RC_23")
+        self.assertNotIn("private command output", str(raised.exception))
+
+    @patch("a1_405_redroid_install_existing_apk.subprocess.run")
+    def test_host_command_timeout_reports_safe_stage(self, run):
+        run.side_effect = subprocess.TimeoutExpired(cmd=["sensitive"], timeout=1)
+        with self.assertRaises(GateError) as raised:
+            _run(["sensitive", "arguments"], stage="APK_INSTALL")
+        self.assertEqual(str(raised.exception), "APK_INSTALL_COMMAND_TIMEOUT")
+
     def test_only_clone_resumed_activity_counts(self):
         dump = (
             "mResumedActivity: ActivityRecord{123 u0 "

@@ -47,15 +47,19 @@ def process_seen(process_dump: str, package: str = PACKAGE) -> bool:
     return package in process_dump
 
 
-def _run(args: list[str], timeout: int = 60) -> str:
-    result = subprocess.run(args, capture_output=True, text=True, check=False, timeout=timeout)
+def _run(args: list[str], timeout: int = 60, stage: str = "HOST_COMMAND") -> str:
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, check=False, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise GateError(f"{stage}_COMMAND_TIMEOUT") from exc
     if result.returncode != 0:
-        raise GateError("HOST_COMMAND_FAILED")
+        # Keep host stderr/stdout private; report only a fixed stage and exit code.
+        raise GateError(f"{stage}_COMMAND_FAILED_RC_{result.returncode}")
     return result.stdout
 
 
-def _guest(*args: str, timeout: int = 30) -> str:
-    return _run(["docker", "exec", CONTAINER, *args], timeout=timeout)
+def _guest(stage: str, *args: str, timeout: int = 30) -> str:
+    return _run(["docker", "exec", CONTAINER, *args], timeout=timeout, stage=stage)
 
 
 def _verify_apk(apk: Path) -> dict:
@@ -65,7 +69,7 @@ def _verify_apk(apk: Path) -> dict:
     if not apk.resolve().is_relative_to(runner_temp):
         raise GateError("APK_PATH_OUTSIDE_RUNNER_TEMP")
 
-    badging = _run(["aapt", "dump", "badging", str(apk)], timeout=60)
+    badging = _run(["aapt", "dump", "badging", str(apk)], timeout=60, stage="APK_BADGING")
     match = re.search(
         r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",
         badging,
@@ -73,7 +77,7 @@ def _verify_apk(apk: Path) -> dict:
     if not match or match.group(1) != PACKAGE or not match.group(2).isdigit():
         raise GateError("PACKAGE_IDENTITY_MISMATCH")
 
-    signature = _run(["apksigner", "verify", "--verbose", "--print-certs", str(apk)], timeout=90)
+    signature = _run(["apksigner", "verify", "--verbose", "--print-certs", str(apk)], timeout=90, stage="APK_SIGNATURE_VERIFY")
     cert = re.search(
         r"(?m)^Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$",
         signature,
@@ -106,34 +110,34 @@ def run_gate(apk: Path) -> dict:
         raise GateError("REDROID_GATE_TOOLS_MISSING")
 
     verified = _verify_apk(apk)
-    guest_kernel = _guest("uname", "-m")
-    sdk = _guest("getprop", "ro.build.version.sdk")
-    abi = _guest("getprop", "ro.product.cpu.abilist")
+    guest_kernel = _guest("GUEST_KERNEL_QUERY", "uname", "-m")
+    sdk = _guest("GUEST_API_QUERY", "getprop", "ro.build.version.sdk")
+    abi = _guest("GUEST_ABI_QUERY", "getprop", "ro.product.cpu.abilist")
     if guest_kernel.strip() != "aarch64" or sdk.strip() != "33" or "arm64-v8a" not in abi:
         raise GateError("ANDROID13_NATIVE_ARM64_GUEST_MISMATCH")
 
     remote = "/data/local/tmp/celikom-a1-405-owner.apk"
-    _run(["docker", "cp", str(apk), f"{CONTAINER}:{remote}"], timeout=90)
-    install = _guest("/system/bin/pm", "install", "-r", remote, timeout=180)
+    _run(["docker", "cp", str(apk), f"{CONTAINER}:{remote}"], timeout=90, stage="APK_COPY_TO_GUEST")
+    install = _guest("APK_INSTALL", "/system/bin/pm", "install", "-r", remote, timeout=180)
     if "Success" not in install:
         raise GateError("OWNER_APK_INSTALL_FAILED")
 
-    package_path = _guest("/system/bin/pm", "path", PACKAGE)
+    package_path = _guest("PACKAGE_PATH_QUERY", "/system/bin/pm", "path", PACKAGE)
     if not package_path.strip().startswith("package:"):
         raise GateError("CLONE_PACKAGE_PATH_MISSING")
 
     # The fresh Redroid guest has no owner account and no publisher app installed.
-    publisher_packages = _guest("/system/bin/pm", "list", "packages", "ru.yandex.music")
+    publisher_packages = _guest("PUBLISHER_ABSENCE_QUERY", "/system/bin/pm", "list", "packages", "ru.yandex.music")
     if "package:ru.yandex.music" in publisher_packages:
         raise GateError("UNEXPECTED_PUBLISHER_APP_IN_CLEAN_GUEST")
 
-    _guest("/system/bin/monkey", "-p", PACKAGE, "1", timeout=60)
+    _guest("APP_LAUNCH", "/system/bin/monkey", "-p", PACKAGE, "1", timeout=60)
     resumed = False
     process = False
     grant_seen = False
     for _ in range(35):
-        activity_dump = _guest("/system/bin/dumpsys", "activity", "activities", timeout=30)
-        process_dump = _guest("/system/bin/ps", "-A", timeout=30)
+        activity_dump = _guest("ACTIVITY_DUMP_INITIAL", "/system/bin/dumpsys", "activity", "activities", timeout=30)
+        process_dump = _guest("PROCESS_DUMP_INITIAL", "/system/bin/ps", "-A", timeout=30)
         grant_seen = grant_seen or grant_activity_seen(activity_dump)
         resumed = resumed_activity_seen(activity_dump)
         process = process_seen(process_dump)
@@ -143,8 +147,8 @@ def run_gate(apk: Path) -> dict:
 
     # Re-check after a short settling period; a transient splash is not a PASS.
     time.sleep(5)
-    activity_dump = _guest("/system/bin/dumpsys", "activity", "activities", timeout=30)
-    process_dump = _guest("/system/bin/ps", "-A", timeout=30)
+    activity_dump = _guest("ACTIVITY_DUMP_SETTLE", "/system/bin/dumpsys", "activity", "activities", timeout=30)
+    process_dump = _guest("PROCESS_DUMP_SETTLE", "/system/bin/ps", "-A", timeout=30)
     grant_seen = grant_seen or grant_activity_seen(activity_dump)
     resumed = resumed_activity_seen(activity_dump)
     process = process_seen(process_dump)
