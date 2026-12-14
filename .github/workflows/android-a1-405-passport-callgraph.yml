@@ -170,7 +170,7 @@ jobs:
           status="COMPLETE"
           if [ "$failure_count" -gt 0 ]; then status="PARTIAL"; fi
           category_summary="$(sort "$failure_categories_file" | uniq -c | tr '\n' ';' | sed 's/;*$//')"
-          python3 - "$RUNNER_TEMP/a1-405-jadx-status.json" "$status" "$failure_count" "$error_line_count" "$category_summary" <<'PY'
+          python3 - "$RUNNER_TEMP/a1-405-jadx-status.json" "$status" "$failure_count" "$error_line_count" "$category_summary" "$java_files" <<'PY'
           import json, pathlib, sys
           report = {
               "status": sys.argv[2],
