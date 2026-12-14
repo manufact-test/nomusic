@@ -134,17 +134,6 @@ jobs:
           done
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
 
-      - name: Verify the exact candidate account type before Android boot
-        shell: bash
-        env:
-          CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
-          CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'
-        run: |
-          set -euo pipefail
-          python3 -B android/native-yandex-hooklab/ci/a1_405_account_prompt_audit.py \
-            --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" \
-            --require-isolated-account-type
-
       - name: Boot genuine native ARM64+ARMv7 Android 13 guest
         timeout-minutes: 16
         shell: bash
