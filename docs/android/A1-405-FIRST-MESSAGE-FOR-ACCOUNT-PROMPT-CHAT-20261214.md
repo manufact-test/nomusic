@@ -433,3 +433,19 @@ Current P0 state:
 - Private Draft Release: NOT CREATED.
 - HONOR 50: NOT TESTED.
 - P0: OPEN.
+
+---
+
+## Current continuation point — 2026-12-14
+
+Do not restart the investigation. The PackageManager helper fix is implemented and has passed on Android 13 Redroid. Actual resolved component:
+\`pro.celikom.yandex.nativeclonelab/ru.yandex.music.main.MainScreenActivity\`.
+
+Latest code/workflow commit: \`3431a19067b25d1a194f9221d2139397252a14eb\`.
+
+The owner build-only run #49285578454 attempt 2 passed Gradle, A1-405 tests, publisher XAPK verification, owner APK packaging/signature, Redroid boot/install/start/resume, no Grant Activity, cleanup, provenance and encrypted artifact upload. The final Draft Release step failed with HTTP 403 because GITHUB_TOKEN had Contents: write but lacked Workflows: write for the release operation on a branch with workflow-file changes.
+
+Next action from owner: add repository Actions secret \`CELIKOM_A1_RELEASE_TOKEN\` containing a fine-grained token scoped only to \`manufact-test/nomusic\` with Contents: read/write and Workflows: read/write. Do not send the token value in chat. Then change the release step to use that secret and run a fresh full owner workflow. The workflow must create an unpublished Draft Release, download the APK asset back, and verify SHA-256, package and signer.
+
+Encrypted artifact \`celikom-a1-405-owner-test-encrypted\` (ID \`16750793472\`) exists, but is not the verified installable APK asset. No Draft Release exists. Owner phone remains untouched. Account prompt is NOT_TESTED. P0 OPEN.
+

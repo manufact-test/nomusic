@@ -212,3 +212,14 @@ Next implementation:
 - Run all tests and the complete owner build/Redroid gate again.
 
 No private Draft Release has been created. Owner phone untouched. Account prompt on clean Redroid remains NOT_TESTED. P0 remains OPEN.
+
+---
+
+## 2026-12-14 runtime corroboration update
+
+The Android 13 Redroid gate now resolves the launcher through PackageManager rather than \`aapt\`. It returned the actual clone-owned component \`pro.celikom.yandex.nativeclonelab/ru.yandex.music.main.MainScreenActivity\`, which was launched with \`am start -W -n\`; the gate confirmed \`Status: ok\`, process presence, resumed foreground after settle, and no Grant Activity.
+
+This strengthens the install/startup evidence only. Redroid has no owner's Yandex account, so it does not prove that the original Account/Passport prompt is gone on HONOR 50. The exact HONOR 50 requester/caller remains unproven until the owner test and diagnostic export.
+
+The APK passed the Redroid gate in run #49285578454 attempt 2. Final Draft Release creation was blocked by the GitHub Actions token's missing Workflows write permission (the token had Contents write). The encrypted artifact exists, but no verified release APK asset was downloaded back. P0 remains OPEN.
+

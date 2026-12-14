@@ -579,3 +579,70 @@ The APK's aapt dump badging output did not contain the expected launchable-activ
 Run: https://github.com/manufact-test/nomusic/actions/runs/49279111769
 
 P0 remains OPEN. No owner APK asset exists; HONOR 50 prompt acceptance is NOT TESTED.
+
+---
+
+## 14. Latest implementation and CI checkpoint — 2026-12-14
+
+### PackageManager launcher resolution
+
+Implemented in commit \`c63ef6c375f4d98fce5b797c96ae11eab860d00f\`:
+
+- Removed reliance on \`aapt dump badging\` for launcher Activity discovery.
+- After APK installation and package-path verification, the Redroid helper runs Android 13 \`cmd package query-activities\` and \`cmd package resolve-activity\`.
+- Both queries are constrained by the exact clone package \`pro.celikom.yandex.nativeclonelab\`, MAIN action and LAUNCHER category.
+- The resolved component must be a real PackageManager result and must also occur in the query result set. Foreign packages are ignored; malformed/inconsistent output fails closed.
+- The component is launched only through \`am start -W -n\`; the helper requires \`Status: ok\`, clone process presence and resumed foreground activity after settle.
+- Missing launcher result and malformed PackageManager output have separate safe statuses.
+- New unit tests cover successful resolution, foreign-package filtering, absence, malformed/inconsistent responses, strict package scoping and exact \`am start\` invocation.
+
+Actual Android 13 Redroid component observed:
+\`pro.celikom.yandex.nativeclonelab/ru.yandex.music.main.MainScreenActivity\`.
+
+### Provenance parser repair
+
+Commit \`3431a19067b25d1a194f9221d2139397252a14eb\` adds strict parsing of the helper's prefixed JSON report and handles a missing report explicitly. Three unit tests cover the prefix, invalid JSON and missing prefix.
+
+### Owner build-only runs
+
+- Run [#49284484970](https://github.com/manufact-test/nomusic/actions/runs/49284484970): Gradle, A1-405 tests, source XAPK, packaging and Redroid install/startup passed. Provenance parsing failed because the workflow treated the prefixed helper report as raw JSON. This was fixed in \`3431a190\`.
+- Run [#49285578454](https://github.com/manufact-test/nomusic/actions/runs/49285578454), attempt 1: build/tests/source/package passed; Redroid guest exited before boot with \`GUEST_EXITED_BEFORE_BOOT\` / \`ANDROID_BOOT_GUEST_APEX_FAILURE\` (exit 129). No APK install was attempted in that attempt.
+- Same run, attempt 2: Gradle, all A1-405 tests, source XAPK verification, owner package/signature, Android 13 Redroid boot, install, PackageManager resolution, foreground launch, process/resume, no Grant Activity, cleanup, provenance generation and encrypted artifact upload all passed.
+
+Redroid report:
+- Package: \`pro.celikom.yandex.nativeclonelab\`
+- Version: \`2025.10.4 #120.1gpr\`, version code \`24025542\`
+- Owner signer SHA-256: \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`
+- APK size: \`71978988\` bytes
+- Resolved launcher: \`pro.celikom.yandex.nativeclonelab/ru.yandex.music.main.MainScreenActivity\`
+- \`Status: ok\`; process present; resumed after settle; Grant Activity absent.
+- Account prompt status remains \`NOT_TESTED_NO_OWNER_ACCOUNT_ON_CLEAN_REDROID\`.
+
+### Remaining delivery blocker — GitHub release permission
+
+The final Draft Release creation failed with HTTP 403 \`Resource not accessible by integration\` at \`POST /repos/manufact-test/nomusic/releases\`. The run's \`GITHUB_TOKEN Permissions\` block explicitly showed \`Contents: write\` and \`Metadata: read\`, so this is not a missing Contents permission. The A1-405 branch includes workflow-file changes relative to the repository default branch; GitHub's fine-grained permission matrix lists release creation as requiring additional permission(s), including Workflows write in this case.
+
+No Draft Release was created. Therefore the release asset download-back and final release SHA-256 verification have NOT run. Do not treat the encrypted artifact as the verified owner APK asset.
+
+Encrypted Actions artifact successfully uploaded:
+- Run: \`49285578454\`
+- Artifact: \`celikom-a1-405-owner-test-encrypted\`
+- Artifact ID: \`16750793472\`
+- Size: \`72006613\` bytes
+- It is encrypted; it is not the direct installable APK.
+
+### Exact next action
+
+Owner must create a fine-grained PAT (or GitHub App token) limited to \`manufact-test/nomusic\` with:
+- Repository Contents: Read and write
+- Repository Workflows: Read and write
+- Metadata: read (mandatory/default)
+
+Store it in GitHub repository Settings → Secrets and variables → Actions as \`CELIKOM_A1_RELEASE_TOKEN\`. Never paste the token into chat or commit it to the repository.
+
+Then update only the release step's \`GH_TOKEN\` to use \`secrets.CELIKOM_A1_RELEASE_TOKEN\`, run a fresh full owner build-only workflow, create the unpublished Draft Release, download its APK asset back, and verify exact SHA-256, package and persistent owner signer before handing it to the owner.
+
+### Current P0 status
+
+P0 remains OPEN. Redroid install/startup is PASS, but the Account/Passport prompt is NOT_TESTED on Redroid and NOT_TESTED on HONOR 50. Owner phone has not been touched; no owner installation, logout, data clearing or account changes have occurred. Do not install anything until the private Draft Release asset has passed download-back verification.
+

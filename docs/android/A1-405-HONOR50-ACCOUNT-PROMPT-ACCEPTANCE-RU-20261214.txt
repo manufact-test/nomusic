@@ -104,3 +104,29 @@ LATEST REDROID CHECKPOINT 14.12.2026 — RUN #49279111769
 - Redroid helper stopped at LAUNCHABLE_ACTIVITY_MISSING while parsing aapt metadata, before APK copy/install. App startup/resume NOT TESTED.
 - Next gate must resolve MAIN/LAUNCHER through PackageManager, install, launch with am start -W and verify process/resumed activity.
 - No private Draft Release or owner-downloadable APK exists. HONOR 50 prompt acceptance: NOT TESTED. P0: OPEN.
+
+---
+
+## Актуальный статус acceptance — 2026-12-14
+
+| Gate | Статус |
+|---|---|
+| Gradle build | PASS |
+| A1-405 static/account-specific tests | PASS |
+| Publisher source XAPK verification | PASS |
+| Owner package and persistent signer | PASS |
+| Android 13 native ARM64+ARMv7 Redroid boot | PASS (run #49285578454, attempt 2) |
+| PackageManager launcher resolution | PASS |
+| \`am start -W\` / \`Status: ok\` | PASS |
+| Process + resumed foreground after settle | PASS |
+| Grant Activity absent on clean Redroid | PASS |
+| Account prompt on clean Redroid | NOT_TESTED — no owner account |
+| Private Draft Release creation | BLOCKED — GitHub release API 403, missing Workflows write permission |
+| Download-back SHA-256 verification | NOT_RUN |
+| HONOR 50 owner acceptance | NOT_TESTED |
+| P0 closure | OPEN |
+
+Owner action required before release retry: add repository Actions secret \`CELIKOM_A1_RELEASE_TOKEN\` with a fine-grained token scoped to \`manufact-test/nomusic\`, Contents read/write and Workflows read/write. Do not share the token in chat. After that, update the release step to use the secret and rerun the full owner workflow.
+
+The encrypted Actions artifact \`celikom-a1-405-owner-test-encrypted\` (ID \`16750793472\`) is available but is not the verified installable release asset. HONOR 50 and its existing CELIKOM/Yandex state remain untouched.
+

@@ -70,3 +70,22 @@ Android 13 SyncManager может запрашивать user consent, когд�
 - при появлении нажать «Отклонить», зафиксировать окно и экспортировать diagnostics;
 - отсутствие окна в одном запуске не считать PASS — выполнить три ограниченных запуска с ожиданием sync lifecycle;
 - не удалять оригинальную Яндекс Музыку, системный аккаунт или данные CELIKOM.
+
+---
+
+ТЕКУЩИЙ СТАТУС ВЫДАЧИ APK — 14.12.2026
+
+Не устанавливать APK пока не появится проверенная ссылка на unpublished Draft Release.
+
+Owner-signed APK прошла Android 13 Redroid install/startup:
+- PackageManager нашёл настоящий launcher component.
+- \`am start -W -n\` вернул \`Status: ok\`.
+- Процесс и resumed foreground подтверждены после settle.
+- Grant Activity не обнаружена.
+
+Но GitHub не создал Draft Release: release API вернул HTTP 403 из-за отсутствующего у workflow token разрешения Workflows: write. Скачивание release asset обратно и SHA-256 verification ещё не выполнены.
+
+Есть только зашифрованный Actions artifact \`celikom-a1-405-owner-test-encrypted\`, ID \`16750793472\`. Это не APK для прямой установки.
+
+HONOR 50 не трогали. При будущей установке сохранять исходную CELIKOM-сессию и оригинальную Яндекс Музыку; только UPDATE_EXISTING. Никаких logout, очистки данных, удаления приложений/аккаунтов или нажатия «Разрешить».
+
