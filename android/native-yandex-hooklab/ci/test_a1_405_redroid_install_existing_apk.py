@@ -10,6 +10,7 @@ from a1_405_redroid_install_existing_apk import (
     _run,
     grant_activity_seen,
     package_manager_activity_args,
+    parse_gate_report_line,
     parse_package_manager_components,
     process_seen,
     resolve_launcher_component,
@@ -19,6 +20,25 @@ from a1_405_redroid_install_existing_apk import (
 
 
 class A1405RedroidOwnerApkTests(unittest.TestCase):
+    def test_gate_report_parser_extracts_json_after_safe_prefix(self):
+        report = {"verdict": "REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED"}
+        self.assertEqual(
+            parse_gate_report_line(
+                'A1_405_REDROID_OWNER_APK_GATE {"verdict": "REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED"}'
+            ),
+            report,
+        )
+
+    def test_gate_report_parser_rejects_missing_prefix(self):
+        with self.assertRaises(GateError) as raised:
+            parse_gate_report_line('{"verdict": "PASS"}')
+        self.assertEqual(str(raised.exception), "REDROID_GATE_REPORT_INVALID")
+
+    def test_gate_report_parser_rejects_invalid_json(self):
+        with self.assertRaises(GateError) as raised:
+            parse_gate_report_line("A1_405_REDROID_OWNER_APK_GATE not-json")
+        self.assertEqual(str(raised.exception), "REDROID_GATE_REPORT_INVALID")
+
     def test_package_manager_resolves_real_clone_launcher_component(self):
         component = f"{PACKAGE}/.MainActivity"
         self.assertEqual(

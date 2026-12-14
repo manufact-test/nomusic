@@ -39,6 +39,19 @@ class GateError(RuntimeError):
     pass
 
 
+def parse_gate_report_line(line: str) -> dict:
+    prefix = "A1_405_REDROID_OWNER_APK_GATE "
+    if not line.startswith(prefix):
+        raise GateError("REDROID_GATE_REPORT_INVALID")
+    try:
+        report = json.loads(line[len(prefix):])
+    except (TypeError, ValueError) as exc:
+        raise GateError("REDROID_GATE_REPORT_INVALID") from exc
+    if not isinstance(report, dict):
+        raise GateError("REDROID_GATE_REPORT_INVALID")
+    return report
+
+
 def resumed_activity_seen(activity_dump: str, package: str = PACKAGE) -> bool:
     for line in activity_dump.splitlines():
         if ("mResumedActivity" in line or "topResumedActivity" in line) and package in line:

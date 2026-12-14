@@ -208,10 +208,14 @@ jobs:
           cp docs/android/A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-405-RU.txt"
           python3 - "$RUNNER_TEMP/a1-405-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
+          sys.path.insert(0, "android/native-yandex-hooklab/ci")
+          from a1_405_redroid_install_existing_apk import parse_gate_report_line
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           redroid_lines = [line for line in pathlib.Path(os.environ["RUNNER_TEMP"], "a1-405-redroid-owner-apk-report.json").read_text(encoding="utf-8").splitlines() if line.strip()]
-          redroid = json.loads(redroid_lines[-1])
+          if not redroid_lines:
+              raise SystemExit("A1_405_REDROID_REPORT_MISSING")
+          redroid = parse_gate_report_line(redroid_lines[-1])
           bundle = pathlib.Path(sys.argv[2])
           apk = bundle / "CELIKOM-A1-405-ACCOUNT-PROMPT-P0-HONOR50-20261214.apk"
           artifact = report["owner_build_only_artifact"]
