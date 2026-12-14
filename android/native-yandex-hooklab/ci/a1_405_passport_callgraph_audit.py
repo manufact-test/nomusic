@@ -37,16 +37,16 @@ API_NAMES = (
     "removeAccount",
 )
 CALL_PATTERNS = {
-    name: re.compile(r"\\b" + re.escape(name) + r"\\s*\\(")
+    name: re.compile(r"\b" + re.escape(name) + r"\s*\(")
     for name in API_NAMES
 }
-PACKAGE_RE = re.compile(r"(?m)^\\s*package\\s+([A-Za-z0-9_$.]+)\\s*;")
+PACKAGE_RE = re.compile(r"(?m)^\s*package\s+([A-Za-z0-9_$.]+)\s*;")
 CLASS_RE = re.compile(
-    r"\\b(?:class|interface|enum|record)\\s+([A-Za-z_$][A-Za-z0-9_$]*)"
+    r"\b(?:class|interface|enum|record)\s+([A-Za-z_$][A-Za-z0-9_$]*)"
 )
 METHOD_RE = re.compile(
-    r"^\\s*(?:(?:public|protected|private|static|final|synchronized|abstract|native|strictfp|default)\\s+)*"
-    r"[A-Za-z0-9_.$<>?, \\[\\]]+\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\([^;]*\\)\\s*(?:throws\\b.*)?\\s*\\{?\\s*$"
+    r"^\s*(?:(?:public|protected|private|static|final|synchronized|abstract|native|strictfp|default)\s+)*"
+    r"[A-Za-z0-9_.$<>?, \[\]]+\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^;]*\)\s*(?:throws\b.*)?\s*\{?\s*$"
 )
 
 
@@ -81,6 +81,9 @@ def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
         raise ValueError("PASSPORT_CALLGRAPH_SOURCE_DIR_MISSING")
 
     java_files = sorted(source_dir.rglob("*.java"))
+    if not java_files:
+        raise ValueError("PASSPORT_CALLGRAPH_NO_JAVA_OUTPUT")
+
     account_files = 0
     grant_files = 0
     iaccount_files = 0
@@ -125,10 +128,9 @@ def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
             for api, pattern in CALL_PATTERNS.items():
                 if not pattern.search(line):
                     continue
-                # Exclude a Java method declaration with the same name.
                 declaration = re.search(
-                    r"^\\s*(?:(?:public|protected|private|static|final|synchronized|abstract|native)\\s+)+"
-                    r".+\\s+" + re.escape(api) + r"\\s*\\(",
+                    r"^\s*(?:(?:public|protected|private|static|final|synchronized|abstract|native)\s+)+"
+                    r".+\s+" + re.escape(api) + r"\s*\(",
                     line,
                 )
                 if declaration:
@@ -156,6 +158,7 @@ def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
         "files_with_iaccount_manager_reference": iaccount_files,
         "iaccount_manager_reference_count": iaccount_refs,
         "account_access_action_reference_count": access_action_refs,
+        "account_manager_reference_package_groups": dict(sorted(package_groups.items())),
         "account_manager_api_callsite_count": total_sites,
         "api_callsite_counts": dict(sorted(counts.items())),
         "call_sites": sites,
@@ -176,7 +179,7 @@ def main() -> int:
         report = scan_source_tree(args.source_dir)
         rendered = json.dumps(report, sort_keys=True)
         if args.output:
-            args.output.write_text(rendered + "\\n", encoding="utf-8")
+            args.output.write_text(rendered + "\n", encoding="utf-8")
         print("A1_405_PASSPORT_CALLGRAPH_AUDIT " + rendered, flush=True)
         return 0
     except (OSError, ValueError):
