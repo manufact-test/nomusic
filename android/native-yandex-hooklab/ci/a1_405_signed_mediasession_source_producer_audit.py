@@ -451,6 +451,26 @@ def metadata_field_writer_sites(method_rows, metadata_field_refs):
     return result
 
 
+def owner_category(owner):
+    if owner.startswith("Landroid/"):
+        return "ANDROID_FRAMEWORK"
+    if owner.startswith(("Landroidx/", "Landroid/support/")):
+        return "ANDROID_SUPPORT"
+    if owner.startswith("Lru/yandex/"):
+        return "YANDEX_APP"
+    return "OTHER_LIBRARY"
+
+
+def type_category(descriptor):
+    if descriptor == "Landroid/media/MediaMetadata;":
+        return "MEDIA_METADATA"
+    if descriptor == "Ljava/lang/String;":
+        return "STRING"
+    if descriptor.startswith(("L", "[")):
+        return "OBJECT"
+    return "PRIMITIVE"
+
+
 def resolve_writer_value_source(dex, method, flags, code_off, site):
     instructions = list(audit.instructions(dex, code_off))
     index_by_pc = {pc: index for index, (pc, _op, _words) in enumerate(instructions)}
@@ -473,6 +493,8 @@ def resolve_writer_value_source(dex, method, flags, code_off, site):
                 return {
                     "kind": "METHOD_RETURN",
                     "callee_token": method_token(callee),
+                    "callee_owner_category": owner_category(callee[0]),
+                    "return_type_category": type_category(callee[2].split(")")[-1]),
                     "call_pc": call_pc,
                     "result_register": current,
                 }
@@ -1275,8 +1297,34 @@ def inspect_upstream_identity(splits, producer_methods):
         trace = trace_method_identity(dex, method, flags, code_off, dynamic_extra)
         for site in [item for item in writer_sites if item["row_id"] == row_id]:
             write_origins = []
+            writer_call_edges = []
             if trace is not None:
                 for event in trace.get("events", ()):
+                    if event.get("kind") in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
+                        callee = event.get("callee", {})
+                        target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
+                        args = event.get("identity_arguments", event.get("possible_identity_arguments", ()))
+                        typed_args = [
+                            {
+                                "position": arg.get("argument_position"),
+                                "identity_type": arg.get("identity_type"),
+                                "origins": arg.get("origins", arg.get("possible_origins", [])),
+                            }
+                            for arg in args
+                            if arg.get("identity_type") in (
+                                "TRACK", "TRACK_WRAPPER", "MEDIA_ITEM", "MEDIA_METADATA",
+                                "MEDIA_METADATA_COMPAT", "MEDIA_METADATA_BUILDER",
+                                "MEDIA_METADATA_COMPAT_BUILDER", "STRING"
+                            )
+                        ]
+                        if typed_args:
+                            writer_call_edges.append({
+                                "callee_token": method_token(target),
+                                "callee_owner_category": owner_category(target[0]),
+                                "role": event.get("role", "OTHER_METHOD"),
+                                "identity_is_common": event.get("kind") == "CALL_WITH_TYPED_IDENTITY",
+                                "arguments": typed_args,
+                            })
                     if event.get("kind") == "FIELD_WRITE_TYPED_FIELD" and event.get("pc") == site["write_pc"]:
                         write_origins.append({
                             "identity_type": event.get("identity_type"),
@@ -1294,6 +1342,7 @@ def inspect_upstream_identity(splits, producer_methods):
                 "receiver_register": site["receiver_register"],
                 "write_kind": site["write_kind"],
                 "value_identity_origins": write_origins,
+                "writer_method_call_edges": writer_call_edges[:MAX_IDENTITY_EDGES],
                 "trace_complete": trace is not None,
             })
 
