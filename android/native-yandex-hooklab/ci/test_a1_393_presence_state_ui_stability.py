@@ -50,7 +50,11 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
         self.assertIn("previousPublisherTrackId", binding)
         self.assertIn("publisherTrackIdForRevision(", binding)
-        self.assertIn("currentCustomerMediaSession!=session", binding)
+        self.assertTrue(
+            "currentCustomerMediaSession!=session" in binding
+            or ("currentCustomerMediaSession==session" in binding and "if(!sessionCurrent)" in binding),
+            "FileInfo binding must keep the same active MediaSession identity guard",
+        )
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
         self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
