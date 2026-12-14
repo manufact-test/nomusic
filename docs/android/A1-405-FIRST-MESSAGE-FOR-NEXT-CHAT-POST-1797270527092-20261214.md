@@ -233,6 +233,8 @@
 
 This addendum supersedes earlier §5 statements about the current owner diagnostic's ability to observe source/Period and TCA creator identity. Documentation only: no Android runtime/source change and no APK build occurred in this follow-up.
 
+A GitHub compare from runtime checkpoint `c27dda9e748a18367239f4b87671072a18d00f2d` to the research checkpoint `978582248d2c09c5ad9f3fe891f1ad6f9be4d48b` is 39 commits ahead and lists only seven changed files: the owner-build workflow, the status-latency test workflow, the two signed-source audit tools, and three documentation files. No Android app runtime/source file changed after `c27dda9`. The later commits in this addendum are also documentation/workflow-only.
+
 ### 6.1 Current owner diagnostic: positive FileInfo captures do not include a TCA join
 
 The Library diagnostic `CELIKOM-A1-Diagnostics-1797270527092.txt` contains FileInfo capture/bind events for revisions 2, 4, 8 and 10. The exported `publisher_digest` values are:
