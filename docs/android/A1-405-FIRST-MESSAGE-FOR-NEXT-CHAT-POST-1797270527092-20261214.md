@@ -126,11 +126,13 @@
 - Прочитать этот документ. Остальные три исследования уже сведены сюда; открывать исходный файл только для точечной проверки доказательства.
 
 ### Шаг 2 — закрыть Publisher ID proof gap
-- Проследить конкретные signed-original MediaSession metadata producers минимум на 2+ upstream hops, с точным aliasing объекта Track/MediaItem.
-- Найти доказательство связи того же объекта с выбранным source setter / generation / PeriodID и конкретной MediaSession revision.
-- Отдельно проверить семантику creator `tCa(String)` против аннотированного FileInfo `trackId` на положительных FileInfo captures (rev2/4/8/10); наружу выводить только MATCH / DIFFERENT / UNAVAILABLE и salted digests.
-- Только если все связи доказаны, создать provenance receipt и привязать ID через существующий `CURRENT_CUSTOMER_SONG.setPublisherTrackId(pinned, exactId, ownerEpoch)` с проверками до и после bind. Существующий FileInfo путь оставить fallback.
-- При отсутствии proof не угадывать и не ослаблять gates. Сохранить конкретный blocker.
+- Не повторять общий 254k-method scan. Начать с уже найденного typed MEDIA_ITEM identity edge на depth 3 и одного поля MediaMetadata, которое читают прямые producer methods.
+- Проследить точные object receiver и value на всех 10 MediaMetadata field writer sites; пройти caller arguments, object fields, branch joins и return values. Установить, связан ли тот же самый MediaItem/Track object с выбранным original source setter, source generation и live PeriodID.
+- Доказать, что тот же самый MediaMetadata instance из writer path передаётся в конкретный MediaSession.setMetadata() call и соответствует именно выбранной MediaSession metadata sequence / CELIKOM snapshot revision. Параллельные callbacks, title/artist, mediaId equality, queue index и близость по времени не являются доказательством.
+- Отдельно проверить семантику creator tCa(String) против annotated FileInfo @Query(trackId) на положительных FileInfo captures (rev2/4/8/10). Наружу выводить только MATCH / DIFFERENT / UNAVAILABLE и salted/opaque digests.
+- Только если обе связи доказаны, создать provenance receipt и привязать ID через существующий CURRENT_CUSTOMER_SONG.setPublisherTrackId(pinned, exactId, ownerEpoch) с revalidation до и после bind. Существующий FileInfo путь оставить fallback.
+- Если static analysis не доказывает object identity, добавить узкий read-only runtime witness с opaque per-process object tokens и exact source/session/metadata/revision generations; raw IDs и object identities не экспортировать.
+- При отсутствии proof не угадывать и не ослаблять gates. Сохранить fail-closed поведение и записать конкретный blocker.
 
 ### Шаг 3 — проверить уже внесённый lifecycle fix, не переписывать его вслепую
 - Повторить test-only suite на текущем live HEAD и убедиться, что lifecycle contract, Java state tests, embedded WebPanel и retained regressions PASS.
