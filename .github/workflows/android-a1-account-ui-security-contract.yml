@@ -323,7 +323,11 @@ jobs:
                   and 'flex:0 0 20px!important' in mobile
                   and 'label.upload-file-picker{display:flex!important' in mobile,
                   "HONOR mobile checkbox and file-picker form geometry regression")
-          require('const duplicate=["pending","approved"].includes(presence);' in script
+          require('const refreshing=!!currentSongState.versionStatusRefreshing;' in script
+                  and 'const effectiveStatus=refreshing?"checking":currentSongState.versionStatus;' in script
+                  and 'const canSuggest=!refreshing&&effectiveStatus==="none"' in script
+                  and 'const canUpload=!refreshing&&effectiveStatus==="none"' in script
+                  and 'const duplicate=!refreshing&&["pending","approved"].includes(presence);' in script
                   and 'suggestButton.hidden=false' in script
                   and 'uploadButton.hidden=false' in script
                   and 'suggestButton.disabled=!canSuggest' in script

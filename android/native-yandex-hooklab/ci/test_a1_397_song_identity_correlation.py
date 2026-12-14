@@ -132,6 +132,7 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
             "state.ownerEpoch",
             "state.stateSequence",
             "state.versionStatus",
+            "state.versionStatusRefreshing",
             "state.canSuggest()",
             "state.canUpload()",
             "song=state.song",
@@ -142,6 +143,8 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
         self.assertIn("songState.addObserver(songObserver)", PANEL)
         self.assertIn("songState.removeObserver(songObserver)", PANEL)
+        self.assertIn('"versionStatusRefreshing",state.versionStatusRefreshing', publish)
+        self.assertIn("matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)", SONG)
         self.assertIn("publishSongState(songState.state()", PANEL)
         self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", PANEL)
         self.assertIn("incomingSequence<currentSequence", PANEL)

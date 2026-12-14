@@ -127,8 +127,9 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("NativeCurrentSong.grantRevisionForCurrentSong(", OWNER)
         self.assertNotIn("bridge.currentPublisherTrackIdForUi()", owner)
 
-    def test_known_presence_label_survives_refresh_but_actions_fail_closed(self):
+    def test_refreshing_masks_cached_presence_label_but_actions_fail_closed(self):
         state = self.between(SONG, "static final class State", "private final CopyOnWriteArrayList")
+        label = self.between(SONG, "String versionLabel()", "boolean canSuggest()")
         begin = self.between(
             SONG,
             "void beginVersionStatus(Snapshot pinned,long ownerEpoch)",
@@ -145,10 +146,15 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "void setVersionStatus(Snapshot",
         )
         self.assertIn("!versionStatusRefreshing", state)
+        self.assertIn("if(versionStatusRefreshing)return", label)
+        self.assertIn("Проверяем наличие версии CELIKOM", label)
         self.assertIn("versionStatusRefreshing=true", begin)
         self.assertIn('"none".equals(versionStatus)', begin)
         self.assertIn('"pending".equals(versionStatus)', begin)
         self.assertIn('"approved".equals(versionStatus)', begin)
+        self.assertIn("matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)", begin)
+        self.assertIn("matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)", presence)
+        self.assertIn("matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)", failure)
         self.assertIn("versionStatusRefreshing=false", presence)
         self.assertIn("versionStatusRefreshing=false", failure)
 
@@ -179,6 +185,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"ownerEpoch",state.ownerEpoch', publish)
         self.assertIn('"stateSequence",state.stateSequence', publish)
         self.assertIn('"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch', publish)
+        self.assertIn('"versionStatusRefreshing",state.versionStatusRefreshing', publish)
         self.assertIn("latest.stateSequence!=state.stateSequence", publish)
 
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
@@ -186,6 +193,10 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", render)
         self.assertIn("incomingSequence<currentSequence", render)
         self.assertIn("publisherTrackIdOwnerEpoch", render)
+        self.assertIn("const refreshing=!!currentSongState.versionStatusRefreshing", render)
+        self.assertIn('const effectiveStatus=refreshing?"checking":currentSongState.versionStatus', render)
+        self.assertIn('const duplicate=!refreshing&&["pending","approved"].includes(presence)', render)
+        self.assertIn('effectiveStatus==="none"', render)
         self.assertIn("suggestButton.disabled=!canSuggest", render)
         self.assertIn("uploadButton.disabled=!canUpload", render)
 
@@ -248,14 +259,15 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_a1_402_gates_and_draft_asset_are_in_existing_workflows(self):
+    def test_required_a1_404_gates_and_draft_asset_are_in_existing_workflows(self):
         self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
         self.assertIn("test_a1_397_song_identity_correlation.py", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
-        self.assertIn("CELIKOM-A1-402-CURRENT-SONG-HONOR50-20261214.apk", OWNER_WORKFLOW)
-        self.assertIn("[build-only-a1-402]", OWNER_WORKFLOW)
+        self.assertIn("webpanel-current-song.test.mjs", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-404]", OWNER_WORKFLOW)
         self.assertIn("--draft", OWNER_WORKFLOW)
         self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
         self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
