@@ -18,7 +18,7 @@ from a1_405_redroid_install_existing_apk import (
 class A1405RedroidOwnerApkTests(unittest.TestCase):
     def test_launchable_activity_is_read_from_aapt_badging(self):
         self.assertEqual(
-            parse_launchable_activity("package: name='x'\\nlaunchable-activity: name='ru.yandex.music.MainActivity'"),
+            parse_launchable_activity("package: name='x'\nlaunchable-activity: name='ru.yandex.music.MainActivity'"),
             "ru.yandex.music.MainActivity",
         )
 
