@@ -6,6 +6,8 @@ on:
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+      - 'android/native-yandex-hooklab/ci/owner_2025_gpr_lab_clone_no_bypass_arm13.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_redroid_branch_guard.py'
       - 'android/native-yandex-hooklab/ci/a1_passport_sync_exact.py'
       - 'android/native-yandex-hooklab/ci/test_a1_passport_sync_exact.py'
       - 'android/native-yandex-hooklab/ci/test_a1_398_account_auth_token_witness.py'
@@ -107,6 +109,7 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_398_account_auth_token_witness.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_passport_sync_exact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_account_prompt_audit.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_redroid_branch_guard.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
