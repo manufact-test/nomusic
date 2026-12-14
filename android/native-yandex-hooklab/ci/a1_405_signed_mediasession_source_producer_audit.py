@@ -710,7 +710,7 @@ def inspect_upstream_identity(splits, producer_methods):
         method_rows[row_id][1] for row_id in depth_method_rows.get(1, ())
     }
     method_by_token = {}
-    for row in method_rows.values():
+    for row in method_rows:
         token = method_token(row[1])
         if token in method_by_token and method_by_token[token][1] != row[1]:
             raise ValueError("A1_405_METHOD_TOKEN_COLLISION")
