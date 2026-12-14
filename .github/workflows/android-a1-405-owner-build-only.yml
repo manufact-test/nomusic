@@ -246,7 +246,7 @@ jobs:
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$bundle/CELIKOM-A1-405-HONOR50-20261214.apk"
           test -s "$apk"
-          cp docs/android/A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt "$bundle/README-A1-405-RU.txt"
+          cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           python3 - "$RUNNER_TEMP/a1-405-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
           sys.path.insert(0, "android/native-yandex-hooklab/ci")
