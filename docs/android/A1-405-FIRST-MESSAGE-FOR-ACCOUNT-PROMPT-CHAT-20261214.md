@@ -7,9 +7,11 @@
 - GitHub: https://github.com/manufact-test/nomusic
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
-- Последний HEAD, реально проверенный owner build workflow: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`.
-- После него ветка продвинулась несколькими documentation-only commits: обновлялись только spec, first-message handoff, owner manual и acceptance. Runtime source, build workflow и test code не менялись.
-- На последнем сохранённом compare original base → documentation checkpoint было ahead 41, behind 0, 12 changed files. Это значение историческое: перед началом обязательно получи live HEAD и повтори compare.
+- Последний owner build workflow, который реально завершался на прежнем checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Это не означает, что текущий A1-405 candidate уже собран.
+- Live HEAD перед этим документационным checkpoint: `7c53a... ` (точный актуальный SHA всегда получай через GitHub перед изменениями).
+- Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 62, behind 0, 18 changed files. Compare last owner-build HEAD `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 25, behind 0, 12 changed files.
+- Изменения после owner-build checkpoint затрагивают только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
+- Owner build workflow содержит исправленную проверку receipt, но после исправления ещё не запускался. Не считать APK собранной.
 - Основная ветка A1-404: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
@@ -17,8 +19,9 @@
 
 ## Сначала прочитай
 
-1. `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — главное полное ТЗ и checkpoint 14.12.
-2. Этот документ — актуальная передача текущего состояния.
+1. `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — главное полное ТЗ.
+2. `docs/android/A1-405-ACCOUNT-ACCESS-SYNCMANAGER-ROOT-CAUSE-ADDENDUM-20261214.md` — актуальное доказательство framework path, DEX inventory и следующий шаг.
+3. Этот документ — передача текущего состояния.
 3. `docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md`.
 4. `docs/android/A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md`.
 5. `docs/android/A1-395-PACKAGE-AUTHORITY-FIX-HANDOFF-20261213.md`.
@@ -225,3 +228,14 @@ P0 закрывается только после:
 Не менять MAINLINE-1/frozen audio, Start/Stop/Restore, Yandex audio patch, song/current-song UI, кнопки и статусы A1-404, backend, Firebase/NAV17, payment, package identity или signer. Не трогать основную ветку A1-404 и общий NEXT-CHAT.md. Не публиковать product release.
 
 **Конечная цель:** доказать, кто и каким API вызывает Android account prompt, исправить причину, пройти тесты, передать одну рабочую APK и получить реальный PASS на HONOR 50.
+
+
+## Актуальный checkpoint 14.12.2026 — перед запуском owner build
+
+- Android 13 AOSP path установлен: duplicate authenticator account type → SyncManager `SYNCABLE_NO_ACCOUNT_ACCESS` → `requestAccountAccess()` → системный consent prompt.
+- Source XAPK: 1 DEX-bearing APK part, 6 DEX entries. JADX создал 50 335 Java-файлов; один split завершился внутренней ошибкой. Callsite inventory остаётся PARTIAL.
+- Найдено 9 прямых AccountManager callsites в `com.yandex.passport.internal.core.accounts`: `addAccountExplicitly` 1, `setPassword` 1, `getPassword` 2, `getAccountsByType` 2, `getAuthenticatorTypes` 2, `removeAccount` 1. Прямых `getAuthToken`, `IAccountManager`, `GrantCredentialsPermissionActivity` и `android.accounts.action.*` references в decompiled inventory не найдено.
+- AOSP `getPassword()` не запускает consent prompt: он проверяет владение authenticator и при нарушении выдаёт `SecurityException`.
+- Redroid clean Android 13 native ARM64/ARMv7 boot прошёл в runs `49269836694` и `49269915124`. APK не устанавливалась; Account prompt там не тестировался.
+- Owner build workflow stale receipt assertion исправлен; следующий commit с marker `[build-only-a1-405]` должен запустить build-only pipeline. Он может создать только private unpublished Draft Release, не публичный релиз.
+- После получения проверенного APK владелец тестирует на HONOR 50 по обновлённому manual. Если prompt появляется — только «Отклонить», затем экспорт diagnostics. Не выдавать P0 PASS до проверки владельца.

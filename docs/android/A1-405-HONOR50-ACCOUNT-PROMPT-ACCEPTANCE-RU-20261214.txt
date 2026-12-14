@@ -35,3 +35,19 @@ CELIKOM ANDROID A1-405 — HONOR 50 OWNER ACCEPTANCE
 - FAIL: prompt появился, сессия потеряна, оригинальная Яндекс Музыка нарушена или APK не установилась как UPDATE_EXISTING.
 - Не считать отсутствие prompt в одном CI/Redroid запуске заменой этой проверки на HONOR 50.
 - Не закрывать A1-405 до фактического owner PASS.
+
+
+АКТУАЛЬНЫЙ ROOT-CAUSE CHECKPOINT 14.12.2026
+
+- [x] Android 13 framework path найден в AOSP: SyncManager `SYNCABLE_NO_ACCOUNT_ACCESS` вызывает `AccountManagerInternal.requestAccountAccess()` для уже запускавшегося SyncAdapter.
+- [x] Duplicate account-type registration path найден: RegisteredServicesCache сохраняет одного service per account type; прежний UID может остаться владельцем publisher type.
+- [x] Candidate account type и sync authority заданы отдельно для CELIKOM:
+  - `com.yandex.passport.pro.celikom.yandex.nativeclonelab`
+  - `com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab`
+- [x] Два Redroid Android 13 clean guest boot PASS. Это не проверка Account prompt и не установка APK.
+- [x] DEX callsite inventory получен, но помечен PARTIAL: 50 335 Java files, один internal JADX decompile error.
+- [ ] Owner build-only APK с проверкой signer/package/final manifest и Redroid install/launch.
+- [ ] Проверка отсутствия системного Account / Passport consent prompt на HONOR 50 с существующим оригинальным приложением и аккаунтом.
+- [ ] Подтверждение, что оригинальная Яндекс Музыка и CELIKOM session не повреждены.
+
+P0 ACCEPTANCE: OPEN. Framework root cause path identified; runtime owner acceptance is still mandatory. Не нажимать «Разрешить» при появлении окна.

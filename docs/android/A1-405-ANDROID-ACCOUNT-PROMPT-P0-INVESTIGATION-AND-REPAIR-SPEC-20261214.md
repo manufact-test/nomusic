@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус на 14.12.2026: **OPEN / STATIC RESOURCE MISMATCH CONFIRMED / CLONE-OWNED ACCOUNT-TYPE CANDIDATE BUILT / ROOT CAUSE NOT PROVEN / REDROID GATE FAILED BEFORE BOOT / NO DELIVERED APK / OWNER ACCEPTANCE OPEN**.
+Статус на 14.12.2026 (после AOSP/Dex расследования): **OPEN / ANDROID 13 SYNCMANAGER ACCOUNT-ACCESS PATH IDENTIFIED / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE IMPLEMENTED IN BUILD WORKFLOW / REDROID CLEAN GUEST BOOT PASS 2x (NO APK) / OWNER APK BUILD PENDING / HONOR 50 ACCEPTANCE NOT TESTED**.
 
 ## 0. Назначение и границы
 
@@ -483,3 +483,16 @@ Compare:
 - runtime source, build workflow и тестовый код после run #49261173253 не менялись.
 
 Compare original base → documentation HEAD at that checkpoint: 41 commits ahead, 0 behind, 12 changed files. После этого checkpoint были дополнительные documentation-only refreshes spec и first-message handoff; runtime source, build workflow и тестовый код не менялись. Точный актуальный branch HEAD следующий чат обязан получить live перед началом работы.
+
+
+## Checkpoint 14.12.2026 — Android SyncManager root-cause path identified
+
+Подробное доказательство и следующие действия вынесены в `docs/android/A1-405-ACCOUNT-ACCESS-SYNCMANAGER-ROOT-CAUSE-ADDENDUM-20261214.md`. Этот checkpoint supersedes прежние формулировки «root cause not proven / Redroid gate failed»: framework path теперь установлен по Android 13 AOSP; Redroid clean guest startup прошёл дважды, но APK ещё не устанавливалась.
+
+Ключевой вывод: исходный XAPK регистрирует Authenticator и SyncAdapter под publisher account type `com.yandex.passport`. При установленной оригинальной Яндекс Музыке Android `RegisteredServicesCache` сохраняет одного Authenticator на account type; при конфликте UID новый service может быть проигнорирован. Android 13 `SyncManager` помечает SyncAdapter без account access как `SYNCABLE_NO_ACCOUNT_ACCESS` и вызывает `AccountManagerInternal.requestAccountAccess()` после запуска приложения. Это системный consent prompt, а не обязательно прямой `AccountManager.getAuthToken()` вызов из CELIKOM.
+
+Candidate build должен регистрировать отдельные значения:
+- account type: `com.yandex.passport.pro.celikom.yandex.nativeclonelab`;
+- sync authority: `com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab`.
+
+Не закрывать P0 до owner runtime проверки на HONOR 50. Не нажимать «Разрешить», если окно появляется в тесте.
