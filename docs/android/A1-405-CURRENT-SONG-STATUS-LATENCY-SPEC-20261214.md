@@ -529,3 +529,52 @@ No runtime fix for earlier Publisher ID binding is justified under the current c
 - Account / Passport branch HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`.
 - No runtime Java/Node/Python product code changed in this audit.
 - No integration branch, combined APK or Draft Release created.
+
+
+---
+
+## 10. Дополнение по новой combined owner diagnostic — 14.12.2026
+
+Новый файл CELIKOM-A1-Diagnostics-1797261450254.txt:
+- SHA-256 `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`;
+- 428,692 bytes / 3,314 строк;
+- две приложенные копии идентичны;
+- screenshot показывает только My Wave и neutral identity-wait label;
+- в файле нет mode marker, который надёжно отделяет album от My Wave;
+- diagnostic buffer dropped 3,305 events / 675,474 bytes.
+
+### Новые факты
+
+- 13 FileInfo captures, все PREFETCH_UNPROVEN.
+- 13 BOUND / CLAIM_CURRENT; 40 NO_MATCH / NO_UNIQUE_CANDIDATE.
+- 31 пропуск presence check из-за NO_EXACT_PUBLISHER_TRACK_ID; 5 — NO_CURRENT_SNAPSHOT.
+- 18 presence requests, все 18 HTTP COMPLETED; 6 APPLIED, 12 STALE_DROP / REQUEST_SEQUENCE_CHANGED.
+- HTTP 69–156 ms, median 94 ms; worker/auth/main callback/UI dispatch не показывают сопоставимой задержки.
+- Последняя revision 50: Publisher digest NONE, NO_MATCH, presence check skipped. WebPanel/JS evaluation завершились примерно за 2–3 ms.
+- revision 49 имела Publisher digest и APPLIED response, но следующий revision 50 не имел точного ID.
+
+Это усиливает гипотезу о блокере на этапе точной identity binding, но не доказывает, что 49 и 50 — один трек или что источник — именно альбом. Не называть это потерей ID у того же трека без доказательства.
+
+### Source-level уточнение
+
+В ExitCallsiteWitness.java:
+- originalFileInfoApi выставляется по совпадению имени интерфейса FileInfoApi;
+- это не является доказательством next-song prefetch;
+- rememberFileInfoRequestTrackId() записывает prefetchProven=false;
+- claimForNextMetadata() требует явное prefetchProven=true и строгие проверки previous/current Publisher ID, MediaSession, sequences, revision и ownerEpoch;
+- claimForCurrentMetadata() требует точное совпадение текущих metadata sequence/callback sequence/revision или того же уже известного Publisher ID.
+
+Не ослаблять эту логику. Найти точный callsite prefetch или оставить request unbound.
+
+### Новые обязательные проверки
+
+1. Разобрать повторные запросы на revision 35, 37, 38, 49 и причины REQUEST_SEQUENCE_CHANGED.
+2. Установить, получает ли последняя revision собственный запрос после stale drop.
+3. Сопоставить capture/bind с точной metadata callback sequence.
+4. Проверить revision 49 → 50, не предполагая, что это один трек.
+5. Album и My Wave тестировать отдельно; текущий файл их не разделяет.
+6. Не менять WebPanel без нового доказательства задержки на UI path.
+7. Не менять MAINLINE-1/audio/Cipher/decoder/AudioTrack/renderer/creator joins.
+
+Подробный источник фактов — раздел 12 в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
+
