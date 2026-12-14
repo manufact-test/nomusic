@@ -1,4 +1,7 @@
 # CELIKOM Android A1 — NEXT CHAT
+
+**НОВЫЙ CHECKPOINT A1-405 (14.12.2026):** найден и исправлен проверяемый source-level дефект повторных presence requests на одной revision (retained NONE/PENDING/APPROVED + versionStatusRefreshing=true). Runtime + tests: `e240dec52d8faa91f814de5f1867c2864708efaa`. JVM/Node/Python run [#49334708633](https://github.com/manufact-test/nomusic/actions/runs/49334708633) PASS. Единственная новая combined APK запущена на проверку в owner workflow [#49334940174](https://github.com/manufact-test/nomusic/actions/runs/49334940174), source commit `90477d2f2942eb0aab2238f88ce3eefbc4e86cbc`; результат и artifact надо проверить перед передачей. Ранний Publisher Track ID по прежнему НЕ доказан и НЕ исправлен. Account / Passport runtime не менялся, merge не повторялся. Подробности — секции 16 CURRENT-STATE, 17 STATUS-LATENCY, 15 OWNER-DIAGNOSTIC. Если owner build завершится PASS, следующий шаг — тест HONOR 50, не повторная разработка этого fix.
+
 Дата обновления: 14.12.2026
 
 **Текущий приоритет:** продолжить A1-405 song-status / exact Publisher Track ID binding после первой combined APK и новой диагностики владельца.

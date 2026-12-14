@@ -407,3 +407,14 @@ SHA-256: `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`.
 Подробная инструкция и первое сообщение: A1-405-POST-COMBINED-DIAGNOSTIC-FIRST-MESSAGE-20261214.md.
 План проверки владельцем: A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt.
 
+
+## 16. Проверяемый runtime fix повторных presence requests — 14.12.2026
+
+- Source audit: `NativeCurrentSong.beginVersionStatus()` сохраняет последний подтверждённый статус `none`, `pending` или `approved`, одновременно устанавливая `versionStatusRefreshing=true`.
+- До исправления `ExitCallsiteWitness.refreshCustomerSongStatus()` дедуплицировал совпадающие Publisher ID / MediaSession ID / revision / ownerEpoch только при `"checking".equals(current.versionStatus)`. При сохранённом статусе повторный refresh запускал новый HTTP и увеличивал requestSequence; предыдущий ответ законно становился stale.
+- Исправлено: дедупликация теперь проверяет `current.versionStatusRefreshing`. Защита от устаревших callback, привязка identity, signed-grant proof, fail-closed CTA, FileInfo prefetchProven=false, frozen audio и Account / Passport не изменялись.
+- Runtime+test commit: `e240dec52d8faa91f814de5f1867c2864708efaa`. Java tests для NONE/PENDING/APPROVED и static Python contract расширены.
+- JVM/Node/Python Actions run #49334708633 — **SUCCESS**.
+- Combined owner build run #49334940174 — **запущен**, source commit `90477d2f2942eb0aab2238f88ce3eefbc4e86cbc`; проверить final result и artifact. Сборку не объявлять готовой до PASS.
+- Нельзя приписывать все 12 прежних stale drops только этому дефекту: в неполном логе есть настоящие revision changes. Нельзя объявлять ранний Publisher ID binding решённым — прямого next-song callsite proof по-прежнему нет. Тест HONOR 50 обязателен.
+- x64 / paired ARM13 / clone-alone веточные CI имеют старые strict branch guards и на combined ветке не запускались повторно; текущие Gradle, regression и Redroid steps идут в combined owner workflow. Не менять ветки и guards только ради зелёной метки.

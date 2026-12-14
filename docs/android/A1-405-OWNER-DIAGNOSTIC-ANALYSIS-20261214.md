@@ -335,3 +335,11 @@ MAINLINE_DIAGNOSTIC_SESSION_QUALITY:
 - что текущий файл относится к конкретному build commit;
 - что владелец выполнил отдельный полноценный album-only и My Wave-only прогон.
 
+
+## 15. Последующий source-level вывод о повторных запросах — 14.12.2026
+
+Найден конкретный воспроизводимый по коду путь к лишним HTTP-запросам. При `beginVersionStatus()` внутренний статус `none/pending/approved` сохраняется, пока `versionStatusRefreshing=true`; старый `refreshCustomerSongStatus()` считал запрос in-flight только если `versionStatus=="checking"`. Поэтому повторный вызов для той же revision/Publisher ID мог создать новый requestSequence, а более старый HTTP callback был правильно отброшен `REQUEST_SEQUENCE_CHANGED`.
+
+Fix commit: `e240dec52d8faa91f814de5f1867c2864708efaa`. In-flight guard теперь использует `versionStatusRefreshing`; исходные identity и stale guards оставлены. Java regression и Python source contract: CI #49334708633 SUCCESS. Owner combined build: run #49334940174, source `90477d2f2942eb0aab2238f88ce3eefbc4e86cbc` (результат проверить отдельно).
+
+Важно: причина **некоторых потенциальных дублирующих запросов** доказана кодом, но нельзя по неполному owner TXT утверждать, что она объясняет все 12 stale drops. Непривязанный ранний Publisher ID при `prefetchProven=false` остаётся отдельной нерешённой проблемой. Нет безопасной доказанной эвристики для альбома/«Моей волны». Объём буфера не увеличен, raw IDs не сохранялись.

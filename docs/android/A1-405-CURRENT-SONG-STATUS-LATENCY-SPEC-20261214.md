@@ -580,3 +580,11 @@ No runtime fix for earlier Publisher ID binding is justified under the current c
 
 Подробный источник фактов — раздел 14 в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
 
+
+## 17. Source-proven in-flight presence dedup defect и узкое исправление — 14.12.2026
+
+Установлено сравнением двух реальных runtime-контрактов: `NativeCurrentSong.beginVersionStatus()` оставляет внутренний `versionStatus` равным предыдущему `none/pending/approved`, но выставляет `versionStatusRefreshing=true`. Старый in-flight guard в `ExitCallsiteWitness.refreshCustomerSongStatus()` смотрел на строку `checking`, поэтому при повторном входе в той же revision имелся путь к дублирующему HTTP, новому requestSequence и `STALE_DROP / REQUEST_SEQUENCE_CHANGED` первого ответа. Это прямой дефект в коде; степень его вклада в 12 ранее зарегистрированных drops без полного лога неизвестна.
+
+Минимальный fix `e240dec52d8faa91f814de5f1867c2864708efaa`: при тех же строгих сравнениях Publisher ID / MediaSession ID / revision / ownerEpoch использовать `current.versionStatusRefreshing` для дедупликации. Сохранены guard старого ответа, нейтральное ожидание ID и fail-closed кнопки. Добавлены Java regression for retained NONE/PENDING/APPROVED и Python source-contract test. CI #49334708633 PASS; Android Gradle compile + combined package/Redroid проходят отдельно в owner run #49334940174.
+
+Это не доказательство корректной ранней FileInfo→Publisher Track ID привязки и не разрешение на `prefetchProven=true`. Next-song callsite proof не появился; сценарии album vs My Wave и потери 256 KiB диагностического буфера остаются открытыми для следующего реального owner test. Не менять аудиоконтур.
