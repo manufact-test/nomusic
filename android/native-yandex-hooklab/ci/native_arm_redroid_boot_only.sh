@@ -204,7 +204,7 @@ for boot_attempt in 1 2 3; do
         ;;
     esac
   fi
-  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"guest_state\":\"$state_status\",\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"issuer_apk_installed\":false}"
+  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"guest_state\":\"$state_status\",\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"container_tty\":\"$container_tty\",\"container_open_stdin\":\"$container_open_stdin\",\"container_entrypoint_category\":\"$container_entrypoint_category\",\"host_dmesg_delta_lines\":$dmesg_delta_lines,\"host_dmesg_fatal_signal\":\"$dmesg_fatal_signal\",\"issuer_apk_installed\":false}"
   echo "NATIVE_ARM13_GUEST_EXIT_METADATA attempt=$boot_attempt started=$state_started finished=$state_finished"
   if [ -n "$state_error" ]; then
     echo "NATIVE_ARM13_GUEST_DOCKER_STATE_ERROR: $state_error"
