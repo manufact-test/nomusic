@@ -1,204 +1,285 @@
-Продолжаем разработку CELIKOM Android A1-405. Это прямое продолжение предыдущей работы по задержке нижнего статуса версии CELIKOM. Не начинай с нуля и не ограничивайся новой диагностикой: диагностика владельца уже получена и разобрана. Твоя задача — исправить подтверждённый дефект отображения и устранить задержку привязки точного идентификатора песни, затем провести регрессии и подготовить одну финальную APK для HONOR 50.
+Продолжаем разработку CELIKOM Android A1-405. Это прямое продолжение текущей работы. Не начинай расследование с нуля: нужно закончить исправление задержки определения статуса текущей песни, затем объединить его с отдельной Android Account / Passport P0-веткой и передать мне одну общую APK для HONOR 50.
 
-## Репозиторий и ветка
+**Сначала закончи song-status bug. Только после его исправления и полного тестового PASS переходи к объединению веток. Не выпускай две APK.**
 
-GitHub: manufact-test/nomusic  
-Рабочая ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112
+## Репозиторий и контрольные точки
 
-Последний проверенный HEAD перед документационным обновлением:
-20200b3ac684e038c3643d88edeca48e45ae8a33
+GitHub: https://github.com/manufact-test/nomusic
 
-Сначала проверь живой HEAD и убедись, что он является потомком указанной точки. Кодовая база диагностической сборки:
-1bc3b0a98cda6605593ce429b9496f0970a74243
+Current-song/status branch:
+experiment/android-a1-metrica-init-state-observer-arm13-20261112
 
-Коммит диагностической трассировки:
-ddc35febdd2ec9c767dca37304200efa3f4c54b6
+HEAD на момент предыдущего handoff:
+21a508f06cde7af9f448c6b39530d7ae18fe217f
 
-Исправление A1-404:
-3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be
+Последний runtime code commit:
+dc18f1abe78b271b1f92d14fe7b6b73da4435abd
 
-Исходный коммит APK A1-404:
-18b398f991f1c45063c3a344f60556b51e70ed81
+Последний test-only workflow commit:
+2f721af663b99f166ca2bcf3672d771d7e1fe106
 
-Замороженная аудиобаза:
-3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN / НЕ МЕНЯТЬ.
+Отдельная Account / Passport P0 branch:
+experiment/android-a1-account-prompt-p0-20261214
 
-Пакет: pro.celikom.yandex.nativeclonelab  
-Сертификат владельца SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf  
-VersionCode диагностической APK: 24025542  
-Установка: UPDATE_EXISTING поверх существующей CELIKOM. Не удалять приложение, не очищать данные/кэш, не выходить из аккаунта.
+Её HEAD:
+3b191e646089c6a532b149b1ed30c79b60e8f921
+
+Её runtime fix:
+c63ef6c375f4d98fce5b797c96ae11eab860d00f
+
+Её workflow/provenance fix:
+3431a19067b25d1a194f9221d2139397252a14eb
+
+Общая база:
+7a0c5fb3d7e204a899cc1d09a563fcafc02d7363
+
+Перед любыми изменениями получи live HEAD обеих веток. Не делай force push и не переписывай исходные ветки.
+
+Frozen audio baseline:
+3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
+
+Package:
+pro.celikom.yandex.nativeclonelab
+
+Owner signer SHA-256:
+048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+
+Минимальный source versionCode:
+24025542
+
+Установка:
+только UPDATE_EXISTING поверх существующей CELIKOM. Не удалять приложение, не очищать данные/cache, не выходить из аккаунта и не делать fresh install.
 
 ## Сначала прочитай документы
 
-1. docs/android/A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md
-2. docs/android/A1-405-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md
+В current-song branch:
+1. docs/android/A1-405-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md
+2. docs/android/A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md
 3. docs/android/A1-405-CURRENT-SONG-STATUS-LATENCY-SPEC-20261214.md
 4. docs/android/A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt
-5. docs/android/A1-404-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md
-6. docs/android/A1-404-CURRENT-SONG-UI-DIAGNOSTIC-AND-REPAIR-SPEC-20261214.md
-7. docs/android/A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt
-8. docs/android/A1-403-SIGNED-APK-AND-PENDING-HONOR50-ACCEPTANCE-20261214.md
-9. docs/android/A1-402-PARTIAL-TESTS-CI-AND-FINAL-EXECUTION-HANDOFF-20261214.md
-10. docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md
+5. docs/android/A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md
+6. docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt
+7. docs/android/A1-404-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md
+8. docs/android/A1-404-CURRENT-SONG-UI-DIAGNOSTIC-AND-REPAIR-SPEC-20261214.md
+9. docs/android/A1-404-HONOR50-UI-ACCEPTANCE-PLAN-20261214.txt
 
-Сырой диагностический TXT уже был передан и разобран. Не проси владельца заново генерировать тот же файл. Все значимые результаты, хеш, счётчики и временные интервалы сохранены в первом документе.
+В account branch:
+10. docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md
+11. docs/android/A1-405-ACCOUNT-ACCESS-SYNCMANAGER-ROOT-CAUSE-ADDENDUM-20261214.md
+12. docs/android/A1-405-HONOR50-ACCOUNT-PROMPT-ACCEPTANCE-RU-20261214.txt
+13. docs/android/A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt
 
-## Что увидел владелец
+Account docs нужны для интеграции. Не переделывай Account / Passport с нуля.
 
-- «Моя волна» в целом работает стабильно.
-- При быстром переключении собственных песен иногда появляется сообщение «Не удалось проверить… Повторите». Иногда оно сменяется на «Версия песни CELIKOM ещё не загружена», иногда остаётся висеть.
-- После перехода «Моя волна» → первая собственная песня кнопки обычно заблокированы правильно, но статус сначала не определяется. Через 2–3 секунды может появиться «Версия песни CELIKOM доступна для подмены».
-- Между собственными песнями обычно всё хорошо.
-- После паузы и длительного ожидания переход на следующую песню иногда обновляет статус через 2–3 секунды, иногда зависает.
-- Кнопки в основном работают правильно; один неправильный случай замечен при быстром переключении.
+## Что уже сделано по song-status
 
-## Что уже доказано диагностикой
+Диагностическая APK A1-405 собрана из commit 1bc3b0a98cda6605593ce429b9496f0970a74243, установлена и проверена владельцем на HONOR 50.
 
-Файл CELIKOM-A1-Diagnostics-1797248553951.txt:
-- 411 288 байт, 2 928 строк.
-- SHA-256: 3a9dd1b1f86f9b58294c6052c7877acb7c634c6ea845251625085aca46528067.
-- Внутренний диагностический буфер потерял 2 458 событий и 568 692 байта. Поэтому сохранённый поток не полный.
+Диагностический TXT:
+CELIKOM-A1-Diagnostics-1797248553951.txt
 
-Ключевые результаты:
-- 15 раз проверка была пропущена из-за отсутствия точного Publisher Track ID.
-- 8 захватов FileInfo имели PREFETCH_UNPROVEN.
-- 6 запросов позднее привязались к текущей ревизии через CLAIM_CURRENT.
-- 97 попыток привязки закончились NO_UNIQUE_CANDIDATE.
-- В нескольких ревизиях между первым отсутствием точного ID и первой привязкой прошло 1,55 с, 0,37 с, 0,44 с, 5,20 с, 0,24 с и 3,60 с. Для одной ревизии привязка в сохранённом фрагменте не появилась.
-- После появления ID запрос к серверу выполнялся за 68–114 мс.
-- Два ответа старых запросов правильно отброшены с REQUEST_SEQUENCE_CHANGED.
-- В сохранённой трассе нет HTTP FAILED, PRESENCE_CALLBACK FAILED или PRESENCE_FAILURE.
+SHA-256:
+3a9dd1b1f86f9b58294c6052c7877acb7c634c6ea845251625085aca46528067
 
-Главный вывод: многосекундное ожидание происходит до запроса к серверу — пока не получен и не привязан точный Publisher Track ID.
+Размер 411 288 байт, 2 928 строк. Внутренний буфер потерял 568 692 байта / 2 458 событий. Не проси владельца повторно генерировать этот же файл — разбор уже сохранён в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
 
-## Подтверждённый дефект отображения
+Доказано:
+- 15 пропусков проверки NO_EXACT_PUBLISHER_TRACK_ID;
+- 8 FileInfo captures с PREFETCH_UNPROVEN;
+- 6 поздних привязок CLAIM_CURRENT;
+- 97 NO_UNIQUE_CANDIDATE;
+- задержка до привязки в нескольких ревизиях: 1 552, 371, 440, 5 198, 237 и 3 597 мс;
+- после появления ID HTTP выполнялся за 68–114 мс;
+- два старых ответа правильно отброшены REQUEST_SEQUENCE_CHANGED.
 
-В ExitCallsiteWitness.refreshCustomerSongStatus() при отсутствии точного Publisher Track ID:
-1. Записывается NO_EXACT_PUBLISHER_TRACK_ID.
-2. Запрос инвалидируется.
-3. Состояние устанавливается в unknown.
-4. Функция завершается без сетевого запроса и без ошибки API.
+Основное ожидание находится до запроса к серверу — на этапе получения и привязки точного Publisher Track ID.
 
-Затем NativeCurrentSong.State.versionLabel() при signed-in + unknown + пустом versionFailure + отсутствии точного Publisher ID показывает общий текст:
-«Не удалось проверить версию песни CELIKOM. Повторите проверку».
+### Уже внесённые runtime изменения
 
-Это неверно: приложение ещё не получило идентификатор песни, а не получило отказ сервера. Нужно отдельное нейтральное состояние ожидания определения песни, например «Определяем песню для проверки версии CELIKOM…».
+Commit dc18f1abe78b271b1f92d14fe7b6b73da4435abd:
 
-При этом hasPublisherIdentity() уже существует. canSuggest() и canUpload() требуют точной Publisher identity. Эти условия fail-closed правильные и должны остаться неизменными.
+1. NativeCurrentSong.State.versionLabel() показывает нейтральное «Определяем песню для проверки версии CELIKOM…», если точного Publisher ID ещё нет. Это устраняет ложное отображение ожидания как API/network failure.
+2. canSuggest() и canUpload() не ослаблялись.
+3. NativeCurrentSongStatusTrace получил bounded semantic dedup до 256 ключей для повторных MediaSession snapshots, NO_MATCH и NO_EXACT_PUBLISHER_TRACK_ID.
+4. DiagnosticSessionBuffer остался с прежним лимитом 256 KiB.
+5. Добавлен синтетический тест 12 ревизий с повторными callback storms и проверкой нулевых потерь.
 
-## Главная задача — исправить, а не снова диагностировать с нуля
+Технические проверки:
+- Run #49286728760 — SUCCESS: Java, correlation, privacy, 12-transition trace, embedded WebPanel Node, A1-392/393/396/397, Python trace/artifact/signer contracts.
+- Run #49286270328 — SUCCESS: full x64 module compile.
+- Run #49286270292 — SUCCESS: clone-alone differential ARM13.
 
-### Этап 1. Исправить отображение ожидания
+Эти тесты не доказывают, что реальная задержка Publisher ID исправлена на телефоне. Парный ARM13 25/25 и полный набор после новых runtime изменений ещё нужно пройти.
 
-1. Изучи NativeCurrentSong.State.versionLabel(), hasPublisherIdentity(), canSuggest() и canUpload().
-2. Раздели:
-   - точный Publisher ID ещё не получен — нейтральная подпись ожидания;
-   - проверка реально выполняется — подпись проверки;
-   - получена настоящая ошибка API — соответствующая подпись ошибки;
-   - получен NONE / PENDING / APPROVED — существующие правильные подписи.
-3. Не показывай «Повторите проверку» только из-за отсутствующего Publisher ID.
-4. Не меняй условия canSuggest()/canUpload(). При отсутствии точного ID обе кнопки закрыты.
-5. Добавь Java- и Node-тесты на каждый вариант.
+Старая диагностическая APK:
+https://github.com/manufact-test/nomusic/releases/download/untagged-61ecdb4a58f3d7e4f91e/CELIKOM-A1-405-STATUS-LATENCY-DIAGNOSTIC-HONOR50-20261214.apk
 
-### Этап 2. Устранить задержку привязки Publisher Track ID
+SHA-256:
+624d169ce876856d01075bb505a55b2d73851bc9efb8925272a88c124d77abed
 
-1. Изучи ExitCallsiteWitness.rememberFileInfoRequestTrackId() и bindPendingFileInfoRequestTrackId().
-2. Изучи NativeCurrentSong.PublisherFileInfoRevisionCorrelation.claimForNextMetadata() и claimForCurrentMetadata().
-3. Сейчас rememberFileInfoRequestTrackId() сохраняет prefetchProven=false. Это намеренная защита: текущая точка перехвата сама по себе не доказывает, что запрос относится к следующей песне.
-4. Изучи фактический вызов originalFileInfoApi и найди точное доказательство предварительного запроса следующей песни, если оно существует.
-5. Если доказательство найдено, передавай его только из конкретного подтверждённого места вызова. Сохрани все проверки предыдущего ID, metadataSequence, callbackSequence, metadataCallbackSequence, revision и ownerEpoch.
-6. Если доказательства нет, не подменяй его порядком callback, временем, отличием ID, названием или исполнителем. Не включай prefetchProven=true глобально.
-7. После точной привязки ID проверка должна запускаться именно для последней текущей ревизии.
-8. Если песня меняется до завершения запроса, старый ответ не должен менять новую песню. Не оставляй новую песню в вечном checking/unknown после отбрасывания старого ответа.
+Она собрана до commit dc18f1a и не содержит текущую правку. Не выдавай её за финальную.
 
-### Этап 3. Исправить быстрые переключения и переход после паузы
+## Что осталось исправить сейчас
 
-Обязательно проверить:
-- быстрое переключение A → B → A;
-- несколько быстрых переходов подряд;
-- «Моя волна» → собственная песня;
-- собственная песня → «Моя волна» → собственная песня;
-- пауза, ожидание не менее 10 секунд, затем следующая песня.
+Основная задержка Publisher Track ID ещё не устранена. Продолжай с существующего кода.
 
-Проверить, что:
-- предыдущая песня не передаёт статус следующей;
-- старые ответы отбрасываются;
-- после привязки точного ID запускается проверка текущей песни;
-- отсутствие ID не изображается как ошибка сервера;
-- кнопки остаются закрытыми до точной идентификации и подтверждения статуса;
-- нет зависшего статуса после быстрого переключения.
+Ключевые места:
+- ExitCallsiteWitness.java: обработка known.originalFileInfoApi около строк 4601–4615;
+- rememberFileInfoRequestTrackId() около 5164–5223;
+- bindPendingFileInfoRequestTrackId() около 5226–5304 и далее;
+- NativeCurrentSong.java: claimForCurrentMetadata() и claimForNextMetadata();
+- NativeCurrentSong.State: hasPublisherIdentity(), canSuggest(), canUpload(), versionLabel();
+- ExitCallsiteWitness.refreshCustomerSongStatus().
 
-Не добавляй опрос по таймеру, второй источник текущей песни или новый наблюдатель.
+Сейчас rememberFileInfoRequestTrackId() записывает prefetchProven=false. claimForNextMetadata() требует положительное доказательство prefetch. claimForCurrentMetadata() требует точное совпадение текущей metadata sequence/revision.
 
-### Этап 4. Исправить переполнение диагностического буфера
+Обработчик originalFileInfoApi вызывает rememberFileInfoRequestTrackId(), а затем warmFileInfoGrantFromPublisherTrackId(). Но само наличие originalFileInfoApi ещё не доказывает, что запрос относится к следующей песне.
 
-В текущем прогоне буфер потерял 2 458 событий. Причина — слишком много повторных MEDIASESSION_SNAPSHOT и FILEINFO_BIND/NO_MATCH.
+Задача:
+1. Проследить, где определяется originalFileInfoApi и что именно он означает.
+2. Найти фактический callsite и доказательство, что запрос является prefetch следующей песни, если такое доказательство существует.
+3. Не включать prefetchProven=true глобально.
+4. Не использовать эвристики по времени, порядку callback, разнице ID, названию или исполнителю.
+5. Сохранить guards: MediaSession, previous Publisher ID, metadataSequence, callbackSequence, metadataCallbackSequence, revision, ownerEpoch.
+6. После точной привязки ID запускать проверку последней текущей ревизии.
+7. Старые ответы не должны менять новую песню; новая песня не должна зависать в unknown/checking после stale drop.
+8. Проверить быстрые A→B→A, 12+ переходов, My Wave → native, native → My Wave → native, pause → ожидание ≥10 секунд → next.
+9. Не открывать CTA без точной identity и допустимого статуса.
+10. Сохранить neutral identity pending label и настоящие API error labels.
+11. Сохранить privacy-safe trace и dedup; не увеличивать лимит буфера автоматически.
+12. Добавить regression tests и прогнать весь набор.
 
-1. Сократи повторные одинаковые записи.
-2. Сохрани первое отсутствие ID на ревизию, последующие изменения привязки и результат проверки.
-3. Не записывай один и тот же NO_MATCH на каждом повторном callback без нового результата.
-4. Не увеличивай лимит буфера автоматически.
-5. Сохрани хеширование идентификаторов, SystemClock.elapsedRealtime(), отсутствие персональных данных и ограниченный объём.
-6. Добавь реалистичный тест с 12+ переходами и требованием нулевых потерь.
+Не добавляй polling, новый observer, второй источник текущей песни, новый endpoint/request или новые permissions. Не меняй MAINLINE-1 и frozen audio.
 
-### Этап 5. Полная проверка
+## Account / Passport P0 — готовая отдельная работа
 
-Обязательные проверки:
-- NativeCurrentSong Java tests.
-- PublisherFileInfoRevisionCorrelation tests.
-- Реальные тесты встроенного WebPanel на основе текущего renderer.
-- A1-392, A1-393, A1-396, A1-397.
-- Проверки приватности и ёмкости диагностики.
-- Проверки упаковки и сохранения A1-404 Draft.
-- Полная x64-компиляция.
-- Парный ARM13: 25/25.
-- Отдельный ARM13: 25/25.
-- Повторить весь относящийся к изменению набор после последнего изменения кода.
-- Зафиксировать точный исходный коммит.
+Не расследуй её с нуля.
 
-### Этап 6. Финальная APK для HONOR 50
+Account branch уже содержит:
+- clone-owned account type:
+  com.yandex.passport.pro.celikom.yandex.nativeclonelab
+- clone-owned sync authority:
+  com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab
+- PackageManager launcher Activity resolution;
+- проверку Activity permission;
+- фильтрацию чужих пакетов;
+- safe error handling;
+- provenance parser fix;
+- account-specific tests и Redroid install/startup gate.
 
-После исправлений и полного PASS:
-1. Собери ровно одну подписанную APK A1-405.
-2. Сохрани пакет pro.celikom.yandex.nativeclonelab и сертификат владельца.
-3. Сохрани UPDATE_EXISTING, не допускай свежей установки или понижения версии.
-4. Проверь ABI, пакет, подпись, происхождение исходников и SHA-256.
-5. Скачай APK обратно и повторно проверь SHA-256.
-6. Создай отдельный закрытый неопубликованный Draft A1-405. Не удаляй и не заменяй Draft A1-404.
-7. Передай одну ссылку на APK, SHA-256 и короткую инструкцию владельцу.
-8. Не объявляй A1-405 принятой до реального PASS на HONOR 50.
+Runtime commit:
+c63ef6c375f4d98fce5b797c96ae11eab860d00f
 
-## Запреты
+Workflow/provenance:
+3431a19067b25d1a194f9221d2139397252a14eb
 
-Не менять MAINLINE-1 и замороженную аудиобазу 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261; Cipher, декодер, AudioTrack, источник/рендерер звука и объединение источников; Start/Stop/Restore; Firebase/NAV17; системные разрешения; сервер и оплату; пакет и подпись; посторонний интерфейс. Отдельная P0 Account/Passport теперь является обязательной задачей интеграции перед общей APK; не переделывать её с нуля и не выпускать отдельную APK.
+На Redroid PackageManager разрешил:
+pro.celikom.yandex.nativeclonelab/ru.yandex.music.main.MainScreenActivity
 
-Не добавлять опрос по таймеру, новый наблюдатель, новый серверный запрос/адрес, новые разрешения, эвристики по времени/названию/исполнителю или второй источник текущей песни.
+Run #49285578454 attempt 2:
+https://github.com/manufact-test/nomusic/actions/runs/49285578454
 
-## Что должно быть в финальной передаче
+Gradle, account-specific/static tests, source XAPK verification, owner package/signature, Android 13 Redroid boot, install, resolve, am start -W, process/resumed foreground, no Grant Activity, cleanup, provenance и encrypted artifact upload прошли.
 
-- Одна финальная APK A1-405.
-- Ссылка и SHA-256.
-- Подтверждение пакета, подписи, ABI, происхождения исходников и UPDATE_EXISTING.
-- Полный перечень проверок и результатов.
-- Инструкция установки без удаления старой CELIKOM и без очистки данных.
-- Короткий чек-лист владельцу на HONOR 50.
-- Статус NOT ACCEPTED до реального PASS владельца.
+Но workflow в целом завершился FAILURE на финальном шаге создания unpublished Draft Release: GitHub API HTTP 403, у GITHUB_TOKEN не хватило Workflows: write. Encrypted artifact ID 16750793472 не является прямой installable APK. Draft Release не создан, download-back SHA не выполнен. HONOR 50 не тестировали. На чистом Redroid нет owner account, поэтому prompt там NOT_TESTED.
 
+Для release step потребуется GitHub Actions secret CELIKOM_A1_RELEASE_TOKEN с fine-grained token на manufact-test/nomusic, Contents read/write и Workflows read/write. Если secret отсутствует, попроси владельца добавить его в repository Settings → Secrets and variables → Actions. Значение токена не проси в чате и не коммить.
 
-## Обязательное дополнительное направление перед финальной APK: Android Account / Passport P0
+## После song-status fix — объединить ветки
 
-Пользователь передал готовую отдельную задачу, которую нужно включить в ту же итоговую APK. Не начинать её расследование с нуля и не собирать отдельную APK.
+Сначала закончить текущий баг и получить полный PASS. Только потом интегрировать.
 
-Account branch: `experiment/android-a1-account-prompt-p0-20261214`  
-Account branch HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`  
-Runtime fix: `c63ef6c375f4d98fce5b797c96ae11eab860d00f`  
-Workflow/provenance fix: `3431a19067b25d1a194f9221d2139397252a14eb`  
-Redroid Android 13 install/startup PASS: run `49285578454`, attempt 2.
+На момент handoff:
+- current branch: 16 commits ahead of base;
+- account branch: 75 commits ahead of base;
+- merge-base: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363;
+- branches DIVERGED.
 
-Суть уже выполненной работы: устранена причина повторного Android Account / Passport access prompt через clone-owned account type и sync authority; исправлено PackageManager-разрешение Launcher Activity, проверки Activity permission/foreign packages и provenance parser. Redroid подтвердил boot/install/launch/resumed foreground, но не проверил реальный prompt: на чистом Redroid нет owner account. HONOR 50 acceptance остаётся обязательной.
+Общие изменённые файлы:
+1. android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py
+2. android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py
 
-Перед APK обе ветки должны быть объединены аккуратно. Общая база: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`. На момент передачи current branch HEAD — `2f721af663b99f166ca2bcf3672d771d7e1fe106`, account branch HEAD — `3b191e646089c6a532b149b1ed30c79b60e8f921`. Ветки diverged; blind merge запрещён. Конфликты как минимум в `owner_phone_diagnostic_artifact.py` и `test_owner_build_only_artifact.py`; обе задачи используют A1-405, поэтому нужен единый combined flavor/output и один APK.
+Создай integration branch от актуальной current-song branch:
+experiment/android-a1-405-combined-owner-honor50-20261214
 
-Для combined build обязательны `CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL=1`, `CELIKOM_A1_PASSPORT_SYNC_TRIAL=1`, `CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=1`. Сохранить account report gates `passport_sync_config_trial_only=true` и `independent_clone_owned_account_type_trial_only=true`, current source-version monotonic guard, persistent owner signer, пакет и UPDATE_EXISTING. В один CI gate включить account static/source audits + Redroid install/startup/resume, status latency Java/Node/Python tests, A1-392/393/396/397, x64/ARM13 проверки и provenance/signature validation.
+Сохрани исходные ветки нетронутыми. Влей account branch с сохранением истории и вручную разреши два конфликтующих файла.
 
-Не собирать APK из одной ветки до интеграции. Не передавать две APK. Финальный результат — одна подписанная owner APK для общей проверки на HONOR 50; Account prompt остаётся NOT ACCEPTED до реальной проверки владельца.
+Особенно внимательно:
+- exporter current branch использует OUTPUT_NAME_405_DIAGNOSTIC / OUTPUT_NAME_405_FINAL и BUILD_FLAVOR;
+- exporter account branch использует OUTPUT_NAME_405 и требует passport_sync_config_trial_only=true и independent_clone_owned_account_type_trial_only=true;
+- объединить это в один combined flavor и один combined filename;
+- сохранить все account report assertions;
+- сохранить текущие Java/Node/Python tests и все account audit/Redroid tests.
+
+Branch guards, которые надо адаптировать под integration branch, не удаляя изоляцию:
+- a1_405_account_prompt_audit.py;
+- a1_405_redroid_install_existing_apk.py;
+- owner_2025_lspatch2_namespaced_clone_arm13.py;
+- account owner-build workflow;
+- status JVM test workflow и нужные triggers.
+
+В combined workflow выставить:
+- CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL=1
+- CELIKOM_A1_PASSPORT_SYNC_TRIAL=1
+- CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=1
+- CELIKOM_A1_ALLOW_FRESH_INSTALL=0
+- CELIKOM_A1_BUILD_OUTPUT_VERSION=405
+- CELIKOM_A1_BUILD_FLAVOR=combined
+- source version не ниже 24025542.
+
+Не использовать status-only diagnostic workflow, где OWN_ACCOUNT_TYPE_TRIAL=0. A1-404 workflow и Draft не трогать.
+
+Подробный интеграционный план:
+docs/android/A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md
+
+## Единые тесты после merge
+
+Song-status:
+- NativeCurrentSong Java;
+- PublisherFileInfoRevisionCorrelation;
+- NativeCurrentSongStatusTrace/privacy/buffer/12-transition;
+- actual embedded WebPanel Node;
+- A1-392, A1-393, A1-396, A1-397;
+- A1-405 trace contract;
+- owner artifact/signer contracts.
+
+Account:
+- A1-398 auth-token witness;
+- passport sync exact;
+- A1-405 account prompt audit;
+- passport callgraph audit;
+- Redroid install-existing APK tests;
+- clone-owned account type/sync authority report assertions;
+- PackageManager resolution, permission and foreign-package tests.
+
+Build:
+- Gradle assembleDebug;
+- x64 compile;
+- paired ARM13 25/25;
+- clone-alone ARM13 25/25;
+- Redroid Android 13 boot/install/launch/resume;
+- persistent signer, package, version, ABI, provenance, UPDATE_EXISTING;
+- один combined APK;
+- private unpublished Draft Release;
+- download-back SHA-256.
+
+После последнего изменения кода повторить все относящиеся к нему gates. Redroid не заменяет HONOR 50 acceptance.
+
+## Финальная передача владельцу
+
+Передать ровно одну APK, содержащую обе задачи. Не две APK.
+
+Обязательно:
+- private unpublished Draft asset link;
+- SHA-256;
+- package/versionCode/ABI;
+- owner signer SHA-256;
+- подтверждение UPDATE_EXISTING;
+- source commit и provenance;
+- результаты тестов;
+- единая инструкция и чек-лист HONOR 50.
+
+Owner test checklist:
+docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt
+
+Не публиковать продуктовую версию. Не объявлять задачи принятыми до реального PASS владельца на HONOR 50.
