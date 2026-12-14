@@ -245,3 +245,21 @@ APK остаётся подписанной тем же persistent owner signer 
 - Исправление Android Account / Passport включается в ту же самую APK.
 - Пользователь проверяет одну сборку на HONOR 50; после результата продолжаем устранять оставшуюся song-status latency.
 - Никаких дополнительных вариантов APK и отдельных релизов не создавать.
+
+## 12. Фактический результат интеграции и сборки — 14.12.2026
+
+- Integration branch: `experiment/android-a1-405-combined-owner-honor50-20261214`.
+- Merge commit: `096c6433c71df5f31451987edc3c1c22cf27457`.
+- Merge parents: current-song `b66c11c7b72a16bb3f04498c69e015d238121cc8` и Account / Passport `3b191e646089c6a532b149b1ed30c79b60e8f921`.
+- Build source commit: `5fd754dfa1b7d975c51518083176fca16663d122`.
+- GitHub Actions run #36: `49315346933` — SUCCESS.
+- Единственный artifact: `celikom-a1-405-honor50-apk`, artifact ID `16767271801`.
+- Единственный APK: `CELIKOM-A1-405-HONOR50-20261214.apk`.
+- APK SHA-256: `003b939b0e9589426b838a32368810b675c9a9d8ee1ca9aa7e62ebc6d6120320`.
+- Размер: 71,983,084 bytes. Package: `pro.celikom.yandex.nativeclonelab`. Version code: `24025542`.
+- Owner signer SHA-256 совпадает с закреплённой подписью: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Install mode: `UPDATE_EXISTING`; fresh install запрещён.
+- Android 13 Redroid boot, install и foreground launch: PASS.
+- Account prompt на Redroid не тестировался: на чистом госте нет owner Yandex account. HONOR 50 owner acceptance обязателен.
+- Song-status state: PARTIALLY_COMPLETED; Publisher Track ID latency остаётся открытой.
+- Никаких GitHub Releases / Draft Releases не создавалось. Выдаётся один Actions artifact с одной APK.
