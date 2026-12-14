@@ -7,13 +7,14 @@
 - GitHub: https://github.com/manufact-test/nomusic
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
-- Исторический owner-build checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Последние runtime gate результаты: run `#49277369062` установил APK и подтвердил package path, но Monkey launch вернул RC255 до foreground/resume checks; run `#49278280768` остановился раньше Redroid на одном synthetic test-fixture failure.
+- Исторический owner-build checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Run `#49277369062` установил APK и подтвердил package path, но Android Monkey launch вернул RC255 до foreground/resume checks. Run `#49278280768` остановился на тестовом fixture; fixture исправлен.
 - Live code/test HEAD перед текущим документационным refresh: `6dad66836a8e51afce7abc2531a05543f267ec84`. Получай новый live HEAD перед каждым изменением.
 - Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 70, behind 0, 19 changed files. Compare owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 33, behind 0, 15 changed files.
 - После owner-build checkpoint менялись только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
 - Commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавил stage-specific failure diagnostics. Run `#49277369062` показал `APP_LAUNCH_COMMAND_FAILED_RC_255` на Android Monkey после успешной APK install/package-path проверки.
-- Commit `45d7703314e4d4bd76ab89abcaa4361f02a48ff2` заменил Monkey на explicit `am start -W -n` по launchable activity, извлечённой из APK.
-- Run `#49278280768` обнаружил ошибку в синтетическом fixture: буквальный `\\n` вместо переноса строки. Commit `6dad66836a8e51afce7abc2531a05543f267ec84` исправил fixture. Run `#49279111769` проходит повторно; на момент checkpoint APK package step был in progress.
+- Commit `45d7703314e4d4bd76ab89abcaa4361f02a48ff2` заменил Monkey на explicit `am start -W -n` по launchable activity из APK metadata.
+- Run `#49278280768` выявил ошибку synthetic test fixture; commit `6dad66836a8e51afce7abc2531a05543f267ec84` её исправил.
+- Run `#49279111769`: build, все A1-405 static/account tests, source verification, APK package/signature и Redroid Android 13 boot — PASS. Helper остановился с `LAUNCHABLE_ACTIVITY_MISSING` при чтении APK metadata, до docker copy/pm install. Следующий шаг — PackageManager resolve-activity/query-activities, не угадывать class name.
 - Основная ветка A1-404: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
@@ -395,4 +396,40 @@ The next chat must inspect #49279111769 to completion. If it reaches Redroid, re
 - Direct am start rerun: #49279111769 in progress.
 - Private Draft Release: NOT CREATED.
 - HONOR 50 runtime: NOT TESTED.
+- P0: OPEN.
+
+
+## LATEST UPDATE — RUN #49279111769 / PACKAGE MANAGER ACTIVITY RESOLUTION
+
+Run #49279111769: https://github.com/manufact-test/nomusic/actions/runs/49279111769
+
+PASS:
+- Gradle build.
+- A1-405 account-specific/static tests, including all 8 Redroid helper tests.
+- Publisher source XAPK verification.
+- Owner APK packaging and persistent owner signer verification.
+- Clean Android 13 API 33 native ARM64+ARMv7 Redroid boot.
+
+FAIL / NOT TESTED:
+- Helper stopped with LAUNCHABLE_ACTIVITY_MISSING while parsing aapt dump badging output.
+- This occurred inside _verify_apk before APK copy or pm install. APK was NOT installed in this run.
+- Foreground launch/resume NOT TESTED.
+- Cleanup PASS; provenance/encryption/upload/private Draft Release skipped.
+
+Next exact implementation task:
+1. Do not guess or hardcode the activity class.
+2. Remove reliance on aapt launchable-activity metadata.
+3. After pm install and package path check, ask Android 13 PackageManager to resolve MAIN + LAUNCHER for exactly pro.celikom.yandex.nativeclonelab using cmd package resolve-activity (or query-activities) with brief/components output.
+4. Parse only a returned component whose package prefix is exactly pro.celikom.yandex.nativeclonelab. If none resolves, fail closed with a distinct safe status.
+5. Launch the resolved component with am start -W -n; require Status: ok; then verify clone process and resumed activity after settle.
+6. Re-run all A1-405 tests, build, source verification, signer/package, Redroid boot/install/launch and cleanup.
+7. Do not create Draft Release unless all gates pass.
+
+Current P0 state:
+- Framework SyncManager account-access path identified; exact owner-device requester/caller not proven.
+- Clone-owned account type/authority candidate built; owner runtime effect not proven.
+- Prior Redroid install/package path pass in #49277369062.
+- Latest #49279111769 did not install APK because launch activity metadata was absent.
+- Private Draft Release: NOT CREATED.
+- HONOR 50: NOT TESTED.
 - P0: OPEN.

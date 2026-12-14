@@ -5,7 +5,7 @@
 Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
 Pre-documentation HEAD: `7c53cb309f905f3d652927811afbb5e5602e562e`  
 Latest code/test checkpoint before documentation refresh: `45c0e761b21aad993b296ab849eb6da1376d6177` (ahead 66 / behind 0 / 19 changed files from A1-405 base; ahead 29 / behind 0 / 15 changed files from prior owner-build checkpoint).  
-Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS IN PRIOR RUNS / REDROID APK INSTALL+PACKAGE PATH PASS IN #49277369062 / MONKEY LAUNCH RC255, FOREGROUND RESUME NOT TESTED / #49278280768 BLOCKED BY TEST FIXTURE / FIXED TEST, DIRECT AM START RERUN #49279111769 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
+Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS / REDROID ANDROID 13 BOOT PASS / RUN #49277369062 INSTALL+PACKAGE PATH PASS, MONKEY RC255 / RUN #49279111769 TESTS+PACKAGE+BOOT PASS, LAUNCHABLE_ACTIVITY_MISSING BEFORE INSTALL / NEXT: PACKAGE MANAGER RESOLVE-ACTIVITY / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
 
 ## 1. Вывод
 
@@ -189,3 +189,26 @@ At this documentation checkpoint:
 Next chat must inspect this run to completion. If it passes the clean Redroid gate, verify package install, package path, explicit am start -W status, clone process present, resumed activity after settle and cleanup. This still does not test the owner's Account/Passport prompt.
 
 No private Draft Release has been created. Owner phone untouched. P0 remains OPEN.
+
+
+## 13. Latest Redroid result — run #49279111769
+
+Run #49279111769: https://github.com/manufact-test/nomusic/actions/runs/49279111769
+
+PASS:
+- Gradle build.
+- A1-405 account-specific/static tests (including the corrected parser test fixture).
+- Publisher source XAPK verification.
+- Owner APK packaging and persistent owner signer verification.
+- Clean Android 13 API 33 native ARM64+ARMv7 Redroid boot.
+
+The Redroid helper then returned LAUNCHABLE_ACTIVITY_MISSING. The failure occurs in _verify_apk while parsing aapt dump badging, before docker cp and pm install. Therefore this run did not install the APK into Redroid; process/resumed and prompt checks were not run.
+
+Next implementation:
+- Do not guess or hardcode an activity class.
+- After APK installation and package path verification, resolve MAIN + LAUNCHER through Android 13 PackageManager using cmd package resolve-activity (or query-activities) with the exact clone package filter.
+- Parse only a component whose package prefix is pro.celikom.yandex.nativeclonelab; if none is returned, fail closed with a safe reason.
+- Launch the resolved component via am start -W -n, require Status: ok, then verify process present and resumed activity after settle.
+- Run all tests and the complete owner build/Redroid gate again.
+
+No private Draft Release has been created. Owner phone untouched. Account prompt on clean Redroid remains NOT_TESTED. P0 remains OPEN.

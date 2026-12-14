@@ -96,3 +96,11 @@ LATEST CI CHECKPOINT 14.12.2026
 - Commit 6dad66836a8e51afce7abc2531a05543f267ec84 fixed the fixture.
 - Rerun #49279111769: build, A1-405 static/account-specific tests and source verification PASS; APK packaging was in progress at this checkpoint.
 - No private Draft Release or owner-downloadable APK exists. HONOR 50 prompt acceptance remains NOT TESTED. P0 remains OPEN.
+
+
+LATEST REDROID CHECKPOINT 14.12.2026 — RUN #49279111769
+
+- Build, A1-405 static/account-specific tests, source verification, owner package/signature and clean Android 13 ARM64+ARMv7 boot: PASS.
+- Redroid helper stopped at LAUNCHABLE_ACTIVITY_MISSING while parsing aapt metadata, before APK copy/install. App startup/resume NOT TESTED.
+- Next gate must resolve MAIN/LAUNCHER through PackageManager, install, launch with am start -W and verify process/resumed activity.
+- No private Draft Release or owner-downloadable APK exists. HONOR 50 prompt acceptance: NOT TESTED. P0: OPEN.

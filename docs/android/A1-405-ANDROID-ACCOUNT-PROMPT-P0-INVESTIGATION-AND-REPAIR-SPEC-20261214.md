@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус на 14.12.2026 (после четырёх owner-build/Redroid попыток): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK BUILD+SIGNER PASS IN PRIOR RUNS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS IN PRIOR RUNS / APK INSTALL+PACKAGE PATH PASS ON CLEAN REDROID IN RUN #49277369062 / DIRECT AM START NOT YET TESTED BECAUSE #49278280768 STOPPED AT STATIC TEST FIXTURE / FIXED FIXTURE, RERUN #49279111769 IN PROGRESS AT APK PACKAGE STEP / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
+Статус на 14.12.2026 (после пяти owner-build/Redroid попыток): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK BUILD+SIGNER PASS IN PRIOR RUNS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS / APK INSTALL+PACKAGE PATH PASS IN RUN #49277369062 / DIRECT AM START NOT TESTED: RUN #49279111769 FAILED CLOSED AT LAUNCHABLE_ACTIVITY_MISSING BEFORE APK INSTALL / NEXT FIX: RESOLVE ACTIVITY VIA ANDROID PACKAGE MANAGER / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
 
 ## 0. Назначение и границы
 
@@ -561,3 +561,21 @@ Commit 6dad66836a8e51afce7abc2531a05543f267ec84 fixes the Python test fixture to
 Run #49279111769 is the new rerun on this commit. At this checkpoint build and account-specific/static tests passed; source XAPK verification passed; host package tools were being prepared and APK packaging was in progress. Re-fetch the run and its final logs before claiming any later PASS.
 
 No private Draft Release or owner-downloadable APK exists. P0 remains OPEN. HONOR 50 account prompt remains NOT TESTED.
+
+
+## LATEST CHECKPOINT 14.12.2026 — PackageManager activity resolution required
+
+Run #49279111769 completed with:
+- Gradle build: PASS.
+- All A1-405 account-specific/static tests: PASS (including the corrected launch activity parser fixture).
+- Publisher source XAPK verification: PASS.
+- Owner APK packaging/signature: PASS.
+- Clean Android 13 native ARM64+ARMv7 Redroid boot: PASS.
+- Redroid install helper stopped with LAUNCHABLE_ACTIVITY_MISSING during APK metadata verification. This happened before docker cp / pm install; therefore this run did NOT install the APK in Redroid and did NOT test launch/resume.
+- Cleanup passed. Provenance/encryption/private Draft Release steps skipped.
+
+The APK's aapt dump badging output did not contain the expected launchable-activity record. Do not invent an activity class or loosen the gate. Next attempt should resolve the launcher component from Android 13 PackageManager after install using cmd package resolve-activity / query-activities with MAIN + LAUNCHER + clone package filter, parse only the exact clone package component, then call am start -W -n. If no component resolves, fail closed with a distinct safe reason.
+
+Run: https://github.com/manufact-test/nomusic/actions/runs/49279111769
+
+P0 remains OPEN. No owner APK asset exists; HONOR 50 prompt acceptance is NOT TESTED.
