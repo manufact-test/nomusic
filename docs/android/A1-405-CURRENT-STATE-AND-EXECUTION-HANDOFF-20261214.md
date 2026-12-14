@@ -1,0 +1,98 @@
+# CELIKOM Android A1-405 — current state and execution handoff
+
+Дата: 14.12.2026.
+Статус: A1-404 технически готова; owner retest PARTIAL / NOT ACCEPTED; новый TXT разобран; A1-405 runtime changes не начинались. Следующий чат должен начать с targeted diagnostic, а не с повторного аудита всего проекта.
+
+## 1. Repo / baseline
+
+- Repository: manufact-test/nomusic.
+- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- Branch HEAD before this documentation update: d10e08351cb45da188ca345ab8f633d1063feae5.
+- A1-404 runtime fix: 3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be.
+- A1-404 APK source: 18b398f991f1c45063c3a344f60556b51e70ed81.
+- A1-404 base runtime: 43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae.
+- A1-402 APK source: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e.
+- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
+- Package: pro.celikom.yandex.nativeclonelab.
+- Owner signer: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- A1-404 source versionCode: 24025542.
+- A1-404 install mode: UPDATE_EXISTING.
+
+## 2. A1-404 artifact — preserve
+
+- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+- SHA-256: b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11
+- Private unpublished Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
+- Owner build: https://github.com/manufact-test/nomusic/actions/runs/49252609069
+- The Draft must not be deleted or replaced by A1-405 diagnostic cleanup.
+
+## 3. Owner result after A1-404
+
+My Wave looked stable during the owner's test. Native songs remained inconsistent: some showed CELIKOM APPROVED, others an unknown/unresolved status. CTA remained disabled when status was unknown, according to the owner. Status could change after playback had already started, sometimes around ten seconds. Consecutive native songs could eventually stabilize; switching back from My Wave could reintroduce the delay.
+
+This is PARTIAL / NOT ACCEPTED. Do not claim all old acceptance matrix items passed.
+
+## 4. New diagnostic analyzed
+
+File: CELIKOM-A1-Diagnostics-1797242061490.txt  
+SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392  
+Size: 297,224 bytes; 3,185 lines.
+
+Counters:
+- CUSTOMER_CURRENT_SONG: 221; 210 EXACT_TRACK_ID; 10 UNKNOWN; 1 OBSERVER_READY.
+- CUSTOMER_VERSION_STATUS: 20 PRESENCE_OK; 14 NONE; 6 APPROVED; no PENDING/failure in this export.
+- FileInfo requests captured: 15; bound to current revision: 12.
+- MAINLINE session buffer: 150,817 input bytes / 262,144 cap; zero dropped/truncated.
+- No request-start, revision/ownerEpoch/stateSequence, status callback latency or UI render correlation.
+
+The TXT's MAINLINE_PLAYBACK_TRACE seq belongs to audio/FileInfo correlation, not NativeCurrentSong.stateSequence. Audio-specific NO_CURRENT_SOURCE/NO_CREATOR_KEY_MATCH/CURRENT_READ_NO_EXACT_SETTER are not proof of a current-song UI identity failure. Do not touch audio based on them.
+
+Raw diagnostic is not in public GitHub. Search Files for the exact filename and verify the SHA if available in the next chat. Do not ask the owner to regenerate/re-upload the same file if attached.
+
+## 5. Source-level hypothesis to investigate
+
+FileInfo request capture always uses prefetchProven=false. Next-song binding requires prefetchProven=true. Current-song binding requires exact metadata sequence/revision. A request captured before the next MediaSession metadata callback may therefore remain unbound and the UI may wait for a later exact request. This is plausible but not proven.
+
+Presence query is also on a shared customerNetwork pool of two threads; access() can refresh auth; request() has 3,000 ms connect and 3,500 ms read timeouts; customerReply posts to main. WebPanel adds UI-handler/evaluateJavascript queue stages. Measure these stages before changing them.
+
+## 6. Next work — no runtime fix until evidence
+
+1. Verify live branch HEAD and source checkpoints.
+2. Read A1-405 spec and diagnostic plan.
+3. Inspect DiagnosticSessionBuffer/DiagnosticFileSnapshot/NativeDiagnosticAccess and current exporter.
+4. Add privacy-safe trace to existing callbacks only:
+   - song snapshot;
+   - Publisher ID capture/bind and reason;
+   - presence refresh decision and request lifecycle;
+   - customerNetwork queue, auth refresh, HTTP and main callback timing;
+   - stale callback drop reason;
+   - WebPanel payload/evaluateJavascript/JS render acknowledgement if safe.
+5. Use elapsedRealtime, finite reason codes and ephemeral per-process salted ID digests. Never log raw IDs, title/artist, email, account ID, token, credentials, full URL/query, response body or audio.
+6. Keep bounded trace and test redaction/capacity. No new observer, polling, endpoint, request or permission.
+7. Build a private A1-405 diagnostic APK using same package/signer and UPDATE_EXISTING.
+8. Adapt owner workflow/export helper first: current workflow hardcodes version 404 and deletes A1-404 owner-test Drafts. Separate A1-405 diagnostic tag and cleanup prefix; preserve A1-404 Draft.
+9. Verify APK package/signer/ABI/provenance/SHA; download back and recheck. Create only a private unpublished Draft.
+10. Owner performs the diagnostic sequence from A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt and returns one TXT.
+11. Analyze exact timeline, then make the smallest measured fix.
+12. Run full regression/CI and build one final signed A1-405 owner APK.
+13. Do not mark accepted until real HONOR 50 PASS.
+
+## 7. Relevant source files
+
+- ExitCallsiteWitness.java — MediaSession selection, FileInfo request capture/binding, refreshCustomerSongStatus, diagnostic emit.
+- NativeCurrentSong.java — immutable State, PublisherFileInfoRevisionCorrelation, identity/ownerEpoch/status.
+- NativeCelikomWebPanel.java — publishSongState, UI queue, embedded JS renderer and Bridge.
+- NativeOwnerControlPlane.java — customerNetwork, customerGet, access/auth refresh, request timeouts, customerReply.
+- DiagnosticSessionBuffer.java — bounded 256 KiB session trace.
+- DiagnosticFileSnapshot.java — bounded file snapshot.
+- NativeDiagnosticAccess.java — diagnostic export authorization; preserve.
+- tests/webpanel-current-song.test.mjs — actual embedded renderer tests.
+- NativeCurrentSongTest.java — Java state tests.
+- owner_phone_diagnostic_artifact.py and test_owner_build_only_artifact.py — output naming/build-only contract.
+- .github/workflows/android-a1-388-owner-build-only.yml — currently hardcoded A1-404 workflow; adapt without deleting A1-404 Draft.
+
+## 8. Required final result
+
+One final signed A1-405 owner-test APK, package pro.celikom.yandex.nativeclonelab, persistent signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, UPDATE_EXISTING, one APK asset, SHA-256 verified locally and after download-back, source provenance and ABI verified, private unpublished Draft.
+
+Owner acceptance remains OPEN until real PASS on HONOR 50.

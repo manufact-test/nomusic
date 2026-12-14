@@ -1,0 +1,52 @@
+CELIKOM Android A1-405 — targeted current-song status latency diagnostic
+Дата: 14.12.2026.
+Статус: PLAN ONLY. Do not run until the next chat has produced and verified the private diagnostic APK.
+
+ЗАЧЕМ
+На A1-404 My Wave looked stable, but native-song status sometimes remained unknown or changed late, in some cases around 10 seconds after playback began. CTA remained fail-closed according to the owner. The new TXT does not correlate MediaSession → Publisher Track ID → presence request → UI render. A targeted diagnostic is justified.
+
+ПЕРЕД УСТАНОВКОЙ
+- Diagnostic APK must have package pro.celikom.yandex.nativeclonelab.
+- Owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- UPDATE_EXISTING over installed A1-404; never uninstall, clear data, logout or fresh-install.
+- Verify APK SHA-256 and signer before install.
+- Keep original Yandex Music installed.
+- Do not change account permissions or accept/reject unrelated system grants.
+
+ТЕСТОВАЯ ПОСЛЕДОВАТЕЛЬНОСТЬ
+1. Start playback in My Wave. Open CELIKOM panel. Note title/artist, lower status, both CTA states.
+2. Wait until the first My Wave state settles. Record approximate time from playback start to stable lower status.
+3. Switch to one CELIKOM-owned song A. Record when playback starts, when title/artist appear, when lower status changes, and whether both CTA stay disabled/enabled correctly.
+4. Let A play until the status settles or for at least 10 seconds. Do not press any action buttons.
+5. Switch to another CELIKOM-owned song B. Record the same observations.
+6. Switch B → A → My Wave → A. Note if the delay repeats after leaving My Wave.
+7. Continue until at least 12 transitions are completed, alternating native songs and My Wave.
+8. Close/reopen the WebPanel once. Do one app background/resume.
+9. If practical, perform one full CELIKOM process restart while playback is available, then reopen the panel.
+10. After the sequence, export exactly one diagnostic TXT using the in-app diagnostic control. Do not export repeatedly unless the first file is empty/corrupt.
+
+ЧТО ЗАПИСАТЬ В ОТЧЁТЕ
+- For each observed transition: My Wave/native A/native B, approximate playback-start time, status-settled time, visible label, Suggest enabled/disabled, Upload enabled/disabled.
+- Whether the label changed once or flickered through multiple states.
+- Whether CTA ever became enabled while identity/status was unknown.
+- Whether the delay happened immediately after My Wave.
+- Whether title/artist were correct.
+- If status did not settle within 10 seconds, note that explicitly.
+
+ЗАПРЕТЫ ВО ВРЕМЯ ТЕСТА
+- Do not press Start, Stop, Restore.
+- Do not click Suggest, Upload, choose-file or submit.
+- Do not log out, change account or grant permissions.
+- Do not clear data or reinstall.
+- Do not run audio replacement tests; this task is UI/status only.
+
+ПОСЛЕ ТЕСТА
+- Send the single exported TXT and the short observation notes to the next chat.
+- The next chat must verify its SHA-256 and analyze it before changing runtime.
+- If the file is already attached and accessible, do not ask the owner to upload it again.
+- Do not publish the diagnostic or final release publicly.
+
+A1-404 installed baseline:
+APK SHA-256 b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11
+A1-404 private Draft:
+https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92

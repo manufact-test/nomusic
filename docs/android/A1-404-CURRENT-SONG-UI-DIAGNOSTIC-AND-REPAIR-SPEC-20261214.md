@@ -1,7 +1,7 @@
 # A1-404 — аудит, диагностика и исправление current-song UI CELIKOM Android
 
 Дата: 14.12.2026  
-Статус: **A1-404 SIGNED OWNER APK READY / JAVA + A1-392/393/396/397 + NODE PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / OWNER ACCEPTANCE OPEN**.
+Статус: **A1-404 SIGNED APK READY / TECHNICAL CI PASS / OWNER TEST PARTIAL / MY WAVE STABLE / NATIVE-SONG STATUS LATENCY UNRESOLVED / A1-405 FOLLOW-UP OPEN**.
 
 Это прямое продолжение CELIKOM Android A1. Документ содержит текущие факты, диагноз и обязательное ТЗ. Не начинать проект заново, не менять MAINLINE-1 и не менять frozen audio baseline.
 
@@ -462,3 +462,129 @@ CI run links:
 ### Важное ограничение
 
 Это подписанная owner-test APK, подготовленная для проверки на HONOR 50. CI не устанавливал её на телефон: `native_runtime_tested=false`, `audio_tested=false`, `owner_phone_touched=false`. Это ожидаемо и не является PASS на устройстве. Не объявлять задачу принятой до реального owner PASS.
+
+
+## 18. Фактический owner retest A1-404 и новая диагностика (14.12.2026)
+
+### 18.1 Результат владельца
+
+Владелец установил и проверил A1-404 на HONOR 50 и сообщил:
+
+- «Моя волна»: во время наблюдения статус работал стабильно, неправильных состояний не замечено.
+- Название и исполнитель обычно определяются правильно; текущая жалоба относится главным образом к нижнему статусу наличия версии CELIKOM.
+- Собственные песни: примерно в половине наблюдений показывается, что версия CELIKOM уже есть; в других случаях показывается неопределённое/неуспешное состояние определения песни.
+- Кнопки «Загрузить» и «Предложить» по наблюдению владельца ведут себя безопаснее текста: при неопределённом состоянии остаются заблокированными. Владелец не сообщил о ложном разрешении действий.
+- После последовательного прослушивания нескольких собственных песен состояние иногда стабилизируется и начинает отображаться правильно.
+- Переход «Моя волна» → собственная песня может снова сопровождаться задержкой.
+- В отдельных случаях музыка уже играет около двух секунд, а статус ещё меняется; иногда итоговое состояние появляется только примерно через десять секунд.
+
+Это означает: A1-404 устранила технически подтверждённое противоречие refreshing label/CTA на уровне source/tests, но фактическое owner acceptance остаётся PARTIAL / NOT ACCEPTED из-за задержки и нестабильного появления статуса собственных песен. Не отмечать всю ручную матрицу PASS: владелец сообщил только наблюдения выше.
+
+### 18.2 Новое диагностическое вложение
+
+- File: CELIKOM-A1-Diagnostics-1797242061490.txt
+- Size: 297,224 bytes.
+- Lines: 3,185.
+- SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392
+- Вложение прочитано полностью; повторно просить владельца отправлять этот же файл не нужно.
+- В самом TXT указан diagnostic build marker MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210 и APP_INSTALL_WINDOW=INSTALLED_WITHIN_5_MIN. Сам TXT не содержит однозначного A1-404 source commit/version-code receipt, поэтому его происхождение от конкретной APK не доказывается только внутренними полями TXT; владелец сообщил, что тестировал A1-404.
+
+### 18.3 Подтверждённые счётчики нового TXT
+
+- CUSTOMER_CURRENT_SONG: 221 события — 210 IDENTITY/EXACT_TRACK_ID, 10 IDENTITY/UNKNOWN, 1 ACTIVE_MEDIASESSION/OBSERVER_READY.
+- CUSTOMER_VERSION_STATUS: 20 успешных PRESENCE_OK — 14 NONE и 6 APPROVED. В этом файле не зафиксированы PENDING и PRESENCE_FAILURE.
+- AUDIO_FCK_REQUEST: 15 FILE_INFO_API/TRACK_ID_RECORDED.
+- MAINLINE_PLAYBACK_TRACE: 15 correlation groups; 15 TRACK_ID_CAPTURED и 12 TRACK_ID_BOUND_TO_CURRENT_REVISION. Три захвата не показаны как bound.
+- MAINLINE_DIAGNOSTIC_SESSION_QUALITY: prefix 32,674 bytes, tail 118,143 bytes, total input 150,817 bytes, cap 262,144 bytes, dropped bytes/events = 0, truncated events = 0.
+- DIAGNOSTIC_EXPORT_QUALITY для MAIN: write failures = 0, context missing = 0, context pending = 0.
+
+Важно: 12/15 FileInfo bindings не доказывают, что три остальных запроса относятся к текущим песням: это могут быть prefetch/другие контексты. Без связи с MediaSession revision и ownerEpoch считать их ошибками нельзя.
+
+### 18.4 Что эта диагностика не доказывает
+
+В TXT по-прежнему отсутствует event-level связь между:
+- текущим MediaSession song identity;
+- Publisher Track ID, который был captured/bound;
+- revision, ownerEpoch и stateSequence;
+- решением refreshCustomerSongStatus;
+- моментом постановки presence request в очередь;
+- началом/окончанием сетевого запроса и его результатом;
+- результатом применения или stale-drop callback;
+- payload, отправленным NativeCelikomWebPanel, и фактически отрисованным JS state.
+
+CUSTOMER_VERSION_STATUS содержит только успешные итоговые статусы; нет presence request start, request sequence и latency. MAINLINE_PLAYBACK_TRACE seq — это sequence аудио/FileInfo correlation, а не NativeCurrentSong.stateSequence.
+
+AUDIO_FCK_RESPONSE_JOIN, CUSTOMER_NATIVE_ORIGINAL_SOURCE/LATE_SOURCE_TRACK_ID, ORIGINAL_SOURCE_JOIN и A1_SOURCE_PROBE относятся к отдельному MAINLINE audio/source audit. В частности, NO_CURRENT_SOURCE, NO_CREATOR_KEY_MATCH и CURRENT_READ_NO_EXACT_SETTER нельзя автоматически трактовать как ошибку current-song UI или Publisher Track ID binding. Не использовать эти события как основание менять audio pipeline.
+
+### 18.5 Source-level finding — вероятный источник задержки, пока не доказанный
+
+В APK source commit 18b398f991f1c45063c3a344f60556b51e70ed81 проверены:
+
+- ExitCallsiteWitness.rememberFileInfoRequestTrackId()
+- ExitCallsiteWitness.bindPendingFileInfoRequestTrackId()
+- ExitCallsiteWitness.publishCurrentCustomerMediaSession()
+- NativeCurrentSong.PublisherFileInfoRevisionCorrelation
+- ExitCallsiteWitness.refreshCustomerSongStatus()
+- NativeOwnerControlPlane.customerGet(), customerReply(), access() и request()
+- NativeCelikomWebPanel.songObserver, publishSongState() и send()
+
+Важная асимметрия существующей точной корреляции:
+
+1. rememberFileInfoRequestTrackId() записывает request через overload по умолчанию, то есть prefetchProven=false. Комментарий прямо говорит, что на этом proxy boundary нет точного доказательства next-song prefetch.
+2. bindPendingFileInfoRequestTrackId() сначала пробует claimForNextMetadata(), затем claimForCurrentMetadata().
+3. claimForNextMetadata() принимает только prefetchProven=true и дополнительно требует точные sequence/previous Publisher ID проверки.
+4. claimForCurrentMetadata() требует точное совпадение metadataSequence/current revision либо уже известного того же Publisher Track ID.
+
+Поэтому FileInfo request, захваченный до callback новой metadata, не должен автоматически становиться Publisher Track ID следующей песни. Это fail-closed решение защищает от смешивания песен, но потенциально может заставить UI ждать следующего точного current-metadata FileInfo request. Это гипотеза о задержке, а не доказанная причина конкретных десятисекундных эпизодов. Нельзя просто выставить prefetchProven=true или ослабить sequence guards.
+
+Дополнительные измеряемые гипотезы:
+
+- customerNetwork — общий fixed thread pool на два потока; status query может ждать очередь или token refresh.
+- access() при необходимости выполняет auth/refresh до presence query.
+- request() задаёт connect timeout 3000 ms и read timeout 3500 ms.
+- customerReply() возвращает результат через main Handler.
+- WebPanel использует несколько переходов через ui.post и evaluateJavascript; при изменении stateSequence publication может повторно ставиться в очередь.
+
+Ни одна из этих гипотез не должна становиться runtime fix без измерения.
+
+### 18.6 Решение по A1-405
+
+Для следующего этапа нужна отдельная узкая privacy-safe diagnostic instrumentation и PRIVATE DIAGNOSTIC APK. Это обосновано: пользователь сообщает задержку до ~10 секунд, а текущий TXT не связывает song revision → Publisher ID → presence request → UI payload.
+
+Новый diagnostic build должен использовать только уже существующие call sites/callbacks. Не добавлять polling, новый MediaSession observer, network request, endpoint, permission или новый current-song source.
+
+Минимально измерить:
+- metadata snapshot/revision event;
+- FileInfo request capture и bind attempt/result с finite reason code;
+- pseudonymous MediaSession ID digest и Publisher Track ID digest;
+- revision, ownerEpoch, stateSequence, metadata callback sequence;
+- presence refresh decision: no session / no exact Publisher ID / in-flight dedupe / verified cache hit / request started;
+- customerNetwork queue-enter, worker-start, access/token-refresh duration, HTTP request duration, main callback;
+- presence response applied или stale-dropped с точной причиной;
+- WebPanel payload enqueue/evaluateJavascript completion и, если возможно без нового observer, JS render acknowledgement для того же stateSequence.
+
+Raw MediaSession IDs, Publisher Track IDs, titles, artists, email, account identifiers, access/refresh tokens, credentials, request URL query, response body и audio bytes в TXT не писать. Для идентификаторов использовать ephemeral per-process salted digest, чтобы значения можно было сопоставить только внутри одного export. Числовые revision/epoch/sequence допустимы.
+
+Существующий DiagnosticSessionBuffer имеет cap 256 KiB (32 KiB prefix + 224 KiB tail); в новом TXT tail не был отброшен. Новые события должны быть компактными, bounded и добавляться только при реальных переходах/ответах, не на каждый аудиофрейм. Проверить redaction и отсутствие dropped/truncated events.
+
+### 18.7 Обязательные запреты для A1-405
+
+- Не менять MAINLINE-1 и frozen audio baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
+- Не менять Cipher/decoder/AudioTrack, Start/Stop/Restore, FileInfo response patcher, audio source/renderer/creator join.
+- Не ослаблять MediaSession → revision → Publisher Track ID exact correlation.
+- Не связывать ID по title/artist, времени, порядку callback или предположению о следующей песне.
+- Не включать prefetchProven без доказанного точного callsite provenance и отдельного теста.
+- Не создавать второй current-song source.
+- Не добавлять polling, observer, endpoint, network request или permission.
+- Не менять Passport/AccountManager, Firebase/NAV17, account prompts, package/signing identity, backend/payment и unrelated UI.
+- Не публиковать product release.
+
+### 18.8 Переход к следующему чату
+
+Полное ТЗ, план owner diagnostic test и первое сообщение для следующего чата находятся в:
+- A1-405-CURRENT-SONG-STATUS-LATENCY-SPEC-20261214.md
+- A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt
+- A1-405-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md
+- A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261214.md
+
+A1-404 owner acceptance остаётся OPEN / NOT ACCEPTED до исправления задержки и повторного фактического PASS на HONOR 50.

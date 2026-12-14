@@ -1,7 +1,7 @@
 # CELIKOM Android A1-404 — current state and execution handoff
 
 Дата: 14.12.2026  
-Статус: runtime fix implemented; Java/Node/Python/ARM13/x64 gates PASS; final signed A1-404 owner-test APK READY; HONOR 50 owner acceptance OPEN.
+Статус: A1-404 runtime fix и технические gates PASS; подписанная APK выдана; owner retest PARTIAL / NOT ACCEPTED из-за задержки статуса native songs; A1-405 follow-up подготовлен.
 
 ## 1. Контрольные точки
 
@@ -112,3 +112,39 @@ SHA-256: `b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11`
 Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
 
 The downloaded-back asset SHA was checked against the locally built APK and the release `SHA256SUMS.txt`; exact match. The owner must now install UPDATE_EXISTING and perform the HONOR 50 acceptance checklist. Until that report arrives, status is READY FOR OWNER TEST / NOT ACCEPTED.
+
+
+## 7. Фактический owner retest и новый диагностический TXT (14.12.2026)
+
+Owner сообщил после установки A1-404:
+
+- My Wave работала стабильно в его наблюдении; неправильных состояний не заметил.
+- На собственных песнях title/artist обычно определяются, но нижний CELIKOM status обновляется нестабильно и иногда до ~10 секунд после начала воспроизведения.
+- В части случаев отображается наличие версии CELIKOM (APPROVED); в других — неопределённое/ошибочное состояние.
+- CTA по наблюдению владельца остаются fail-closed и не включаются при неопределённом статусе.
+- После последовательного прослушивания нескольких собственных песен состояние иногда стабилизируется; переход с My Wave может снова сопровождаться задержкой.
+
+Owner acceptance: PARTIAL / NOT ACCEPTED. Не считать полную ручную матрицу пройденной.
+
+Новый diagnostic TXT:
+- File: CELIKOM-A1-Diagnostics-1797242061490.txt
+- Size: 297,224 bytes; 3,185 lines.
+- SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392
+- Файл прочитан полностью. Raw diagnostic не коммитить в публичный GitHub.
+
+Ключевые counters:
+- CUSTOMER_CURRENT_SONG: 221 total; 210 EXACT_TRACK_ID; 10 UNKNOWN; 1 OBSERVER_READY.
+- CUSTOMER_VERSION_STATUS: 20 PRESENCE_OK; 14 NONE; 6 APPROVED; no PENDING/failure in this export.
+- FileInfo capture: 15; bound-to-current-revision: 12.
+- DiagnosticSessionBuffer: 150,817 input bytes / 262,144 cap; no dropped/truncated events.
+- Нет event-level correlation между song identity, Publisher Track ID, revision, ownerEpoch, stateSequence, presence request lifecycle и WebPanel payload. MAINLINE_PLAYBACK_TRACE seq — audio correlation sequence, не NativeCurrentSong stateSequence.
+
+Source-level hypotheses и конкретный план privacy-safe diagnostic instrumentation описаны в A1-404 spec section 18 и новом A1-405 spec. Главный риск: FileInfo request, captured before new metadata callback, не может быть привязан к next song без exact prefetchProven=true; текущая proxy capture path записывает false. Это может объяснять ожидание следующего exact request, но пока не доказано. Не ослаблять guards.
+
+Дополнительно проверяемые задержки:
+- shared customerNetwork fixed pool (2 threads);
+- access()/auth refresh и HttpsURLConnection connect/read timing;
+- main-thread callback;
+- WebPanel ui.post/evaluateJavascript/render timing.
+
+Next: A1-405 targeted diagnostic only, then minimal measured fix and final signed owner APK. Preserve the A1-404 private Draft and never delete it while preparing the diagnostic build.

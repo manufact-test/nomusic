@@ -1,0 +1,390 @@
+# A1-405 — диагностика и устранение задержки статуса текущей песни CELIKOM Android
+
+Дата: 14.12.2026
+
+Статус: A1-404 technical fix and CI PASS; signed owner APK delivered; owner retest PARTIAL / NOT ACCEPTED; new diagnostic analyzed; A1-405 runtime work NOT STARTED. This document is the complete task specification for the next chat.
+
+## 0. Цель
+
+Устранить задержку и нестабильность нижнего статуса наличия версии CELIKOM для собственных песен после начала воспроизведения и после переходов My Wave ↔ native songs.
+
+Не переделывать уже работающие title/artist и не ломать fail-closed CTA. Не начинать проект заново. Сначала получить точные event-level данные, затем внести минимальное исправление, пройти регрессии и выдать одну финальную подписанную owner-test APK для HONOR 50.
+
+## 1. Что сообщил владелец после A1-404
+
+- My Wave: во время теста работала стабильно, неправильных состояний владелец не заметил.
+- Название и исполнитель обычно определяются правильно; текущая проблема — нижний статус версии CELIKOM.
+- На собственных песнях примерно в половине случаев отображается, что версия CELIKOM уже есть; в других случаях появляется неопределённое/неуспешное состояние определения песни.
+- Кнопки «Загрузить» и «Предложить» по наблюдению владельца работают безопасно: при неопределённом статусе остаются заблокированными. Ложный unlock не сообщался.
+- После последовательного прослушивания нескольких собственных песен состояние иногда стабилизируется.
+- Переход My Wave → native song может снова вызвать задержку.
+- Песня уже может играть около двух секунд, пока статус продолжает меняться; иногда итог появляется только примерно через десять секунд.
+
+A1-404 owner acceptance: PARTIAL / NOT ACCEPTED. Пользователь не подтверждал все пункты старого 12+ acceptance matrix; не отмечать их PASS по предположению.
+
+## 2. Контрольные точки репозитория
+
+Repository: manufact-test/nomusic  
+Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
+
+Последний branch HEAD до документационного handoff: d10e08351cb45da188ca345ab8f633d1063feae5.
+
+A1-404:
+- Runtime fix commit: 3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be.
+- A1-404 APK source commit: 18b398f991f1c45063c3a344f60556b51e70ed81.
+- A1-404 owner APK: CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk.
+- A1-404 APK SHA-256: b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11.
+- A1-404 private unpublished Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92.
+- A1-404 owner build run: https://github.com/manufact-test/nomusic/actions/runs/49252609069.
+- A1-404 remains the installed baseline and its private Draft must be preserved.
+
+Previous baseline:
+- Runtime base: 43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae.
+- A1-402 APK source commit: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e.
+
+Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN / NEVER CHANGE.
+
+Package: pro.celikom.yandex.nativeclonelab.  
+Persistent owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.  
+A1-404 source version code: 24025542.  
+Install mode: UPDATE_EXISTING. Never uninstall, clear data or request fresh install.
+
+Before any code work, fetch the live branch HEAD and compare it with these checkpoints. Do not assume the branch has not moved.
+
+## 3. Диагностическое вложение — уже доступно и полностью разобрано
+
+File: CELIKOM-A1-Diagnostics-1797242061490.txt  
+Size: 297,224 bytes.  
+Lines: 3,185.  
+SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392.
+
+Do not ask the owner to send this same file again if the attachment is available through Files. Do not upload the raw TXT to the public repository.
+
+Diagnostic markers:
+- DIAGNOSTIC_BUILD = MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210.
+- APP_INSTALL_WINDOW contains INSTALLED_WITHIN_5_MIN.
+- The TXT does not carry a verifiable A1-404 source commit/versionCode receipt. The owner states this was collected during the A1-404 test, but artifact provenance is not independently proven by the TXT.
+
+### 3.1 Exact diagnostic counters
+
+- CUSTOMER_CURRENT_SONG: 221 events — 210 IDENTITY/EXACT_TRACK_ID, 10 IDENTITY/UNKNOWN, 1 ACTIVE_MEDIASESSION/OBSERVER_READY.
+- CUSTOMER_VERSION_STATUS: 20 PRESENCE_OK — 14 NONE, 6 APPROVED. No PENDING or PRESENCE_FAILURE appears in this export.
+- AUDIO_FCK_REQUEST: 15 FILE_INFO_API/TRACK_ID_RECORDED.
+- MAINLINE_PLAYBACK_TRACE: 15 correlation groups; 15 TRACK_ID_CAPTURED; 12 TRACK_ID_BOUND_TO_CURRENT_REVISION.
+- Three captured FileInfo requests are not shown as bound. Do not call them failures: they may be next-song prefetch or another context.
+- MAINLINE_DIAGNOSTIC_SESSION_QUALITY: prefix 32,674 bytes; tail 118,143 bytes; total input 150,817 bytes; cap 262,144; dropped bytes/events 0; truncated events 0.
+- MAIN MAINLINE export: write failures 0; context missing 0; context pending 0.
+
+### 3.2 Important diagnostic limitation
+
+There is still no event-level chain connecting:
+MediaSession identity → Publisher Track ID capture/bind → revision/ownerEpoch/stateSequence → status refresh decision → customerNetwork queue → HTTP request/response → applied/stale-dropped callback → NativeCelikomWebPanel payload → JS render.
+
+CUSTOMER_VERSION_STATUS logs only successful final statuses; no request start, request sequence or latency. MAINLINE_PLAYBACK_TRACE seq is an audio/FileInfo correlation sequence, not NativeCurrentSong.stateSequence.
+
+Audio-specific events such as AUDIO_FCK_RESPONSE_JOIN, CUSTOMER_NATIVE_ORIGINAL_SOURCE/LATE_SOURCE_TRACK_ID, ORIGINAL_SOURCE_JOIN and A1_SOURCE_PROBE are not current-song UI status evidence. Do not change audio/source pipeline based on these events.
+
+## 4. Source review already completed
+
+APK source commit 18b398f991f1c45063c3a344f60556b51e70ed81 was inspected.
+
+Primary files:
+- android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
+- android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java
+- android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java
+- android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java
+- android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+- android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java
+- android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py
+- android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py
+- .github/workflows/android-a1-388-owner-build-only.yml
+
+### 4.1 Likely identity-binding latency point — not yet proven
+
+ExitCallsiteWitness.rememberFileInfoRequestTrackId() records the FileInfo request through the overload whose default prefetchProven is false. The source comment says this proxy boundary has no exact next-song prefetch provenance.
+
+ExitCallsiteWitness.bindPendingFileInfoRequestTrackId() tries:
+1. claimForNextMetadata()
+2. claimForCurrentMetadata()
+
+NativeCurrentSong.PublisherFileInfoRevisionCorrelation.claimForNextMetadata() accepts only prefetchProven=true and also requires exact previous/current Publisher ID and callback-sequence constraints.
+
+claimForCurrentMetadata() requires the exact metadata sequence/current revision or the same already-known Publisher Track ID.
+
+Therefore a FileInfo request captured before the new metadata callback must not automatically become the next song's Publisher Track ID. This is correct fail-closed behavior, but it can potentially make the UI wait for a later exact current-metadata request. The new diagnostic does not prove that this caused the owner's ten-second delay.
+
+Do not globally set prefetchProven=true. Find an exact callsite-level prefetch proof if one exists; otherwise keep the request unbound.
+
+### 4.2 Presence request timing is currently unmeasured
+
+ExitCallsiteWitness.refreshCustomerSongStatus():
+- returns UNKNOWN when current snapshot/session/exact Publisher Track ID is unavailable;
+- starts tracks/version-status?service=yandex&track_id=... only after exact Publisher ID exists;
+- validates request sequence, snapshot, Publisher ID and ownerEpoch before applying response.
+
+The function currently emits no complete request lifecycle correlation for no-ID decision, request start, response latency and stale-drop reason.
+
+NativeOwnerControlPlane:
+- customerNetwork is a shared fixed thread pool of two threads;
+- customerGet() executes access(generation) and request() on that pool;
+- access() may execute auth/refresh before the presence endpoint;
+- request() uses 3,000 ms connect timeout and 3,500 ms read timeout;
+- customerReply() posts the callback to the main Handler.
+
+Queue wait, token-refresh duration, HTTP duration and main callback delay are not separately recorded. This is a hypothesis to measure, not a reason to change the executor immediately.
+
+### 4.3 WebPanel delivery timing is currently unmeasured
+
+NativeCelikomWebPanel:
+- songObserver posts to the UI handler;
+- publishSongState() rereads latest immutable State and may repost if stateSequence changes;
+- send() posts evaluateJavascript to the UI handler.
+
+Node tests execute the actual embedded renderer and prove mapping of a supplied payload to status/CTA. They do not measure actual device queue delay or whether the renderer applied a late payload on HONOR 50.
+
+## 5. Phase A — targeted diagnostic instrumentation first
+
+A1-405 should first produce a private diagnostic APK because the observed latency has multiple plausible stages and the current TXT cannot distinguish them.
+
+Use only existing state transitions, existing request callbacks and existing WebPanel publication. No new polling, observer, network request, endpoint or permission.
+
+Add compact bounded trace events for:
+
+1. Song snapshot:
+   - pseudonymous MediaSession digest;
+   - revision, ownerEpoch, stateSequence;
+   - metadata callback sequence and elapsedRealtime.
+
+2. Publisher Track ID:
+   - pseudonymous Publisher Track ID digest;
+   - capture event and bind attempt/result;
+   - exact finite bind rejection reason;
+   - request metadata sequence, callback sequence, revision and ownerEpoch;
+   - whether a real prefetch proof exists.
+
+3. Presence refresh:
+   - no snapshot / no session / no exact Publisher ID;
+   - in-flight dedupe / verified cache hit / request start;
+   - request sequence and pinned song revision/ownerEpoch/stateSequence;
+   - response applied or stale-dropped, with exact finite reason.
+
+4. customerNetwork timing:
+   - queue submit;
+   - worker start;
+   - access()/auth refresh start/end;
+   - HTTP start/end and duration;
+   - main-thread callback;
+   - finite result category only.
+
+5. WebPanel timing:
+   - Java payload enqueue;
+   - evaluateJavascript start/completion;
+   - if safely possible without another observer, a JS render acknowledgement for the same ownerEpoch/revision/stateSequence, carrying effective status and CTA booleans.
+
+Use SystemClock.elapsedRealtime for duration/order. Use an ephemeral random per-process salt and salted digest for MediaSession and Publisher Track IDs so values can be matched only within the same exported session. Do not export raw IDs.
+
+Never log:
+- title or artist;
+- raw MediaSession ID or Publisher Track ID;
+- account IDs, emails, tokens, credentials or passwords;
+- full URL/query, response body, headers or audio bytes.
+
+Only finite categorical outcomes and numeric sequence/timing values are allowed. Keep trace volume bounded and only emit on meaningful state transitions/request lifecycle events, not audio frames.
+
+### 5.1 Exporter constraints
+
+Existing DiagnosticSessionBuffer:
+- SESSION_CAP_BYTES = 256 KiB;
+- PREFIX_CAP_BYTES = 32 KiB;
+- TAIL_CAP_BYTES = 224 KiB;
+- MAX_LINE_BYTES = 4096;
+- writes are performed only during export, not on audio-read hot paths.
+
+The received diagnostic used 150,817 bytes of the 262,144-byte session budget with zero dropped/truncated events. This leaves room for a compact status trace, but do not assume unlimited capacity. Add tests proving:
+- raw IDs/secrets are absent;
+- digests are stable within one process and not raw;
+- event ordering and elapsed timings are coherent;
+- trace is bounded;
+- dropped/truncated counters remain zero in the intended test scenario;
+- exporter still works and does not add I/O to audio hot paths.
+
+Do not change NativeDiagnosticAccess or its allowlist unless a separate proof requires it.
+
+### 5.2 Diagnostic APK and workflow
+
+Build one PRIVATE DIAGNOSTIC APK after the instrumentation and tests pass.
+
+Requirements:
+- package: pro.celikom.yandex.nativeclonelab;
+- owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf;
+- UPDATE_EXISTING;
+- same owner signer and no fresh install;
+- no secret values in source or diagnostics;
+- one diagnostic APK asset in a separate private unpublished Draft;
+- do not publish.
+
+Critical existing workflow caveat:
+- .github/workflows/android-a1-388-owner-build-only.yml is hardcoded for output version 404 and the tag prefix celikom-a1-404-owner-test.
+- Its cleanup step deletes prior A1-404 owner-test drafts. Do not run a diagnostic build through it unchanged: it could replace/delete the already delivered A1-404 Draft.
+- owner_2025_lspatch2_namespaced_clone_arm13.py has fixed source version code 24025542.
+- owner_phone_diagnostic_artifact.py and test_owner_build_only_artifact.py currently know output versions through 404.
+- Extend the existing workflow/export helper/test contract deliberately for A1-405 diagnostic and A1-405 final flavors, or create a safe non-destructive variant. Keep A1-404 Draft untouched.
+- Preserve the existing package and signer. Keep versionCode/update semantics compatible with UPDATE_EXISTING; if a versionCode change is required, make it monotonic and test it, never allow downgrade/fresh install.
+- Separate diagnostic and final release tag prefixes. Cleanup may delete only stale drafts belonging to the exact same A1-405 flavor, never A1-404.
+
+The diagnostic APK must be verified for package, version, signer, UPDATE_EXISTING, ABI, source provenance and SHA-256. Download it back from the private Draft and repeat the hash check.
+
+## 6. Phase B — owner diagnostic test
+
+Do not ask the owner to test before the diagnostic APK exists and has passed package/signature checks.
+
+After delivering the diagnostic APK, give the owner the short plan in A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt.
+
+The owner will:
+- install UPDATE_EXISTING over A1-404 without uninstall/clear data/logout;
+- observe My Wave baseline;
+- switch My Wave → native song A → native song B → A → My Wave → native song A;
+- perform at least 12 transitions including both directions;
+- let each native song play until the status settles or at least ~10 seconds;
+- record approximate playback-start-to-status-settled time, label and CTA state;
+- close/reopen the WebPanel and do one background/resume;
+- export one diagnostic TXT after the sequence.
+
+No Start/Stop/Restore, upload, suggest or file picker. Do not change account permissions or respond to unrelated system prompts. Do not repeat audio regression tests.
+
+## 7. Phase C — interpret trace and implement the smallest measured fix
+
+After the owner sends the new TXT:
+
+1. Validate file SHA-256 and read it completely.
+2. Build one timeline per pseudonymous song identity and ownerEpoch.
+3. Identify which stage dominates:
+   - exact Publisher Track ID not captured;
+   - captured but not bound to current revision;
+   - bound, but status refresh not scheduled;
+   - refresh queued behind customerNetwork work;
+   - auth refresh or HTTP endpoint slow;
+   - callback delayed or rejected as stale;
+   - Java State published quickly but WebView render delayed.
+4. Prove the cause before modifying runtime.
+
+Possible minimal fixes, only if supported by trace:
+- If a request is an exact next-song prefetch, identify a real callsite proof and pass it through; never infer from order/time/title/artist. Keep all sequence and previous-ID guards.
+- If Publisher ID is genuinely unavailable, keep both CTA disabled and consider a neutral waiting label distinct from a real API failure. Current State.versionLabel() does not separately describe “exact Publisher ID not yet bound”; when signed in and status unknown with no failure it falls through to a generic error-style label. Confirm the exact visible text before changing it.
+- If customerNetwork queue delay is measured, isolate only the status query scheduling lane if the smallest safe change requires it; do not create a new endpoint or duplicate requests.
+- If HTTP or auth refresh is slow, record the exact stage; do not bypass authentication or use cached status as authorization.
+- If UI handler/WebView queue delay is measured, coalesce publication through the existing observer/handler path only; do not add another observer or polling.
+- If the delay is backend response time, keep fail-closed UI and report the evidence; do not invent client-side status.
+
+Do not optimize based on assumptions. Keep one NativeCurrentSong source and preserve exact identity.
+
+## 8. Required runtime/UI invariants
+
+- Title and artist remain from the selected active MediaSession snapshot.
+- Publisher Track ID remains a separate exact ID bound to current revision + ownerEpoch.
+- UNKNOWN/missing exact Publisher ID means both CTA disabled.
+- Refreshing always shows checking; old NONE/PENDING/APPROVED is never displayed as fresh while refreshing.
+- Fresh NONE enables Suggest only with exact identity + signed-in; Upload additionally requires valid duration.
+- Fresh PENDING/APPROVED disables both CTA.
+- Missing identity must never be treated as NONE.
+- Stale callback cannot change the current song state.
+- My Wave never inherits native-song status and vice versa.
+- Duplicate panels use the same effective status as the main status label.
+- No second current-song source.
+
+## 9. Required tests and regressions
+
+### Java
+- NativeCurrentSongTest, including all existing 206 cases.
+- PublisherFileInfoRevisionCorrelation tests:
+  - exact current metadata request binds;
+  - request captured before metadata change does not bind as next song without proof;
+  - exact proven prefetch binds only under all existing sequence/previous-ID checks;
+  - ambiguous candidates fail closed;
+  - stale ownerEpoch/revision rejects.
+- Presence refresh lifecycle and stale callback tests.
+- If a new “identity pending” label is introduced, test it separately from API failure and UNKNOWN/error.
+- No secrets in diagnostics.
+
+### Node
+- Actual embedded renderCurrentSong() tests.
+- UNKNOWN/missing Publisher ID and identity-pending label.
+- refreshing NONE/PENDING/APPROVED;
+- duplicate panels;
+- both CTA states;
+- late/out-of-order payloads;
+- A→B→A, My Wave↔native, 12+ transitions, reopen/restart snapshots.
+
+### Python/static
+- A1-392, A1-393, A1-396, A1-397.
+- Existing Passport/account packaging guards unchanged.
+- Diagnostic exporter redaction/capacity tests.
+- A1-405 diagnostic/final artifact output and workflow tests.
+- Test that A1-405 cleanup never deletes A1-404 Draft.
+
+### Technical CI
+- Java PASS;
+- Node actual embedded WebPanel PASS;
+- Python regressions PASS;
+- full x64 private module compile PASS;
+- paired original-first ARM13 25/25 PASS;
+- clone-alone differential ARM13 25/25 PASS;
+- package/signer/ABI/provenance/update contract PASS.
+
+Repeat all relevant tests after the last runtime/test change and record exact source SHA. CI does not equal HONOR 50 acceptance.
+
+## 10. Final A1-405 owner APK
+
+After diagnostic is analyzed and the measured runtime fix is complete:
+- build exactly one final A1-405 owner-test APK;
+- same package and persistent owner signer;
+- UPDATE_EXISTING;
+- verify ABI, package, signer, source provenance and SHA-256;
+- download back and repeat SHA-256;
+- create a separate private unpublished Draft for final A1-405;
+- preserve A1-404 Draft and diagnostic Draft history as required;
+- no public release.
+
+Owner certificate: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.  
+Package: pro.celikom.yandex.nativeclonelab.  
+Frozen audio: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
+
+## 11. HONOR 50 acceptance
+
+The final owner test must cover:
+- My Wave stable status;
+- native songs A/B;
+- My Wave → native → My Wave → native transitions;
+- A→B→A;
+- 12+ transitions;
+- status latency measured from playback start;
+- no incorrect status flicker;
+- label/CTA agreement;
+- no stale duplicate panel;
+- reopen, background/resume, full restart.
+
+Owner acceptance remains OPEN until actual PASS on HONOR 50. Do not mark accepted based on CI or diagnostic export alone.
+
+## 12. Prohibited scope
+
+Do not modify:
+- MAINLINE-1 or frozen audio baseline;
+- Cipher, decoder, AudioTrack, audio source/renderer/creator join;
+- Start/Stop/Restore;
+- Passport/AccountManager, account ownership, Firebase/NAV17, permissions/system grants or the separate account-prompt P0;
+- backend/payment;
+- package/signing identity;
+- unrelated UI.
+
+Do not add polling, observers, new endpoints, new permissions, title/artist/time heuristics or a second current-song source.
+
+## 13. Required documentation/handoff
+
+Update:
+- A1-405 spec with measured timeline, root cause, exact source diff and test results;
+- A1-405 diagnostic plan with actual APK hash and owner steps;
+- A1-405 current-state handoff;
+- A1-405 first message for the next chat;
+- docs/android/NEXT-CHAT.md.
+
+At the end, give the owner one final APK link, SHA-256, install instructions and concise acceptance checklist. Keep the task NOT ACCEPTED until the owner reports real HONOR 50 PASS.

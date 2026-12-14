@@ -11,9 +11,7 @@ Owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce
 Private unpublished Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
 Provenance: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/BUILD-PROVENANCE.json
 SHA256SUMS: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/SHA256SUMS.txt
-Owner acceptance: OPEN до фактического PASS на HONOR 50.
-Это проверка интерфейса статуса песни, не проверка аудио-подмены.
-Это проверка интерфейса статуса песни, не проверка аудио-подмены.
+Owner acceptance: PARTIAL / NOT ACCEPTED. «Моя волна» по наблюдению владельца стабильна; собственные песни остаются с задержкой и неустойчивым статусом. Это проверка интерфейса статуса песни, не проверка аудио-подмены.
 
 УСТАНОВКА
 - Оригинальную Яндекс Музыку оставить установленной.
@@ -38,9 +36,14 @@ Owner acceptance: OPEN до фактического PASS на HONOR 50.
 13. Убедиться, что оригинальная Яндекс Музыка работает независимо.
 
 ДОПОЛНИТЕЛЬНАЯ ДИАГНОСТИКА
-- Для подтверждённого A1-404 refreshing/label/CTA bug промежуточная Diagnostic APK не потребовалась и не собиралась.
-- Уже приложенный TXT использован и его SHA-256 проверен.
-- Не экспортировать новый TXT заранее. Если на финальной A1-404 останется воспроизводимый mismatch, разработчик отдельно даст короткую последовательность и решит, нужна ли узкая privacy-safe event correlation.
+- Новый TXT получен после owner retest: CELIKOM-A1-Diagnostics-1797242061490.txt
+- SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392
+- Вложение полностью прочитано; повторно отправлять его не нужно.
+- В нём 221 CUSTOMER_CURRENT_SONG event (210 EXACT_TRACK_ID, 10 UNKNOWN, 1 OBSERVER_READY) и 20 PRESENCE_OK (14 NONE, 6 APPROVED).
+- Видно 15 FileInfo request capture и 12 binding-to-current-revision, но нет связи с revision/ownerEpoch/stateSequence/presence request/UI payload. Три unbound request нельзя объявлять ошибками без контекста.
+- A1-404 owner result: My Wave выглядит стабильной; native songs показывают задержку/неустойчивость до примерно 10 секунд; CTA по наблюдению владельца остаются fail-closed.
+- Следующий этап A1-405: privacy-safe event correlation и отдельная PRIVATE DIAGNOSTIC APK. Не собирать её до проверки экспортера и тестов; не просить владельца повторять тест без конкретной инструкции.
+- Текущий A1-404 APK остаётся owner-test artifact; A1-404 не принята.
 
 ОТЧЁТ
 - PASS/FAIL по каждому пункту.
@@ -60,3 +63,11 @@ Owner acceptance: OPEN до фактического PASS на HONOR 50.
 - Результат: persistent owner signer PASS; UPDATE_EXISTING PASS; ABI PASS; source provenance PASS; скачивание из Draft и повторная проверка SHA-256 PASS.
 - В Draft ровно один APK. Draft не опубликован; product_release=false.
 - CI не запускал APK на HONOR 50: реальная проверка владельцем остаётся обязательной.
+
+
+OWNER RETEST RESULT — 14.12.2026
+- My Wave: визуально стабильно в наблюдении владельца; неверных статусов не замечено. Полная 12+ matrix не подтверждена.
+- Native songs: label иногда показывает APPROVED/«версия CELIKOM уже есть», иногда UNKNOWN/неопределённое состояние; в отдельных случаях обновление занимает до ~10 секунд после начала воспроизведения.
+- CTA: по сообщению владельца кнопки ведут себя правильно и остаются disabled при неопределённом состоянии. Ложное разрешение Suggest/Upload не сообщалось.
+- Переключение My Wave → native song может снова сопровождаться задержкой. После последовательного прослушивания нескольких native songs состояние иногда стабилизируется.
+- Результат: PARTIAL / NOT ACCEPTED. Следующий этап — A1-405; этот документ сохраняет исходный A1-404 checklist и артефакт.
