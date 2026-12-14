@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — current state and execution handoff
 
 Дата: 14.12.2026.
-Статус: A1-404 технически готова; owner retest PARTIAL / NOT ACCEPTED; новый TXT разобран; A1-405 runtime changes не начинались. Следующий чат должен начать с targeted diagnostic, а не с повторного аудита всего проекта.
+Статус на 14.12.2026: диагностическая APK A1-405 проверена владельцем на HONOR 50; новый TXT разобран; подтверждён дефект подписи при отсутствии Publisher Track ID и измерена задержка его привязки. Исправление A1-405 ещё не внесено; финальной APK нет; приёмка OPEN / NOT ACCEPTED. Следующий чат должен перейти к минимальному исправлению, а не повторять уже выполненную диагностику.
 
 ## 1. Repo / baseline
 
@@ -32,7 +32,7 @@ My Wave looked stable during the owner's test. Native songs remained inconsisten
 
 This is PARTIAL / NOT ACCEPTED. Do not claim all old acceptance matrix items passed.
 
-## 4. New diagnostic analyzed
+## 4. Предыдущая диагностика A1-404 (исторические данные; актуальная диагностика A1-405 приведена ниже)
 
 File: CELIKOM-A1-Diagnostics-1797242061490.txt  
 SHA-256: 1919a5541774d7da3e269e88d56b477fc50b2181d2fa9824970b8bbe44af4392  
@@ -49,13 +49,13 @@ The TXT's MAINLINE_PLAYBACK_TRACE seq belongs to audio/FileInfo correlation, not
 
 Raw diagnostic is not in public GitHub. Search Files for the exact filename and verify the SHA if available in the next chat. Do not ask the owner to regenerate/re-upload the same file if attached.
 
-## 5. Source-level hypothesis to investigate
+## 5. Историческая гипотеза об идентификации (частично подтверждена диагностикой A1-405)
 
 FileInfo request capture always uses prefetchProven=false. Next-song binding requires prefetchProven=true. Current-song binding requires exact metadata sequence/revision. A request captured before the next MediaSession metadata callback may therefore remain unbound and the UI may wait for a later exact request. This is plausible but not proven.
 
 Presence query is also on a shared customerNetwork pool of two threads; access() can refresh auth; request() has 3,000 ms connect and 3,500 ms read timeouts; customerReply posts to main. WebPanel adds UI-handler/evaluateJavascript queue stages. Measure these stages before changing them.
 
-## 6. Next work — no runtime fix until evidence
+## 6. Исторический план этапов A1-405 до получения диагностики владельца (этапы выполнены)
 
 1. Verify live branch HEAD and source checkpoints.
 2. Read A1-405 spec and diagnostic plan.
@@ -130,3 +130,52 @@ Passed in the A1-405 workflow: Gradle Android module build; NativeCurrentSong re
 Install the diagnostic APK as an update over the existing CELIKOM/A1-404 installation. Do not uninstall, clear data/cache, log out or authorize a fresh install. Follow `A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt`, perform at least 12 My Wave/native transitions, record playback-start-to-status-settled time and CTA/label state, then export and provide one complete diagnostic TXT.
 
 Do not start Phase E runtime optimization until the new owner TXT is correlated and the slow stage is identified, unless a concrete static defect is proven. Do not mark A1-405 accepted until the owner reports PASS on the HONOR 50.
+
+
+## 9. Последнее обновление после проверки владельца на HONOR 50 — 14.12.2026
+
+### Текущий статус
+
+- Диагностическая APK A1-405 собрана, подписана, проверена и установлена владельцем поверх A1-404.
+- Владелец выполнил реальную проверку и сообщил о повторяемых проблемах при быстром переключении, переходе «Моя волна» → собственная песня и переходе после паузы.
+- Новый диагностический TXT изучен полностью как файл; внутри него есть потеря части потока из-за переполнения диагностического буфера.
+- Подтверждён дефект подписи: отсутствие точного Publisher Track ID отображается общим сообщением «Повторите проверку», хотя запрос к серверу ещё не выполнялся.
+- Измеренная задержка находится до запуска запроса, на этапе получения/привязки Publisher Track ID. Сам запрос после привязки быстрый.
+- Исправление A1-405 ещё НЕ внесено. Финальной APK A1-405 нет. Owner acceptance OPEN / NOT ACCEPTED.
+
+### Контрольные точки
+
+- HEAD ветки до этого документационного обновления: 20200b3ac684e038c3643d88edeca48e45ae8a33.
+- Код диагностической сборки: 1bc3b0a98cda6605593ce429b9496f0970a74243.
+- Коммит трассировки: ddc35febdd2ec9c767dca37304200efa3f4c54b6.
+- Диагностическая APK: https://github.com/manufact-test/nomusic/releases/download/untagged-61ecdb4a58f3d7e4f91e/CELIKOM-A1-405-STATUS-LATENCY-DIAGNOSTIC-HONOR50-20261214.apk
+- SHA-256 APK: 624d169ce876856d01075bb505a55b2d73851bc9efb8925272a88c124d77abed
+- Размер APK: 71 983 084 байта.
+- Сборка: https://github.com/manufact-test/nomusic/actions/runs/49273374111
+- Закрытый неопубликованный Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-61ecdb4a58f3d7e4f91e
+- Пакет: pro.celikom.yandex.nativeclonelab.
+- VersionCode: 24025542.
+- Подпись владельца: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- A1-404 Draft и APK сохранить без изменений.
+
+### Новый диагностический TXT
+
+- CELIKOM-A1-Diagnostics-1797248553951.txt
+- SHA-256: 3a9dd1b1f86f9b58294c6052c7877acb7c634c6ea845251625085aca46528067
+- 411 288 байт, 2 928 строк.
+- Внутренний буфер потерял 568 692 байта и 2 458 событий. Подробный разбор, счётчики, временные интервалы и точные выводы: A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
+- Не просить владельца заново генерировать этот же файл. Важные выводы уже зафиксированы в документе разбора.
+
+### Что делать следующему чату
+
+1. Прочитать новый документ разбора, этот handoff и обновлённую спецификацию.
+2. Внести исправление подписи отсутствующего Publisher ID: ожидание определения песни не должно выглядеть как ошибка API.
+3. Разобрать точную точку вызова originalFileInfoApi и найти доказуемый способ раньше привязать Publisher ID к текущей ревизии. Не ставить prefetchProven=true без фактического доказательства и не ослаблять проверки последовательности.
+4. Проверить, что после появления точного ID проверка запускается для последней песни, а ответы старых песен отбрасываются.
+5. Сократить повторные диагностические записи, чтобы тест из 12+ переключений сохранялся без потери событий.
+6. Пройти быстрые переключения A→B→A, «Моя волна» → собственная песня, пауза → ожидание → следующая песня; сохранить блокировку кнопок до точной идентификации.
+7. Прогнать полный набор регрессий, собрать одну финальную подписанную APK A1-405 и передать владельцу для проверки на HONOR 50.
+
+### Строгий статус
+
+Не объявлять работу исправленной по одному только исправлению подписи. Нужно устранить задержку получения/привязки идентификатора, сохранить fail-closed кнопки, пройти регрессии и получить реальный PASS владельца на HONOR 50.
