@@ -1,0 +1,337 @@
+# A1-405 — отдельное расследование и исправление Android Account / Passport prompt
+
+Дата: 14.12.2026  
+Статус: **OPEN / ROOT CAUSE NOT PROVEN / IMPLEMENTATION NOT STARTED / NO A1-405 APK / OWNER ACCEPTANCE OPEN**.
+
+## 0. Назначение и границы
+
+Это отдельная P0-задача CELIKOM Android A1. Она не является частью A1-404 current-song UI.
+
+Цель: установить, какой именно компонент и вызов вызывает повторяющееся системное окно Android, связанное с доступом к аккаунту Яндекса, номеру телефона, email или другому аккаунтному ресурсу; устранить только доказанную ошибочную инициацию запроса, сохранив законное владение аккаунтами Android, существующую CELIKOM-сессию и оригинальную Яндекс Музыку.
+
+Владелец использует один HONOR 50 / Android 13. Другого телефона нет. Старые окна уже закрыты, новые скриншоты недоступны. **Не просить владельца искать или повторно присылать старые скриншоты. Не требовать второй телефон.** Сначала выполнить статический аудит и анализ уже имеющихся диагностик. Только если без runtime evidence нельзя доказать инициатора, подготовить одну целевую diagnostic APK с простым сценарием для того же HONOR 50.
+
+Не считать задачу закрытой только потому, что окно не появилось в одной короткой сессии. Не считать регистрацию hook доказательством того, что вызов был перехвачен.
+
+## 1. Репозиторий и изоляция параллельной работы
+
+Основной репозиторий: manufact-test/nomusic.
+
+Основная ветка A1: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+
+Отдельная ветка этой задачи: experiment/android-a1-account-prompt-p0-20261214.
+
+Ветка A1-405 создана от актуального на момент передачи HEAD основной ветки:
+7a0c5fb3d7e204a899cc1d09a563fcafc02d7363
+Коммит был только handoff/build-only для A1-404; runtime source в нём не менялся.
+
+Перед началом работы обязательно получить live HEAD A1-405 и проверить diff от base commit. Не считать приведённый SHA текущим HEAD после начала работы.
+
+**Почему отдельная ветка обязательна:** A1-404 и A1-405 могут затронуть общий файл ExitCallsiteWitness.java. Не работать одновременно в одной ветке и не перезаписывать изменения другого чата. Не переносить изменения A1-405 в основную ветку автоматически. После завершения обеих задач провести отдельный 3-way review общего файла и только затем интегрировать.
+
+## 2. Историческая последовательность — только подтверждённые факты
+
+### A1-395 — первое зафиксированное появление проблемы
+
+Документ: docs/android/A1-395-PACKAGE-AUTHORITY-FIX-HANDOFF-20261213.md.
+
+Build commit:
+a1a746a0a8e5f5e328df589c53921c7a1a8db6bf
+
+В A1-395 workflow впервые включил:
+- CELIKOM_A1_PASSPORT_SYNC_TRIAL = 1;
+- CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL = 0.
+
+Функция _repair_only_owned_passport_sync() меняет ровно одну clone-owned строку в outer resources.arsc:
+- было: com.yandex.passport.sync.ru.yandex.music;
+- стало: com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab.
+
+При этом account-type resource trial оставался выключен. Встроенный publisher APK assets/lspatch/origin.apk сохранялся byte-for-byte. Это изменение authority собственного Sync Provider клона, а не изменение токенов, аккаунтов или account type.
+
+**Владелец сообщил, что после установки A1-395 появились системные запросы доступа.** Это важная временная связь, но пока не доказательство причинности.
+
+A1-395 отклонена владельцем. Её APK повторно не устанавливать и не просить владельца использовать её для теста.
+
+### A1-396 — временное отсутствие prompt не является доказанным исправлением
+
+Владелец сообщал, что на одном тесте A1-396 запросов к телефону/аккаунту не увидел и предположил, что проблема исправлена. Он закрыл вопрос только до возможного повторения. Это не полноценный regression PASS и не доказывает, что причина устранена.
+
+Инструкция того теста: docs/android/A1-396-HONOR50-OWNER-MANUAL-TEST-RU.txt.
+
+### A1-397 — prompt вернулся
+
+Документ: docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md.
+
+После A1-397 владелец снова увидел системное окно доступа к аккаунту Яндекса. Владелец не подтверждал, что хочет предоставлять неизвестный доступ.
+
+По source comparison, функциональные изменения A1-397 затрагивали NativeCurrentSong.java и верхнеуровневую song/FileInfo correlation в ExitCallsiteWitness.java. AccountManager/Passport bridge не был функционально переписан A1-397 и уже существовал в A1-396 runtime baseline. Поэтому нельзя автоматически объявлять A1-397 причиной повторного окна.
+
+### A1-398 — добавлен read-only witness, но инициатор не пойман
+
+Документ: docs/android/A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md.
+
+Runtime commit:
+3a3c1f33e590392cda2b3343ee3a6efca072f4b7
+
+Добавлен read-only witness для AccountManager.getAuthToken(...) и getAuthTokenByFeatures(...). Реальный вызов проходит через chain.proceed() без подмены результата. Witness ограничен 32 событиями и фиксирует API overload, process, категорию account type, requester package constant и первый Yandex caller class/method из ограниченного stack scan.
+
+Но A1-399 прямо фиксирует:
+- реальных runtime-событий нового witness на момент handoff не было;
+- ARM13 Redroid clone startup/resumed gate был NO_GO, поэтому отсутствие события в таком прогоне не доказывает отсутствие вызова;
+- точный API/caller, который запускает системное окно, не установлен.
+
+### Повторение 14.12.2026
+
+Владелец сообщил, что системный prompt снова появился и ничем не отличался от ранее присланных окон. Историческое описание владельца:
+- системное окно Android, в котором фигурировали «Яндекс Музыка» и «Яндекс»;
+- последовательные запросы, описанные как доступ к номеру телефона, затем email и затем ещё один доступ;
+- в одном из прежних окон отображался российский номер, который владелец прямо назвал не своим и не номером CELIKOM.
+
+Точная дословная строка каждого окна и точный класс Activity не сохранены. Не придумывать их. В последнем эпизоде владелец был вынужден закрыть окно одним из предложенных действий из-за сильной нагрузки на телефон; принял он или отклонил конкретный запрос — не зафиксировано. Не делать предположений о том, какое согласие уже выдано.
+
+Важно: пользовательское описание «запрос на телефон/email» само по себе не доказывает, что это Android runtime permission READ_PHONE_STATE/READ_CONTACTS. Это может быть account credential grant, account picker, sync/authenticator flow или другой системный экран. Точный класс и API надо установить.
+
+## 3. Уже имеющиеся диагностики
+
+### 3.1 A1-397 owner diagnostic
+
+Файл: CELIKOM-A1-Diagnostics-1797180581687.txt  
+Размер: 244,637 bytes; 2,706 строк.  
+SHA-256:
+564eeb51ad5d58c1a08e4e575882aaa51dda03a8675e7aaffa7317de76047d82
+
+Счётчики, приведённые в A1-398:
+- ACCOUNT_BRIDGE / QUERY / STOCK_TO_OWN: 48;
+- ACCOUNT_BRIDGE / CONSTRUCTOR / STOCK_TO_OWN: 48;
+- ACCOUNT_ADD / CLONE_OWN / DENIED: 96;
+- ACCOUNT_QUERY / PUBLISHER_TYPE / ZERO: 192;
+- ACCOUNT_QUERY / CLONE_OWN / ZERO: 6;
+- ACCOUNT_REGISTRY / ANDROID / RETURN: 102;
+- ACCOUNT_OWNER: 6 событий OWN_ABSENT / PUBLISHER_PRESENT;
+- MASTER_TOKEN_HOOK и MASTER_TOKEN_DECRYPT_HOOK были зарегистрированы;
+- фактических MASTER_TOKEN_READ и MASTER_TOKEN_DECRYPT в этом TXT: 0.
+
+### 3.2 Последний доступный A1-404 owner diagnostic
+
+Файл: CELIKOM-A1-Diagnostics-1797234297133.txt  
+Размер: 321,145 bytes; 3,290 строк.  
+SHA-256:
+d856a42820d207e0b505268f507d5b8dc4ac7c5a93db1233b2ac726311bbdc5c
+
+Файл уже был предоставлен владельцем и находится в текущей истории/передаче. Не просить владельца повторно собирать этот же TXT, если он доступен.
+
+Проверка самого файла показала:
+- ACCOUNT_AUTH_TOKEN_HOOK зарегистрирован в CLONE_MAIN и CLONE_PASSPORT;
+- ACCOUNT_AUTH_TOKEN_API: 0 событий;
+- ACCOUNT_GRANT: 0 событий;
+- ACCOUNT_PICKER: 0 событий;
+- ACCOUNT_ADD: 68 событий CLONE_OWN / DENIED;
+- ACCOUNT_QUERY: 154 события;
+- ACCOUNT_OWNER: 6 событий OWN_ABSENT / PUBLISHER_PRESENT;
+- MASTER_TOKEN_READ: 0;
+- MASTER_TOKEN_DECRYPT: 0;
+- MASTER_TOKEN_HOOK / MASTER_TOKEN_DECRYPT_HOOK регистрации присутствуют.
+
+**Интерпретация:** witness registration подтверждён, но в этой конкретной диагностической сессии не зафиксировано ни одного вызова getAuthToken/getAuthTokenByFeatures и ни одного события grant/picker. Это не доказывает, что prompt не вызывался в другой момент или что witness покрывает фактический call path. 68 DENIED и 154 QUERY подтверждают активность account bridge, но не доказывают, что именно addAccountExplicitly вызвал системное окно. Не объявлять DENIED непосредственной причиной.
+
+Оба диагностических TXT содержат приватные runtime сведения. Не добавлять сырые файлы в публичный GitHub. В GitHub хранить только безопасные агрегаты, enum и результаты тестов.
+
+## 4. Текущее состояние исходного кода
+
+Основной файл:
+android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
+
+Подтверждённые константы:
+- PACKAGE = pro.celikom.yandex.nativeclonelab;
+- STOCK_ACCOUNT_TYPE = com.yandex.passport;
+- OWN_ACCOUNT_TYPE = com.yandex.passport.pro.celikom.yandex.nativeclonelab;
+- Passport process = PACKAGE + ":passport".
+
+В существующем installCloneAccountTypeBridge():
+- hook Account(String,String) remaps только STOCK_ACCOUNT_TYPE → OWN_ACCOUNT_TYPE;
+- AccountManager.getAccountsByType(STOCK_ACCOUNT_TYPE) направляется на OWN_ACCOUNT_TYPE;
+- addAccountExplicitly(...) вызывает настоящий API через chain.proceed(), наблюдает только результат/категорию и не подменяет его;
+- getAuthenticatorTypes() наблюдается;
+- getPassword(account) наблюдается только для clone-owned account;
+- устанавливается read-only installAccountAuthTokenRequestWitness().
+
+В getAuthToken witness:
+- перехватываются getAuthToken и getAuthTokenByFeatures;
+- реальный вызов проходит через chain.proceed();
+- не используется chain.setResult;
+- не подменяются account, token, password, permissions или return value;
+- записывается ограниченный набор безопасных категорий и caller class/method.
+
+В A1-398 добавлен также CI gate helper:
+android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py
+Он пытается классифицировать resumed Activity:
+- GrantCredentialsPermissionActivity → ACCOUNT_GRANT;
+- ChooseTypeAndAccountActivity / ChooseAccountActivity → ACCOUNT_PICKER.
+
+Но это наблюдение делается в disposable CI/Redroid snapshot и не даёт само по себе связи конкретного AccountManager API с конкретным системным окном на HONOR 50.
+
+Текущая проверка исходников показала:
+- файл android/native-yandex-hooklab/ci/test_a1_398_account_auth_token_witness.py существует;
+- текущий .github/workflows/android-a1-account-ui-security-contract.yml содержит inline source assertions по witness;
+- отдельный test_a1_398_account_auth_token_witness.py в текущем workflow явно не вызывается. Следующий чат должен перепроверить live HEAD и исправить интеграцию теста, если gap сохранился.
+
+Исторические запуски account UI contract:
+- #49146178734 — IndexError;
+- #49146244425 — IndentationError, line 297.
+Это исторические результаты. Текущий workflow-файл в передаваемом source выглядит с исправленной структурой/отступами; не утверждать, что старые ошибки продолжают существовать. Повторно запустить актуальный workflow и зафиксировать фактический результат.
+
+## 5. Главная неизвестность
+
+Нужно доказать всю цепочку:
+
+1. Кто инициирует запрос: CELIKOM main process, CELIKOM :passport process, оригинальный Yandex package, authenticator/SyncAdapter, Android system service или иной компонент.
+2. Какой точный API/call site запускает системное окно.
+3. Какой Android system Activity/component отображается: credential grant, account picker, runtime permission или иной экран.
+4. Какой account type / authenticator / SyncProvider authority задействован — только в безопасной категории, без записи account name/телефона/email.
+5. Почему окно появляется в одной версии/сценарии, пропадает в другом и затем возвращается.
+6. Является ли причиной неправильная конфигурация clone-owned SyncProvider authority, существующий AccountManager bridge, вызов Passport SDK, оригинальный Yandex caller, старое системное состояние HONOR 50 или комбинация факторов.
+
+Не путать:
+- отображаемую Android подпись «Яндекс Музыка» с фактическим package/UID инициатора;
+- регистрацию hook с фактическим вызовом;
+- AccountManager.addAccountExplicitly DENIED с вызовом, открывшим grant UI;
+- регистрацию master-token hooks с фактическим чтением/дешифрованием токена;
+- отсутствие события в неуспешном CI startup с доказательством отсутствия вызова.
+
+## 6. Обязательный порядок расследования
+
+### Этап A — контрольная точка и исторический diff
+
+1. Получить live HEAD ветки A1-405 и убедиться, что он основан на 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363.
+2. Сравнить функциональные изменения A1-394 → A1-395 → A1-396 → A1-397 → A1-398 → текущий runtime.
+3. Отдельно вывести таблицу: commit/version, changed files, account/manifest/resource changes, owner prompt observation, доказанность.
+4. Не считать только совпадение по времени доказательством причины.
+
+### Этап B — APK / Manifest / resources audit
+
+Используя уже существующие CI artifacts/releases и pinned original Yandex inputs, если они доступны:
+1. Сравнить A1-395, A1-396, A1-397 и актуальный clone APK без установки старых APK на HONOR 50.
+2. Проверить outer AndroidManifest.xml, resources.arsc, authenticator.xml, sync-adapter XML, SyncProvider component/authority, authenticator service, declared permissions и package ownership.
+3. Сравнить embedded assets/lspatch/origin.apk с исходным publisher APK и подтвердить byte-for-byte сохранность.
+4. Проверить точные значения STOCK_ACCOUNT_TYPE / OWN_ACCOUNT_TYPE и фактическую конфигурацию clone authenticator. Не выводить состояние только из environment variable.
+5. Установить, какие именно ресурсы и компоненты менялись между A1-394 и A1-395, и сохранялись ли они в A1-396/A1-397/A1-404.
+6. Не публиковать APK или приватные artifacts. Не переустанавливать A1-395/A1-396/A1-397 на HONOR 50.
+
+### Этап C — статический call graph
+
+1. Проследить все существующие Passport/Auth/AccountManager/SyncAdapter entry points в точной версии встроенного Yandex APK и clone process.
+2. Проследить вызовы AccountManager, которые могут инициировать credential grant, account picker, authenticator setup или sync:
+   - getAuthToken / getAuthTokenByFeatures;
+   - addAccount / confirmCredentials / updateCredentials;
+   - getAccountsByType / getAccountsByTypeAndFeatures;
+   - getPassword / peekAuthToken / invalidateAuthToken;
+   - authenticator / SyncAdapter / ContentResolver paths;
+   - любые реально найденные дополнительные методы.
+3. Не добавлять hook на все методы подряд. Сначала доказать конкретный путь по DEX/call graph/manifest/resource.
+4. Определить фактический package/class/method и процесс, а не только отображаемую label.
+5. Проверить, кто владеет соответствующим authenticator и SyncProvider authority. Android ownership не обходить.
+6. Разделить три разных класса системных окон: credential grant, account picker и runtime permission. Не подменять одно другим в отчёте.
+
+### Этап D — минимальная read-only диагностика, только если она действительно нужна
+
+Если статический аудит не даёт точного initiator:
+1. Проверить, может ли существующий A1-398 witness поймать реальный API call.
+2. Проверить, почему в последнем owner TXT есть hook registration, но нет ни одного ACCOUNT_AUTH_TOKEN_API.
+3. Проверить, почему CI resumed-Activity witness не даёт корреляции к API call и был ли clone process реально запущен в том тесте.
+4. Добавить только минимальный event на доказанном call site либо на доказанном system-activity boundary. Не добавлять blanket AccountManager hooks, polling, accessibility, notification listener, новые permissions или фоновые observers.
+5. Логировать только:
+   - API/method enum;
+   - CLONE_MAIN / CLONE_PASSPORT / PUBLISHER / SYSTEM category;
+   - безопасную package/class/method category;
+   - account type category (CLONE_OWN / PUBLISHER_TYPE / OTHER_TYPE);
+   - event sequence / phase / result category;
+   - resumed Activity class category, если она достоверно доступна.
+6. Не логировать account name, phone, email, raw UID, authToken, password, cookie, Bundle contents, extras, полный stack trace или любые пользовательские секреты.
+7. Сохранить исходное поведение: только pass-through chain.proceed(); никакой подмены результата, исключения, account, token, permission или ownership.
+8. Если нужна owner diagnostic APK, собрать один промежуточный PRIVATE DIAGNOSTIC APK с тем же package, постоянной подписью и UPDATE_EXISTING. Владелец использует только свой HONOR 50. Дать ему 3–4 коротких шага; не просить скриншоты и не просить намеренно вызывать grant. При повторном prompt — не разрешать доступ, выбрать отказ/закрытие без выдачи grant, после стабилизации экспортировать существующую диагностику и отправить TXT.
+9. Если diagnostic APK не нужна, не создавать её «для галочки». Переходить к минимальному исправлению, опираясь на доказанный source/binary path.
+
+## 7. Исправление — только после доказательства причины
+
+Разрешено:
+- исправить конкретный неверный вызов или конфигурацию clone-owned компонента;
+- исправить только доказанное несоответствие собственного SyncProvider/Authenticator resource;
+- удалить конкретную ошибочную инициацию credential grant, если доказано, что она не нужна для CELIKOM и вызывает нежелательное окно;
+- добавить узкий тест, который гарантирует, что исправленный call path не запускает этот запрос;
+- сохранить необходимую CELIKOM account/session functionality и корректный Android ownership.
+
+Запрещено:
+- отключать весь AccountManager bridge наугад;
+- обходить Android account ownership / authenticator signature checks;
+- подменять account type, publisher account, password, master token, authToken, cookie или успешный auth result;
+- автоматически нажимать Allow/Confirm/Continue;
+- подавлять системное окно, не исправив инициатора;
+- удалять/пересоздавать Android accounts;
+- очищать app data/cache, делать logout/uninstall или менять аккаунты владельца;
+- менять package identity, signer, target SDK, permissions или manifest без доказанного основания;
+- переписывать весь Passport SDK или оригинальный Yandex APK;
+- менять backend, платежи, Firebase/NAV17 или unrelated UI.
+
+Не откатывать A1-395 SyncProvider authority fix только потому, что prompt впервые наблюдался после A1-395. Сначала доказать, что конкретно этот authority/SyncAdapter path инициирует окно и что безопасная альтернативная конфигурация сохраняет работу.
+
+## 8. Обязательные тесты и CI
+
+1. Выполнить test_a1_398_account_auth_token_witness.py и включить его в актуальный account security workflow.
+2. Проверить static/pass-through контракт: оригинальный API вызывается ровно один раз; нет setResult/credential substitution/ownership bypass.
+3. Добавить behavioral tests для найденного call path: ожидаемый вызов/неожиданный вызов, процесс, тип аккаунта, результат, grant activity correlation.
+4. Проверить manifest/resources parity для original publisher и clone. Оригинальные APK/splits не меняются.
+5. Запустить актуальный android-a1-account-ui-security-contract workflow; старые IndexError/IndentationError не считать текущим результатом.
+6. Проверить Android 13 disposable Redroid/ARM13 только как технический тест. Если clone не стартовал или не resumed, отсутствие prompt — NOT_TESTED, не PASS.
+7. Сохранить отдельные результаты для source tests, CI workflow и реального HONOR 50. Не смешивать их.
+8. Не запускать unrelated A1-404 song/UI tests как условие этой отдельной задачи, кроме проверок отсутствия побочных изменений в общем файле.
+
+## 9. Финальная APK и проверка владельцем
+
+После доказанного root cause, минимального исправления и обязательных CI gates:
+1. Собрать одну финальную A1-405 owner-test APK через существующий owner build-only path.
+2. Package: pro.celikom.yandex.nativeclonelab.
+3. Owner signer SHA-256 должен оставаться:
+   048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+4. Только UPDATE_EXISTING. Не fresh install.
+5. Проверить source commit, package, signer, ABI, asset provenance и SHA-256. Скачать APK обратно из private Draft Release и повторно сверить SHA-256.
+6. Product release не публиковать.
+7. Передать владельцу APK и короткий HONOR 50 checklist из отдельного файла.
+
+На HONOR 50:
+- оригинальная Яндекс Музыка остаётся установленной;
+- CELIKOM устанавливается поверх текущей версии;
+- данные CELIKOM, сессия и системные аккаунты не удаляются;
+- обычное открытие CELIKOM и штатное использование не должны вызывать нежелательный account/phone/email grant prompt;
+- CELIKOM и оригинальная Яндекс Музыка должны продолжать работать в рамках существующей архитектуры.
+
+Если prompt повторится:
+- не выдавать неизвестный доступ;
+- если доступен безопасный «Отклонить» — выбрать его; иначе закрыть окно без подтверждения;
+- после стабилизации телефона экспортировать существующий диагностический TXT;
+- не требовать скриншот, если его нет;
+- задача остаётся FAIL, пока причина не найдена и исправление не подтверждено.
+
+## 10. Условия завершения
+
+A1-405 можно закрыть только когда одновременно:
+- конкретный инициатор/API/system component установлен и документирован;
+- объяснено, почему prompt возвращался после временного отсутствия на A1-396;
+- исправление минимально и не обходит Android ownership;
+- тесты доказывают, что нежелательный grant path не запускается;
+- account-specific CI проходит без suppression/manual exception;
+- финальная APK проверена по package/signature/provenance/SHA;
+- владелец выполнил UPDATE_EXISTING на HONOR 50 и подтвердил отсутствие prompt при обычном сценарии;
+- существующая CELIKOM-сессия и оригинальная Яндекс Музыка сохранили работоспособность.
+
+CI PASS без реального owner retest не закрывает задачу. Если точная причина пока не доказана, честный статус — OPEN; не объявлять проблему решённой.
+
+## 11. Что передать в конце
+
+- Root-cause report: точный инициатор, API, process, package/class, system Activity, account/authenticator/SyncProvider resource path.
+- Таблица A1-395/A1-396/A1-397/A1-398/current с доказанными изменениями.
+- Минимальный fix commit и полный diff.
+- Результаты всех account-specific tests и CI.
+- Если требовалось — diagnostic APK, её SHA и owner TXT; иначе объяснить, почему дополнительная диагностика не понадобилась.
+- Одна финальная подписанная A1-405 APK, SHA-256, private Draft Release URL и короткая инструкция UPDATE_EXISTING.
+- Обновлённые A1-405 specification, owner checklist и handoff.
+- Никаких изменений общего NEXT-CHAT.md до согласованной интеграции с A1-404.
