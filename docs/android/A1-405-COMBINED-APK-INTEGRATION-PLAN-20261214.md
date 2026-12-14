@@ -1,3 +1,5 @@
+**АКТУАЛЬНОЕ ПРИМЕЧАНИЕ (14.12.2026): интеграция уже завершена, combined APK собрана. Не повторять merge. Следующая работа идёт в существующей integration branch; подробности — в разделе 13 и новом post-combined handoff.**
+
 # A1-405 — план интеграции двух Android веток и единой owner APK
 
 Дата: 14.12.2026.  
@@ -263,3 +265,40 @@ APK остаётся подписанной тем же persistent owner signer 
 - Account prompt на Redroid не тестировался: на чистом госте нет owner Yandex account. HONOR 50 owner acceptance обязателен.
 - Song-status state: PARTIALLY_COMPLETED; Publisher Track ID latency остаётся открытой.
 - Никаких GitHub Releases / Draft Releases не создавалось. Выдаётся один Actions artifact с одной APK.
+
+
+---
+
+## 13. Актуальное состояние после первой combined owner APK — 14.12.2026
+
+**Важно: интеграция двух веток уже выполнена. Не запускать повторный merge.**
+
+Фактический результат:
+- integration branch: `experiment/android-a1-405-combined-owner-honor50-20261214`;
+- merge commit: `096c6433c71df5f31451987edc3c1c22cf27457`;
+- build source: `5fd754dfa1b7d975c51518083176fca16663d122`;
+- Actions run #36: `49315346933` SUCCESS;
+- единственный artifact: `celikom-a1-405-honor50-apk`, ID `16767271801`;
+- APK SHA-256: `003b939b0e9589426b838a32368810b675c9a9d8ee1ca9aa7e62ebc6d6120320`;
+- package: `pro.celikom.yandex.nativeclonelab`;
+- versionCode: 24025542;
+- owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`;
+- UPDATE_EXISTING; fresh install запрещён.
+
+Новая диагностика владельца:
+- CELIKOM-A1-Diagnostics-1797261450254.txt;
+- SHA-256 `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`;
+- две приложенные копии идентичны;
+- buffer dropped 3,305 events / 675,474 bytes;
+- последняя revision 50 без Publisher digest; presence check skipped;
+- 18 HTTP completed, 6 applied, 12 stale dropped;
+- WebPanel JS evaluation 2–3 ms для последней revision;
+- album vs My Wave не разделены в этом файле.
+
+Текущая задача — продолжить status identity binding на integration branch и после минимального подтверждённого fix собрать одну новую combined APK. Не создавать новые integration branch, не объединять исходные ветки повторно, не менять Account / Passport fix и не создавать GitHub Release/Draft.
+
+См.:
+- A1-405-POST-COMBINED-DIAGNOSTIC-FIRST-MESSAGE-20261214.md;
+- A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt;
+- A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md, раздел 12.
+
