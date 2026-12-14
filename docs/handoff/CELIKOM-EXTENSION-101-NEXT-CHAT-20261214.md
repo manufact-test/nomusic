@@ -4,10 +4,12 @@
 **Scope:** CELIKOM Chromium browser extension (Chrome / Brave), Manifest V3.  
 **Repository:** `manufact-test/nomusic`  
 **Working branch:** `main`  
-**Latest observed main HEAD:** `cb34878c486a2a40236b2f2c60ed06679188a83b` (11 Dec 2026)  
+**Runtime source baseline:** `e36b87fefb94d84b33ef83beda47abf7568c3f47` (extension 0.4.101). **Last non-handoff main HEAD before this documentation update:** `cb34878c486a2a40236b2f2c60ed06679188a83b` (11 Dec 2026). **Current docs HEAD after handoff updates:** `62c928a1b99a06fe731616af9af9e14e626ce5e5` (14 Dec 2026). No extension runtime source files changed after the 0.4.101 baseline.  
 **Extension version:** `0.4.101` (`extension/manifest/manifest.json` and `extension/package.json`).
 
 ## 0. Mandatory instruction for the next chat
+
+Short first-message text is also saved at `docs/handoff/CELIKOM-EXTENSION-101-FIRST-MESSAGE-FOR-NEXT-CHAT-20261214.md`.
 
 **Do not start diagnostics, code changes, builds, version bumps, releases, or publication on your own. Wait for the owner to tell you exactly which diagnostics to run and what to inspect.**
 
