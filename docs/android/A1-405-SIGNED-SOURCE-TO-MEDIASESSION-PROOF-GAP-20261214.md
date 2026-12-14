@@ -62,3 +62,28 @@ Protected: frozen audio `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`, Account/Pass
 6. Only after both joins are proven may a provenance receipt authorize the existing exact `setPublisherTrackId()` path. Keep the original FileInfo hook as fallback and preserve all revision, ownerEpoch, session, generation and stale-callback guards.
 
 **Decision:** Publisher Track ID source proof remains **NOT PROVEN**; A1-405 remains **NOT ACCEPTED**. No owner APK, release, branch merge, audio, Account/Passport or package/signer change was made by this audit.
+
+
+## Follow-up audit: exact MediaMetadata writer framework value sources — 15.12.2026
+
+- **CI:** [Actions #49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112), SUCCESS.
+- **Audit source commit:** `afc533f912ab3f65cd9b3536caf857b42ac42ed6`; this commit changes only the read-only audit script. The subsequent live branch HEAD is `f0df773af9a97da6a8859e88f635ed10e8babaf5`, whose only change is a workflow-comment trigger. Android runtime remains unchanged since `c27dda9e748a18367239f4b87671072a18d00f2d`.
+- The audit again checked 254,355 signed DEX methods and six direct `MediaSession.setMetadata()` calls across five producer methods. The one typed `MEDIA_ITEM` identity edge at upstream depth 3 remains a candidate only; it is not joined to the selected source setter, source generation, live PeriodID or selected MediaSession metadata revision.
+- The one discovered MediaMetadata object field has five producer reads, seven writer methods and ten write sites. The extended trace now exposes exact framework callee symbols on writer value paths:
+  - `android.media.session.MediaController.getMetadata()`;
+  - `android.os.Parcelable.Creator.createFromParcel()`.
+  These identify the immediate value-return sources, not the original selected Track/MediaItem or source.
+- Four same-receiver field joins were observed. None establishes a unique final writer or a dominating write (`unique_final_writer_for_read=false`, `write_dominates_read=false`); the written values contain no typed Track/MediaItem/source identity. Writer caller walks at upstream depths 1 and 2 found no common typed identity edge.
+- No same-method join was found between creator `tCa(String)`, FileInfo `@Query(trackId)`, and media ID. The separate arbitrary-song semantic Publisher ID proof remains unavailable.
+- The workflow securely retrieved the already authorized original XAPK, verified its pinned size/hash, ran the bounded read-only audit and erased the ephemeral archive. No raw original identity, original method/field names or binary were exported. No Java/runtime/audio/account/package/signer changes and no APK build or release occurred.
+
+### Next exact investigation
+
+1. Start from the one depth-3 typed `MEDIA_ITEM` edge and the one MediaMetadata field; do not repeat the broad scan.
+2. Resolve the exact `MediaController` object whose `getMetadata()` return value reaches the writer field. Prove which selected MediaSession that controller represents, and whether the same returned MediaMetadata object is the one passed to the specific `MediaSession.setMetadata()` call and CELIKOM metadata sequence/revision.
+3. Continue the depth-3 MediaItem object path back to the actual original source setter, source generation and live PeriodID. The controller/metadata path and source path must meet on the same object or another exact identity-preserving reference; temporal proximity and matching display metadata do not count.
+4. Keep the creator `tCa(String)` versus FileInfo `@Query(trackId)` semantic question separate. Require a positive same-track proof; do not promote a numeric string by shape alone.
+5. If static analysis cannot prove these joins, design only a narrowly scoped read-only runtime witness with opaque per-process object tokens and exact source/session/metadata/revision generations. Revalidate exact references immediately before and after any candidate bind.
+6. Until both joins are proven, do not call the existing `setPublisherTrackId()` path from the source candidate. Preserve the original FileInfo fallback and all revision, ownerEpoch, session, generation and stale-callback guards.
+
+**Decision:** the audit and its CI passed, but Publisher Track ID source proof remains **NOT PROVEN** and A1-405 remains **NOT ACCEPTED**. No APK was built.
