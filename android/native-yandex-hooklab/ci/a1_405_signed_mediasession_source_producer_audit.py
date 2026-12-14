@@ -493,6 +493,9 @@ def resolve_writer_value_source(dex, method, flags, code_off, site):
                 return {
                     "kind": "METHOD_RETURN",
                     "callee_token": method_token(callee),
+                    "callee_owner": callee[0],
+                    "callee_method": callee[1],
+                    "callee_signature": callee[2],
                     "callee_owner_category": owner_category(callee[0]),
                     "return_type_category": type_category(callee[2].split(")")[-1]),
                     "call_pc": call_pc,
@@ -1320,6 +1323,9 @@ def inspect_upstream_identity(splits, producer_methods):
                         if typed_args:
                             writer_call_edges.append({
                                 "callee_token": method_token(target),
+                                "callee_owner": target[0],
+                                "callee_method": target[1],
+                                "callee_signature": target[2],
                                 "callee_owner_category": owner_category(target[0]),
                                 "role": event.get("role", "OTHER_METHOD"),
                                 "identity_is_common": event.get("kind") == "CALL_WITH_TYPED_IDENTITY",
