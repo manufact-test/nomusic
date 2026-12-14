@@ -218,8 +218,11 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
     def test_exports_a1_405_signed_update_apk_without_runtime_report(self):
+        report = self.accepted_report()
+        report["passport_sync_config_trial_only"] = True
+        report["independent_clone_owned_account_type_trial_only"] = True
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "405"}):
-            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+            result = export_after_build_only(self.source, report, self.runner)
         target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405
         self.assertTrue(target.is_file())
         self.assertEqual(result["name"], OUTPUT_NAME_405)
@@ -229,6 +232,12 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertFalse(result["native_runtime_tested"])
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
+
+    def test_a1_405_export_requires_clone_owned_passport_account_type(self):
+        with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "405"}):
+            with self.assertRaisesRegex(ValueError, "A1_405_ACCOUNT_TYPE_ISOLATION_REQUIRED"):
+                export_after_build_only(self.source, self.accepted_report(), self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
 
     def test_default_export_remains_a1_388_for_the_historical_workflow(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "388"}):
