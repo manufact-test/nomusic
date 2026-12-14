@@ -141,7 +141,7 @@ Do not start Phase E runtime optimization until the new owner TXT is correlated 
 - Новый диагностический TXT изучен полностью как файл; внутри него есть потеря части потока из-за переполнения диагностического буфера.
 - Подтверждён дефект подписи: отсутствие точного Publisher Track ID отображается общим сообщением «Повторите проверку», хотя запрос к серверу ещё не выполнялся.
 - Измеренная задержка находится до запуска запроса, на этапе получения/привязки Publisher Track ID. Сам запрос после привязки быстрый.
-- Исправление A1-405 ещё НЕ внесено. Финальной APK A1-405 нет. Owner acceptance OPEN / NOT ACCEPTED.
+- Исправление A1-405 частично внесено: нейтральная подпись ожидания точного Publisher ID и ограниченная дедупликация диагностических событий закоммичены в `dc18f1abe78b271b1f92d14fe7b6b73da4435abd`; отдельный test-only CI добавлен в `2f721af663b99f166ca2bcf3672d771d7e1fe106`. Реальное ускорение получения/привязки Publisher ID пока НЕ доказано и НЕ исправлено. Финальной APK нет. Owner acceptance OPEN / NOT ACCEPTED.
 
 ### Контрольные точки
 
@@ -179,3 +179,43 @@ Do not start Phase E runtime optimization until the new owner TXT is correlated 
 ### Строгий статус
 
 Не объявлять работу исправленной по одному только исправлению подписи. Нужно устранить задержку получения/привязки идентификатора, сохранить fail-closed кнопки, пройти регрессии и получить реальный PASS владельца на HONOR 50.
+
+
+## 10. Обязательная интеграция отдельной P0 Account / Passport перед общей APK — 14.12.2026
+
+Пользователь передал завершённую отдельную задачу по повторяющемуся Android Account / Passport access окну. Это обязательная часть той же итоговой owner APK для HONOR 50; отдельную APK для неё НЕ собирать и не передавать.
+
+### Подтверждённая отдельная ветка
+
+- Repository: `manufact-test/nomusic`.
+- Account prompt branch: `experiment/android-a1-account-prompt-p0-20261214`.
+- Последний документационный HEAD account branch: `3b191e646089c6a532b149b1ed30c79b60e8f921`.
+- Runtime fix: `c63ef6c375f4d98fce5b797c96ae11eab860d00f` — PackageManager launcher Activity resolution.
+- Workflow/provenance fix: `3431a19067b25d1a194f9221d2139397252a14eb`.
+- Android 13 Redroid install/startup: CI run `49285578454`, attempt 2 — PASS.
+- Root cause was traced to Android Authenticator / SyncAdapter / SyncManager. Account type and sync authority are separated into clone-owned namespace; PackageManager activity resolution, activity permission, foreign-package filtering and provenance parsing were fixed.
+- Redroid proves boot/install/resolve/launch/process/resumed foreground only. Clean Redroid has no owner account, therefore it cannot prove disappearance of the real account grant prompt. Account prompt owner acceptance on HONOR 50 remains OPEN.
+
+### Текущая ветка и интеграционные риски
+
+- Current-song/status branch HEAD: `2f721af663b99f166ca2bcf3672d771d7e1fe106`.
+- Account prompt branch HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`.
+- Общая исходная база обеих веток: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
+- Ветки разошлись: account branch содержит 75 коммитов поверх базы, current branch — 15. Не выполнять blind merge и не перезаписывать один набор файлов другим.
+- Подтверждённые конфликтующие файлы: `owner_phone_diagnostic_artifact.py` и `test_owner_build_only_artifact.py`.
+- Обе задачи используют идентификатор A1-405 / `CELIKOM_A1_BUILD_OUTPUT_VERSION=405`, но для разных функций. В итоговой ветке нужен один однозначно названный combined owner-test artifact, не два отдельных файла.
+- Current branch добавил flavor `diagnostic/final`; account branch требует в build report `passport_sync_config_trial_only=true` и `independent_clone_owned_account_type_trial_only=true`. При объединении сохранить account fail-closed gate и ввести единый combined flavor/output.
+- В общей сборке обязательны: `CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL=1`, `CELIKOM_A1_PASSPORT_SYNC_TRIAL=1`, `CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=1`; значение `OWN_ACCOUNT_TYPE_TRIAL=0` из status-only workflow для combined APK недопустимо.
+- Сохранить current-branch source version monotonic guard `CELIKOM_A1_SOURCE_VERSION_CODE` и persistent owner signer / UPDATE_EXISTING.
+
+### Обязательный порядок интеграции перед APK
+
+1. Повторно проверить live HEAD обеих веток и их commit ancestry непосредственно перед merge.
+2. Создать отдельную integration branch от актуальной current-song/status ветки; исходные две ветки оставить нетронутыми.
+3. Перенести account branch целиком с сохранением истории, разрешая конфликты вручную. Не терять account workflows, audit scripts, Redroid install/resume gate, documentation, owner signer/provenance checks.
+4. Объединить exporter и tests: один combined A1-405 owner APK; account trial report flags обязательны; отдельная status-only diagnostic APK не выпускается.
+5. Объединить build gates: account/authenticator/SyncAdapter/source audit + Redroid install/startup/resumed checks; current-song Java model and trace tests; embedded WebPanel Node tests; A1-392/393/396/397; privacy/buffer and owner signer/provenance checks; x64 compile and ARM13 paired/clone-alone gates where applicable.
+6. Проверить source versionCode, package `pro.celikom.yandex.nativeclonelab`, owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, ABI, UPDATE_EXISTING, no fresh install, no data reset, no logout.
+7. Собрать и передать ровно одну APK. Redroid startup PASS не подменяет HONOR 50 account-prompt acceptance и не считается финальной приёмкой.
+
+Никакой финальной APK не собирать из одной ветки до завершения этой интеграции. Не создавать отдельный Draft/отдельную APK для account prompt. Существующие A1-404 и прежние Draft не удалять и не заменять.

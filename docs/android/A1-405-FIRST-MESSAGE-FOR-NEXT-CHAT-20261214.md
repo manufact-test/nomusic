@@ -170,7 +170,7 @@ VersionCode диагностической APK: 24025542
 
 ## Запреты
 
-Не менять MAINLINE-1 и замороженную аудиобазу 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261; Cipher, декодер, AudioTrack, источник/рендерер звука и объединение источников; Start/Stop/Restore; Passport/AccountManager и отдельную P0 системного окна; Firebase/NAV17; системные разрешения; сервер и оплату; пакет и подпись; посторонний интерфейс.
+Не менять MAINLINE-1 и замороженную аудиобазу 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261; Cipher, декодер, AudioTrack, источник/рендерер звука и объединение источников; Start/Stop/Restore; Firebase/NAV17; системные разрешения; сервер и оплату; пакет и подпись; посторонний интерфейс. Отдельная P0 Account/Passport теперь является обязательной задачей интеграции перед общей APK; не переделывать её с нуля и не выпускать отдельную APK.
 
 Не добавлять опрос по таймеру, новый наблюдатель, новый серверный запрос/адрес, новые разрешения, эвристики по времени/названию/исполнителю или второй источник текущей песни.
 
@@ -183,3 +183,22 @@ VersionCode диагностической APK: 24025542
 - Инструкция установки без удаления старой CELIKOM и без очистки данных.
 - Короткий чек-лист владельцу на HONOR 50.
 - Статус NOT ACCEPTED до реального PASS владельца.
+
+
+## Обязательное дополнительное направление перед финальной APK: Android Account / Passport P0
+
+Пользователь передал готовую отдельную задачу, которую нужно включить в ту же итоговую APK. Не начинать её расследование с нуля и не собирать отдельную APK.
+
+Account branch: `experiment/android-a1-account-prompt-p0-20261214`  
+Account branch HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`  
+Runtime fix: `c63ef6c375f4d98fce5b797c96ae11eab860d00f`  
+Workflow/provenance fix: `3431a19067b25d1a194f9221d2139397252a14eb`  
+Redroid Android 13 install/startup PASS: run `49285578454`, attempt 2.
+
+Суть уже выполненной работы: устранена причина повторного Android Account / Passport access prompt через clone-owned account type и sync authority; исправлено PackageManager-разрешение Launcher Activity, проверки Activity permission/foreign packages и provenance parser. Redroid подтвердил boot/install/launch/resumed foreground, но не проверил реальный prompt: на чистом Redroid нет owner account. HONOR 50 acceptance остаётся обязательной.
+
+Перед APK обе ветки должны быть объединены аккуратно. Общая база: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`. На момент передачи current branch HEAD — `2f721af663b99f166ca2bcf3672d771d7e1fe106`, account branch HEAD — `3b191e646089c6a532b149b1ed30c79b60e8f921`. Ветки diverged; blind merge запрещён. Конфликты как минимум в `owner_phone_diagnostic_artifact.py` и `test_owner_build_only_artifact.py`; обе задачи используют A1-405, поэтому нужен единый combined flavor/output и один APK.
+
+Для combined build обязательны `CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL=1`, `CELIKOM_A1_PASSPORT_SYNC_TRIAL=1`, `CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=1`. Сохранить account report gates `passport_sync_config_trial_only=true` и `independent_clone_owned_account_type_trial_only=true`, current source-version monotonic guard, persistent owner signer, пакет и UPDATE_EXISTING. В один CI gate включить account static/source audits + Redroid install/startup/resume, status latency Java/Node/Python tests, A1-392/393/396/397, x64/ARM13 проверки и provenance/signature validation.
+
+Не собирать APK из одной ветки до интеграции. Не передавать две APK. Финальный результат — одна подписанная owner APK для общей проверки на HONOR 50; Account prompt остаётся NOT ACCEPTED до реальной проверки владельца.
