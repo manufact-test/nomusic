@@ -455,3 +455,49 @@ A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
 - диагностический буфер не теряет события на целевом прогоне.
 
 A1-405 остаётся NOT ACCEPTED до полного технического PASS и реального PASS владельца.
+
+
+## 15. Runtime checkpoint после анализа владельца — 14.12.2026
+
+### Изменения, уже внесённые в код
+
+Runtime commit: dc18f1abe78b271b1f92d14fe7b6b73da4435abd.
+
+1. NativeCurrentSong.State.versionLabel() сначала проверяет signed-in, затем отсутствие точной Publisher identity. При отсутствии identity возвращает нейтральную подпись «Определяем песню для проверки версии CELIKOM…». Настоящие API failures и NONE/PENDING/APPROVED labels сохранены.
+2. canSuggest() и canUpload() не менялись и остаются fail-closed.
+3. NativeCurrentSongStatusTrace получил ограниченную semantic dedup с максимумом 256 process-local keys. Дедуп затрагивает только повторные MEDIASESSION_SNAPSHOT/PUBLISHED, FILEINFO_BIND/NO_MATCH/NO_UNIQUE_CANDIDATE и PRESENCE_DECISION/SKIPPED/NO_EXACT_PUBLISHER_TRACK_ID.
+4. DiagnosticSessionBuffer по-прежнему ограничен 256 KiB; лимит не увеличен.
+5. Добавлены Java и embedded WebPanel regressions для identity pending, stale Publisher identity и сохранения реальных failure labels.
+6. Добавлен синтетический тест 12 ревизий с callback storms: сохраняются первые missing-ID/NO_MATCH события, changed Publisher digest, BOUND, presence STARTED/APPLIED; проверяются нулевые dropped/truncated events в пределах старого буфера.
+
+### CI evidence
+
+- Run #49286728760 — SUCCESS: A1-405 status latency test-only workflow. Java state/correlation/privacy/12-transition tests, actual embedded WebPanel Node tests, A1-392/A1-393/A1-396/A1-397, status trace and owner artifact/signer contracts.
+- Run #49286270328 — SUCCESS: full x64 module compile.
+- Run #49286270292 — SUCCESS: clone-alone differential ARM13.
+- These results are not a full paired ARM13 25/25 acceptance and do not prove real HONOR 50 latency has been fixed.
+- The diagnostic APK from source commit 1bc3b0a predates dc18f1a and does not contain these runtime changes.
+
+### Что всё ещё не исправлено
+
+Основная задержка Publisher Track ID capture/binding остаётся OPEN.
+
+rememberFileInfoRequestTrackId() still records prefetchProven=false. claimForNextMetadata() still requires explicit prefetch proof. claimForCurrentMetadata() still requires exact current metadata sequence/revision. The hook's originalFileInfoApi marker and the subsequent warmFileInfoGrantFromPublisherTrackId() call are not, by themselves, sufficient proof that the captured request is a next-song prefetch.
+
+Next work:
+- inspect exact originalFileInfoApi discovery and invocation context;
+- prove prefetch semantics from a concrete callsite or keep prefetchProven=false;
+- preserve previous-ID, MediaSession, metadata/callback sequences, revision and ownerEpoch guards;
+- after exact binding, refresh only the latest current revision;
+- prove stale responses cannot mutate a new song and cannot leave it stuck;
+- test A→B→A, My Wave ↔ native songs, pause ≥10 seconds → next, 12+ transitions, panel reopen, background/resume and process restart.
+
+Do not add polling, another observer, a second song source, new endpoints or relaxed correlation heuristics.
+
+### Current branch checkpoint
+
+- Current-song branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- HEAD at handoff: 21a508f06cde7af9f448c6b39530d7ae18fe217f.
+- Runtime code: dc18f1abe78b271b1f92d14fe7b6b73da4435abd.
+- Test workflow: 2f721af663b99f166ca2bcf3672d771d7e1fe106.
+- Account / Passport work is on a separate branch and must be integrated only after the song-status bug is fixed; see A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md.
