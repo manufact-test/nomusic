@@ -67,7 +67,7 @@ Protected: frozen audio `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`, Account/Pass
 ## Follow-up audit: exact MediaMetadata writer framework value sources — 15.12.2026
 
 - **CI:** [Actions #49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112), SUCCESS.
-- **Audit source commit:** `afc533f912ab3f65cd9b3536caf857b42ac42ed6`; this commit changes only the read-only audit script. The subsequent live branch HEAD is `f0df773af9a97da6a8859e88f635ed10e8babaf5`, whose only change is a workflow-comment trigger. Android runtime remains unchanged since `c27dda9e748a18367239f4b87671072a18d00f2d`.
+- **Audit source commit:** `afc533f912ab3f65cd9b3536caf857b42ac42ed6`; this commit changes only the read-only audit script. The following code/test checkpoint is `f0df773af9a97da6a8859e88f635ed10e8babaf5`, whose only code-side change is a workflow-comment trigger. Later commits on the branch update only the handoff/evidence documentation. Android runtime remains unchanged since `c27dda9e748a18367239f4b87671072a18d00f2d`.
 - The audit again checked 254,355 signed DEX methods and six direct `MediaSession.setMetadata()` calls across five producer methods. The one typed `MEDIA_ITEM` identity edge at upstream depth 3 remains a candidate only; it is not joined to the selected source setter, source generation, live PeriodID or selected MediaSession metadata revision.
 - The one discovered MediaMetadata object field has five producer reads, seven writer methods and ten write sites. The extended trace now exposes exact framework callee symbols on writer value paths:
   - `android.media.session.MediaController.getMetadata()`;
