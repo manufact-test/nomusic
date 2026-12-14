@@ -1,7 +1,7 @@
 # A1-404 — аудит, диагностика и исправление current-song UI CELIKOM Android
 
 Дата: 14.12.2026  
-Статус: **SOURCE AUDIT COMPLETE / PRESENTATION BUG CONFIRMED / OWNER-EPOCH GAPS IDENTIFIED / IMPLEMENTATION NOT STARTED / NO A1-404 APK / OWNER ACCEPTANCE OPEN**.
+Статус: **RUNTIME FIX IMPLEMENTED / JAVA + A1-392/393/397 PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / NODE + OWNER APK BUILD PENDING / OWNER ACCEPTANCE OPEN**.
 
 Это прямое продолжение CELIKOM Android A1. Документ содержит текущие факты, диагноз и обязательное ТЗ. Не начинать проект заново, не менять MAINLINE-1 и не менять frozen audio baseline.
 
@@ -15,7 +15,7 @@
 - Диагностика владельца показывает 21 захваченный FileInfo request, 16 привязок к current revision и 5 непривязанных запросов. Она не связывает каждый status event с song/revision/ownerEpoch/stateSequence/UI payload. Поэтому конкретный ответ сервера, применённый к чужой песне, пока не доказан.
 - Направление исправления известно. Новая архитектура, второй song observer, polling, новый источник ID и эвристики по времени не нужны.
 
-Задача остаётся OPEN до технических регрессий и реальной проверки владельцем на HONOR 50.
+Runtime fix и технические регрессии реализованы/пройдены; Node embedded WebPanel gate и финальная A1-404 APK ещё впереди. Owner acceptance остаётся OPEN до реального PASS на HONOR 50.
 
 ## 1. Репозиторий и контрольные точки
 
@@ -345,3 +345,81 @@ NativeCurrentSongTest.java уже закрепляет это поведение
 - Исторический owner rejection: A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md.
 
 Сырой owner diagnostic не загружать в публичный GitHub. Его нужно перенести/приложить к следующему чату отдельно, если вложение не переносится автоматически.
+
+
+## 16. Реализация A1-404 и результаты технических проверок (14.12.2026)
+
+### Контрольные точки после реализации
+
+- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- Runtime code commit A1-404: `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`.
+- Commit с обновлением A1-392/393/397 и account UI static contract: `30e63d6a9d7df88eb62c533855c49593715f3c5f`.
+- Commit с исправлением static contract для escaped Java WebPanel literal: `2b427dc2e2e6dfe8691570ed53df95c22975c1f7`.
+- Текущий source HEAD до handoff/build-trigger commit: `5907b0ab1df5b93d865c386e65fb6dcde5bb1ea4`.
+- A1-402 APK source commit: `6d7b68a121d858a32e0c8ddf81127d3d643f8c1e`.
+- Runtime base до A1-404: `43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae`.
+- Frozen audio baseline остаётся `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`; audio-код не менялся.
+
+### Решение по дополнительной диагностике
+
+Повторно изучены существующие `NativeDiagnosticAccess`, `DiagnosticFileSnapshot`, `DiagnosticSessionBuffer` и owner APK exporter.
+
+Существующий exporter ограничивает объём/размер диагностических событий и позволяет безопасно экспортировать текущую диагностику, но не содержит полной event-level связи между presence request/result, song revision, ownerEpoch, stateSequence и итоговым WebPanel payload. Добавить такую связь технически возможно, но для этого пришлось бы отдельно инструментировать несколько runtime call sites и выпускать дополнительный диагностический билд.
+
+**Промежуточная Diagnostic APK не собиралась.** Причина: подтверждённая причина UI mismatch уже однозначно установлена в source; ownerEpoch gaps также исправляются атомарными state guards и покрыты Java tests. Новая диагностика не нужна для реализации этих конкретных исправлений и создала бы лишний цикл установки/сбора TXT. Если на A1-404 останется воспроизводимый mismatch, event-level correlation можно добавить адресно, без эвристик и без изменения поведения приложения.
+
+Вложение `CELIKOM-A1-Diagnostics-1797234297133.txt` использовано; SHA-256 совпадает с указанным владельцем: `d856a42820d207e0b505268f507d5b8dc4ac7c5a93db1233b2ac726311bbdc5c`.
+
+### Runtime изменения
+
+1. `NativeCurrentSong.State.versionLabel()` теперь отдаёт checking label при `versionStatusRefreshing=true`, не показывая сохранённый NONE/PENDING/APPROVED как свежий результат.
+2. `publishSongState()` передаёт `versionStatusRefreshing` в единый JS payload.
+3. WebPanel вычисляет effective status: checking во время refresh; обе CTA fail-closed; duplicate panels скрыты до свежего результата. JS дополнительно проверяет effective status == NONE, поэтому stale CTA flags не разблокируют кнопки при PENDING/APPROVED.
+4. `setOwnerEpoch()` очищает старый Publisher Track ID, signed-grant proof, обычный presence status, failure и refreshing.
+5. `beginVersionStatus`, `setVersionStatusFromPresence`, `setVersionFailureFromPresence` и signed-grant approval проверяют snapshot + expected ownerEpoch атомарно внутри synchronized mutation.
+6. Сохранены существующие MediaSession → revision → Publisher Track ID correlation, owner state sequence и единый NativeCurrentSong source. Второй current-song source не создавался.
+7. Не добавлялись polling, observers, network requests, permissions или account APIs.
+
+Production runtime изменения ограничены двумя Java-файлами: `NativeCurrentSong.java` и `NativeCelikomWebPanel.java`. Остальные изменения — tests, owner APK packaging contract и документация.
+
+### Подтверждённые CI результаты
+
+| Проверка | Результат |
+|---|---:|
+| `NativeCurrentSongTest` | 206 PASS |
+| A1-392 | 7/7 PASS |
+| A1-393 | 8/8 PASS |
+| A1-397 | 7/7 PASS |
+| A1-394 paired original-first ARM13 | 25/25 resumed samples, 25/25 observations, stable=true, stage_a=PASS |
+| Clone-alone differential ARM13 | 25/25 observations, 25/25 resumed observations, stable=true |
+| Full x64 private module compile | PASS; private target classes included in APK |
+| A1 #170 read-only module compile | PASS |
+| Account/diagnostic UI isolated static contract | PASS |
+
+CI run links:
+
+- Paired ARM13 + JVM/Python regression: https://github.com/manufact-test/nomusic/actions/runs/49247031621
+- Clone-alone ARM13 (successful retry, attempt 2): https://github.com/manufact-test/nomusic/actions/runs/49246442721
+- Full x64 private module compile: https://github.com/manufact-test/nomusic/actions/runs/49246442735
+- A1 #170 read-only module compile: https://github.com/manufact-test/nomusic/actions/runs/49246442867
+- Account/diagnostic UI isolated contract: https://github.com/manufact-test/nomusic/actions/runs/49246840826
+
+Уточнения:
+- Первый clone-alone запуск завершился инфраструктурной ошибкой Android guest boot до установки/теста; повторный запуск успешно загрузил чистый guest и прошёл 25/25.
+- Clone-alone verdict `CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS` ожидаем: это контроль без publisher app, а не product/audio acceptance.
+- Paired ARM13 verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`: подтверждает lifecycle/stability gate, не воспроизведение музыки.
+- Первый A1-394 прогон до исправления старого static contract завершился failure; контракт обновлён, повторный прогон выше — SUCCESS.
+- Node actual embedded WebPanel suite ещё не запускался отдельно. Он включён обязательным шагом существующего owner build-only workflow и должен пройти до упаковки APK.
+- A1-404 owner APK build-only workflow пока намеренно не запускался: финальная сборка будет триггернута отдельным commit с маркером `[build-only-a1-404]` после подготовки handoff.
+
+### Следующий шаг
+
+1. Запустить существующий `.github/workflows/android-a1-388-owner-build-only.yml` с A1-404 marker. Workflow сначала запускает Java, Node и Python regressions; только после PASS собирает один подписанный UPDATE_EXISTING APK.
+2. Проверить package, persistent owner signer, ABI, source provenance, SHA-256; скачать APK обратно и повторить SHA-256 check.
+3. Оставить release private unpublished Draft.
+4. Передать владельцу APK и checklist ниже.
+5. Owner acceptance на HONOR 50 остаётся OPEN до фактического PASS.
+
+### Scope reminder
+
+В истории проекта остаётся отдельная открытая P0 по Android account-access prompt. Она не входит в текущий запрос A1-404 current-song UI. В рамках этой работы не расследовать и не менять Passport/AccountManager, account ownership, Firebase/NAV17, permissions или system grants; отдельная P0 остаётся отдельной задачей и не входит в текущую owner acceptance.
