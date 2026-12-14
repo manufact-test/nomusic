@@ -25,7 +25,6 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
-      - 'docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt'
       - '.github/workflows/android-a1-405-owner-build-only.yml'
   workflow_dispatch:
 
