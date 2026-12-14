@@ -369,7 +369,7 @@ jobs:
                   assert asset["digest"] == "sha256:" + hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["product_release"] is False
-          assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"
+          assert provenance["native_runtime_gate"] == "REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED"
           print("CELIKOM_A1_405_OWNER_TEST_DRAFT_READY", receipt["url"])
           PY
           download_dir="$RUNNER_TEMP/a1-405-release-assets"

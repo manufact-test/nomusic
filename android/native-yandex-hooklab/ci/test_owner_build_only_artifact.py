@@ -33,6 +33,8 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn("native_arm_redroid_boot_only.sh", workflow)
         self.assertIn("a1_405_redroid_install_existing_apk.py", workflow)
         self.assertIn("REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED", workflow)
+        self.assertIn('assert provenance["native_runtime_gate"] == "REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED"', workflow)
+        self.assertNotIn('assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"', workflow)
         self.assertIn("NOT_TESTED_NO_OWNER_ACCOUNT_ON_CLEAN_REDROID", workflow)
         self.assertIn('provenance["redroid_android13_startup_gate"] == "PASS"', workflow)
         self.assertIn('provenance["redroid_android13_clone_resumed"] is True', workflow)
