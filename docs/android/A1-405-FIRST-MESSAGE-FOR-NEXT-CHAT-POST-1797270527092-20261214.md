@@ -7,14 +7,15 @@
 1. Для части собственных песен в «Моей волне» не появляется точный Publisher Track ID, поэтому CELIKOM не может проверить наличие версии.
 2. После background / pause / screen lock / unlock / возврата в приложение или повторного открытия панели CELIKOM снова показывает поиск/проверку уже известной песни.
 
-Статус сейчас: **NOT ACCEPTED. Runtime fix для этих двух задач ещё не внесён. APK ниже — предыдущая диагностическая сборка, не финальный результат.**
+Статус сейчас: **PARTIALLY IMPLEMENTED / NOT ACCEPTED.** Lifecycle fix внесён в runtime и прошёл test-only регрессии. Publisher Track ID source proof остаётся открытым. После lifecycle commits новая combined APK НЕ собиралась; HONOR 50 acceptance отсутствует.
 
 ## 1. Репозиторий и неизменяемые условия
 
 - Repo: https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
-- Проверенный live HEAD при подготовке этого handoff: `e1fa547f5f5a7753f43ea1595eb752ea19c91061`.
-- HEAD включает документационные и audit-коммиты после последней APK. Перед любым изменением снова проверь live HEAD и рабочее дерево.
+- Runtime/source checkpoint на момент этой передачи: `c27dda9e748a18367239f4b87671072a18d00f2d`.
+- После документационного checkpoint `c82ee7dc8ff6f34c102867f2604bdc1640170534` в combined branch добавлено пять коммитов: lifecycle implementation (`21f1200`), signed-source audit (`200f325`), сохранение pending FileInfo при suspension (`a8121bb`), исправление audit/test (`35a9a07`), расширение MediaMetadata field-writer audit (`c27dda9`). После этого handoff commit(ы) будут docs-only.
+- Перед любым новым runtime изменением снова проверь live HEAD и рабочее дерево.
 - Последняя owner APK была собрана из source commit `4886bafff7df748e8fa6ba4f37fb25f84ba01c72`; это не новый фикс.
 - Song-status и Account / Passport ветки **уже объединены**. Повторный merge, новая ветка и изменение исходных веток запрещены.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
@@ -48,13 +49,13 @@
 
 1. **Owner diagnosis:** `A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md` — полный разбор 16 revisions и owner TXT.
 2. **FileInfo / prefetch provenance:** `A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md`, Actions #49305133013 SUCCESS. Аннотация `FileInfoApi @Query(trackId)` доказывает смысл параметра на API boundary, но не доказывает, к какой текущей песне относится запрос. Ynison queue/currentPlayableIndex и Timeline Window не дали безопасного source join.
-3. **Signed source → MediaSession:** `A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md`, Actions #49358465287 SUCCESS. Проверено 254 355 signed DEX methods: шесть прямых `MediaSession.setMetadata()` вызовов в пяти producer methods; 12 one-hop callers. На глубине 0–1 прямой Track/MediaItem/source join не найден. Это **не** доказывает отсутствие связи глубже.
+3. **Signed source → MediaSession:** `A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md`. Первичный scan #49358465287 SUCCESS был расширен. Последний audit — Actions #49384712084 SUCCESS, source `c27dda9e`. Повторно проверены 254 355 signed DEX methods: шесть прямых `MediaSession.setMetadata()` calls в пяти producer methods. Теперь прослежены три upstream hops; найден один typed `MEDIA_ITEM` identity edge на глубине 3. Это новый producer candidate, но не доказательство связи с выбранным source/PeriodID и конкретной MediaSession metadata revision. Дополнительно найдено одно поле `MediaMetadata`, пять чтений в producer methods, семь writer methods и десять write sites; в writer traces нет typed Track/MediaItem/source identity, а на двух upstream уровнях writer path такой identity join не найден. Итоговый verdict: `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`. Exact source-to-MediaSession proof остаётся **NOT PROVEN**.
 
 Остаются два самостоятельных доказательных пробела:
 - связать конкретный original Track/MediaItem и выбранный source generation / current PeriodID с **той же самой** выбранной MediaSession metadata revision;
 - доказать, что original creator `tCa(String)` для произвольных песен семантически несёт именно тот Publisher Track ID, который передаётся в FileInfo `@Query(trackId)`. Наличие числовой строки само по себе этого не доказывает.
 
-**Следующий узкий source pass:** продолжить alias/dataflow на 2+ upstream hops от конкретных signed MediaSession metadata producers: receiver, аргументы, поля, ветвления и return values до того же original Track/MediaItem и source setter. Отдельно сопоставить creator `tCa(String)` с positive FileInfo captures. Не повторять общий 254k-method scan и не останавливаться на старом one-hop результате.
+**Следующий узкий source pass:** не повторять общий 254k-method scan. Использовать уже найденный typed `MEDIA_ITEM` edge на depth 3 и конкретное поле `MediaMetadata`: продолжить точное alias/dataflow через writer receiver/value, caller arguments, поля и ветвления до того же самого original MediaItem/Track и выбранного source setter/PeriodID. Отдельно доказать, что creator `tCa(String)` для arbitrary songs совпадает по семантике с annotated FileInfo `@Query(trackId)`; сверить positive FileInfo captures. Текущий static audit уже SUCCESS, но verdict остаётся `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
 
 Запрещено:
 - подменять Publisher ID значением MediaSession ID;
@@ -65,52 +66,64 @@
 
 Если точный source proof не найден — не делать unsafe bind. Записать конкретное отсутствующее звено и оставить fail-closed поведение. Не выдавать UI-маскировку за исправление Publisher ID.
 
-## 3. Lifecycle / повторный поиск: что уже найдено в коде
+## 3. Lifecycle / повторный поиск: текущий статус после runtime changes
 
-Это отдельный дефект поведения UI/status. По текущему source audit уже доказан повторный запуск **presence/status check** при возврате; фактическое уничтожение MediaSession на паузе пока не подтверждено owner-логом.
+Исходный дефект был подтверждён source audit: onActivityResumed() запускал refreshCustomerSongStatus(false), cache имел TTL 15 секунд, а открытие новой WebPanel добавляло дополнительные refresh-входы. Поэтому уже известная песня могла снова показывать поиск после возврата.
 
-### Подтверждённая цепочка повторной проверки
+### Что уже изменено в runtime
 
-1. В `ExitCallsiteWitness.prepareOwnerDiagnostics()` обработчик `Application.ActivityLifecycleCallbacks.onActivityResumed()` каждый раз вызывает:
-   `autoStartOwnerIfSession(activity)` → `syncCustomerSongState()` → `refreshCustomerSongStatus(false)`.
-   `onActivityPaused()` только записывает lifecycle event; сам по себе он current song не очищает.
-2. В `refreshCustomerSongStatus(false)` есть verified cache всего на **15 секунд**. Cache hit требует совпадения Publisher Track ID, MediaSession ID, revision и ownerEpoch. После истечения 15 секунд тот же самый трек снова запускает `tracks/version-status?service=yandex&track_id=...`.
-3. При новом запросе `beginVersionStatus()` устанавливает `versionStatusRefreshing=true`; `NativeCurrentSong.State.versionLabel()` показывает «Проверяем наличие версии CELIKOM…». Поэтому пользователь видит, будто песню снова ищут, хотя это повторная проверка статуса.
-4. При открытии панели есть дополнительные refresh-входы:
-   - `openBrandedCelikomPanel()` вызывает refresh до показа WebView;
-   - `NativeCelikomWebPanel.onPageFinished()` снова вызывает `commands.refreshSongStatus()`;
-   - встроенный `NATIVE_JS` при старте отправляет `refresh-song`.
-   Вызовы дедуплицируются во время одного in-flight запроса и частично прикрыты 15-секундным cache, но остаются избыточными.
-5. `NativeCelikomWebPanel.show()` создаёт новый экземпляр панели и новый WebView. HTML начинается с placeholder «Загрузка версии песни…». Текущий тест `tests/webpanel-current-song.test.mjs` (Regression 2) специально проверяет новый renderer: сначала пустое состояние, затем hydration из native snapshot. Это безопасно против старого UI, но создаёт повторный визуальный старт поиска при каждом reopen, если не гидрировать его уже известным native state до показа.
+Изменения находятся в существующей combined branch:
 
-### Что НЕ следует путать с повторной проверкой
+- 21f120011e3020ce537e0d5df770f4f5fe9ec253 — основной lifecycle fix.
+- a8121bbb887d75a406cd38d86a631d65f2db2dfe — сохранение pending exact FileInfo handoff при временной suspension MediaSession.
+- 35a9a0737ff8002a0c87f9710663272344d76a8e — исправление тестовой проверки после refinement.
+- Текущий runtime/source checkpoint после последующего read-only audit: c27dda9e748a18367239f4b87671072a18d00f2d.
 
-- `NativeCurrentSong.observe(metadata)` сохраняет revision, Publisher ID и status, если metadata действительно не изменилась.
-- При `observe(null)` или изменении metadata состояние очищается и создаётся новая revision.
-- При изменении ownerEpoch `setOwnerEpoch()` намеренно очищает Publisher ID и presence state.
-- Hook `MediaSession.setActive(false)` и `release()` удаляет session из active map; если это была текущая session и другой active session нет, последующий `selectLatestActiveCustomerMediaSession()` может вызвать `observe(null)` и реальный сброс snapshot.
+Реализовано:
 
-Последний пункт — **возможный второй механизм**, но пока не доказано, что Яндекс выполняет `setActive(false)` / `release()` именно при обычной паузе, сворачивании или screen lock. В owner TXT 1797270527092 присутствуют только `ACTIVITY_PHASE=CREATED/STARTED/RESUMED`; событий PAUSED/STOPPED и полноценного background→resume цикла нет. Поэтому не утверждать, что MediaSession точно уничтожается при блокировке телефона.
+1. Из onActivityResumed() удалён автоматический refreshCustomerSongStatus(false). Возврат Activity синхронизирует и публикует текущее состояние, но сам по себе не запускает presence HTTP.
+2. Убран refresh из updateDiagnosticButtonStatus(), из NativeCelikomWebPanel.onPageFinished() и из обычного JS startup WebPanel. Повторное открытие панели должно гидрировать уже имеющийся native snapshot.
+3. Удалён 15-секундный TTL для уже подтверждённого статуса. Повторное использование статуса привязано к той же exact selected MediaSession instance, metadata sequence, revision, Publisher Track ID и ownerEpoch.
+4. In-flight request и callback дополнительно проверяют MediaSession object и metadata sequence. При смене контекста старый callback отклоняется с MEDIASESSION_CONTEXT_CHANGED.
+5. Если выбранная MediaSession временно становится inactive и другой активной session нет, состояние переводится в sessionSuspended: последняя известная песня, Publisher ID и presence status сохраняются, но Suggest/Upload блокируются.
+6. При повторной активации той же session suspension снимается без создания новой song revision. При выборе другой MediaSession даже с идентичными metadata вызывается observeNewSession(): создаётся новая revision, Publisher ID и presence status старой session не переносятся.
+7. Pending exact FileInfo handoff сохраняется при временной suspension. При реальном release или смене выбранной session старые pending requests удаляются.
+8. Если нет активной selected MediaSession, presence refresh пропускается с NO_ACTIVE_SELECTED_MEDIASESSION. Это fail-closed поведение.
 
-### Требуемое поведение после исправления
+### Проверки после изменений
 
-- Background/foreground, pause/resume, screen lock/unlock, Activity recreation и WebView reopen сами по себе **не являются сменой песни**.
-- Для того же exact current identity сохраняются snapshot, Publisher ID и уже полученный presence result; при возврате UI сразу показывает известное состояние, а не placeholder/«Проверяем…».
-- Lifecycle hydration должна только публиковать текущий native snapshot. Не запускать новую сетевую проверку только из-за `onActivityResumed`, WebView `onPageFinished` или JS startup.
-- Проверка запускается при реальном изменении song revision / exact Publisher identity / ownerEpoch либо по явному force-refresh действию. Если понадобится тихая фоновая revalidation, она не должна сбрасывать видимый verified status или показывать spinner для того же identity.
-- Ключ cache/state минимум: exact selected MediaSession instance token (в пределах процесса), metadata sequence, MediaSession song ID, snapshot revision, exact Publisher Track ID и ownerEpoch; source generation добавлять только при наличии доказанного source witness. Не использовать title/artist как ключ.
-- При неоднозначности, смене владельца, другой session/track или stale callback — fail closed. CTA не должны активироваться от сохранённого статуса без подтверждённой текущей identity.
-- Если будет доказано, что `setActive(false)` временно вызывается при background, не трактовать это автоматически как новую песню: можно удержать last-known state отдельно как suspended, но действия оставить заблокированными до повторного подтверждения той же session/metadata. При `release()`, другой session или новом треке старую identity не переносить.
-- Не добавлять disk persistence только ради этого бага. Сначала исправить in-process lifecycle. После настоящего process death нельзя восстанавливать старый Publisher ID без новой exact identity/owner proof.
+- Actions #49383298703 — SUCCESS, test-only regression run на commit 35a9a073.
+- Java: 244 current-song/state cases PASS.
+- Trace/correlation/privacy/dedup/buffer: 90 cases PASS.
+- Diagnostic policy: 9 cases PASS.
+- Strict Yandex Track ID links: 16 cases PASS.
+- FileInfo proxy interface resolution: 4 cases PASS.
+- Embedded WebPanel scenarios — PASS.
+- A1-405 status/trace contract — 12 tests PASS, включая test_lifecycle_hydration_preserves_same_identity_without_research.
+- Сохранённые A1-392/A1-393/A1-396/A1-397 и Account/Passport regression checks в этом run также прошли.
+- Промежуточный test-only run #49382921936 после refinement завершился FAIL; причина была в устаревшей границе поиска теста. Проверка исправлена в commit 35a9a073, после чего #49383298703 прошёл полностью.
+- Последний audit #49384712084 — SUCCESS, но это read-only static audit, не Android build.
+
+Важно: test-only PASS не равен проверке на HONOR 50. После lifecycle changes новая combined APK не собиралась. Предыдущая owner APK из Actions #49347304331 остаётся старой диагностической сборкой и не содержит этих runtime changes.
+
+### Что ещё не подтверждено
+
+- В последнем owner TXT есть только ACTIVITY_PHASE=CREATED/STARTED/RESUMED; реальных PAUSED/STOPPED и полного background→resume цикла в нём нет.
+- Поэтому новый suspend/resume path пока подтверждён кодом и regression tests, но не реальным повторным тестом владельца на HONOR 50.
+- Не добавлять disk persistence. После настоящего process death нельзя восстанавливать Publisher ID без новой exact identity/owner proof.
+- Lifecycle fix не решает missing Publisher Track ID для ревизий, где original FileInfo API вообще не вызывается.
+
+Следующему чату не нужно заново писать lifecycle fix с нуля. Сначала повторно прогнать test-only suite на live HEAD c27dda9, проверить текущий diff и только затем исправлять обнаруженные реальные дефекты. После закрытия Publisher ID proof lifecycle-проверка на HONOR 50 остаётся обязательной частью финальной приёмки.
 
 ## 4. Пошаговое ДЗ следующему чату
 
 Выполняй именно в этом порядке. Не проси владельца повторно собирать тот же TXT и не выпускай промежуточную диагностическую APK.
 
 ### Шаг 1 — подготовка
-- Проверить live HEAD, branch, рабочее дерево и последние Actions.
+- Проверить live HEAD, branch, рабочее дерево и последние Actions. Исходная runtime/source точка передачи — `c27dda9e748a18367239f4b87671072a18d00f2d`; если HEAD изменился, зафиксировать новую точку.
 - Убедиться, что работа идёт в существующей combined branch; не создавать ветки и не делать merge.
-- Прочитать этот документ. Остальные три исследования выше уже сведены сюда; открывать исходный файл только при необходимости проверить конкретное доказательство.
+- Запустить test-only regression workflow на текущем HEAD до новых runtime edits. Не запускать owner build только ради проверки.
+- Прочитать этот документ. Остальные три исследования уже сведены сюда; открывать исходный файл только для точечной проверки доказательства.
 
 ### Шаг 2 — закрыть Publisher ID proof gap
 - Проследить конкретные signed-original MediaSession metadata producers минимум на 2+ upstream hops, с точным aliasing объекта Track/MediaItem.
@@ -119,13 +132,14 @@
 - Только если все связи доказаны, создать provenance receipt и привязать ID через существующий `CURRENT_CUSTOMER_SONG.setPublisherTrackId(pinned, exactId, ownerEpoch)` с проверками до и после bind. Существующий FileInfo путь оставить fallback.
 - При отсутствии proof не угадывать и не ослаблять gates. Сохранить конкретный blocker.
 
-### Шаг 3 — исправить lifecycle re-search
-- Разделить native state hydration и presence network refresh.
-- Убрать автоматический refresh из простого Activity resume; при resume публиковать уже существующий `CURRENT_CUSTOMER_SONG.state()`.
-- Убрать дублирование refresh из panel open / `onPageFinished` / JS startup: новый WebView должен получить native snapshot до показа, а не запускать новый lookup.
-- Сохранить 15s/in-flight dedup как защиту от параллельных запросов, но не использовать короткий TTL как причину заново показывать поиск на каждом lifecycle return. Для той же identity status остаётся видимым.
-- Проверить, вызывает ли Yandex `setActive(false)` или `release()` при pause/background. Не менять эту логику вслепую. Если это подтверждено, отделить suspended last-known state от active actionable state; при отсутствии exact повторного подтверждения CTA закрыты.
-- Не сбрасывать cache/state при Activity/WebView recreation. Не переносить status на новую revision, другую session или ownerEpoch.
+### Шаг 3 — проверить уже внесённый lifecycle fix, не переписывать его вслепую
+- Повторить test-only suite на текущем live HEAD и убедиться, что lifecycle contract, Java state tests, embedded WebPanel и retained regressions PASS.
+- Проверить в актуальном source diff, что resume, button update, WebPanel pageFinished и JS startup не запускают presence refresh сами по себе.
+- Проверить сохранение статуса для той же MediaSession instance + metadata sequence + revision + ownerEpoch после временной suspension и снятие suspension при возврате той же session.
+- Проверить, что новая MediaSession с теми же metadata создаёт новую revision и не наследует Publisher ID/status предыдущей session.
+- Проверить, что старые callback и FileInfo handoff отклоняются при настоящем release, смене session, ownerEpoch или track; временная suspension не должна преждевременно уничтожать точный pending FileInfo handoff.
+- Не возвращать 15s TTL и не добавлять disk persistence. Если тест или source audit найдёт дефект — исправлять точечно, сохранить fail-closed CTA.
+- Реальное подтверждение pause/background/lock/unlock выполнить владельцем на HONOR 50 только после выпуска единственной финальной combined APK.
 
 ### Шаг 4 — обязательные регрессии
 **Publisher identity / song status:**
@@ -180,6 +194,8 @@
 
 Продолжаем CELIKOM Android A1-405. Работай только в существующей ветке `experiment/android-a1-405-combined-owner-honor50-20261214` репозитория `manufact-test/nomusic`. Исходные ветки уже объединены — никаких новых веток и повторного merge.
 
-Единственный актуальный документ с полным ТЗ: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`. Прочитай его и выполняй пошагово. Там сведены три исследования, точные доказательства и обе задачи: missing exact Publisher Track ID в My Wave и повторная проверка песни после background/pause/lock/unlock/reopen.
+Единственный актуальный документ с полным ТЗ: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`. Прочитай его и выполняй пошагово. Runtime/source checkpoint на момент передачи: `c27dda9e748a18367239f4b87671072a18d00f2d`. Там сведены три исследования, диагностика и обе задачи: missing exact Publisher Track ID в My Wave и повторная проверка песни после background/pause/lock/unlock/reopen.
 
-Сначала закрой source proof для Publisher ID и lifecycle refresh, затем пройди все указанные регрессии. Сохрани Account / Passport P0 и frozen audio baseline. После полного PASS собери ровно одну общую owner-signed APK существующим workflow, только UPDATE_EXISTING. Не делай промежуточные APK и не объявляй задачу готовой до моего теста на HONOR 50.
+Lifecycle fix уже внесён в runtime commits `21f1200` и `a8121bb`; test-only suite прошёл на `35a9a07` (Actions #49383298703). Новая APK после этих изменений не собиралась, на HONOR 50 они ещё не проверены. Сначала повтори test-only на live HEAD, затем продолжи source proof по найденному depth-3 MEDIA_ITEM edge и MediaMetadata writer path. Не используй guessed identity и не ослабляй guards.
+
+Сохрани Account / Passport P0 и frozen audio baseline. После доказанного Publisher ID решения, проверки lifecycle и полного PASS собери ровно одну общую owner-signed APK существующим workflow, только UPDATE_EXISTING. Не делай промежуточные APK и не объявляй задачу готовой до моего теста на HONOR 50.
