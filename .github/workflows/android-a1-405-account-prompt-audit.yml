@@ -84,3 +84,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/a1_405_account_prompt_audit.py --xapk "$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Verify candidate A1-405 clone-owned account type is isolated
+        shell: bash
+        env:
+          CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
+          CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_405_account_prompt_audit.py --xapk "$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk" --require-isolated-account-type
