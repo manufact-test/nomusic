@@ -1,13 +1,18 @@
 CELIKOM Android A1-404 — ручная приёмка current-song UI на HONOR 50
 Дата: 14.12.2026.
-Технический статус: Java/A1-392/A1-393/A1-397, paired ARM13 25/25, clone-alone 25/25 и full x64 compile — PASS.
-Node embedded WebPanel regression: PASS в первом owner build attempt. Упаковка пока остановилась на устаревшем A1-396 static version contract; контракт обновлён на 404, повторный owner build запускается следующим commit.
-Ожидаемое имя единственной APK: CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk.
+Технический статус: Java/A1-392/A1-393/A1-396/A1-397, Node embedded WebPanel, paired ARM13 25/25, clone-alone 25/25 и full x64 compile — PASS.
+Финальная подписанная APK уже собрана и проверена:
+APK: CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+Скачать: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+SHA-256: b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11
 Package: pro.celikom.yandex.nativeclonelab.
 Owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
 Установка: UPDATE_EXISTING поверх установленной CELIKOM.
-SHA-256 APK: точное значение будет в приложенном BUILD-PROVENANCE.json и финальной передаче.
-Owner acceptance: OPEN до фактического PASS на HONOR 50. Первый build attempt 49251828852 не создал APK/Draft; Node test в нём прошёл.
+Private unpublished Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
+Provenance: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/BUILD-PROVENANCE.json
+SHA256SUMS: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/SHA256SUMS.txt
+Owner acceptance: OPEN до фактического PASS на HONOR 50.
+Это проверка интерфейса статуса песни, не проверка аудио-подмены.
 Это проверка интерфейса статуса песни, не проверка аудио-подмены.
 
 УСТАНОВКА
@@ -42,3 +47,16 @@ Owner acceptance: OPEN до фактического PASS на HONOR 50. Пер�
 - При FAIL: точный порядок переходов, title/artist/status, доступность обеих кнопок, был ли checking, время и скриншот.
 - Owner PASS обязателен. Java/Node/CI PASS не заменяет проверку на телефоне.
 - Любой воспроизводимый status/CTA mismatch означает NOT ACCEPTED; не закрывать задачу и не публиковать product release.
+
+
+АРТЕФАКТ И ПРОВЕРКА ПОДПИСИ
+- APK: CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+- SHA-256: b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11
+- Размер: 71 978 988 bytes
+- Package: pro.celikom.yandex.nativeclonelab
+- Version code: 24025542
+- Owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+- Source commit: 18b398f991f1c45063c3a344f60556b51e70ed81
+- Результат: persistent owner signer PASS; UPDATE_EXISTING PASS; ABI PASS; source provenance PASS; скачивание из Draft и повторная проверка SHA-256 PASS.
+- В Draft ровно один APK. Draft не опубликован; product_release=false.
+- CI не запускал APK на HONOR 50: реальная проверка владельцем остаётся обязательной.

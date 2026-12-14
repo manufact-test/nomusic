@@ -1,7 +1,7 @@
 # A1-404 — аудит, диагностика и исправление current-song UI CELIKOM Android
 
 Дата: 14.12.2026  
-Статус: **RUNTIME FIX IMPLEMENTED / JAVA + A1-392/393/397 PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / NODE PASS / OWNER APK BUILD PENDING / OWNER ACCEPTANCE OPEN**.
+Статус: **A1-404 SIGNED OWNER APK READY / JAVA + A1-392/393/396/397 + NODE PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / OWNER ACCEPTANCE OPEN**.
 
 Это прямое продолжение CELIKOM Android A1. Документ содержит текущие факты, диагноз и обязательное ТЗ. Не начинать проект заново, не менять MAINLINE-1 и не менять frozen audio baseline.
 
@@ -15,7 +15,7 @@
 - Диагностика владельца показывает 21 захваченный FileInfo request, 16 привязок к current revision и 5 непривязанных запросов. Она не связывает каждый status event с song/revision/ownerEpoch/stateSequence/UI payload. Поэтому конкретный ответ сервера, применённый к чужой песне, пока не доказан.
 - Направление исправления известно. Новая архитектура, второй song observer, polling, новый источник ID и эвристики по времени не нужны.
 
-Runtime fix и технические регрессии реализованы/пройдены; Node embedded WebPanel gate и финальная A1-404 APK ещё впереди. Owner acceptance остаётся OPEN до реального PASS на HONOR 50.
+Runtime fix, технические регрессии и финальная подписанная owner-test APK готовы. Owner acceptance остаётся OPEN до реального PASS на HONOR 50.
 
 ## 1. Репозиторий и контрольные точки
 
@@ -355,7 +355,7 @@ NativeCurrentSongTest.java уже закрепляет это поведение
 - Runtime code commit A1-404: `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`.
 - Commit с обновлением A1-392/393/397 и account UI static contract: `30e63d6a9d7df88eb62c533855c49593715f3c5f`.
 - Commit с исправлением static contract для escaped Java WebPanel literal: `2b427dc2e2e6dfe8691570ed53df95c22975c1f7`.
-- Текущий source HEAD до handoff/build-trigger commit: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
+- APK source commit: `18b398f991f1c45063c3a344f60556b51e70ed81` (документационный handoff update после этой сборки не меняет APK provenance).
 - A1-402 APK source commit: `6d7b68a121d858a32e0c8ddf81127d3d643f8c1e`.
 - Runtime base до A1-404: `43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae`.
 - Frozen audio baseline остаётся `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`; audio-код не менялся.
@@ -409,19 +409,56 @@ CI run links:
 - Clone-alone verdict `CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS` ожидаем: это контроль без publisher app, а не product/audio acceptance.
 - Paired ARM13 verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`: подтверждает lifecycle/stability gate, не воспроизведение музыки.
 - Первый A1-394 прогон до исправления старого static contract завершился failure; контракт обновлён, повторный прогон выше — SUCCESS.
-- Node embedded WebPanel suite прошёл в owner build attempt `49251828852`: `PASS: embedded WebPanel current-song status/CTA renderer`.
-- Тот же owner build attempt остановился до APK packaging на устаревшем A1-396 static contract, который требовал owner output version 402. Runtime tests и Node при этом прошли; ни APK, ни Draft не созданы.
-- A1-396 static contract обновлён на A1-404: output version, marker, APK filename и acceptance-plan path. Passport/AccountManager runtime assertions не менялись.
-- Следующий commit с маркером `[build-only-a1-404]` повторно запускает существующий owner build workflow. Он обязан пройти оставшиеся Python guards до packaging.
+- Node embedded WebPanel suite прошёл в owner build attempts `49251828852` и `49252609069`: `PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart and CTA regression scenarios`.
+- Первый owner build attempt `49251828852` остановился до packaging на устаревшем A1-396 static contract, который требовал output version 402. A1-396 static contract исправлен только на уровне ожидаемых owner output version/marker/APK/checklist; Passport/AccountManager runtime assertions не менялись.
+- Повторный owner build attempt `49252609069` завершился SUCCESS: Java, Node, Python, packaging, persistent owner signer, ABI, provenance, draft upload и downloaded-back SHA-256 verification прошли.
+- Финальная A1-404 APK создана; детали и ссылки приведены в разделе 17.
 
 ### Следующий шаг
 
-1. Запустить существующий `.github/workflows/android-a1-388-owner-build-only.yml` с A1-404 marker. Workflow сначала запускает Java, Node и Python regressions; только после PASS собирает один подписанный UPDATE_EXISTING APK.
-2. Проверить package, persistent owner signer, ABI, source provenance, SHA-256; скачать APK обратно и повторить SHA-256 check.
-3. Оставить release private unpublished Draft.
-4. Передать владельцу APK и checklist ниже.
-5. Owner acceptance на HONOR 50 остаётся OPEN до фактического PASS.
+1. Владелец скачивает единственную A1-404 APK по ссылке из раздела 17.
+2. Устанавливает её как UPDATE_EXISTING поверх текущей CELIKOM, без uninstall/clear data/logout.
+3. Проходит `A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt`.
+4. Возвращает PASS/FAIL по каждому пункту. При FAIL исправлять только воспроизводимый current-song UI дефект; не затрагивать отдельную P0 account prompt.
+5. Owner acceptance остаётся OPEN до реального PASS на HONOR 50.
 
 ### Scope reminder
 
 В истории проекта остаётся отдельная открытая P0 по Android account-access prompt. Она не входит в текущий запрос A1-404 current-song UI. В рамках этой работы не расследовать и не менять Passport/AccountManager, account ownership, Firebase/NAV17, permissions или system grants; отдельная P0 остаётся отдельной задачей и не входит в текущую owner acceptance.
+
+
+## 17. Финальная A1-404 owner-test APK
+
+### Артефакт
+
+- APK: `CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk`.
+- SHA-256: `b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11`.
+- Size: `71,978,988` bytes.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- Version code: `24025542`.
+- Install mode: `UPDATE_EXISTING`.
+- Owner signer provenance: `PERSISTENT_OWNER_SIGNER`.
+- Owner certificate SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- APK source commit: `18b398f991f1c45063c3a344f60556b51e70ed81`.
+- Owner build workflow: https://github.com/manufact-test/nomusic/actions/runs/49252609069
+- Draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
+- Direct APK: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+- Build provenance: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/BUILD-PROVENANCE.json
+- SHA256SUMS: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/SHA256SUMS.txt
+- Owner instructions in release: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/README-A1-404-RU.txt
+
+### Проверки артефакта
+
+- Exactly one APK: `single_apk_achieved=true`, `output_count=1`, `single_apk_structural=true`.
+- ABI: `NATIVE120_OWN_F_B0_PACKAGED_DEX_METHOD_ABI_PASS_NO_PUBLISHER_PATCH`.
+- 16 native libraries, 16 verified publisher source splits, all signed loader ABIs page-aligned.
+- Owner signer verified and matches pinned certificate.
+- Package and source version code verified.
+- Provenance source_commit and android_code_head match owner build commit.
+- APK downloaded back from Draft and SHA-256 rechecked: PASS.
+- Release `draft=true`, `product_release=false`; exactly one APK asset.
+- Build verdict: `OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED`.
+
+### Важное ограничение
+
+Это подписанная owner-test APK, подготовленная для проверки на HONOR 50. CI не устанавливал её на телефон: `native_runtime_tested=false`, `audio_tested=false`, `owner_phone_touched=false`. Это ожидаемо и не является PASS на устройстве. Не объявлять задачу принятой до реального owner PASS.

@@ -1,7 +1,7 @@
 # CELIKOM Android A1-404 — current state and execution handoff
 
 Дата: 14.12.2026  
-Статус: runtime fix implemented; Java/Python/ARM13/x64 technical gates PASS; Node + owner APK build gate pending; HONOR 50 owner acceptance OPEN.
+Статус: runtime fix implemented; Java/Node/Python/ARM13/x64 gates PASS; final signed A1-404 owner-test APK READY; HONOR 50 owner acceptance OPEN.
 
 ## 1. Контрольные точки
 
@@ -10,7 +10,7 @@
 - Runtime fix commit: `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`.
 - A1-392/393/397 + account UI contract update: `30e63d6a9d7df88eb62c533855c49593715f3c5f`.
 - Static contract escaped-source fix: `2b427dc2e2e6dfe8691570ed53df95c22975c1f7`.
-- Source HEAD before this handoff/build-trigger commit: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
+- APK source commit: `18b398f991f1c45063c3a344f60556b51e70ed81`.
 - A1-402 APK source commit: `6d7b68a121d858a32e0c8ddf81127d3d643f8c1e`.
 - Runtime base before A1-404: `43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae`.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
@@ -42,7 +42,7 @@
 - Full x64 private module compile: PASS, private class targets included.
 - A1 #170 read-only module compile: PASS.
 - Isolated account/diagnostic UI static contract: PASS.
-- Node embedded WebPanel renderer: PASS in owner build attempt 49251828852; owner packaging was blocked afterward by the stale A1-396 output-version assertion.
+- Node embedded WebPanel renderer: PASS in owner build attempt 49252609069. The first owner attempt 49251828852 had stopped on a stale A1-396 output-version assertion; that static test contract was updated to 404 without changing Passport/AccountManager runtime code.
 
 Runs:
 - Paired ARM13 + JVM/Python: https://github.com/manufact-test/nomusic/actions/runs/49247031621
@@ -51,24 +51,28 @@ Runs:
 - A1 #170 read-only module compile: https://github.com/manufact-test/nomusic/actions/runs/49246442867
 - Isolated account/diagnostic UI contract: https://github.com/manufact-test/nomusic/actions/runs/49246840826
 
-Node embedded WebPanel test PASS in owner build attempt 49251828852. That attempt stopped before packaging because retained A1-396 static contract still expected owner output version 402. The contract is now updated to A1-404 (version, marker, APK filename, acceptance-plan path); Passport/AccountManager runtime assertions were not changed. No APK or Draft was created. The existing owner build-only workflow will be rerun by the next [build-only-a1-404] commit.
+Owner build attempt 1 (49251828852) passed Node but stopped before packaging on a stale A1-396 static expectation for output version 402. The test contract was corrected to A1-404 only; Passport/AccountManager runtime assertions and code were untouched. Owner build attempt 2 (49252609069) completed SUCCESS and produced the final APK described below.
 
-## 5. Финальная сборка — следующий шаг
+## 5. Финальная APK — готова
 
-Use existing `.github/workflows/android-a1-388-owner-build-only.yml` with commit message marker `[build-only-a1-404]`.
+- File: `CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk`
+- Direct download: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+- SHA-256: `b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11`
+- Size: 71,978,988 bytes.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- Version code: `24025542`.
+- Install mode: `UPDATE_EXISTING`.
+- Persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- APK source commit: `18b398f991f1c45063c3a344f60556b51e70ed81`.
+- Owner build run: https://github.com/manufact-test/nomusic/actions/runs/49252609069
+- Draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
+- Provenance: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/BUILD-PROVENANCE.json
+- SHA256SUMS: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/SHA256SUMS.txt
+- Russian acceptance instructions attached to release: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/README-A1-404-RU.txt
 
-That workflow:
-1. Builds the module.
-2. Runs Java, Node and Python regressions.
-3. Verifies the pinned private XAPK.
-4. Packages exactly one signed A1-404 owner-test APK.
-5. Checks package, persistent owner signer, UPDATE_EXISTING, ABI and source provenance.
-6. Downloads the release asset back and verifies SHA-256.
-7. Creates only a private unpublished Draft.
+Checks passed: exactly one APK (`output_count=1`, `single_apk_structural=true`); 16 native libraries and 16 source splits; all signed loader ABIs page-aligned; `NATIVE120_OWN_F_B0_PACKAGED_DEX_METHOD_ABI_PASS_NO_PUBLISHER_PATCH`; package, version, source provenance and persistent signer verified; downloaded-back APK SHA-256 matches.
 
-Expected APK filename: `CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk`.
-
-Do not claim APK ready until the owner build workflow completes successfully. Do not publish a product release.
+Draft is unpublished and `product_release=false`. This is an owner-test package only: `native_runtime_tested=false`, `audio_tested=false`, `owner_phone_touched=false`. Do not claim HONOR 50 acceptance until the owner tests it.
 
 ## 6. HONOR 50 owner acceptance
 
@@ -76,7 +80,7 @@ Use `A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt`.
 
 Install only as UPDATE_EXISTING over the current CELIKOM; do not uninstall, clear data or logout. Test refreshing label/CTA/duplicate behavior, A→B→A, Wave, 12+ switches, panel reopen, background resume and full restart.
 
-Owner acceptance remains OPEN until the owner reports real PASS on HONOR 50. CI PASS is not phone acceptance.
+Owner acceptance remains OPEN until the owner reports real PASS on HONOR 50. CI PASS and APK packaging do not equal phone acceptance.
 
 ## 7. Scope guard
 
@@ -95,3 +99,16 @@ Do not modify MAINLINE-1/frozen audio, Cipher/decoder/AudioTrack, Start/Stop/Res
 - Stop reason: retained A1-396 test expected `CELIKOM_A1_BUILD_OUTPUT_VERSION: '402'`, while the owner workflow correctly targets A1-404. This was a stale packaging-contract assertion, not a Passport/AccountManager runtime failure.
 - Fixed only the static owner-delivery assertions in `test_a1_396_upper_level_song_identity_promo_passport.py`: version 404, marker, APK filename and acceptance-plan filename. Passport packaging tests and runtime code were left unchanged.
 - APK packaging and Draft creation were not reached. No APK or release was created by this failed attempt.
+
+
+## 8. Финальная owner-test передача
+
+Owner build run 49252609069 completed SUCCESS. Node embedded WebPanel test passed, and the final A1-404 APK was packaged and verified. Exactly one APK is present in the private unpublished Draft.
+
+APK: https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk
+
+SHA-256: `b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11`
+
+Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92
+
+The downloaded-back asset SHA was checked against the locally built APK and the release `SHA256SUMS.txt`; exact match. The owner must now install UPDATE_EXISTING and perform the HONOR 50 acceptance checklist. Until that report arrives, status is READY FOR OWNER TEST / NOT ACCEPTED.

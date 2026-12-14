@@ -1,6 +1,10 @@
 # CELIKOM Android A1 — NEXT CHAT (14.12.2026)
 
-**Актуальная точка:** A1-404 runtime fix реализован. Java/A1-392/A1-393/A1-397, paired ARM13 25/25, clone-alone 25/25, full x64 compile и Node embedded WebPanel — PASS. Осталась одна финальная подписанная owner APK. Первый build attempt остановился на устаревшем A1-396 static contract, исправленном на A1-404. HONOR 50 owner acceptance пока OPEN.
+**Актуальная точка:** A1-404 runtime fix и все технические проверки PASS. Финальная подписанная owner-test APK готова. Осталась только реальная проверка на HONOR 50; owner acceptance пока OPEN.
+
+**[Скачать CELIKOM A1-404 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-11c07f457e0985ef0d92/CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk)**  
+SHA-256: `b6766b76f079fa68dbc2b817477d99d6a509b4d2750c85ed78cdcb317aae7f11`  
+[Private unpublished Draft](https://github.com/manufact-test/nomusic/releases/tag/untagged-11c07f457e0985ef0d92)
 
 **Полная передача и CI результаты:** [A1-404 current-state handoff](A1-404-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md).
 
@@ -19,7 +23,7 @@
 - Repository: manufact-test/nomusic.
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
 - A1-404 runtime code commit: 3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be.
-- Current source HEAD before this handoff/build-trigger update: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363.
+- APK source commit: 18b398f991f1c45063c3a344f60556b51e70ed81.
 - A1-402 APK source commit: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e.
 - Frozen audio: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — NEVER CHANGE.
 - Package: pro.celikom.yandex.nativeclonelab.
@@ -27,20 +31,21 @@
 
 ## Что осталось
 
-1. Убедиться, что повторный owner build-only workflow запустился по маркеру [build-only-a1-404].
-2. Дождаться PASS оставшихся Python guards; Java и Node уже прошли в первом attempt.
-3. Получить одну A1-404 signed UPDATE_EXISTING APK.
-4. Проверить package, signer, ABI, provenance, downloaded-back SHA-256 и private unpublished Draft.
-5. Передать владельцу APK и checklist.
-6. Дождаться фактического PASS на HONOR 50; не объявлять задачу принятой до этого.
+1. Скачать APK по ссылке выше.
+2. Установить UPDATE_EXISTING поверх текущей CELIKOM, не удаляя приложение и не очищая данные.
+3. Пройти acceptance checklist `A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt`.
+4. Передать PASS/FAIL по каждому пункту. При FAIL — точный порядок переходов и скриншот/видео.
+5. Не объявлять A1-404 принятой до фактического PASS на HONOR 50.
 
 ## Диагностика
 
 Промежуточная Diagnostic APK не нужна и не собиралась: подтверждённый source bug и ownerEpoch gaps исправлены и покрыты тестами. Уже приложенный TXT использован; не просить владельца присылать его повторно.
 
-## Owner build attempt 1
+## Owner build history
 
-Node embedded WebPanel test прошёл. Workflow остановился до packaging на старом A1-396 static expectation `402`; исправлено на `404`. APK/Draft не созданы. Run: https://github.com/manufact-test/nomusic/actions/runs/49251828852.
+- Attempt 1: Node PASS, stopped before packaging on stale A1-396 expected version 402. No APK/Draft.
+- Attempt 2: SUCCESS, all Java/Node/Python guards PASS, one signed A1-404 APK built, Draft uploaded, downloaded-back SHA-256 verified.
+- Run: https://github.com/manufact-test/nomusic/actions/runs/49252609069.
 
 ## Отдельная P0 в проектной истории
 
