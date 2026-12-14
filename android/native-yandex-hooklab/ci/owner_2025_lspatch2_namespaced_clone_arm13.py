@@ -52,7 +52,9 @@ from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, nor
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
 BRANCH="experiment/android-a1-metrica-init-state-observer-arm13-20261112"
 DEST=source.DEST
-VERSION="24025542"
+VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
+if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
+    raise RuntimeError("OWNER_SOURCE_VERSION_CODE_NOT_MONOTONIC")
 ANDROID="{http://schemas.android.com/apk/res/android}"
 KNOWN_SIGNATURE_PERMISSIONS={
     "com.yandex.permission.READ_CREDENTIALS",

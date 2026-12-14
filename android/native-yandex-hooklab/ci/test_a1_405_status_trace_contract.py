@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+JAVA = ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+EXIT = (JAVA / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
+OWNER = (JAVA / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
+PANEL = (JAVA / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+TRACE = (JAVA / "NativeCurrentSongStatusTrace.java").read_text(encoding="utf-8")
+BUFFER = (JAVA / "DiagnosticSessionBuffer.java").read_text(encoding="utf-8")
+CURRENT = (JAVA / "NativeCurrentSong.java").read_text(encoding="utf-8")
+PACKER = (ROOT / "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
+HELPER = (ROOT / "android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github/workflows/android-a1-405-diagnostic-build-only.yml").read_text(encoding="utf-8")
+
+
+class A1405StatusTraceContractTests(unittest.TestCase):
+    def test_process_salted_digest_and_enum_only_trace_format(self):
+        self.assertIn("new SecureRandom()", TRACE)
+        self.assertIn('MessageDigest.getInstance("SHA-256")', TRACE)
+        self.assertIn("session_digest=", TRACE)
+        self.assertIn("media_digest=", TRACE)
+        self.assertIn("publisher_digest=", TRACE)
+        self.assertIn("MAX_EVENT_CHARS = 512", TRACE)
+        formatter = TRACE[TRACE.index("String format("):TRACE.index("private static String safeCode")]
+        for forbidden in ("title=", "artist=", "email=", "token=", "response_body=", "url="):
+            self.assertNotIn(forbidden, formatter)
+        self.assertIn("appendLocalDiagnosticEvent(line)", EXIT)
+        self.assertIn("SystemClock.elapsedRealtime()", EXIT)
+
+    def test_existing_exact_identity_and_prefetch_guards_remain(self):
+        self.assertIn("if(!request.prefetchProven)continue;", CURRENT)
+        self.assertIn("claimForNextMetadata", EXIT)
+        self.assertIn("claimForCurrentMetadata", EXIT)
+        self.assertIn("recordAndGet", EXIT)
+        self.assertIn("id,false,capturedAtMs", EXIT)
+        self.assertIn("PREFETCH_UNPROVEN", EXIT)
+        self.assertNotIn("prefetchProven=true", EXIT)
+
+    def test_network_trace_measures_existing_two_thread_lane_only(self):
+        self.assertIn("Executors.newFixedThreadPool(2)", OWNER)
+        self.assertIn("customerNetwork.execute", OWNER)
+        for stage in ("NETWORK_QUEUE", "NETWORK_WORKER", "AUTH_REFRESH", "HTTP",
+                      "MAIN_CALLBACK_QUEUE", "MAIN_CALLBACK"):
+            self.assertIn(stage, OWNER + EXIT)
+        self.assertIn("request(path,null,token)", OWNER)
+        self.assertIn("setConnectTimeout(3000)", OWNER)
+        self.assertIn("setReadTimeout(3500)", OWNER)
+
+    def test_webpanel_trace_uses_existing_observer_and_javascript_callback(self):
+        self.assertIn("songObserver", PANEL)
+        self.assertIn("WEB_OBSERVER_ENQUEUE", PANEL)
+        self.assertIn("WEB_PAYLOAD", PANEL)
+        self.assertIn("WEB_EVAL_CALLBACK", PANEL)
+        self.assertIn("web.evaluateJavascript(code,ignored->{", PANEL)
+
+    def test_diagnostic_buffer_capacity_and_targeted_volume_guard(self):
+        self.assertIn("SESSION_CAP_BYTES = 256 * 1024", BUFFER)
+        self.assertIn("PREFIX_CAP_BYTES = 32 * 1024", BUFFER)
+        self.assertIn("TAIL_CAP_BYTES = SESSION_CAP_BYTES - PREFIX_CAP_BYTES", BUFFER)
+        self.assertIn("MAX_LINE_BYTES = 4096", BUFFER)
+        self.assertIn("MAX_EVENT_CHARS = 512", TRACE)
+
+    def test_build_version_is_monotonic_and_update_existing(self):
+        self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
+        self.assertIn("int(VERSION)<24025542", PACKER)
+        self.assertIn("OUTPUT_NAME_405_DIAGNOSTIC", HELPER)
+        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
+        self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'diagnostic'", WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025543'", WORKFLOW)
+        self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
+        self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
+
+    def test_a1_405_draft_cannot_delete_or_replace_a1_404_draft(self):
+        self.assertIn("celikom-a1-405-diagnostic-", WORKFLOW)
+        self.assertIn("--draft", WORKFLOW)
+        self.assertNotIn("gh release delete", WORKFLOW)
+        self.assertNotIn("celikom-a1-404-owner-test-", WORKFLOW)
+        self.assertNotIn("celikom-a1-404-owner-test-encrypted", WORKFLOW)
+
+
+if __name__ == "__main__":
+    unittest.main()
