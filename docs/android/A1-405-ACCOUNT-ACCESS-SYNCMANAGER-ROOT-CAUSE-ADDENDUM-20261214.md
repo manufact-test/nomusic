@@ -5,7 +5,7 @@
 Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
 Pre-documentation HEAD: `7c53cb309f905f3d652927811afbb5e5602e562e`  
 Latest code/test checkpoint before documentation refresh: `45c0e761b21aad993b296ab849eb6da1376d6177` (ahead 66 / behind 0 / 19 changed files from A1-405 base; ahead 29 / behind 0 / 15 changed files from prior owner-build checkpoint).  
-Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS / REDROID CLEAN ANDROID 13 BOOT PASS / APK INSTALL+PACKAGE PATH PASS / MONKEY LAUNCH RC255, FOREGROUND RESUME NOT TESTED / DIRECT AM START RERUN #49278280768 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
+Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS IN PRIOR RUNS / REDROID APK INSTALL+PACKAGE PATH PASS IN #49277369062 / MONKEY LAUNCH RC255, FOREGROUND RESUME NOT TESTED / #49278280768 BLOCKED BY TEST FIXTURE / FIXED TEST, DIRECT AM START RERUN #49279111769 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
 
 ## 1. Вывод
 
@@ -169,3 +169,23 @@ Rerun #49278280768: https://github.com/manufact-test/nomusic/actions/runs/492782
 At the time of this documentation refresh it was in progress at the CELIKOM Gradle build step. Fetch its final status. If it passes, verify process present and resumed activity after settle. If it fails, use the stage-specific reason. No suppression or fake PASS.
 
 Account prompt remains NOT_TESTED in clean Redroid. No private Draft Release has been created; owner phone untouched.
+
+
+## 12. Test-fixture failure and corrected direct-launch rerun — 14.12.2026
+
+Run #49278280768 built the app module successfully but stopped at the A1-405 account-specific/static gate. Seven Redroid helper tests passed; one new test, launchable-activity parser fixture, failed because the Python test string contained a literal backslash-n rather than a newline. The Redroid/package/install steps were skipped. This is a test-fixture issue, not an APK or app-runtime result.
+
+Commit 6dad66836a8e51afce7abc2531a05543f267ec84 corrected the test string. It changes only A1-405 test code.
+
+Run #49279111769: https://github.com/manufact-test/nomusic/actions/runs/49279111769
+
+At this documentation checkpoint:
+- Gradle build: PASS.
+- A1-405 account-specific/static tests: PASS.
+- Publisher source XAPK verification: PASS.
+- Host signing/package tools: preparation in progress.
+- APK packaging, Redroid boot/install/direct launch: not yet completed.
+
+Next chat must inspect this run to completion. If it passes the clean Redroid gate, verify package install, package path, explicit am start -W status, clone process present, resumed activity after settle and cleanup. This still does not test the owner's Account/Passport prompt.
+
+No private Draft Release has been created. Owner phone untouched. P0 remains OPEN.

@@ -38,10 +38,9 @@ CELIKOM A1-405 — безопасная проверка Account / Passport prom
 
 Текущий статус CI на 14.12.2026
 - Android 13 SyncManager account-access path найден в AOSP; clone-owned account type и sync authority candidate подготовлены. Это framework evidence, а не owner runtime proof.
-- Run #49277369062: Gradle build, account-specific/static gates, source verification, owner package/signature, Redroid host and Android 13 native ARM64+ARMv7 boot — PASS.
-- APK installation (pm install -r) and package path verification succeeded on clean Redroid. Launch via Android Monkey failed with APP_LAUNCH_COMMAND_FAILED_RC_255; process/resumed checks did not run. Do not call startup/resume PASS.
-- Commit 45d7703314e4d4bd76ab89abcaa4361f02a48ff2 replaced Monkey with explicit am start -W -n using the launchable activity from APK metadata and added tests.
-- New run #49278280768 is running; fetch its final result before next action.
+- Run #49277369062: build/static gates, source verification, owner package/signature, Redroid Android 13 native ARM64+ARMv7 boot, APK pm install and package path — PASS. Monkey launch returned APP_LAUNCH_COMMAND_FAILED_RC_255; process/resumed checks did not run.
+- Run #49278280768: build PASS; one new synthetic test fixture failed because it used literal backslash-n instead of a newline. Redroid was skipped.
+- Commit 6dad66836a8e51afce7abc2531a05543f267ec84 fixed that fixture. Rerun #49279111769: build/static tests/source verification PASS; APK packaging was in progress at this checkpoint.
 - Private Draft Release and verified downloadable asset do not exist. Do not install any runner-only APK on HONOR 50.
 - Account prompt on clean Redroid is NOT_TESTED because it has no owner account. HONOR 50 acceptance remains mandatory.
 

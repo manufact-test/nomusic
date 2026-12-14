@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус на 14.12.2026 (после трёх owner-build/Redroid попыток): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK BUILD+SIGNER PASS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS / APK INSTALL+PACKAGE PATH PASS ON CLEAN REDROID / FOREGROUND LAUNCH NOT YET VERIFIED (MONKEY RC255) / DIRECT AM START RERUN #49278280768 IN PROGRESS / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
+Статус на 14.12.2026 (после четырёх owner-build/Redroid попыток): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK BUILD+SIGNER PASS IN PRIOR RUNS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS IN PRIOR RUNS / APK INSTALL+PACKAGE PATH PASS ON CLEAN REDROID IN RUN #49277369062 / DIRECT AM START NOT YET TESTED BECAUSE #49278280768 STOPPED AT STATIC TEST FIXTURE / FIXED FIXTURE, RERUN #49279111769 IN PROGRESS AT APK PACKAGE STEP / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
 
 ## 0. Назначение и границы
 
@@ -541,3 +541,23 @@ Commit 45d7703314e4d4bd76ab89abcaa4361f02a48ff2 replaces Monkey launch with expl
 Run #49278280768 is the new owner build rerun on this commit. At this checkpoint it is still running at the CELIKOM Gradle build step. Re-fetch the run before further action.
 
 No owner APK has been delivered. P0 remains OPEN. A clean Redroid guest still cannot test the owner's account-access prompt; only HONOR 50 owner acceptance can do that.
+
+
+## LATEST CHECKPOINT 14.12.2026 — direct launch rerun after fixture correction
+
+- Live code/test HEAD before this documentation refresh: 6dad66836a8e51afce7abc2531a05543f267ec84.
+- Compare original A1-405 base to HEAD: ahead 70 / behind 0 / 19 changed files.
+- Compare previous owner-build checkpoint 55bf1d4771ad0ea2d4b9b2767303741196e01ffd to HEAD: ahead 33 / behind 0 / 15 changed files.
+- Changed files remain limited to A1-405 workflows, CI/diagnostic scripts and A1-405 docs. No app runtime source, A1-404, MAINLINE-1, frozen audio or shared NEXT-CHAT file changes.
+
+Run #49278280768:
+- Gradle build: PASS.
+- Account-specific/static gate: FAIL due one synthetic unit-test fixture. Test used a literal backslash-n sequence rather than a newline, so launchable-activity parser test returned None. This is a test-fixture error, not an APK or app-runtime result.
+- APK packaging, Redroid boot and install gate were skipped; no runtime conclusion can be drawn from this run.
+- Run URL: https://github.com/manufact-test/nomusic/actions/runs/49278280768
+
+Commit 6dad66836a8e51afce7abc2531a05543f267ec84 fixes the Python test fixture to include a newline escape. It changes only A1-405 CI test code.
+
+Run #49279111769 is the new rerun on this commit. At this checkpoint build and account-specific/static tests passed; source XAPK verification passed; host package tools were being prepared and APK packaging was in progress. Re-fetch the run and its final logs before claiming any later PASS.
+
+No private Draft Release or owner-downloadable APK exists. P0 remains OPEN. HONOR 50 account prompt remains NOT TESTED.

@@ -7,12 +7,13 @@
 - GitHub: https://github.com/manufact-test/nomusic
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
-- Исторический owner-build checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Последние попытки: `#49274146950` и `#49277369062`; обе собрали и подписали APK и загрузили чистый Android 13 Redroid, но не завершили foreground/resume gate.
-- Live code/test HEAD перед текущим документационным refresh: `45d7703314e4d4bd76ab89abcaa4361f02a48ff2`. Получай новый live HEAD перед каждым изменением.
-- Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 68, behind 0, 19 changed files. Compare owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 31, behind 0, 15 changed files.
+- Исторический owner-build checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Последние runtime gate результаты: run `#49277369062` установил APK и подтвердил package path, но Monkey launch вернул RC255 до foreground/resume checks; run `#49278280768` остановился раньше Redroid на одном synthetic test-fixture failure.
+- Live code/test HEAD перед текущим документационным refresh: `6dad66836a8e51afce7abc2531a05543f267ec84`. Получай новый live HEAD перед каждым изменением.
+- Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 70, behind 0, 19 changed files. Compare owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 33, behind 0, 15 changed files.
 - После owner-build checkpoint менялись только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
 - Commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавил stage-specific failure diagnostics. Run `#49277369062` показал `APP_LAUNCH_COMMAND_FAILED_RC_255` на Android Monkey после успешной APK install/package-path проверки.
-- Commit `45d7703314e4d4bd76ab89abcaa4361f02a48ff2` заменил Monkey на explicit `am start -W -n` по launchable activity, извлечённой из APK; добавлены parser tests. Run `#49278280768` выполняется, его результат нужно получить до следующего решения.
+- Commit `45d7703314e4d4bd76ab89abcaa4361f02a48ff2` заменил Monkey на explicit `am start -W -n` по launchable activity, извлечённой из APK.
+- Run `#49278280768` обнаружил ошибку в синтетическом fixture: буквальный `\\n` вместо переноса строки. Commit `6dad66836a8e51afce7abc2531a05543f267ec84` исправил fixture. Run `#49279111769` проходит повторно; на момент checkpoint APK package step был in progress.
 - Основная ветка A1-404: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
@@ -353,6 +354,45 @@ At this documentation checkpoint the run is in progress at the CELIKOM Gradle bu
 - Clean Redroid Android 13 boot: PASS in completed runs.
 - Redroid install/package path: PASS in run #49277369062.
 - Foreground/resume: NOT TESTED after Monkey returned RC 255; direct launch rerun pending.
+- Private Draft Release: NOT CREATED.
+- HONOR 50 runtime: NOT TESTED.
+- P0: OPEN.
+
+
+## LATEST UPDATE AFTER FIXTURE CORRECTION — 14.12.2026
+
+### Run #49278280768 result
+
+- Gradle build: PASS.
+- Account-specific/static gate: FAIL due one new unit-test fixture. The test string contained two backslashes before n in the Python source, so it produced a literal backslash-n instead of a line break. The launchable activity parser therefore returned None.
+- This is a test-fixture defect only. The Redroid and APK package/install steps were skipped; no runtime result was produced.
+- Run URL: https://github.com/manufact-test/nomusic/actions/runs/49278280768
+
+### Fix and active rerun
+
+Commit 6dad66836a8e51afce7abc2531a05543f267ec84 changes only the A1-405 test fixture so the Python test input contains an actual newline escape.
+
+New owner build run #49279111769: https://github.com/manufact-test/nomusic/actions/runs/49279111769
+
+At this checkpoint:
+- Gradle build: PASS.
+- A1-405 account-specific/static tests: PASS.
+- Publisher source XAPK verification: PASS.
+- Host APK signing/package tools: preparation in progress.
+- APK package, Redroid boot/install/launch and private Draft Release: not yet completed.
+
+The next chat must inspect #49279111769 to completion. If it reaches Redroid, require package install, package path, explicit am start -W result, clone process present, resumed activity after settle, and cleanup. A Redroid pass remains only install/startup validation; account prompt remains NOT_TESTED there.
+
+### Current acceptance status
+
+- Framework SyncManager account-access path: identified.
+- Exact owner-device requester/caller: not yet proven.
+- Clone-owned account type/authority candidate: built; real owner-account effect not proven.
+- APK build/package/signer: PASS in completed earlier runs.
+- Redroid Android 13 boot: PASS in completed earlier runs.
+- Redroid APK install/package path: PASS in run #49277369062.
+- Foreground/resume: NOT TESTED.
+- Direct am start rerun: #49279111769 in progress.
 - Private Draft Release: NOT CREATED.
 - HONOR 50 runtime: NOT TESTED.
 - P0: OPEN.
