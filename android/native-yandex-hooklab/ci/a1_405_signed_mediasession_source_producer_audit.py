@@ -5,12 +5,21 @@ Proximity to Track/Source never implies Publisher ID or current-song proof.
 No raw track IDs, class/method names, media or signed bytes are exported.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
 import tempfile
 import zipfile
+from collections import Counter, defaultdict
 from pathlib import Path
+
+from a1_private_track_id_api_provenance import (
+    APIS as FILEINFO_APIS, api_parameter_labels, local_track_id_origin,
+    logical_argument_register, trace_original_track_receiver,
+    move_object_registers,
+)
+from a1_trackid_cfg_track_alias import exact_written_register
 import lft2_class_inspection as trusted
 
 audit = trusted.audit
@@ -26,6 +35,29 @@ READ_FIELD_OPS = {0x52, 0x53, 0x54, 0x55, 0x60, 0x61, 0x62}
 MAX_METHODS = 800000
 MAX_PRODUCERS = 128
 MAX_UPSTREAM = 4096
+MAX_UPSTREAM_DEPTH = 3
+MAX_UPSTREAM_METHODS = 512
+MAX_CALL_EDGES = 3000000
+MAX_IDENTITY_EDGES = 128
+MEDIA_ID_KEYS = {"android.media.metadata.MEDIA_ID", "MEDIA_ID"}
+TRACK_ID_LABELS = {"trackId", "track_id", "track-id"}
+
+TRACE_EXTRA_IDENTITY_TYPES = {
+    ITEM: "MEDIA_ITEM",
+    "Landroid/media/MediaMetadata;": "MEDIA_METADATA",
+    "Landroid/media/MediaMetadata$Builder;": "MEDIA_METADATA_BUILDER",
+    "Landroid/media/session/MediaSession;": "MEDIA_SESSION",
+    "Landroid/support/v4/media/MediaMetadataCompat;": "MEDIA_METADATA_COMPAT",
+    "Landroid/support/v4/media/MediaMetadataCompat$Builder;": "MEDIA_METADATA_COMPAT_BUILDER",
+    "Landroid/support/v4/media/session/MediaSessionCompat;": "MEDIA_SESSION_COMPAT",
+    "Landroidx/media3/common/MediaItem;": "MEDIA3_ITEM",
+    "Landroidx/media3/common/MediaMetadata;": "MEDIA3_METADATA",
+    "Landroidx/media3/common/MediaMetadata$Builder;": "MEDIA3_METADATA_BUILDER",
+    "Ljava/lang/String;": "STRING",
+}
+for _descriptor, _label in SOURCES.items():
+    if _descriptor != TRACK:
+        TRACE_EXTRA_IDENTITY_TYPES[_descriptor] = _label
 
 
 def is_metadata_setter(target):
@@ -41,6 +73,441 @@ def kind(target):
     if "MediaSessionCompat" in target[0]:
         return "SUPPORT_MEDIASESSION_COMPAT"
     return "OTHER_SESSION"
+
+
+
+def token_parts(*parts):
+    value = "\\0".join(str(part) for part in parts)
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+
+
+def method_token(method):
+    return token_parts(method[0], method[1], method[2])
+
+
+def string_literal_origin(dex, instructions, call_index, register):
+    current = register
+    for index in range(call_index - 1, max(-1, call_index - 81), -1):
+        _pc, op, words = instructions[index]
+        move = move_object_registers(op, words)
+        if move is not None and move[0] == current:
+            current = move[1]
+            continue
+        if op in (0x1a, 0x1b) and ((words[0] >> 8) & 0xff) == current:
+            string_index = words[1] if op == 0x1a else words[1] | (words[2] << 16)
+            return dex.string(string_index)
+        if op in (0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c) or 0x32 <= op <= 0x3e:
+            return None
+        if exact_written_register(op, words, audit) == current:
+            return None
+    return None
+
+
+def track_getter_receiver_origin(dex, method, flags, code_off, instructions,
+                                 call_index, result_register):
+    current = result_register
+    for index in range(call_index - 1, max(-1, call_index - 81), -1):
+        _pc, op, words = instructions[index]
+        move = move_object_registers(op, words)
+        if move is not None and move[0] == current:
+            current = move[1]
+            continue
+        if op == 0x0c and (words[0] >> 8) == current:
+            if index == 0 or instructions[index - 1][1] not in audit.INVOKES:
+                return "STRING_RESULT_WITHOUT_CALL", None
+            call_op, call_words = instructions[index - 1][1], instructions[index - 1][2]
+            getter = dex.method(call_words[1])
+            if getter[0] != TRACK or not getter[2].endswith(")Ljava/lang/String;"):
+                return "STRING_RESULT_FROM_OTHER_METHOD", method_token(getter)
+            registers = audit.invoke_registers(call_op, call_words)
+            if not registers:
+                return "TRACK_GETTER_RECEIVER_MISSING", method_token(getter)
+            receiver_origin = trace_original_track_receiver(
+                dex, method, flags, code_off, instructions, index - 1,
+                registers[0]
+            )
+            return receiver_origin, method_token(getter)
+        if exact_written_register(op, words, audit) == current:
+            return "STRING_RESULT_UNKNOWN_WRITE", None
+    return "TRACK_GETTER_RECEIVER_UNRESOLVED", None
+
+
+def track_string_origin(dex, method, flags, code_off, instructions, call_index, register):
+    category, detail = local_track_id_origin(
+        dex, method, flags, code_off, instructions, call_index, register
+    )
+    receiver_origin = "NOT_TRACK_PROVEN"
+    source_token = None
+    if category == "DIRECT_TRACK_STRING_GETTER":
+        receiver_origin, getter_token = track_getter_receiver_origin(
+            dex, method, flags, code_off, instructions, call_index, register
+        )
+        if getter_token:
+            source_token = token_parts("TRACK_GETTER", method_token(method),
+                                       receiver_origin, getter_token)
+    elif category == "DIRECT_TRACK_STRING_FIELD":
+        if isinstance(detail, tuple) and len(detail) >= 4 and detail[0] == "TRACK_STRING_RECEIVER":
+            receiver_origin = detail[1]
+            read_index = detail[2]
+            field_ref = audit.field_id(dex, instructions[read_index][2][1])
+            source_token = token_parts("TRACK_FIELD", method_token(method),
+                                       receiver_origin, *field_ref)
+    elif category == "EXACT_FORMAL_TRACK_STRING_FIELD":
+        receiver_origin = "TRACK_RECEIVER_EXACT_FORMAL_TRACK"
+        if isinstance(detail, tuple) and len(detail) >= 4:
+            source_token = token_parts("EXACT_TRACK_FIELD", method_token(method), *detail[1:])
+    exact = bool(source_token and (
+        receiver_origin.startswith("TRACK_RECEIVER_EXACT")
+        or receiver_origin == "TRACK_RECEIVER_EXACT_FORMAL_TRACK"
+    ))
+    return {
+        "category": category,
+        "receiver_origin": receiver_origin,
+        "source_token": source_token,
+        "exact_track_receiver": exact,
+    }
+
+
+def api_trackid_parameter_indices(dex):
+    result = {}
+    for class_index in range(dex.class_count):
+        base = dex.class_offset + class_index * 32
+        owner = dex.descriptor(dex.u32(base))
+        if owner not in FILEINFO_APIS:
+            continue
+        for method, labels in api_parameter_labels(dex, class_index).items():
+            for parameter_index, label in labels:
+                if label in TRACK_ID_LABELS:
+                    result.setdefault(method, set()).add(parameter_index)
+    return result
+
+
+def inspect_method_features(dex, method, flags, code_off, api_params):
+    instructions = list(audit.instructions(dex, code_off))
+    params = audit.parse_types(method[2])
+    track_formals = sum(1 for value in params if value == TRACK)
+    item_formals = sum(1 for value in params if value == ITEM)
+    metadata_formals = sum(1 for value in params if value in (
+        "Landroid/media/MediaMetadata;",
+        "Landroid/support/v4/media/MediaMetadataCompat;",
+        "Landroidx/media3/common/MediaMetadata;",
+    ))
+    track_fields = item_fields = track_calls = item_calls = 0
+    source_roles = set()
+    builder_puts = media_id_puts = fileinfo_calls = tca_creator_calls = 0
+    media_id_origins = []
+    fileinfo_origins = []
+    tca_origins = []
+    tca_ambiguous = 0
+
+    for index, (_pc, op, words) in enumerate(instructions):
+        if op in READ_FIELD_OPS:
+            owner, _name, field_type = audit.field_id(dex, words[1])
+            if owner == TRACK or field_type == TRACK:
+                track_fields += 1
+            if owner == ITEM or field_type == ITEM:
+                item_fields += 1
+        if op not in audit.INVOKES:
+            continue
+        callee = dex.method(words[1])
+        if callee[0] == TRACK:
+            track_calls += 1
+        if callee[0] == ITEM:
+            item_calls += 1
+        if callee[0] in SOURCES:
+            source_roles.add(SOURCES[callee[0]])
+
+        if callee[0] == "Landroid/media/MediaMetadata$Builder;" and callee[1] == "putString":
+            builder_puts += 1
+            key_register = logical_argument_register(op, words, callee, 1)
+            key_value = string_literal_origin(dex, instructions, index, key_register) if key_register is not None else None
+            if key_value in MEDIA_ID_KEYS:
+                media_id_puts += 1
+                value_register = logical_argument_register(op, words, callee, 2)
+                if value_register is not None:
+                    media_id_origins.append(track_string_origin(
+                        dex, method, flags, code_off, instructions, index, value_register
+                    ))
+
+        if callee[0] == audit.WRAPPER and callee[1] == "<init>":
+            string_params = [
+                pindex for pindex, value in enumerate(audit.parse_types(callee[2]))
+                if value == "Ljava/lang/String;"
+            ]
+            if len(string_params) == 1:
+                tca_creator_calls += 1
+                value_register = logical_argument_register(
+                    op, words, callee, string_params[0] + 1
+                )
+                if value_register is not None:
+                    tca_origins.append(track_string_origin(
+                        dex, method, flags, code_off, instructions, index, value_register
+                    ))
+            elif string_params:
+                tca_ambiguous += 1
+
+        if callee in api_params:
+            for parameter_index in sorted(api_params[callee]):
+                fileinfo_calls += 1
+                logical_position = parameter_index + (0 if op in (0x71, 0x77) else 1)
+                value_register = logical_argument_register(
+                    op, words, callee, logical_position
+                )
+                if value_register is not None:
+                    fileinfo_origins.append(track_string_origin(
+                        dex, method, flags, code_off, instructions, index, value_register
+                    ))
+
+    def exact_tokens(records):
+        return {row["source_token"] for row in records if row.get("exact_track_receiver")}
+
+    tca_tokens = exact_tokens(tca_origins)
+    fileinfo_tokens = exact_tokens(fileinfo_origins)
+    media_tokens = exact_tokens(media_id_origins)
+    joins = {
+        "creator_to_fileinfo_same_method": len(tca_tokens.intersection(fileinfo_tokens)),
+        "creator_to_media_id_same_method": len(tca_tokens.intersection(media_tokens)),
+        "fileinfo_to_media_id_same_method": len(fileinfo_tokens.intersection(media_tokens)),
+    }
+    categories = Counter()
+    for label, rows in (
+        ("TCA_CREATOR", tca_origins),
+        ("FILEINFO_TRACKID", fileinfo_origins),
+        ("MEDIASESSION_MEDIA_ID", media_id_origins),
+    ):
+        for row in rows:
+            categories[label + ":" + row["category"]] += 1
+
+    return {
+        "method_token": method_token(method),
+        "track_formal_count": track_formals,
+        "mediaitem_formal_count": item_formals,
+        "media_metadata_formal_count": metadata_formals,
+        "track_field_read_count": track_fields,
+        "mediaitem_field_read_count": item_fields,
+        "track_model_call_count": track_calls,
+        "mediaitem_model_call_count": item_calls,
+        "source_role_call_count": len(source_roles),
+        "source_role_categories": sorted(source_roles),
+        "metadata_builder_put_count": builder_puts,
+        "media_id_builder_put_count": media_id_puts,
+        "fileinfo_trackid_call_count": fileinfo_calls,
+        "tca_creator_string_call_count": tca_creator_calls,
+        "tca_creator_ambiguous_string_call_count": tca_ambiguous,
+        "track_string_origin_categories": dict(sorted(categories.items())),
+        "same_method_track_origin_joins": joins,
+        "track_origin_candidate": bool(tca_tokens or fileinfo_tokens or media_tokens),
+    }
+
+
+def trace_method_identity(dex, method, flags, code_off):
+    try:
+        return audit.trace_track_identity_method_cfg(
+            dex, method, flags, code_off,
+            extra_identity_types=TRACE_EXTRA_IDENTITY_TYPES
+        )
+    except (ValueError, audit.DexError, KeyError, IndexError, TypeError):
+        return None
+
+
+def inspect_upstream_identity(splits, producer_methods):
+    method_rows = []
+    reverse_calls = defaultdict(set)
+    api_params = {}
+    call_edges = 0
+    visited = 0
+
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(archive.read(entry.filename))
+                api_params.update(api_trackid_parameter_indices(dex))
+                for method, flags, code_off in audit.method_definitions_with_flags(dex):
+                    if not code_off:
+                        continue
+                    visited += 1
+                    if visited > MAX_METHODS:
+                        raise ValueError("A1_405_UPSTREAM_METHOD_BOUND")
+                    row_id = len(method_rows)
+                    method_rows.append((dex, method, flags, code_off))
+                    for _pc, op, words in audit.instructions(dex, code_off):
+                        if op not in audit.INVOKES:
+                            continue
+                        target = dex.method(words[1])
+                        reverse_calls[target].add(row_id)
+                        call_edges += 1
+                        if call_edges > MAX_CALL_EDGES:
+                            raise ValueError("A1_405_UPSTREAM_CALL_EDGE_BOUND")
+
+    producer_rows = [
+        row_id for row_id, row in enumerate(method_rows)
+        if row[1] in producer_methods
+    ]
+    if len(producer_rows) != len(producer_methods):
+        raise ValueError("A1_405_UPSTREAM_PRODUCER_DEFINITION_MISSING")
+
+    producer_trace_rows = []
+    producer_source_features = []
+    for row_id in producer_rows:
+        dex, method, flags, code_off = method_rows[row_id]
+        trace = trace_method_identity(dex, method, flags, code_off)
+        setter_edges = []
+        if trace is not None:
+            for event in trace.get("events", ()):
+                if event.get("kind") not in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
+                    continue
+                callee = event.get("callee", {})
+                target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
+                if not is_metadata_setter(target):
+                    continue
+                args = event.get("identity_arguments", event.get("possible_identity_arguments", ()))
+                setter_edges.append({
+                    "target_token": method_token(target),
+                    "identity_is_common": event.get("kind") == "CALL_WITH_TYPED_IDENTITY",
+                    "arguments": [
+                        {
+                            "position": arg.get("argument_position"),
+                            "identity_type": arg.get("identity_type"),
+                            "origins": arg.get("origins", arg.get("possible_origins", [])),
+                        }
+                        for arg in args
+                    ],
+                })
+        producer_trace_rows.append({
+            "producer_token": method_token(method),
+            "trace_complete": trace is not None,
+            "media_session_setter_identity_edges": setter_edges[:MAX_IDENTITY_EDGES],
+        })
+        producer_source_features.append(inspect_method_features(
+            dex, method, flags, code_off, api_params
+        ))
+
+    frontier = set(producer_methods)
+    seen_rows = set(producer_rows)
+    depth_reports = []
+    candidate_tokens = set()
+    any_track_identity_edge = False
+    any_mediaitem_identity_edge = False
+    any_metadata_identity_edge = False
+    for depth in range(1, MAX_UPSTREAM_DEPTH + 1):
+        next_rows = set()
+        for target in frontier:
+            next_rows.update(reverse_calls.get(target, ()))
+        next_rows.difference_update(seen_rows)
+        if not next_rows:
+            break
+        if len(next_rows) > MAX_UPSTREAM_METHODS:
+            raise ValueError("A1_405_UPSTREAM_DEPTH_METHOD_BOUND")
+
+        edge_count = 0
+        identity_edges = []
+        possible_edges = []
+        metrics = Counter()
+        origin_categories = Counter()
+        joins = Counter()
+        for row_id in sorted(next_rows):
+            dex, method, flags, code_off = method_rows[row_id]
+            features = inspect_method_features(dex, method, flags, code_off, api_params)
+            metrics["unique_method_count"] += 1
+            metrics["track_formal_method_count"] += int(features["track_formal_count"] > 0)
+            metrics["mediaitem_formal_method_count"] += int(features["mediaitem_formal_count"] > 0)
+            metrics["media_metadata_formal_method_count"] += int(features["media_metadata_formal_count"] > 0)
+            metrics["track_field_read_count"] += features["track_field_read_count"]
+            metrics["mediaitem_field_read_count"] += features["mediaitem_field_read_count"]
+            metrics["track_model_call_count"] += features["track_model_call_count"]
+            metrics["mediaitem_model_call_count"] += features["mediaitem_model_call_count"]
+            metrics["source_role_call_count"] += features["source_role_call_count"]
+            metrics["metadata_builder_put_count"] += features["metadata_builder_put_count"]
+            metrics["media_id_builder_put_count"] += features["media_id_builder_put_count"]
+            metrics["fileinfo_trackid_call_count"] += features["fileinfo_trackid_call_count"]
+            metrics["tca_creator_string_call_count"] += features["tca_creator_string_call_count"]
+            metrics["tca_creator_ambiguous_string_call_count"] += features["tca_creator_ambiguous_string_call_count"]
+            for key, value in features["track_string_origin_categories"].items():
+                origin_categories[key] += value
+            for key, value in features["same_method_track_origin_joins"].items():
+                joins[key] += value
+            if features["track_origin_candidate"]:
+                candidate_tokens.add(features["method_token"])
+
+            trace = trace_method_identity(dex, method, flags, code_off)
+            if trace is None:
+                metrics["trace_failed_method_count"] += 1
+                continue
+            metrics["trace_complete_method_count"] += 1
+            for event in trace.get("events", ()):
+                if event.get("kind") not in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
+                    continue
+                callee = event.get("callee", {})
+                target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
+                if target not in frontier:
+                    continue
+                args = event.get("identity_arguments", event.get("possible_identity_arguments", ()))
+                types = sorted({arg.get("identity_type") for arg in args if arg.get("identity_type")})
+                common = event.get("kind") == "CALL_WITH_TYPED_IDENTITY"
+                if common:
+                    edge_count += 1
+                    any_track_identity_edge = any_track_identity_edge or "TRACK" in types
+                    any_mediaitem_identity_edge = any_mediaitem_identity_edge or "MEDIA_ITEM" in types or "MEDIA3_ITEM" in types
+                    any_metadata_identity_edge = any_metadata_identity_edge or any(
+                        value.startswith("MEDIA_METADATA") for value in types
+                    )
+                edge = {
+                    "caller_token": features["method_token"],
+                    "callee_token": method_token(target),
+                    "identity_is_common": common,
+                    "identity_types": types,
+                    "arguments": [
+                        {
+                            "position": arg.get("argument_position"),
+                            "identity_type": arg.get("identity_type"),
+                            "origins": arg.get("origins", arg.get("possible_origins", [])),
+                        }
+                        for arg in args
+                    ],
+                }
+                if common and len(identity_edges) < MAX_IDENTITY_EDGES:
+                    identity_edges.append(edge)
+                elif not common and len(possible_edges) < MAX_IDENTITY_EDGES:
+                    possible_edges.append(edge)
+
+        metrics["common_identity_edge_count"] = edge_count
+        metrics["common_identity_edges"] = identity_edges
+        metrics["possible_identity_edges"] = possible_edges
+        metrics["track_string_origin_categories"] = dict(sorted(origin_categories.items()))
+        metrics["same_method_track_origin_joins"] = dict(sorted(joins.items()))
+        depth_reports.append({"depth": depth, **metrics})
+        seen_rows.update(next_rows)
+        frontier = {method_rows[row_id][1] for row_id in next_rows}
+
+    return {
+        "upstream_hops_scanned": len(depth_reports),
+        "upstream_depths": depth_reports,
+        "producer_setmetadata_identity_trace": producer_trace_rows,
+        "producer_source_string_origin_features": producer_source_features,
+        "same_method_creator_fileinfo_join_count": sum(
+            row["same_method_track_origin_joins"]["creator_to_fileinfo_same_method"]
+            for row in producer_source_features
+        ),
+        "same_method_creator_media_id_join_count": sum(
+            row["same_method_track_origin_joins"]["creator_to_media_id_same_method"]
+            for row in producer_source_features
+        ),
+        "same_method_fileinfo_media_id_join_count": sum(
+            row["same_method_track_origin_joins"]["fileinfo_to_media_id_same_method"]
+            for row in producer_source_features
+        ),
+        "upstream_track_identity_edge_found": any_track_identity_edge,
+        "upstream_mediaitem_identity_edge_found": any_mediaitem_identity_edge,
+        "upstream_media_metadata_identity_edge_found": any_metadata_identity_edge,
+        "upstream_track_string_origin_candidate_method_tokens": sorted(candidate_tokens)[:64],
+        "call_graph_edge_count": call_edges,
+        "upstream_method_scan_count": visited,
+        "method_tokens_are_sha256_prefixes": True,
+        "raw_original_method_or_field_names_exported": False,
+        "exact_source_to_mediasession_revision_proven": False,
+    }
 
 
 def inspect(splits):
@@ -153,6 +620,7 @@ def inspect(splits):
         "verdict": ("PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN"
                     if producers else "NO_DIRECT_SIGNED_MEDIASESSION_METADATA_CALLSITE"),
     }
+    facts.update(inspect_upstream_identity(splits, set(producers)))
     return facts
 
 
@@ -182,6 +650,8 @@ def selftest():
                                   "setPlaybackState", "(Ljava/lang/Object;)V"))
     assert kind(("Landroid/media/session/MediaSession;", "setMetadata", "")) == "ANDROID_MEDIASESSION"
     assert SOURCES["LGp0;"] == "TRACK_REQUEST"
+    assert len(method_token(("Lx;", "m", "()V"))) == 16
+    assert TRACE_EXTRA_IDENTITY_TYPES["Ljava/lang/String;"] == "STRING"
     print("A1_405_MEDIA_PRODUCER_SELFTEST_PASS")
 
 
