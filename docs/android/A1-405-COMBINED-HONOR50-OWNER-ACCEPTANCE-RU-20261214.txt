@@ -6,6 +6,7 @@ CELIKOM ANDROID A1-405 — ОБЩАЯ ПРОВЕРКА НА HONOR 50
 
 Устройство: HONOR 50 / Android 13.
 Установка: UPDATE_EXISTING ONLY.
+APK: CELIKOM-A1-405-HONOR50-20261214.apk
 APK: только из private unpublished Draft Release после package/signer/SHA verification.
 
 ПЕРЕД УСТАНОВКОЙ
