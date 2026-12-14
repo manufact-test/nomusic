@@ -123,8 +123,8 @@ def run_gate(apk: Path) -> dict:
         raise GateError("CLONE_PACKAGE_PATH_MISSING")
 
     # The fresh Redroid guest has no owner account and no publisher app installed.
-    publisher_path = _guest("/system/bin/pm", "path", "ru.yandex.music")
-    if publisher_path.strip().startswith("package:"):
+    publisher_packages = _guest("/system/bin/pm", "list", "packages", "ru.yandex.music")
+    if "package:ru.yandex.music" in publisher_packages:
         raise GateError("UNEXPECTED_PUBLISHER_APP_IN_CLEAN_GUEST")
 
     _guest("/system/bin/monkey", "-p", PACKAGE, "1", timeout=60)
