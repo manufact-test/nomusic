@@ -264,6 +264,14 @@ The read-only signed producer audit, Actions [#49400835112](https://github.com/m
 
 The audit already decoded 254,355 method bodies. Do not repeat that general scan. Any next static pass must be limited to the known producer methods and the exact depth-3 edge/callers.
 
+A deeper read of the same run's raw summary adds an important qualification:
+- The `MediaController.getMetadata()` return is written to the tracked metadata field at writer sites in methods `40f2579e639959cf`, `d659c17a32e4bf6a`, `beab4e920ad4fd30` and `fc09e5c56de6d2f7`.
+- The four `MediaSession.setMetadata()` argument paths read that field from `MediaMetadataCompat` new-instance receivers. The same-instance writer/read pairs reported for those reads are `createFromParcel()` writes at PCs 662→667, 748→753, 166→171 and 175→180.
+- No same-instance join from a `getMetadata()` return to those setter argument reads was reported. The candidate joins still have `write_dominates_read=false` and `unique_final_writer_for_read=false`.
+- The audit does not record the `MediaController` receiver identity or the `MediaSession.setMetadata()` receiver identity. It therefore cannot identify which selected session the controller belongs to.
+
+This does not prove that no runtime path ever forwards controller metadata; it means the observed static evidence does not establish that path and currently points to competing Parcel-based field writes. Do not infer a getMetadata→setMetadata object identity join from the shared field descriptor.
+
 ### 6.4 Owner-build packaging regression: required private targets are omitted
 
 Before commit `2c679e09b3d2b2dd86f87410c86994bbf6f829bc`, the current `.github/workflows/android-a1-405-owner-build-only.yml` built the CELIKOM module before downloading the pinned signed XAPK and contained no private target-generation step. The runtime's existing read-only hooks load generated classes such as `PrivateTcaTrackCreatorTarget`, `PrivateNativeQueueSlotTarget`, `PrivateNativeActivePeriodTarget`, `PrivateNativePlayerPeriodTarget`, `PrivateNativeCurrentMediaItemTarget` and `PrivateOriginalChildSourceTarget`; these classes are not checked into the repository.
