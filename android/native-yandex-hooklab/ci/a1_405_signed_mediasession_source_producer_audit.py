@@ -744,19 +744,35 @@ def inspect_upstream_identity(splits, producer_methods):
         type_labels = dict(default_type_labels)
         type_labels.update(expanded_extra)
         field_reads = []
-        for ordinal, event in enumerate(read_events):
+        tracked_field_labels = set()
+        seen_read_keys = set()
+        next_custom_label = 0
+
+        def record_mediaitem_field_read(event, depth):
+            nonlocal next_custom_label
             instruction = by_pc.get(event.get("pc"))
             if instruction is None or instruction[0] != 0x54:
-                continue
+                return False
             field_ref = audit.field_id(dex, instruction[1][1])
             field_type = field_ref[2]
             label = type_labels.get(field_type)
+            added_type = False
             if label is None and field_type.startswith(("L", "[")):
-                label = "MEDIA_ITEM_FIELD_VALUE_" + str(ordinal)
+                label = "MEDIA_ITEM_FIELD_VALUE_" + str(next_custom_label)
+                next_custom_label += 1
                 expanded_extra[field_type] = label
                 type_labels[field_type] = label
+                added_type = True
+            field_token = token_parts("MEDIA_ITEM_FIELD", *field_ref)
+            key = (event.get("pc"), field_token)
+            if key in seen_read_keys:
+                return added_type
+            seen_read_keys.add(key)
+            if label and label not in ("OTHER_OBJECT", "PRIMITIVE", "UNTRACKED"):
+                tracked_field_labels.add(label)
             field_reads.append({
-                "field_token": token_parts("MEDIA_ITEM_FIELD", *field_ref),
+                "depth": depth,
+                "field_token": field_token,
                 "field_value_type_category": (
                     label or ("OTHER_OBJECT" if field_type.startswith(("L", "[")) else "PRIMITIVE")
                 ),
@@ -765,18 +781,54 @@ def inspect_upstream_identity(splits, producer_methods):
                 "receiver_possible_identity_origins": event.get("receiver_possible_identity_origins", []),
                 "read_pc": event.get("pc"),
             })
-        traced = (
-            trace_method_identity(dex, method, flags, code_off, expanded_extra)
-            if base_trace is not None and field_reads else base_trace
-        )
-        tracked_field_labels = {
-            row["field_value_type_category"] for row in field_reads
-            if row["field_value_type_category"] not in ("OTHER_OBJECT", "PRIMITIVE", "UNTRACKED")
-        }
+            return added_type
+
+        for event in read_events:
+            record_mediaitem_field_read(event, 0)
+
+        traced = base_trace
+        depth_limit_reached = False
+        for depth in range(1, 5):
+            if traced is None:
+                break
+            new_type_added = False
+            for event in traced.get("events", ()):
+                if event.get("kind") != "FIELD_READ_FROM_TYPED_RECEIVER":
+                    continue
+                receiver_origins = (
+                    event.get("receiver_identity_origins", [])
+                    + event.get("receiver_possible_identity_origins", [])
+                )
+                if not any(
+                    any(
+                        origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
+                        or origin.startswith(label + "_FROM_THIS_FIELD")
+                        or origin.startswith(label + "_FROM_STATIC_FIELD")
+                        for origin in receiver_origins
+                    )
+                    for label in tracked_field_labels
+                ):
+                    continue
+                new_type_added = record_mediaitem_field_read(event, depth) or new_type_added
+            if not new_type_added:
+                break
+            if depth == 4:
+                depth_limit_reached = True
+            traced = trace_method_identity(dex, method, flags, code_off, expanded_extra)
+
         value_flow_edges = []
         returned_field_values = []
         field_value_store_edges = []
-        field_value_receiver_reads = []
+        field_value_receiver_reads = [
+            {
+                "depth": row["depth"],
+                "field_token": row["field_token"],
+                "field_value_type_category": row["field_value_type_category"],
+                "receiver_identity_origins": row["receiver_identity_origins"],
+                "receiver_possible_identity_origins": row["receiver_possible_identity_origins"],
+            }
+            for row in field_reads if row["depth"] > 0
+        ]
         if traced is not None:
             for event in traced.get("events", ()):
                 origins = (
@@ -784,10 +836,12 @@ def inspect_upstream_identity(splits, producer_methods):
                     + event.get("value_possible_identity_origins", [])
                 )
                 if event.get("kind") == "FIELD_WRITE_FROM_TYPED_VALUE" and any(
-                    any(origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
+                    any(
+                        origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
                         or origin.startswith(label + "_FROM_THIS_FIELD")
                         or origin.startswith(label + "_FROM_STATIC_FIELD")
-                        for origin in origins)
+                        for origin in origins
+                    )
                     for label in tracked_field_labels
                 ):
                     instruction = by_pc.get(event.get("pc"))
@@ -802,27 +856,6 @@ def inspect_upstream_identity(splits, producer_methods):
                             "value_identity_origins": event.get("value_identity_origins", []),
                             "value_possible_identity_origins": event.get("value_possible_identity_origins", []),
                         })
-                if event.get("kind") == "FIELD_READ_FROM_TYPED_RECEIVER":
-                    receiver_origins = (
-                        event.get("receiver_identity_origins", [])
-                        + event.get("receiver_possible_identity_origins", [])
-                    )
-                    if any(
-                        any(origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
-                            or origin.startswith(label + "_FROM_THIS_FIELD")
-                            or origin.startswith(label + "_FROM_STATIC_FIELD")
-                            for origin in receiver_origins)
-                        for label in tracked_field_labels
-                    ):
-                        instruction = by_pc.get(event.get("pc"))
-                        if instruction is not None and instruction[0] == 0x54:
-                            field_ref = audit.field_id(dex, instruction[1][1])
-                            field_value_receiver_reads.append({
-                                "field_token": token_parts("MEDIA_ITEM_FIELD_DEREF", *field_ref),
-                                "field_value_type_category": event.get("field_value_type_category", "UNTRACKED"),
-                                "receiver_identity_origins": event.get("receiver_identity_origins", []),
-                                "receiver_possible_identity_origins": event.get("receiver_possible_identity_origins", []),
-                            })
             for event in traced.get("events", ()):
                 if event.get("kind") in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
                     callee = event.get("callee", {})
@@ -864,6 +897,7 @@ def inspect_upstream_identity(splits, producer_methods):
         mediaitem_depth2_field_flows.append({
             "method_token": method_token(method),
             "trace_complete": traced is not None,
+            "field_read_depth_limit_reached": depth_limit_reached,
             "mediaitem_field_reads": field_reads[:MAX_IDENTITY_EDGES],
             "field_value_call_edges": value_flow_edges[:MAX_IDENTITY_EDGES],
             "field_value_return_edges": returned_field_values[:MAX_IDENTITY_EDGES],
