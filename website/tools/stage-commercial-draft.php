@@ -2,9 +2,9 @@
 declare(strict_types=1);
 /** Owner-operated CLI from verified source checkout. Never use as an HTTP route. */
 if(PHP_SAPI!=='cli')exit(2);
-if(!in_array($argc,[4,6],true) || !in_array($argv[1],['--plan','--save-draft'],true) ||
-   ($argv[1]==='--plan'&&$argc!==4)||($argv[1]==='--save-draft'&&$argc!==6)){
-    fwrite(STDERR,"Usage: stage-commercial-draft.php --plan PRIVATE_APP PUBLIC_DIR OR --save-draft PRIVATE_APP PUBLIC_DIR PLAN_SHA256 ACTOR_ID\n");exit(2);
+if(!in_array($argc,[4,7],true) || !in_array($argv[1],['--plan','--save-draft'],true) ||
+   ($argv[1]==='--plan'&&$argc!==4)||($argv[1]==='--save-draft'&&$argc!==7)){
+    fwrite(STDERR,"Usage: stage-commercial-draft.php --plan PRIVATE_APP PUBLIC_DIR OR --save-draft PRIVATE_APP PUBLIC_DIR PLAN_SHA256 ACTOR_ID PRIVATE_BACKUP_DIR\n");exit(2);
 }
 try{
     $base=dirname(__DIR__);
@@ -30,7 +30,10 @@ try{
             $result=\Celikom\Website\CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$candidate)['report'];
         }else{
             if(!ctype_digit($argv[5]))throw new RuntimeException('Numeric CMS actor required');
-            $result=\Celikom\Website\CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$candidate,$argv[4],(int)$argv[5]);
+            $media=getenv('CELIKOM_SITE_MEDIA_DIR');
+            if(!is_string($media)||!is_dir($media))throw new RuntimeException('Private CMS media directory required');
+            $result=\Celikom\Website\CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$candidate,$argv[4],(int)$argv[5],
+                $argv[6],$media,$public,\Celikom\Website\CmsFullDbBackup::keyFromEnv());
         }
         echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
     }finally{$gate->release();}
@@ -42,7 +45,7 @@ try{
     'Live approved FAQ seed differs from candidate','Only a protected staging CMS is allowed',
     'Existing reviewed publication and draft required','Owner has unpublished draft edits; reconcile separately',
     'Stale or invalid preflight digest','Active CMS actor required','Publication changed before draft save',
-    'Concurrent draft save refused','Existing stable installation link missing','Numeric CMS actor required'];
+    'Concurrent draft save refused','Existing stable installation link missing','Numeric CMS actor required','Private CMS media directory required','Backup does not match planned publication','CMS changed after backup; no write'];
     $reason=in_array($message,$safe,true)||preg_match('/^Owner (?:content conflict: [a-z0-9.]+|FAQ conflict: faq-question-[0-9]+\/[a-z_]+|FAQ ID conflict: faq-question-[0-9]+)$/D',$message)?$message:'Protected CMS preflight or save refused; inspect privately';
     fwrite(STDERR,$reason."\n");exit(1);
 }

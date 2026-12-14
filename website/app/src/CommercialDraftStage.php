@@ -71,7 +71,8 @@ final class CommercialDraftStage
 
     /** Explicit preflight digest + active CMS actor + optimistic save. NEVER publishes. */
     public static function save(PDO $pdo,CmsWriteQuiescence $gate,string $app,
-        string $template,string $manifest,string $seed,array $candidate,string $expected,int $actor):array
+        string $template,string $manifest,string $seed,array $candidate,string $expected,int $actor,
+        string $backupDirectory,string $mediaDirectory,string $publicDirectory,string $backupKey):array
     {
         $plan=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate);
         if(!preg_match('/^[a-f0-9]{64}$/D',$expected)||!hash_equals($plan['report']['plan_sha256'],$expected))
@@ -80,10 +81,19 @@ final class CommercialDraftStage
         $q->execute([$actor]);
         if($actor<1 || (int)$q->fetchColumn()!==$actor)throw new RuntimeException('Active CMS actor required');
         if(!$plan['report']['changed'])return ['saved'=>false,'draft_version'=>$plan['report']['draft_version'],'published_id'=>$plan['report']['published_id']];
+        // Capture and reverify complete site DB + private CMS media under the
+        // same exclusive gate, before any draft write. A failed backup is a stop.
+        $backup=CmsConsistentBackup::capture($pdo,$backupDirectory,$mediaDirectory,$publicDirectory,$backupKey,$gate);
+        if(($backup['report']['consistent']??false)!==true ||
+            ($backup['report']['published_id']??null)!==$plan['report']['published_id'])
+            throw new RuntimeException('Backup does not match planned publication');
+        $fresh=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate);
+        if(!hash_equals($expected,$fresh['report']['plan_sha256']))
+            throw new RuntimeException('CMS changed after backup; no write');
         if(CmsRevisions::publishedId($pdo)!==$plan['report']['published_id'])
             throw new RuntimeException('Publication changed before draft save');
         $version=CmsDraftStore::save($pdo,$actor,$plan['report']['draft_version'],$plan['merged']);
         if($version===null)throw new RuntimeException('Concurrent draft save refused');
-        return ['saved'=>true,'draft_version'=>$version,'published_id'=>$plan['report']['published_id']];
+        return ['saved'=>true,'draft_version'=>$version,'published_id'=>$plan['report']['published_id'],'backup_manifest'=>basename($backup['manifest'])];
     }
 }

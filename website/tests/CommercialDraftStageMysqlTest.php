@@ -22,14 +22,16 @@ $v=CmsDraftStore::save($pdo,$actor,0,$owner);
 $p=CmsRevisions::publish($pdo,$actor,$v,'Fixture baseline',$t,$m,$s);
 $before=CmsRevisions::publishedPage($pdo,$t,$m,$s);
 $base=sys_get_temp_dir().'/celikom-stage-test-'.bin2hex(random_bytes(6));
-mkdir($base,0700);mkdir($base.'/private',0700);mkdir($base.'/public',0700);mkdir($base.'/private/app',0700);
+mkdir($base,0700);mkdir($base.'/private',0700);mkdir($base.'/public',0700);mkdir($base.'/private/app',0700);mkdir($base.'/private/backup',0700);mkdir($base.'/private/media',0700);
+$key=random_bytes(32);
 $app=$base.'/private/app';$marker=$app.'/staging-approved.php';
 file_put_contents($marker,"<?php\nreturn 'CELIKOM_PRIVATE_OWNER_REVIEW_ONLY';\n");chmod($marker,0600);
 putenv('CELIKOM_SITE_WRITE_GATE_FILE='.$base.'/private/.celikom-cms-writes.lock');
 $gate=CmsWriteQuiescence::snapshot($base.'/public');
 try{
     $plan=fn()=>CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$c);
-    $save=fn($hash,$id=null)=>CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$hash,$id??$actor);
+    $save=fn($hash,$id=null,$bundle=null)=>CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$hash,$id??$actor,
+        $bundle??$base.'/private/backup',$base.'/private/media',$base.'/public',$key);
     $a=$plan();$hash=$a['report']['plan_sha256'];
     check($a['report']['changed']&&$a['report']['published_id']===$p&&$a['report']['draft_version']===$v,'Bad plan');
     check(CmsDraftStore::get($pdo)['version']===$v&&CmsRevisions::publishedId($pdo)===$p,'Plan wrote DB');
@@ -43,7 +45,11 @@ try{
     file_put_contents($app.'/release-approved.php','blocked');
     reject($plan,'Only a protected staging CMS');
     unlink($app.'/release-approved.php');
+    reject(fn()=>$save($plan()['report']['plan_sha256'],null,$base.'/public'),'owner-only private folder');
+    check(CmsDraftStore::get($pdo)['version']===$v3,'Failed backup mutated draft');
     $result=$save($plan()['report']['plan_sha256']);
+    $backup=$base.'/private/backup/'.$result['backup_manifest'];
+    check(is_file($backup)&&\Celikom\Website\CmsConsistentBackup::inspect($backup,$key,$base.'/public')['published_id']===$p,'Verified backup missing');
     check($result['saved']&&$result['draft_version']===$v3+1,'Draft not staged');
     $after=CmsDraftStore::get($pdo);
     check($after['content']['hero.title.first']===$owner['content']['hero.title.first']&&
@@ -62,5 +68,6 @@ try{
     echo "COMMERCIAL_MYSQL_STAGE_STALE_GUARDS_OWNER_PUBLISH_ROLLBACK_PASS\n";
 }finally{
     $gate->release();unlink($marker);unlink($base.'/private/.celikom-cms-writes.lock');
-    rmdir($app);rmdir($base.'/private');rmdir($base.'/public');rmdir($base);
+    foreach(glob($base.'/private/backup/*') as $file)unlink($file);
+    rmdir($base.'/private/backup');rmdir($base.'/private/media');rmdir($app);rmdir($base.'/private');rmdir($base.'/public');rmdir($base);
 }
