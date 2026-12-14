@@ -537,22 +537,25 @@ def inspect_upstream_identity(splits, producer_methods):
         if owner not in default_identity_types and owner not in dynamic_extra:
             dynamic_extra[owner] = "MEDIA_METADATA_OWNER"
 
+    writer_sites = metadata_field_writer_sites(method_rows, metadata_field_refs)
+    writer_rows = {site["row_id"] for site in writer_sites}
+    writer_methods = {method_rows[row_id][1] for row_id in writer_rows}
+
     producer_trace_rows = []
     producer_source_features = []
     for row_id in producer_rows:
         dex, method, flags, code_off = method_rows[row_id]
         trace = trace_method_identity(dex, method, flags, code_off, dynamic_extra)
         setter_edges = []
+        writer_call_edges = []
         if trace is not None:
             for event in trace.get("events", ()):
                 if event.get("kind") not in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
                     continue
                 callee = event.get("callee", {})
                 target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
-                if not is_metadata_setter(target):
-                    continue
                 args = event.get("identity_arguments", event.get("possible_identity_arguments", ()))
-                setter_edges.append({
+                edge = {
                     "target_token": method_token(target),
                     "identity_is_common": event.get("kind") == "CALL_WITH_TYPED_IDENTITY",
                     "arguments": [
@@ -563,7 +566,11 @@ def inspect_upstream_identity(splits, producer_methods):
                         }
                         for arg in args
                     ],
-                })
+                }
+                if is_metadata_setter(target):
+                    setter_edges.append(edge)
+                if target in writer_methods:
+                    writer_call_edges.append(edge)
         metadata_read_edges = []
         if trace is not None:
             producer_token = method_token(method)
@@ -589,6 +596,7 @@ def inspect_upstream_identity(splits, producer_methods):
             "trace_complete": trace is not None,
             "media_session_setter_identity_edges": setter_edges[:MAX_IDENTITY_EDGES],
             "metadata_field_read_identity_edges": metadata_read_edges[:MAX_IDENTITY_EDGES],
+            "metadata_field_writer_call_edges": writer_call_edges[:MAX_IDENTITY_EDGES],
         })
         producer_source_features.append(inspect_method_features(
             dex, method, flags, code_off, api_params
@@ -767,7 +775,54 @@ def inspect_upstream_identity(splits, producer_methods):
         }
         value_flow_edges = []
         returned_field_values = []
+        field_value_store_edges = []
+        field_value_receiver_reads = []
         if traced is not None:
+            for event in traced.get("events", ()):
+                origins = (
+                    event.get("value_identity_origins", [])
+                    + event.get("value_possible_identity_origins", [])
+                )
+                if event.get("kind") == "FIELD_WRITE_FROM_TYPED_VALUE" and any(
+                    any(origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
+                        or origin.startswith(label + "_FROM_THIS_FIELD")
+                        or origin.startswith(label + "_FROM_STATIC_FIELD")
+                        for origin in origins)
+                    for label in tracked_field_labels
+                ):
+                    instruction = by_pc.get(event.get("pc"))
+                    if instruction is not None and instruction[0] in (0x5b, 0x67):
+                        field_ref = audit.field_id(dex, instruction[1][1])
+                        field_value_store_edges.append({
+                            "field_token": token_parts("MEDIA_ITEM_FIELD_DEST", *field_ref),
+                            "destination_field_type_category": event.get("field_value_type_category", "UNTRACKED"),
+                            "receiver_is_this_on_all_paths": event.get("receiver_is_this_on_all_paths", False),
+                            "receiver_identity_origins": event.get("receiver_identity_origins", []),
+                            "receiver_possible_identity_origins": event.get("receiver_possible_identity_origins", []),
+                            "value_identity_origins": event.get("value_identity_origins", []),
+                            "value_possible_identity_origins": event.get("value_possible_identity_origins", []),
+                        })
+                if event.get("kind") == "FIELD_READ_FROM_TYPED_RECEIVER":
+                    receiver_origins = (
+                        event.get("receiver_identity_origins", [])
+                        + event.get("receiver_possible_identity_origins", [])
+                    )
+                    if any(
+                        any(origin.startswith(label + "_FROM_TRACKED_RECEIVER_FIELD")
+                            or origin.startswith(label + "_FROM_THIS_FIELD")
+                            or origin.startswith(label + "_FROM_STATIC_FIELD")
+                            for origin in receiver_origins)
+                        for label in tracked_field_labels
+                    ):
+                        instruction = by_pc.get(event.get("pc"))
+                        if instruction is not None and instruction[0] == 0x54:
+                            field_ref = audit.field_id(dex, instruction[1][1])
+                            field_value_receiver_reads.append({
+                                "field_token": token_parts("MEDIA_ITEM_FIELD_DEREF", *field_ref),
+                                "field_value_type_category": event.get("field_value_type_category", "UNTRACKED"),
+                                "receiver_identity_origins": event.get("receiver_identity_origins", []),
+                                "receiver_possible_identity_origins": event.get("receiver_possible_identity_origins", []),
+                            })
             for event in traced.get("events", ()):
                 if event.get("kind") in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
                     callee = event.get("callee", {})
@@ -812,11 +867,10 @@ def inspect_upstream_identity(splits, producer_methods):
             "mediaitem_field_reads": field_reads[:MAX_IDENTITY_EDGES],
             "field_value_call_edges": value_flow_edges[:MAX_IDENTITY_EDGES],
             "field_value_return_edges": returned_field_values[:MAX_IDENTITY_EDGES],
+            "field_value_store_edges": field_value_store_edges[:MAX_IDENTITY_EDGES],
+            "field_value_receiver_reads": field_value_receiver_reads[:MAX_IDENTITY_EDGES],
         })
 
-    writer_sites = metadata_field_writer_sites(method_rows, metadata_field_refs)
-    writer_rows = {site["row_id"] for site in writer_sites}
-    writer_methods = {method_rows[row_id][1] for row_id in writer_rows}
     writer_features = []
     writer_trace_rows = []
     for row_id in sorted(writer_rows):
