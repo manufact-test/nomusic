@@ -11,10 +11,20 @@ from a1_405_redroid_install_existing_apk import (
     resumed_activity_seen,
     GateError,
     _run,
+    parse_launchable_activity,
 )
 
 
 class A1405RedroidOwnerApkTests(unittest.TestCase):
+    def test_launchable_activity_is_read_from_aapt_badging(self):
+        self.assertEqual(
+            parse_launchable_activity("package: name='x'\\nlaunchable-activity: name='ru.yandex.music.MainActivity'"),
+            "ru.yandex.music.MainActivity",
+        )
+
+    def test_missing_launchable_activity_is_not_invented(self):
+        self.assertIsNone(parse_launchable_activity("package: name='x'"))
+
     @patch("a1_405_redroid_install_existing_apk.subprocess.run")
     def test_host_command_failure_reports_safe_stage_and_exit_code(self, run):
         run.return_value = SimpleNamespace(returncode=23, stdout="", stderr="private command output")

@@ -47,6 +47,11 @@ def process_seen(process_dump: str, package: str = PACKAGE) -> bool:
     return package in process_dump
 
 
+def parse_launchable_activity(badging: str) -> str | None:
+    match = re.search(r"(?m)^launchable-activity: name='([^']+)'", badging)
+    return match.group(1) if match else None
+
+
 def _run(args: list[str], timeout: int = 60, stage: str = "HOST_COMMAND") -> str:
     try:
         result = subprocess.run(args, capture_output=True, text=True, check=False, timeout=timeout)
@@ -87,10 +92,14 @@ def _verify_apk(apk: Path) -> dict:
     signer = cert.group(1).replace(":", "").lower()
     if signer != OWNER_SIGNER_SHA256:
         raise GateError("OWNER_SIGNER_MISMATCH")
+    launch_activity = parse_launchable_activity(badging)
+    if not launch_activity:
+        raise GateError("LAUNCHABLE_ACTIVITY_MISSING")
     return {
         "package": PACKAGE,
         "version_code": match.group(2),
         "version_name": match.group(3),
+        "launch_activity": launch_activity,
         "owner_signer_verified": True,
         "owner_signer_sha256": signer,
         "apk_size_bytes": apk.stat().st_size,
@@ -131,7 +140,17 @@ def run_gate(apk: Path) -> dict:
     if "package:ru.yandex.music" in publisher_packages:
         raise GateError("UNEXPECTED_PUBLISHER_APP_IN_CLEAN_GUEST")
 
-    _guest("APP_LAUNCH", "/system/bin/monkey", "-p", PACKAGE, "1", timeout=60)
+    launch_output = _guest(
+        "APP_LAUNCH",
+        "/system/bin/am",
+        "start",
+        "-W",
+        "-n",
+        f"{PACKAGE}/{verified['launch_activity']}",
+        timeout=60,
+    )
+    if not re.search(r"(?m)^Status:\\s*ok\\s*$", launch_output):
+        raise GateError("APP_LAUNCH_NOT_CONFIRMED")
     resumed = False
     process = False
     grant_seen = False
