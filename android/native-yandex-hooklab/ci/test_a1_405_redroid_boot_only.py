@@ -27,9 +27,12 @@ class A1405RedroidBootOnlyTests(unittest.TestCase):
         self.assertIn('--mount type=bind,source=/dev/binderfs,target=/dev/binderfs', SCRIPT)
 
     def test_boot_gate_keeps_bounded_clean_retries_and_fails_closed(self):
-        self.assertIn('for boot_attempt in 1 2 3', SCRIPT)
+        self.assertIn('for boot_attempt in 1; do', SCRIPT)
         self.assertIn('GUEST_EXITED_BEFORE_BOOT', SCRIPT)
-        self.assertIn('CONTAINER_ARM_ANDROID_THREE_CLEAN_BOOT_ATTEMPTS_FAILED', SCRIPT)
+        self.assertIn('CONTAINER_ARM_ANDROID_ONE_CLEAN_BOOT_ATTEMPT_FAILED', SCRIPT)
+        self.assertIn('NATIVE_ARM_HOST_KERNEL_FEATURES_INCOMPLETE', SCRIPT)
+        self.assertIn('CONFIG_ANDROID_BINDERFS', SCRIPT)
+        self.assertIn('CONFIG_DMABUF_HEAPS_SYSTEM_OR_ION', SCRIPT)
         self.assertIn('if [ "$boot" != "true" ]; then', SCRIPT)
         self.assertIn('exit 2', SCRIPT)
 
@@ -39,6 +42,13 @@ class A1405RedroidBootOnlyTests(unittest.TestCase):
         self.assertIn('ANDROID_BOOT_INIT_FATAL_SIGNAL_7', SCRIPT)
         self.assertIn('ANDROID_BOOT_PROPERTY_AREA_INIT_FAILURE', SCRIPT)
         self.assertIn('host_dmesg_delta_lines', SCRIPT)
+        self.assertIn('host_dmesg_init_lines', SCRIPT)
+        self.assertIn('host_dmesg_init_uevent_lines', SCRIPT)
+        self.assertIn('host_dmesg_init_binder_lines', SCRIPT)
+        self.assertIn('host_dmesg_init_property_lines', SCRIPT)
+        self.assertIn('host_dmesg_init_mount_lines', SCRIPT)
+        self.assertIn('host_dmesg_uevent_lines', SCRIPT)
+        self.assertIn('host_dmesg_binder_lines', SCRIPT)
         self.assertIn('host_dmesg_fatal_signal', SCRIPT)
         self.assertIn('rm -f "$dmesg_before" "$dmesg_after" "$dmesg_delta"', SCRIPT)
         self.assertNotIn('cat "$dmesg_delta"', SCRIPT)

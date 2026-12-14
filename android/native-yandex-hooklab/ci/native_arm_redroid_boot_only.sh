@@ -12,13 +12,57 @@ if [ "$(getconf PAGESIZE)" != "4096" ]; then
   exit 2
 fi
 
-# Record stable host facts for comparing successful and failed ARM runners.
+# Read the host kernel feature config before spending time on a guest boot.
 host_kernel="$(uname -r)"
 host_docker="$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unavailable)"
+kernel_config="/boot/config-$host_kernel"
+if [ ! -r "$kernel_config" ] && [ -r /proc/config.gz ]; then
+  kernel_config="$RUNNER_TEMP/a1-405-host-kernel-config"
+  zcat /proc/config.gz > "$kernel_config"
+fi
+config_flag() {
+  local key="$1"
+  if [ ! -r "$kernel_config" ]; then
+    printf 'unknown'
+  elif grep -Eq "^$key=(y|m)$" "$kernel_config"; then
+    printf 'true'
+  else
+    printf 'false'
+  fi
+}
+host_binder_ipc="$(config_flag CONFIG_ANDROID_BINDER_IPC)"
+host_binderfs_config="$(config_flag CONFIG_ANDROID_BINDERFS)"
+host_ipv6="$(config_flag CONFIG_IPV6)"
+host_compat="$(config_flag CONFIG_COMPAT)"
+host_compat_32bit_time="$(config_flag CONFIG_COMPAT_32BIT_TIME)"
+host_dmabuf_heaps_system="$(config_flag CONFIG_DMABUF_HEAPS_SYSTEM)"
+host_ion="$(config_flag CONFIG_ION)"
+host_ashmem="$(config_flag CONFIG_ASHMEM)"
+sudo modprobe binder_linux devices=binder,hwbinder,vndbinder >/dev/null 2>&1
 host_binderfs=false
 if grep -Fq binder /proc/filesystems; then host_binderfs=true; fi
-echo "{\"result\":\"NATIVE_ARM_HOST_PROFILE\",\"kernel\":\"$host_kernel\",\"docker_server\":\"$host_docker\",\"page_size\":4096,\"binderfs\":$host_binderfs}"
-sudo modprobe binder_linux devices=binder,hwbinder,vndbinder >/dev/null 2>&1
+missing_kernel_features=()
+for feature in CONFIG_ANDROID_BINDER_IPC CONFIG_ANDROID_BINDERFS CONFIG_IPV6 CONFIG_COMPAT CONFIG_COMPAT_32BIT_TIME; do
+  case "$feature" in
+    CONFIG_ANDROID_BINDER_IPC) value="$host_binder_ipc" ;;
+    CONFIG_ANDROID_BINDERFS) value="$host_binderfs_config" ;;
+    CONFIG_IPV6) value="$host_ipv6" ;;
+    CONFIG_COMPAT) value="$host_compat" ;;
+    CONFIG_COMPAT_32BIT_TIME) value="$host_compat_32bit_time" ;;
+  esac
+  if [ "$value" = "false" ]; then missing_kernel_features+=("$feature"); fi
+done
+if [ "$host_dmabuf_heaps_system" = "false" ] && [ "$host_ion" = "false" ]; then
+  missing_kernel_features+=("CONFIG_DMABUF_HEAPS_SYSTEM_OR_ION")
+fi
+missing_features_csv="$(IFS=,; echo "${missing_kernel_features[*]}")"
+kernel_config_available=false
+if [ -r "$kernel_config" ]; then kernel_config_available=true; fi
+echo "{\"result\":\"NATIVE_ARM_HOST_PROFILE\",\"kernel\":\"$host_kernel\",\"docker_server\":\"$host_docker\",\"page_size\":4096,\"kernel_config_available\":$kernel_config_available,\"binder_ipc\":\"$host_binder_ipc\",\"binderfs_config\":\"$host_binderfs_config\",\"binderfs_mounted_support\":$host_binderfs,\"ipv6\":\"$host_ipv6\",\"compat\":\"$host_compat\",\"compat_32bit_time\":\"$host_compat_32bit_time\",\"dmabuf_heaps_system\":\"$host_dmabuf_heaps_system\",\"ion\":\"$host_ion\",\"ashmem_optional\":\"$host_ashmem\",\"missing_required_features\":\"$missing_features_csv\"}"
+if [ "$host_binderfs" != "true" ] || [ "${#missing_kernel_features[@]}" -gt 0 ]; then
+  echo "{\"result\":\"NATIVE_ARM_HOST_KERNEL_FEATURES_INCOMPLETE\",\"android_started\":false,\"binderfs\":$host_binderfs,\"missing_required_features\":\"$missing_features_csv\"}"
+  exit 2
+fi
 sudo mkdir -p /dev/binderfs
 sudo mount -t binder binder /dev/binderfs
 test -c /dev/binderfs/binder-control
@@ -68,22 +112,13 @@ if [ "$arch" != "arm64" ]; then
   echo '{"result":"CONTAINER_IMAGE_ARCH_NOT_ARM64","android_started":false}'
   exit 2
 fi
-# A runner can intermittently start a container which immediately exits.
-# Retry up to three times in a CLEAN throwaway /data (no APK installed yet).
-# A subset of GitHub-hosted ARM runners sporadically exits redroid init (129)
-# before any Android boot log; run a bounded clean retry, NEVER skip boot gate.
+# One clean boot attempt only. Repeating the same failing guest without a
+# changed host prerequisite would add noise rather than evidence.
 # Re-used guest, downgraded signature checks or fake Android passes forbidden.
 # No publisher or user APK exists in this throwaway guest.
 boot=false
-used_second_attempt=false
 docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
-for boot_attempt in 1 2 3; do
-  if [ "$boot_attempt" -ge 2 ]; then
-    used_second_attempt=true
-    docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
-    sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
-    sleep 5
-  fi
+for boot_attempt in 1; do
   mkdir -p "$RUNNER_TEMP/celikom-redroid-data"
   ports=(-p 127.0.0.1:5555:5555)
   if [ "${CELIKOM_FRIDA_PORT_FORWARD:-0}" = "1" ]; then
@@ -159,6 +194,18 @@ for boot_attempt in 1 2 3; do
     tail -n "+$((dmesg_before_lines + 1))" "$dmesg_after" > "$dmesg_delta" 2>/dev/null || true
   fi
   dmesg_delta_lines="$(wc -l < "$dmesg_delta" | tr -d ' ')"
+  count_dmesg_matches() {
+    local count
+    count="$(grep -ciE "$1" "$2" || true)"
+    printf '%s' "${count:-0}"
+  }
+  host_dmesg_init_lines="$(count_dmesg_matches '(^|[[:space:]])init:' "$dmesg_delta")"
+  host_dmesg_init_uevent_lines="$(count_dmesg_matches 'init:.*uevent.*(failed|socket)|init:.*ueventd.*(failed|error)' "$dmesg_delta")"
+  host_dmesg_init_binder_lines="$(count_dmesg_matches 'init:.*binder.*(failed|denied)|init:.*cannot.*open.*binder' "$dmesg_delta")"
+  host_dmesg_init_property_lines="$(count_dmesg_matches 'init:.*(prop_area::map_prop_area_rw|SystemProperties::AreaInit|__system_property_area_init)' "$dmesg_delta")"
+  host_dmesg_init_mount_lines="$(count_dmesg_matches 'init:.*(mount.*(failed|error)|Failed to mount)' "$dmesg_delta")"
+  host_dmesg_uevent_lines="$(count_dmesg_matches 'uevent.*(failed|socket)|ueventd.*(failed|error)' "$dmesg_delta")"
+  host_dmesg_binder_lines="$(count_dmesg_matches 'binder.*(failed|denied|transaction.*failed)|cannot.*open.*binder' "$dmesg_delta")"
   dmesg_fatal_signal="NONE"
   if grep -qi "InitFatalReboot: signal 7" "$dmesg_delta"; then
     dmesg_fatal_signal="7"
@@ -192,19 +239,19 @@ for boot_attempt in 1 2 3; do
       11) log_signal="ANDROID_BOOT_INIT_FATAL_SIGNAL_11" ;;
       OTHER) log_signal="ANDROID_BOOT_INIT_FATAL_SIGNAL_OTHER" ;;
       NONE)
-        if grep -qiE 'prop_area::map_prop_area_rw|SystemProperties::AreaInit|__system_property_area_init' "$dmesg_delta"; then
+        if grep -qiE 'init:.*(prop_area::map_prop_area_rw|SystemProperties::AreaInit|__system_property_area_init)' "$dmesg_delta"; then
           log_signal="ANDROID_BOOT_PROPERTY_AREA_INIT_FAILURE"
-        elif grep -qiE 'uevent.*(failed|socket)|ueventd.*(failed|error)' "$dmesg_delta"; then
+        elif grep -qiE 'init:.*uevent.*(failed|socket)|init:.*ueventd.*(failed|error)' "$dmesg_delta"; then
           log_signal="ANDROID_BOOT_UEVENT_INIT_FAILURE"
-        elif grep -qiE 'binder.*(failed|denied|transaction.*failed)|cannot.*open.*binder' "$dmesg_delta"; then
+        elif grep -qiE 'init:.*binder.*(failed|denied)|init:.*cannot.*open.*binder' "$dmesg_delta"; then
           log_signal="ANDROID_BOOT_GUEST_BINDER_FAILURE"
-        elif grep -qiE 'apexd.*(fail|error)|Failed to mount' "$dmesg_delta"; then
+        elif grep -qiE 'init:.*(apexd.*(fail|error)|Failed to mount)' "$dmesg_delta"; then
           log_signal="ANDROID_BOOT_GUEST_APEX_FAILURE"
         fi
         ;;
     esac
   fi
-  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"guest_state\":\"$state_status\",\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"container_tty\":\"$container_tty\",\"container_open_stdin\":\"$container_open_stdin\",\"container_entrypoint_category\":\"$container_entrypoint_category\",\"host_dmesg_delta_lines\":$dmesg_delta_lines,\"host_dmesg_fatal_signal\":\"$dmesg_fatal_signal\",\"issuer_apk_installed\":false}"
+  echo "{\"result\":\"NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED\",\"attempt\":$boot_attempt,\"reason\":\"$boot_reason\",\"guest_exit_code\":$exit_code,\"guest_state\":\"$state_status\",\"log_signal\":\"$log_signal\",\"oom_killed\":\"$oom_killed\",\"docker_state_error_present\":$state_error_present,\"container_tty\":\"$container_tty\",\"container_open_stdin\":\"$container_open_stdin\",\"container_entrypoint_category\":\"$container_entrypoint_category\",\"host_dmesg_delta_lines\":$dmesg_delta_lines,\"host_dmesg_init_lines\":$host_dmesg_init_lines,\"host_dmesg_init_uevent_lines\":$host_dmesg_init_uevent_lines,\"host_dmesg_init_binder_lines\":$host_dmesg_init_binder_lines,\"host_dmesg_init_property_lines\":$host_dmesg_init_property_lines,\"host_dmesg_init_mount_lines\":$host_dmesg_init_mount_lines,\"host_dmesg_uevent_lines\":$host_dmesg_uevent_lines,\"host_dmesg_binder_lines\":$host_dmesg_binder_lines,\"host_dmesg_fatal_signal\":\"$dmesg_fatal_signal\",\"issuer_apk_installed\":false}"
   echo "NATIVE_ARM13_GUEST_EXIT_METADATA attempt=$boot_attempt started=$state_started finished=$state_finished"
   if [ -n "$state_error" ]; then
     echo "NATIVE_ARM13_GUEST_DOCKER_STATE_ERROR: $state_error"
@@ -217,10 +264,10 @@ for boot_attempt in 1 2 3; do
   docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
 done
 if [ "$boot" != "true" ]; then
-  echo '{"result":"CONTAINER_ARM_ANDROID_THREE_CLEAN_BOOT_ATTEMPTS_FAILED","owner_phone_touched":false,"vendor_apk_installed":false}'
+  echo '{"result":"CONTAINER_ARM_ANDROID_ONE_CLEAN_BOOT_ATTEMPT_FAILED","owner_phone_touched":false,"vendor_apk_installed":false}'
   exit 2
 fi
-echo "{\"result\":\"NATIVE_ARM_ANDROID_BOOT_RETRY_STATUS\",\"second_clean_boot_attempt_used\":$used_second_attempt,\"vendor_apk_installed\":false}"
+echo '{"result":"NATIVE_ARM_ANDROID_BOOT_ATTEMPT_STATUS","clean_retry_used":false,"vendor_apk_installed":false}'
 
 sdk="$(docker exec celikom-native-arm-android13 getprop ro.build.version.sdk 2>/dev/null || true)"
 abi="$(docker exec celikom-native-arm-android13 getprop ro.product.cpu.abilist 2>/dev/null || true)"
