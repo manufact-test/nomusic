@@ -1,0 +1,310 @@
+# A1-404 — аудит, диагностика и исправление current-song UI CELIKOM Android
+
+Дата: 14.12.2026  
+Статус: **SOURCE AUDIT COMPLETE / PRESENTATION BUG CONFIRMED / OWNER-EPOCH GAPS IDENTIFIED / IMPLEMENTATION NOT STARTED / NO A1-404 APK / OWNER ACCEPTANCE OPEN**.
+
+Это прямое продолжение CELIKOM Android A1. Документ содержит текущие факты, диагноз и обязательное ТЗ. Не начинать проект заново, не менять MAINLINE-1 и не менять frozen audio baseline.
+
+## 0. Итог аудита
+
+- Current song, title и artist поступают из выбранной активной Yandex MediaSession через ExitCallsiteWitness и хранятся в NativeCurrentSong.Snapshot.
+- Publisher FileInfo Track ID — отдельный идентификатор. Он связывается с конкретной metadata revision и ownerEpoch; это не MediaSession ID.
+- Единый immutable NativeCurrentSong.State уже существует. В нём есть song, Publisher Track ID, revision, ownerEpoch, stateSequence, versionStatus, versionStatusRefreshing и CTA flags.
+- **Подтверждённая причина противоречия текста и кнопок:** при фоновом refresh старый none / pending / approved намеренно остаётся в versionStatus, но versionStatusRefreshing=true блокирует canSuggest/canUpload. State.versionLabel() не учитывает refreshing, а WebPanel не передаёт этот флаг в JavaScript. Поэтому текст может продолжать утверждать старый статус, хотя кнопки уже disabled. Это непосредственно подтверждено кодом и текущими Java tests.
+- Дополнительно найдены два state-integrity gap: ownerEpoch transition не очищает все обычные presence statuses; presence setters не проверяют expected ownerEpoch атомарно внутри synchronized mutation.
+- Диагностика владельца показывает 21 захваченный FileInfo request, 16 привязок к current revision и 5 непривязанных запросов. Она не связывает каждый status event с song/revision/ownerEpoch/stateSequence/UI payload. Поэтому конкретный ответ сервера, применённый к чужой песне, пока не доказан.
+- Направление исправления известно. Новая архитектура, второй song observer, polling, новый источник ID и эвристики по времени не нужны.
+
+Задача остаётся OPEN до технических регрессий и реальной проверки владельцем на HONOR 50.
+
+## 1. Репозиторий и контрольные точки
+
+- Repository: manufact-test/nomusic.
+- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- Последний подтверждённый Android runtime code: 43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae.
+- Source commit уже выданной A1-402 APK: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e.
+- Compare 43b6bd2 → 6d7b68a: 9 commits; в этом диапазоне менялись тесты, документация, owner APK export helper и workflow, production Android Java-классы не менялись.
+- Не считать 6d7b68a текущим live HEAD без проверки. Следующий чат обязан получить актуальный HEAD ветки и сделать compare до редактирования.
+- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN / NEVER CHANGE.
+- A1-402 APK: CELIKOM-A1-402-CURRENT-SONG-HONOR50-20261214.apk; SHA-256 0f2e5ac112fef9d529c9d825d3f871853983ae8e4704d262f215284150106a30.
+- A1-402 build run #49231089667 — SUCCESS; private unpublished Draft Release: https://github.com/manufact-test/nomusic/releases/tag/untagged-e329ff28b31745c6a314.
+- Package: pro.celikom.yandex.nativeclonelab.
+- Persistent owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Любая следующая owner APK должна ставиться как UPDATE_EXISTING поверх установленной CELIKOM. Не fresh install, не uninstall, не clear data.
+
+## 2. Последняя обратная связь владельца
+
+- Нежелательные Android account/system prompts в последнем owner test не наблюдались. Пока считать этот пункт закрытым наблюдением владельца; reopen только если prompt повторится. Не менять Passport, AccountManager, account type, grants, токены или permissions.
+- Название и исполнитель песни обычно правильные.
+- Нижний статус наличия версии CELIKOM после навигации и переключений всё чаще становится неверным или устаревшим.
+- Встречаются неверные сообщения «версия уже есть» / «ещё не загружена» и другие статусы.
+- Кнопки «Загрузить» и «Предложить» обычно ведут себя правильнее текста, но бывают редкие исключения; текст и CTA могут противоречить друг другу.
+- A1-402 не принята по current-song UI. Не просить владельца снова тестировать A1-402. Нужен исправленный результат и одна финальная A1-404 APK, если не понадобится отдельный диагностический промежуточный билд.
+
+## 3. Приватная диагностика владельца
+
+Файл: CELIKOM-A1-Diagnostics-1797234297133.txt  
+Размер: 3 290 строк.  
+SHA-256: d856a42820d207e0b505268f507d5b8dc4ac7c5a93db1233b2ac726311bbdc5c.
+
+Подтверждённые счётчики:
+- CUSTOMER_CURRENT_SONG: 233 события — 222 EXACT_TRACK_ID, 10 UNKNOWN, 1 OBSERVER_READY.
+- CUSTOMER_VERSION_STATUS: 24 события — 15 APPROVED, 9 NONE.
+- MAINLINE_PLAYBACK_TRACE / FILEINFO_REQUEST: 21 TRACK_ID_CAPTURED, 16 TRACK_ID_BOUND_TO_CURRENT_REVISION, 5 захваченных запросов без подтверждённой привязки к current revision в этом trace.
+
+Ограничение диагностики:
+- CUSTOMER_VERSION_STATUS не содержит надёжной связи конкретного события с MediaSession song ID, Publisher Track ID digest, revision, ownerEpoch, stateSequence, request sequence и фактическим UI payload.
+- Поэтому нельзя утверждать, что конкретный APPROVED/NONE точно относился к другой песне.
+- Пять unbound requests остаются unbound. Production rememberFileInfoRequestTrackId() не доказывает prefetch provenance. Нельзя угадывать next-song prefetch по времени, порядку, title или artist.
+- AUDIO_FCK, FILEINFO_RESPONSE, grants/cache и audio renderer events не подменяют доказательство presence UI. Не менять аудиотракт ради этой задачи.
+
+## 4. Реальная цепочка данных
+
+### 4.1 Current song
+
+ExitCallsiteWitness.java:
+- currentSongMetadata() читает MediaSession MEDIA_ID / MEDIA_URI, title, artist, album и duration.
+- installReadOnlyCurrentSongMetadata() устанавливает read-only hooks на metadata/active/playback callbacks.
+- publishCurrentCustomerMediaSession() выбирает активную сессию, обновляет CURRENT_CUSTOMER_SONG.observe(metadata), playback state и при точном доказательстве привязывает pending FileInfo request.
+- CURRENT_CUSTOMER_SONG — owner-side NativeCurrentSong.
+
+Snapshot.id — MediaSession ID. Он не является Publisher Track ID.
+
+### 4.2 Publisher FileInfo Track ID
+
+ExitCallsiteWitness.java:
+- rememberFileInfoRequestTrackId() извлекает точный numeric trackId из существующего publisher FileInfo proxy аргумента, сохраняет MediaSession/revision/ownerEpoch и пытается привязать request к текущей metadata revision.
+- bindPendingFileInfoRequestTrackId() требует ту же активную MediaSession object и тот же выбранный metadata; при неоднозначности не привязывает.
+- NativeCurrentSong.PublisherFileInfoRevisionCorrelation использует TTL для pending correlation; уже bound identity живёт в State.
+- NativeOwnerControlPlane.currentPublisherTrackIdForRevision() читает Publisher ID из текущего state с owner epoch guard.
+- NativeCurrentSong.setPublisherTrackId() сохраняет ID только для exact current snapshot/revision/ownerEpoch.
+
+MediaSession ID и Publisher FileInfo Track ID — разные namespaces. Их связь доказывается revision + ownerEpoch.
+
+### 4.3 Presence request
+
+ExitCallsiteWitness.refreshCustomerSongStatus():
+1. Берёт текущий NativeCurrentSong.Snapshot.
+2. Требует существующий CELIKOM session.
+3. Получает точный Publisher Track ID для этой revision.
+4. Фиксирует request sequence, MediaSession ID, revision, Publisher ID и ownerEpoch.
+5. Вызывает существующий tracks/version-status endpoint.
+6. Перед применением проверяет request sequence, song ID/revision, Publisher ID, request identity и ownerEpoch/session.
+7. Передаёт результат в NativeCurrentSong.
+
+Сохранить эту защиту. Не добавлять новый endpoint, polling или observer.
+
+### 4.4 State, publication и WebPanel
+
+NativeCurrentSong.State содержит song, publisherTrackId, versionStatus, versionFailure, connectionStatus, playbackStatus, signedIn, versionStatusRefreshing, revision, ownerEpoch, stateSequence и publisherTrackIdOwnerEpoch.
+
+- hasPublisherIdentity() требует точный Publisher ID, matching revision и matching ownerEpoch.
+- canSuggest() требует exact identity, song, signed-in, !versionStatusRefreshing и status none.
+- canUpload() требует то же плюс допустимую duration.
+- NativeCelikomWebPanel.publishSongState() перечитывает latest immutable state, проверяет ownerEpoch/stateSequence и отправляет title/artist, versionStatus/versionLabel, revision, ownerEpoch, stateSequence, publisherTrackIdOwnerEpoch и CTA flags.
+- Сейчас versionStatusRefreshing в JSON не передаётся.
+- Embedded renderCurrentSong() берёт label из versionLabel, а CTA из canSuggest/canUpload. Duplicate panel вычисляется по pending/approved без учёта refreshing.
+
+Итак, два разных источника песни не обнаружены. Проблема в несогласованной интерпретации одного state.
+
+## 5. Подтверждённый UI bug
+
+NativeCurrentSong.beginVersionStatus():
+- сохраняет прежний none / pending / approved;
+- выставляет versionStatusRefreshing=true.
+
+State.versionLabel():
+- выбирает label по versionStatus/versionFailure/signedIn;
+- не учитывает versionStatusRefreshing.
+
+State.canSuggest()/canUpload():
+- учитывают !versionStatusRefreshing и блокируют CTA.
+
+NativeCelikomWebPanel.publishSongState():
+- не передаёт versionStatusRefreshing в JS.
+
+Результат: UI может показать прежний «ещё не загружена» / «на проверке» / «доступна», хотя CTA disabled. Duplicate panel также может выдавать старый pending/approved за текущий результат.
+
+NativeCurrentSongTest.java уже закрепляет это поведение:
+- refreshing при NONE оставляет label «ещё не загружена» и блокирует CTA;
+- refreshing при PENDING/APPROVED сохраняет старую метку.
+Это тесты нужно изменить: требование владельца — checking presentation при любом refreshing.
+
+## 6. Дополнительные state-integrity gaps
+
+1. NativeCurrentSong.setOwnerEpoch(): очищает старый Publisher ID и signed-grant proof, но обычные NONE/PENDING/APPROVED и refreshing могут пережить ownerEpoch transition. Новая эпоха должна начинать с UNKNOWN.
+2. setVersionStatusFromPresence() и setVersionFailureFromPresence() проверяют pinned snapshot/revision, но не проверяют expected ownerEpoch атомарно внутри того же synchronized mutation. Старый callback теоретически может попасть в промежуток между внешней проверкой и state mutation.
+3. beginVersionStatus(pinned, ownerEpoch) тоже должен атомарно проверить expected epoch, чтобы старый refresh не перевёл новую эпоху в checking.
+
+Это реальные source-level gaps; конкретное применение старого ответа к чужой песне в приложенном TXT не доказано. Исправить и покрыть тестами, не выдавая гипотезу за факт.
+
+## 7. Что уже защищено — сохранить
+
+- Immutable NativeCurrentSong.State и monotonically increasing stateSequence.
+- WebPanel stale ownerEpoch/stateSequence guards.
+- Publisher identity привязана к revision и ownerEpoch.
+- Presence request проверяет request sequence, MediaSession ID, revision, Publisher ID и ownerEpoch/session.
+- Observer callback только будит publication; WebPanel повторно читает latest state.
+- Metadata change создаёт новую revision и очищает предыдущую presence/Publisher ID.
+- WebView уничтожается при dismiss; reopen создаёт новый renderer.
+- Нет exact Publisher ID — fail closed.
+
+Не переписывать эти механизмы ради упрощения.
+
+## 8. Решение о дополнительной диагностике — важный условный этап
+
+Текущая диагностика уже достаточна, чтобы исправить подтверждённое противоречие refreshing → stale label/disabled CTA. Не ставить работу на паузу только ради ещё одного лога.
+
+Но в ней не хватает event-level correlation, чтобы доказать точную причину каждого неправильного статуса при последовательных переключениях. Следующий чат обязан сначала посмотреть существующий diagnostic exporter и решить, даст ли обновлённая диагностика полезные данные для этой оставшейся неопределённости.
+
+### Если дополнительная диагностика действительно нужна и её можно добавить безопасно
+
+1. Не менять поведение приложения. Не добавлять polling, network requests, observers или permission prompts.
+2. Проверить, можно ли расширить уже существующий diagnostic export read-only событиями, которые связывают:
+   - pseudonymous/hash MediaSession song identity;
+   - pseudonymous/hash Publisher Track ID;
+   - revision, ownerEpoch, stateSequence;
+   - presence request sequence и фазу request/response;
+   - versionStatus, versionStatusRefreshing;
+   - опубликованный UI effective status, canSuggest, canUpload;
+   - последовательность/время события, чтобы восстановить порядок callback.
+3. По возможности использовать hash/digest вместо raw IDs. Не записывать access tokens, account identifiers, raw credentials, email, персональные данные, полный title/artist или содержимое аудио.
+4. Добавлять только минимальные поля, которые реально отвечают на вопрос: какой request/status принадлежит какой song revision/ownerEpoch и какой state ушёл в WebPanel.
+5. Добавить тесты на отсутствие секретов и на корректность correlation. Не включать диагностический trace в публичный GitHub.
+6. Если для экспорта нужен отдельный APK, собрать один промежуточный PRIVATE DIAGNOSTIC APK с тем же package, постоянной owner signature и UPDATE_EXISTING. Передать владельцу ссылку, короткую инструкцию воспроизведения и экспорта. Владелец установит её поверх CELIKOM, повторит нужные переходы и пришлёт новый TXT.
+7. После получения TXT продолжить реализацию и выдать одну финальную исправленную A1-404 APK. Диагностический APK не считать финальным продуктом и не просить владельца повторять весь тест без конкретной причины.
+
+### Если расширить диагностику нельзя или это не добавит полезных доказательств
+
+- Кратко зафиксировать, почему это невозможно/не нужно.
+- Не блокировать исправление.
+- Реализовать подтверждённый refreshing fix и ownerEpoch guards на основании исходников.
+- Добавить поведенческие Java/Node tests и продолжить CI/финальную сборку.
+
+**Владелец не должен выполнять диагностический тест заранее. Сначала следующий чат обязан доказать, что дополнительный diagnostic build нужен. Не просить пользователя присылать уже имеющийся файл повторно.**
+
+## 9. Целевой контракт исправления
+
+- song == null или нет exact Publisher identity для текущих revision + ownerEpoch: neutral/UNKNOWN, обе CTA disabled.
+- versionStatusRefreshing == true: label всегда «Проверяем наличие версии CELIKOM…», обе CTA disabled; старый NONE/PENDING/APPROVED не показывается как свежий; duplicate result скрыт.
+- После завершённого fresh NONE: Suggest разрешён только при exact identity + signed-in; Upload дополнительно требует валидную duration.
+- Fresh PENDING/APPROVED: обе CTA disabled, соответствующий статус показывается только после завершения проверки.
+- UNKNOWN/error: neutral/error label, обе CTA disabled.
+- Любой реальный ownerEpoch change очищает старый Publisher ID, presence status/failure и refreshing. Новая эпоха начинает с UNKNOWN.
+- beginVersionStatus, setVersionStatusFromPresence и setVersionFailureFromPresence атомарно отвергают expected ownerEpoch, если он уже устарел.
+- Сохранить native canSuggest/canUpload как authority для CTA.
+- Не менять endpoint/API, source song, FileInfo correlation, backend или audio pipeline.
+
+## 10. Порядок выполнения
+
+### A. Контрольная точка
+- Получить live branch HEAD.
+- Сверить его с 6d7b68a и runtime 43b6bd2.
+- Убедиться, что frozen audio baseline не изменился.
+- Проверить current diagnostics implementation и принять обоснованное решение по разделу 8.
+
+### B. Tests first
+- Обновить Java assertions: refreshing должен давать checking label.
+- Добавить ownerEpoch reset tests после NONE/PENDING/APPROVED.
+- Добавить stale old-owner callback tests для begin/status/failure.
+- Расширить Node test фактического embedded renderCurrentSong: refreshing, label, duplicate panels, обе CTA.
+- Усилить инварианты для A→B→A, Wave, 12+ rapid transitions, late callbacks, reopen и restart.
+- Если создан diagnostic build — отдельно проверить его redaction/correlation и дождаться owner TXT только если это действительно нужно для unresolved diagnosis.
+
+### C. Минимальный runtime fix
+- В первую очередь NativeCurrentSong.java и NativeCelikomWebPanel.java.
+- ExitCallsiteWitness.java менять только при доказанной необходимости для atomic epoch guard или diagnostic correlation.
+- Не менять PublisherTrackIdProxyContract и correlation algorithm без конкретного failing proof.
+- Сохранить revision/ownerEpoch/stateSequence guards.
+
+### D. Regression suite
+- Java NativeCurrentSong tests.
+- Node actual embedded WebPanel JS tests.
+- Python A1-392, A1-393, A1-397 tests.
+- Остальные обязательные A1 regression tests.
+- Повторить все после последнего runtime/test change и записать source SHA.
+
+### E. Technical CI
+- JVM/static regression PASS.
+- Actual embedded WebPanel JS PASS.
+- x64 full private module compile PASS.
+- Paired original-first ARM13 25/25 PASS.
+- Clone-alone differential 25/25 PASS отдельно.
+- Package/signer/UPDATE_EXISTING contract PASS.
+- CI startup PASS не считать owner UI PASS.
+
+### F. Финальная A1-404 APK
+Только после необходимых тестов/CI:
+- Использовать существующий .github/workflows/android-a1-388-owner-build-only.yml.
+- Сохранить package pro.celikom.yandex.nativeclonelab.
+- Сохранить persistent owner certificate SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- UPDATE_EXISTING; ровно одна финальная owner APK.
+- Проверить source provenance, ABI, package, signer и SHA-256.
+- Скачать APK обратно и повторно проверить SHA-256.
+- Создать только private unpublished Draft Release. Не публиковать product release.
+
+### G. Owner acceptance
+- Передать владельцу APK и A1-404 checklist.
+- Установить поверх CELIKOM без uninstall/clear data/logout.
+- Не закрывать задачу до фактического PASS на HONOR 50.
+
+## 11. Regression matrix
+
+| Сценарий | Ожидаемое поведение |
+|---|---|
+| NONE → background refresh | Checking label, обе CTA disabled |
+| PENDING → background refresh | Checking label, duplicate hidden, обе CTA disabled |
+| APPROVED → background refresh | Checking label, duplicate hidden, обе CTA disabled |
+| Fresh NONE | Suggest enabled только с exact identity + signed-in; Upload ещё требует duration |
+| Fresh PENDING / APPROVED | Обе CTA disabled, корректный label |
+| UNKNOWN / error / missing Publisher ID | Neutral/error, обе CTA disabled |
+| Wrong Publisher Track ID | Не связывается с current song |
+| A → B → A | Новая revision, нет переноса статуса |
+| My Wave ↔ our songs | Wave не наследует чужой status |
+| 12+ быстрых переходов | После каждого update title/status/CTA из одного snapshot |
+| Старый callback A после current B | Полностью игнорируется |
+| Duplicate/out-of-order callbacks | Старый request/state не перезаписывает новый |
+| Owner epoch change после NONE/PENDING/APPROVED | Сразу UNKNOWN; старый ID/status очищен |
+| Stale old-epoch presence response | Не меняет новый State |
+| WebPanel reopen #1/#2/#3 | Latest snapshot, без старого DOM/state |
+| Activity resume | Не возвращает cached stale status/ID |
+| Full process restart | Старый Publisher ID/status не переносится |
+| Unknown duration | Suggest может быть доступен при fresh NONE; Upload disabled |
+
+## 12. Инварианты приёмки
+
+1. title, artist, status и обе CTA публикуются из одного State с одним revision/ownerEpoch/stateSequence.
+2. При refreshing UI всегда checking; обе CTA disabled.
+3. При UNKNOWN/error/stale/missing identity обе CTA disabled.
+4. NONE не включает CTA без exact Publisher ID + current revision + current ownerEpoch + signed-in.
+5. PENDING/APPROVED не разрешают повторную загрузку/предложение.
+6. Owner epoch transition очищает прежний presence state.
+7. Late callback не меняет State при изменении request sequence/song revision/Publisher ID/ownerEpoch.
+8. JS не показывает duplicate на основании stale status во время refresh.
+9. Нет нового polling/observer/API request/title matching/time heuristic.
+10. MAINLINE-1 и frozen audio не изменены.
+
+## 13. Строгие запреты и rollback
+
+Не трогать MAINLINE-1/frozen audio, Cipher/decoder/AudioTrack, Start/Stop/Restore, Passport/AccountManager/security prompts, Firebase/NAV17, package/signing identity, backend/payment, unrelated UI. Не публиковать release.
+
+Если fix ломает корректное отображение или CTA gating — откатить только A1-404 runtime patch к runtime 43b6bd2, сохранить тесты/receipts/docs и не собирать APK до зелёной регрессии.
+
+## 14. Что известно, а что ещё нужно доказать
+
+**Известно:** старый presence label остаётся видимым во время refreshing, в то время как CTA уже блокируются. Это реальный баг и достаточная причина исправить противоречие текста/кнопок.
+
+**Нужно доказать тестами:** правильное очищение статуса при ownerEpoch change и невозможность применения stale callback старой эпохи.
+
+**Не доказано приложенной диагностикой:** какой именно status response вызвал каждый неправильный статус при пользовательских переключениях. Если дополнительная диагностика из раздела 8 поможет это доказать, её можно сделать отдельным безопасным промежуточным билдом. Если нет — продолжать без неё.
+
+## 15. Документы для следующего чата
+
+- Основное ТЗ и аудит: A1-404-CURRENT-SONG-UI-DIAGNOSTIC-AND-REPAIR-SPEC-20261214.md.
+- Первое сообщение: A1-404-FIRST-MESSAGE-FOR-NEXT-CHAT-20261214.md.
+- Owner checklist: A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt.
+- A1-403 signed APK/provenance: A1-403-SIGNED-APK-AND-PENDING-HONOR50-ACCEPTANCE-20261214.md.
+- Предыдущая полная передача и CI: A1-402-PARTIAL-TESTS-CI-AND-FINAL-EXECUTION-HANDOFF-20261214.md.
+- Исторический owner rejection: A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md.
+
+Сырой owner diagnostic не загружать в публичный GitHub. Его нужно перенести/приложить к следующему чату отдельно, если вложение не переносится автоматически.
