@@ -318,3 +318,28 @@ A1-405 и обе составляющие остаются NOT ACCEPTED до р�
 - docs/android/NEXT-CHAT.md.
 
 Это docs-only handoff updates после code/test checkpoint. Runtime code checkpoint остаётся dc18f1a; последний status test-only workflow checkpoint — 2f721af. Перед любой дальнейшей работой получить live HEAD.
+
+
+## 13. Последнее расследование Publisher Track ID — 14.12.2026
+
+Проверен существующий `originalFileInfoApi` и `rememberFileInfoRequestTrackId()`, затем запущен расширенный read-only аудит подписанного оригинала Yandex Music 2025.
+
+Отчёт: `A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md`.
+
+Workflow [#49305133013](https://github.com/manufact-test/nomusic/actions/runs/49305133013) — **SUCCESS**. Подтверждена структура Ynison queue, но не связь её текущего playable с точным Track ID FileInfo. Текущий Timeline Window не содержит доказанного Track/Album/Edition ID. FileInfo API — abstract Retrofit interface; API-аннотация `trackId` не доказывает текущую песню или prefetch следующей. В исходной цепочке `same_formal_track_id_field_path_count=0`; DTO identity annotations отсутствуют.
+
+Поэтому ранняя безопасная привязка Publisher ID пока **не доказана**. Оставить `prefetchProven=false`, не ослаблять `claimForNextMetadata()`, MediaSession, metadata sequence, revision и ownerEpoch guards. Не использовать порядок, время, title/artist, очередь без точного source join или одиночного кандидата как доказательство.
+
+Это не исправляет задержку Publisher ID. Нейтральная подпись ожидания из последнего runtime commit сохраняется; обе кнопки остаются закрыты до точной идентификации и подтверждения статуса.
+
+## 14. Текущий live checkpoint после аудита
+
+- Mainline HEAD: `a3713dc2985540bc8451c22b2e4ba5e5a07b4e81`.
+- Последний runtime code commit: `dc18f1abe78b271b1f92d14fe7b6b73da4435abd`.
+- Последний test-only workflow checkpoint: `2f721af663b99f166ca2bcf3672d771d7e1fe106`.
+- Account / Passport HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`.
+- Последний новый commit в этом продолжении содержит только read-only audit workflow comment и документацию; runtime-код не менялся.
+- Song-status bug остаётся **NOT RESOLVED / NOT ACCEPTED**.
+- Combined integration branch не создана; ветки не объединялись; APK и Draft Release не собирались.
+
+Следующий шаг — продолжать только при появлении прямого доказательства связи текущего FileInfo request с выбранным Track в существующем потоке либо после явного изменения владельцем ограничений. До этого сохранять fail-closed реализацию.
