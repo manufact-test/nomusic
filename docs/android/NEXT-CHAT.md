@@ -23,18 +23,19 @@
 - Package: pro.celikom.yandex.nativeclonelab.
 - Persistent owner certificate SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
 - A1-402 не принята по current-song UI. Не просить владельца повторно тестировать её.
-- Нежелательные Android account prompts в последнем owner test не наблюдались; reopen только если повторятся. Не менять AccountManager/Passport/permissions.
+- Android account-access prompt повторился 14.12.2026 и идентичен прежним скриншотам: исторически упоминались запросы к телефону, email и ещё одному доступу; отображался чужой российский номер; на прежнем скриншоте были «Яндекс Музыка» и «Яндекс». Это отдельная открытая P0-задача; точный API/caller не установлен. Скриншоты уже были переданы ранее, повторно у владельца их не просить.
 
 ## Что делать дальше
 
 1. Прочитать A1-404 specification и первое сообщение целиком.
 2. Получить live branch HEAD, сравнить с A1-402 source commit и последним runtime code; не считать старый SHA текущим HEAD без проверки.
-3. Подтверждённый bug: при versionStatusRefreshing UI label продолжает показывать старый NONE/PENDING/APPROVED, хотя CTA уже disabled. Исправить единый effective status и duplicate UI.
+3. Подтверждённый current-song UI bug: при versionStatusRefreshing label показывает старый NONE/PENDING/APPROVED, хотя CTA уже disabled. Исправить effective status и duplicate UI.
 4. Закрыть ownerEpoch reset и atomic stale callback gaps тестами и минимальным runtime fix.
-5. Сначала проверить, даст ли обновлённая read-only диагностика полезную event correlation. Если да и безопасно — собрать промежуточную private diagnostic APK, попросить владельца выполнить только нужные переходы и прислать TXT, затем продолжить. Если нет/не нужно — не задерживать работу, реализовать подтверждённый fix.
-6. Пройти Java/Node/Python regression, x64, paired ARM13 25/25, clone-alone 25/25, signer/package gates.
-7. Собрать ровно одну финальную A1-404 UPDATE_EXISTING owner APK, private unpublished Draft Release, проверить SHA-256 и provenance.
-8. Получить реальный owner PASS на HONOR 50. CI PASS не закрывает owner acceptance.
+5. Отдельно расследовать повторный Android account-access prompt: восстановить исторические детали из A1-404 specification, найти точный API/caller/system component, при необходимости добавить узкую privacy-safe диагностику. Не просить владельца повторно присылать старые скриншоты; не менять AccountManager/Passport вслепую.
+6. Сначала проверить, даст ли обновлённая read-only диагностика полезную event correlation для song UI. Если да и безопасно — собрать промежуточную private diagnostic APK и попросить владельца выполнить только нужные переходы. Если нет/не нужно — не задерживать исправление.
+7. Пройти Java/Node/Python regression, x64, paired ARM13 25/25, clone-alone 25/25, signer/package gates.
+8. Собрать финальную A1-404 UPDATE_EXISTING owner APK только после необходимых gates; проверить SHA-256 и provenance.
+9. Получить реальный owner PASS на HONOR 50 по обеим отдельным задачам. CI PASS не закрывает owner acceptance.
 
 **Не трогать:** MAINLINE-1/frozen audio, Passport/AccountManager, Firebase/NAV17, package/signing identity, backend и unrelated UI. Не публиковать product release.
 
