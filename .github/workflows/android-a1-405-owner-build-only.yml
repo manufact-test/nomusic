@@ -174,6 +174,7 @@ jobs:
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" \
             | tee "$RUNNER_TEMP/a1-405-build-report.json"
 
+      # Test the exact final owner-signed APK; do not re-run the failing source-wrap experiment.
       - name: Boot fresh native ARM64+ARMv7 Android 13 guest
         timeout-minutes: 16
         shell: bash
