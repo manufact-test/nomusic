@@ -448,3 +448,19 @@ Owner TXT `CELIKOM-A1-Diagnostics-1797270527092.txt` SHA256 `59a4262aa79b96a4280
 On combined HEAD `a00b3018dd3dc29ca5d866a62453426058b00b18` the existing signed-native creator/source/MediaItem paths were inspected directly in Java, beyond the old FileInfo prefetch audit. The original source candidate exists and may be current to the selected Exo SLOT_B/PeriodID, but no direct causal proof associates it with the Android `MediaSession.setMetadata()` revision chosen for `NativeCurrentSong`. In addition, general non-allowlisted `tCa(String)` keys are not accepted as exact original FileInfo Publisher IDs without issuer semantics. These are separate missing links, not a latency or backend problem; rev2/rev8 media digest reuse rules out MediaSession ID as the issuer namespace. Complete rationale and precise next signed-original producer/field path investigation: `docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md`.
 
 **Changes in this pass: docs only.** No Java/Node/Python product logic, CI, audio, account, APK, signing, release or source identity altered. NOT ACCEPTED; latest owner APK remains #49347304331, attempt 2. No new technical PASS or owner PASS claimed.
+
+
+## 23. Signed-original MediaSession metadata producer CI results — 14.12.2026
+
+
+## Signed-original MediaSession producer audit completed — 14.12.2026
+
+- **CI:** [Actions #49358465287](https://github.com/manufact-test/nomusic/actions/runs/49358465287), attempt #1 SUCCESS; source `9bb7b654b0d495afc417c1dfd3c95950ea9e7d9d`.
+- Private read-only audit file: `android/native-yandex-hooklab/ci/a1_405_signed_mediasession_source_producer_audit.py`; workflow `.github/workflows/android-a1-405-signed-mediasession-producer-audit.yml`.
+- Signed original XAPK checked against pinned size/hash and 16 original signed splits; ephemeral input erased; no raw identity/binary exported. 254,355 signed DEX methods examined.
+- **Direct signed `MediaSession.setMetadata()` calls:** six calls across five concrete producer methods. No producer had a formal signed Track or MediaItem reference, a Track field read, a Track or MediaItem method call, a recognized source-role call, or a `MediaMetadata.Builder.putString()` call in that SAME direct producer method.
+- **One-hop callers:** 12 original callsites; zero Track formals, zero MediaItem formals and zero known native source-role owners. This is negative evidence ONLY at depth 0–1, not proof that the producer has no Track ancestor through more hops.
+- **Conclusion:** no signed-original identity-preserving `current Source/Track/generation/PeriodID → selected MediaSession.setMetadata → revision` link found. Exact per-song Publisher identity is NOT PROVEN. The separate arbitrary `tCa(String)` vs annotated FileInfo trackId semantic proof is also still absent for non-allowlisted songs. `currentPublisherTrackIdForUi()` may not be used for `setPublisherTrackId()` without both proofs.
+- First run [#49358243330](https://github.com/manufact-test/nomusic/actions/runs/49358243330) failed due too-small static parser method guard (200,000); guard raised to 800,000 (actual 254,355). Successful run proves **audit executed**, not an Android fix. No Java/Node/Python product logic, runtime, audio, account/passport, package/signing, owner APK, releases or branch merges changed.
+- **Next narrow source question:** inspect only original concrete producers and their first **two or more** upstream hops, maintaining exact receiver/argument/field aliasing across branches to the specific original Track/MediaItem and actual selected source; then separately validate the general original trackId creator-key semantic relation with FileInfo positive references. Typed proximity/call graph alone is insufficient and cannot authorize binding. A1-405 remains **NOT ACCEPTED**.
+
