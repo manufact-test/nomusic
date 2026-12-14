@@ -305,15 +305,44 @@ def inspect_method_features(dex, method, flags, code_off, api_params):
     }
 
 
-def trace_method_identity(dex, method, flags, code_off, extra_identity_types=None):
+def trace_method_identity(
+    dex, method, flags, code_off, extra_identity_types=None,
+    initial_register_identities=None
+):
     try:
         return audit.trace_track_identity_method_cfg(
             dex, method, flags, code_off,
-            extra_identity_types=extra_identity_types or TRACE_EXTRA_IDENTITY_TYPES
+            extra_identity_types=extra_identity_types or TRACE_EXTRA_IDENTITY_TYPES,
+            initial_register_identities=initial_register_identities
         )
     except (ValueError, audit.DexError, KeyError, IndexError, TypeError):
         return None
 
+
+
+def parameter_register_for_logical_argument(dex, method, flags, code_off, logical_position):
+    if not code_off or logical_position is None:
+        return None
+    params = audit.parse_types(method[2])
+    registers_size = dex.u16(code_off)
+    ins_size = dex.u16(code_off + 2)
+    if ins_size > registers_size:
+        return None
+    register = registers_size - ins_size
+    is_static = bool(flags & 0x8)
+    if not is_static:
+        if logical_position == -1:
+            return register
+        if logical_position < 0:
+            return None
+        register += 1
+    elif logical_position < 0:
+        return None
+    if logical_position >= len(params):
+        return None
+    for descriptor in params[:logical_position]:
+        register += 2 if descriptor in ("J", "D") else 1
+    return register
 
 
 def resolve_metadata_field_read(dex, instructions, call_index, register):
@@ -906,15 +935,18 @@ def inspect_upstream_identity(splits, producer_methods):
                         })
         interprocedural_method_flows = []
         flow_queue = [
-            (edge["callee_token"], edge["identity_type"], 1)
+            (
+                edge["callee_token"], edge["identity_type"], 1,
+                edge.get("argument_position")
+            )
             for edge in value_flow_edges
             if edge["identity_type"] in tracked_field_labels
         ]
         seen_flow_methods = set()
         flow_scan_truncated = False
         while flow_queue:
-            target_token, identity_label, flow_depth = flow_queue.pop(0)
-            key = (target_token, identity_label)
+            target_token, identity_label, flow_depth, argument_position = flow_queue.pop(0)
+            key = (target_token, identity_label, argument_position)
             if key in seen_flow_methods:
                 continue
             seen_flow_methods.add(key)
@@ -927,6 +959,8 @@ def inspect_upstream_identity(splits, producer_methods):
                     "method_token": target_token,
                     "identity_type": identity_label,
                     "depth": flow_depth,
+                    "seed_argument_position": argument_position,
+                    "seed_register_resolved": False,
                     "defined_in_signed_dex": False,
                     "trace_complete": False,
                 })
@@ -937,8 +971,25 @@ def inspect_upstream_identity(splits, producer_methods):
                     "method_token": target_token,
                     "identity_type": identity_label,
                     "depth": flow_depth,
+                    "seed_argument_position": argument_position,
+                    "seed_register_resolved": False,
                     "defined_in_signed_dex": True,
                     "has_code": False,
+                    "trace_complete": False,
+                })
+                continue
+            seed_register = parameter_register_for_logical_argument(
+                callee_dex, callee_method, callee_flags, callee_code_off, argument_position
+            )
+            if seed_register is None:
+                interprocedural_method_flows.append({
+                    "method_token": target_token,
+                    "identity_type": identity_label,
+                    "depth": flow_depth,
+                    "seed_argument_position": argument_position,
+                    "seed_register_resolved": False,
+                    "defined_in_signed_dex": True,
+                    "has_code": True,
                     "trace_complete": False,
                 })
                 continue
@@ -946,7 +997,9 @@ def inspect_upstream_identity(splits, producer_methods):
                 callee_dex, callee_method, callee_flags, callee_code_off, api_params
             )
             callee_trace = trace_method_identity(
-                callee_dex, callee_method, callee_flags, callee_code_off, expanded_extra
+                callee_dex, callee_method, callee_flags, callee_code_off,
+                expanded_extra,
+                {seed_register: identity_label + "_PARAMETER_FROM_CALLER"}
             )
             callee_instructions = list(audit.instructions(callee_dex, callee_code_off))
             callee_by_pc = {pc: (op, words) for pc, op, words in callee_instructions}
@@ -1016,7 +1069,11 @@ def inspect_upstream_identity(splits, producer_methods):
                                 ],
                             }
                             object_call_edges.append(edge)
-                            flow_queue.append((edge["callee_token"], identity_label, flow_depth + 1))
+                            for matching_arg in matching_args:
+                                flow_queue.append((
+                                    edge["callee_token"], identity_label, flow_depth + 1,
+                                    matching_arg.get("argument_position")
+                                ))
                         string_args = [
                             arg for arg in args
                             if arg.get("identity_type") == "STRING"
@@ -1081,6 +1138,9 @@ def inspect_upstream_identity(splits, producer_methods):
                 "method_token": target_token,
                 "identity_type": identity_label,
                 "depth": flow_depth,
+                "seed_argument_position": argument_position,
+                "seed_register_resolved": True,
+                "seed_register": seed_register,
                 "defined_in_signed_dex": True,
                 "has_code": True,
                 "trace_complete": callee_trace is not None,
