@@ -26,7 +26,7 @@ jobs:
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'
       CELIKOM_A1_BUILD_FLAVOR: 'diagnostic'
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025543'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
@@ -347,7 +347,7 @@ jobs:
           assert provenance["apk"] == apk_name
           assert provenance["apk_sha256"] == apk_sha
           assert provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"
-          assert provenance["source_version_code"] == "24025543"
+          assert provenance["source_version_code"] == "24025542"
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["android_code_head"] == os.environ["ANDROID_CODE_HEAD"]
           assert provenance["install_mode"] == "UPDATE_EXISTING"

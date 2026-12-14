@@ -70,7 +70,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("OUTPUT_NAME_405_DIAGNOSTIC", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'diagnostic'", WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025543'", WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 
