@@ -58,6 +58,16 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("PREFETCH_UNPROVEN", EXIT)
         self.assertNotIn("prefetchProven=true", EXIT)
 
+
+    def test_presence_inflight_dedup_handles_retained_catalogue_status(self):
+        begin = EXIT.index("if(publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)")
+        end = EXIT.index("if(!force&&publisherTrackId.equals", begin)
+        dedup = EXIT[begin:end]
+        self.assertIn("&&current.versionStatusRefreshing)", dedup)
+        self.assertNotIn('"checking".equals(current.versionStatus)', dedup)
+        self.assertIn("IN_FLIGHT_REQUEST", dedup)
+        self.assertIn("customerVersionStatusWaiters.add(callback)", dedup)
+
     def test_network_trace_measures_existing_two_thread_lane_only(self):
         self.assertIn("Executors.newFixedThreadPool(2)", OWNER)
         self.assertIn("customerNetwork.execute", OWNER)

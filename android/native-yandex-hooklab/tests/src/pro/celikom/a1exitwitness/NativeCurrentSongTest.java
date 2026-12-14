@@ -1016,6 +1016,33 @@ public final class NativeCurrentSongTest {
                 &&failureEpochState.state().versionFailure.isEmpty()
                 &&!failureEpochState.state().versionStatusRefreshing,
             "owner epoch change clears cached presence failures");
+
+        // A refresh retains the last verified catalogue status. Its explicit
+        // in-flight flag must still prevent a duplicate same-revision request.
+        for(String retainedStatus:new String[]{"none","pending","approved"}) {
+            NativeCurrentSong inFlight=new NativeCurrentSong();
+            inFlight.setOwnerEpoch(82L);
+            inFlight.setSignedIn(true);
+            inFlight.observe(NativeCurrentSong.Metadata.from(
+                "86201",null,182000L,"In-flight","Artist","Album"));
+            NativeCurrentSong.Snapshot inFlightSong=inFlight.snapshot();
+            check(inFlight.setPublisherTrackId(inFlightSong,"86202001",82L),
+                "in-flight fixture binds exact Publisher ID for "+retainedStatus);
+            inFlight.setVersionStatus(inFlightSong,retainedStatus);
+            check(!inFlight.state().versionStatusRefreshing,
+                "catalogue status is idle before "+retainedStatus+" refresh");
+            inFlight.beginVersionStatus(inFlightSong,82L);
+            NativeCurrentSong.State refreshing=inFlight.state();
+            check(retainedStatus.equals(refreshing.versionStatus)
+                    &&refreshing.versionStatusRefreshing
+                    &&"Проверяем наличие версии CELIKOM…".equals(refreshing.versionLabel())
+                    &&!refreshing.canSuggest()&&!refreshing.canUpload(),
+                "retained "+retainedStatus+" is in-flight and actions stay blocked");
+            inFlight.setVersionStatusFromPresence(inFlightSong,retainedStatus,82L);
+            check(!inFlight.state().versionStatusRefreshing,
+                "completed "+retainedStatus+" request clears the in-flight flag");
+        }
+
         NativeCurrentSong identityWait=new NativeCurrentSong();
         identityWait.setOwnerEpoch(71L);
         identityWait.setSignedIn(true);

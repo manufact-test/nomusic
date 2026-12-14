@@ -9913,11 +9913,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
         final long requestOwnerEpoch=control.ownerEpoch();
         NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
+        // beginVersionStatus retains NONE/PENDING/APPROVED while refreshing.
+        // Deduplicate by the in-flight flag, not the retained catalogue label.
         if(publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)
                 &&pinned.id.equals(customerVersionStatusRequestMediaSessionId)
                 &&pinned.revision==customerVersionStatusRequestRevision
                 &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
-                &&"checking".equals(current.versionStatus)) {
+                &&current.versionStatusRefreshing) {
             NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
                 customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
                 requestOwnerEpoch,decisionStartedAtMs);
