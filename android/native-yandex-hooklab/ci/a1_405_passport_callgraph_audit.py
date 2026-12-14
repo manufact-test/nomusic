@@ -76,7 +76,7 @@ def _package_group(package: str) -> str:
     return "OTHER"
 
 
-def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
+def scan_source_tree(source_dir: Path, max_sites: int = 100, decompilation_status: str = "UNKNOWN", decompilation_failed_split_count: int = 0, decompilation_error_line_count: int = 0) -> dict:
     if not source_dir.is_dir():
         raise ValueError("PASSPORT_CALLGRAPH_SOURCE_DIR_MISSING")
 
@@ -152,6 +152,9 @@ def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
     total_sites = sum(counts.values())
     return {
         "scanner_version": 1,
+        "decompilation_status": decompilation_status,
+        "decompilation_failed_split_count": decompilation_failed_split_count,
+        "decompilation_error_line_count": decompilation_error_line_count,
         "decompiled_java_file_count": len(java_files),
         "files_with_account_manager_reference": account_files,
         "files_with_grant_activity_reference": grant_files,
@@ -175,9 +178,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-dir", required=True, type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--decompilation-status", choices=("COMPLETE", "PARTIAL", "UNKNOWN"), default="UNKNOWN")
+    parser.add_argument("--decompilation-failed-split-count", type=int, default=0)
+    parser.add_argument("--decompilation-error-line-count", type=int, default=0)
     args = parser.parse_args()
     try:
-        report = scan_source_tree(args.source_dir)
+        report = scan_source_tree(args.source_dir, decompilation_status=args.decompilation_status, decompilation_failed_split_count=args.decompilation_failed_split_count, decompilation_error_line_count=args.decompilation_error_line_count)
         rendered = json.dumps(report, sort_keys=True)
         if args.output:
             args.output.write_text(rendered + "\n", encoding="utf-8")

@@ -74,6 +74,28 @@ class A1405PassportCallgraphAuditTests(unittest.TestCase):
         self.assertEqual(len(report["call_sites"]), 100)
         self.assertTrue(report["call_sites_truncated"])
 
+    def test_partial_decompilation_is_explicit_in_report(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "com" / "yandex" / "passport" / "Empty.java"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "package com.yandex.passport;\\n"
+                "import android.accounts.AccountManager;\\n"
+                "class Empty {}\\n",
+                encoding="utf-8",
+            )
+            report = scan_source_tree(
+                root,
+                decompilation_status="PARTIAL",
+                decompilation_failed_split_count=1,
+                decompilation_error_line_count=17,
+            )
+        self.assertEqual(report["decompilation_status"], "PARTIAL")
+        self.assertEqual(report["decompilation_failed_split_count"], 1)
+        self.assertEqual(report["decompilation_error_line_count"], 17)
+        self.assertFalse(report["runtime_prompt_observed"])
+
     def test_empty_decompiler_output_is_inconclusive(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaisesRegex(ValueError, "PASSPORT_CALLGRAPH_NO_JAVA_OUTPUT"):
