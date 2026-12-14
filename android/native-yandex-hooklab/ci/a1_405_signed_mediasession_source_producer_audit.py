@@ -688,10 +688,11 @@ def inspect_upstream_identity(splits, producer_methods):
             write_origins = []
             if trace is not None:
                 for event in trace.get("events", ()):
-                    if event.get("kind") == "FIELD_WRITE_TYPED_IDENTITY" and event.get("pc") == site["write_pc"]:
+                    if event.get("kind") == "FIELD_STORE_TYPED_IDENTITY" and event.get("pc") == site["write_pc"]:
                         write_origins.append({
                             "identity_type": event.get("identity_type"),
                             "origins": event.get("origins", []),
+                            "receiver_is_this_on_all_paths": event.get("receiver_is_this_on_all_paths", False),
                         })
             writer_trace_rows.append({
                 "writer_token": method_token(method),
