@@ -533,7 +533,7 @@ No runtime fix for earlier Publisher ID binding is justified under the current c
 
 ---
 
-## 10. Дополнение по новой combined owner diagnostic — 14.12.2026
+## 16. Дополнение по новой combined owner diagnostic — 14.12.2026
 
 Новый файл CELIKOM-A1-Diagnostics-1797261450254.txt:
 - SHA-256 `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`;
@@ -576,5 +576,5 @@ No runtime fix for earlier Publisher ID binding is justified under the current c
 6. Не менять WebPanel без нового доказательства задержки на UI path.
 7. Не менять MAINLINE-1/audio/Cipher/decoder/AudioTrack/renderer/creator joins.
 
-Подробный источник фактов — раздел 12 в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
+Подробный источник фактов — раздел 14 в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md.
 
