@@ -151,6 +151,7 @@ def scan_source_tree(source_dir: Path, max_sites: int = 100) -> dict:
     ))
     total_sites = sum(counts.values())
     return {
+        "scanner_version": 1,
         "decompiled_java_file_count": len(java_files),
         "files_with_account_manager_reference": account_files,
         "files_with_grant_activity_reference": grant_files,
