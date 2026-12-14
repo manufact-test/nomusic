@@ -501,3 +501,31 @@ Do not add polling, another observer, a second song source, new endpoints or rel
 - Runtime code: dc18f1abe78b271b1f92d14fe7b6b73da4435abd.
 - Test workflow: 2f721af663b99f166ca2bcf3672d771d7e1fe106.
 - Account / Passport work is on a separate branch and must be integrated only after the song-status bug is fixed; see A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md.
+
+
+## 14. Phase C — signed original FileInfo / queue provenance audit (14.12.2026)
+
+Read-only audit report: `A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md`.
+
+Workflow [#49305133013](https://github.com/manufact-test/nomusic/actions/runs/49305133013) completed **SUCCESS**, including the exact pinned signed-original download/verification, queue scan, Timeline Window scan, Track/Album/Edition scans, FileInfo DTO scan and secure cleanup. No vendor binary or APK artifact was exported.
+
+The additional evidence is negative for the required current/next-song join:
+
+- Ynison queue labels and `currentPlayableIndex` exist, but the Playable→TrackInfo edge and source-role links are absent; current selected period/source generation are not proven.
+- The exact Timeline Window has no semantic Track/Album/Edition ID or duration getter/write and no Track/Album model call in the inspected population path.
+- FileInfo/DownloadInfo `trackId` methods are abstract interfaces. Their exact API argument has no same-formal-Track source path; `same_formal_track_id_field_path_count=0`.
+- FileInfo DTO identity annotation candidate is absent.
+- No current playback generation or publisher receipt is proven.
+
+**Decision:** keep `rememberFileInfoRequestTrackId()` at `prefetchProven=false`. The current `InvocationHandler.invoke` interception remains the earliest proven boundary with the exact request argument. Do not bind a request to the next revision from queue labels, order, timing, metadata text or a single candidate.
+
+No runtime fix for earlier Publisher ID binding is justified under the current constraints. The identity wait may remain while the publisher has not supplied a request that can be correlated to the exact current MediaSession revision. Keep the neutral wait label, both CTA guards and all sequence/revision/ownerEpoch checks. Song-status latency remains **NOT RESOLVED / NOT ACCEPTED**.
+
+## 15. Live checkpoint after provenance audit
+
+- Current-song branch HEAD after audit documentation: `a3713dc2985540bc8451c22b2e4ba5e5a07b4e81`.
+- Last runtime code commit: `dc18f1abe78b271b1f92d14fe7b6b73da4435abd`.
+- Last test-only workflow checkpoint: `2f721af663b99f166ca2bcf3672d771d7e1fe106`.
+- Account / Passport branch HEAD: `3b191e646089c6a532b149b1ed30c79b60e8f921`.
+- No runtime Java/Node/Python product code changed in this audit.
+- No integration branch, combined APK or Draft Release created.
