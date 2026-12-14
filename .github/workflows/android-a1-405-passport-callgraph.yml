@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: a1-405-passport-callgraph-\${{ github.ref }}
+  group: a1-405-passport-callgraph-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
       - name: Download and verify the exact publisher-signed source XAPK
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
@@ -139,6 +139,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-405-passport-callgraph-summary
-          path: \${{ runner.temp }}/a1-405-passport-callgraph-report.json
+          path: ${{ runner.temp }}/a1-405-passport-callgraph-report.json
           if-no-files-found: ignore
           retention-days: 7
