@@ -10839,7 +10839,7 @@ def inspect_exact_li_lb_handoff_callers(apks):
 
 def trace_track_identity_method_cfg(
     dex, method, flags, code_off, exact_track_field_refs=None,
-    extra_identity_types=None
+    extra_identity_types=None, initial_register_identities=None
 ):
     """Branch-sensitive identity-only trace for exact Track/Album/wrapper/service types."""
     tracked_types = {
@@ -10875,6 +10875,19 @@ def trace_track_identity_method_cfg(
     for typ, label in tracked_types.items():
         for register in typed_parameter_registers(dex, method, flags, code_off, typ):
             initial_registers[register] = frozenset({label + "_PARAMETER"})
+    for register, seed_origins in (initial_register_identities or {}).items():
+        if not isinstance(register, int) or register < 0 or register >= registers_size:
+            raise ValueError("TRACK_IDENTITY_CFG_INITIAL_REGISTER_INVALID")
+        if isinstance(seed_origins, str):
+            seed_origins = (seed_origins,)
+        if not isinstance(seed_origins, (list, tuple, set, frozenset)):
+            raise ValueError("TRACK_IDENTITY_CFG_INITIAL_ORIGINS_INVALID")
+        normalized = set(initial_registers.get(register, ()))
+        for origin in seed_origins:
+            if not isinstance(origin, str) or not re.fullmatch(r"[A-Z0-9_]{1,96}", origin):
+                raise ValueError("TRACK_IDENTITY_CFG_INITIAL_ORIGIN_INVALID")
+            normalized.add(origin)
+        initial_registers[register] = frozenset(normalized)
     initial_state = {"registers": initial_registers, "pending_return": None}
 
     def state_key(state):
