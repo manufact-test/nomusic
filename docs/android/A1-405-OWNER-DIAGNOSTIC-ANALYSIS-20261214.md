@@ -201,3 +201,135 @@ canUpload() дополнительно требует допустимую дл�
 ## 13. Состояние при передаче
 
 Диагностическая APK A1-405 уже проверена владельцем. Исправление отображения и задержки ещё не реализовано. Финальной APK A1-405 нет. Приёмка OPEN / NOT ACCEPTED.
+
+
+---
+
+## 12. Новая диагностика после combined APK — 14.12.2026
+
+### 12.1. Вложения и provenance
+
+Получены:
+- CELIKOM-A1-Diagnostics-1797261450254(1).txt;
+- CELIKOM-A1-Diagnostics-1797261450254 (2).txt;
+- photo_2026-12-14_18-22-44.jpg.
+
+Два TXT — побайтовые дубликаты, SHA-256 совпадает:
+`7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`.
+
+Размер 428,692 bytes, 3,314 строк. Сырой TXT не коммитить.
+
+В файле есть:
+- DIAGNOSTIC_BUILD = MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210;
+- APP_INSTALL_WINDOW = INSTALLED_WITHIN_5_MIN.
+
+Но нет проверяемой записи exact A1-405 source commit/versionCode. Контекст владельца указывает, что диагностика передана после combined APK, однако сам файл не доказывает provenance конкретной APK. Не утверждать обратное.
+
+Скриншот показывает CELIKOM panel в режиме «Моя волна», нейтральный статус «Определяем песню для проверки версии CELIKOM…» и визуально выключенные CTA. Название трека/альбома и внутренние boolean CTA не видны.
+
+### 12.2. Счётчики song-status
+
+В файле:
+- CUSTOMER_CURRENT_SONG: 271 — 260 EXACT_TRACK_ID, 10 UNKNOWN, 1 OBSERVER_READY. Эти события не означают, что Publisher Track ID уже привязан.
+- CUSTOMER_VERSION_STATUS: 6 — 5 NONE, 1 APPROVED.
+- CELIKOM_SONG_STATUS_TRACE: 376.
+- MEDIASESSION_SNAPSHOT: 50 PUBLISHED.
+- FILEINFO_CAPTURE: 13 CAPTURED, все PREFETCH_UNPROVEN / prefetch_proven=0.
+- FILEINFO_BIND: 13 BOUND / CLAIM_CURRENT.
+- FILEINFO_BIND: 40 NO_MATCH / NO_UNIQUE_CANDIDATE.
+- PRESENCE_DECISION: 31 SKIPPED / NO_EXACT_PUBLISHER_TRACK_ID; 5 SKIPPED / NO_CURRENT_SNAPSHOT; 2 CACHE_HIT / VERIFIED_15S_CACHE.
+- PRESENCE_REQUEST: 18 STARTED.
+- HTTP: 18 COMPLETED, 0–2 ms worker wait, AUTH READY 0–1 ms.
+- HTTP duration: 69–156 ms, median 94 ms.
+- MAIN_CALLBACK: 0–19 ms.
+- PRESENCE_CALLBACK: 6 APPLIED, 12 STALE_DROP, все 12 с REQUEST_SEQUENCE_CHANGED.
+- WEB_UI_DISPATCH: 0–8 ms.
+- WEB_EVAL_CALLBACK: 1–16 ms.
+
+В сохранённой трассе нет HTTP FAILED. Это не подтверждает, что вся сессия не имела ошибок: сессия неполная.
+
+### 12.3. Последняя сохранённая revision
+
+Последняя последовательность показывает:
+- revision 49 имела Publisher digest;
+- для неё один presence response был APPLIED, после чего были cache hits;
+- ещё один запрос для revision 49 был завершён, но STALE_DROP / REQUEST_SEQUENCE_CHANGED после смены состояния;
+- затем появилась revision 50 без Publisher digest;
+- FILEINFO_BIND для revision 50 завершился NO_MATCH / NO_UNIQUE_CANDIDATE;
+- PRESENCE_DECISION для revision 50 — SKIPPED / NO_EXACT_PUBLISHER_TRACK_ID;
+- WebPanel payload и JavaScript evaluation для revision 50 завершились за 2–3 ms.
+
+Это указывает на отсутствие exact Publisher ID для последней сохранённой revision, а не на задержку WebView. Нельзя считать revision 49 и 50 одним и тем же треком: в TXT нет названий или ручных маркеров сценария.
+
+### 12.4. Повторные запросы и stale responses
+
+18 запросов дали 18 HTTP COMPLETED; 12 ответов были отброшены как устаревшие. Примеры повторных запросов на одной revision: 35, 37, 38 и 49. На части revision один ответ применён, другой устарел; в более позднем отрезке несколько последовательных revision имеют только stale drop.
+
+Это не повод удалять request-sequence guard. Следующий этап должен выяснить:
+1. почему создаются повторные presence requests на одной revision;
+2. меняется ли request sequence без изменения Publisher identity;
+3. после stale drop всегда ли существует новый request для самой последней revision;
+4. если нового запроса нет, это вызвано отсутствующим Publisher ID или дефектом повторного запуска.
+
+### 12.5. Album / My Wave source probes
+
+В файле нет надёжного разделения событий album и My Wave. Скриншот относится только к My Wave.
+
+A1_SOURCE_PROBE:
+- TARGET_TRACK_REF_REUSE = UNDER_TWO_SUCCESSFUL_EPOCHS;
+- TARGET_SOURCE_REF_REUSE = UNDER_TWO_SUCCESSFUL_EPOCHS;
+- TARGET_ALBUM_REF_REUSE = UNDER_TWO_SUCCESSFUL_EPOCHS;
+- CREATOR_TUPLE_UNRESOLVED;
+- RENDERER_TUPLE_UNRESOLVED;
+- CURRENT_CREATOR_SOURCE_JOIN = NOT_ATTEMPTED.
+
+A1_SOURCE_BATCH:
+- TARGET_2010 = NO_EXACT_TARGET_ID;
+- CAPACITY = HISTORY_EVICTED;
+- SOURCE_FIRST = NOT_CONNECTED;
+- SEEK = NOT_VERIFIED.
+
+AUDIO_STAGE_B_STATUS:
+- CELIKOM_REPLACEMENT = NOT_CONNECTED.
+
+Эти события не доказывают точную связь album reference → текущий track → Publisher Track ID. Не использовать album ID как track ID. AUDIO_STAGE_B и PCM события относятся к отдельному аудиоконтру, не к UI presence status.
+
+### 12.6. Потери диагностического буфера
+
+MAINLINE_DIAGNOSTIC_SESSION_QUALITY:
+- TOTAL_INPUT_BYTES = 937,567;
+- SESSION_CAP_BYTES = 262,144;
+- PREFIX_BYTES = 32,754;
+- TAIL_BYTES = 229,339;
+- TAIL_DROPPED_BYTES = 675,474;
+- TAIL_DROPPED_EVENTS = 3,305;
+- TOTAL_EVENTS = 4,872;
+- TRUNCATED_EVENTS = 0.
+
+Дополнительно:
+- LOG_TRIMMED = KEEP_LAST_32KB;
+- DIAGNOSTIC_TRIM_BYTES = LAST_ROTATION_32830;
+- DIAGNOSTIC_FILE_SNAPSHOT_BYTES = RETAINED_47796 / unread 0;
+- DIAGNOSTIC_EXPORT_QUALITY = COUNTERS_NOT_OBSERVED.
+
+Файл нельзя считать полной сессией. Не увеличивать буфер автоматически; сначала сократить повторные/шумные диагностические события без потери целевых song-status transitions. Не добавлять I/O в audio hot path.
+
+### 12.7. Вывод
+
+Подтверждено:
+1. Для последней сохранённой revision 50 точный Publisher ID отсутствовал; проверка версии была пропущена штатно.
+2. UI payload и JS evaluation завершались быстро.
+3. HTTP requests, которые стартовали, все завершились; HTTP latency не является главным измеренным блокером.
+4. 12 ответов отброшены как устаревшие; это безопасное поведение, которое нельзя убирать без доказательства.
+5. Точный next-song prefetch в 13 FileInfo captures не доказан.
+6. Album reference reuse не подтверждён двумя успешными эпохами.
+7. Сессия потеряла 3,305 событий; сравнение album vs My Wave по этому файлу невозможно.
+
+Не подтверждено:
+- что revision 49 → 50 — один и тот же трек;
+- что album source является причиной статуса;
+- что сеть, auth или WebView тормозят отображение;
+- что stale-drop сам по себе ошибочен;
+- что текущий файл относится к конкретному build commit;
+- что владелец выполнил отдельный полноценный album-only и My Wave-only прогон.
+
