@@ -123,7 +123,7 @@
 - Не добавлять disk persistence. После настоящего process death нельзя восстанавливать Publisher ID без новой exact identity/owner proof.
 - Lifecycle fix не решает missing Publisher Track ID для ревизий, где original FileInfo API вообще не вызывается.
 
-Следующему чату не нужно заново писать lifecycle fix с нуля. Сначала повторно прогнать test-only suite на live HEAD c27dda9, проверить текущий diff и только затем исправлять обнаруженные реальные дефекты. После закрытия Publisher ID proof lifecycle-проверка на HONOR 50 остаётся обязательной частью финальной приёмки.
+Следующему чату не нужно заново писать lifecycle fix с нуля. Сначала проверить live HEAD и diff. Test-only suite уже прошёл на code/test checkpoint `f0df773` (Actions #49401006152); если после него менялись только документы, использовать этот PASS. Если менялись Android source или tests — повторить suite на новом HEAD. Затем исправлять только обнаруженные реальные дефекты. После закрытия Publisher ID proof lifecycle-проверка на HONOR 50 остаётся обязательной частью финальной приёмки.
 
 ## 4. Пошаговое ДЗ следующему чату
 
@@ -132,7 +132,7 @@
 ### Шаг 1 — подготовка
 - Проверить live HEAD, branch, diff и последние Actions. Последний проверенный source/test HEAD перед документационными коммитами — `f0df773af9a97da6a8859e88f635ed10e8babaf5`; после него добавлялись только docs-only commits. Текущий live HEAD обязательно считать заново. Последний Android runtime/source checkpoint — `c27dda9e748a18367239f4b87671072a18d00f2d`. Между ними только audit tooling / workflow changes, не runtime. Если HEAD изменился — определить, что именно изменилось, прежде чем продолжать.
 - Убедиться, что работа идёт в существующей combined branch; не создавать ветки и не делать merge.
-- Test-only suite уже прошёл на этом live HEAD: Actions #49401006152 SUCCESS. Если HEAD и исходники/tests не менялись — не тратить время на дублирующий запуск; после новых runtime/test changes повторить regression suite до дальнейших шагов. Не запускать owner build только ради проверки.
+- Test-only suite прошёл на code/test checkpoint `f0df773`: Actions #49401006152 SUCCESS. После него в ветке были только docs-only commits. Если live HEAD и исходники/tests не менялись — не тратить время на дублирующий запуск; после новых runtime/test changes повторить regression suite до дальнейших шагов. Не запускать owner build только ради проверки.
 - Прочитать этот документ. Остальные три исследования уже сведены сюда; открывать исходный файл только для точечной проверки доказательства.
 
 ### Шаг 2 — закрыть Publisher ID proof gap
@@ -145,7 +145,7 @@
 - При отсутствии proof не угадывать и не ослаблять gates. Сохранить fail-closed поведение и записать конкретный blocker.
 
 ### Шаг 3 — проверить уже внесённый lifecycle fix, не переписывать его вслепую
-- Повторить test-only suite на текущем live HEAD и убедиться, что lifecycle contract, Java state tests, embedded WebPanel и retained regressions PASS.
+- Если после code/test checkpoint `f0df773` менялись Android source или tests, повторить test-only suite на текущем live HEAD и убедиться, что lifecycle contract, Java state tests, embedded WebPanel и retained regressions PASS. Если после него только docs-only commits — использовать уже подтверждённый PASS #49401006152.
 - Проверить в актуальном source diff, что resume, button update, WebPanel pageFinished и JS startup не запускают presence refresh сами по себе.
 - Проверить сохранение статуса для той же MediaSession instance + metadata sequence + revision + ownerEpoch после временной suspension и снятие suspension при возврате той же session.
 - Проверить, что новая MediaSession с теми же metadata создаёт новую revision и не наследует Publisher ID/status предыдущей session.
@@ -214,7 +214,7 @@
 - Последний проверенный code/test checkpoint: `f0df773af9a97da6a8859e88f635ed10e8babaf5`. После него добавлены только документационные коммиты; при старте проверь текущий live HEAD и продолжай в этой же ветке.
 - Последний Android runtime/source checkpoint: `c27dda9e748a18367239f4b87671072a18d00f2d`. После него Android runtime не менялся; `afc533f` — только read-only audit script, `f0df773` — только workflow trigger.
 - Lifecycle fix уже реализован в runtime commits `21f1200` и `a8121bb`; pending exact FileInfo handoff при временной suspension сохраняется.
-- Test-only regression suite прошёл на live HEAD: Actions [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) SUCCESS.
+- Test-only regression suite прошёл на code/test checkpoint `f0df773`: Actions [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) SUCCESS. После этого в ветке были только документационные коммиты.
 - Последний read-only signed producer audit: Actions [#49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112) SUCCESS. Он нашёл один typed `MEDIA_ITEM` edge на depth 3, но не доказал связь с выбранным source setter / generation / PeriodID и той же MediaSession metadata revision. Раскрыты writer value paths через `MediaController.getMetadata()` и `Parcelable.Creator.createFromParcel()`, но typed Track/MediaItem/source identity в этих values не найден. Verdict: `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
 - Owner build workflow #49401006169 был SKIPPED штатно. Новая APK НЕ собиралась. Последняя существующая APK — старая диагностическая сборка из #49347304331; она не содержит lifecycle runtime changes и не считается исправлением.
 
