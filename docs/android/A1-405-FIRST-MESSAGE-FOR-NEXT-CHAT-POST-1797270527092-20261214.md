@@ -228,3 +228,68 @@
 7. После сборки пройти Redroid Android 13 install/foreground gate, затем отдать APK владельцу для проверки на HONOR 50: собственные песни в My Wave, быстрые/медленные переключения, обычные песни без версии, pause/background/screen lock/unlock/reopen, отсутствие повторного поиска на той же песне, корректное обновление на другой песне, fail-closed buttons, исходный звук и отсутствие Account/Passport prompt.
 
 Не объявляй A1-405 завершённой до явного PASS владельца на HONOR 50. Не выпускай промежуточную APK, Draft Release или несколько вариантов. Если exact source proof не находится — не маскируй это UI-правкой и не выпускай сборку как готовое исправление.
+
+## 6. 2026-12-15 follow-up — proof blockers and owner-build packaging
+
+This addendum supersedes earlier §5 statements about the current owner diagnostic's ability to observe source/Period and TCA creator identity. Documentation only: no Android runtime/source change and no APK build occurred in this follow-up.
+
+### 6.1 Current owner diagnostic: positive FileInfo captures do not include a TCA join
+
+The Library diagnostic `CELIKOM-A1-Diagnostics-1797270527092.txt` contains FileInfo capture/bind events for revisions 2, 4, 8 and 10. The exported `publisher_digest` values are:
+
+| Snapshot revision | `publisher_digest` | FileInfo capture/bind | `prefetch_proven` | TCA creator join |
+|---:|---|---|---:|---|
+| 2 | `9747666b6fea8d0a` | yes | 0 | not observed |
+| 4 | `c3a0a599a73b4075` | yes | 0 | not observed |
+| 8 | `1746f5ae77d34ff8` | yes | 0 | not observed |
+| 10 | `de25ecc9ea925aa5` | yes | 0 | not observed |
+
+The same diagnostic reports `AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK`. The generic Track-wrapper hook is registered, but the exact creator-owner scope is not. Consequently there is no per-revision `tCa(String)` digest, creator Track object token, or same-Track comparison for any of the four positive FileInfo captures. These captures prove the FileInfo-side capture/bind only; they do not prove the tCa-side semantic link.
+
+Earlier owner diagnostics with the TCA hook registered reported aggregate `ISSUER_ASYNC_CREATOR_BOUND` / `ISSUER_TRACKID` counts. They are not per-revision joins. The existing `StageBAudioEvidence.issuerTicketMatchesCreator` path compares the creator key against unscoped issuer observations within a time window; it does not attach the FileInfo query value to the same Track object. Do not treat those historical counters as proof for revisions 2/4/8/10.
+
+### 6.2 Historical static evidence still does not close tCa ↔ FileInfo identity
+
+The NAV37 signed-source audit, Actions [#44349835364](https://github.com/manufact-test/nomusic/actions/runs/44349835364), found a `TRACK_FIELD` origin category for the tCa constructor string, but did not prove the same object through the original source setter: `direct_tca_constructor_to_lca9_same_object_count=0`, `exact_tca_constructor_to_lca9_same_object_proven=false`, and `tca_constructor_to_lca9_via_field_proven=false`.
+
+The signed FileInfo API provenance audit, Actions [#44568989076](https://github.com/manufact-test/nomusic/actions/runs/44568989076), established the `trackId` annotation on FileInfo/DownloadInfo, but not a same-Track source join: 21 upstream field-writer callsites, `same_formal_track_id_field_path_count=0`, and no typed Track caller at the exact intermediate field writer. The annotation name alone is not semantic source proof.
+
+### 6.3 Current MediaSession audit: exact joins remain open
+
+The read-only signed producer audit, Actions [#49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112), found:
+- five MediaSession producer methods, seven metadata-field writer methods and ten writer sites;
+- `MediaController.getMetadata()` value origins, but no proof of the concrete MediaController receiver's selected MediaSession;
+- competing metadata-field writers, including `getMetadata()` and `Parcelable.Creator.createFromParcel()`; the writer does not dominate the read and there is no unique final writer proof;
+- one typed depth-3 `MEDIA_ITEM` edge: caller token `ba2e9f9cf849929d` to callee token `612d87030ce047ac`, argument position 1. The depth-2 field value flows to `c9b4a0f46919f22b`, but no Track/source-setter/PeriodID identity is established from that path.
+
+The audit already decoded 254,355 method bodies. Do not repeat that general scan. Any next static pass must be limited to the known producer methods and the exact depth-3 edge/callers.
+
+### 6.4 Owner-build packaging regression: required private targets are omitted
+
+The current `.github/workflows/android-a1-405-owner-build-only.yml` builds the CELIKOM module before downloading the pinned signed XAPK and contains no private target-generation step. The runtime's existing read-only hooks load generated classes such as `PrivateTcaTrackCreatorTarget`, `PrivateNativeQueueSlotTarget`, `PrivateNativeActivePeriodTarget`, `PrivateNativePlayerPeriodTarget`, `PrivateNativeCurrentMediaItemTarget` and `PrivateOriginalChildSourceTarget`; these classes are not checked into the repository.
+
+The current owner diagnostic confirms the consequence:
+- `AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK`;
+- `AUDIO_ORIGINAL_CHILD_COROUTINE_HOOK=NO_HOOK`;
+- renderer hooks `LIVE_QUEUE_SLOT_B`, `PLAYER_PERIOD_AT_AUDIO_READ`, `CURRENT_MEDIAITEM_SOURCE`, `CURRENT_MEDIAITEM_LOGICAL_ID` and `LIVE_PERIOD_ORIGINAL_SOURCE` report `NO_HOOK`.
+
+The older `android-a1-metrica-init-state-observer-arm13.yml` still contains the historical target-generation sequence, but it is tied to the older branch. The current A1-405 owner-build workflow does not invoke it. The current branch also lacks the historical `lca9_tca_birth_origin.py` generator and its unit test, despite the old workflow referencing them. Therefore the present owner APK cannot supply the missing creator/source/Period runtime witnesses.
+
+This must be corrected in the existing A1-405 owner-build workflow before any future final APK: download and verify the same pinned publisher-signed XAPK, generate only the private targets required by the already-existing read-only hooks, compile them into the one module, verify those target classes are packaged, then remove generated source files. This is build-time target restoration, not a new audio source or endpoint. Do not trigger the owner APK build during this research stage.
+
+### 6.5 Narrow read-only witness design if static proof remains inconclusive
+
+If the targeted static pass cannot prove the joins, the feasible witness is an in-memory, fail-closed identity join using opaque object tokens only:
+
+1. MediaSession path: observe the concrete `MediaController` receiver, its `getSessionToken()`/underlying binder identity, and the object returned by `getMetadata()`; compare that exact metadata object with the value read from the writer field and passed to `MediaSession.setMetadata()`. Compare the controller token with the selected `MediaSession` token and bind the result to the same CELIKOM metadata revision/ownerEpoch.
+2. Source path: restore the existing private queue/period/current-MediaItem/original-child targets and correlate the exact MediaItem object token with the selected original source setter, source generation and live PeriodID.
+3. Publisher ID path: restore the exact TCA creator target; correlate the creator's Track object token and `tCa(String)` digest with the FileInfo `@Query(trackId)` digest at each positive capture (revisions 2/4/8/10). A string/time-window match without the same Track token remains insufficient.
+
+The witness must not log raw IDs, private vendor symbols, URLs or account data; must not use `equals()`/`hashCode()` as identity; and must not add polling, song sources, endpoints, disk persistence or extra Yandex requests. It may use only the existing diagnostic output and bounded in-memory opaque tokens/digests.
+
+### 6.6 Decision and next bounded stage
+
+- Publisher Track ID remains **UNPROVEN / NOT BOUND**. Keep the existing fail-closed behavior.
+- Do not change Android runtime, audio behavior, Account/Passport P0, package, signer, backend or revision/session/generation guards in this stage.
+- Do not build or export an APK. No new branch, merge, Release or Draft Release.
+- Next: (a) inspect only the known depth-3 MediaItem edge and exact producer methods for a depth-4 source/Period join and MediaController/MediaSession receiver join; (b) restore and validate the missing private target-generation path in the existing owner-build workflow without running the APK build; (c) if static proof still fails, report the exact remaining runtime witness requirement and blocker. Final APK remains gated on proof and the complete technical checks, followed by explicit HONOR 50 PASS.
