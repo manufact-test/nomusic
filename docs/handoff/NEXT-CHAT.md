@@ -4,7 +4,7 @@
 
 **Scope:** browser extension only (Chrome/Brave MV3). Not Windows Desktop 0.24.x, not Android A1, not backend authorization or Chrome Web Store release.
 
-**Repository:** `manufact-test/nomusic`, branch `main`. Latest observed HEAD: `cb34878c486a2a40236b2f2c60ed06679188a83b`. Extension package version: `0.4.101`.
+**Repository:** `manufact-test/nomusic`, branch `main`. Last non-handoff main commit: `cb34878c486a2a40236b2f2c60ed06679188a83b`. Documentation-only handoff commits were added on main on 14 Dec 2026; no extension runtime source files changed after the 0.4.101 baseline. Extension package version: `0.4.101`.
 
 **Current state:** 0.4.101 is built, independently verified and delivered to the owner. 541 extension tests, build, manifest and security checks passed. Real owner long-pause/VPN/resume acceptance is still unconfirmed. No 0.4.102 work is authorized.
 
