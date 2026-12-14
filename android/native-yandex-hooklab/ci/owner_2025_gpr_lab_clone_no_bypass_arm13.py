@@ -29,6 +29,10 @@ EXPECTED_ARCHIVE_BYTES=45961661
 EXPECTED_SHA256="8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053"
 CODE="24025542"
 SPLITS=16
+NATIVE_CHECK_BRANCHES = frozenset({
+    "experiment/android-a1-2025-sdk-signer-triage-20261112",
+    "experiment/android-a1-account-prompt-p0-20261214",
+})
 
 def stop(reason: str):
     if not re.fullmatch(r"[A-Z][A-Z0-9_]{4,92}",reason):
@@ -286,7 +290,7 @@ def install_clones(clones: list[tuple[str,Path]]) -> str:
 def native_check() -> dict:
     if (os.getenv("GITHUB_ACTIONS")!="true" or
         os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
-        os.getenv("GITHUB_REF_NAME")!="experiment/android-a1-2025-sdk-signer-triage-20261112" or
+        os.getenv("GITHUB_REF_NAME") not in NATIVE_CHECK_BRANCHES or
         os.getenv("CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID")!="1" or
         platform.machine()!="aarch64"):
         stop("DISPOSABLE_REAL_ARM13_ONLY")
