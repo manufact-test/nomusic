@@ -1,0 +1,144 @@
+name: CELIKOM A1-405 Passport AccountManager callsite inventory
+run-name: A1-405 static Passport Auth/AccountManager call graph
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-account-prompt-p0-20261214
+    paths:
+      - 'android/native-yandex-hooklab/ci/a1_405_passport_callgraph_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_passport_callgraph_audit.py'
+      - '.github/workflows/android-a1-405-passport-callgraph.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-405-passport-callgraph-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  passport-callgraph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated A1-405 branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate privacy-safe callsite scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_passport_callgraph_audit.py -v
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_405_passport_callgraph_audit.py
+
+      - name: Download and verify the exact publisher-signed source XAPK
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-source"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-source" --clobber >/dev/null
+          xapk="$RUNNER_TEMP/celikom-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$xapk")" = 45961661
+          test "$(sha256sum "$xapk" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Download and verify pinned JADX 1.5.7
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/jadx-1.5.7.zip"
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip \
+            --output "$archive"
+          echo "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  $archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/celikom-jadx"
+          unzip -q "$archive" -d "$RUNNER_TEMP/celikom-jadx"
+          chmod 700 "$RUNNER_TEMP/celikom-jadx/bin/jadx"
+          "$RUNNER_TEMP/celikom-jadx/bin/jadx" --version
+
+      - name: Extract APK splits from the verified XAPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-xapk-parts"
+          python3 - "$RUNNER_TEMP/celikom-source/yandex-music-2025-10-4-120-1gpr.xapk" "$RUNNER_TEMP/celikom-xapk-parts" <<'PY'
+          import json
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          source = Path(sys.argv[1])
+          target = Path(sys.argv[2])
+          with zipfile.ZipFile(source) as archive:
+              entries = [
+                  info for info in archive.infolist()
+                  if info.filename.lower().endswith(".apk")
+                  and info.file_size > 0
+                  and info.file_size <= 60000000
+              ]
+              if not entries:
+                  raise SystemExit("XAPK_APK_PARTS_MISSING")
+              total = 0
+              for index, info in enumerate(entries):
+                  data = archive.read(info)
+                  (target / f"split-{index:02d}.apk").write_bytes(data)
+                  total += len(data)
+          print(json.dumps({
+              "result": "XAPK_SPLITS_EXTRACTED",
+              "apk_part_count": len(entries),
+              "total_apk_bytes": total,
+              "vendor_source_disclosed": False
+          }, sort_keys=True))
+          PY
+
+      - name: Decompile source APK splits without publishing vendor source
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-jadx-output"
+          "$RUNNER_TEMP/celikom-jadx/bin/jadx" \
+            --no-res \
+            --threads-count 2 \
+            -d "$RUNNER_TEMP/celikom-jadx-output" \
+            "$RUNNER_TEMP"/celikom-xapk-parts/*.apk \
+            > "$RUNNER_TEMP/celikom-jadx.log" 2>&1 || {
+              echo '{"result":"JADX_DECOMPILE_FAILED","vendor_source_disclosed":false}'
+              exit 2
+            }
+          java_files="$(find "$RUNNER_TEMP/celikom-jadx-output" -type f -name '*.java' | wc -l | tr -d ' ')"
+          echo "{\"result\":\"JADX_DECOMPILE_COMPLETE\",\"java_file_count\":$java_files,\"raw_source_uploaded\":false}"
+
+      - name: Inventory AccountManager and Passport call sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_405_passport_callgraph_audit.py \
+            --source-dir "$RUNNER_TEMP/celikom-jadx-output" \
+            --output "$RUNNER_TEMP/a1-405-passport-callgraph-report.json"
+
+      - name: Upload only the privacy-safe callsite summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-405-passport-callgraph-summary
+          path: \${{ runner.temp }}/a1-405-passport-callgraph-report.json
+          if-no-files-found: ignore
+          retention-days: 7
