@@ -1,3 +1,21 @@
+# CURRENT HANDOFF — CELIKOM Chromium Extension 0.4.101 — 14 Dec 2026
+
+**Current task:** verify long manual pause → VPN/network change → return to Yandex Music → Play, with CELIKOM recovering substitution without pressing Start again.
+
+**Scope:** browser extension only (Chrome/Brave MV3). Not Windows Desktop 0.24.x, not Android A1, not backend authorization or Chrome Web Store release.
+
+**Repository:** `manufact-test/nomusic`, branch `main`. Latest observed HEAD: `cb34878c486a2a40236b2f2c60ed06679188a83b`. Extension package version: `0.4.101`.
+
+**Current state:** 0.4.101 is built, independently verified and delivered to the owner. 541 extension tests, build, manifest and security checks passed. Real owner long-pause/VPN/resume acceptance is still unconfirmed. No 0.4.102 work is authorized.
+
+**MANDATORY NEXT-CHAT BEHAVIOR:** do not run diagnostics, request a new export, edit runtime code, build, bump version or publish anything until the owner explicitly tells you what diagnostics to perform. Read the dedicated handoff and wait.
+
+Read first: [CELIKOM-EXTENSION-101-NEXT-CHAT-20261214.md](CELIKOM-EXTENSION-101-NEXT-CHAT-20261214.md), then [0.4.101 technical note](CELIKOM-EXTENSION-101-PAUSED-ACCESS-RECOVERY-20261210.md), then `extension/README.md`.
+
+The Windows Desktop handoff is `docs/windows/NEXT-CHAT.md` and is a separate product. Android A1 is handled in another chat.
+
+---
+
 > Extension26 Nov: **0.4.89 private owner candidate DELIVERED** with combined E1–E4 playback fixes plus E5 mismatch detection/recovery; source snapshot `a1c19b812ef5ebdfd19500d3721b2b29750deca7`. CI `45832979883`:431 extension tests pass, manifest/security/checksum pass. Floki owner delivery `45833819502`: immutable private copies and Basic-Auth route verified. ZIP2,499,254 bytes; SHA-256 `88db3f3ab927b8123676733a242d84fabe683ca79eb4cb17cac2703f1f1c4b0a`. Owner URL: https://celikom.com/downloads/extension/celikom-extension-0.4.89.zip. PRIVATE candidate only; real Chromium regression retry `45835579644` is queued after runner prerequisite failure; actual Yandex/VPN listening acceptance and E5 root cause remain open. Read `CELIKOM-EXTENSION-089-COMBINED-PLAYBACK-20261126.md`.
 
 > Extension26 Nov: **0.4.88 owner candidate** detects persistent visible-track/native-duration disagreement after pause and offers explicit validated Яндекс page reload; no automatic reload. Underlying divergence cause and E1–E4 listening issues remain OPEN.416 local tests/manifest/security pass; no real browser acceptance/public promotion. User lifted collection freeze for this critical report. Read `CELIKOM-EXTENSION-088-PLAYER-MISMATCH-20261126.md`.
