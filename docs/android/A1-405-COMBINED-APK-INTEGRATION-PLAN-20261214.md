@@ -20,7 +20,7 @@ Common base: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363
 Current-song branch:
 - experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - HEAD на момент handoff: 21a508f06cde7af9f448c6b39530d7ae18fe217f
-- 22 commits ahead of common base at the current documentation snapshot. The code checkpoint before the six documentation-only handoff commits was 16 commits ahead.
+- At code/documentation checkpoint 21a508f, 16 commits ahead of common base. Additional docs-only handoff commits were appended afterward; obtain the live compare before creating the integration branch or merging.
 
 Account branch:
 - experiment/android-a1-account-prompt-p0-20261214
