@@ -15,6 +15,11 @@ const literalMatch = javaSource.match(
 assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
 const script = JSON.parse(literalMatch[1]);
+const startup = script.slice(script.lastIndexOf('accountView("login");'));
+assert.equal(startup.includes('send("refresh-song")'), false,
+  "WebPanel startup must hydrate the current snapshot without a presence request");
+assert.equal(script.includes('send("refresh-song-force")'), false,
+  "opening Suggest/Upload panels must not force a repeat presence request");
 const start = script.indexOf("function renderCurrentSong(data) {");
 const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");

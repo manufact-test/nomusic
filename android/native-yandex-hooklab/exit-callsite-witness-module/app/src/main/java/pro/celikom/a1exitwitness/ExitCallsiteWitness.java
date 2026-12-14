@@ -219,6 +219,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         Collections.synchronizedSet(new java.util.HashSet<>());
     private volatile String customerVersionStatusRequestPublisherTrackId;
     private volatile String customerVersionStatusRequestMediaSessionId;
+    private volatile java.lang.ref.WeakReference<Object> customerVersionStatusRequestMediaSession =
+        new java.lang.ref.WeakReference<>(null);
+    private volatile long customerVersionStatusRequestMetadataSequence;
     private volatile long customerVersionStatusRequestRevision;
     private volatile long customerVersionStatusRequestOwnerEpoch=-1L;
     private volatile long customerVersionStatusVerifiedAt;
@@ -8417,7 +8420,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     attachDiagnosticExportButton(activity);
                     autoStartOwnerIfSession(activity);
                     syncCustomerSongState();
-                    refreshCustomerSongStatus(false);
                     if(customerNotification!=null) {
                         customerNotification.refreshIfPermissionGranted();
                         customerNotification.refresh();
@@ -9490,14 +9492,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                             selectLatestActiveCustomerMediaSession();
                         } else {
-                            boolean wasCurrent;
+                            boolean wasCurrent,hasOtherActive;
                             synchronized(customerMediaSessionLock) {
                                 customerActiveMediaSessions.remove(session);
                                 customerSessionPlaybackStates.remove(session);
                                 wasCurrent=currentCustomerMediaSession==session;
+                                hasOtherActive=!customerActiveMediaSessions.isEmpty();
                             }
                             discardPendingFileInfoRequestsForMediaSession(session);
-                            if(wasCurrent)selectLatestActiveCustomerMediaSession();
+                            if(wasCurrent&&!hasOtherActive) {
+                                CURRENT_CUSTOMER_SONG.setSessionSuspended(true);
+                                emit("CUSTOMER_CURRENT_SONG","ACTIVE_SESSION","SUSPENDED");
+                            } else if(wasCurrent) {
+                                selectLatestActiveCustomerMediaSession();
+                            }
                         }
                         return result;
                     });
@@ -9545,7 +9553,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
                         Object result=chain.proceed(); // exactly one vendor call.
-                        boolean active,selected;
+                        boolean active,selected,suspended;
                         synchronized(customerMediaSessionLock) {
                             if(candidate instanceof android.media.session.PlaybackState) {
                                 int state=((android.media.session.PlaybackState)candidate).getState();
@@ -9555,15 +9563,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                             active=customerActiveMediaSessions.containsKey(session);
                             selected=currentCustomerMediaSession==session;
+                            suspended=selected&&!active;
                             // Playback-state callbacks update selection priority only;
                             // they must not rewrite the current metadata baseline.
                             if(active)customerActiveMediaSessions.put(
                                 session,++customerMediaSessionSequence);
                         }
-                        // Re-select on every active playback-state transition.
-                        // A newly PLAYING session must replace a stale PAUSED
-                        // session; terminal sessions must not keep stale metadata.
-                        if(active||selected)selectLatestActiveCustomerMediaSession();
+                        // A temporarily inactive selected session remains suspended
+                        // through PAUSED/PLAYING callbacks. STOPPED or release retires it.
+                        boolean terminal="stopped".equals(customerPlaybackSelectionStatus(candidate));
+                        if(active||selected&&(!suspended||terminal))
+                            selectLatestActiveCustomerMediaSession();
                         return result;
                     });
                 customerPlaybackStateHookReady=true;
@@ -9601,15 +9611,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void publishCurrentCustomerMediaSession(Object session,
-            NativeCurrentSong.Metadata metadata) {
+            NativeCurrentSong.Metadata metadata,Object previousSession) {
         long snapshotStartedAtMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
-        Object previousSession;
         Integer playbackState;
         synchronized(customerMediaSessionLock) {
             if(session!=null&&!customerActiveMediaSessions.containsKey(session))return;
-            previousSession=currentCustomerMediaSession;
-            currentCustomerMediaSession=session;
             playbackState=session==null?null:customerSessionPlaybackStates.get(session);
         }
         NativeOwnerControlPlane previousOwner=nativeOwnerControl;
@@ -9628,7 +9635,18 @@ public final class ExitCallsiteWitness extends XposedModule {
             if("playing".equals(selection)||"buffering".equals(selection))
                 ownerManualStopVerified=false;
         }
-        if(!preserveStoppedTrack)CURRENT_CUSTOMER_SONG.observe(metadata);
+        if(!preserveStoppedTrack) {
+            if(metadata!=null&&previousSession!=session&&before!=null)
+                CURRENT_CUSTOMER_SONG.observeNewSession(metadata);
+            else
+                CURRENT_CUSTOMER_SONG.observe(metadata);
+        }
+        if(session!=null&&metadata!=null) {
+            boolean wasSuspended=CURRENT_CUSTOMER_SONG.state().sessionSuspended;
+            CURRENT_CUSTOMER_SONG.setSessionSuspended(false);
+            if(wasSuspended)
+                emit("CUSTOMER_CURRENT_SONG","ACTIVE_SESSION","RESUMED");
+        }
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(preserveStoppedTrack
             ?"stopped":customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
@@ -9676,6 +9694,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
             }
         }
+        if(session!=null&&previousSession==session&&before!=null&&after!=null
+                &&before.revision==after.revision) {
+            CustomerMediaSessionIdentity selectedIdentity=
+                selectedCustomerMediaSessionIdentity(after,false);
+            Object requestSession=customerVersionStatusRequestMediaSession.get();
+            if(selectedIdentity!=null&&selectedIdentity.session==requestSession
+                    &&after.id.equals(customerVersionStatusRequestMediaSessionId)
+                    &&after.revision==customerVersionStatusRequestRevision
+                    &&customerVersionStatusRequestPublisherTrackId!=null)
+                customerVersionStatusRequestMetadataSequence=selectedIdentity.metadataSequence;
+        }
         if(after==null) {
             invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("unknown");
@@ -9701,6 +9730,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void selectLatestActiveCustomerMediaSession() {
         Object selected=null;
+        Object previousSession;
         NativeCurrentSong.Metadata metadata=null;
         String selectedStatus="stopped";
         int selectedPriority=0;
@@ -9745,10 +9775,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 selected=null;
                 metadata=null;
             }
+            previousSession=currentCustomerMediaSession;
             currentCustomerMediaSession=selected;
         }
         if(ambiguous)emit("CUSTOMER_CURRENT_SONG","SELECTION","AMBIGUOUS_TRACK_IDS");
-        publishCurrentCustomerMediaSession(selected,metadata);
+        publishCurrentCustomerMediaSession(selected,metadata,previousSession);
     }
 
     private synchronized void ensureCustomerNotification(Context context) {
@@ -9796,6 +9827,30 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private static final class CustomerMediaSessionIdentity {
+        final Object session;
+        final long metadataSequence;
+        CustomerMediaSessionIdentity(Object session,long metadataSequence) {
+            this.session=session;
+            this.metadataSequence=metadataSequence;
+        }
+    }
+
+    private CustomerMediaSessionIdentity selectedCustomerMediaSessionIdentity(
+            NativeCurrentSong.Snapshot pinned,boolean requireActive) {
+        if(pinned==null)return null;
+        synchronized(customerMediaSessionLock) {
+            Object session=currentCustomerMediaSession;
+            if(session==null||requireActive&&!customerActiveMediaSessions.containsKey(session))
+                return null;
+            NativeCurrentSong.Metadata metadata=customerSessionMetadata.get(session);
+            Long sequence=customerSessionMetadataSequences.get(session);
+            if(metadata==null||sequence==null||sequence.longValue()<=0L
+                    ||!pinned.id.equals(metadata.id))return null;
+            return new CustomerMediaSessionIdentity(session,sequence.longValue());
+        }
+    }
+
     private void completeCustomerVersionStatusWaiters(String status) {
         java.util.ArrayList<java.util.function.Consumer<String>> pending;
         synchronized(customerVersionStatusWaiters) {
@@ -9814,6 +9869,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         customerVersionStatusRequestSequence.incrementAndGet();
         customerVersionStatusRequestPublisherTrackId=null;
         customerVersionStatusRequestMediaSessionId=null;
+        customerVersionStatusRequestMediaSession=new java.lang.ref.WeakReference<>(null);
+        customerVersionStatusRequestMetadataSequence=0L;
         customerVersionStatusRequestRevision=0L;
         customerVersionStatusRequestOwnerEpoch=-1L;
         customerVersionStatusVerifiedAt=0L;
@@ -9937,6 +9994,17 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(callback!=null)callback.accept("unknown");
             return;
         }
+        CustomerMediaSessionIdentity selectedIdentity=
+            selectedCustomerMediaSessionIdentity(pinned,true);
+        if(selectedIdentity==null) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
+                control.ownerEpoch(),decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","SKIPPED",0L,
+                "NO_ACTIVE_SELECTED_MEDIASESSION");
+            if(callback!=null)callback.accept("unknown");
+            return;
+        }
         if(!CURRENT_CUSTOMER_SONG.same(pinned,false))return;
         final long requestOwnerEpoch=control.ownerEpoch();
         NativeCurrentSong.State current=CURRENT_CUSTOMER_SONG.state();
@@ -9946,6 +10014,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&pinned.id.equals(customerVersionStatusRequestMediaSessionId)
                 &&pinned.revision==customerVersionStatusRequestRevision
                 &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
+                &&customerVersionStatusRequestMediaSession.get()==selectedIdentity.session
+                &&customerVersionStatusRequestMetadataSequence==selectedIdentity.metadataSequence
                 &&current.versionStatusRefreshing) {
             NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
                 customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
@@ -9962,13 +10032,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&pinned.revision==customerVersionStatusRequestRevision
                 &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
                 &&requestOwnerEpoch==customerVersionStatusVerifiedOwnerEpoch
-                &&customerVersionStatusVerifiedAt>0L
-                &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
+                &&customerVersionStatusRequestMediaSession.get()==selectedIdentity.session
+                &&customerVersionStatusRequestMetadataSequence==selectedIdentity.metadataSequence
+                &&customerVersionStatusVerifiedAt>0L) {
             NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
                 customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
                 requestOwnerEpoch,decisionStartedAtMs);
             emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","CACHE_HIT",0L,
-                "VERIFIED_15S_CACHE");
+                "VERIFIED_SAME_IDENTITY_RETAINED");
             if("none".equals(current.versionStatus)) {
                 if(control.hasFreshFileInfoGrant(publisherTrackId,pinned.revision)
                         ||control.hasVerifiedCurrentTrackReplacement(publisherTrackId))
@@ -9987,6 +10058,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         customerVersionStatusRequestPublisherTrackId=publisherTrackId;
         customerVersionStatusRequestMediaSessionId=pinned.id;
+        customerVersionStatusRequestMediaSession=
+            new java.lang.ref.WeakReference<>(selectedIdentity.session);
+        customerVersionStatusRequestMetadataSequence=selectedIdentity.metadataSequence;
         customerVersionStatusRequestRevision=pinned.revision;
         customerVersionStatusRequestOwnerEpoch=requestOwnerEpoch;
         customerVersionStatusVerifiedAt=0L;
@@ -10021,6 +10095,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                     emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
                         android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
                         "CURRENT_REVISION_CHANGED");
+                    return;
+                }
+                CustomerMediaSessionIdentity callbackIdentity=
+                    selectedCustomerMediaSessionIdentity(now,false);
+                if(callbackIdentity==null
+                        ||callbackIdentity.session!=customerVersionStatusRequestMediaSession.get()
+                        ||callbackIdentity.metadataSequence
+                            !=customerVersionStatusRequestMetadataSequence) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "MEDIASESSION_CONTEXT_CHANGED");
                     return;
                 }
                 String currentPublisherTrackId=
@@ -10377,7 +10462,6 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void updateDiagnosticButtonStatus(Activity activity,String status) {
         syncCustomerSongState();
-        refreshCustomerSongStatus(false);
         if(customerNotification!=null)customerNotification.refresh();
         if(activity==null || status==null)return;
         try {
@@ -10399,7 +10483,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             String initialAction) {
         NativeOwnerControlPlane control=ownerControl(activity);
         syncCustomerSongState();
-        refreshCustomerSongStatus(initialAction!=null);
+        if(initialAction!=null)refreshCustomerSongStatus(true);
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {

@@ -1104,6 +1104,40 @@ public final class NativeCurrentSongTest {
                 identityWait.state().versionLabel()),
             "APPROVED keeps its existing label");
 
+        NativeCurrentSong sessionBoundary=new NativeCurrentSong();
+        NativeCurrentSong.Metadata sameMetadata=NativeCurrentSong.Metadata.from(
+            "54321",null,182000L,"Session song","Artist","Album");
+        sessionBoundary.observe(sameMetadata);
+        sessionBoundary.setSignedIn(true);
+        NativeCurrentSong.Snapshot firstSession=sessionBoundary.snapshot();
+        check(sessionBoundary.setPublisherTrackId(firstSession,"55556666",0L),
+            "first selected MediaSession receives its exact Publisher ID");
+        sessionBoundary.setVersionStatus(firstSession,"none");
+        long firstSessionRevision=firstSession.revision;
+        sessionBoundary.setSessionSuspended(true);
+        NativeCurrentSong.State suspended=sessionBoundary.state();
+        check(suspended.sessionSuspended
+                &&"55556666".equals(suspended.publisherTrackId)
+                &&"none".equals(suspended.versionStatus)
+                &&!suspended.canSuggest()&&!suspended.canUpload()
+                &&"Ожидаем подтверждения плеера".equals(suspended.connectionLabel()),
+            "temporary inactive MediaSession retains known identity/status but locks actions");
+        sessionBoundary.setSessionSuspended(false);
+        check(!sessionBoundary.state().sessionSuspended
+                &&sessionBoundary.state().canSuggest()&&sessionBoundary.state().canUpload(),
+            "the same reactivated MediaSession restores actions without a new song revision");
+        sessionBoundary.observe(sameMetadata);
+        check(sessionBoundary.snapshot().revision==firstSessionRevision
+                &&"55556666".equals(sessionBoundary.state().publisherTrackId),
+            "duplicate metadata on the same MediaSession preserves exact identity");
+        sessionBoundary.observeNewSession(sameMetadata);
+        check(sessionBoundary.snapshot().revision==firstSessionRevision+1L
+                &&sessionBoundary.state().publisherTrackId==null
+                &&"unknown".equals(sessionBoundary.state().versionStatus)
+                &&!sessionBoundary.state().canSuggest()
+                &&!sessionBoundary.state().canUpload(),
+            "a different MediaSession with identical metadata starts a new fail-closed identity");
+
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }

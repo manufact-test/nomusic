@@ -330,7 +330,7 @@ final class NativeCurrentSong {
         final Snapshot song;
         final String publisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
-        final boolean signedIn,versionStatusRefreshing;
+        final boolean signedIn,versionStatusRefreshing,sessionSuspended;
         final long revision,ownerEpoch,stateSequence,publisherTrackIdOwnerEpoch;
 
         State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
@@ -350,6 +350,15 @@ final class NativeCurrentSong {
                 String connectionStatus,String playbackStatus,boolean signedIn,
                 boolean versionStatusRefreshing,long revision,long ownerEpoch,
                 long stateSequence,long publisherTrackIdOwnerEpoch) {
+            this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
+                playbackStatus,signedIn,versionStatusRefreshing,revision,ownerEpoch,
+                stateSequence,publisherTrackIdOwnerEpoch,false);
+        }
+
+        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
+                String connectionStatus,String playbackStatus,boolean signedIn,
+                boolean versionStatusRefreshing,long revision,long ownerEpoch,
+                long stateSequence,long publisherTrackIdOwnerEpoch,boolean sessionSuspended) {
             this.song=song;
             this.publisherTrackId=publisherTrackId;
             this.versionStatus=versionStatus;
@@ -362,6 +371,7 @@ final class NativeCurrentSong {
             this.ownerEpoch=ownerEpoch;
             this.stateSequence=stateSequence;
             this.publisherTrackIdOwnerEpoch=publisherTrackIdOwnerEpoch;
+            this.sessionSuspended=sessionSuspended;
         }
 
         boolean hasPublisherIdentity() {
@@ -370,8 +380,8 @@ final class NativeCurrentSong {
         }
 
         boolean canSuggest() {
-            return hasPublisherIdentity()&&song.canSuggest()&&signedIn&&!versionStatusRefreshing
-                &&"none".equals(versionStatus);
+            return hasPublisherIdentity()&&song.canSuggest()&&signedIn&&!sessionSuspended
+                &&!versionStatusRefreshing&&"none".equals(versionStatus);
         }
 
         boolean canUpload() {
@@ -379,6 +389,7 @@ final class NativeCurrentSong {
         }
 
         String connectionLabel() {
+            if(sessionSuspended)return "Ожидаем подтверждения плеера";
             if("error".equals(connectionStatus))return "Сбой интеграции";
             if("connecting".equals(connectionStatus))return "Восстанавливаем связь…";
             if("working".equals(connectionStatus)) {
@@ -432,6 +443,7 @@ final class NativeCurrentSong {
     private String connectionStatus="original";
     private String playbackStatus="unknown";
     private boolean signedIn;
+    private boolean sessionSuspended;
     // Keep the last confirmed label while a background presence request is in flight.
     // Actions remain fail-closed until that request completes.
     private boolean versionStatusRefreshing;
@@ -447,15 +459,26 @@ final class NativeCurrentSong {
     private long publisherTrackIdOwnerEpoch=-1L;
 
     void observe(Metadata metadata) {
+        observe(metadata,false);
+    }
+
+    /** A different selected MediaSession is a new identity boundary, even if its metadata matches. */
+    void observeNewSession(Metadata metadata) {
+        observe(metadata,true);
+    }
+
+    private void observe(Metadata metadata,boolean forceNewSession) {
         boolean changed=false;
         synchronized(this) {
             if(metadata==null) {
-                if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null) {
+                if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null
+                        ||sessionSuspended) {
                     current=null;
                     playbackStatus="unknown";
                     versionStatus="unknown";
                     versionFailure="";
                     versionStatusRefreshing=false;
+                    sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
                     revision++;
@@ -468,17 +491,16 @@ final class NativeCurrentSong {
                     &&current.artist.equals(metadata.artist)
                     &&current.album.equals(metadata.album)
                     &&current.durationMs==metadata.durationMs;
-                if(!sameMetadata) {
+                if(!sameMetadata||forceNewSession) {
                     revision++;
                     playbackStatus="unknown";
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
                         metadata.album,metadata.durationMs,revision);
-                    // Presence is pinned to the exact UI metadata revision,
-                    // not merely the numeric Track ID. A same-ID metadata revision
-                    // must re-check before any Suggest/Upload action is exposed.
+                    // Presence is pinned to the exact selected session and metadata revision.
                     versionStatus="unknown";
                     versionFailure="";
                     versionStatusRefreshing=false;
+                    if(forceNewSession)sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
                     changed=true;
@@ -504,7 +526,7 @@ final class NativeCurrentSong {
         long exactPublisherOwnerEpoch=exactPublisherTrackId?publisherTrackIdOwnerEpoch:-1L;
         return new State(current,exactPublisherId,versionStatus,versionFailure,
             connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision,
-            ownerEpoch,stateSequence,exactPublisherOwnerEpoch);
+            ownerEpoch,stateSequence,exactPublisherOwnerEpoch,sessionSuspended);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -800,6 +822,18 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(!Objects.equals(playbackStatus,status)) {
                 playbackStatus=status;
+                changed=true;
+            }
+        }
+        if(changed)publish();
+    }
+
+    /** Keep last-known identity while a MediaSession is temporarily inactive; actions stay locked. */
+    void setSessionSuspended(boolean value) {
+        boolean changed=false;
+        synchronized(this) {
+            if(sessionSuspended!=value) {
+                sessionSuspended=value;
                 changed=true;
             }
         }

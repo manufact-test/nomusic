@@ -129,6 +129,29 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertNotIn("celikom-a1-404-owner-test-", WORKFLOW)
         self.assertNotIn("celikom-a1-404-owner-test-encrypted", WORKFLOW)
 
+    def test_lifecycle_hydration_preserves_same_identity_without_research(self):
+        lifecycle = EXIT[EXIT.index("private synchronized void prepareOwnerDiagnostics"):
+                        EXIT.index("private static String activityFamily")]
+        button = EXIT[EXIT.index("private void updateDiagnosticButtonStatus"):
+                     EXIT.index("/** The common CELIKOM popup")]
+        page = PANEL[PANEL.index("@Override public void onPageFinished"):
+                     PANEL.index("private void publishSongState")]
+        selection = EXIT[EXIT.index("private void selectLatestActiveCustomerMediaSession"):
+                        EXIT.index("private synchronized void ensureCustomerNotification")]
+        self.assertNotIn("refreshCustomerSongStatus(false)", lifecycle)
+        self.assertNotIn("refreshCustomerSongStatus(false)", button)
+        self.assertNotIn("commands.refreshSongStatus()", page)
+        self.assertIn("VERIFIED_SAME_IDENTITY_RETAINED", EXIT)
+        self.assertNotIn("VERIFIED_15S_CACHE", EXIT)
+        self.assertIn("customerVersionStatusRequestMediaSession", EXIT)
+        self.assertIn("customerVersionStatusRequestMetadataSequence", EXIT)
+        self.assertIn("observeNewSession(metadata)", EXIT)
+        self.assertIn("setSessionSuspended(true)", EXIT)
+        self.assertIn("setSessionSuspended(false)", EXIT)
+        self.assertIn("previousSession=currentCustomerMediaSession", selection)
+        self.assertIn("currentCustomerMediaSession=selected", selection)
+        self.assertIn("publishCurrentCustomerMediaSession(selected,metadata,previousSession)", selection)
+
 
 if __name__ == "__main__":
     unittest.main()
