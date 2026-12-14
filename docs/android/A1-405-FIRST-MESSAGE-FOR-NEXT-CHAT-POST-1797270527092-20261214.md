@@ -8,16 +8,16 @@
 1. Для части собственных песен в «Моей волне» не появляется точный Publisher Track ID, поэтому CELIKOM не может проверить наличие версии.
 2. После background / pause / screen lock / unlock / возврата в приложение или повторного открытия панели CELIKOM снова показывает поиск/проверку уже известной песни.
 
-Статус сейчас: **PARTIALLY IMPLEMENTED / NOT ACCEPTED.** Lifecycle fix внесён в runtime; актуальный test-only regression suite повторно прошёл на live HEAD. Расширенный read-only audit оригинального Yandex Music также завершился SUCCESS, но оба доказательных звена для безопасного Publisher Track ID по-прежнему не закрыты. Новая combined APK после runtime changes НЕ собиралась; HONOR 50 acceptance отсутствует.
+Статус сейчас: **PARTIALLY IMPLEMENTED / NOT ACCEPTED.** Lifecycle fix внесён в runtime; актуальный test-only regression suite повторно прошёл на code/test checkpoint `f0df773`. Расширенный read-only audit оригинального Yandex Music также завершился SUCCESS, но оба доказательных звена для безопасного Publisher Track ID по-прежнему не закрыты. Новая combined APK после runtime changes НЕ собиралась; HONOR 50 acceptance отсутствует.
 
-**Последний проверенный checkpoint (15.12.2026):** live branch HEAD `f0df773af9a97da6a8859e88f635ed10e8babaf5`. Последние Android runtime changes остаются на `c27dda9e748a18367239f4b87671072a18d00f2d`; после него runtime не менялся. Audit-only код обновлён в `afc533f912ab3f65cd9b3536caf857b42ac42ed6`, а `f0df773` меняет только комментарий workflow для повторного запуска тестов. Actions #49400835112 — read-only producer audit SUCCESS; #49401006152 — полный test-only regression SUCCESS на `f0df773`. Owner APK workflow #49401006169 — SKIPPED штатно; APK не собиралась.
+**Последний проверенный code/test checkpoint (15.12.2026):** `f0df773af9a97da6a8859e88f635ed10e8babaf5`. После него добавлены только docs-only handoff/evidence commits; live HEAD перед дальнейшей работой нужно проверить заново. Последние Android runtime changes остаются на `c27dda9e748a18367239f4b87671072a18d00f2d`; после него runtime не менялся. Audit-only код обновлён в `afc533f912ab3f65cd9b3536caf857b42ac42ed6`, а `f0df773` меняет только комментарий workflow для повторного запуска тестов. Actions #49400835112 — read-only producer audit SUCCESS; #49401006152 — полный test-only regression SUCCESS на `f0df773`. Owner APK workflow #49401006169 — SKIPPED штатно; APK не собиралась.
 
 ## 1. Репозиторий и неизменяемые условия
 
 - Repo: https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
 - Последний коммит с Android runtime/source changes: `c27dda9e748a18367239f4b87671072a18d00f2d` — runtime checkpoint, не путать с live HEAD.
-- Текущий live HEAD combined branch: `f0df773af9a97da6a8859e88f635ed10e8babaf5`.
+- Последний проверенный source/test HEAD перед docs-only handoff updates: `f0df773af9a97da6a8859e88f635ed10e8babaf5`; актуальный live HEAD проверить при старте следующего чата.
 - `afc533f912ab3f65cd9b3536caf857b42ac42ed6` — только расширение read-only audit script; `f0df773af9a97da6a8859e88f635ed10e8babaf5` — только workflow-comment trigger. Ни один из этих коммитов не меняет Android runtime.
 - После документационного checkpoint `c82ee7dc8ff6f34c102867f2604bdc1640170534` добавлены пять основных коммитов: lifecycle implementation (`21f1200`), signed-source audit (`200f325`), сохранение pending FileInfo при suspension (`a8121bb`), исправление audit/test (`35a9a07`), расширение MediaMetadata field-writer audit (`c27dda9`). Позднее добавлены только audit tooling (`afc533f`) и workflow trigger (`f0df773`); Android runtime после `c27dda9` не менялся.
 - Перед любым новым runtime изменением снова проверь live HEAD и рабочее дерево.
@@ -111,7 +111,7 @@
 - Промежуточный test-only run #49382921936 после refinement завершился FAIL; причина была в устаревшей границе поиска теста. Проверка исправлена в commit 35a9a073, после чего #49383298703 прошёл полностью.
 - Предыдущий audit #49384712084 — SUCCESS на runtime/source checkpoint `c27dda9`.
 - Последний расширенный read-only producer audit [#49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112) — SUCCESS на audit code `afc533f`; 254 355 signed DEX methods, writer framework API symbols раскрыты, verdict всё ещё `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
-- Полный актуальный test-only regression workflow [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) — SUCCESS на live HEAD `f0df773`; прошли Java compile/state/trace tests, embedded WebPanel scenarios, A1-392/A1-393/A1-396/A1-397 regressions, A1-405 status/privacy/owner-artifact contracts и Account/Passport regressions.
+- Полный актуальный test-only regression workflow [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) — SUCCESS на code/test checkpoint `f0df773`; прошли Java compile/state/trace tests, embedded WebPanel scenarios, A1-392/A1-393/A1-396/A1-397 regressions, A1-405 status/privacy/owner-artifact contracts и Account/Passport regressions.
 - Owner APK workflow [#49401006169](https://github.com/manufact-test/nomusic/actions/runs/49401006169) — SKIPPED штатно: push не содержал `[build-only-a1-405]`, ручной `workflow_dispatch` не запускался. APK не собиралась и artifact не создавался.
 
 Важно: test-only PASS не равен проверке на HONOR 50. После lifecycle changes новая combined APK не собиралась. Предыдущая owner APK из Actions #49347304331 остаётся старой диагностической сборкой и не содержит этих runtime changes.
@@ -130,7 +130,7 @@
 Выполняй именно в этом порядке. Не проси владельца повторно собирать тот же TXT и не выпускай промежуточную диагностическую APK.
 
 ### Шаг 1 — подготовка
-- Проверить live HEAD, branch, diff и последние Actions. На момент этой передачи live HEAD — `f0df773af9a97da6a8859e88f635ed10e8babaf5`; последний Android runtime/source checkpoint — `c27dda9e748a18367239f4b87671072a18d00f2d`. Между ними только audit tooling / workflow changes, не runtime. Если HEAD изменился — определить, что именно изменилось, прежде чем продолжать.
+- Проверить live HEAD, branch, diff и последние Actions. Последний проверенный source/test HEAD перед документационными коммитами — `f0df773af9a97da6a8859e88f635ed10e8babaf5`; после него добавлялись только docs-only commits. Текущий live HEAD обязательно считать заново. Последний Android runtime/source checkpoint — `c27dda9e748a18367239f4b87671072a18d00f2d`. Между ними только audit tooling / workflow changes, не runtime. Если HEAD изменился — определить, что именно изменилось, прежде чем продолжать.
 - Убедиться, что работа идёт в существующей combined branch; не создавать ветки и не делать merge.
 - Test-only suite уже прошёл на этом live HEAD: Actions #49401006152 SUCCESS. Если HEAD и исходники/tests не менялись — не тратить время на дублирующий запуск; после новых runtime/test changes повторить regression suite до дальнейших шагов. Не запускать owner build только ради проверки.
 - Прочитать этот документ. Остальные три исследования уже сведены сюда; открывать исходный файл только для точечной проверки доказательства.
@@ -211,7 +211,7 @@
 Единственный актуальный документ с полным ТЗ: [`docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`](https://github.com/manufact-test/nomusic/blob/experiment/android-a1-405-combined-owner-honor50-20261214/docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md). Прочитай его целиком и выполняй пошагово. Не создавай новые документы без необходимости: в этом handoff уже собраны статус, исследования, точные blockers и план.
 
 Текущая точка:
-- Live branch HEAD: `f0df773af9a97da6a8859e88f635ed10e8babaf5`.
+- Последний проверенный code/test checkpoint: `f0df773af9a97da6a8859e88f635ed10e8babaf5`. После него добавлены только документационные коммиты; при старте проверь текущий live HEAD и продолжай в этой же ветке.
 - Последний Android runtime/source checkpoint: `c27dda9e748a18367239f4b87671072a18d00f2d`. После него Android runtime не менялся; `afc533f` — только read-only audit script, `f0df773` — только workflow trigger.
 - Lifecycle fix уже реализован в runtime commits `21f1200` и `a8121bb`; pending exact FileInfo handoff при временной suspension сохраняется.
 - Test-only regression suite прошёл на live HEAD: Actions [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) SUCCESS.
