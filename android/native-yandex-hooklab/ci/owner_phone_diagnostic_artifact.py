@@ -283,6 +283,11 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
     if target_dir.exists() or target_dir.is_symlink():
         raise ValueError("OWNER_BUILD_ONLY_DESTINATION_EXISTS")
     output_version = os.getenv("CELIKOM_A1_BUILD_OUTPUT_VERSION", "388")
+    if output_version == "405" and (
+        report.get("passport_sync_config_trial_only") is not True
+        or report.get("independent_clone_owned_account_type_trial_only") is not True
+    ):
+        raise ValueError("A1_405_ACCOUNT_TYPE_ISOLATION_REQUIRED")
     if output_version == "405":
         output_name = OUTPUT_NAME_405
     elif output_version == "404":
