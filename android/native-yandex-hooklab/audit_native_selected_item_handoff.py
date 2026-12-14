@@ -11089,17 +11089,34 @@ def trace_track_identity_method_cfg(
                 )
                 if field_label else set()
             )
-            if field_label and origins:
+            if field_label:
+                receiver_common = common_origins(states, receiver) if receiver is not None else set()
+                receiver_possible = possible_origins(states, receiver) if receiver is not None else set()
+                value_common = origins_for_label(common_origins(states, value_register), field_label)
+                value_possible = origins_for_label(possible_origins(states, value_register), field_label)
                 add_event({
                     "pc": pc,
-                    "kind": "FIELD_STORE_TYPED_IDENTITY",
+                    "kind": "FIELD_WRITE_TYPED_FIELD",
                     "identity_type": field_label,
-                    "destination_owner": field_owner,
                     "receiver_is_this_on_all_paths": (
                         receiver == this_register if receiver is not None else False
                     ),
-                    "origins": sorted(origins),
+                    "receiver_identity_origins": sorted(receiver_common),
+                    "receiver_possible_identity_origins": sorted(receiver_possible),
+                    "value_identity_origins": sorted(value_common),
+                    "value_possible_identity_origins": sorted(value_possible),
                 })
+                if origins:
+                    add_event({
+                        "pc": pc,
+                        "kind": "FIELD_STORE_TYPED_IDENTITY",
+                        "identity_type": field_label,
+                        "destination_owner": field_owner,
+                        "receiver_is_this_on_all_paths": (
+                            receiver == this_register if receiver is not None else False
+                        ),
+                        "origins": sorted(origins),
+                    })
             continue
 
         if op == 0x11:  # return-object
