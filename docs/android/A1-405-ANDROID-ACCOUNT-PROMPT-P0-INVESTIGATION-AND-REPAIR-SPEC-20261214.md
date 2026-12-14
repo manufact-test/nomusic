@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус на 14.12.2026 (после owner build #49274146950): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK PACKAGE+SIGNER CHECKS PASS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS / REDROID APK INSTALL GATE FAILED WITH UNCLASSIFIED HOST_COMMAND_FAILED / SAFE STAGE DIAGNOSTICS ADDED, RERUN #49277369062 IN PROGRESS / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
+Статус на 14.12.2026 (после трёх owner-build/Redroid попыток): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK BUILD+SIGNER PASS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS / APK INSTALL+PACKAGE PATH PASS ON CLEAN REDROID / FOREGROUND LAUNCH NOT YET VERIFIED (MONKEY RC255) / DIRECT AM START RERUN #49278280768 IN PROGRESS / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
 
 ## 0. Назначение и границы
 
@@ -519,3 +519,25 @@ Owner build workflow #49274146950 на code HEAD `3058c58c5a21df25ea9d780ee5cc39
 В commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавлены безопасные stage-specific diagnostics для Redroid helper и unit tests. Новый run `#49277369062` запущен с этого commit. На момент checkpoint он ещё выполняется; итог обязательно перепроверить через GitHub Actions перед дальнейшими изменениями.
 
 **Не закрывать A1-405 и не передавать APK владельцу.** Сначала получить точный stage failure нового Redroid run, устранить причину, повторить install/resume gate и только после полного PASS разрешить создание private unpublished Draft Release. Account prompt остаётся NOT_TESTED в Redroid без owner account и требует отдельного HONOR 50 acceptance.
+
+
+## LATEST CHECKPOINT 14.12.2026 — direct launch gate rerun
+
+This checkpoint supersedes earlier Redroid statuses above.
+
+- Live code/test HEAD before this documentation refresh: 45d7703314e4d4bd76ab89abcaa4361f02a48ff2.
+- Compare original A1-405 base to HEAD: ahead 68 / behind 0 / 19 changed files.
+- Compare previous owner-build checkpoint 55bf1d4771ad0ea2d4b9b2767303741196e01ffd to HEAD: ahead 31 / behind 0 / 15 changed files.
+- Changed files remain limited to A1-405 workflows, CI/diagnostic scripts and A1-405 docs. No app runtime source, A1-404, MAINLINE-1, frozen audio or shared NEXT-CHAT file changes.
+
+Run #49277369062:
+- Build, account-specific/static gates, source verification, package/signature, Redroid host and Android 13 native ARM64+ARMv7 boot: PASS.
+- APK installation via pm install -r and package path check succeeded.
+- Launch via Android Monkey failed with APP_LAUNCH_COMMAND_FAILED_RC_255. Process/resumed-activity checks did not execute, so startup/resume remains NOT TESTED.
+- Cleanup passed. Provenance/encryption/private Draft Release steps skipped.
+
+Commit 45d7703314e4d4bd76ab89abcaa4361f02a48ff2 replaces Monkey launch with explicit am start -W -n using the launchable activity extracted from the verified APK's aapt badging. It adds tests for activity extraction. This is a CI harness change only, not an app runtime change.
+
+Run #49278280768 is the new owner build rerun on this commit. At this checkpoint it is still running at the CELIKOM Gradle build step. Re-fetch the run before further action.
+
+No owner APK has been delivered. P0 remains OPEN. A clean Redroid guest still cannot test the owner's account-access prompt; only HONOR 50 owner acceptance can do that.

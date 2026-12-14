@@ -80,3 +80,11 @@ LATEST CI CHECKPOINT 14.12.2026
 - Commit `45c0e761b21aad993b296ab849eb6da1376d6177` added safe stage-specific failure diagnostics and unit tests. Rerun #49277369062 must be inspected to completion.
 - No private Draft Release or owner-downloadable APK has been created. Do not install any runner-only APK.
 - HONOR 50 owner acceptance: NOT TESTED. P0: OPEN.
+
+
+LATEST REDROID CHECKPOINT 14.12.2026
+
+- Run #49277369062: owner package/signer checks PASS; clean Android 13 ARM64+ARMv7 boot PASS; APK pm install and package path check succeeded; Android Monkey launch command returned APP_LAUNCH_COMMAND_FAILED_RC_255; process/resumed checks did not execute.
+- Commit 45d7703314e4d4bd76ab89abcaa4361f02a48ff2 changed the disposable Redroid test harness to launch the APK's verified launchable activity with am start -W -n.
+- Rerun #49278280768 is pending at this checkpoint. No private Draft Release or owner-downloadable APK exists.
+- HONOR 50 prompt acceptance: NOT TESTED. P0 remains OPEN.

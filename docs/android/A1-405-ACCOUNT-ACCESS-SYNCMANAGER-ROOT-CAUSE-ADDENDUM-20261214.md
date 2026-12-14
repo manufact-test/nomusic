@@ -5,7 +5,7 @@
 Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
 Pre-documentation HEAD: `7c53cb309f905f3d652927811afbb5e5602e562e`  
 Latest code/test checkpoint before documentation refresh: `45c0e761b21aad993b296ab849eb6da1376d6177` (ahead 66 / behind 0 / 19 changed files from A1-405 base; ahead 29 / behind 0 / 15 changed files from prior owner-build checkpoint).  
-Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS / REDROID CLEAN ANDROID 13 BOOT PASS / REDROID INSTALL GATE FAILED WITH UNCLASSIFIED HOST_COMMAND_FAILED / STAGE DIAGNOSTICS RERUN #49277369062 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
+Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS / REDROID CLEAN ANDROID 13 BOOT PASS / APK INSTALL+PACKAGE PATH PASS / MONKEY LAUNCH RC255, FOREGROUND RESUME NOT TESTED / DIRECT AM START RERUN #49278280768 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
 
 ## 1. Вывод
 
@@ -137,3 +137,35 @@ At documentation time it was still running. Build and account-specific/static ga
 5. P0 remains OPEN until owner confirms no prompt, CELIKOM session preserved, original Yandex Music functional and diagnostic TXT reviewed.
 
 The framework path is identified, but exact owner-device requester/caller and successful runtime correction are not yet proven.
+
+
+## 11. Latest Redroid result and direct launch rerun — 14.12.2026
+
+### Run #49277369062
+
+The safe stage diagnostics isolated the failure: APP_LAUNCH_COMMAND_FAILED_RC_255.
+
+Before that failure:
+- owner APK package/signature checks passed;
+- clean Android 13 API 33 native ARM64+ARMv7 Redroid guest boot passed;
+- APK was copied to guest;
+- pm install -r succeeded (otherwise the helper would have stopped at APK_INSTALL);
+- pm path confirmed the clone package;
+- publisher absence check passed.
+
+The failure occurred on /system/bin/monkey -p pro.celikom.yandex.nativeclonelab 1. The helper stopped before process/resumed-activity checks. Thus APK install is verified on clean Redroid, but app launch/foreground resume is NOT TESTED. Do not infer the app itself crashed; Monkey's command returned 255 and its captured output is intentionally not logged.
+
+### Direct launch candidate
+
+Commit 45d7703314e4d4bd76ab89abcaa4361f02a48ff2 changes only the disposable A1-405 CI helper/tests:
+- parse launchable-activity from the exact APK's aapt dump badging output;
+- require a real launchable activity; do not guess class names;
+- invoke /system/bin/am start -W -n package/activity;
+- require Status: ok before process/resumed checks;
+- add tests for activity extraction and missing-activity handling.
+
+Rerun #49278280768: https://github.com/manufact-test/nomusic/actions/runs/49278280768
+
+At the time of this documentation refresh it was in progress at the CELIKOM Gradle build step. Fetch its final status. If it passes, verify process present and resumed activity after settle. If it fails, use the stage-specific reason. No suppression or fake PASS.
+
+Account prompt remains NOT_TESTED in clean Redroid. No private Draft Release has been created; owner phone untouched.
