@@ -51,11 +51,11 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
     def test_live_repository_invariants(self):
         root = Path(__file__).resolve().parents[3]
         got = inventory(root)
-        self.assertEqual(got['root_runtime_class_count'], 39)
+        self.assertEqual(got['root_runtime_class_count'], 40)
         self.assertEqual(got['shared_runtime_class_count'], 28)
         self.assertEqual(got['authorized_120_class_count'], 3)
-        self.assertEqual(got['total_source_root_class_count'], 70)
-        self.assertEqual(got['total_included_source_class_count'], 67)
+        self.assertEqual(got['total_source_root_class_count'], 71)
+        self.assertEqual(got['total_included_source_class_count'], 68)
         self.assertEqual(got['build_excluded_candidates'], sorted([
             'NativePcmProbe', 'NativeProductionFactoryProxyGate',
             'NativeSourceInstanceFence']))
