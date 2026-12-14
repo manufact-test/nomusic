@@ -46,7 +46,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", workflow)
         self.assertIn("[build-only-a1-405]", workflow)
         self.assertIn("actions/upload-artifact@v4", workflow)
-        self.assertIn("celikom-a1-405-combined-owner-apk", workflow)
+        self.assertIn("celikom-a1-405-honor50-apk", workflow)
         self.assertIn(OUTPUT_NAME_405, workflow)
         self.assertIn("A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt", workflow)
         self.assertIn("test_a1_405_account_prompt_audit.py", workflow)
