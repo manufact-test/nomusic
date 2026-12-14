@@ -1,7 +1,7 @@
 CELIKOM ANDROID A1-405 — ОБЩАЯ ПРОВЕРКА НА HONOR 50
 
 Состав APK:
-1. Исправление song-status / Publisher Track ID latency.
+1. Частичное исправление song-status / Publisher Track ID. Задержка получения точного Publisher Track ID остаётся открытой и будет дорабатываться после проверки.
 2. Исправление Android Account / Passport access prompt.
 
 Устройство: HONOR 50 / Android 13.
