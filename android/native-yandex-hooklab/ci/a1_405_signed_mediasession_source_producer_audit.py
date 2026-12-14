@@ -451,6 +451,61 @@ def metadata_field_writer_sites(method_rows, metadata_field_refs):
     return result
 
 
+def resolve_writer_value_source(dex, method, flags, code_off, site):
+    instructions = list(audit.instructions(dex, code_off))
+    index_by_pc = {pc: index for index, (pc, _op, _words) in enumerate(instructions)}
+    write_index = index_by_pc.get(site["write_pc"])
+    if write_index is None:
+        return {"kind": "WRITE_PC_UNRESOLVED"}
+    current = site["value_register"]
+    for index in range(write_index - 1, max(-1, write_index - 81), -1):
+        pc, op, words = instructions[index]
+        move = move_object_registers(op, words)
+        if move is not None and move[0] == current:
+            current = move[1]
+            continue
+        if op == 0x1f and ((words[0] >> 8) & 0xff) == current:
+            continue
+        if op == 0x0c and ((words[0] >> 8) & 0xff) == current:
+            if index > 0 and instructions[index - 1][1] in audit.INVOKES:
+                call_pc, call_op, call_words = instructions[index - 1]
+                callee = dex.method(call_words[1])
+                return {
+                    "kind": "METHOD_RETURN",
+                    "callee_token": method_token(callee),
+                    "call_pc": call_pc,
+                    "result_register": current,
+                }
+            return {"kind": "MOVE_RESULT_WITHOUT_INVOKE"}
+        if op == 0x54 and ((words[0] >> 8) & 0x0f) == current:
+            field_ref = audit.field_id(dex, words[1])
+            return {
+                "kind": "INSTANCE_FIELD_READ",
+                "field_token": token_parts("MEDIA_METADATA_VALUE_SOURCE", *field_ref),
+                "read_pc": pc,
+                "receiver_register": (words[0] >> 12) & 0x0f,
+            }
+        if op == 0x62 and ((words[0] >> 8) & 0xff) == current:
+            field_ref = audit.field_id(dex, words[1])
+            return {
+                "kind": "STATIC_FIELD_READ",
+                "field_token": token_parts("MEDIA_METADATA_VALUE_SOURCE", *field_ref),
+                "read_pc": pc,
+            }
+        if op == 0x22 and ((words[0] >> 8) & 0xff) == current:
+            return {"kind": "NEW_INSTANCE", "new_instance_pc": pc}
+        if op in (0x12, 0x13, 0x14, 0x15) and (words[0] & 0xff) == current:
+            return {"kind": "CONSTANT_OR_NULL"}
+        if exact_written_register(op, words, audit) == current:
+            return {"kind": "OTHER_REGISTER_WRITE"}
+    media_metadata_type = "Landroid/media/MediaMetadata;"
+    if current in audit.typed_parameter_registers(
+        dex, method, flags, code_off, media_metadata_type
+    ):
+        return {"kind": "MEDIA_METADATA_PARAMETER"}
+    return {"kind": "UNRESOLVED"}
+
+
 def summarize_metadata_field_writer_upstream(method_rows, reverse_calls, writer_rows,
                                               writer_methods, dynamic_extra, api_params):
     frontier = set(writer_methods)
@@ -1316,6 +1371,69 @@ def inspect_upstream_identity(splits, producer_methods):
                         "value_possible_identity_origins": event.get("value_possible_identity_origins", []),
                     })
 
+    writer_value_source_traces = []
+    seen_writer_value_callees = set()
+    for site in writer_sites:
+        dex, method, flags, code_off = method_rows[site["row_id"]]
+        source = resolve_writer_value_source(dex, method, flags, code_off, site)
+        row = {
+            "writer_token": method_token(method),
+            "field_token": site["field_token"],
+            "write_pc": site["write_pc"],
+            "value_source": source,
+        }
+        if source.get("kind") == "METHOD_RETURN":
+            callee_row = method_by_token.get(source.get("callee_token"))
+            if callee_row is None:
+                row["callee_defined_in_signed_dex"] = False
+            else:
+                callee_dex, callee_method, callee_flags, callee_code_off = callee_row
+                row["callee_defined_in_signed_dex"] = True
+                row["callee_has_code"] = callee_code_off is not None
+                if callee_code_off:
+                    callee_features = inspect_method_features(
+                        callee_dex, callee_method, callee_flags, callee_code_off, api_params
+                    )
+                    callee_trace = trace_method_identity(
+                        callee_dex, callee_method, callee_flags, callee_code_off, dynamic_extra
+                    )
+                    row["callee_features"] = {
+                        "track_formal_count": callee_features["track_formal_count"],
+                        "mediaitem_formal_count": callee_features["mediaitem_formal_count"],
+                        "track_field_read_count": callee_features["track_field_read_count"],
+                        "mediaitem_field_read_count": callee_features["mediaitem_field_read_count"],
+                        "tca_creator_string_call_count": callee_features["tca_creator_string_call_count"],
+                        "fileinfo_trackid_call_count": callee_features["fileinfo_trackid_call_count"],
+                        "media_id_builder_put_count": callee_features["media_id_builder_put_count"],
+                        "same_method_track_origin_joins": callee_features["same_method_track_origin_joins"],
+                    }
+                    row["callee_identity_events"] = [
+                        {
+                            "kind": event.get("kind"),
+                            "identity_type": event.get("identity_type"),
+                            "origins": event.get("origins", []),
+                            "role": event.get("role"),
+                            "callee_token": (
+                                method_token((
+                                    event.get("callee", {}).get("owner"),
+                                    event.get("callee", {}).get("method"),
+                                    event.get("callee", {}).get("signature"),
+                                ))
+                                if event.get("callee") else None
+                            ),
+                        }
+                        for event in (callee_trace or {}).get("events", ())
+                        if event.get("kind") in (
+                            "FIELD_READ_TYPED_IDENTITY",
+                            "FIELD_STORE_TYPED_IDENTITY",
+                            "RETURN_TYPED_IDENTITY",
+                            "CALL_WITH_TYPED_IDENTITY",
+                            "CALL_WITH_POSSIBLE_IDENTITY",
+                        )
+                    ][:MAX_IDENTITY_EDGES]
+                    seen_writer_value_callees.add(source.get("callee_token"))
+        writer_value_source_traces.append(row)
+
     writer_upstream_depths = summarize_metadata_field_writer_upstream(
         method_rows, reverse_calls, writer_rows, writer_methods, dynamic_extra, api_params
     ) if writer_methods else []
@@ -1352,6 +1470,8 @@ def inspect_upstream_identity(splits, producer_methods):
         "metadata_field_writer_trace": writer_trace_rows[:MAX_IDENTITY_EDGES],
         "metadata_field_same_instance_joins": metadata_field_same_instance_joins[:MAX_IDENTITY_EDGES],
         "metadata_field_same_instance_join_count": len(metadata_field_same_instance_joins),
+        "metadata_field_writer_value_source_traces": writer_value_source_traces[:MAX_IDENTITY_EDGES],
+        "metadata_field_writer_value_callee_count": len(seen_writer_value_callees),
         "metadata_field_writer_source_features": writer_features[:MAX_IDENTITY_EDGES],
         "metadata_field_writer_upstream_depths": writer_upstream_depths,
         "metadata_field_owner_identity_type_added": bool(metadata_field_refs),
