@@ -51,3 +51,22 @@ CELIKOM ANDROID A1-405 — HONOR 50 OWNER ACCEPTANCE
 - [ ] Подтверждение, что оригинальная Яндекс Музыка и CELIKOM session не повреждены.
 
 P0 ACCEPTANCE: OPEN. Framework root cause path identified; runtime owner acceptance is still mandatory. Не нажимать «Разрешить» при появлении окна.
+
+
+ROOT-CAUSE STATUS 14.12.2026
+
+Framework path identified from Android 13 AOSP:
+- RegisteredServicesCache keeps one Authenticator service per account type; an existing UID can retain ownership when a different package registers the same type.
+- SyncManager detects `SYNCABLE_NO_ACCOUNT_ACCESS` and requests user consent through `AccountManagerInternal.requestAccountAccess()`.
+- Candidate fixes the collision by aligning Authenticator and SyncAdapter to the clone-owned account type and clone-owned sync authority.
+
+HONOR 50 OWNER ACCEPTANCE — STILL OPEN
+
+- [ ] Install only the verified private Draft Release APK as UPDATE_EXISTING, after package/signer/SHA verification.
+- [ ] Preserve the original Yandex Music app and all existing Android accounts.
+- [ ] Launch CELIKOM, wait 5 minutes, then force-stop/relaunch twice with up to 2 minutes for sync lifecycle after each launch.
+- [ ] No Account / Passport / account-access consent prompt appears in any cycle.
+- [ ] Original Yandex Music still opens and works; CELIKOM session remains intact.
+- [ ] Export diagnostic TXT and return the test result.
+
+If any prompt appears, press only «Отклонить», capture the window and export diagnostics. Do not grant access. P0 remains OPEN until owner acceptance is complete.

@@ -8,7 +8,7 @@
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
 - Последний owner build workflow, который реально завершался на прежнем checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Это не означает, что текущий A1-405 candidate уже собран.
-- Live HEAD перед этим документационным checkpoint: `7c53a... ` (точный актуальный SHA всегда получай через GitHub перед изменениями).
+- Live HEAD перед этим документационным checkpoint: `7c53cb309f905f3d652927811afbb5e5602e562e` (точный актуальный SHA всегда получай через GitHub перед изменениями).
 - Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 62, behind 0, 18 changed files. Compare last owner-build HEAD `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 25, behind 0, 12 changed files.
 - Изменения после owner-build checkpoint затрагивают только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
 - Owner build workflow содержит исправленную проверку receipt, но после исправления ещё не запускался. Не считать APK собранной.
