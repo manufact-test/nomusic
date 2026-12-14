@@ -266,16 +266,18 @@ The audit already decoded 254,355 method bodies. Do not repeat that general scan
 
 ### 6.4 Owner-build packaging regression: required private targets are omitted
 
-The current `.github/workflows/android-a1-405-owner-build-only.yml` builds the CELIKOM module before downloading the pinned signed XAPK and contains no private target-generation step. The runtime's existing read-only hooks load generated classes such as `PrivateTcaTrackCreatorTarget`, `PrivateNativeQueueSlotTarget`, `PrivateNativeActivePeriodTarget`, `PrivateNativePlayerPeriodTarget`, `PrivateNativeCurrentMediaItemTarget` and `PrivateOriginalChildSourceTarget`; these classes are not checked into the repository.
+Before commit `2c679e09b3d2b2dd86f87410c86994bbf6f829bc`, the current `.github/workflows/android-a1-405-owner-build-only.yml` built the CELIKOM module before downloading the pinned signed XAPK and contained no private target-generation step. The runtime's existing read-only hooks load generated classes such as `PrivateTcaTrackCreatorTarget`, `PrivateNativeQueueSlotTarget`, `PrivateNativeActivePeriodTarget`, `PrivateNativePlayerPeriodTarget`, `PrivateNativeCurrentMediaItemTarget` and `PrivateOriginalChildSourceTarget`; these classes are not checked into the repository.
 
 The current owner diagnostic confirms the consequence:
 - `AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK`;
 - `AUDIO_ORIGINAL_CHILD_COROUTINE_HOOK=NO_HOOK`;
 - renderer hooks `LIVE_QUEUE_SLOT_B`, `PLAYER_PERIOD_AT_AUDIO_READ`, `CURRENT_MEDIAITEM_SOURCE`, `CURRENT_MEDIAITEM_LOGICAL_ID` and `LIVE_PERIOD_ORIGINAL_SOURCE` report `NO_HOOK`.
 
-The older `android-a1-metrica-init-state-observer-arm13.yml` still contains the historical target-generation sequence, but it is tied to the older branch. The current A1-405 owner-build workflow does not invoke it. The generator scripts and `test_lca9_tca_birth_origin.py` are present in the current branch; the problem is that the current `android-a1-405-owner-build-only.yml` does not invoke them or generate/package the corresponding private target classes. Therefore the present owner APK cannot supply the missing creator/source/Period runtime witnesses.
+The older `android-a1-metrica-init-state-observer-arm13.yml` still contains the historical target-generation sequence, but it is tied to the older branch. The generator scripts and `test_lca9_tca_birth_origin.py` are present in the current branch.
 
-This must be corrected in the existing A1-405 owner-build workflow before any future final APK: download and verify the same pinned publisher-signed XAPK, generate only the private targets required by the already-existing read-only hooks, compile them into the one module, verify those target classes are packaged, then remove generated source files. This is build-time target restoration, not a new audio source or endpoint. Do not trigger the owner APK build during this research stage.
+The existing A1-405 owner-build workflow has now been updated in commit `2c679e09b3d2b2dd86f87410c86994bbf6f829bc`: it downloads/verifies the pinned signed XAPK before module compilation, generates the six existing read-only TCA/source/Period targets, checks that all six are packaged in the module DEX, and removes the ephemeral generated source files. This is build-time target restoration, not a new audio source or endpoint.
+
+Actions [#49408895819](https://github.com/manufact-test/nomusic/actions/runs/49408895819) completed SUCCESS. The `validate-private-target-generators` job passed Python compilation plus 16 TCA-generator unit tests and 4 active-period-target unit tests. The `build-and-deliver` job was SKIPPED: the actual signed-XAPK target-generation step and APK/package checks have not run in this research stage. Thus the current owner diagnostic still has no new runtime evidence; do not infer that the missing hooks are already active. Do not trigger the owner APK build during this research stage.
 
 ### 6.5 Narrow read-only witness design if static proof remains inconclusive
 
