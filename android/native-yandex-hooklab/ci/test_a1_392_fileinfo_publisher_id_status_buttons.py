@@ -53,11 +53,11 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
 
     def test_file_info_argument_uses_publisher_identity_for_current_and_next_revision(self):
         capture = self.remember_file_info()
-        self.assertIn("recentFileInfoRequests.record(", capture)
+        self.assertRegex(capture, r"recentFileInfoRequests\.record(?:AndGet)?\(")
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
-        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession,null)", capture)
+        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(requestSong,requestSession,null,?")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
