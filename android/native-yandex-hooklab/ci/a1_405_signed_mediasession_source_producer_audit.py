@@ -320,7 +320,7 @@ def inspect_upstream_identity(splits, producer_methods):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
                     continue
                 dex = audit.Dex(archive.read(entry.filename))
                 api_params.update(api_trackid_parameter_indices(dex))

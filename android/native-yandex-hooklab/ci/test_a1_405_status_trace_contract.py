@@ -151,11 +151,10 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("previousSession=currentCustomerMediaSession", selection)
         self.assertIn("currentCustomerMediaSession=selected", selection)
         self.assertIn("publishCurrentCustomerMediaSession(selected,metadata,previousSession)", selection)
-        active_hook = EXIT[EXIT.index("private void setActive"):
-                           EXIT.index("private void setPlaybackState")]
-        suspended_branch = active_hook[active_hook.index("if(wasCurrent&&!hasOtherActive)"):]
-        self.assertLess(suspended_branch.index("if(wasCurrent&&!hasOtherActive)"),
-                        suspended_branch.index("discardPendingFileInfoRequestsForMediaSession(session)"))
+        active_hook_start = EXIT.index("customerActiveMediaSessions.remove(session);")
+        active_hook = EXIT[active_hook_start:active_hook_start + 1200]
+        self.assertLess(active_hook.index("if(wasCurrent&&!hasOtherActive)"),
+                        active_hook.index("discardPendingFileInfoRequestsForMediaSession(session)"))
 
 
 if __name__ == "__main__":
