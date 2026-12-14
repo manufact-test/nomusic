@@ -11097,17 +11097,32 @@ def trace_track_identity_method_cfg(
             )
             receiver = (words[0] >> 12) & 15 if op == 0x5b else None
             field_label = tracked_types.get(field_type)
+            receiver_common = common_origins(states, receiver) if receiver is not None else set()
+            receiver_possible = possible_origins(states, receiver) if receiver is not None else set()
+            value_common_all = common_origins(states, value_register)
+            value_possible_all = possible_origins(states, value_register)
+            if value_common_all or value_possible_all:
+                add_event({
+                    "pc": pc,
+                    "kind": "FIELD_WRITE_FROM_TYPED_VALUE",
+                    "field_value_type_category": (
+                        field_label or ("OTHER_OBJECT" if field_type.startswith(("L", "[")) else "PRIMITIVE")
+                    ),
+                    "receiver_is_this_on_all_paths": (
+                        receiver == this_register if receiver is not None else False
+                    ),
+                    "receiver_identity_origins": sorted(receiver_common),
+                    "receiver_possible_identity_origins": sorted(receiver_possible),
+                    "value_identity_origins": sorted(value_common_all),
+                    "value_possible_identity_origins": sorted(value_possible_all),
+                })
             origins = (
-                origins_for_label(
-                    common_origins(states, value_register), field_label
-                )
+                origins_for_label(value_common_all, field_label)
                 if field_label else set()
             )
             if field_label:
-                receiver_common = common_origins(states, receiver) if receiver is not None else set()
-                receiver_possible = possible_origins(states, receiver) if receiver is not None else set()
-                value_common = origins_for_label(common_origins(states, value_register), field_label)
-                value_possible = origins_for_label(possible_origins(states, value_register), field_label)
+                value_common = origins_for_label(value_common_all, field_label)
+                value_possible = origins_for_label(value_possible_all, field_label)
                 add_event({
                     "pc": pc,
                     "kind": "FIELD_WRITE_TYPED_FIELD",
