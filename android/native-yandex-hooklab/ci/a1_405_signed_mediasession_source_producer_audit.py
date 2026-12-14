@@ -709,6 +709,12 @@ def inspect_upstream_identity(splits, producer_methods):
     depth1_methods = {
         method_rows[row_id][1] for row_id in depth_method_rows.get(1, ())
     }
+    method_by_token = {}
+    for row in method_rows.values():
+        token = method_token(row[1])
+        if token in method_by_token and method_by_token[token][1] != row[1]:
+            raise ValueError("A1_405_METHOD_TOKEN_COLLISION")
+        method_by_token[token] = row
     default_type_labels = {
         TRACK: "TRACK",
         getattr(audit, "ALBUM_MODEL", None): "ALBUM",
@@ -898,6 +904,198 @@ def inspect_upstream_identity(splits, producer_methods):
                             "identity_type": label,
                             "identity_origins": list(origins),
                         })
+        interprocedural_method_flows = []
+        flow_queue = [
+            (edge["callee_token"], edge["identity_type"], 1)
+            for edge in value_flow_edges
+            if edge["identity_type"] in tracked_field_labels
+        ]
+        seen_flow_methods = set()
+        flow_scan_truncated = False
+        while flow_queue:
+            target_token, identity_label, flow_depth = flow_queue.pop(0)
+            key = (target_token, identity_label)
+            if key in seen_flow_methods:
+                continue
+            seen_flow_methods.add(key)
+            if len(seen_flow_methods) > MAX_UPSTREAM_METHODS or flow_depth > 4:
+                flow_scan_truncated = True
+                continue
+            target_row = method_by_token.get(target_token)
+            if target_row is None:
+                interprocedural_method_flows.append({
+                    "method_token": target_token,
+                    "identity_type": identity_label,
+                    "depth": flow_depth,
+                    "defined_in_signed_dex": False,
+                    "trace_complete": False,
+                })
+                continue
+            callee_dex, callee_method, callee_flags, callee_code_off = target_row
+            if callee_code_off is None:
+                interprocedural_method_flows.append({
+                    "method_token": target_token,
+                    "identity_type": identity_label,
+                    "depth": flow_depth,
+                    "defined_in_signed_dex": True,
+                    "has_code": False,
+                    "trace_complete": False,
+                })
+                continue
+            callee_features = inspect_method_features(
+                callee_dex, callee_method, callee_flags, callee_code_off, api_params
+            )
+            callee_trace = trace_method_identity(
+                callee_dex, callee_method, callee_flags, callee_code_off, expanded_extra
+            )
+            callee_instructions = list(audit.instructions(callee_dex, callee_code_off))
+            callee_by_pc = {pc: (op, words) for pc, op, words in callee_instructions}
+            object_field_reads = []
+            object_call_edges = []
+            source_string_call_edges = []
+            object_return_edges = []
+            object_store_edges = []
+            if callee_trace is not None:
+                for callee_event in callee_trace.get("events", ()):
+                    if callee_event.get("kind") == "FIELD_READ_FROM_TYPED_RECEIVER":
+                        receiver_origins = (
+                            callee_event.get("receiver_identity_origins", [])
+                            + callee_event.get("receiver_possible_identity_origins", [])
+                        )
+                        if any(
+                            origin.startswith(identity_label + "_PARAMETER")
+                            or origin.startswith(identity_label + "_FROM_TRACKED_RECEIVER_FIELD")
+                            or origin.startswith(identity_label + "_FROM_THIS_FIELD")
+                            or origin.startswith(identity_label + "_FROM_STATIC_FIELD")
+                            for origin in receiver_origins
+                        ):
+                            instruction = callee_by_pc.get(callee_event.get("pc"))
+                            if instruction is not None and instruction[0] == 0x54:
+                                field_ref = audit.field_id(callee_dex, instruction[1][1])
+                                object_field_reads.append({
+                                    "field_token": token_parts("MEDIA_ITEM_INTERPROC_FIELD", *field_ref),
+                                    "field_value_type_category": callee_event.get("field_value_type_category", "UNTRACKED"),
+                                    "receiver_identity_origins": callee_event.get("receiver_identity_origins", []),
+                                    "receiver_possible_identity_origins": callee_event.get("receiver_possible_identity_origins", []),
+                                })
+                    if callee_event.get("kind") in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
+                        callee_info = callee_event.get("callee", {})
+                        next_target = (
+                            callee_info.get("owner"),
+                            callee_info.get("method"),
+                            callee_info.get("signature"),
+                        )
+                        common = callee_event.get("kind") == "CALL_WITH_TYPED_IDENTITY"
+                        args = (
+                            callee_event.get("identity_arguments", ())
+                            if common else callee_event.get("possible_identity_arguments", ())
+                        )
+                        matching_args = [
+                            arg for arg in args
+                            if arg.get("identity_type") == identity_label
+                            and any(
+                                origin.startswith(identity_label + "_PARAMETER")
+                                or origin.startswith(identity_label + "_FROM_TRACKED_RECEIVER_FIELD")
+                                or origin.startswith(identity_label + "_FROM_THIS_FIELD")
+                                or origin.startswith(identity_label + "_FROM_STATIC_FIELD")
+                                for origin in arg.get("origins", arg.get("possible_origins", ()))
+                            )
+                        ]
+                        if matching_args:
+                            edge = {
+                                "callee_token": method_token(next_target),
+                                "role": callee_event.get("role", "OTHER_METHOD"),
+                                "identity_is_common": common,
+                                "arguments": [
+                                    {
+                                        "position": arg.get("argument_position"),
+                                        "identity_type": arg.get("identity_type"),
+                                        "origins": arg.get("origins", arg.get("possible_origins", [])),
+                                    }
+                                    for arg in matching_args
+                                ],
+                            }
+                            object_call_edges.append(edge)
+                            flow_queue.append((edge["callee_token"], identity_label, flow_depth + 1))
+                        string_args = [
+                            arg for arg in args
+                            if arg.get("identity_type") == "STRING"
+                            and any(
+                                "FROM_TRACKED_RECEIVER_FIELD" in origin
+                                or "FROM_THIS_FIELD" in origin
+                                or "FROM_STATIC_FIELD" in origin
+                                for origin in arg.get("origins", arg.get("possible_origins", ()))
+                            )
+                        ]
+                        if string_args:
+                            source_string_call_edges.append({
+                                "callee_token": method_token(next_target),
+                                "role": callee_event.get("role", "OTHER_METHOD"),
+                                "identity_is_common": common,
+                                "arguments": [
+                                    {
+                                        "position": arg.get("argument_position"),
+                                        "identity_type": arg.get("identity_type"),
+                                        "origins": arg.get("origins", arg.get("possible_origins", [])),
+                                    }
+                                    for arg in string_args
+                                ],
+                            })
+                    if callee_event.get("kind") == "RETURN_TYPED_IDENTITY":
+                        origins = callee_event.get("origins", ())
+                        if any(
+                            origin.startswith(identity_label + "_PARAMETER")
+                            or origin.startswith(identity_label + "_FROM_TRACKED_RECEIVER_FIELD")
+                            or origin.startswith(identity_label + "_FROM_THIS_FIELD")
+                            or origin.startswith(identity_label + "_FROM_STATIC_FIELD")
+                            or "FROM_TRACKED_RECEIVER_FIELD" in origin
+                            for origin in origins
+                        ):
+                            object_return_edges.append({
+                                "identity_type": callee_event.get("identity_type"),
+                                "identity_origins": list(origins),
+                            })
+                    if callee_event.get("kind") == "FIELD_WRITE_FROM_TYPED_VALUE":
+                        origins = (
+                            callee_event.get("value_identity_origins", [])
+                            + callee_event.get("value_possible_identity_origins", [])
+                        )
+                        if any(
+                            origin.startswith(identity_label + "_PARAMETER")
+                            or origin.startswith(identity_label + "_FROM_TRACKED_RECEIVER_FIELD")
+                            or origin.startswith(identity_label + "_FROM_THIS_FIELD")
+                            or origin.startswith(identity_label + "_FROM_STATIC_FIELD")
+                            for origin in origins
+                        ):
+                            instruction = callee_by_pc.get(callee_event.get("pc"))
+                            if instruction is not None and instruction[0] in (0x5b, 0x67):
+                                field_ref = audit.field_id(callee_dex, instruction[1][1])
+                                object_store_edges.append({
+                                    "field_token": token_parts("MEDIA_ITEM_INTERPROC_DEST", *field_ref),
+                                    "destination_field_type_category": callee_event.get("field_value_type_category", "UNTRACKED"),
+                                    "receiver_identity_origins": callee_event.get("receiver_identity_origins", []),
+                                    "value_identity_origins": callee_event.get("value_identity_origins", []),
+                                    "value_possible_identity_origins": callee_event.get("value_possible_identity_origins", []),
+                                })
+            interprocedural_method_flows.append({
+                "method_token": target_token,
+                "identity_type": identity_label,
+                "depth": flow_depth,
+                "defined_in_signed_dex": True,
+                "has_code": True,
+                "trace_complete": callee_trace is not None,
+                "fileinfo_trackid_call_count": callee_features["fileinfo_trackid_call_count"],
+                "tca_creator_string_call_count": callee_features["tca_creator_string_call_count"],
+                "track_field_read_count": callee_features["track_field_read_count"],
+                "mediaitem_field_read_count": callee_features["mediaitem_field_read_count"],
+                "source_role_call_count": callee_features["source_role_call_count"],
+                "media_id_builder_put_count": callee_features["media_id_builder_put_count"],
+                "object_field_reads": object_field_reads[:MAX_IDENTITY_EDGES],
+                "object_call_edges": object_call_edges[:MAX_IDENTITY_EDGES],
+                "source_string_call_edges": source_string_call_edges[:MAX_IDENTITY_EDGES],
+                "object_return_edges": object_return_edges[:MAX_IDENTITY_EDGES],
+                "object_store_edges": object_store_edges[:MAX_IDENTITY_EDGES],
+            })
         mediaitem_depth2_field_flows.append({
             "method_token": method_token(method),
             "trace_complete": traced is not None,
@@ -907,6 +1105,8 @@ def inspect_upstream_identity(splits, producer_methods):
             "field_value_return_edges": returned_field_values[:MAX_IDENTITY_EDGES],
             "field_value_store_edges": field_value_store_edges[:MAX_IDENTITY_EDGES],
             "field_value_receiver_reads": field_value_receiver_reads[:MAX_IDENTITY_EDGES],
+            "interprocedural_method_flows": interprocedural_method_flows[:MAX_IDENTITY_EDGES],
+            "interprocedural_scan_truncated": flow_scan_truncated,
         })
 
     writer_features = []
