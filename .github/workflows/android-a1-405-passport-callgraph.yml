@@ -75,58 +75,93 @@ jobs:
           chmod 700 "$RUNNER_TEMP/celikom-jadx/bin/jadx"
           "$RUNNER_TEMP/celikom-jadx/bin/jadx" --version
 
-      - name: Extract APK splits from the verified XAPK
+      - name: Extract only DEX-bearing APK splits from the verified XAPK
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/celikom-xapk-parts"
           python3 - "$RUNNER_TEMP/celikom-source/yandex-music-2025-10-4-120-1gpr.xapk" "$RUNNER_TEMP/celikom-xapk-parts" <<'PY'
+          import io
           import json
+          import re
           import sys
           import zipfile
           from pathlib import Path
 
           source = Path(sys.argv[1])
           target = Path(sys.argv[2])
+          apk_count = 0
+          dex_entry_count = 0
+          total_bytes = 0
           with zipfile.ZipFile(source) as archive:
-              entries = [
-                  info for info in archive.infolist()
-                  if info.filename.lower().endswith(".apk")
-                  and info.file_size > 0
-                  and info.file_size <= 60000000
-              ]
-              if not entries:
-                  raise SystemExit("XAPK_APK_PARTS_MISSING")
-              total = 0
-              for index, info in enumerate(entries):
+              for info in archive.infolist():
+                  if not info.filename.lower().endswith(".apk") or not 0 < info.file_size <= 60000000:
+                      continue
                   data = archive.read(info)
-                  (target / f"split-{index:02d}.apk").write_bytes(data)
-                  total += len(data)
+                  with zipfile.ZipFile(io.BytesIO(data)) as apk:
+                      dex_entries = [
+                          name for name in apk.namelist()
+                          if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name)
+                      ]
+                  if not dex_entries:
+                      continue
+                  (target / f"split-{apk_count:02d}.apk").write_bytes(data)
+                  apk_count += 1
+                  dex_entry_count += len(dex_entries)
+                  total_bytes += len(data)
+          if apk_count == 0:
+              raise SystemExit("XAPK_HAS_NO_DEX_BEARING_APK_PARTS")
           print(json.dumps({
-              "result": "XAPK_SPLITS_EXTRACTED",
-              "apk_part_count": len(entries),
-              "total_apk_bytes": total,
+              "result": "XAPK_DEX_SPLITS_EXTRACTED",
+              "dex_bearing_apk_part_count": apk_count,
+              "dex_entry_count": dex_entry_count,
+              "total_apk_bytes": total_bytes,
               "vendor_source_disclosed": False
           }, sort_keys=True))
           PY
 
-      - name: Decompile source APK splits without publishing vendor source
+      - name: Decompile DEX-bearing splits independently without publishing vendor source
         timeout-minutes: 18
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/celikom-jadx-output"
-          "$RUNNER_TEMP/celikom-jadx/bin/jadx" \
-            --no-res \
-            --threads-count 2 \
-            -d "$RUNNER_TEMP/celikom-jadx-output" \
-            "$RUNNER_TEMP"/celikom-xapk-parts/*.apk \
-            > "$RUNNER_TEMP/celikom-jadx.log" 2>&1 || {
-              echo '{"result":"JADX_DECOMPILE_FAILED","vendor_source_disclosed":false}'
-              exit 2
-            }
-          java_files="$(find "$RUNNER_TEMP/celikom-jadx-output" -type f -name '*.java' | wc -l | tr -d ' ')"
-          echo "{\"result\":\"JADX_DECOMPILE_COMPLETE\",\"java_file_count\":$java_files,\"raw_source_uploaded\":false}"
+          out_root="$RUNNER_TEMP/celikom-jadx-output"
+          mkdir -p "$out_root"
+          success_count=0
+          failure_count=0
+          failure_categories_file="$RUNNER_TEMP/jadx-failure-categories.txt"
+          : > "$failure_categories_file"
+          for apk in "$RUNNER_TEMP"/celikom-xapk-parts/*.apk; do
+            part="$(basename "$apk" .apk)"
+            out="$out_root/$part"
+            log="$RUNNER_TEMP/jadx-$part.log"
+            mkdir -p "$out"
+            if "$RUNNER_TEMP/celikom-jadx/bin/jadx" \
+                --no-res --threads-count 2 -d "$out" "$apk" > "$log" 2>&1; then
+              success_count=$((success_count + 1))
+            else
+              failure_count=$((failure_count + 1))
+              category="JADX_OTHER_FAILURE"
+              if grep -qiE 'OutOfMemoryError|Java heap space' "$log"; then
+                category="JADX_HEAP_FAILURE"
+              elif grep -qiE 'duplicate class|already present' "$log"; then
+                category="JADX_DUPLICATE_CLASS_FAILURE"
+              elif grep -qiE 'unsupported.*dex|failed to load dex|invalid dex|dex.*parse' "$log"; then
+                category="JADX_DEX_PARSE_FAILURE"
+              elif grep -qiE 'unknown option|unrecognized option|usage:' "$log"; then
+                category="JADX_ARGUMENT_FAILURE"
+              fi
+              printf '%s\n' "$category" >> "$failure_categories_file"
+            fi
+          done
+          java_files="$(find "$out_root" -type f -name '*.java' | wc -l | tr -d ' ')"
+          if [ "$failure_count" -gt 0 ] || [ "$java_files" -eq 0 ]; then
+            category_summary="$(sort "$failure_categories_file" | uniq -c | tr '\n' ';' | sed 's/;*$//')"
+            echo "{\"result\":\"JADX_SPLIT_DECOMPILE_FAILED\",\"successful_parts\":$success_count,\"failed_parts\":$failure_count,\"java_file_count\":$java_files,\"failure_categories\":\"$category_summary\",\"raw_source_uploaded\":false}"
+            exit 2
+          fi
+          echo "{\"result\":\"JADX_SPLIT_DECOMPILE_COMPLETE\",\"successful_parts\":$success_count,\"failed_parts\":0,\"java_file_count\":$java_files,\"raw_source_uploaded\":false}"
+          rm -f "$RUNNER_TEMP"/jadx-split-*.log "$failure_categories_file"
 
       - name: Inventory AccountManager and Passport call sites
         shell: bash
