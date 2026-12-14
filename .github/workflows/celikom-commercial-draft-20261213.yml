@@ -30,3 +30,38 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
       - run: python website/tests/CommercialPrelaunchBrowserTest.py
+  cms-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: celikom_commercial_test
+          MYSQL_ROOT_PASSWORD: ci-commercial-fixture-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci-commercial-fixture-only"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      CI: 'true'
+      CELIKOM_SITE_DB_HOST: 127.0.0.1
+      CELIKOM_SITE_DB_NAME: celikom_commercial_test
+      CELIKOM_SITE_DB_USER: root
+      CELIKOM_SITE_DB_PASSWORD: ci-commercial-fixture-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: website
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          tools: none
+          coverage: none
+      - run: php -l website/tools/stage-commercial-draft.php
+      - run: php website/tests/CommercialDraftStageMysqlTest.php
