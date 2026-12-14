@@ -9499,12 +9499,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 wasCurrent=currentCustomerMediaSession==session;
                                 hasOtherActive=!customerActiveMediaSessions.isEmpty();
                             }
-                            discardPendingFileInfoRequestsForMediaSession(session);
                             if(wasCurrent&&!hasOtherActive) {
+                                // Keep an in-flight exact FileInfo handoff alive while this
+                                // selected session is merely suspended; release/selection
+                                // changes still discard it.
                                 CURRENT_CUSTOMER_SONG.setSessionSuspended(true);
                                 emit("CUSTOMER_CURRENT_SONG","ACTIVE_SESSION","SUSPENDED");
-                            } else if(wasCurrent) {
-                                selectLatestActiveCustomerMediaSession();
+                            } else {
+                                discardPendingFileInfoRequestsForMediaSession(session);
+                                if(wasCurrent)selectLatestActiveCustomerMediaSession();
                             }
                         }
                         return result;
