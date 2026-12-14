@@ -22,9 +22,16 @@ BRANCH = "experiment/android-a1-account-prompt-p0-20261214"
 PACKAGE = "pro.celikom.yandex.nativeclonelab"
 OWNER_SIGNER_SHA256 = "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
 CONTAINER = "celikom-native-arm-android13"
+MAIN_ACTION = "android.intent.action.MAIN"
+LAUNCHER_CATEGORY = "android.intent.category.LAUNCHER"
 GRANT_ACTIVITY_MARKERS = (
     "GrantCredentialsPermissionActivity",
     "com.android.server.accounts.GrantCredentialsPermissionActivity",
+)
+_COMPONENT_LINE = re.compile(
+    r"^(?P<package>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)/"
+    r"(?P<class>(?:\.[A-Za-z_$][A-Za-z0-9_.$]*|"
+    r"[A-Za-z_$][A-Za-z0-9_.$]*\.[A-Za-z_$][A-Za-z0-9_.$]*))$"
 )
 
 
@@ -47,9 +54,71 @@ def process_seen(process_dump: str, package: str = PACKAGE) -> bool:
     return package in process_dump
 
 
-def parse_launchable_activity(badging: str) -> str | None:
-    match = re.search(r"(?m)^launchable-activity: name='([^']+)'", badging)
-    return match.group(1) if match else None
+def package_manager_activity_args(command: str, package: str = PACKAGE) -> list[str]:
+    if command not in ("query-activities", "resolve-activity"):
+        raise ValueError("unsupported PackageManager activity command")
+    return [
+        "/system/bin/cmd",
+        "package",
+        command,
+        "--components",
+        "--user",
+        "0",
+        "-a",
+        MAIN_ACTION,
+        "-c",
+        LAUNCHER_CATEGORY,
+        "-p",
+        package,
+    ]
+
+
+def parse_package_manager_components(
+    output: str,
+    no_result_marker: str,
+    package: str = PACKAGE,
+) -> list[str]:
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        raise GateError("PACKAGE_MANAGER_ACTIVITY_RESPONSE_INVALID")
+    if len(lines) == 1 and lines[0] == no_result_marker:
+        return []
+
+    components: list[str] = []
+    for line in lines:
+        match = _COMPONENT_LINE.fullmatch(line)
+        if not match:
+            raise GateError("PACKAGE_MANAGER_ACTIVITY_RESPONSE_INVALID")
+        if match.group("package") == package:
+            components.append(line)
+    return list(dict.fromkeys(components))
+
+
+def resolve_launcher_component(
+    query_output: str,
+    resolve_output: str,
+    package: str = PACKAGE,
+) -> str | None:
+    query_components = parse_package_manager_components(
+        query_output,
+        "No activities found",
+        package,
+    )
+    resolved_components = parse_package_manager_components(
+        resolve_output,
+        "No activity found",
+        package,
+    )
+
+    if not query_components and not resolved_components:
+        return None
+    if not query_components or len(resolved_components) != 1:
+        raise GateError("PACKAGE_MANAGER_ACTIVITY_RESPONSE_INVALID")
+
+    component = resolved_components[0]
+    if component not in query_components:
+        raise GateError("PACKAGE_MANAGER_ACTIVITY_RESPONSE_INVALID")
+    return component
 
 
 def _run(args: list[str], timeout: int = 60, stage: str = "HOST_COMMAND") -> str:
@@ -92,18 +161,47 @@ def _verify_apk(apk: Path) -> dict:
     signer = cert.group(1).replace(":", "").lower()
     if signer != OWNER_SIGNER_SHA256:
         raise GateError("OWNER_SIGNER_MISMATCH")
-    launch_activity = parse_launchable_activity(badging)
-    if not launch_activity:
-        raise GateError("LAUNCHABLE_ACTIVITY_MISSING")
     return {
         "package": PACKAGE,
         "version_code": match.group(2),
         "version_name": match.group(3),
-        "launch_activity": launch_activity,
         "owner_signer_verified": True,
         "owner_signer_sha256": signer,
         "apk_size_bytes": apk.stat().st_size,
     }
+
+
+def _resolve_installed_launcher_component() -> str:
+    query_output = _guest(
+        "PACKAGE_MANAGER_QUERY_ACTIVITIES",
+        *package_manager_activity_args("query-activities"),
+        timeout=30,
+    )
+    resolve_output = _guest(
+        "PACKAGE_MANAGER_RESOLVE_ACTIVITY",
+        *package_manager_activity_args("resolve-activity"),
+        timeout=30,
+    )
+    component = resolve_launcher_component(query_output, resolve_output)
+    if component is None:
+        raise GateError("PACKAGE_MANAGER_LAUNCHER_ACTIVITY_NOT_FOUND")
+    return component
+
+
+def start_resolved_activity(component: str) -> None:
+    if not component.startswith(f"{PACKAGE}/"):
+        raise GateError("PACKAGE_MANAGER_COMPONENT_PACKAGE_MISMATCH")
+    launch_output = _guest(
+        "APP_LAUNCH",
+        "/system/bin/am",
+        "start",
+        "-W",
+        "-n",
+        component,
+        timeout=60,
+    )
+    if not re.search(r"(?m)^Status:\s*ok\s*$", launch_output):
+        raise GateError("APP_LAUNCH_NOT_CONFIRMED")
 
 
 def run_gate(apk: Path) -> dict:
@@ -140,17 +238,10 @@ def run_gate(apk: Path) -> dict:
     if "package:ru.yandex.music" in publisher_packages:
         raise GateError("UNEXPECTED_PUBLISHER_APP_IN_CLEAN_GUEST")
 
-    launch_output = _guest(
-        "APP_LAUNCH",
-        "/system/bin/am",
-        "start",
-        "-W",
-        "-n",
-        f"{PACKAGE}/{verified['launch_activity']}",
-        timeout=60,
-    )
-    if not re.search(r"(?m)^Status:\\s*ok\\s*$", launch_output):
-        raise GateError("APP_LAUNCH_NOT_CONFIRMED")
+    launch_component = _resolve_installed_launcher_component()
+    verified["launch_component"] = launch_component
+    start_resolved_activity(launch_component)
+
     resumed = False
     process = False
     grant_seen = False
