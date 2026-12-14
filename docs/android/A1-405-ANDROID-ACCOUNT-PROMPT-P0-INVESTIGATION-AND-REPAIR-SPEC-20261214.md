@@ -482,4 +482,4 @@ Compare:
 - changed files in that interval: только 4 документа A1-405 (spec, first-message handoff, owner manual, acceptance);
 - runtime source, build workflow и тестовый код после run #49261173253 не менялись.
 
-Compare original base → documentation HEAD: 41 commits ahead, 0 behind, 12 changed files. Перед продолжением всё равно получить live HEAD.
+Compare original base → documentation HEAD at that checkpoint: 41 commits ahead, 0 behind, 12 changed files. После этого checkpoint были дополнительные documentation-only refreshes spec и first-message handoff; runtime source, build workflow и тестовый код не менялись. Точный актуальный branch HEAD следующий чат обязан получить live перед началом работы.
