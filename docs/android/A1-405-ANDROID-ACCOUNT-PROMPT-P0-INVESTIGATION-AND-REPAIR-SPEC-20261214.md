@@ -471,3 +471,15 @@ Workflow run **#49261173253** завершился FAILURE на шаге «Boot 
 8. Только после получения реального APK asset дать владельцу один контролируемый UPDATE_EXISTING test на HONOR 50. Не просить скриншоты и второй телефон. Если prompt повторяется серией — отклонить без grant и сразу остановить CELIKOM через Force stop, чтобы телефон не заваливало окнами.
 9. Получить diagnostic TXT и явное подтверждение владельца. Закрывать P0 только после доказанного root cause, исправления, CI, APK verification и HONOR 50 OWNER PASS.
 
+
+
+### 12.9 Документационный HEAD после сохранения handoff
+
+После workflow run #49261173253 документация A1-405 была обновлена четырьмя отдельными commits. Последний подтверждённый documentation HEAD: `507c4e3e7d6e7b539500e439acb8d1ffb3fc66e2`.
+
+Compare:
+- build workflow HEAD `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → documentation HEAD `507c4e3e7d6e7b539500e439acb8d1ffb3fc66e2`: 4 commits ahead, 0 behind;
+- changed files in that interval: только 4 документа A1-405 (spec, first-message handoff, owner manual, acceptance);
+- runtime source, build workflow и тестовый код после run #49261173253 не менялись.
+
+Compare original base → documentation HEAD: 41 commits ahead, 0 behind, 12 changed files. Перед продолжением всё равно получить live HEAD.
