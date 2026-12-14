@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from owner_phone_diagnostic_artifact import (
-    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404, OUTPUT_NAME_405_DIAGNOSTIC, OUTPUT_NAME_405_FINAL)
+    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404, OUTPUT_NAME_405)
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
@@ -38,6 +38,22 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertNotIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '0'", workflow)
         self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", workflow)
         self.assertNotIn('python3 - "$RUNNER_TEMP/a1-393-release-receipt.json"', workflow)
+
+    def test_a1_405_delivery_is_one_combined_actions_artifact_not_a_release(self):
+        workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
+                    / "android-a1-405-owner-build-only.yml").read_text(encoding="utf-8")
+        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", workflow)
+        self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", workflow)
+        self.assertIn("[build-only-a1-405]", workflow)
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertIn("celikom-a1-405-combined-owner-apk", workflow)
+        self.assertIn(OUTPUT_NAME_405, workflow)
+        self.assertIn("A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt", workflow)
+        self.assertIn("test_a1_405_account_prompt_audit.py", workflow)
+        self.assertIn("test_a1_405_redroid_install_existing_apk.py", workflow)
+        self.assertIn("test_a1_405_status_trace_contract.py", workflow)
+        self.assertNotIn("gh release create", workflow)
+        self.assertNotIn("Encrypt the owner APK", workflow)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -214,30 +230,30 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
 
-    def test_exports_a1_405_diagnostic_signed_update_apk_without_runtime_report(self):
+    def test_exports_a1_405_combined_signed_update_apk(self):
+        report = self.accepted_report()
+        report["passport_sync_config_trial_only"] = True
+        report["independent_clone_owned_account_type_trial_only"] = True
         with patch.dict(os.environ, {
             "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
-            "CELIKOM_A1_BUILD_FLAVOR": "diagnostic",
+            "CELIKOM_A1_BUILD_FLAVOR": "combined",
         }):
-            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
-        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405_DIAGNOSTIC
+            result = export_after_build_only(self.source, report, self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405
         self.assertTrue(target.is_file())
-        self.assertEqual(result["name"], OUTPUT_NAME_405_DIAGNOSTIC)
+        self.assertEqual(result["name"], OUTPUT_NAME_405)
         self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse(result["native_runtime_tested"])
 
-    def test_exports_a1_405_final_signed_update_apk_without_runtime_report(self):
+    def test_a1_405_export_requires_clone_owned_passport_account_type(self):
         with patch.dict(os.environ, {
             "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
-            "CELIKOM_A1_BUILD_FLAVOR": "final",
+            "CELIKOM_A1_BUILD_FLAVOR": "combined",
         }):
-            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
-        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405_FINAL
-        self.assertTrue(target.is_file())
-        self.assertEqual(result["name"], OUTPUT_NAME_405_FINAL)
-        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
-        self.assertFalse(result["native_runtime_tested"])
+            with self.assertRaisesRegex(ValueError, "A1_405_ACCOUNT_TYPE_ISOLATION_REQUIRED"):
+                export_after_build_only(self.source, self.accepted_report(), self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
 
     def test_default_export_remains_a1_388_for_the_historical_workflow(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "388"}):
@@ -328,6 +344,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(
             OUTPUT_NAME_404,
             "CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk",
+        )
+        self.assertEqual(
+            OUTPUT_NAME_405,
+            "CELIKOM-A1-405-HONOR50-20261214.apk",
         )
 
 

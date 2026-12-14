@@ -3,7 +3,7 @@ name: CELIKOM A1-405 current-song identity and trace regressions (test-only)
 on:
   push:
     branches:
-      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+      - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'

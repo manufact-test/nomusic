@@ -1,0 +1,56 @@
+name: CELIKOM A1-405 Redroid 13 boot-only infrastructure diagnostic
+run-name: A1-405 Redroid host prerequisites and single clean boot
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-405-combined-owner-honor50-20261214
+    paths:
+      - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_redroid_boot_only.py'
+      - '.github/workflows/android-a1-405-redroid-boot-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-405-redroid-boot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  redroid-boot-only:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated A1-405 branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate boot-only harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_redroid_boot_only.py -v
+
+      - name: Boot fresh native ARM64 Android 13 guest without APK
+        timeout-minutes: 15
+        shell: bash
+        run: bash android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+
+      - name: Remove disposable Redroid guest and host binderfs mount
+        if: always()
+        shell: bash
+        run: |
+          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
+          sudo umount /dev/binderfs >/dev/null 2>&1 || true
+          sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"

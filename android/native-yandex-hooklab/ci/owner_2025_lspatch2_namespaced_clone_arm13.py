@@ -50,7 +50,7 @@ from owner_phone_diagnostic_artifact import (
 from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, normalize_sha256
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
-BRANCH="experiment/android-a1-metrica-init-state-observer-arm13-20261112"
+BRANCH="experiment/android-a1-405-combined-owner-honor50-20261214"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:

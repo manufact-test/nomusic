@@ -5,12 +5,12 @@
 
 ## 1. Цель
 
-Собрать в одной ветке и одной owner-test APK две независимые работы CELIKOM Android A1-405:
+Собрать в одной рабочей ветке и одной APK две независимые работы CELIKOM Android A1-405:
 
-1. Current-song / Publisher Track ID / status latency — исправление задержки определения песни и неверных статусов.
-2. Android Account / Passport P0 — устранение повторяющегося системного Android Account / Passport access окна.
+1. Current-song / Publisher Track ID / status latency — уже внесённые исправления статусов и identity; задача остаётся частично выполненной из-за незакрытой задержки получения Publisher Track ID.
+2. Android Account / Passport P0 — исправление повторяющегося системного Account / Passport access окна.
 
-Не выпускать две APK. Не переносить изменения до завершения и тестирования song-status fix. Исходные ветки сохранить.
+Решение владельца от 14.12.2026: не ждать полного закрытия song-status latency. Собрать одну APK с текущим частичным состоянием song-status и исправлением Account / Passport, чтобы владелец проверил Android на единственном HONOR 50. Остаточную задержку продолжить чинить после проверки. Исходные ветки сохранить.
 
 ## 2. Точки сравнения
 
@@ -29,10 +29,10 @@ Account branch:
 
 Compare: DIVERGED; merge-base — common base. Перед любым merge обязательно повторно получить live HEAD и выполнить compare. Приведённые SHA — контрольные точки, не замена live verification.
 
-Предлагаемая integration branch:
+Integration branch:
 experiment/android-a1-405-combined-owner-honor50-20261214
 
-Создать её от актуального current-song branch после полного PASS song-status fix. Обе исходные ветки оставить нетронутыми.
+Создана от current-song branch. В неё объединяется Account / Passport branch отдельным merge commit. Обе исходные ветки остаются нетронутыми.
 
 ## 3. Что переносим из current-song branch
 
@@ -96,13 +96,13 @@ Current-song branch:
 - exporter не требует account trial flags.
 
 Account branch:
-- OUTPUT_NAME_405 = CELIKOM-A1-405-ACCOUNT-PROMPT-P0-HONOR50-20261214.apk;
+- OUTPUT_NAME_405 = CELIKOM-A1-405-HONOR50-20261214.apk;
 - для output_version 405 обязательно требует:
   passport_sync_config_trial_only=true;
   independent_clone_owned_account_type_trial_only=true.
 
 Нужно сделать один combined contract:
-- добавить отдельный OUTPUT_NAME_405_COMBINED, например CELIKOM-A1-405-COMBINED-OWNER-TEST-HONOR50-20261214.apk;
+- использовать один OUTPUT_NAME_405 = CELIKOM-A1-405-HONOR50-20261214.apk;
 - использовать BUILD_OUTPUT_VERSION=405 и BUILD_FLAVOR=combined;
 - обязательно сохранить account report assertions;
 - сохранить signer equality, PERSISTENT_OWNER_SIGNER, UPDATE_EXISTING, fresh_install_authorized=false, provenance, SHA-256 и size checks;
@@ -111,12 +111,10 @@ Account branch:
 ### test_owner_build_only_artifact.py
 
 Объединить тесты обеих веток:
-- сохранить current branch tests для diagnostic/final и прежние owner artifact contracts;
-- сохранить account branch tests, требующие обе account trial flags = true;
-- сохранить A1-404 workflow contract без изменений;
-- добавить test для combined flavor и единственного combined filename;
-- проверять, что combined exporter не пропускает сборку при отсутствии account flags;
-- проверить, что нет fresh install и сохраняется owner signer.
+- сохранить исторические owner artifact contracts и A1-404 workflow contract без изменений;
+- добавить test для единственного combined filename и BUILD_FLAVOR=combined;
+- проверять, что exporter не пропускает сборку при отсутствии обеих account trial flags;
+- проверить, что не допускается fresh install и сохраняется прежний owner signer.
 
 A1-404 workflow и его старые проверки не переписывать ради combined A1-405.
 
@@ -220,33 +218,30 @@ Build/runtime:
 
 После последнего изменения кода повторить все относящиеся к изменению gates. Не выдавать unit test или Redroid startup за HONOR 50 owner acceptance.
 
-## 10. Release token blocker
+## 10. Способ выдачи APK
 
-Run #49285578454, attempt 2, прошёл build/package/Redroid/provenance/encrypted artifact upload, но завершился FAILURE на шаге Deliver one unpublished A1-405 owner-test draft.
+По решению владельца не создавать GitHub Release, Draft Release, отдельную зашифрованную сборку или несколько вариантов APK. Workflow загружает ровно один installable APK и сопровождающие README / provenance / SHA-256 как один обычный GitHub Actions artifact `celikom-a1-405-honor50-apk`.
 
-GitHub Release API вернул HTTP 403 Resource not accessible by integration. Account branch documentation указывает на отсутствие Workflows: write у GITHUB_TOKEN.
-
-Для следующей попытки нужен GitHub repository Actions secret:
-CELIKOM_A1_RELEASE_TOKEN
-
-Fine-grained token должен быть ограничен manufact-test/nomusic и иметь:
-- Contents: read/write;
-- Workflows: read/write;
-- Metadata: read.
-
-Не просить владельца отправлять значение токена в чат. Если secret ещё не создан, попросить добавить его в GitHub Settings → Secrets and variables → Actions. Использовать его в release step вместо github.token, затем создать unpublished Draft Release, скачать assets обратно и сверить SHA-256.
-
-Зашифрованный artifact ID 16750793472 не является installable APK и не заменяет release asset.
+APK остаётся подписанной тем же persistent owner signer и предназначена для UPDATE_EXISTING поверх установленной CELIKOM. Это одна версия для единственного HONOR 50, а не публикация продукта. Для загрузки Actions artifact не нужен отдельный Release token.
 
 ## 11. Финальный deliverable
 
 После полного PASS:
-- ровно одна APK с combined song-status + Account / Passport changes;
-- один private unpublished Draft Release;
-- APK download-back SHA-256 verification;
+- ровно одна APK `CELIKOM-A1-405-HONOR50-20261214.apk` с текущими song-status changes и Account / Passport fix;
+- один GitHub Actions artifact `celikom-a1-405-honor50-apk` с APK, инструкцией, provenance и SHA-256;
+- проверка APK package / versionCode / ABI / signer / SHA-256 / UPDATE_EXISTING;
 - package / versionCode / ABI / signer / provenance / UPDATE_EXISTING checks;
 - короткая инструкция установки;
 - единый HONOR 50 acceptance checklist;
-- никаких public releases.
+- никаких GitHub Releases, Draft Releases или публикаций в магазине.
 
 Не считать задачу принятой до реального owner PASS на HONOR 50.
+
+
+## 11. Зафиксированное решение владельца от 14.12.2026
+
+- Song-status не блокирует выдачу APK: статус задачи PARTIALLY_COMPLETED.
+- В APK включается уже реализованная текущая логика статусов, но задержка Publisher Track ID остаётся открытой для дальнейшей работы.
+- Исправление Android Account / Passport включается в ту же самую APK.
+- Пользователь проверяет одну сборку на HONOR 50; после результата продолжаем устранять оставшуюся song-status latency.
+- Никаких дополнительных вариантов APK и отдельных релизов не создавать.

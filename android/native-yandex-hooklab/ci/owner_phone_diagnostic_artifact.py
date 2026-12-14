@@ -1,4 +1,4 @@
-"""Private A1 owner-test APK export helpers with explicit signer and scope gates."""
+"""A1 owner-test APK export helpers with explicit signer and scope gates."""
 from __future__ import annotations
 
 import hashlib
@@ -23,8 +23,7 @@ OUTPUT_NAME_396 = "CELIKOM-A1-396-UPPER-LEVEL-SONG-STATE-RESTORE-HONOR50-2026121
 OUTPUT_NAME_397 = "CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261213.apk"
 OUTPUT_NAME_402 = "CELIKOM-A1-402-CURRENT-SONG-HONOR50-20261214.apk"
 OUTPUT_NAME_404 = "CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk"
-OUTPUT_NAME_405_DIAGNOSTIC = "CELIKOM-A1-405-STATUS-LATENCY-DIAGNOSTIC-HONOR50-20261214.apk"
-OUTPUT_NAME_405_FINAL = "CELIKOM-A1-405-STATUS-LATENCY-HONOR50-20261214.apk"
+OUTPUT_NAME_405 = "CELIKOM-A1-405-HONOR50-20261214.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -284,14 +283,15 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
     if target_dir.exists() or target_dir.is_symlink():
         raise ValueError("OWNER_BUILD_ONLY_DESTINATION_EXISTS")
     output_version = os.getenv("CELIKOM_A1_BUILD_OUTPUT_VERSION", "388")
+    if output_version == "405" and (
+        report.get("passport_sync_config_trial_only") is not True
+        or report.get("independent_clone_owned_account_type_trial_only") is not True
+    ):
+        raise ValueError("A1_405_ACCOUNT_TYPE_ISOLATION_REQUIRED")
     if output_version == "405":
-        flavor = os.getenv("CELIKOM_A1_BUILD_FLAVOR", "")
-        if flavor == "diagnostic":
-            output_name = OUTPUT_NAME_405_DIAGNOSTIC
-        elif flavor == "final":
-            output_name = OUTPUT_NAME_405_FINAL
-        else:
-            raise ValueError("OWNER_BUILD_ONLY_A1_405_FLAVOR_UNSUPPORTED")
+        if os.getenv("CELIKOM_A1_BUILD_FLAVOR") != "combined":
+            raise ValueError("A1_405_COMBINED_BUILD_FLAVOR_REQUIRED")
+        output_name = OUTPUT_NAME_405
     elif output_version == "404":
         output_name = OUTPUT_NAME_404
     elif output_version == "402":
