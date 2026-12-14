@@ -1,0 +1,79 @@
+name: CELIKOM A1-405 Passport account-prompt source audit
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-account-prompt-p0-20261214
+    paths:
+      - '.github/workflows/android-a1-405-account-prompt-audit.yml'
+      - 'android/native-yandex-hooklab/ci/a1_405_account_prompt_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_account_prompt_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_passport_sync_exact.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_passport_sync_exact.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_398_account_auth_token_witness.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  passport-account-boundary-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout isolated A1-405 branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Android XML inspection tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apktool
+
+      - name: Download and verify pinned publisher source XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-a1-405-source"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-a1-405-source" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Run existing A1-398 witness contract test
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_398_account_auth_token_witness.py -v
+
+      - name: Run exact Passport resource rewrite tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_passport_sync_exact.py -v
+
+      - name: Run A1-405 source audit contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_account_prompt_audit.py -v
+
+      - name: Audit actual authenticator and sync-adapter resource bindings
+        shell: bash
+        env:
+          CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
+          CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_405_account_prompt_audit.py --xapk "$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
