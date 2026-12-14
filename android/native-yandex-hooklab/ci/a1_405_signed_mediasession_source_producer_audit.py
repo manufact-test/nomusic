@@ -564,10 +564,31 @@ def inspect_upstream_identity(splits, producer_methods):
                         for arg in args
                     ],
                 })
+        metadata_read_edges = []
+        if trace is not None:
+            producer_token = method_token(method)
+            read_sites = [
+                site for site in producer_metadata_field_reads
+                if site["producer_token"] == producer_token
+            ]
+            for site in read_sites:
+                for event in trace.get("events", ()):
+                    if (
+                        event.get("kind") == "FIELD_READ_TYPED_IDENTITY"
+                        and event.get("pc") == site["field_read_pc"]
+                        and event.get("identity_type") == "MEDIA_METADATA"
+                    ):
+                        metadata_read_edges.append({
+                            "field_token": site["field_token"],
+                            "read_pc": site["field_read_pc"],
+                            "receiver_is_this_on_all_paths": event.get("receiver_is_this_on_all_paths", False),
+                            "receiver_identity_origins": event.get("receiver_identity_origins", []),
+                        })
         producer_trace_rows.append({
             "producer_token": method_token(method),
             "trace_complete": trace is not None,
             "media_session_setter_identity_edges": setter_edges[:MAX_IDENTITY_EDGES],
+            "metadata_field_read_identity_edges": metadata_read_edges[:MAX_IDENTITY_EDGES],
         })
         producer_source_features.append(inspect_method_features(
             dex, method, flags, code_off, api_params
@@ -688,11 +709,14 @@ def inspect_upstream_identity(splits, producer_methods):
             write_origins = []
             if trace is not None:
                 for event in trace.get("events", ()):
-                    if event.get("kind") == "FIELD_STORE_TYPED_IDENTITY" and event.get("pc") == site["write_pc"]:
+                    if event.get("kind") == "FIELD_WRITE_TYPED_FIELD" and event.get("pc") == site["write_pc"]:
                         write_origins.append({
                             "identity_type": event.get("identity_type"),
-                            "origins": event.get("origins", []),
                             "receiver_is_this_on_all_paths": event.get("receiver_is_this_on_all_paths", False),
+                            "receiver_identity_origins": event.get("receiver_identity_origins", []),
+                            "receiver_possible_identity_origins": event.get("receiver_possible_identity_origins", []),
+                            "value_identity_origins": event.get("value_identity_origins", []),
+                            "value_possible_identity_origins": event.get("value_possible_identity_origins", []),
                         })
             writer_trace_rows.append({
                 "writer_token": method_token(method),
