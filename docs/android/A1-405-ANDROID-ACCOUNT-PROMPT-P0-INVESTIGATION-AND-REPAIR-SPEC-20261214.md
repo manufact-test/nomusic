@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус: **OPEN / ROOT CAUSE NOT PROVEN / IMPLEMENTATION NOT STARTED / NO A1-405 APK / OWNER ACCEPTANCE OPEN**.
+Статус на 14.12.2026: **OPEN / STATIC RESOURCE MISMATCH CONFIRMED / CLONE-OWNED ACCOUNT-TYPE CANDIDATE BUILT / ROOT CAUSE NOT PROVEN / REDROID GATE FAILED BEFORE BOOT / NO DELIVERED APK / OWNER ACCEPTANCE OPEN**.
 
 ## 0. Назначение и границы
 
@@ -335,3 +335,139 @@ CI PASS без реального owner retest не закрывает зада�
 - Одна финальная подписанная A1-405 APK, SHA-256, private Draft Release URL и короткая инструкция UPDATE_EXISTING.
 - Обновлённые A1-405 specification, owner checklist и handoff.
 - Никаких изменений общего NEXT-CHAT.md до согласованной интеграции с A1-404.
+
+
+## 12. Checkpoint A1-405 — 14.12.2026, после source audit и owner build attempt
+
+Этот раздел обновляет исходный handoff status. Он не отменяет требования к доказательству root cause и реальному HONOR 50 OWNER PASS.
+
+### 12.1 Новое визуальное свидетельство от владельца
+
+14.12.2026 владелец нашёл и приложил старый скриншот окна. Повторно просить его присылать скриншот не нужно — он уже есть в текущем разговоре.
+
+На изображении видны:
+- заголовок Android UI: «Запрос доступа»;
+- текст: «Одному или нескольким приложениям требуется разрешение на доступ к вашему аккаунту сейчас и в дальнейшем»;
+- элементы списка: «Яндекс Музыка» и «Яндекс»;
+- у второго элемента показаны телефоноподобная строка и внутренний идентификатор; значения в документации намеренно не воспроизводятся;
+- вопрос «Разрешить доступ?» и системные действия «Отклонить» / «Разрешить».
+
+Это подтверждает, что наблюдаемое окно относится к системному предоставлению доступа к Android account, а не просто к обычному экрану входа внутри CELIKOM. По внешнему виду оно согласуется с credential grant UI. Однако сам скриншот **не доказывает точный Activity class, вызывающий Java API, requester package/UID или caller method**. Не объявлять GrantCredentialsPermissionActivity доказанным без runtime/system-boundary evidence.
+
+### 12.2 Подтверждение изоляции ветки
+
+Репозиторий: `manufact-test/nomusic`  
+Ветка: `experiment/android-a1-account-prompt-p0-20261214`  
+Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
+Последний подтверждённый workflow HEAD: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`.
+
+GitHub compare base...HEAD:
+- status: ahead;
+- ahead_by: 37;
+- behind_by: 0;
+- changed files: 12.
+
+В diff нет изменения `ExitCallsiteWitness.java` и нет изменения runtime Java AccountManager bridge. На этом checkpoint добавлены source-audit/build/test/workflow/documentation изменения; account-type candidate реализуется build-time resource trial. Перед продолжением всё равно получить live HEAD и повторить compare — не полагаться на этот SHA, если ветка уже продвинулась.
+
+### 12.3 Что именно доказал source audit
+
+Workflow: `CELIKOM A1-405 Passport account-prompt source audit`, run **#49257770333**, head `4a16ba1b53177a46068bf2f9fb067d183825c212`, conclusion SUCCESS.
+
+Аудит проверил реальные resource references publisher XAPK и две конфигурации candidate:
+
+**Baseline при CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=0:**
+- SyncProvider authority: CLONE_OWNED;
+- SyncAdapter authority: CLONE_OWNED;
+- Authenticator account type: STOCK_PUBLISHER;
+- SyncAdapter account type: STOCK_PUBLISHER;
+- expected_final_crosses_stock_account_boundary: true.
+
+**Candidate при CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL=1:**
+- SyncProvider authority: CLONE_OWNED;
+- SyncAdapter authority: CLONE_OWNED;
+- Authenticator account type: CLONE_OWNED;
+- SyncAdapter account type: CLONE_OWNED;
+- expected_final_crosses_stock_account_boundary: false.
+
+Аудит также подтвердил наличие Authenticator/SyncProvider/SyncAdapter components и использование resource references, а не произвольных literal strings. Оба режима используют один и тот же publisher XAPK с проверенным SHA-256.
+
+**Вывод:** обнаружено реальное несоответствие baseline-конфигурации: clone-owned authority сочетался со stock publisher account type. Candidate выравнивает ownership-конфигурацию. Это сильная и конкретная техническая зацепка, но пока только static/resource proof. Она **не доказывает**, что именно это несоответствие вызвало показанного на скриншоте окна. Runtime caller/API и причинность ещё не установлены.
+
+Не откатывать SyncProvider authority и не объявлять root cause закрытым только на основании этого результата.
+
+### 12.4 Какие тесты реально прошли
+
+В owner build workflow run **#49261173253**, HEAD `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`, до падения Redroid boot успешно завершились build и account-specific static gates:
+
+| Suite | Результат |
+|---|---:|
+| `test_a1_398_account_auth_token_witness.py` | 5 PASS |
+| `test_a1_passport_sync_exact.py` | 7 PASS |
+| `test_a1_405_account_prompt_audit.py` | 5 PASS |
+| `test_a1_405_redroid_install_existing_apk.py` | 4 PASS |
+| `test_owner_build_only_artifact.py` | 19 PASS |
+| `test_owner_phone_diagnostic_artifact.py` | 19 PASS |
+| `test_a1_persistent_owner_signer.py` | 7 PASS |
+
+Python compile checks также завершились успешно. Source audit workflow отдельно выполнил те же основные A1-398 / Passport / A1-405 audit suites и завершился SUCCESS.
+
+Эти результаты подтверждают тестовые контракты и сборку. Они не подтверждают runtime поведение AccountManager на HONOR 50.
+
+### 12.5 Что получилось при сборке APK и почему её нельзя передавать владельцу
+
+В run #49261173253 package/build step завершился успешно. В runner log зафиксирован build-only output:
+- имя: `CELIKOM-A1-405-ACCOUNT-PROMPT-P0-HONOR50-20261214.apk`;
+- размер: 71,978,988 bytes;
+- SHA-256: `94cb575595d6a8da6fcc769a9f5840336d48d3b100b8d6f4184523fcbd6c4bc8`;
+- package: `pro.celikom.yandex.nativeclonelab`;
+- owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`;
+- install mode: UPDATE_EXISTING.
+
+Это временный файл runner build output. После сборки workflow должен был проверить exact APK на Redroid, создать provenance bundle, зашифровать bundle, загрузить asset и создать private Draft Release. Из-за падения Redroid до этих шагов ничего из этого не выполнено. Runner file нельзя скачать по этому SHA, и он **не является переданной владельцу APK**.
+
+### 12.6 Точный результат последнего Redroid gate
+
+Workflow run **#49261173253** завершился FAILURE на шаге «Boot fresh native ARM64+ARMv7 Android 13 guest».
+
+Подтверждённые факты из job log:
+- ARM host profile и binderfs devices были подготовлены;
+- Redroid guest трижды завершился до Android boot;
+- каждый запуск: `GUEST_EXITED_BEFORE_BOOT`, guest exit code 129;
+- `oom_killed=false`;
+- docker state error отсутствовал;
+- guest log tail пустой / unclassified;
+- Android guest не загрузился;
+- exact A1-405 APK не устанавливалась в Redroid;
+- шаг `a1_405_redroid_install_existing_apk.py` был SKIPPED;
+- clone process/resumed не проверены;
+- Account prompt не проверялся.
+
+Статус Redroid: **FAILED / NOT TESTED**. Это пока ошибка запуска test environment, а не доказанная ошибка APK и не результат Account prompt test. Не записывать Redroid PASS и не считать отсутствие окна PASS.
+
+В этом build-only report поля `native_clone_main_75s=false`, `publisher_app_and_clone_can_be_concurrently_installed=false`, `stage_a=NO_GO` выставлены build-only веткой как значения без runtime проверки. Не интерпретировать их как результат side-by-side install test: этот тест не запускался.
+
+### 12.7 Что не выполнено
+
+- Не установлен точный requester package/UID, API, caller class/method и system Activity.
+- Не доказана причинность resource mismatch → Android grant prompt.
+- Не проведён полный APK/Manifest/resources historical diff A1-395/A1-396/A1-397/A1-398/current.
+- Не завершён полный Passport/Auth/AccountManager call graph по embedded Yandex APK и clone processes.
+- Не объяснено, почему A1-398 witness зарегистрирован, но не дал реального `ACCOUNT_AUTH_TOKEN_API` в owner TXT.
+- Не пройден native Redroid install/resume gate.
+- Не создан private Draft Release, APK не скачана обратно и asset SHA не проверен.
+- Владелец не устанавливал A1-405 и не выполнял HONOR 50 acceptance.
+- P0 остаётся OPEN. Никакой OWNER PASS не получен.
+
+### 12.8 Обязательная точка продолжения
+
+Следующий чат должен:
+1. Получить live HEAD, повторить compare с base и проверить, что изменения остаются в A1-405.
+2. Разобрать точную причину Redroid container exit 129 по `native_arm_redroid_boot_only.sh`, image/runtime и host prerequisites. Не запускать без изменений тот же gate по кругу и не обходить проверку.
+3. Добиться загрузки чистого Android 13 ARM64 guest, затем установить именно собранную owner-signed A1-405 APK, проверить process + resumed activity. Чистый Redroid не содержит owner Yandex account, поэтому его PASS будет только startup/install PASS, а Account prompt status останется NOT_TESTED.
+4. Продолжить static APK/Manifest/resources historical diff и call graph. Проверить, достаточно ли evidence, чтобы признать clone-owned account-type resource trial корректным минимальным исправлением.
+5. Если root cause всё ещё не доказан, добавить только узкую privacy-safe read-only диагностику на доказанном call site/system-activity boundary. Не добавлять blanket hooks, polling, accessibility, notification listener или permissions.
+6. Повторно выполнить все account-specific suites и актуальный owner build workflow.
+7. Только после успешного Redroid install/resume gate создать private unpublished Draft Release, проверить package/signer/provenance/SHA и скачать asset обратно.
+8. Только после получения реального APK asset дать владельцу один контролируемый UPDATE_EXISTING test на HONOR 50. Не просить скриншоты и второй телефон. Если prompt повторяется серией — отклонить без grant и сразу остановить CELIKOM через Force stop, чтобы телефон не заваливало окнами.
+9. Получить diagnostic TXT и явное подтверждение владельца. Закрывать P0 только после доказанного root cause, исправления, CI, APK verification и HONOR 50 OWNER PASS.
+
