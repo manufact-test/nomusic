@@ -356,6 +356,7 @@ jobs:
           assert provenance["apk"] == apk_name
           assert provenance["apk_sha256"] == apk_sha
           assert provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"
+          assert provenance["owner_signer_sha256"] == "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
           assert provenance["version_code"].isdigit()
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["android_code_head"] == os.environ["ANDROID_CODE_HEAD"]
