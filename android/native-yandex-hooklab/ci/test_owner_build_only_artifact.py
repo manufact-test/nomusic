@@ -49,6 +49,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertIn("celikom-a1-405-honor50-apk", workflow)
         self.assertIn(OUTPUT_NAME_405, workflow)
         self.assertIn("A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt", workflow)
+        self.assertIn("cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt", workflow)
         self.assertIn("test_a1_405_account_prompt_audit.py", workflow)
         self.assertIn("test_a1_405_redroid_install_existing_apk.py", workflow)
         self.assertIn("test_a1_405_status_trace_contract.py", workflow)
