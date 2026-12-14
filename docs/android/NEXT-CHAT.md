@@ -8,7 +8,7 @@
 - Repo: `manufact-test/nomusic`
 - Branch: `experiment/android-a1-405-combined-owner-honor50-20261214`
 - Runtime/source checkpoint: `c27dda9e748a18367239f4b87671072a18d00f2d`.
-- Документационные handoff updates после этого checkpoint: `8c4e827e`, `30c14723`; текущие документы — docs-only, runtime source checkpoint не менялся.
+- Все последующие commits после этого runtime/source checkpoint — только docs-only handoff updates; runtime source checkpoint не менялся.
 - Lifecycle fix уже внесён; test-only regression run #49383298703 SUCCESS. На HONOR 50 новая версия ещё не проверена.
 - Publisher Track ID proof остаётся NOT PROVEN. Последний static audit #49384712084 SUCCESS нашёл depth-3 MEDIA_ITEM candidate, но требует same-object join с выбранным source/PeriodID и MediaSession metadata revision.
 - Новая combined APK после lifecycle changes НЕ собиралась. A1-405: **NOT ACCEPTED**.
