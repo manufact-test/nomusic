@@ -15,7 +15,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
     def test_a1_405_delivery_validates_the_same_receipt_path_it_writes(self):
         workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
                     / "android-a1-405-owner-build-only.yml").read_text(encoding="utf-8")
-        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-405-release-receipt.json"', workflow)
+        self.assertIn('gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/a1-405-release-receipt.json"', workflow)
         self.assertIn('python3 - "$RUNNER_TEMP/a1-405-release-receipt.json" "$tag" "$bundle"', workflow)
         self.assertIn('gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir"', workflow)
         self.assertIn("CELIKOM_A1_405_RELEASE_ASSET_SHA256_VERIFIED", workflow)
@@ -32,8 +32,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertNotIn("NativeCurrentSongTest", workflow)
         self.assertNotIn("webpanel-current-song.test.mjs", workflow)
         self.assertNotIn("test_a1_397_song_identity_correlation.py", workflow)
-        self.assertIn('gh release delete "$previous_tag"', workflow)
-        self.assertNotIn('gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag', workflow)
+        self.assertNotIn("gh release list", workflow)
+        self.assertNotIn("gh release delete", workflow)
+        self.assertIn('receipt["draft"] is True', workflow)
+        self.assertIn('receipt["target_commitish"] == os.environ["GITHUB_SHA"]', workflow)
         self.assertIn('provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"', workflow)
         self.assertIn('provenance["owner_signer_sha256"] == "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"', workflow)
         self.assertIn('provenance["source_commit"] == os.environ["GITHUB_SHA"]', workflow)
