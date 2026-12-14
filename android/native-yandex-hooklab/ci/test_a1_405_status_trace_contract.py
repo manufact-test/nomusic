@@ -14,7 +14,7 @@ BUFFER = (JAVA / "DiagnosticSessionBuffer.java").read_text(encoding="utf-8")
 CURRENT = (JAVA / "NativeCurrentSong.java").read_text(encoding="utf-8")
 PACKER = (ROOT / "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 HELPER = (ROOT / "android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py").read_text(encoding="utf-8")
-WORKFLOW = (ROOT / ".github/workflows/android-a1-405-diagnostic-build-only.yml").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github/workflows/android-a1-405-owner-build-only.yml").read_text(encoding="utf-8")
 
 
 class A1405StatusTraceContractTests(unittest.TestCase):
@@ -85,17 +85,21 @@ class A1405StatusTraceContractTests(unittest.TestCase):
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)
-        self.assertIn("OUTPUT_NAME_405_DIAGNOSTIC", HELPER)
+        self.assertIn("OUTPUT_NAME_405", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
-        self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'diagnostic'", WORKFLOW)
+        self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 
-    def test_a1_405_draft_cannot_delete_or_replace_a1_404_draft(self):
-        self.assertIn("celikom-a1-405-diagnostic-", WORKFLOW)
-        self.assertIn("--draft", WORKFLOW)
-        self.assertIn("CELIKOM_A1_405_DIAGNOSTIC_OWNER_TEST_DRAFT_READY", WORKFLOW)
+    def test_a1_405_combined_build_is_one_actions_artifact_not_a_release(self):
+        self.assertIn("CELIKOM-A1-405-HONOR50-20261214.apk", WORKFLOW)
+        self.assertIn("celikom-a1-405-honor50-apk", WORKFLOW)
+        self.assertIn("actions/upload-artifact@v4", WORKFLOW)
+        self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", WORKFLOW)
+        self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", WORKFLOW)
+        self.assertNotIn("gh release create", WORKFLOW)
+        self.assertNotIn("--draft", WORKFLOW)
         self.assertNotIn("gh release delete", WORKFLOW)
         self.assertNotIn("celikom-a1-404-owner-test-", WORKFLOW)
         self.assertNotIn("celikom-a1-404-owner-test-encrypted", WORKFLOW)
