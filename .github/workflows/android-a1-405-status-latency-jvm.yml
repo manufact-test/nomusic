@@ -93,3 +93,4 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
 # A1-405 live-head test-only revalidation trigger; no runtime behavior change.
+# Re-run after the combined owner audit checkpoint; tests checkout this exact branch HEAD.
