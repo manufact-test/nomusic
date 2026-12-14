@@ -40,6 +40,11 @@ MAX_UPSTREAM_METHODS = 512
 MAX_CALL_EDGES = 3000000
 MAX_IDENTITY_EDGES = 128
 MEDIA_ID_KEYS = {"android.media.metadata.MEDIA_ID", "MEDIA_ID"}
+MEDIA_METADATA_TYPES = {
+    "Landroid/media/MediaMetadata;",
+    "Landroid/support/v4/media/MediaMetadataCompat;",
+    "Landroidx/media3/common/MediaMetadata;",
+}
 TRACK_ID_LABELS = {"trackId", "track_id", "track-id"}
 
 TRACE_EXTRA_IDENTITY_TYPES = {
@@ -300,14 +305,151 @@ def inspect_method_features(dex, method, flags, code_off, api_params):
     }
 
 
-def trace_method_identity(dex, method, flags, code_off):
+def trace_method_identity(dex, method, flags, code_off, extra_identity_types=None):
     try:
         return audit.trace_track_identity_method_cfg(
             dex, method, flags, code_off,
-            extra_identity_types=TRACE_EXTRA_IDENTITY_TYPES
+            extra_identity_types=extra_identity_types or TRACE_EXTRA_IDENTITY_TYPES
         )
     except (ValueError, audit.DexError, KeyError, IndexError, TypeError):
         return None
+
+
+
+def resolve_metadata_field_read(dex, instructions, call_index, register):
+    current = register
+    for index in range(call_index - 1, max(-1, call_index - 81), -1):
+        _pc, op, words = instructions[index]
+        move = move_object_registers(op, words)
+        if move is not None and move[0] == current:
+            current = move[1]
+            continue
+        if op == 0x1f and ((words[0] >> 8) & 0xff) == current:
+            continue
+        if op == 0x54 and ((words[0] >> 8) & 0x0f) == current:
+            field_ref = audit.field_id(dex, words[1])
+            if field_ref[2] in MEDIA_METADATA_TYPES:
+                return {
+                    "field_ref": field_ref,
+                    "read_pc": instructions[index][0],
+                    "read_index": index,
+                    "receiver_register": (words[0] >> 12) & 0x0f,
+                    "field_kind": "INSTANCE_OBJECT_FIELD",
+                }
+        if op == 0x62 and ((words[0] >> 8) & 0xff) == current:
+            field_ref = audit.field_id(dex, words[1])
+            if field_ref[2] in MEDIA_METADATA_TYPES:
+                return {
+                    "field_ref": field_ref,
+                    "read_pc": instructions[index][0],
+                    "read_index": index,
+                    "receiver_register": None,
+                    "field_kind": "STATIC_OBJECT_FIELD",
+                }
+        if op in (0x0a, 0x0c, 0x0d) and ((words[0] >> 8) & 0xff) == current:
+            return None
+        if exact_written_register(op, words, audit) == current:
+            return None
+    return None
+
+
+def metadata_field_writer_sites(method_rows, metadata_field_refs):
+    result = []
+    for row_id, (dex, method, _flags, code_off) in enumerate(method_rows):
+        for pc, op, words in audit.instructions(dex, code_off):
+            if op not in (0x5b, 0x69):
+                continue
+            field_ref = audit.field_id(dex, words[1])
+            if field_ref not in metadata_field_refs:
+                continue
+            if op == 0x5b:
+                value_register = (words[0] >> 8) & 0x0f
+                receiver_register = (words[0] >> 12) & 0x0f
+            else:
+                value_register = (words[0] >> 8) & 0xff
+                receiver_register = None
+            result.append({
+                "row_id": row_id,
+                "field_ref": field_ref,
+                "field_token": token_parts("MEDIA_METADATA_FIELD", *field_ref),
+                "write_pc": pc,
+                "value_register": value_register,
+                "receiver_register": receiver_register,
+                "write_kind": "INSTANCE_OBJECT_FIELD" if op == 0x5b else "STATIC_OBJECT_FIELD",
+            })
+    return result
+
+
+def summarize_metadata_field_writer_upstream(method_rows, reverse_calls, writer_rows,
+                                              writer_methods, dynamic_extra, api_params):
+    frontier = set(writer_methods)
+    seen_rows = set(writer_rows)
+    reports = []
+    for depth in range(1, MAX_UPSTREAM_DEPTH + 1):
+        next_rows = set()
+        for target in frontier:
+            next_rows.update(reverse_calls.get(target, ()))
+        next_rows.difference_update(seen_rows)
+        if not next_rows:
+            break
+        if len(next_rows) > MAX_UPSTREAM_METHODS:
+            raise ValueError("A1_405_METADATA_FIELD_UPSTREAM_BOUND")
+        edge_count = 0
+        edges = []
+        metrics = Counter()
+        for row_id in sorted(next_rows):
+            dex, method, flags, code_off = method_rows[row_id]
+            features = inspect_method_features(dex, method, flags, code_off, api_params)
+            metrics["unique_method_count"] += 1
+            metrics["track_formal_method_count"] += int(features["track_formal_count"] > 0)
+            metrics["mediaitem_formal_method_count"] += int(features["mediaitem_formal_count"] > 0)
+            metrics["track_field_read_count"] += features["track_field_read_count"]
+            metrics["mediaitem_field_read_count"] += features["mediaitem_field_read_count"]
+            metrics["track_model_call_count"] += features["track_model_call_count"]
+            metrics["mediaitem_model_call_count"] += features["mediaitem_model_call_count"]
+            metrics["source_role_call_count"] += features["source_role_call_count"]
+            metrics["media_id_builder_put_count"] += features["media_id_builder_put_count"]
+            metrics["fileinfo_trackid_call_count"] += features["fileinfo_trackid_call_count"]
+            metrics["tca_creator_string_call_count"] += features["tca_creator_string_call_count"]
+            trace = trace_method_identity(dex, method, flags, code_off, dynamic_extra)
+            if trace is None:
+                metrics["trace_failed_method_count"] += 1
+                continue
+            metrics["trace_complete_method_count"] += 1
+            for event in trace.get("events", ()):
+                if event.get("kind") not in ("CALL_WITH_TYPED_IDENTITY", "CALL_WITH_POSSIBLE_IDENTITY"):
+                    continue
+                callee = event.get("callee", {})
+                target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
+                if target not in frontier:
+                    continue
+                args = event.get("identity_arguments", event.get("possible_identity_arguments", ()))
+                types = sorted({arg.get("identity_type") for arg in args if arg.get("identity_type")})
+                common = event.get("kind") == "CALL_WITH_TYPED_IDENTITY"
+                if common:
+                    edge_count += 1
+                    if len(edges) < MAX_IDENTITY_EDGES:
+                        edges.append({
+                            "caller_token": features["method_token"],
+                            "callee_token": method_token(target),
+                            "identity_types": types,
+                            "identity_is_common": True,
+                            "arguments": [
+                                {"position": arg.get("argument_position"),
+                                 "identity_type": arg.get("identity_type"),
+                                 "origins": arg.get("origins", [])}
+                                for arg in args
+                            ],
+                        })
+        metrics["common_identity_edge_count"] = edge_count
+        metrics["common_identity_edges"] = edges
+        metrics["method_tokens"] = [
+            method_token(method_rows[row_id][1]) for row_id in sorted(next_rows)[:MAX_IDENTITY_EDGES]
+        ]
+        reports.append({"depth": depth, **metrics})
+        seen_rows.update(next_rows)
+        frontier = {method_rows[row_id][1] for row_id in next_rows}
+    return reports
 
 
 def inspect_upstream_identity(splits, producer_methods):
@@ -348,11 +490,58 @@ def inspect_upstream_identity(splits, producer_methods):
     if len(producer_rows) != len(producer_methods):
         raise ValueError("A1_405_UPSTREAM_PRODUCER_DEFINITION_MISSING")
 
+    metadata_field_refs = set()
+    producer_metadata_field_reads = []
+    for row_id in producer_rows:
+        dex, method, _flags, code_off = method_rows[row_id]
+        instructions = list(audit.instructions(dex, code_off))
+        for call_index, (_pc, op, words) in enumerate(instructions):
+            if op not in audit.INVOKES:
+                continue
+            target = dex.method(words[1])
+            if not is_metadata_setter(target):
+                continue
+            metadata_positions = [
+                pindex for pindex, value in enumerate(audit.parse_types(target[2]))
+                if value in MEDIA_METADATA_TYPES
+            ]
+            for pindex in metadata_positions:
+                logical_position = pindex + (0 if op in (0x71, 0x77) else 1)
+                metadata_register = logical_argument_register(op, words, target, logical_position)
+                if metadata_register is None:
+                    continue
+                field_read = resolve_metadata_field_read(
+                    dex, instructions, call_index, metadata_register
+                )
+                if field_read is None:
+                    continue
+                metadata_field_refs.add(field_read["field_ref"])
+                producer_metadata_field_reads.append({
+                    "producer_token": method_token(method),
+                    "setter_token": method_token(target),
+                    "field_token": token_parts("MEDIA_METADATA_FIELD", *field_read["field_ref"]),
+                    "field_owner_token": token_parts("FIELD_OWNER", field_read["field_ref"][0]),
+                    "field_type_category": "PLATFORM_MEDIA_METADATA",
+                    "field_kind": field_read["field_kind"],
+                    "setter_pc": instructions[call_index][0],
+                    "field_read_pc": field_read["read_pc"],
+                    "receiver_register": field_read["receiver_register"],
+                })
+
+    dynamic_extra = dict(TRACE_EXTRA_IDENTITY_TYPES)
+    default_identity_types = {
+        TRACK, getattr(audit, "ALBUM_MODEL", None), getattr(audit, "WRAPPER", None)
+    }
+    for field_ref in metadata_field_refs:
+        owner = field_ref[0]
+        if owner not in default_identity_types and owner not in dynamic_extra:
+            dynamic_extra[owner] = "MEDIA_METADATA_OWNER"
+
     producer_trace_rows = []
     producer_source_features = []
     for row_id in producer_rows:
         dex, method, flags, code_off = method_rows[row_id]
-        trace = trace_method_identity(dex, method, flags, code_off)
+        trace = trace_method_identity(dex, method, flags, code_off, dynamic_extra)
         setter_edges = []
         if trace is not None:
             for event in trace.get("events", ()):
@@ -475,11 +664,47 @@ def inspect_upstream_identity(splits, producer_methods):
         metrics["common_identity_edge_count"] = edge_count
         metrics["common_identity_edges"] = identity_edges
         metrics["possible_identity_edges"] = possible_edges
+        metrics["method_tokens"] = [
+            method_token(method_rows[row_id][1]) for row_id in sorted(next_rows)[:MAX_IDENTITY_EDGES]
+        ]
         metrics["track_string_origin_categories"] = dict(sorted(origin_categories.items()))
         metrics["same_method_track_origin_joins"] = dict(sorted(joins.items()))
         depth_reports.append({"depth": depth, **metrics})
         seen_rows.update(next_rows)
         frontier = {method_rows[row_id][1] for row_id in next_rows}
+
+
+    writer_sites = metadata_field_writer_sites(method_rows, metadata_field_refs)
+    writer_rows = {site["row_id"] for site in writer_sites}
+    writer_methods = {method_rows[row_id][1] for row_id in writer_rows}
+    writer_features = []
+    writer_trace_rows = []
+    for row_id in sorted(writer_rows):
+        dex, method, flags, code_off = method_rows[row_id]
+        features = inspect_method_features(dex, method, flags, code_off, api_params)
+        writer_features.append(features)
+        trace = trace_method_identity(dex, method, flags, code_off, dynamic_extra)
+        for site in [item for item in writer_sites if item["row_id"] == row_id]:
+            write_origins = []
+            if trace is not None:
+                for event in trace.get("events", ()):
+                    if event.get("kind") == "FIELD_WRITE_TYPED_IDENTITY" and event.get("pc") == site["write_pc"]:
+                        write_origins.append({
+                            "identity_type": event.get("identity_type"),
+                            "origins": event.get("origins", []),
+                        })
+            writer_trace_rows.append({
+                "writer_token": method_token(method),
+                "field_token": site["field_token"],
+                "write_pc": site["write_pc"],
+                "write_kind": site["write_kind"],
+                "value_identity_origins": write_origins,
+                "trace_complete": trace is not None,
+            })
+
+    writer_upstream_depths = summarize_metadata_field_writer_upstream(
+        method_rows, reverse_calls, writer_rows, writer_methods, dynamic_extra, api_params
+    ) if writer_methods else []
 
     return {
         "upstream_hops_scanned": len(depth_reports),
@@ -502,6 +727,17 @@ def inspect_upstream_identity(splits, producer_methods):
         "upstream_mediaitem_identity_edge_found": any_mediaitem_identity_edge,
         "upstream_media_metadata_identity_edge_found": any_metadata_identity_edge,
         "upstream_track_string_origin_candidate_method_tokens": sorted(candidate_tokens)[:64],
+        "producer_metadata_field_reads": producer_metadata_field_reads[:MAX_IDENTITY_EDGES],
+        "metadata_field_token_count": len(metadata_field_refs),
+        "metadata_field_tokens": sorted(
+            token_parts("MEDIA_METADATA_FIELD", *field_ref) for field_ref in metadata_field_refs
+        )[:MAX_IDENTITY_EDGES],
+        "metadata_field_writer_site_count": len(writer_sites),
+        "metadata_field_writer_method_count": len(writer_methods),
+        "metadata_field_writer_trace": writer_trace_rows[:MAX_IDENTITY_EDGES],
+        "metadata_field_writer_source_features": writer_features[:MAX_IDENTITY_EDGES],
+        "metadata_field_writer_upstream_depths": writer_upstream_depths,
+        "metadata_field_owner_identity_type_added": bool(metadata_field_refs),
         "call_graph_edge_count": call_edges,
         "upstream_method_scan_count": visited,
         "method_tokens_are_sha256_prefixes": True,
