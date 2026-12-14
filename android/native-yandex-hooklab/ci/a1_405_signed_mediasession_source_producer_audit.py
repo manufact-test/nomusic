@@ -345,6 +345,48 @@ def parameter_register_for_logical_argument(dex, method, flags, code_off, logica
     return register
 
 
+def control_flow_dominators(dex, code_off):
+    cfg = audit.build_dex_control_flow(dex, code_off)
+    nodes = set(cfg["reachable"])
+    entry = cfg["entry"]
+    predecessors = {node: set() for node in nodes}
+    for source, targets in cfg["successors"].items():
+        for target in targets:
+            if target in nodes:
+                predecessors[target].add(source)
+    dominators = {node: set(nodes) for node in nodes}
+    dominators[entry] = {entry}
+    changed = True
+    while changed:
+        changed = False
+        for node in nodes:
+            if node == entry:
+                continue
+            preds = predecessors[node]
+            if preds:
+                common = set(nodes)
+                for pred in preds:
+                    common.intersection_update(dominators[pred])
+            else:
+                common = set()
+            updated = common | {node}
+            if updated != dominators[node]:
+                dominators[node] = updated
+                changed = True
+    ancestors = {}
+    for target in nodes:
+        seen = {target}
+        stack = [target]
+        while stack:
+            current = stack.pop()
+            for pred in predecessors[current]:
+                if pred not in seen:
+                    seen.add(pred)
+                    stack.append(pred)
+        ancestors[target] = seen
+    return cfg, dominators, ancestors
+
+
 def resolve_metadata_field_read(dex, instructions, call_index, register):
     current = register
     for index in range(call_index - 1, max(-1, call_index - 81), -1):
@@ -1193,10 +1235,86 @@ def inspect_upstream_identity(splits, producer_methods):
                 "writer_token": method_token(method),
                 "field_token": site["field_token"],
                 "write_pc": site["write_pc"],
+                "value_register": site["value_register"],
+                "receiver_register": site["receiver_register"],
                 "write_kind": site["write_kind"],
                 "value_identity_origins": write_origins,
                 "trace_complete": trace is not None,
             })
+
+    producer_method_rows = {
+        method_token(method_rows[row_id][1]): method_rows[row_id]
+        for row_id in producer_rows
+    }
+    metadata_field_same_instance_joins = []
+    for producer_trace in producer_trace_rows:
+        producer_token = producer_trace["producer_token"]
+        producer_row = producer_method_rows.get(producer_token)
+        if producer_row is None:
+            continue
+        producer_dex, producer_method, _producer_flags, producer_code_off = producer_row
+        try:
+            cfg, dominators, ancestors = control_flow_dominators(producer_dex, producer_code_off)
+        except (ValueError, audit.DexError, KeyError, IndexError, TypeError):
+            continue
+        reads = producer_trace.get("metadata_field_read_identity_edges", ())
+        for read in reads:
+            read_pc = read.get("read_pc")
+            read_origins = {
+                origin for origin in read.get("receiver_identity_origins", ())
+                if "_NEW_INSTANCE_AT_" in origin
+            }
+            if read_pc not in cfg["reachable"] or not read_origins:
+                continue
+            for origin in read_origins:
+                matching_writes = []
+                for writer in writer_trace_rows:
+                    if (
+                        writer["writer_token"] != producer_token
+                        or writer["field_token"] != read["field_token"]
+                    ):
+                        continue
+                    for event in writer.get("value_identity_origins", ()):
+                        if origin in event.get("receiver_identity_origins", ()):
+                            matching_writes.append((writer, event))
+                prior_writes = [
+                    pair for pair in matching_writes
+                    if pair[0]["write_pc"] in ancestors[read_pc]
+                    and pair[0]["write_pc"] < read_pc
+                ]
+                dominating_writes = [
+                    pair for pair in prior_writes
+                    if pair[0]["write_pc"] in dominators[read_pc]
+                ]
+                final_candidates = []
+                for candidate in dominating_writes:
+                    candidate_pc = candidate[0]["write_pc"]
+                    if all(
+                        other[0]["write_pc"] == candidate_pc
+                        or other[0]["write_pc"] in dominators[candidate_pc]
+                        for other in prior_writes
+                    ):
+                        final_candidates.append(candidate)
+                unique_final = final_candidates[0] if len(final_candidates) == 1 else None
+                for writer, event in matching_writes:
+                    if writer["write_pc"] >= read_pc:
+                        continue
+                    metadata_field_same_instance_joins.append({
+                        "producer_token": producer_token,
+                        "field_token": read["field_token"],
+                        "instance_origin": origin,
+                        "write_pc": writer["write_pc"],
+                        "read_pc": read_pc,
+                        "same_receiver_instance_proven": True,
+                        "write_precedes_read": True,
+                        "write_dominates_read": writer["write_pc"] in dominators[read_pc],
+                        "unique_final_writer_for_read": (
+                            unique_final is not None
+                            and unique_final[0]["write_pc"] == writer["write_pc"]
+                        ),
+                        "value_identity_origins": event.get("value_identity_origins", []),
+                        "value_possible_identity_origins": event.get("value_possible_identity_origins", []),
+                    })
 
     writer_upstream_depths = summarize_metadata_field_writer_upstream(
         method_rows, reverse_calls, writer_rows, writer_methods, dynamic_extra, api_params
@@ -1232,6 +1350,8 @@ def inspect_upstream_identity(splits, producer_methods):
         "metadata_field_writer_site_count": len(writer_sites),
         "metadata_field_writer_method_count": len(writer_methods),
         "metadata_field_writer_trace": writer_trace_rows[:MAX_IDENTITY_EDGES],
+        "metadata_field_same_instance_joins": metadata_field_same_instance_joins[:MAX_IDENTITY_EDGES],
+        "metadata_field_same_instance_join_count": len(metadata_field_same_instance_joins),
         "metadata_field_writer_source_features": writer_features[:MAX_IDENTITY_EDGES],
         "metadata_field_writer_upstream_depths": writer_upstream_depths,
         "metadata_field_owner_identity_type_added": bool(metadata_field_refs),
