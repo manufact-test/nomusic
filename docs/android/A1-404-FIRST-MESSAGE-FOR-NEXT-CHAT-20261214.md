@@ -15,7 +15,7 @@
 - Repository: manufact-test/nomusic
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - Runtime fix commit: 3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be
-- Current source HEAD before handoff/build-trigger update: 5907b0ab1df5b93d865c386e65fb6dcde5bb1ea4
+- Current source HEAD before handoff/build-trigger update: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363
 - A1-402 APK source commit: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e
 - Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN
 - Package: pro.celikom.yandex.nativeclonelab
@@ -54,7 +54,7 @@ SHA-256: d856a42820d207e0b505268f507d5b8dc4ac7c5a93db1233b2ac726311bbdc5c.
 ## Что сделать сейчас
 
 1. Проверить, что .github/workflows/android-a1-388-owner-build-only.yml запущен commit marker [build-only-a1-404].
-2. Дождаться полного PASS Java, Node embedded WebPanel и Python regressions.
+2. Дождаться PASS оставшихся Python regressions; Java и Node embedded WebPanel уже прошли в первом owner build attempt.
 3. Дождаться сборки ровно одной APK: CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk.
 4. Проверить package pro.celikom.yandex.nativeclonelab, owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, ABI, UPDATE_EXISTING и source provenance.
 5. Скачать APK обратно и повторно проверить SHA-256.

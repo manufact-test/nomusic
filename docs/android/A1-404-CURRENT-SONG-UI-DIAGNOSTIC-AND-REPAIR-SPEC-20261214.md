@@ -1,7 +1,7 @@
 # A1-404 — аудит, диагностика и исправление current-song UI CELIKOM Android
 
 Дата: 14.12.2026  
-Статус: **RUNTIME FIX IMPLEMENTED / JAVA + A1-392/393/397 PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / NODE + OWNER APK BUILD PENDING / OWNER ACCEPTANCE OPEN**.
+Статус: **RUNTIME FIX IMPLEMENTED / JAVA + A1-392/393/397 PASS / PAIRED ARM13 + CLONE-ALONE 25/25 PASS / X64 PASS / NODE PASS / OWNER APK BUILD PENDING / OWNER ACCEPTANCE OPEN**.
 
 Это прямое продолжение CELIKOM Android A1. Документ содержит текущие факты, диагноз и обязательное ТЗ. Не начинать проект заново, не менять MAINLINE-1 и не менять frozen audio baseline.
 
@@ -355,7 +355,7 @@ NativeCurrentSongTest.java уже закрепляет это поведение
 - Runtime code commit A1-404: `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`.
 - Commit с обновлением A1-392/393/397 и account UI static contract: `30e63d6a9d7df88eb62c533855c49593715f3c5f`.
 - Commit с исправлением static contract для escaped Java WebPanel literal: `2b427dc2e2e6dfe8691570ed53df95c22975c1f7`.
-- Текущий source HEAD до handoff/build-trigger commit: `5907b0ab1df5b93d865c386e65fb6dcde5bb1ea4`.
+- Текущий source HEAD до handoff/build-trigger commit: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
 - A1-402 APK source commit: `6d7b68a121d858a32e0c8ddf81127d3d643f8c1e`.
 - Runtime base до A1-404: `43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae`.
 - Frozen audio baseline остаётся `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`; audio-код не менялся.
@@ -409,8 +409,10 @@ CI run links:
 - Clone-alone verdict `CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS` ожидаем: это контроль без publisher app, а не product/audio acceptance.
 - Paired ARM13 verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`: подтверждает lifecycle/stability gate, не воспроизведение музыки.
 - Первый A1-394 прогон до исправления старого static contract завершился failure; контракт обновлён, повторный прогон выше — SUCCESS.
-- Node actual embedded WebPanel suite ещё не запускался отдельно. Он включён обязательным шагом существующего owner build-only workflow и должен пройти до упаковки APK.
-- A1-404 owner APK build-only workflow пока намеренно не запускался: финальная сборка будет триггернута отдельным commit с маркером `[build-only-a1-404]` после подготовки handoff.
+- Node embedded WebPanel suite прошёл в owner build attempt `49251828852`: `PASS: embedded WebPanel current-song status/CTA renderer`.
+- Тот же owner build attempt остановился до APK packaging на устаревшем A1-396 static contract, который требовал owner output version 402. Runtime tests и Node при этом прошли; ни APK, ни Draft не созданы.
+- A1-396 static contract обновлён на A1-404: output version, marker, APK filename и acceptance-plan path. Passport/AccountManager runtime assertions не менялись.
+- Следующий commit с маркером `[build-only-a1-404]` повторно запускает существующий owner build workflow. Он обязан пройти оставшиеся Python guards до packaging.
 
 ### Следующий шаг
 

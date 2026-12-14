@@ -10,7 +10,7 @@
 - Runtime fix commit: `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`.
 - A1-392/393/397 + account UI contract update: `30e63d6a9d7df88eb62c533855c49593715f3c5f`.
 - Static contract escaped-source fix: `2b427dc2e2e6dfe8691570ed53df95c22975c1f7`.
-- Source HEAD before this handoff/build-trigger commit: `5907b0ab1df5b93d865c386e65fb6dcde5bb1ea4`.
+- Source HEAD before this handoff/build-trigger commit: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
 - A1-402 APK source commit: `6d7b68a121d858a32e0c8ddf81127d3d643f8c1e`.
 - Runtime base before A1-404: `43b6bd2f0ddfb1b837e4924aa3833e3dfffea8ae`.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
@@ -42,6 +42,7 @@
 - Full x64 private module compile: PASS, private class targets included.
 - A1 #170 read-only module compile: PASS.
 - Isolated account/diagnostic UI static contract: PASS.
+- Node embedded WebPanel renderer: PASS in owner build attempt 49251828852; owner packaging was blocked afterward by the stale A1-396 output-version assertion.
 
 Runs:
 - Paired ARM13 + JVM/Python: https://github.com/manufact-test/nomusic/actions/runs/49247031621
@@ -50,7 +51,7 @@ Runs:
 - A1 #170 read-only module compile: https://github.com/manufact-test/nomusic/actions/runs/49246442867
 - Isolated account/diagnostic UI contract: https://github.com/manufact-test/nomusic/actions/runs/49246840826
 
-Node embedded WebPanel test has been added to the existing owner build-only workflow and must pass before APK packaging. The owner build-only workflow has not yet been triggered.
+Node embedded WebPanel test PASS in owner build attempt 49251828852. That attempt stopped before packaging because retained A1-396 static contract still expected owner output version 402. The contract is now updated to A1-404 (version, marker, APK filename, acceptance-plan path); Passport/AccountManager runtime assertions were not changed. No APK or Draft was created. The existing owner build-only workflow will be rerun by the next [build-only-a1-404] commit.
 
 ## 5. Финальная сборка — следующий шаг
 
@@ -82,3 +83,15 @@ Owner acceptance remains OPEN until the owner reports real PASS on HONOR 50. CI 
 A separate historical P0 Android account-access prompt remains open in the project documentation. It is explicitly outside this A1-404 current-song UI request. Do not investigate or modify Passport/AccountManager, account ownership, Firebase/NAV17, system grants or permissions here. No account prompt code was changed.
 
 Do not modify MAINLINE-1/frozen audio, Cipher/decoder/AudioTrack, Start/Stop/Restore, backend, package/signing identity or unrelated UI.
+
+
+### Owner build attempt 1
+
+- Workflow run: https://github.com/manufact-test/nomusic/actions/runs/49251828852
+- Gradle module build: PASS.
+- Java current-song tests: PASS.
+- Node embedded WebPanel current-song status/CTA renderer: PASS.
+- A1-392 and A1-393: PASS.
+- Stop reason: retained A1-396 test expected `CELIKOM_A1_BUILD_OUTPUT_VERSION: '402'`, while the owner workflow correctly targets A1-404. This was a stale packaging-contract assertion, not a Passport/AccountManager runtime failure.
+- Fixed only the static owner-delivery assertions in `test_a1_396_upper_level_song_identity_promo_passport.py`: version 404, marker, APK filename and acceptance-plan filename. Passport packaging tests and runtime code were left unchanged.
+- APK packaging and Draft creation were not reached. No APK or release was created by this failed attempt.

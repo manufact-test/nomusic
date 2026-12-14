@@ -1,6 +1,6 @@
 # CELIKOM Android A1 — NEXT CHAT (14.12.2026)
 
-**Актуальная точка:** A1-404 runtime fix реализован. Java/A1-392/A1-393/A1-397, paired ARM13 25/25, clone-alone 25/25 и full x64 compile — PASS. Остались обязательный Node embedded WebPanel gate и одна финальная подписанная owner APK. HONOR 50 owner acceptance пока OPEN.
+**Актуальная точка:** A1-404 runtime fix реализован. Java/A1-392/A1-393/A1-397, paired ARM13 25/25, clone-alone 25/25, full x64 compile и Node embedded WebPanel — PASS. Осталась одна финальная подписанная owner APK. Первый build attempt остановился на устаревшем A1-396 static contract, исправленном на A1-404. HONOR 50 owner acceptance пока OPEN.
 
 **Полная передача и CI результаты:** [A1-404 current-state handoff](A1-404-CURRENT-STATE-AND-EXECUTION-HANDOFF-20261214.md).
 
@@ -19,7 +19,7 @@
 - Repository: manufact-test/nomusic.
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
 - A1-404 runtime code commit: 3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be.
-- Current source HEAD before this handoff/build-trigger update: 5907b0ab1df5b93d865c386e65fb6dcde5bb1ea4.
+- Current source HEAD before this handoff/build-trigger update: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363.
 - A1-402 APK source commit: 6d7b68a121d858a32e0c8ddf81127d3d643f8c1e.
 - Frozen audio: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — NEVER CHANGE.
 - Package: pro.celikom.yandex.nativeclonelab.
@@ -27,8 +27,8 @@
 
 ## Что осталось
 
-1. Убедиться, что owner build-only workflow запустился по маркеру [build-only-a1-404].
-2. Дождаться Node actual embedded WebPanel regression PASS; она обязательна до packaging.
+1. Убедиться, что повторный owner build-only workflow запустился по маркеру [build-only-a1-404].
+2. Дождаться PASS оставшихся Python guards; Java и Node уже прошли в первом attempt.
 3. Получить одну A1-404 signed UPDATE_EXISTING APK.
 4. Проверить package, signer, ABI, provenance, downloaded-back SHA-256 и private unpublished Draft.
 5. Передать владельцу APK и checklist.
@@ -37,6 +37,10 @@
 ## Диагностика
 
 Промежуточная Diagnostic APK не нужна и не собиралась: подтверждённый source bug и ownerEpoch gaps исправлены и покрыты тестами. Уже приложенный TXT использован; не просить владельца присылать его повторно.
+
+## Owner build attempt 1
+
+Node embedded WebPanel test прошёл. Workflow остановился до packaging на старом A1-396 static expectation `402`; исправлено на `404`. APK/Draft не созданы. Run: https://github.com/manufact-test/nomusic/actions/runs/49251828852.
 
 ## Отдельная P0 в проектной истории
 
