@@ -21,7 +21,7 @@ GitHub: https://github.com/manufact-test/nomusic
 - Код диагностической APK: 1bc3b0a98cda6605593ce429b9496f0970a74243.
 - Диагностическая трассировка: ddc35febdd2ec9c767dca37304200efa3f4c54b6.
 - Общая база A1-405: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363.
-- На момент сравнения: 16 коммитов поверх общей базы.
+- На code checkpoint 21a508f: 16 коммитов поверх общей базы. После него добавлено шесть docs-only handoff commits; live documentation HEAD на момент последней проверки — 9165ae8ff44e0b6857915a6093e8bf64e4b315e4. Текущий compare от общей базы: 22 commits ahead, 0 behind. Перед кодовыми изменениями обязательно получить live HEAD.
 
 ### Account / Passport P0 branch
 
@@ -33,7 +33,7 @@ GitHub: https://github.com/manufact-test/nomusic
 - Общая база: 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363.
 - На момент сравнения: 75 коммитов поверх общей базы.
 
-Ветки DIVERGED, merge-base — 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363. Не выполнять слепой merge. Перед изменениями получить live HEAD обеих веток.
+Ветки DIVERGED: current branch 22 commits ahead, account branch 75 commits ahead от общей базы; merge-base — 7a0c5fb3d7e204a899cc1d09a563fcafc02d7363. В 22 коммита current branch входят шесть docs-only handoff commits после code checkpoint 21a508f. Не выполнять слепой merge. Перед изменениями получить live HEAD обеих веток.
 
 ### Неизменяемые ограничения
 
@@ -305,3 +305,16 @@ A1-405 и обе составляющие остаются NOT ACCEPTED до р�
 - инструкция и единый HONOR 50 acceptance checklist.
 
 Не называть APK product release и не публиковать её.
+
+
+## 12. Следы обновления handoff-документации
+
+После code/test checkpoint 21a508f в current-song branch добавлены только документационные коммиты:
+- 30fac30e88a3bdd6a9f6850e6eef732b220d1c86 — актуальный handoff;
+- 4d2cfdfcbaaa9282dbd2e9aa360941127d437468 — combined integration plan;
+- fe39adcc50b3c7c6d02451dc565bc94f09d64c76 — combined HONOR 50 acceptance plan;
+- 82b90d792e362e70c0fddb62a154b6f6d86ae9d0 — first message for next chat;
+- cef91727f450cc9f87d6fe5fec27f387095e8ac7 — status latency spec checkpoint;
+- 9165ae8ff44e0b6857915a6093e8bf64e4b315e4 — NEXT-CHAT index.
+
+Эти коммиты не меняли Android runtime code. Последний runtime code checkpoint остаётся dc18f1a; последний status test-only workflow checkpoint — 2f721af.
