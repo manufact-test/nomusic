@@ -86,6 +86,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final MainlineAuditSummary MAINLINE_AUDIT = new MainlineAuditSummary();
     private static final DiagnosticSessionBuffer MAINLINE_DIAGNOSTIC_SESSION =
         new DiagnosticSessionBuffer();
+    private static final NativeCurrentSongStatusTrace CUSTOMER_SONG_STATUS_TRACE =
+        new NativeCurrentSongStatusTrace();
     // MAINLINE-1 is the owner-accepted FileInfo/Cipher replacement path.
     // Historical PCM, Renderer and Child/Factory experiments remain read-only.
     private static final String DIAGNOSTIC_BUILD =
@@ -148,6 +150,50 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(current!=null&&current.revision==revision)
             CURRENT_CUSTOMER_SONG.setVersionApprovedFromSignedGrant(current,ownerEpoch);
     }
+
+    static NativeCurrentSongStatusTrace.Context customerSongStatusTraceContext(
+            long correlationId, NativeCurrentSong.Snapshot snapshot, long ownerEpoch,
+            long stateSequence, Object mediaSession, long metadataSequence,
+            long callbackSequence, long metadataCallbackSequence, String publisherTrackId,
+            boolean prefetchProven, long startedAtElapsedMs) {
+        return CUSTOMER_SONG_STATUS_TRACE.context(correlationId,
+            snapshot == null ? -1L : snapshot.revision, ownerEpoch, stateSequence,
+            metadataSequence, callbackSequence, metadataCallbackSequence, mediaSession,
+            snapshot == null ? null : snapshot.id, publisherTrackId,
+            prefetchProven, startedAtElapsedMs);
+    }
+
+    static void emitCustomerSongStatusTrace(NativeCurrentSongStatusTrace.Context context,
+            String stage, String outcome, long durationMs, String reason) {
+        if (context == null) return;
+        String thread = "OTHER";
+        try {
+            if (Looper.getMainLooper() != null
+                    && Thread.currentThread() == Looper.getMainLooper().getThread())
+                thread = "MAIN";
+            else if (Thread.currentThread().getName().startsWith("pool-"))
+                thread = "WORKER";
+        } catch (Throwable ignored) { }
+        String line = CUSTOMER_SONG_STATUS_TRACE.format(context, stage, outcome,
+            android.os.SystemClock.elapsedRealtime(), durationMs, reason, thread);
+        if (line.isEmpty()) return;
+        Log.i(TAG, line);
+        appendLocalDiagnosticEvent(line);
+    }
+
+    static void emitCurrentSongStatusTrace(NativeCurrentSong.State state,
+            String stage, String outcome, long durationMs, String reason) {
+        NativeCurrentSong.Snapshot snapshot = state == null ? null : state.song;
+        long ownerEpoch = state == null ? -1L : state.ownerEpoch;
+        long stateSequence = state == null ? -1L : state.stateSequence;
+        String publisherTrackId = state == null ? null : state.publisherTrackId;
+        long now = android.os.SystemClock.elapsedRealtime();
+        NativeCurrentSongStatusTrace.Context context = customerSongStatusTraceContext(
+            state == null ? 0L : state.stateSequence, snapshot, ownerEpoch, stateSequence,
+            null, 0L, 0L, 0L, publisherTrackId, false, now);
+        emitCustomerSongStatusTrace(context, stage, outcome, durationMs, reason);
+    }
+
     private boolean customerMetadataHookReady;
     private boolean customerActiveHookReady;
     private boolean customerReleaseHookReady;
@@ -5152,43 +5198,86 @@ public final class ExitCallsiteWitness extends XposedModule {
         // pending correlation and accepted-grant provenance.
         // UI consumers must read this bound identity from the immutable state,
         // not revalidate it against the expiring recent-request registry.
-        recentFileInfoRequests.record(digest,id,requestSession,ownerEpoch,
-            requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
-            requestCallbackSequence,requestMetadataCallbackSequence,
-            android.os.SystemClock.elapsedRealtime());
+        long capturedAtMs=android.os.SystemClock.elapsedRealtime();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request recorded=
+            recentFileInfoRequests.recordAndGet(digest,id,requestSession,ownerEpoch,
+                requestMetadataSequence,requestSong==null?-1L:requestSong.revision,
+                requestCallbackSequence,requestMetadataCallbackSequence,capturedAtMs,false);
+        NativeCurrentSong.State capturedState=CURRENT_CUSTOMER_SONG.state();
+        NativeCurrentSongStatusTrace.Context captureTrace=customerSongStatusTraceContext(
+            recorded==null?0L:recorded.sequence,requestSong,ownerEpoch,
+            capturedState==null?-1L:capturedState.stateSequence,requestSession,
+            requestMetadataSequence,requestCallbackSequence,requestMetadataCallbackSequence,
+            id,false,capturedAtMs);
+        emitCustomerSongStatusTrace(captureTrace,"FILEINFO_CAPTURE","CAPTURED",0L,
+            "PREFETCH_UNPROVEN");
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
         // A request with the already-bound publisher ID stays on the current song.
         // A different publisher ID remains pending for the next metadata callback,
         // where it can be checked against the previous and (if known) next publisher ID.
-        boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession,null);
+        boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession,null,
+            recorded==null?0L:recorded.sequence);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
         return true;
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
             NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId) {
-        if(current==null||session==null)return false;
+        return bindPendingFileInfoRequestTrackId(current,session,previousPublisherTrackId,0L);
+    }
+
+    private boolean bindPendingFileInfoRequestTrackId(
+            NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId,
+            long triggeringRequestSequence) {
+        long bindStartedAtMs=android.os.SystemClock.elapsedRealtime();
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long currentOwnerEpoch=owner==null?0L:owner.ownerEpoch();
+        NativeCurrentSong.State bindState=CURRENT_CUSTOMER_SONG.state();
+        if(current==null||session==null) {
+            NativeCurrentSongStatusTrace.Context trace=customerSongStatusTraceContext(
+                triggeringRequestSequence,current,currentOwnerEpoch,
+                bindState==null?-1L:bindState.stateSequence,session,0L,0L,0L,
+                null,false,bindStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"FILEINFO_BIND","REJECTED",
+                android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,
+                "NO_CURRENT_SNAPSHOT_OR_SESSION");
+            return false;
+        }
         NativeCurrentSong.Metadata selectedMetadata;
         long metadataSequence,currentCallbackSequence,currentMetadataCallbackSequence;
+        boolean sessionCurrent;
         synchronized(customerMediaSessionLock) {
-            if(currentCustomerMediaSession!=session
-                    ||!customerActiveMediaSessions.containsKey(session))return false;
-            selectedMetadata=customerSessionMetadata.get(session);
-            Long metadata=customerSessionMetadataSequences.get(session);
-            Long callback=customerActiveMediaSessions.get(session);
-            Long metadataCallback=customerSessionMetadataCallbackSequences.get(session);
+            sessionCurrent=currentCustomerMediaSession==session
+                &&customerActiveMediaSessions.containsKey(session);
+            selectedMetadata=sessionCurrent?customerSessionMetadata.get(session):null;
+            Long metadata=sessionCurrent?customerSessionMetadataSequences.get(session):null;
+            Long callback=sessionCurrent?customerActiveMediaSessions.get(session):null;
+            Long metadataCallback=sessionCurrent
+                ?customerSessionMetadataCallbackSequences.get(session):null;
             metadataSequence=metadata==null?0L:metadata.longValue();
             currentCallbackSequence=callback==null?0L:callback.longValue();
             currentMetadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
+        }
+        NativeCurrentSongStatusTrace.Context bindTrace=customerSongStatusTraceContext(
+            triggeringRequestSequence,current,currentOwnerEpoch,
+            bindState==null?-1L:bindState.stateSequence,session,metadataSequence,
+            currentCallbackSequence,currentMetadataCallbackSequence,null,false,bindStartedAtMs);
+        if(!sessionCurrent) {
+            emitCustomerSongStatusTrace(bindTrace,"FILEINFO_BIND","REJECTED",
+                android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,"SESSION_NOT_CURRENT");
+            return false;
         }
         // MediaSession IDs are compared only with MediaSession IDs. Publisher IDs
         // are compared only with the already-bound publisher ID from the previous
         // current revision; the two ID namespaces are never mixed.
         if(selectedMetadata==null||!current.id.equals(selectedMetadata.id)
-                ||metadataSequence<=0L)return false;
+                ||metadataSequence<=0L) {
+            emitCustomerSongStatusTrace(bindTrace,"FILEINFO_BIND","REJECTED",
+                android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,
+                "MEDIASESSION_METADATA_MISMATCH");
+            return false;
+        }
         String currentPublisherTrackId=CURRENT_CUSTOMER_SONG.publisherTrackIdForRevision(
             current.revision,currentOwnerEpoch);
         long nowMs=android.os.SystemClock.elapsedRealtime();
@@ -5197,14 +5286,28 @@ public final class ExitCallsiteWitness extends XposedModule {
                 current.revision,currentOwnerEpoch,currentCallbackSequence,
                 currentMetadataCallbackSequence,previousPublisherTrackId,
                 currentPublisherTrackId,nowMs);
+        String claimPath=request==null?"CLAIM_CURRENT":"CLAIM_NEXT";
         if(request==null)
             request=recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
                 currentPublisherTrackId,nowMs);
-        if(request==null)return false;
+        if(request==null) {
+            emitCustomerSongStatusTrace(bindTrace,"FILEINFO_BIND","NO_MATCH",
+                android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,
+                "NO_UNIQUE_CANDIDATE");
+            return false;
+        }
+        NativeCurrentSongStatusTrace.Context requestTrace=customerSongStatusTraceContext(
+            request.sequence,current,request.ownerEpoch,bindState==null?-1L:bindState.stateSequence,
+            session,request.metadataSequence,request.callbackSequence,
+            request.metadataCallbackSequence,request.publisherTrackId,
+            request.prefetchProven,request.capturedAtMs);
         if(owner!=nativeOwnerControl
                 ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
             recentFileInfoRequests.reject(request);
+            emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","REJECTED",
+                android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,
+                "OWNER_EPOCH_CHANGED");
             return false;
         }
         boolean bound=CURRENT_CUSTOMER_SONG.setPublisherTrackId(
@@ -5229,8 +5332,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(!bound||!stillCurrent||owner!=nativeOwnerControl
                 ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
             recentFileInfoRequests.reject(request);
+            emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","REJECTED",
+                android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,
+                !bound?"STATE_REJECTED":"CURRENT_REVISION_OR_OWNER_CHANGED");
             return false;
         }
+        emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","BOUND",
+            android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,claimPath);
         emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_REQUEST",
             "TRACK_ID_BOUND_TO_CURRENT_REVISION");
         return true;
@@ -9476,6 +9584,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata) {
+        long snapshotStartedAtMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.Snapshot before=CURRENT_CUSTOMER_SONG.snapshot();
         Object previousSession;
         Integer playbackState;
@@ -9556,6 +9665,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         if(customerNotification!=null)customerNotification.refresh();
         syncCustomerSongState();
+        emitCustomerMediaSessionSnapshotTrace(CURRENT_CUSTOMER_SONG.snapshot(),
+            snapshotStartedAtMs);
         emit("CUSTOMER_CURRENT_SONG","IDENTITY",
             after==null?"UNKNOWN":"EXACT_TRACK_ID");
     }
@@ -9708,15 +9819,65 @@ public final class ExitCallsiteWitness extends XposedModule {
         CURRENT_CUSTOMER_SONG.setOwnerEpoch(control==null?0L:control.ownerEpoch());
     }
 
+
+    private NativeCurrentSongStatusTrace.Context currentCustomerSongStatusTraceContext(
+            long correlationId,NativeCurrentSong.Snapshot pinned,String publisherTrackId,
+            long ownerEpoch,long startedAtElapsedMs) {
+        Object session=null;
+        long metadataSequence=0L,callbackSequence=0L,metadataCallbackSequence=0L;
+        synchronized(customerMediaSessionLock) {
+            Object candidate=currentCustomerMediaSession;
+            if(candidate!=null&&customerActiveMediaSessions.containsKey(candidate)) {
+                NativeCurrentSong.Metadata metadata=customerSessionMetadata.get(candidate);
+                if(pinned!=null&&metadata!=null&&pinned.id.equals(metadata.id)) {
+                    session=candidate;
+                    Long metadataValue=customerSessionMetadataSequences.get(candidate);
+                    Long callbackValue=customerActiveMediaSessions.get(candidate);
+                    Long metadataCallbackValue=
+                        customerSessionMetadataCallbackSequences.get(candidate);
+                    metadataSequence=metadataValue==null?0L:metadataValue.longValue();
+                    callbackSequence=callbackValue==null?0L:callbackValue.longValue();
+                    metadataCallbackSequence=metadataCallbackValue==null
+                        ?0L:metadataCallbackValue.longValue();
+                }
+            }
+        }
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        long stateSequence=state!=null&&state.song!=null&&pinned!=null
+                &&state.song.revision==pinned.revision&&state.song.id.equals(pinned.id)
+            ?state.stateSequence:-1L;
+        return customerSongStatusTraceContext(correlationId,pinned,ownerEpoch,stateSequence,
+            session,metadataSequence,callbackSequence,metadataCallbackSequence,
+            publisherTrackId,false,startedAtElapsedMs);
+    }
+
+    private void emitCustomerMediaSessionSnapshotTrace(NativeCurrentSong.Snapshot snapshot,
+            long startedAtElapsedMs) {
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        NativeCurrentSong.State state=CURRENT_CUSTOMER_SONG.state();
+        NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+            state==null?0L:state.stateSequence,snapshot,
+            state==null?null:state.publisherTrackId,
+            owner==null?0L:owner.ownerEpoch(),startedAtElapsedMs);
+        emitCustomerSongStatusTrace(trace,"MEDIASESSION_SNAPSHOT","PUBLISHED",
+            android.os.SystemClock.elapsedRealtime()-startedAtElapsedMs,
+            snapshot==null?"NO_CURRENT_SONG":"CURRENT_SNAPSHOT");
+    }
+
     private void refreshCustomerSongStatus(boolean force) {
         refreshCustomerSongStatus(force,null);
     }
 
     private void refreshCustomerSongStatus(boolean force,
             java.util.function.Consumer<String> callback) {
+        long decisionStartedAtMs=android.os.SystemClock.elapsedRealtime();
         syncCustomerSongState();
         NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
         if(pinned==null) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),null,null,0L,decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","SKIPPED",0L,
+                "NO_CURRENT_SNAPSHOT");
             invalidateCustomerVersionStatusRequest();
             completeCustomerVersionStatusWaiters("unknown");
             if(callback!=null)callback.accept("unknown");
@@ -9724,6 +9885,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         NativeOwnerControlPlane control=nativeOwnerControl;
         if(control==null||!control.hasSession()) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),pinned,null,
+                control==null?0L:control.ownerEpoch(),decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","SKIPPED",0L,
+                "NO_OWNER_SESSION");
             invalidateCustomerVersionStatusRequest();
             CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"unknown");
             completeCustomerVersionStatusWaiters("unknown");
@@ -9732,6 +9898,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         String publisherTrackId=control.currentPublisherTrackIdForRevision(pinned.revision);
         if(publisherTrackId==null) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),pinned,null,
+                control.ownerEpoch(),decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","SKIPPED",0L,
+                "NO_EXACT_PUBLISHER_TRACK_ID");
             invalidateCustomerVersionStatusRequest();
             CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"unknown");
             completeCustomerVersionStatusWaiters("unknown");
@@ -9746,6 +9917,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&pinned.revision==customerVersionStatusRequestRevision
                 &&requestOwnerEpoch==customerVersionStatusRequestOwnerEpoch
                 &&"checking".equals(current.versionStatus)) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
+                requestOwnerEpoch,decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","DEDUPED",0L,
+                "IN_FLIGHT_REQUEST");
             if(callback!=null)synchronized(customerVersionStatusWaiters) {
                 customerVersionStatusWaiters.add(callback);
             }
@@ -9758,6 +9934,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 &&requestOwnerEpoch==customerVersionStatusVerifiedOwnerEpoch
                 &&customerVersionStatusVerifiedAt>0L
                 &&System.currentTimeMillis()-customerVersionStatusVerifiedAt<15000L) {
+            NativeCurrentSongStatusTrace.Context trace=currentCustomerSongStatusTraceContext(
+                customerVersionStatusRequestSequence.get(),pinned,publisherTrackId,
+                requestOwnerEpoch,decisionStartedAtMs);
+            emitCustomerSongStatusTrace(trace,"PRESENCE_DECISION","CACHE_HIT",0L,
+                "VERIFIED_15S_CACHE");
             if("none".equals(current.versionStatus)) {
                 if(control.hasFreshFileInfoGrant(publisherTrackId,pinned.revision)
                         ||control.hasVerifiedCurrentTrackReplacement(publisherTrackId))
@@ -9785,19 +9966,49 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         CURRENT_CUSTOMER_SONG.beginVersionStatus(pinned,requestOwnerEpoch);
         final long requestSequence=customerVersionStatusRequestSequence.incrementAndGet();
+        final long requestStartedAtMs=android.os.SystemClock.elapsedRealtime();
+        final NativeCurrentSongStatusTrace.Context traceContext=
+            currentCustomerSongStatusTraceContext(requestSequence,pinned,publisherTrackId,
+                requestOwnerEpoch,requestStartedAtMs);
+        emitCustomerSongStatusTrace(traceContext,"PRESENCE_REQUEST","STARTED",0L,
+            "EXACT_PUBLISHER_ID");
         control.customerGet("tracks/version-status?service=yandex&track_id="+publisherTrackId,
             (data,error)->{
-                if(requestSequence!=customerVersionStatusRequestSequence.get())return;
+                if(requestSequence!=customerVersionStatusRequestSequence.get()) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "REQUEST_SEQUENCE_CHANGED");
+                    return;
+                }
                 NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
-                if(now==null||pinned.revision!=now.revision||!pinned.id.equals(now.id))return;
+                if(now==null) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "CURRENT_SNAPSHOT_MISSING");
+                    return;
+                }
+                if(pinned.revision!=now.revision||!pinned.id.equals(now.id)) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "CURRENT_REVISION_CHANGED");
+                    return;
+                }
                 String currentPublisherTrackId=
                     control.currentPublisherTrackIdForRevision(now.revision);
                 if(!publisherTrackId.equals(currentPublisherTrackId)
                         ||!publisherTrackId.equals(customerVersionStatusRequestPublisherTrackId)
                         ||!pinned.id.equals(customerVersionStatusRequestMediaSessionId)
                         ||now.revision!=customerVersionStatusRequestRevision
-                        ||requestOwnerEpoch!=customerVersionStatusRequestOwnerEpoch)return;
+                        ||requestOwnerEpoch!=customerVersionStatusRequestOwnerEpoch) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "PUBLISHER_OR_REQUEST_CONTEXT_CHANGED");
+                    return;
+                }
                 if("cancelled".equals(error)) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","CANCELLED",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "OWNER_EPOCH_CHANGED");
                     invalidateCustomerVersionStatusRequest();
                     if(NativeCurrentSong.shouldRetryPresenceAfterCancellation(
                             error,true,control.hasSession())) {
@@ -9812,7 +10023,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     return;
                 }
-                if(control.ownerEpoch()!=requestOwnerEpoch||!control.hasSession())return;
+                if(control.ownerEpoch()!=requestOwnerEpoch||!control.hasSession()) {
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","STALE_DROP",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        "OWNER_SESSION_CHANGED");
+                    return;
+                }
                 String status=(error==null||error.isEmpty())&&data!=null
                     ?data.optString("status",""):"";
                 if(!"none".equals(status)&&!"pending".equals(status)
@@ -9824,6 +10040,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     status=CURRENT_CUSTOMER_SONG.state().versionStatus;
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE","FAILED");
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_FAILURE",
+                        failure.toUpperCase(java.util.Locale.ROOT));
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","FAILED",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
                         failure.toUpperCase(java.util.Locale.ROOT));
                 } else {
                     String serverStatus=status;
@@ -9845,10 +10064,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         now,serverStatus,requestOwnerEpoch);
                     emit("CUSTOMER_VERSION_STATUS","PRESENCE_OK",
                         serverStatus.toUpperCase(java.util.Locale.ROOT));
+                    emitCustomerSongStatusTrace(traceContext,"PRESENCE_CALLBACK","APPLIED",
+                        android.os.SystemClock.elapsedRealtime()-requestStartedAtMs,
+                        serverStatus.toUpperCase(java.util.Locale.ROOT));
                     status=CURRENT_CUSTOMER_SONG.state().versionStatus;
                 }
                 completeCustomerVersionStatusWaiters(status);
-            });
+            },traceContext);
     }
 
     private synchronized void installCustomerNotificationIntentHook(Class<?> activityType) {

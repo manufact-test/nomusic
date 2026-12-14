@@ -882,16 +882,44 @@ final class NativeOwnerControlPlane {
 
     /** Customer data APIs do not touch the audio route or activate a trial. */
     void customerGet(String path,CustomerData callback) {
+        customerGet(path,callback,null);
+    }
+
+    void customerGet(String path,CustomerData callback,
+            NativeCurrentSongStatusTrace.Context trace) {
         if(!customerGetAllowed(path)) {
+            if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                trace,"NETWORK_QUEUE","REJECTED",0L,"INVALID_REQUEST");
             if(callback!=null)callback.done(null,"invalid_request");
             return;
         }
         final long generation=epoch.get();
+        final long queueEnterAt=android.os.SystemClock.elapsedRealtime();
+        if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+            trace,"NETWORK_QUEUE","ENQUEUED",
+            queueEnterAt-trace.startedAtElapsedMs,"CUSTOMER_POOL");
         customerNetwork.execute(()->{
+            final long workerStartAt=android.os.SystemClock.elapsedRealtime();
+            if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                trace,"NETWORK_WORKER","STARTED",workerStartAt-queueEnterAt,"POOL_WAIT");
             JSONObject data=null;
             String error="";
+            long authStartedAt=android.os.SystemClock.elapsedRealtime();
+            boolean authReady=false;
+            long httpStartedAt=-1L;
             try {
-                data=request(path,null,access(generation));
+                String token=access(generation,trace);
+                authReady=true;
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"AUTH","READY",
+                    android.os.SystemClock.elapsedRealtime()-authStartedAt,"TOKEN_READY");
+                httpStartedAt=android.os.SystemClock.elapsedRealtime();
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"HTTP","STARTED",0L,"PRESENCE_QUERY");
+                data=request(path,null,token);
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"HTTP","COMPLETED",
+                    android.os.SystemClock.elapsedRealtime()-httpStartedAt,"JSON_RESPONSE");
             } catch(Exception failure) {
                 if(sessionRejected(failure))error="login_required";
                 else if(failure instanceof HttpRejected) {
@@ -900,8 +928,13 @@ final class NativeOwnerControlPlane {
                     error=http==404?"http_404":http==429?"http_429":
                         http>=500?"http_5xx":"http_rejected";
                 } else error="network_or_response_error";
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,authReady?"HTTP":"AUTH","FAILED",
+                    android.os.SystemClock.elapsedRealtime()
+                        -(authReady?httpStartedAt:authStartedAt),
+                    error.toUpperCase(java.util.Locale.ROOT));
             }
-            customerReply(callback,data,error,generation);
+            customerReply(callback,data,error,generation,trace);
         });
     }
 
@@ -917,13 +950,37 @@ final class NativeOwnerControlPlane {
 
     private void customerReply(CustomerData callback,JSONObject data,
             String error,long generation) {
-        if(callback==null)return;
+        customerReply(callback,data,error,generation,null);
+    }
+
+    private void customerReply(CustomerData callback,JSONObject data,
+            String error,long generation,NativeCurrentSongStatusTrace.Context trace) {
+        if(callback==null) {
+            if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                trace,"MAIN_CALLBACK","SKIPPED",0L,"NO_CALLBACK");
+            return;
+        }
         final JSONObject safeData=data;
         final String safeError=error;
-        main.post(()->{
-            if(generation!=epoch.get())callback.done(null,"cancelled");
-            else callback.done(safeData,safeError);
+        final long mainPostAt=android.os.SystemClock.elapsedRealtime();
+        if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+            trace,"MAIN_CALLBACK_QUEUE","POSTED",0L,"MAIN_HANDLER");
+        boolean posted=main.post(()->{
+            long callbackAt=android.os.SystemClock.elapsedRealtime();
+            if(generation!=epoch.get()) {
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"MAIN_CALLBACK","STALE_GENERATION",callbackAt-mainPostAt,
+                    "OWNER_EPOCH_CHANGED");
+                callback.done(null,"cancelled");
+            } else {
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"MAIN_CALLBACK","DELIVERED",callbackAt-mainPostAt,
+                    "MAIN_HANDLER");
+                callback.done(safeData,safeError);
+            }
         });
+        if(!posted&&trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+            trace,"MAIN_CALLBACK_QUEUE","REJECTED",0L,"MAIN_HANDLER_REJECTED");
     }
 
     /** A user may revoke ONLY their own noncurrent session via the API. */
@@ -1298,17 +1355,37 @@ final class NativeOwnerControlPlane {
         // Current native decoder/source is not rewritten mid-song.
     }
     private synchronized String access(long generation) throws Exception {
+        return access(generation,null);
+    }
+
+    private synchronized String access(long generation,
+            NativeCurrentSongStatusTrace.Context trace) throws Exception {
         if(generation!=epoch.get())throw new IOException("owner_changed");
         JSONObject stored=session.read();
         String refresh=stored.optString("refresh_token");
         if(!refresh.matches("[a-f0-9]{64}"))throw new SessionRequired();
         if(stored.optLong("access_until_ms")<System.currentTimeMillis()+30000) {
-            JSONObject newSession=request("auth/refresh",
-                new JSONObject().put("refresh_token",refresh)
-                    .put("installation_id",session.installation()),null);
-            if(generation!=epoch.get())throw new IOException("owner_changed");
-            session.save(newSession);
-            stored=newSession;
+            long refreshStartedAt=android.os.SystemClock.elapsedRealtime();
+            if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                trace,"AUTH_REFRESH","STARTED",0L,"ACCESS_TOKEN_EXPIRING");
+            try {
+                JSONObject newSession=request("auth/refresh",
+                    new JSONObject().put("refresh_token",refresh)
+                        .put("installation_id",session.installation()),null);
+                if(generation!=epoch.get())throw new IOException("owner_changed");
+                session.save(newSession);
+                stored=newSession;
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"AUTH_REFRESH","COMPLETED",
+                    android.os.SystemClock.elapsedRealtime()-refreshStartedAt,
+                    "TOKEN_REFRESHED");
+            } catch(Exception failure) {
+                if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                    trace,"AUTH_REFRESH","FAILED",
+                    android.os.SystemClock.elapsedRealtime()-refreshStartedAt,
+                    "REFRESH_FAILED");
+                throw failure;
+            }
         }
         String token=stored.optString("access_token");
         if(!token.matches("[a-f0-9]{64}"))throw new SessionRequired();

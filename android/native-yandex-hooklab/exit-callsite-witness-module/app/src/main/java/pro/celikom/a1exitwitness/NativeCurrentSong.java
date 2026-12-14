@@ -91,12 +91,21 @@ final class NativeCurrentSong {
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs,
                 boolean prefetchProven) {
-            if(key==null||key.isEmpty()||publisherTrackId==null)return;
+            recordAndGet(key,publisherTrackId,mediaSession,ownerEpoch,metadataSequence,
+                songRevision,callbackSequence,metadataCallbackSequence,nowMs,prefetchProven);
+        }
+
+        synchronized Request recordAndGet(String key,String publisherTrackId,Object mediaSession,
+                long ownerEpoch,long metadataSequence,long songRevision,
+                long callbackSequence,long metadataCallbackSequence,long nowMs,
+                boolean prefetchProven) {
+            if(key==null||key.isEmpty()||publisherTrackId==null)return null;
             Request request=new Request(key,publisherTrackId,++nextSequence,nowMs,
                 mediaSession,ownerEpoch,metadataSequence,songRevision,
                 callbackSequence,metadataCallbackSequence,prefetchProven);
             requests.put(key,request);
             while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
+            return request;
         }
 
         private boolean validPending(Request request,long ownerEpoch,long nowMs) {

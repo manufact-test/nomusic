@@ -75,8 +75,17 @@ final class NativeCelikomWebPanel {
     private boolean initialHydrationInProgress;
     private boolean initialActionDispatchAllowed;
     private boolean initialActionSent;
-    private final NativeCurrentSong.Observer songObserver=
-        state->ui.post(()->publishSongState(state));
+    private final NativeCurrentSong.Observer songObserver=state->{
+        long queuedAt=android.os.SystemClock.elapsedRealtime();
+        ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
+            "WEB_OBSERVER_ENQUEUE","QUEUED",0L,"STATE_OBSERVER");
+        ui.post(()->{
+            ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
+                "WEB_OBSERVER_DISPATCH","STARTED",
+                android.os.SystemClock.elapsedRealtime()-queuedAt,"UI_QUEUE");
+            publishSongState(state);
+        });
+    };
 
     private NativeCelikomWebPanel(Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong songState,Commands commands,String initialAction) {
@@ -213,20 +222,45 @@ final class NativeCelikomWebPanel {
     }
 
     private void send(String event,JSONObject value) {
-        send(event,value,null);
+        send(event,value,null,null);
     }
 
     private void send(String event,JSONObject value,Runnable after) {
+        send(event,value,after,null);
+    }
+
+    private void send(String event,JSONObject value,Runnable after,
+            NativeCurrentSong.State traceState) {
         if(web==null||dialog==null
                 ||(!dialog.isShowing()&&!initialHydrationInProgress)
-                ||activity.isFinishing()||activity.isDestroyed())return;
+                ||activity.isFinishing()||activity.isDestroyed()) {
+            if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
+                traceState,"WEB_PAYLOAD","SKIPPED",0L,"PANEL_NOT_READY");
+            return;
+        }
         final String code="window.celikomNativeResult("
             +JSONObject.quote(event)+","+(value==null?"{}":value.toString())+");";
+        final long enqueueAt=android.os.SystemClock.elapsedRealtime();
+        if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
+            traceState,"WEB_PAYLOAD","ENQUEUED",0L,"CURRENT_SONG");
         ui.post(()->{
             if(web!=null&&dialog!=null
                     &&(dialog.isShowing()||initialHydrationInProgress)
                     &&!activity.isFinishing()&&!activity.isDestroyed()) {
-                web.evaluateJavascript(code,ignored->{if(after!=null)after.run();});
+                if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
+                    traceState,"WEB_UI_DISPATCH","STARTED",
+                    android.os.SystemClock.elapsedRealtime()-enqueueAt,"UI_QUEUE");
+                web.evaluateJavascript(code,ignored->{
+                    if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
+                        traceState,"WEB_EVAL_CALLBACK","COMPLETED",
+                        android.os.SystemClock.elapsedRealtime()-enqueueAt,
+                        "JAVASCRIPT_EVALUATED");
+                    if(after!=null)after.run();
+                });
+            } else if(traceState!=null) {
+                ExitCallsiteWitness.emitCurrentSongStatusTrace(traceState,
+                    "WEB_UI_DISPATCH","SKIPPED",
+                    android.os.SystemClock.elapsedRealtime()-enqueueAt,"PANEL_NOT_READY");
             }
         });
     }
@@ -324,7 +358,7 @@ final class NativeCelikomWebPanel {
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
             "canSuggest",state.canSuggest(),
-            "canUpload",state.canUpload()),after);
+            "canUpload",state.canUpload()),after,state);
     }
 
     private void snapshot() {

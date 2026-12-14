@@ -425,4 +425,24 @@ restarted.renderCurrentSong(payload({
 assert.equal(restarted.q("[data-track]").dataset.trackId, "505050505");
 assertButtons(false, false, "none", restarted);
 
-console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart and CTA regression scenarios");
+const checking = buildRenderer();
+checking.q("[data-suggest-panel]").hidden = true;
+checking.q("[data-upload-panel]").hidden = true;
+checking.renderCurrentSong(payload({
+  versionStatus: "unknown",
+  versionStatusRefreshing: true,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 4
+}));
+assertButtons(true, true, "unknown", checking);
+checking.renderCurrentSong(payload({
+  versionStatus: "none",
+  versionStatusRefreshing: true,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 5
+}));
+assertButtons(true, true, "none", checking);
+
+console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios");
