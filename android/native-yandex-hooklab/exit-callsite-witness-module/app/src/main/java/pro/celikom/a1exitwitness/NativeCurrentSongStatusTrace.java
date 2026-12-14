@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Locale;
+import java.util.LinkedHashMap;
 
 /** Process-local, privacy-safe trace records for current-song status latency. */
 final class NativeCurrentSongStatusTrace {
@@ -35,7 +36,10 @@ final class NativeCurrentSongStatusTrace {
         }
     }
 
+    private static final int MAX_DEDUPLICATED_EVENT_KEYS = 256;
     private final byte[] processSalt;
+    // Keep only a small process-local set of already-emitted semantic repeats.
+    private final LinkedHashMap<String, Boolean> emittedEventKeys = new LinkedHashMap<>();
 
     NativeCurrentSongStatusTrace() {
         processSalt = new byte[16];
@@ -46,6 +50,40 @@ final class NativeCurrentSongStatusTrace {
         if (saltForTest == null || saltForTest.length < 16)
             throw new IllegalArgumentException("TRACE_SALT_REQUIRED");
         processSalt = saltForTest.clone();
+    }
+
+    /**
+     * Suppress only known high-volume repeats. The key is based on revision,
+     * owner epoch, callback generations and salted digests; raw IDs never enter it.
+     * A changed Publisher digest remains a distinct snapshot/binding event.
+     */
+    synchronized boolean shouldEmit(Context context,String stage,String outcome,String reason) {
+        if(context==null)return false;
+        String revisionKey=context.revision+"|"+context.ownerEpoch+"|"
+            +context.sessionDigest+"|"+context.mediaTrackDigest+"|"
+            +context.metadataSequence+"|"+context.metadataCallbackSequence;
+        String key=null;
+        if("MEDIASESSION_SNAPSHOT".equals(stage)&&"PUBLISHED".equals(outcome)) {
+            key="SNAPSHOT|"+revisionKey+"|"+context.publisherTrackDigest+"|"+safeCode(reason);
+        } else if("FILEINFO_BIND".equals(stage)&&"NO_MATCH".equals(outcome)
+                &&"NO_UNIQUE_CANDIDATE".equals(safeCode(reason))) {
+            // Callback repeats use correlationId=0 and collapse to one per revision.
+            // A distinct captured request has its own nonzero sequence and is retained.
+            key="FILEINFO_NO_MATCH|"+revisionKey+"|"
+                +(context.correlationId>0L?context.correlationId:0L)+"|"
+                +(context.prefetchProven?"1":"0");
+        } else if("PRESENCE_DECISION".equals(stage)&&"SKIPPED".equals(outcome)
+                &&"NO_EXACT_PUBLISHER_TRACK_ID".equals(safeCode(reason))) {
+            key="NO_PUBLISHER_ID|"+revisionKey;
+        }
+        if(key==null)return true;
+        if(emittedEventKeys.containsKey(key))return false;
+        emittedEventKeys.put(key,Boolean.TRUE);
+        while(emittedEventKeys.size()>MAX_DEDUPLICATED_EVENT_KEYS) {
+            String oldest=emittedEventKeys.keySet().iterator().next();
+            emittedEventKeys.remove(oldest);
+        }
+        return true;
     }
 
     String digest(String namespace, String value) {

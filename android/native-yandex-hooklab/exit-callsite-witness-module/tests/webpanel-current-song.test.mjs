@@ -425,6 +425,30 @@ restarted.renderCurrentSong(payload({
 assert.equal(restarted.q("[data-track]").dataset.trackId, "505050505");
 assertButtons(false, false, "none", restarted);
 
+const identityPending = buildRenderer();
+identityPending.q("[data-suggest-panel]").hidden = true;
+identityPending.q("[data-upload-panel]").hidden = true;
+identityPending.renderCurrentSong(payload({
+  id: "media-session-identity-pending",
+  title: "Ожидающая песня",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  revision: 50,
+  stateSequence: 1,
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  versionLabel: "Определяем песню для проверки версии CELIKOM…",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(
+  identityPending.q("[data-version-status]").textContent,
+  "Определяем песню для проверки версии CELIKOM…",
+  "missing exact Publisher ID is a neutral identity-wait state"
+);
+assert.equal(identityPending.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "unknown", identityPending);
+
 const checking = buildRenderer();
 checking.q("[data-suggest-panel]").hidden = true;
 checking.q("[data-upload-panel]").hidden = true;

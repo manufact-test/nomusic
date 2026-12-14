@@ -165,7 +165,8 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     static void emitCustomerSongStatusTrace(NativeCurrentSongStatusTrace.Context context,
             String stage, String outcome, long durationMs, String reason) {
-        if (context == null) return;
+        if (context == null
+                || !CUSTOMER_SONG_STATUS_TRACE.shouldEmit(context, stage, outcome, reason)) return;
         String thread = "OTHER";
         try {
             if (Looper.getMainLooper() != null

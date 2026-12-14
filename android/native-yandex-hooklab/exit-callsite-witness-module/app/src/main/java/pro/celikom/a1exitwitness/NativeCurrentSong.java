@@ -398,8 +398,12 @@ final class NativeCurrentSong {
 
         String versionLabel() {
             if(song==null)return "";
-            if(versionStatusRefreshing)return "Проверяем наличие версии CELIKOM…";
             if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
+            // Missing exact Publisher identity means that the song is still being
+            // correlated. It is not a failed presence/API check.
+            if(!hasPublisherIdentity())
+                return "Определяем песню для проверки версии CELIKOM…";
+            if(versionStatusRefreshing)return "Проверяем наличие версии CELIKOM…";
             if("none".equals(versionStatus))return "Версия песни CELIKOM ещё не загружена";
             if("pending".equals(versionStatus))return "Версия песни CELIKOM на проверке";
             if("approved".equals(versionStatus))return "Версия песни CELIKOM доступна для подмены";

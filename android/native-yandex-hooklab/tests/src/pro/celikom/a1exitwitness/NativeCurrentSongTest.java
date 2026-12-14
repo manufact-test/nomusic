@@ -1016,6 +1016,67 @@ public final class NativeCurrentSongTest {
                 &&failureEpochState.state().versionFailure.isEmpty()
                 &&!failureEpochState.state().versionStatusRefreshing,
             "owner epoch change clears cached presence failures");
+        NativeCurrentSong identityWait=new NativeCurrentSong();
+        identityWait.setOwnerEpoch(71L);
+        identityWait.setSignedIn(true);
+        identityWait.observe(NativeCurrentSong.Metadata.from(
+            "24680",null,182000L,"Identity wait","Artist","Album"));
+        NativeCurrentSong.Snapshot identityWaitSong=identityWait.snapshot();
+        NativeCurrentSong.State waitingForPublisher=identityWait.state();
+        check(!waitingForPublisher.hasPublisherIdentity()
+                &&"unknown".equals(waitingForPublisher.versionStatus)
+                &&waitingForPublisher.versionFailure.isEmpty(),
+            "missing Publisher Track ID is an unresolved identity, not an API failure");
+        check("Определяем песню для проверки версии CELIKOM…".equals(
+                waitingForPublisher.versionLabel()),
+            "missing exact Publisher ID has a neutral waiting label");
+        check(!waitingForPublisher.canSuggest()&&!waitingForPublisher.canUpload(),
+            "both actions remain fail-closed while Publisher identity is missing");
+
+        NativeCurrentSong.State stalePublisherLabel=new NativeCurrentSong.State(
+            identityWaitSong,"71717171","approved","",
+            "working","playing",true,false,identityWaitSong.revision,
+            71L,waitingForPublisher.stateSequence,70L);
+        check(!stalePublisherLabel.hasPublisherIdentity()
+                &&"Определяем песню для проверки версии CELIKOM…".equals(
+                    stalePublisherLabel.versionLabel())
+                &&!stalePublisherLabel.canSuggest()&&!stalePublisherLabel.canUpload(),
+            "stale-owner Publisher ID cannot expose a previous song status or actions");
+
+        check(identityWait.setPublisherTrackId(identityWaitSong,"71717171",71L),
+            "current exact Publisher ID can complete identity correlation");
+        identityWait.beginVersionStatus(identityWaitSong);
+        check("Проверяем наличие версии CELIKOM…".equals(
+                identityWait.state().versionLabel()),
+            "an actual exact-ID presence request displays checking");
+        String[][] failures={
+            {"login_required","Проверка версии требует повторного входа в CELIKOM"},
+            {"http_404","Сервер CELIKOM не поддерживает проверку версии. Обратитесь в поддержку."},
+            {"http_429","Проверка версии временно ограничена. Повторите позже."},
+            {"http_5xx","Сервер CELIKOM временно недоступен. Повторите проверку."},
+            {"invalid_status","Не удалось уточнить наличие версии CELIKOM."},
+            {"network_error","Не удалось проверить версию песни CELIKOM. Повторите проверку."}
+        };
+        for(String[] failure:failures) {
+            identityWait.setVersionFailure(identityWaitSong,failure[0]);
+            check(failure[1].equals(identityWait.state().versionLabel()),
+                "real API failure keeps its matching label: "+failure[0]);
+            check(!identityWait.state().canSuggest()&&!identityWait.state().canUpload(),
+                "real API failure remains fail-closed: "+failure[0]);
+        }
+        identityWait.setVersionStatus(identityWaitSong,"none");
+        check("Версия песни CELIKOM ещё не загружена".equals(
+                identityWait.state().versionLabel()),
+            "NONE keeps its existing label");
+        identityWait.setVersionStatus(identityWaitSong,"pending");
+        check("Версия песни CELIKOM на проверке".equals(
+                identityWait.state().versionLabel()),
+            "PENDING keeps its existing label");
+        identityWait.setVersionStatus(identityWaitSong,"approved");
+        check("Версия песни CELIKOM доступна для подмены".equals(
+                identityWait.state().versionLabel()),
+            "APPROVED keeps its existing label");
+
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }

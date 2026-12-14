@@ -12,6 +12,25 @@ public final class NativeCurrentSongStatusTraceTest {
         if(!value)throw new AssertionError(message);
     }
 
+    private static boolean appendIfNew(NativeCurrentSongStatusTrace trace,
+            DiagnosticSessionBuffer buffer,NativeCurrentSongStatusTrace.Context context,
+            String stage,String outcome,String reason) {
+        if(!trace.shouldEmit(context,stage,outcome,reason))return false;
+        String line=trace.format(context,stage,outcome,1000L+context.correlationId,
+            1L,reason,"MAIN");
+        if(!line.isEmpty())buffer.append(line);
+        return true;
+    }
+
+    private static int occurrences(String value,String needle) {
+        int count=0,from=0;
+        while((from=value.indexOf(needle,from))>=0) {
+            count++;
+            from+=needle.length();
+        }
+        return count;
+    }
+
     public static void main(String[] args) throws Exception {
         byte[] saltA=new byte[16];
         byte[] saltB=new byte[16];
@@ -88,6 +107,128 @@ public final class NativeCurrentSongStatusTraceTest {
             "Diagnostic export contains no raw MediaSession or Publisher IDs");
         check(!exported.contains("Sensitive Title")&&!exported.contains("owner@example.com"),
             "Diagnostic export contains no title, artist or account email");
-        System.out.println("PASS: "+cases+" current-song trace, correlation, privacy and buffer cases");
+        NativeCurrentSongStatusTrace.Context noIdFirst=new NativeCurrentSongStatusTrace.Context(
+            100L,8L,2L,31L,5L,6L,4L,
+            context.sessionDigest,mediaDigest,"NONE",false,1000L);
+        NativeCurrentSongStatusTrace.Context noIdRepeat=new NativeCurrentSongStatusTrace.Context(
+            101L,8L,2L,32L,5L,7L,4L,
+            context.sessionDigest,mediaDigest,"NONE",false,1001L);
+        check(traceA.shouldEmit(noIdFirst,"PRESENCE_DECISION","SKIPPED",
+                "NO_EXACT_PUBLISHER_TRACK_ID"),
+            "first missing Publisher ID decision is retained");
+        check(!traceA.shouldEmit(noIdRepeat,"PRESENCE_DECISION","SKIPPED",
+                "NO_EXACT_PUBLISHER_TRACK_ID"),
+            "repeated missing-ID decisions collapse within the same revision");
+        check(traceA.shouldEmit(noIdFirst,"MEDIASESSION_SNAPSHOT","PUBLISHED",
+                "CURRENT_SNAPSHOT"),
+            "first MediaSession snapshot is retained");
+        check(!traceA.shouldEmit(noIdRepeat,"MEDIASESSION_SNAPSHOT","PUBLISHED",
+                "CURRENT_SNAPSHOT"),
+            "identical snapshot is deduped despite playback callback sequence changes");
+        NativeCurrentSongStatusTrace.Context boundSnapshot=
+            new NativeCurrentSongStatusTrace.Context(102L,8L,2L,33L,5L,8L,4L,
+                context.sessionDigest,mediaDigest,publisherDigest,false,1002L);
+        check(traceA.shouldEmit(boundSnapshot,"MEDIASESSION_SNAPSHOT","PUBLISHED",
+                "CURRENT_SNAPSHOT"),
+            "new exact Publisher digest remains a distinct snapshot");
+        NativeCurrentSongStatusTrace.Context noMatchFirst=
+            new NativeCurrentSongStatusTrace.Context(0L,8L,2L,31L,5L,6L,4L,
+                context.sessionDigest,mediaDigest,"NONE",false,1000L);
+        NativeCurrentSongStatusTrace.Context noMatchRepeat=
+            new NativeCurrentSongStatusTrace.Context(0L,8L,2L,32L,5L,7L,4L,
+                context.sessionDigest,mediaDigest,"NONE",false,1001L);
+        check(traceA.shouldEmit(noMatchFirst,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CANDIDATE"),
+            "first NO_MATCH for a revision is retained");
+        check(!traceA.shouldEmit(noMatchRepeat,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CANDIDATE"),
+            "repeated callback NO_MATCH is deduped");
+        NativeCurrentSongStatusTrace.Context newRequestNoMatch=
+            new NativeCurrentSongStatusTrace.Context(103L,8L,2L,34L,5L,9L,4L,
+                context.sessionDigest,mediaDigest,"NONE",false,1003L);
+        check(traceA.shouldEmit(newRequestNoMatch,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CANDIDATE"),
+            "a distinct captured FileInfo request keeps its own NO_MATCH result");
+        check(traceA.shouldEmit(noIdFirst,"PRESENCE_REQUEST","STARTED",
+                "EXACT_PUBLISHER_ID"),
+            "meaningful non-repeat events are never suppressed");
+
+        // A realistic 12+ transition run with callback storms. Only the first
+        // no-ID/no-match snapshot per revision is retained, then a changed
+        // Publisher digest, binding and final presence result are all preserved.
+        DiagnosticSessionBuffer transitionBuffer=new DiagnosticSessionBuffer();
+        transitionBuffer.start();
+        int suppressedRepeats=0;
+        for(int i=0;i<12;i++) {
+            long revision=100L+i;
+            long metadataSequence=200L+i;
+            long metadataCallbackSequence=300L+i;
+            String sessionDigest=traceA.digest("MEDIA_SESSION","session-"+i);
+            String trackDigest=traceA.digest("MEDIA_TRACK","media-"+i);
+            for(int j=0;j<20;j++) {
+                NativeCurrentSongStatusTrace.Context repeated=new NativeCurrentSongStatusTrace.Context(
+                    1000L+i*20L+j,revision,44L,500L+i*20L+j,
+                    metadataSequence,600L+i*20L+j,metadataCallbackSequence,
+                    sessionDigest,trackDigest,"NONE",false,2000L+i*100L+j);
+                if(!appendIfNew(traceA,transitionBuffer,repeated,"PRESENCE_DECISION",
+                        "SKIPPED","NO_EXACT_PUBLISHER_TRACK_ID"))suppressedRepeats++;
+                if(!appendIfNew(traceA,transitionBuffer,repeated,"MEDIASESSION_SNAPSHOT",
+                        "PUBLISHED","CURRENT_SNAPSHOT"))suppressedRepeats++;
+                NativeCurrentSongStatusTrace.Context noMatch=new NativeCurrentSongStatusTrace.Context(
+                    0L,revision,44L,500L+i*20L+j,metadataSequence,
+                    600L+i*20L+j,metadataCallbackSequence,
+                    sessionDigest,trackDigest,"NONE",false,2000L+i*100L+j);
+                if(!appendIfNew(traceA,transitionBuffer,noMatch,"FILEINFO_BIND",
+                        "NO_MATCH","NO_UNIQUE_CANDIDATE"))suppressedRepeats++;
+            }
+            String nextPublisherDigest=traceA.digest("PUBLISHER_TRACK",
+                String.valueOf(700000L+i));
+            NativeCurrentSongStatusTrace.Context boundContext=
+                new NativeCurrentSongStatusTrace.Context(9000L+i,revision,44L,
+                    900L+i,metadataSequence,900L+i,metadataCallbackSequence,
+                    sessionDigest,trackDigest,nextPublisherDigest,false,4000L+i);
+            check(appendIfNew(traceA,transitionBuffer,boundContext,"MEDIASESSION_SNAPSHOT",
+                    "PUBLISHED","CURRENT_SNAPSHOT"),
+                "bound snapshot is preserved for transition "+i);
+            check(appendIfNew(traceA,transitionBuffer,boundContext,"FILEINFO_BIND",
+                    "BOUND","CLAIM_CURRENT"),
+                "exact binding is preserved for transition "+i);
+            check(appendIfNew(traceA,transitionBuffer,boundContext,"PRESENCE_REQUEST",
+                    "STARTED","EXACT_PUBLISHER_ID"),
+                "presence start is preserved for transition "+i);
+            check(appendIfNew(traceA,transitionBuffer,boundContext,"PRESENCE_CALLBACK",
+                    "APPLIED","NONE"),
+                "presence result is preserved for transition "+i);
+        }
+        ByteArrayOutputStream transitionOutput=new ByteArrayOutputStream();
+        transitionBuffer.writeTo(transitionOutput,"MAIN");
+        String transitionText=new String(transitionOutput.toByteArray(),StandardCharsets.UTF_8);
+        String transitionQuality=transitionBuffer.qualityLine("MAIN");
+        check(suppressedRepeats==12*19*3,
+            "callback storms are deduped while all 12 transitions remain");
+        check(occurrences(transitionText,
+                "stage=PRESENCE_DECISION;outcome=SKIPPED")==12,
+            "first missing-ID decision is retained once for each of 12 revisions");
+        check(occurrences(transitionText,
+                "stage=FILEINFO_BIND;outcome=NO_MATCH")==12,
+            "first NO_MATCH is retained once for each of 12 revisions");
+        check(occurrences(transitionText,
+                "stage=MEDIASESSION_SNAPSHOT;outcome=PUBLISHED")==24,
+            "pre-bind and changed post-bind snapshots are both retained");
+        check(occurrences(transitionText,
+                "stage=FILEINFO_BIND;outcome=BOUND")==12,
+            "all exact Publisher ID bindings remain visible");
+        check(occurrences(transitionText,
+                "stage=PRESENCE_REQUEST;outcome=STARTED")==12
+                &&occurrences(transitionText,
+                    "stage=PRESENCE_CALLBACK;outcome=APPLIED")==12,
+            "all presence starts and final results remain visible");
+        check(transitionQuality.contains(
+                "_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_TRUNCATED_EVENTS_0"),
+            "12+ transition trace retains zero diagnostic loss or truncation");
+        check(transitionOutput.size()<=DiagnosticSessionBuffer.SESSION_CAP_BYTES+1024,
+            "12+ transition diagnostic export stays within the unchanged cap");
+
+        System.out.println("PASS: "+cases+" current-song trace, correlation, privacy, dedup and buffer cases");
     }
 }

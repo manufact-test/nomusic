@@ -31,6 +31,24 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("appendLocalDiagnosticEvent(line)", EXIT)
         self.assertIn("SystemClock.elapsedRealtime()", EXIT)
 
+    def test_missing_publisher_identity_is_neutral_not_api_failure(self):
+        self.assertIn("!hasPublisherIdentity()", CURRENT)
+        self.assertIn("Определяем песню для проверки версии CELIKOM", CURRENT)
+        self.assertIn("hasPublisherIdentity()&&song.canSuggest()", CURRENT)
+        self.assertIn("return canSuggest()&&song.canUpload();", CURRENT)
+        version_label = CURRENT[CURRENT.index("String versionLabel()"):CURRENT.index("\n        }\n    }", CURRENT.index("String versionLabel()"))]
+        self.assertLess(version_label.index("if(!hasPublisherIdentity())"),
+                        version_label.index("if(versionStatusRefreshing)"))
+
+    def test_semantic_trace_dedup_is_bounded_and_revision_scoped(self):
+        self.assertIn("MAX_DEDUPLICATED_EVENT_KEYS = 256", TRACE)
+        self.assertIn("boolean shouldEmit(Context context", TRACE)
+        self.assertIn("MEDIASESSION_SNAPSHOT", TRACE)
+        self.assertIn("FILEINFO_BIND", TRACE)
+        self.assertIn("NO_EXACT_PUBLISHER_TRACK_ID", TRACE)
+        self.assertIn("shouldEmit(context, stage, outcome, reason)", EXIT)
+        self.assertIn("SESSION_CAP_BYTES = 256 * 1024", BUFFER)
+
     def test_existing_exact_identity_and_prefetch_guards_remain(self):
         self.assertIn("if(!request.prefetchProven)continue;", CURRENT)
         self.assertIn("claimForNextMetadata", EXIT)
