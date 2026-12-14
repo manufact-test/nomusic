@@ -14,7 +14,7 @@
 - Repo: https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
 - Runtime/source checkpoint на момент этой передачи: `c27dda9e748a18367239f4b87671072a18d00f2d`.
-- После документационного checkpoint `c82ee7dc8ff6f34c102867f2604bdc1640170534` в combined branch добавлено пять коммитов: lifecycle implementation (`21f1200`), signed-source audit (`200f325`), сохранение pending FileInfo при suspension (`a8121bb`), исправление audit/test (`35a9a07`), расширение MediaMetadata field-writer audit (`c27dda9`). После этого handoff commit(ы) будут docs-only.
+- После документационного checkpoint `c82ee7dc8ff6f34c102867f2604bdc1640170534` в combined branch добавлено пять коммитов: lifecycle implementation (`21f1200`), signed-source audit (`200f325`), сохранение pending FileInfo при suspension (`a8121bb`), исправление audit/test (`35a9a07`), расширение MediaMetadata field-writer audit (`c27dda9`). После этого runtime/source checkpoint в ветке были добавлены только docs-only handoff updates; runtime source не менялся.
 - Перед любым новым runtime изменением снова проверь live HEAD и рабочее дерево.
 - Последняя owner APK была собрана из source commit `4886bafff7df748e8fa6ba4f37fb25f84ba01c72`; это не новый фикс.
 - Song-status и Account / Passport ветки **уже объединены**. Повторный merge, новая ветка и изменение исходных веток запрещены.
