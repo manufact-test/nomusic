@@ -1,4 +1,5 @@
 name: CELIKOM A1-405 Redroid 13 boot-only infrastructure diagnostic
+run-name: A1-405 Redroid host prerequisites and single clean boot
 
 on:
   push:
