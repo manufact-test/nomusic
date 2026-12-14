@@ -3,7 +3,8 @@
 Дата: 14.12.2026  
 Ветка: `experiment/android-a1-account-prompt-p0-20261214`  
 Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
-Pre-documentation HEAD: `7c53a...`  
+Pre-documentation HEAD: `7c53cb309f905f3d652927811afbb5e5602e562e`  
+Current documentation handoff HEAD: `846f3b7ed5772c826bd393741ce6cfe03c7e3f4d` (ahead 64 / behind 0 / 19 changed files from A1-405 base).  
 Статус: **FRAMEWORK ROOT-CAUSE PATH IDENTIFIED / CANDIDATE FIX READY FOR OWNER BUILD / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
 
 ## 1. Вывод
