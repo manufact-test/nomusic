@@ -99,3 +99,7 @@ APK: CELIKOM-A1-405-HONOR50-20261214.apk
 
 ФИНАЛЬНЫЙ СТАТУС
 A1-405 считается принятой только после реального PASS обеих частей владельцем на HONOR 50. Отсутствие prompt в Redroid не является owner acceptance.
+
+
+ДОПОЛНЕНИЕ ПОСЛЕ ПЕРВОЙ COMBINED APK (14.12.2026)
+Первая combined APK собрана и выдана через Actions artifact. После новой owner diagnostic дальнейшая проверка song-status должна выполняться по отдельному актуальному плану A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt. Интеграцию Account / Passport повторно не выполнять. Следующая owner-test APK должна быть одна, combined, подписанная тем же owner signer и установленная только UPDATE_EXISTING. A1-405 остаётся NOT ACCEPTED до явного PASS владельца на HONOR 50.
