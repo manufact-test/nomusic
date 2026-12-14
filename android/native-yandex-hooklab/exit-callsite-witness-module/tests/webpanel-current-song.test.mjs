@@ -435,7 +435,7 @@ checking.renderCurrentSong(payload({
   canUpload: false,
   stateSequence: 4
 }));
-assertButtons(true, true, "unknown", checking);
+assertButtons(true, true, "checking", checking);
 checking.renderCurrentSong(payload({
   versionStatus: "none",
   versionStatusRefreshing: true,
@@ -443,6 +443,14 @@ checking.renderCurrentSong(payload({
   canUpload: false,
   stateSequence: 5
 }));
-assertButtons(true, true, "none", checking);
+assertButtons(true, true, "checking", checking);
+checking.renderCurrentSong(payload({
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 6
+}));
+assertButtons(true, true, "unknown", checking);
 
 console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios");

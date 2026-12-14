@@ -40,11 +40,11 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
             "static final class PublisherFileInfoRevisionCorrelation",
             "static final class Snapshot",
         )
-        self.assertIn("recentFileInfoRequests.record(", capture)
+        self.assertRegex(capture, r"recentFileInfoRequests\.record(?:AndGet)?\(")
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
-        self.assertIn("bindPendingFileInfoRequestTrackId(requestSong,requestSession,null)", capture)
+        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(requestSong,requestSession,null(?:,|\))")
         self.assertIn("claimForNextMetadata(session,metadataSequence", binding)
         self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
         self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
