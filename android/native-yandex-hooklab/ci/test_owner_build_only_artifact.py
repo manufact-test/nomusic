@@ -8,35 +8,39 @@ from pathlib import Path
 from unittest.mock import patch
 
 from owner_phone_diagnostic_artifact import (
-    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404)
+    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404, OUTPUT_NAME_405)
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
-    def test_a1_404_delivery_validates_the_same_receipt_path_it_writes(self):
+    def test_a1_405_delivery_validates_the_same_receipt_path_it_writes(self):
         workflow = (Path(__file__).resolve().parents[3] / ".github" / "workflows"
-                    / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
-        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-404-release-receipt.json"', workflow)
-        self.assertIn('python3 - "$RUNNER_TEMP/a1-404-release-receipt.json" "$tag" "$bundle"', workflow)
+                    / "android-a1-405-owner-build-only.yml").read_text(encoding="utf-8")
+        self.assertIn('gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-405-release-receipt.json"', workflow)
+        self.assertIn('python3 - "$RUNNER_TEMP/a1-405-release-receipt.json" "$tag" "$bundle"', workflow)
         self.assertIn('gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$download_dir"', workflow)
-        self.assertIn("CELIKOM_A1_404_RELEASE_ASSET_SHA256_VERIFIED", workflow)
-        self.assertIn(OUTPUT_NAME_404, workflow)
+        self.assertIn("CELIKOM_A1_405_RELEASE_ASSET_SHA256_VERIFIED", workflow)
+        self.assertIn(OUTPUT_NAME_405, workflow)
+        self.assertNotIn(OUTPUT_NAME_404, workflow)
         self.assertNotIn(OUTPUT_NAME_402, workflow)
         self.assertNotIn(OUTPUT_NAME_397, workflow)
-        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '404'", workflow)
-        self.assertIn("[build-only-a1-404]", workflow)
-        self.assertIn("celikom-a1-404-owner-test-", workflow)
-        self.assertIn("A1-404-HONOR50-UI-ACCEPTANCE-PLAN-RU-20261214.txt", workflow)
-        self.assertIn("node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs", workflow)
+        self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", workflow)
+        self.assertIn("[build-only-a1-405]", workflow)
+        self.assertIn("celikom-a1-405-owner-test-", workflow)
+        self.assertIn("A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt", workflow)
+        self.assertIn("test_a1_398_account_auth_token_witness.py", workflow)
+        self.assertIn("test_a1_405_account_prompt_audit.py", workflow)
+        self.assertNotIn("NativeCurrentSongTest", workflow)
+        self.assertNotIn("webpanel-current-song.test.mjs", workflow)
+        self.assertNotIn("test_a1_397_song_identity_correlation.py", workflow)
         self.assertIn('gh release delete "$previous_tag"', workflow)
         self.assertNotIn('gh release delete "$previous_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag', workflow)
         self.assertIn('provenance["package_name"] == "pro.celikom.yandex.nativeclonelab"', workflow)
-        self.assertIn('provenance["source_version_code"] == "24025542"', workflow)
         self.assertIn('provenance["owner_signer_sha256"] == "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"', workflow)
         self.assertIn('provenance["source_commit"] == os.environ["GITHUB_SHA"]', workflow)
         self.assertIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'", workflow)
-        self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'", workflow)
+        self.assertIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", workflow)
         self.assertNotIn("CELIKOM_A1_PASSPORT_SYNC_TRIAL: '0'", workflow)
-        self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'", workflow)
+        self.assertNotIn("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '0'", workflow)
         self.assertNotIn('python3 - "$RUNNER_TEMP/a1-393-release-receipt.json"', workflow)
 
     def setUp(self):
@@ -213,6 +217,19 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
+    def test_exports_a1_405_signed_update_apk_without_runtime_report(self):
+        with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "405"}):
+            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["name"], OUTPUT_NAME_405)
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertTrue(result["owner_build_only_test_only"])
+        self.assertFalse(result["native_runtime_tested"])
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
+
     def test_default_export_remains_a1_388_for_the_historical_workflow(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "388"}):
             result = export_after_build_only(self.source, self.accepted_report(), self.runner)
@@ -302,6 +319,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(
             OUTPUT_NAME_404,
             "CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk",
+        )
+        self.assertEqual(
+            OUTPUT_NAME_405,
+            "CELIKOM-A1-405-ACCOUNT-PROMPT-P0-HONOR50-20261214.apk",
         )
 
 
