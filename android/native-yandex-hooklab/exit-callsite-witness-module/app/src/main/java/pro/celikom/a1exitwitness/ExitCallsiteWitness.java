@@ -200,6 +200,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean customerReleaseHookReady;
     private boolean customerPlaybackStateHookReady;
     private final Object customerMediaSessionLock=new Object();
+    // Read-only, revision-scoped latency anchor. No timer or source-ID inference.
+    private final Object customerIdentityTimingLock=new Object();
+    private long customerIdentityTimingRevision=-1L;
+    private long customerIdentityTimingStartedMs=-1L;
     private final Map<Object,NativeCurrentSong.Metadata> customerSessionMetadata=new WeakHashMap<>();
     // Per-session metadata generation and the callback sequence that last published it.
     private final Map<Object,Long> customerSessionMetadataSequences=new WeakHashMap<>();
@@ -5340,6 +5344,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","BOUND",
             android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,claimPath);
+        long identityWaitMs=-1L;
+        synchronized(customerIdentityTimingLock) {
+            if(customerIdentityTimingRevision==current.revision
+                    &&customerIdentityTimingStartedMs>=0L
+                    &&request.capturedAtMs>=customerIdentityTimingStartedMs)
+                identityWaitMs=request.capturedAtMs-customerIdentityTimingStartedMs;
+        }
+        emitCustomerSongStatusTrace(requestTrace,"FILEINFO_IDENTITY_WAIT","MEASURED",
+            Math.max(0L,identityWaitMs),
+            identityWaitMs<0L?"NO_METADATA_ANCHOR":
+            identityWaitMs<1000L?"DELAY_LT_1S":
+            identityWaitMs<3000L?"DELAY_1_3S":
+            identityWaitMs<10000L?"DELAY_3_10S":"DELAY_OVER_10S");
         emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_REQUEST",
             "TRACK_ID_BOUND_TO_CURRENT_REVISION");
         return true;
@@ -9615,6 +9632,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(preserveStoppedTrack
             ?"stopped":customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
+        if(after==null||before==null||before.revision!=after.revision) {
+            synchronized(customerIdentityTimingLock) {
+                customerIdentityTimingRevision=after==null?-1L:after.revision;
+                customerIdentityTimingStartedMs=after==null?-1L:snapshotStartedAtMs;
+            }
+        }
         boolean rebound=!preserveStoppedTrack&&metadata!=null
             &&bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId);
         if(rebound)after=CURRENT_CUSTOMER_SONG.snapshot();
@@ -9668,8 +9691,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         syncCustomerSongState();
         emitCustomerMediaSessionSnapshotTrace(CURRENT_CUSTOMER_SONG.snapshot(),
             snapshotStartedAtMs);
-        emit("CUSTOMER_CURRENT_SONG","IDENTITY",
-            after==null?"UNKNOWN":"EXACT_TRACK_ID");
+        // Repeated PlaybackState/metadata callbacks must not evict the finite
+        // diagnostic buffer's distinct song transitions.
+        if(before==null&&after!=null || before!=null&&after==null
+                || before!=null&&after!=null&&before.revision!=after.revision)
+            emit("CUSTOMER_CURRENT_SONG","IDENTITY",
+                after==null?"UNKNOWN":"EXACT_TRACK_ID");
     }
 
     private void selectLatestActiveCustomerMediaSession() {
@@ -10628,6 +10655,26 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(!serverVerifiedAdmin || activity==null) return;
         try {
             emit("DIAGNOSTIC_EXPORT","DOWNLOADS","REQUESTED");
+            // Owner can export while a specific My Wave song is still playing.
+            // This preserves the exact privacy-safe revision/ID-bound state in
+            // the diagnostic without track names, albums or raw IDs.
+            NativeCurrentSong.State exportSong=CURRENT_CUSTOMER_SONG.state();
+            long exportWaitMs=0L;
+            synchronized(customerIdentityTimingLock) {
+                if(exportSong.song!=null&&!exportSong.hasPublisherIdentity()
+                        &&customerIdentityTimingRevision==exportSong.song.revision
+                        &&customerIdentityTimingStartedMs>=0L)
+                    exportWaitMs=Math.max(0L,
+                        android.os.SystemClock.elapsedRealtime()
+                            -customerIdentityTimingStartedMs);
+            }
+            emitCurrentSongStatusTrace(exportSong,"OWNER_EXPORT_SNAPSHOT",
+                exportSong.song==null?"NO_SONG":
+                    exportSong.hasPublisherIdentity()?"BOUND":"WAITING",
+                exportWaitMs,
+                exportSong.song==null?"NO_CURRENT_SNAPSHOT":
+                    exportSong.hasPublisherIdentity()
+                        ?"EXACT_PUBLISHER_TRACK_ID":"NO_EXACT_PUBLISHER_TRACK_ID");
             emit("DIAGNOSTIC_EXIT_SNAPSHOT","ANDROID","ON_EXPORT");
             capturePreviousProcessExits(activity);
             Uri saved=saveDiagnosticReportToDownloads(activity);

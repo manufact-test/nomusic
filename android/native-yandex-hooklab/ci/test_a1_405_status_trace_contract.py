@@ -68,6 +68,21 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("IN_FLIGHT_REQUEST", dedup)
         self.assertIn("customerVersionStatusWaiters.add(callback)", dedup)
 
+
+    def test_owner_export_target_and_fileinfo_delay_are_privacy_safe(self):
+        # The owner presses the existing export control while the problem song
+        # plays. No new UI, track-title logging, source heuristics or timers.
+        self.assertIn('"OWNER_EXPORT_SNAPSHOT"', EXIT)
+        self.assertIn('"FILEINFO_IDENTITY_WAIT"', EXIT)
+        self.assertIn('"NO_METADATA_ANCHOR"', EXIT)
+        self.assertIn('"DELAY_3_10S"', EXIT)
+        self.assertIn('customerIdentityTimingRevision==exportSong.song.revision', EXIT)
+        self.assertIn('customerIdentityTimingRevision==current.revision', EXIT)
+        self.assertIn('exportSong.hasPublisherIdentity()', EXIT)
+        self.assertIn('emitCurrentSongStatusTrace(exportSong', EXIT)
+        self.assertNotIn('prefetchProven=true', EXIT)
+        self.assertIn('if(before==null&&after!=null || before!=null&&after==null', EXIT)
+
     def test_network_trace_measures_existing_two_thread_lane_only(self):
         self.assertIn("Executors.newFixedThreadPool(2)", OWNER)
         self.assertIn("customerNetwork.execute", OWNER)
