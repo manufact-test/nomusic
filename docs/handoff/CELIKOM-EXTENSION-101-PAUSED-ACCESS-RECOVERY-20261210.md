@@ -61,3 +61,11 @@ Verified private owner delivery:
   completed listening test; the isolated unit/build/security and exact-source
   generic CI successes above are separate evidence. Owner long-pause/VPN/resume
   acceptance remains pending. public_stable remains null; no Store submission.
+
+## 14 December 2026 — current handoff stop point
+
+The owner is continuing the CELIKOM browser-extension task in a separate chat from Android. Scope remains Chrome/Brave extension 0.4.101 only. The exact owner task and mandatory next-chat waiting instruction are recorded in `CELIKOM-EXTENSION-101-NEXT-CHAT-20261214.md`.
+
+The 0.4.101 package and technical gates are complete; the real owner long-pause → VPN/network change → Play-without-Start acceptance remains unconfirmed. No later owner diagnostic export for 0.4.101 is recorded in this handoff. The next chat must **wait for the owner to specify which diagnostics to run**. Do not autonomously request/export diagnostics, change runtime code, create 0.4.102, rebuild, or publish.
+
+The 0.4.100 evidence and 0.4.101 repair described above remain the current technical baseline. The separate headless-Chrome native-media CI failure is a test-runner/media-test failure, not owner acceptance and not proof of a playback defect. Keep it separate from the 541 passing extension tests and the verified owner package.
