@@ -347,9 +347,17 @@ def audit(xapk: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--xapk", required=True, type=Path)
+    parser.add_argument("--require-isolated-account-type", action="store_true")
     args = parser.parse_args()
     try:
         result = audit(args.xapk)
+        if args.require_isolated_account_type and (
+            not result["own_account_type_trial_would_be_effective"]
+            or result["expected_final_sync_adapter_account_type"] != "CLONE_OWNED"
+            or result["expected_final_authenticator_account_type"] != "CLONE_OWNED"
+            or result["expected_final_crosses_stock_account_boundary"]
+        ):
+            raise AuditError("ACCOUNT_TYPE_TRIAL_NOT_ISOLATING")
         print("A1_405_ACCOUNT_PROMPT_AUDIT " + json.dumps(result, sort_keys=True), flush=True)
         return 0
     except (AuditError, OSError, ValueError, zipfile.BadZipFile, subprocess.TimeoutExpired) as exc:
