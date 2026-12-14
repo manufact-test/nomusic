@@ -783,10 +783,14 @@ def inspect_upstream_identity(splits, producer_methods):
             })
             return added_type
 
+        direct_type_added = False
         for event in read_events:
-            record_mediaitem_field_read(event, 0)
+            direct_type_added = record_mediaitem_field_read(event, 0) or direct_type_added
 
-        traced = base_trace
+        traced = (
+            trace_method_identity(dex, method, flags, code_off, expanded_extra)
+            if direct_type_added else base_trace
+        )
         depth_limit_reached = False
         for depth in range(1, 5):
             if traced is None:
