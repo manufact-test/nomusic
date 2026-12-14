@@ -67,7 +67,7 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
 
 
     def test_file_info_prefetch_and_response_recognition_remain_independent(self):
-        self.assertIn("recentFileInfoRequests.record(", EXIT)
+        self.assertRegex(EXIT, r"recentFileInfoRequests\.record(?:AndGet)?\(")
         self.assertIn("requestMetadataSequence", EXIT)
         self.assertIn("requestCallbackSequence", EXIT)
         self.assertIn("requestMetadataCallbackSequence", EXIT)
@@ -76,9 +76,12 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
             "private boolean rememberFileInfoRequestTrackId(Object value)",
             "private boolean bindPendingFileInfoRequestTrackId(",
         )
-        record_arguments = production_request.split(
-            "recentFileInfoRequests.record(", 1
-        )[1].split(");", 1)[0]
+        record_call = (
+            "recentFileInfoRequests.recordAndGet("
+            if "recentFileInfoRequests.recordAndGet(" in production_request
+            else "recentFileInfoRequests.record("
+        )
+        record_arguments = production_request.split(record_call, 1)[1].split(");", 1)[0]
         self.assertIn("requestMetadataCallbackSequence", record_arguments)
         self.assertNotIn("prefetchProven", record_arguments)
         self.assertNotIn(",true", record_arguments)
