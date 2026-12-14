@@ -43,6 +43,7 @@ jobs:
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -324,6 +325,7 @@ jobs:
               "owner_signer_sha256": signer,
               "install_mode": "UPDATE_EXISTING",
               "package_name": report["signed_clone_package"],
+              "source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"],
               "version_code": version_code,
               "version_name": version_name,
               "apk": apk.name,
