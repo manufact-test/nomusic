@@ -124,7 +124,7 @@ def run_gate(apk: Path) -> dict:
 
     # The fresh Redroid guest has no owner account and no publisher app installed.
     publisher_path = _guest("/system/bin/pm", "path", "ru.yandex.music")
-    if publisher_path.strip():
+    if publisher_path.strip().startswith("package:"):
         raise GateError("UNEXPECTED_PUBLISHER_APP_IN_CLEAN_GUEST")
 
     _guest("/system/bin/monkey", "-p", PACKAGE, "1", timeout=60)
