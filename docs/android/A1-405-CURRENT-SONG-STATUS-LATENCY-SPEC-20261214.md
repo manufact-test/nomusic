@@ -388,3 +388,27 @@ Update:
 - docs/android/NEXT-CHAT.md.
 
 At the end, give the owner one final APK link, SHA-256, install instructions and concise acceptance checklist. Keep the task NOT ACCEPTED until the owner reports real HONOR 50 PASS.
+
+
+## 2026-12-14 implementation status — privacy-safe trace shipped
+
+A1-405 Phase B instrumentation is implemented and included in the private diagnostic APK. The trace uses `SystemClock.elapsedRealtime()`, finite reason/outcome codes and a per-process random salt. MediaSession identity and Media Track / Publisher Track IDs are hashed before they enter logcat or the diagnostic buffer. Trace lines are bounded to 512 characters. The existing `DiagnosticSessionBuffer` cap remains 256 KiB; the Java test appends 600 representative events and verifies zero dropped/truncated events.
+
+Measured stages:
+
+1. `MEDIASESSION_SNAPSHOT`: existing snapshot publication callback.
+2. `FILEINFO_CAPTURE` and `FILEINFO_BIND`: capture sequence, exact claim path, bind result/rejection reason and age from request capture.
+3. `PRESENCE_DECISION`: no snapshot/session/track ID, in-flight dedupe, verified cache or request start.
+4. `NETWORK_QUEUE`, `NETWORK_WORKER`, `AUTH_REFRESH`, `HTTP`, `MAIN_CALLBACK_QUEUE`, `MAIN_CALLBACK`: queue wait, auth refresh, HTTP duration and main Handler wait.
+5. `PRESENCE_CALLBACK`: applied, failed, cancelled or stale-drop reason.
+6. `WEB_OBSERVER_ENQUEUE`, `WEB_OBSERVER_DISPATCH`, `WEB_PAYLOAD`, `WEB_UI_DISPATCH`, `WEB_EVAL_CALLBACK`: existing observer and WebPanel queues through completion of the existing `evaluateJavascript` callback. This is an evaluation-completion acknowledgement after the synchronous `celikomNativeResult` call, not a separate compositor/frame-paint acknowledgement; no new JS bridge or observer was added.
+
+No new polling, request, endpoint, permission, second song source or observer was introduced. The two-thread `customerNetwork` pool, auth flow and existing 3,000 ms connect / 3,500 ms read timeouts remain unchanged. The diagnostic events do not log raw IDs or sensitive payloads.
+
+### Important unchanged correlation rule
+
+`rememberFileInfoRequestTrackId()` still captures `prefetchProven=false`. `claimForNextMetadata()` still requires positive prefetch proof; `claimForCurrentMetadata()` still requires exact current metadata sequence/revision. The added `recordAndGet()` accessor returns the already-created request sequence for trace correlation only; it does not change request provenance or claim eligibility. No callback-order, title/artist or timing inference was added.
+
+### Diagnostic APK
+
+The private A1-405 diagnostic APK is built and its downloaded-back SHA is verified. See the current-state handoff and HONOR 50 diagnostic plan for the exact release link, SHA-256, package, signer and install instructions. The build is diagnostic-only; owner-device evidence is still required before any measured runtime fix.

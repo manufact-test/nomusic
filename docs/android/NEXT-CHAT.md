@@ -53,3 +53,17 @@ A1-404 runtime fix и технические CI gates PASS, но owner retest д
 ## Запреты
 
 No MAINLINE-1/frozen audio changes, Cipher/decoder/AudioTrack, Start/Stop/Restore, audio source/creator joins, Passport/AccountManager, Firebase/NAV17, account prompts, permissions, backend/payment, package/signing identity, polling, new observers, new endpoints, title/artist/time heuristics or second current-song source. No public release.
+
+
+## CELIKOM Android A1 — текущий приоритет: A1-405 Phase D
+
+A1-405 diagnostic instrumentation and private diagnostic APK are complete. Do not start from a fresh diagnosis and do not implement a speculative latency optimization.
+
+- Source commit in the delivered APK: `1bc3b0a98cda6605593ce429b9496f0970a74243`.
+- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-61ecdb4a58f3d7e4f91e/CELIKOM-A1-405-STATUS-LATENCY-DIAGNOSTIC-HONOR50-20261214.apk
+- SHA-256: `624d169ce876856d01075bb505a55b2d73851bc9efb8925272a88c124d77abed`
+- Package `pro.celikom.yandex.nativeclonelab`; versionCode `24025542` (equal to A1-404); owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Private Draft only; A1-404 Draft preserved.
+- CI/Gradle/Java/Node/Python/build-signature/provenance/downloaded-back SHA checks passed.
+
+Next: owner installs over existing A1-404 on HONOR 50, performs at least 12 My Wave ↔ native A/B transitions plus reopen/background/resume/restart checks, records playback-start-to-status-settled time and CTA/label state, and exports one complete TXT. Analyze the exact stage durations before any runtime fix. Keep fail-closed CTA, exact MediaSession → revision → Publisher Track ID correlation, ownerEpoch/stateSequence guards, MAINLINE-1 and frozen audio baseline unchanged. Do not mark accepted until actual owner PASS.

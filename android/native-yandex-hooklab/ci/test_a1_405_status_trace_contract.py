@@ -77,6 +77,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
     def test_a1_405_draft_cannot_delete_or_replace_a1_404_draft(self):
         self.assertIn("celikom-a1-405-diagnostic-", WORKFLOW)
         self.assertIn("--draft", WORKFLOW)
+        self.assertIn("CELIKOM_A1_405_DIAGNOSTIC_OWNER_TEST_DRAFT_READY", WORKFLOW)
         self.assertNotIn("gh release delete", WORKFLOW)
         self.assertNotIn("celikom-a1-404-owner-test-", WORKFLOW)
         self.assertNotIn("celikom-a1-404-owner-test-encrypted", WORKFLOW)

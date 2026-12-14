@@ -96,3 +96,37 @@ Presence query is also on a shared customerNetwork pool of two threads; access()
 One final signed A1-405 owner-test APK, package pro.celikom.yandex.nativeclonelab, persistent signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, UPDATE_EXISTING, one APK asset, SHA-256 verified locally and after download-back, source provenance and ABI verified, private unpublished Draft.
 
 Owner acceptance remains OPEN until real PASS on HONOR 50.
+
+
+## A1-405 implementation and diagnostic APK delivery — 2026-12-14
+
+### Current state
+
+- Phase A repository verification completed. Branch at diagnostic build source: `1bc3b0a98cda6605593ce429b9496f0970a74243`.
+- A1-404 runtime fix `3b6590ac5693984e2ad8bf1c4ded2ee7cfded0be`, A1-404 APK source `18b398f991f1c45063c3a344f60556b51e70ed81`, and frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` remain in ancestry. No audio, decoder, AudioTrack, renderer, creator-join, Passport, AccountManager, Firebase, permission or payment implementation files were changed by A1-405 instrumentation.
+- Runtime instrumentation commit: `ddc35febdd2ec9c767dca37304200efa3f4c54b6`.
+- Isolated A1-405 diagnostic build workflow and artifact support: `d9f240867e9296e1ad8d19b0d3e4ac0da02ce017`; follow-up commits update legacy CI contracts and source inventory without changing the trace semantics.
+- Diagnostic workflow run: [49273374111](https://github.com/manufact-test/nomusic/actions/runs/49273374111) — SUCCESS.
+- Private unpublished Draft: https://github.com/manufact-test/nomusic/releases/tag/untagged-61ecdb4a58f3d7e4f91e
+- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-61ecdb4a58f3d7e4f91e/CELIKOM-A1-405-STATUS-LATENCY-DIAGNOSTIC-HONOR50-20261214.apk
+- APK SHA-256: `624d169ce876856d01075bb505a55b2d73851bc9efb8925272a88c124d77abed`
+- APK size: 71,983,084 bytes.
+- Package: `pro.celikom.yandex.nativeclonelab`; source versionCode `24025542` (equal to A1-404); owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Packaging checks passed: one APK output, 16 source splits, 16 native libraries, all signed loader ABIs page-aligned, signer verified, source provenance recorded, downloaded-back asset SHA verified. Install mode is `UPDATE_EXISTING`; fresh install is not authorized.
+- A1-404 Draft `celikom-a1-404-owner-test-49252609069-1` was independently checked after A1-405 delivery and remains present as an unpublished Draft. A1-405 uses a separate tag prefix and has no cleanup command capable of deleting the A1-404 Draft.
+
+### Diagnostic-only scope
+
+A1-405 adds privacy-safe elapsed-time trace events for MediaSession snapshots, FileInfo capture/bind, presence decision/request/callback, network queue and worker, auth refresh, HTTP, main callback, stale callback rejection, WebPanel queue/payload and the existing evaluateJavascript completion callback. MediaSession and Publisher Track IDs are represented only by process-salted digests. No raw track IDs, titles, artists, account identifiers, email, tokens, URLs, response bodies or audio are logged.
+
+The exact FileInfo prefetch proof and revision/ownerEpoch/stateSequence checks remain unchanged. The diagnostic build does not claim that the latency is fixed. No blind runtime optimization has been made.
+
+### CI evidence
+
+Passed in the A1-405 workflow: Gradle Android module build; NativeCurrentSong regression suite; Publisher Track ID proxy tests; 25 current-song trace/correlation/privacy/buffer cases; embedded Node WebPanel A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios; A1-392/A1-393/A1-396/A1-397 regression guards; owner APK packaging guards; A1-405 privacy/build contract; source inventory and MAINLINE protection checks. A1-394 CI also completed successfully.
+
+### Next required action — owner diagnostic on HONOR 50
+
+Install the diagnostic APK as an update over the existing CELIKOM/A1-404 installation. Do not uninstall, clear data/cache, log out or authorize a fresh install. Follow `A1-405-HONOR50-DIAGNOSTIC-TEST-PLAN-RU-20261214.txt`, perform at least 12 My Wave/native transitions, record playback-start-to-status-settled time and CTA/label state, then export and provide one complete diagnostic TXT.
+
+Do not start Phase E runtime optimization until the new owner TXT is correlated and the slow stage is identified, unless a concrete static defect is proven. Do not mark A1-405 accepted until the owner reports PASS on the HONOR 50.

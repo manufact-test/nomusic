@@ -301,8 +301,8 @@ jobs:
           gh release create "$tag" "$apk" "$bundle/README-A1-405-DIAGNOSTIC-RU.txt" \
             "$bundle/BUILD-PROVENANCE.json" "$bundle/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1-405 — song identity and FileInfo correlation repair HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "PRIVATE A1-405 HONOR 50 OWNER TEST; NOT A PRODUCT RELEASE. Source includes the latest retained current-song identity, fail-closed CTA and Android 13 permission fixes. Paired ARM13 and x64 preflight are separate CI receipts, not proof of phone song flow, AccountManager prompts, or audio Stage A. Install over existing CELIKOM without uninstall or data reset; do not grant unexpected account access. See README-A1-405-DIAGNOSTIC-RU.txt and BUILD-PROVENANCE.json."
+            --title "CELIKOM A1-405 — current-song status latency diagnostic HONOR50 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "PRIVATE A1-405 DIAGNOSTIC-ONLY HONOR 50 OWNER TEST; NOT A PRODUCT RELEASE OR FINAL RUNTIME FIX. This build adds privacy-safe current-song status latency tracing only. No audio pipeline, MAINLINE-1, Passport/AccountManager or payment behavior is intentionally changed. Install over existing CELIKOM without uninstall, data reset or logout. Complete the A1-405 HONOR 50 diagnostic plan and return one complete TXT before any runtime optimization."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/a1-405-diagnostic-release-receipt.json"
           python3 - "$RUNNER_TEMP/a1-405-diagnostic-release-receipt.json" "$tag" "$bundle" <<'PY'
           import hashlib, json, pathlib, sys
@@ -325,7 +325,7 @@ jobs:
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["product_release"] is False
           assert provenance["native_runtime_gate"] == "NOT_RUN_BUILD_ONLY"
-          print("CELIKOM_A1_404_OWNER_TEST_DRAFT_READY", receipt["url"])
+          print("CELIKOM_A1_405_DIAGNOSTIC_OWNER_TEST_DRAFT_READY", receipt["url"])
           PY
           download_dir="$RUNNER_TEMP/a1-405-diagnostic-release-assets"
           mkdir -p "$download_dir"
