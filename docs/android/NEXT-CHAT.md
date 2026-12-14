@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — NEXT CHAT
 
+**АКТУАЛЬНО 14.12.2026 — третий TXT, передано в работу на FIX:** Найден систематический missed Publisher Track ID на «Моей волне»: rev11–16 подряд без FileInfo/BOUND/presence; rev16 при экспорте WAITING 11569ms; rev4 ID пришёл только спустя 9003ms. Следующий чат обязан реализовать проверенный ранний exact Publisher ID source (если удастся доказать), а не маскировать проблему API/UI или unsafe media-id. Полный evidence: `A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md`; полное ТЗ: `A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md`; **НОВОЕ ПЕРВОЕ СООБЩЕНИЕ:** `A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`. Старые first-message docs — только история. Последняя APK #49347304331 SUCCESS, но owner NOT ACCEPTED. Не делать merge, не собирать диагностику как "готовый фикс". На этом этапе только документация; код не менялся.
+
+
 **LATEST 2026-12-14:** второй диагностический заход завершён. Actions #49347304331 attempt #2 SUCCESS; единственная owner-signed combined APK в artifact `celikom-a1-405-honor50-apk` ID `16786169726`, SHA256 `6205e15090a4989ea06c5697e840496db24bb17672b9bc294589f3dd80320298`, source commit `4886bafff7df748e8fa6ba4f37fb25f84ba01c72`, runtime `acfd52ff05b8600def8164b6d07af8c64f403b56`. Это **диагностический** второй pass, не исправление отсутствующего FileInfo для Букера. Owner должен экспортировать диагностику **пока проблемный трек играет**, чтобы `OWNER_EXPORT_SNAPSHOT` однозначно привязал ревизию. Подробности — `A1-405-SECOND-HONOR50-OWNER-DIAGNOSIS-20261214.md`, разделы итогов и CURRENT-STATE §19. Не начинать новый merge/не собирать второй APK/не принимать задачу до HONOR 50 PASS.
 
 
