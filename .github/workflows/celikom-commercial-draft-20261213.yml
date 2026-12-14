@@ -65,3 +65,16 @@ jobs:
           coverage: none
       - run: php -l website/tools/stage-commercial-draft.php
       - run: php website/tests/CommercialDraftStageMysqlTest.php
+  live-anonymous-read-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirm closed site without credentials or writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in / /admin/; do
+            code=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "https://celikom.com${path}")
+            printf 'ANONYMOUS %s HTTP %s\n' "$path" "$code"
+            test "$code" = 401
+          done

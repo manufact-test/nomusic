@@ -29,7 +29,7 @@ putenv('CELIKOM_SITE_WRITE_GATE_FILE='.$base.'/private/.celikom-cms-writes.lock'
 $gate=CmsWriteQuiescence::snapshot($base.'/public');
 try{
     $plan=fn()=>CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$c);
-    $save=fn($hash,$id=$actor)=>CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$hash,$id);
+    $save=fn($hash,$id=null)=>CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$hash,$id??$actor);
     $a=$plan();$hash=$a['report']['plan_sha256'];
     check($a['report']['changed']&&$a['report']['published_id']===$p&&$a['report']['draft_version']===$v,'Bad plan');
     check(CmsDraftStore::get($pdo)['version']===$v&&CmsRevisions::publishedId($pdo)===$p,'Plan wrote DB');
