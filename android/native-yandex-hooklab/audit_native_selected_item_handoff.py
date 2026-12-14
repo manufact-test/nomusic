@@ -11056,6 +11056,20 @@ def trace_track_identity_method_cfg(
             field_ref = field_id(dex, words[1])
             field_type = field_ref[2]
             receiver_common = common_origins(states, receiver)
+            receiver_possible = possible_origins(states, receiver)
+            field_label = tracked_types.get(field_type)
+            if receiver == this_register or receiver_common or receiver_possible:
+                add_event({
+                    "pc": pc,
+                    "kind": "FIELD_READ_FROM_TYPED_RECEIVER",
+                    "receiver_is_this_on_all_paths": receiver == this_register,
+                    "receiver_identity_origins": sorted(receiver_common),
+                    "receiver_possible_identity_origins": sorted(receiver_possible),
+                    "field_value_identity_type": field_label or "UNTRACKED",
+                    "field_value_type_category": (
+                        field_label or ("OTHER_OBJECT" if field_type.startswith(("L", "[")) else "PRIMITIVE")
+                    ),
+                })
             if (
                 field_type in tracked_types
                 and (
