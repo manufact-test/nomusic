@@ -1,4 +1,5 @@
 name: CELIKOM A1 signed issuer CFG gate (const4 and wide alias regressions)
+# A1-405 continuation: execute the existing pinned signed-2025 queue/Timeline Window source-role audit; static evidence only, not prefetch proof.
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
