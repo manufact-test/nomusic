@@ -389,6 +389,7 @@ final class NativeCurrentSong {
 
         String versionLabel() {
             if(song==null)return "";
+            if(versionStatusRefreshing)return "Проверяем наличие версии CELIKOM…";
             if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
             if("none".equals(versionStatus))return "Версия песни CELIKOM ещё не загружена";
             if("pending".equals(versionStatus))return "Версия песни CELIKOM на проверке";
@@ -550,8 +551,16 @@ final class NativeCurrentSong {
             &&pinned.id.equals(current.id);
     }
 
+    private boolean matchesCurrentSnapshotAndOwnerEpochLocked(
+            Snapshot pinned,long expectedOwnerEpoch) {
+        return matchesCurrentSnapshotLocked(pinned)
+            &&(expectedOwnerEpoch==Long.MIN_VALUE
+                ||(expectedOwnerEpoch>=0L&&ownerEpoch==expectedOwnerEpoch));
+    }
+
     private boolean hasSignedGrantApprovalLocked(Snapshot pinned,long ownerEpoch) {
-        return pinned!=null&&ownerEpoch>=0L&&versionStatusFromSignedGrant
+        return pinned!=null&&ownerEpoch>=0L&&ownerEpoch==this.ownerEpoch
+            &&versionStatusFromSignedGrant
             &&signedGrantOwnerEpoch==ownerEpoch
             &&signedGrantRevision==pinned.revision
             &&matchesCurrentSnapshotLocked(pinned);
@@ -574,7 +583,7 @@ final class NativeCurrentSong {
         if(ownerEpoch<0L)return;
         boolean changed=false;
         synchronized(this) {
-            if(matchesCurrentSnapshotLocked(pinned)) {
+            if(matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)) {
                 if(!hasSignedGrantApprovalLocked(pinned,ownerEpoch)
                         ||!"approved".equals(versionStatus)||!versionFailure.isEmpty())
                     changed=true;
@@ -620,7 +629,7 @@ final class NativeCurrentSong {
     void beginVersionStatus(Snapshot pinned,long ownerEpoch) {
         boolean changed=false;
         synchronized(this) {
-            if(matchesCurrentSnapshotLocked(pinned)) {
+            if(matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)) {
                 if(hasSignedGrantApprovalLocked(pinned,ownerEpoch)) {
                     if(!"approved".equals(versionStatus)||!versionFailure.isEmpty()) {
                         versionStatus="approved";
@@ -657,7 +666,7 @@ final class NativeCurrentSong {
                 &&!"approved".equals(status))status="unknown";
         boolean changed=false;
         synchronized(this) {
-            if(matchesCurrentSnapshotLocked(pinned)) {
+            if(matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)) {
                 if(versionStatusRefreshing) {
                     versionStatusRefreshing=false;
                     changed=true;
@@ -686,7 +695,7 @@ final class NativeCurrentSong {
             failure="network_or_response_error";
         boolean changed=false;
         synchronized(this) {
-            if(matchesCurrentSnapshotLocked(pinned)) {
+            if(matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)) {
                 if(versionStatusRefreshing) {
                     versionStatusRefreshing=false;
                     changed=true;
@@ -784,24 +793,18 @@ final class NativeCurrentSong {
         if(changed)publish();
     }
 
-    /** Update the existing account-owner generation carried by every UI snapshot. */
+    /** Update the owner generation and discard all presence/identity state from its predecessor. */
     void setOwnerEpoch(long value) {
         if(value<0L)value=0L;
         boolean changed=false;
         synchronized(this) {
             if(ownerEpoch!=value) {
                 ownerEpoch=value;
-                if(publisherTrackId!=null&&publisherTrackIdOwnerEpoch!=value)
-                    clearPublisherTrackIdLocked();
-                if(signedGrantOwnerEpoch!=value) {
-                    boolean grantApproved=versionStatusFromSignedGrant;
-                    clearSignedGrantApprovalLocked();
-                    if(grantApproved&&"approved".equals(versionStatus)) {
-                        versionStatus="unknown";
-                        versionFailure="";
-                        versionStatusRefreshing=false;
-                    }
-                }
+                clearPublisherTrackIdLocked();
+                clearSignedGrantApprovalLocked();
+                versionStatus="unknown";
+                versionFailure="";
+                versionStatusRefreshing=false;
                 changed=true;
             }
         }

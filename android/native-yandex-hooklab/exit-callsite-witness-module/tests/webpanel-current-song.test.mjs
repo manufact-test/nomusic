@@ -65,6 +65,7 @@ const payload = (overrides = {}) => Object.assign({
   stateSequence: 1,
   signed: true,
   versionStatus: "none",
+  versionStatusRefreshing: false,
   versionLabel: "Версии нет",
   connectionStatus: "working",
   playbackStatus: "playing",
@@ -144,6 +145,56 @@ ui.renderCurrentSong(payload({
   canUpload: false
 }));
 assertButtons(false, true, "none");
+
+
+const refreshingUi = buildRenderer();
+refreshingUi.q("[data-suggest-panel]").hidden = false;
+refreshingUi.q("[data-upload-panel]").hidden = false;
+let refreshSequence = 1;
+for (const status of ["none", "pending", "approved"]) {
+  refreshingUi.renderCurrentSong(payload({
+    id: "media-session-refresh-" + status,
+    title: "Refresh " + status,
+    trackId: "666666666",
+    revision: 10,
+    stateSequence: refreshSequence++,
+    versionStatus: status,
+    versionStatusRefreshing: true,
+    versionLabel: "СТАРЫЙ СТАТУС " + status,
+    canSuggest: true,
+    canUpload: true
+  }));
+  assert.equal(
+    refreshingUi.q("[data-version-status]").textContent,
+    "Проверяем наличие версии CELIKOM…",
+    "refreshing must replace every stale status label"
+  );
+  assertButtons(true, true, "checking", refreshingUi);
+  assert.equal(refreshingUi.q("[data-suggest-result]").hidden, true,
+    "refreshing hides stale duplicate suggestion result");
+  assert.equal(refreshingUi.q("[data-upload-result]").hidden, true,
+    "refreshing hides stale duplicate upload result");
+  assert.equal(refreshingUi.q("[data-upload-form]").hidden, true,
+    "refreshing keeps the upload form hidden");
+}
+refreshingUi.renderCurrentSong(payload({
+  id: "media-session-refresh-complete",
+  title: "Refresh complete",
+  trackId: "666666666",
+  revision: 10,
+  stateSequence: refreshSequence++,
+  versionStatus: "pending",
+  versionStatusRefreshing: false,
+  versionLabel: "На проверке",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(refreshingUi.q("[data-version-status]").textContent, "На проверке");
+assertButtons(true, true, "pending", refreshingUi);
+assert.equal(refreshingUi.q("[data-suggest-result]").hidden, false,
+  "fresh PENDING restores the duplicate suggestion result");
+assert.equal(refreshingUi.q("[data-upload-result]").hidden, false,
+  "fresh PENDING restores the duplicate upload result");
 
 let sequence = 5;
 for (const status of ["approved", "pending", "checking", "unknown", "error"]) {

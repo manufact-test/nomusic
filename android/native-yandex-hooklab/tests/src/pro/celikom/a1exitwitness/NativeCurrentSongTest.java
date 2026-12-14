@@ -194,8 +194,9 @@ public final class NativeCurrentSongTest {
         state.beginVersionStatus(pinned);
         check("approved".equals(state.state().versionStatus)
                 &&state.state().versionStatusRefreshing
+                &&state.state().versionLabel().contains("Проверяем наличие версии CELIKOM")
                 &&!state.state().canSuggest()&&!state.state().canUpload(),
-            "background refresh preserves approved label while keeping actions disabled");
+            "background refresh keeps APPROVED internally while UI displays checking");
         state.setVersionStatusFromPresence(pinned,"approved",0L);
         check("approved".equals(state.state().versionStatus)
                 &&!state.state().versionStatusRefreshing,
@@ -233,7 +234,7 @@ public final class NativeCurrentSongTest {
         check("none".equals(refreshState.state().versionStatus)
                 &&refreshState.state().versionStatusRefreshing
                 &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload()
-                &&refreshState.state().versionLabel().contains("ещё не загружена"),
+                &&refreshState.state().versionLabel().contains("Проверяем наличие версии CELIKOM"),
             "known NONE stays visible while background refresh disables both actions");
         refreshState.setVersionStatusFromPresence(refreshSong,"none",0L);
         check(!refreshState.state().versionStatusRefreshing
@@ -243,8 +244,9 @@ public final class NativeCurrentSongTest {
         refreshState.beginVersionStatus(refreshSong);
         check("pending".equals(refreshState.state().versionStatus)
                 &&refreshState.state().versionStatusRefreshing
-                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload(),
-            "known PENDING stays visible and both actions stay disabled during refresh");
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload()
+                &&refreshState.state().versionLabel().contains("Проверяем наличие версии CELIKOM"),
+            "known PENDING is masked by checking while both actions stay disabled");
         refreshState.setVersionStatusFromPresence(refreshSong,"pending",0L);
         check("pending".equals(refreshState.state().versionStatus)
                 &&!refreshState.state().versionStatusRefreshing,
@@ -253,8 +255,9 @@ public final class NativeCurrentSongTest {
         refreshState.beginVersionStatus(refreshSong);
         check("approved".equals(refreshState.state().versionStatus)
                 &&refreshState.state().versionStatusRefreshing
-                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload(),
-            "known APPROVED stays visible and both actions stay disabled during refresh");
+                &&!refreshState.state().canSuggest()&&!refreshState.state().canUpload()
+                &&refreshState.state().versionLabel().contains("Проверяем наличие версии CELIKOM"),
+            "known APPROVED is masked by checking while both actions stay disabled");
         refreshState.setVersionFailureFromPresence(refreshSong,"http_5xx",0L);
         check("unknown".equals(refreshState.state().versionStatus)
                 &&!refreshState.state().versionStatusRefreshing
@@ -355,6 +358,7 @@ public final class NativeCurrentSongTest {
             "new metadata revision requires its own presence result before actions");
 
         NativeCurrentSong sourceGenerationState=new NativeCurrentSong();
+        sourceGenerationState.setOwnerEpoch(43L);
         sourceGenerationState.observe(NativeCurrentSong.Metadata.from(
             "54321",null,182000L,"Song source","Artist source","Album source"));
         sourceGenerationState.setSignedIn(true);
@@ -952,6 +956,66 @@ public final class NativeCurrentSongTest {
         check("".equals(state.state().versionLabel()),"missing song hides version status");
         check(updates[0]>=10,"observers receive state changes");
         state.removeObserver(observer);
+
+        // Owner generation changes clear every cached presence result, not only
+        // signed-grant approvals. Late callbacks are rejected atomically even
+        // when the MediaSession ID and metadata revision remain unchanged.
+        for(String oldStatus:new String[]{"none","pending","approved"}) {
+            NativeCurrentSong epochState=new NativeCurrentSong();
+            epochState.setOwnerEpoch(51L);
+            epochState.observe(NativeCurrentSong.Metadata.from(
+                "86420",null,182000L,"Epoch song","Artist","Album"));
+            epochState.setSignedIn(true);
+            NativeCurrentSong.Snapshot epochSong=epochState.snapshot();
+            check(epochState.setPublisherTrackId(epochSong,"51515151",51L),
+                "owner epoch fixture captures exact Publisher Track ID for "+oldStatus);
+            epochState.setVersionStatus(epochSong,oldStatus);
+            epochState.beginVersionStatus(epochSong,51L);
+            check(epochState.state().versionStatusRefreshing
+                    &&epochState.state().versionLabel().contains("Проверяем наличие версии CELIKOM")
+                    &&!epochState.state().canSuggest()&&!epochState.state().canUpload(),
+                "refresh masks "+oldStatus+" before owner epoch changes");
+            long oldSequence=epochState.state().stateSequence;
+            epochState.setOwnerEpoch(52L);
+            NativeCurrentSong.State resetEpoch=epochState.state();
+            check(resetEpoch.ownerEpoch==52L
+                    &&"unknown".equals(resetEpoch.versionStatus)
+                    &&resetEpoch.versionFailure.isEmpty()
+                    &&!resetEpoch.versionStatusRefreshing
+                    &&resetEpoch.publisherTrackId==null
+                    &&resetEpoch.publisherTrackIdOwnerEpoch==-1L
+                    &&resetEpoch.stateSequence>oldSequence,
+                "owner epoch change clears "+oldStatus+", failure, refreshing and Publisher ID");
+            check(epochState.setPublisherTrackId(epochSong,"52525252",52L),
+                "new owner epoch can bind a fresh exact Publisher Track ID");
+            epochState.setVersionStatusFromPresence(epochSong,"none",52L);
+            NativeCurrentSong.State freshEpoch=epochState.state();
+            long freshSequence=freshEpoch.stateSequence;
+            epochState.beginVersionStatus(epochSong,51L);
+            epochState.setVersionStatusFromPresence(epochSong,"approved",51L);
+            epochState.setVersionFailureFromPresence(epochSong,"http_5xx",51L);
+            epochState.setVersionApprovedFromSignedGrant(epochSong,51L);
+            NativeCurrentSong.State afterStaleCallbacks=epochState.state();
+            check(afterStaleCallbacks.stateSequence==freshSequence
+                    &&"none".equals(afterStaleCallbacks.versionStatus)
+                    &&afterStaleCallbacks.versionFailure.isEmpty()
+                    &&!afterStaleCallbacks.versionStatusRefreshing
+                    &&afterStaleCallbacks.canSuggest()
+                    &&!epochState.hasSignedGrantApproval(epochSong,51L),
+                "old-epoch begin/status/failure/grant callbacks cannot mutate fresh NONE");
+        }
+
+        NativeCurrentSong failureEpochState=new NativeCurrentSong();
+        failureEpochState.setOwnerEpoch(61L);
+        failureEpochState.observe(NativeCurrentSong.Metadata.from(
+            "86421",null,182000L,"Failure epoch song","Artist","Album"));
+        NativeCurrentSong.Snapshot failureEpochSong=failureEpochState.snapshot();
+        failureEpochState.setVersionFailure(failureEpochSong,"http_5xx");
+        failureEpochState.setOwnerEpoch(62L);
+        check("unknown".equals(failureEpochState.state().versionStatus)
+                &&failureEpochState.state().versionFailure.isEmpty()
+                &&!failureEpochState.state().versionStatusRefreshing,
+            "owner epoch change clears cached presence failures");
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }
