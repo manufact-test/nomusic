@@ -7,10 +7,9 @@
 - GitHub: https://github.com/manufact-test/nomusic
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
-- Последний подтверждённый branch HEAD после документационного checkpoint: `507c4e3e7d6e7b539500e439acb8d1ffb3fc66e2`.
 - Последний HEAD, реально проверенный owner build workflow: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`.
-- После workflow run добавлены 4 documentation-only commits; compare workflow HEAD → documentation HEAD: ahead 4, behind 0, изменены только spec, first-message handoff, owner manual и acceptance. Runtime source/build workflow/test code не менялись.
-- Compare original base → latest documentation HEAD: ahead 41, behind 0, 12 changed files.
+- После него ветка продвинулась несколькими documentation-only commits: обновлялись только spec, first-message handoff, owner manual и acceptance. Runtime source, build workflow и test code не менялись.
+- На последнем сохранённом compare original base → documentation checkpoint было ahead 41, behind 0, 12 changed files. Это значение историческое: перед началом обязательно получи live HEAD и повтори compare.
 - Основная ветка A1-404: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
