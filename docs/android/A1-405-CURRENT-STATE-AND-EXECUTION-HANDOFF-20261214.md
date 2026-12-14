@@ -347,7 +347,7 @@ Workflow [#49305133013](https://github.com/manufact-test/nomusic/actions/runs/49
 
 ---
 
-## 14. Актуальное продолжение после combined APK и новой диагностики — 14.12.2026
+## 15. Актуальное продолжение после combined APK и новой диагностики — 14.12.2026
 
 ### Текущая рабочая ветка
 
@@ -386,7 +386,7 @@ SHA-256: `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`.
 - 40 NO_UNIQUE_CANDIDATE;
 - только 6 итоговых статусов: 5 NONE, 1 APPROVED.
 
-Диагностика неполная: буфер потерял 675,474 bytes / 3,305 events; cap 256 KiB. Полный разбор внесён в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md, раздел 12.
+Диагностика неполная: буфер потерял 675,474 bytes / 3,305 events; cap 256 KiB. Полный разбор внесён в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md, раздел 14.
 
 Скриншот показывает только My Wave и neutral identity-wait label. Два TXT — один и тот же файл; сравнения album vs My Wave в этих данных нет. Сам файл не доказывает exact APK provenance.
 
