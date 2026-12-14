@@ -36,3 +36,29 @@ Protected: frozen audio `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`, Account/Pass
 - **Conclusion:** no signed-original identity-preserving `current Source/Track/generation/PeriodID → selected MediaSession.setMetadata → revision` link found. Exact per-song Publisher identity is NOT PROVEN. The separate arbitrary `tCa(String)` vs annotated FileInfo trackId semantic proof is also still absent for non-allowlisted songs. `currentPublisherTrackIdForUi()` may not be used for `setPublisherTrackId()` without both proofs.
 - First run [#49358243330](https://github.com/manufact-test/nomusic/actions/runs/49358243330) failed due too-small static parser method guard (200,000); guard raised to 800,000 (actual 254,355). Successful run proves **audit executed**, not an Android fix. No Java/Node/Python product logic, runtime, audio, account/passport, package/signing, owner APK, releases or branch merges changed.
 - **Next narrow source question:** inspect only original concrete producers and their first **two or more** upstream hops, maintaining exact receiver/argument/field aliasing across branches to the specific original Track/MediaItem and actual selected source; then separately validate the general original trackId creator-key semantic relation with FileInfo positive references. Typed proximity/call graph alone is insufficient and cannot authorize binding. A1-405 remains **NOT ACCEPTED**.
+
+
+## Follow-up audit: MediaMetadata field owner and three-hop identity path — 14.12.2026
+
+- **Runtime/source checkpoint:** `c27dda9e748a18367239f4b87671072a18d00f2d`.
+- **CI:** [Actions #49384712084](https://github.com/manufact-test/nomusic/actions/runs/49384712084), SUCCESS. This is a read-only static audit; it did not build or change an Android APK.
+- Signed original XAPK was again verified against the pinned size/hash. The bounded scan covered 254,355 signed DEX methods. No raw original identity, original method/field names, or binary was exported.
+- Six direct `MediaSession.setMetadata()` calls remain across five concrete producer methods.
+- The extended upstream walk now reaches **three hops**. It finds one typed `MEDIA_ITEM` identity edge at depth 3, with the MediaItem passed as a formal argument to a concrete callee. The audit verdict is `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
+- This is stronger than the prior depth-0/1 negative result, but it does **not** prove that this exact MediaItem is the object selected by the active original source setter/PeriodID at the time of the selected Android MediaSession metadata revision.
+- The five direct producer methods read one shared `MediaMetadata` object field. The follow-up found **1 metadata field**, **5 producer field reads**, **7 writer methods**, and **10 writer sites**. All seven writer method traces completed, but none exposed a typed Track/MediaItem/source identity origin for the value being written. The writer-call upstream walk found no common typed identity edge at depth 1 or 2.
+- No generic `tCa(String)` creator-key → annotated FileInfo `@Query(trackId)` semantic join was found. The four positive FileInfo captures from the owner diagnostic remain the only validated runtime examples; they do not justify promotion for arbitrary no-FileInfo songs.
+- Therefore both proof gaps remain open:
+  1. Same exact original MediaItem/Track and selected source generation/PeriodID → same MediaMetadata object/field → same selected MediaSession `setMetadata()` revision → CELIKOM snapshot revision.
+  2. The same original Track object → creator `tCa(String)` value and the FileInfo `@Query(trackId)` value, with positive-capture comparison.
+
+### Next bounded pass
+
+1. Start from the one typed depth-3 `MEDIA_ITEM` edge and the one discovered MediaMetadata field; do not repeat the broad 254k-method scan.
+2. Follow the exact object receiver and value written at the MediaMetadata field writer sites. Trace caller arguments, object fields, branch joins and return values until the same MediaItem/Track object is either connected to the selected original source setter/PeriodID or conclusively not connected.
+3. Prove the MediaMetadata field instance used by the producer is the same instance passed to the exact `MediaSession.setMetadata()` call and associated with the metadata sequence/snapshot revision observed by CELIKOM. Mere temporal proximity, title/artist, mediaId equality, queue index or concurrent callbacks are not a join.
+4. Separately test creator `tCa(String)` against annotated FileInfo `@Query(trackId)` using the positive FileInfo captures (MATCH / DIFFERENT / UNAVAILABLE only; salted/opaque digests only). Do not generalize a constructor string into Publisher Track ID without semantic proof.
+5. If static analysis cannot prove object identity, add a narrowly scoped read-only runtime witness using opaque per-process object tokens and exact source/session/metadata/revision generations. Revalidate the same references immediately before and after any candidate bind. Do not export raw IDs or object identities.
+6. Only after both joins are proven may a provenance receipt authorize the existing exact `setPublisherTrackId()` path. Keep the original FileInfo hook as fallback and preserve all revision, ownerEpoch, session, generation and stale-callback guards.
+
+**Decision:** Publisher Track ID source proof remains **NOT PROVEN**; A1-405 remains **NOT ACCEPTED**. No owner APK, release, branch merge, audio, Account/Passport or package/signer change was made by this audit.
