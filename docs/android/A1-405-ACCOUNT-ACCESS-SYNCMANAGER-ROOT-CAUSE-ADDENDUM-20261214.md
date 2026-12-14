@@ -4,8 +4,8 @@
 Ветка: `experiment/android-a1-account-prompt-p0-20261214`  
 Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`  
 Pre-documentation HEAD: `7c53cb309f905f3d652927811afbb5e5602e562e`  
-Current documentation handoff HEAD: `846f3b7ed5772c826bd393741ce6cfe03c7e3f4d` (ahead 64 / behind 0 / 19 changed files from A1-405 base).  
-Статус: **FRAMEWORK ROOT-CAUSE PATH IDENTIFIED / CANDIDATE FIX READY FOR OWNER BUILD / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
+Latest code/test checkpoint before documentation refresh: `45c0e761b21aad993b296ab849eb6da1376d6177` (ahead 66 / behind 0 / 19 changed files from A1-405 base; ahead 29 / behind 0 / 15 changed files from prior owner-build checkpoint).  
+Статус: **FRAMEWORK SYNCMANAGER CONSENT PATH IDENTIFIED / OWNER APK PACKAGE+SIGNER PASS / REDROID CLEAN ANDROID 13 BOOT PASS / REDROID INSTALL GATE FAILED WITH UNCLASSIFIED HOST_COMMAND_FAILED / STAGE DIAGNOSTICS RERUN #49277369062 IN PROGRESS / HONOR 50 RUNTIME ACCEPTANCE OPEN**.
 
 ## 1. Вывод
 
@@ -101,3 +101,39 @@ Runtime event `ACCOUNT_ADD;origin=CLONE_OWN;error=DENIED` из предыдущ�
 - Не устанавливать candidate на owner HONOR 50 до проверки signer/package/SHA и передачи private draft asset.
 - Не нажимать «Разрешить» в prompt во время acceptance.
 - Не объявлять P0 PASS до owner runtime acceptance.
+
+
+## 8. Latest owner build / Redroid checkpoint — 14.12.2026
+
+Workflow #49274146950: https://github.com/manufact-test/nomusic/actions/runs/49274146950
+
+- Gradle build and account-specific/static gates: PASS.
+- Publisher XAPK verification: PASS.
+- Owner APK packaging/signature: PASS. Package `pro.celikom.yandex.nativeclonelab`, size 71,978,988 bytes, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Runner-only artifact SHA-256: `b10285f10b48919277bd1c1f5fc07b6f642a858377faf157b4886ff4baaf17bc`. This is not a downloadable asset and must not be used as an owner install link.
+- Redroid host profile and clean Android 13 API 33 native ARM64+ARMv7 boot: PASS.
+- Redroid install/startup gate: FAILED / NOT TESTED, reason `HOST_COMMAND_FAILED`. The previous helper discarded command stage and exit code; the exact failing command is unknown. Do not call this a proven APK installation failure.
+- Redroid cleanup: PASS. Owner phone untouched. Private Draft Release steps were skipped. No owner APK was delivered.
+
+## 9. Safe stage-specific diagnostics and rerun
+
+Commit `45c0e761b21aad993b296ab849eb6da1376d6177` changes only A1-405 CI/test code:
+- every host/guest command now has a fixed stage label;
+- nonzero command exit is reported as stage + exit code;
+- timeout is reported as stage + timeout;
+- raw stdout/stderr and command arguments are not emitted;
+- unit tests verify stage reporting and that private stderr is not leaked.
+
+Rerun #49277369062: https://github.com/manufact-test/nomusic/actions/runs/49277369062
+
+At documentation time it was still running. Build and account-specific/static gates passed; source XAPK verification and host package preparation passed; packaging was in progress. Re-fetch the run and its final job logs before proceeding.
+
+## 10. Exact next step and acceptance boundary
+
+1. Inspect run #49277369062 through completion. If it fails, use the new stage label to fix the specific command/gate. Do not disable the gate or manufacture PASS.
+2. If clean Redroid install/resume passes, record it as Android 13 install/startup PASS only. Redroid has no owner's Yandex account, so Account prompt status remains NOT_TESTED.
+3. Only after all gates pass, create private unpublished Draft Release; verify downloaded asset package, signer, size and SHA-256. Do not publish a product release.
+4. Owner then performs bounded UPDATE_EXISTING test on HONOR 50, preserving original Yandex Music and CELIKOM data. If prompt appears, press only «Отклонить», Force stop CELIKOM and export diagnostics. Never grant access.
+5. P0 remains OPEN until owner confirms no prompt, CELIKOM session preserved, original Yandex Music functional and diagnostic TXT reviewed.
+
+The framework path is identified, but exact owner-device requester/caller and successful runtime correction are not yet proven.

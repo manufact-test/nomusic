@@ -36,12 +36,16 @@ CELIKOM A1-405 — безопасная проверка Account / Passport prom
 Отсутствие окна засчитывается только если CELIKOM действительно запустилась и вернулась на передний план после сворачивания. Если приложение не запустилось или не resumed, результат — NOT_TESTED, не PASS.
 Окончательный HONOR 50 OWNER PASS фиксируется отдельно после проверки диагностического TXT и явного подтверждения владельца. При повторяющихся окнах после одного безопасного «Отклонить» сразу остановить CELIKOM через Force stop, чтобы прекратить поток запросов.
 
-Текущий статус CI
-- Source audit подтвердил resource mismatch в baseline и выровненный clone-owned account-type candidate.
-- Account-specific suites и build step прошли.
-- Последний Redroid run #49261173253 завершился до Android boot: три попытки guest exit code 129. APK в Redroid не устанавливалась; process/resume и prompt не проверялись.
-- Private Draft Release и скачанный asset пока отсутствуют. Не устанавливать временный runner build по одному только SHA из отчёта.
-- Даже после будущего Redroid startup PASS Account prompt останется NOT_TESTED, пока не будет проверен на HONOR 50 с аккаунтом владельца.
+Текущий статус CI на 14.12.2026
+- Android 13 SyncManager account-access path найден в AOSP; clone-owned account type и sync authority candidate подготовлены. Это framework evidence, а не owner runtime proof.
+- Run #49274146950: Gradle build, account-specific/static gates, source XAPK verification, owner package/signature checks — PASS.
+- APK в runner: package `pro.celikom.yandex.nativeclonelab`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Runner-only SHA не является доступной ссылкой на asset.
+- Redroid host prerequisites и clean Android 13 native ARM64+ARMv7 boot — PASS.
+- Redroid install/launch helper завершился `HOST_COMMAND_FAILED`; конкретная команда пока не была классифицирована. Не называть это доказанным APK install failure.
+- Commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавил безопасные stage-specific error codes. Run #49277369062 повторяет owner build и gate; перед тестом получить его финальный результат.
+- Private Draft Release и проверенный скачанный asset отсутствуют. Не устанавливать runner APK на HONOR 50.
+- Account prompt на чистом Redroid не проверяется, потому что там нет аккаунта владельца. HONOR 50 acceptance остаётся обязательной.
+
 
 Ограничения этой проверки
 - Она не проверяет аудио, current-song UI, кнопки или статусы A1-404.

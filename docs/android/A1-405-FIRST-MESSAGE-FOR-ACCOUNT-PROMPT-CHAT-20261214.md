@@ -7,11 +7,11 @@
 - GitHub: https://github.com/manufact-test/nomusic
 - Рабочая ветка: `experiment/android-a1-account-prompt-p0-20261214`
 - Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`
-- Последний owner build workflow, который реально завершался на прежнем checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Это не означает, что текущий A1-405 candidate уже собран.
-- Live HEAD перед этим документационным checkpoint: `7c53cb309f905f3d652927811afbb5e5602e562e` (точный актуальный SHA всегда получай через GitHub перед изменениями).
-- Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 62, behind 0, 18 changed files. Compare last owner-build HEAD `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 25, behind 0, 12 changed files.
-- Изменения после owner-build checkpoint затрагивают только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
-- Owner build workflow содержит исправленную проверку receipt, но после исправления ещё не запускался. Не считать APK собранной.
+- Исторический owner-build checkpoint: `55bf1d4771ad0ea2d4b9b2767303741196e01ffd`. Последняя попытка owner build после него — workflow `#49274146950` на code HEAD `3058c58c5a21df25ea9d780ee5cc3933ee3fd388`; сборка и подпись APK прошли, но Redroid install/startup gate завершился с нерасшифрованным `HOST_COMMAND_FAILED`. APK владельцу не передавалась.
+- Live HEAD перед текущим документационным refresh: `45c0e761b21aad993b296ab849eb6da1376d6177`. Получай новый live HEAD перед каждым изменением.
+- Compare original A1-405 base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → pre-doc HEAD: ahead 66, behind 0, 19 changed files. Compare owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → pre-doc HEAD: ahead 29, behind 0, 15 changed files.
+- После owner-build checkpoint менялись только A1-405 CI/diagnostic scripts, workflows и docs; app runtime source, MAINLINE-1, A1-404, frozen audio и общий `docs/android/NEXT-CHAT.md` не менялись.
+- Commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавил безопасную диагностику этапа сбоя в Redroid install helper. Run `#49277369062` на этом commit запущен и на момент этого checkpoint ещё выполняется. Не считать его PASS до завершения и просмотра job log.
 - Основная ветка A1-404: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 
@@ -22,11 +22,11 @@
 1. `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — главное полное ТЗ.
 2. `docs/android/A1-405-ACCOUNT-ACCESS-SYNCMANAGER-ROOT-CAUSE-ADDENDUM-20261214.md` — актуальное доказательство framework path, DEX inventory и следующий шаг.
 3. Этот документ — передача текущего состояния.
-3. `docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md`.
-4. `docs/android/A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md`.
-5. `docs/android/A1-395-PACKAGE-AUTHORITY-FIX-HANDOFF-20261213.md`.
-6. `docs/android/A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt`.
-7. `docs/android/A1-405-HONOR50-ACCOUNT-PROMPT-ACCEPTANCE-RU-20261214.txt`.
+4. `docs/android/A1-398-HONOR50-OWNER-REJECTED-A1-397-SONG-STATUS-AND-ACCOUNT-PROMPTS-20261213.md`.
+5. `docs/android/A1-399-HANDOFF-SONG-AND-ACCOUNT-P0-20261213.md`.
+6. `docs/android/A1-395-PACKAGE-AUTHORITY-FIX-HANDOFF-20261213.md`.
+7. `docs/android/A1-405-HONOR50-OWNER-MANUAL-TEST-RU.txt`.
+8. `docs/android/A1-405-HONOR50-ACCOUNT-PROMPT-ACCEPTANCE-RU-20261214.txt`.
 
 ## Новое свидетельство: скриншот найден
 
@@ -239,3 +239,75 @@ P0 закрывается только после:
 - Redroid clean Android 13 native ARM64/ARMv7 boot прошёл в runs `49269836694` и `49269915124`. APK не устанавливалась; Account prompt там не тестировался.
 - Owner build workflow stale receipt assertion исправлен; следующий commit с marker `[build-only-a1-405]` должен запустить build-only pipeline. Он может создать только private unpublished Draft Release, не публичный релиз.
 - После получения проверенного APK владелец тестирует на HONOR 50 по обновлённому manual. Если prompt появляется — только «Отклонить», затем экспорт diagnostics. Не выдавать P0 PASS до проверки владельца.
+
+
+---
+
+# LATEST HANDOFF CHECKPOINT — 14.12.2026
+
+Это актуальный раздел. Он supersedes более ранние статусы owner build / Redroid в исторических разделах выше.
+
+## Live repository state
+
+- Repository: `manufact-test/nomusic`.
+- Branch: `experiment/android-a1-account-prompt-p0-20261214`.
+- Base: `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363`.
+- Code/test checkpoint before this documentation refresh: `45c0e761b21aad993b296ab849eb6da1376d6177`.
+- Compare base → checkpoint: ahead 66 / behind 0 / 19 changed files.
+- Compare last owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → checkpoint: ahead 29 / behind 0 / 15 changed files.
+- The compared files are A1-405 workflows, CI/diagnostic scripts and A1-405 docs only. No app runtime source changes. Do not touch A1-404, MAINLINE-1, frozen audio baseline or shared `docs/android/NEXT-CHAT.md`.
+- Always fetch live branch HEAD and repeat compare before any new edit.
+
+## Root-cause evidence already obtained
+
+1. Android 13 AOSP `SyncManager` has an account-access consent path: `SYNCABLE_NO_ACCOUNT_ACCESS` can lead to `AccountManagerInternal.requestAccountAccess()` for a SyncAdapter after the app has run.
+2. `RegisteredServicesCache` maintains one Authenticator service mapping per account type. A publisher account type collision between original Yandex Music and clone UID is a plausible explanation for the access request.
+3. Source XAPK Authenticator and SyncAdapter used publisher account type `com.yandex.passport`. The candidate aligns both to clone-owned type `com.yandex.passport.pro.celikom.yandex.nativeclonelab` and uses clone-owned authority `com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab`.
+4. This is a strong framework/root-cause path, but owner runtime proof is still missing. Do not say that the exact HONOR 50 prompt initiator has been proven.
+5. Static XAPK inventory is PARTIAL: 1 DEX-bearing APK part, 6 DEX entries, 50,335 Java files, one JADX internal decompile error. Nine AccountManager callsites were found in `com.yandex.passport.internal.core.accounts`; direct `getAuthToken` calls were not found. `getPassword()` itself does not create the user consent prompt.
+
+## Latest owner build attempt — run #49274146950
+
+- Build and account-specific/static gates: PASS.
+- Publisher XAPK verification: PASS.
+- One owner-signed APK was packaged: package `pro.celikom.yandex.nativeclonelab`, size 71,978,988 bytes, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Runner-only APK SHA-256: `b10285f10b48919277bd1c1f5fc07b6f642a858377faf157b4886ff4baaf17bc`. This is not a downloadable asset. Do not give this SHA as an install link and do not install a runner artifact on HONOR 50.
+- Redroid host prerequisites: PASS; clean Android 13 API 33 native ARM64+ARMv7 guest boot: PASS.
+- The next install/launch gate returned `HOST_COMMAND_FAILED`. At that time the helper suppressed command stage and exit code. This does **not** prove that APK install itself failed; exact failing command is unknown.
+- Cleanup passed. Owner phone was not touched. Provenance/encryption/upload/private Draft Release steps were skipped. No APK was delivered.
+- Run: https://github.com/manufact-test/nomusic/actions/runs/49274146950
+
+## Diagnostic improvement and active rerun
+
+Commit `45c0e761b21aad993b296ab849eb6da1376d6177` adds:
+- fixed stage labels for APK badging, signature verification, guest API/ABI queries, APK copy, install, package-path check, publisher-absence check, launch, Activity and process checks;
+- safe failure reasons with stage and exit code only;
+- no raw command stdout/stderr, sensitive command arguments or account data in logs;
+- unit tests proving stage-specific error reporting and no stderr leakage.
+
+Owner build rerun: https://github.com/manufact-test/nomusic/actions/runs/49277369062
+
+At the time this handoff checkpoint was written, run #49277369062 was still in progress. Its build and account-specific/static test steps had passed; publisher source verification and host package preparation had passed; the package step was in progress. **The next chat must re-fetch this run and inspect the final job log before claiming any further PASS.**
+
+## Exact next tasks
+
+1. Fetch live branch HEAD and compare again. Do not assume checkpoint SHA is still HEAD.
+2. Inspect run #49277369062 to completion. Record build/static test, package/signature, Redroid host boot, and install/resume statuses separately.
+3. If Redroid install helper fails, read the new stage-specific reason. Fix only the actual failing host/guest command or gate. Do not disable checks, force PASS or change the Android app to make CI green without evidence.
+4. If the install gate passes, verify the report states API 33, native ARM64, package installed, clone process present, foreground/resumed after settle, and no known grant Activity. This is **only clean-guest install/startup PASS**.
+5. Clean Redroid has no owner's Yandex account and no original publisher app; therefore account-access prompt is **NOT_TESTED** there even if the install gate passes.
+6. Only after all provenance gates pass, let workflow create a private unpublished Draft Release. Verify downloaded asset package, signer, size and SHA-256 again. Public release/publishing is forbidden.
+7. Only then give owner the real private asset URL + SHA and request one bounded UPDATE_EXISTING test on HONOR 50. Keep original Yandex Music installed; do not clear CELIKOM data/cache, logout or change Android accounts. If prompt appears, press only «Отклонить», then Force stop CELIKOM and export diagnostic TXT. Do not grant access.
+8. Close P0 only after owner confirms no prompt across the bounded test, CELIKOM session is intact, original Yandex Music still works, and diagnostic TXT is reviewed.
+
+## Current acceptance status
+
+- Framework SyncManager account-access path: IDENTIFIED.
+- Exact owner-device prompt initiator/caller: NOT YET PROVEN.
+- Clone-owned account type/authority candidate: BUILT; owner runtime effect NOT YET PROVEN.
+- Build/package/signer: PASS in run #49274146950.
+- Redroid Android 13 boot: PASS in run #49274146950.
+- Redroid install/resume: FAILED with unclassified `HOST_COMMAND_FAILED` in run #49274146950; diagnostic rerun #49277369062 pending at checkpoint.
+- Private Draft Release / verified download: NOT CREATED.
+- HONOR 50 runtime: NOT TESTED.
+- P0: **OPEN**.

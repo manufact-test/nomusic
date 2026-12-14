@@ -16,10 +16,11 @@ CELIKOM ANDROID A1-405 — HONOR 50 OWNER ACCEPTANCE
 
 ПРОВЕРКА
 1. Открыть CELIKOM обычным способом, не инициируя повторную авторизацию и не меняя аккаунты.
-2. Открыть/закрыть панель CELIKOM обычным способом два раза.
-3. Открыть оригинальную Яндекс Музыку и использовать её штатно.
-4. Убедиться, что CELIKOM-сессия сохранена и оригинальная Яндекс Музыка продолжает работать.
-5. Проверить, не появляется ли системный запрос доступа к аккаунту, номеру, email или другому ресурсу.
+2. Оставить телефон разблокированным примерно на 5 минут для штатного sync lifecycle.
+3. Если prompt не появился, свернуть/вернуть CELIKOM, затем выполнить Force stop и один повторный запуск; если prompt по-прежнему отсутствует, допускается ещё один такой bounded цикл. После каждого запуска ждать до 2 минут.
+4. Если prompt появился в любом цикле — не продолжать тест: нажать только «Отклонить» (если доступно), затем Force stop CELIKOM и экспортировать diagnostic TXT.
+5. Открыть оригинальную Яндекс Музыку и убедиться, что она работает; проверить сохранность CELIKOM-сессии.
+6. Экспортировать диагностический TXT независимо от того, появилось ли окно.
 
 ЕСЛИ СИСТЕМНЫЙ PROMPT ПОЯВИЛСЯ
 - Не нажимать «Разрешить», «Подтвердить», «Продолжить» или аналогичную кнопку.
@@ -70,3 +71,12 @@ HONOR 50 OWNER ACCEPTANCE — STILL OPEN
 - [ ] Export diagnostic TXT and return the test result.
 
 If any prompt appears, press only «Отклонить», capture the window and export diagnostics. Do not grant access. P0 remains OPEN until owner acceptance is complete.
+
+
+LATEST CI CHECKPOINT 14.12.2026
+
+- Run #49274146950: build/package/signature PASS; package `pro.celikom.yandex.nativeclonelab`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; clean Redroid Android 13 ARM64+ARMv7 boot PASS.
+- The Redroid install/startup helper failed with generic `HOST_COMMAND_FAILED`; the precise command was not reported. Do not label it a proven APK install failure.
+- Commit `45c0e761b21aad993b296ab849eb6da1376d6177` added safe stage-specific failure diagnostics and unit tests. Rerun #49277369062 must be inspected to completion.
+- No private Draft Release or owner-downloadable APK has been created. Do not install any runner-only APK.
+- HONOR 50 owner acceptance: NOT TESTED. P0: OPEN.

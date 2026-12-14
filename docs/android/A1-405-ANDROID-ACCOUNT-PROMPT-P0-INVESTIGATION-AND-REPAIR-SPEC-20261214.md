@@ -1,7 +1,7 @@
 # A1-405 — отдельное расследование и исправление Android Account / Passport prompt
 
 Дата: 14.12.2026  
-Статус на 14.12.2026 (после AOSP/Dex расследования): **OPEN / ANDROID 13 SYNCMANAGER ACCOUNT-ACCESS PATH IDENTIFIED / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE IMPLEMENTED IN BUILD WORKFLOW / REDROID CLEAN GUEST BOOT PASS 2x (NO APK) / OWNER APK BUILD PENDING / HONOR 50 ACCEPTANCE NOT TESTED**.
+Статус на 14.12.2026 (после owner build #49274146950): **OPEN / ANDROID 13 SYNCMANAGER CONSENT PATH IDENTIFIED, OWNER ROOT CAUSE NOT YET PROVEN / CLONE-OWNED ACCOUNT-TYPE + SYNC-AUTHORITY CANDIDATE BUILT / OWNER APK PACKAGE+SIGNER CHECKS PASS / REDROID ANDROID 13 ARM64+ARMv7 BOOT PASS / REDROID APK INSTALL GATE FAILED WITH UNCLASSIFIED HOST_COMMAND_FAILED / SAFE STAGE DIAGNOSTICS ADDED, RERUN #49277369062 IN PROGRESS / PRIVATE DRAFT NOT CREATED / HONOR 50 NOT TESTED**.
 
 ## 0. Назначение и границы
 
@@ -496,3 +496,26 @@ Candidate build должен регистрировать отдельные з�
 - sync authority: `com.yandex.passport.sync.pro.celikom.yandex.nativeclonelab`.
 
 Не закрывать P0 до owner runtime проверки на HONOR 50. Не нажимать «Разрешить», если окно появляется в тесте.
+
+
+## LATEST CHECKPOINT 14.12.2026 — owner build and Redroid install gate
+
+См. также актуальную передачу `docs/android/A1-405-FIRST-MESSAGE-FOR-ACCOUNT-PROMPT-CHAT-20261214.md` и addendum `docs/android/A1-405-ACCOUNT-ACCESS-SYNCMANAGER-ROOT-CAUSE-ADDENDUM-20261214.md`.
+
+- Live HEAD перед этим документационным refresh: `45c0e761b21aad993b296ab849eb6da1376d6177`.
+- Compare base `7a0c5fb3d7e204a899cc1d09a563fcafc02d7363` → HEAD: ahead 66 / behind 0 / 19 changed files.
+- Compare прежнего owner-build checkpoint `55bf1d4771ad0ea2d4b9b2767303741196e01ffd` → HEAD: ahead 29 / behind 0 / 15 changed files.
+- Изменённые файлы в этих compare — только A1-405 workflows, CI/diagnostic scripts и пять A1-405 документов. App runtime source не менялся; A1-404, MAINLINE-1, frozen audio и общий `docs/android/NEXT-CHAT.md` не затрагивались.
+
+Owner build workflow #49274146950 на code HEAD `3058c58c5a21df25ea9d780ee5cc3933ee3fd388`:
+- Gradle build и account-specific/static gates: PASS.
+- Publisher source XAPK verification: PASS.
+- Single owner-signed APK package: PASS; package `pro.celikom.yandex.nativeclonelab`; size 71,978,988 bytes; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- APK SHA-256 в runner report: `b10285f10b48919277bd1c1f5fc07b6f642a858377faf157b4886ff4baaf17bc`. Это только fingerprint временного runner artifact, НЕ ссылка на доступный asset; не передавать владельцу для установки.
+- Redroid host prerequisites: PASS; чистый Android 13 native ARM64+ARMv7 guest boot: PASS.
+- Следующий gate завершился `HOST_COMMAND_FAILED`. Предыдущая версия helper скрывала конкретную команду/exit code, поэтому нельзя утверждать, что именно установка APK или запуск приложения провалились. Результат: **Redroid install/startup gate NOT TESTED / FAILED, причина пока не классифицирована**.
+- Cleanup Redroid guest: PASS. Owner phone untouched. Provenance/encryption/upload/private Draft Release steps skipped; APK не передана.
+
+В commit `45c0e761b21aad993b296ab849eb6da1376d6177` добавлены безопасные stage-specific diagnostics для Redroid helper и unit tests. Новый run `#49277369062` запущен с этого commit. На момент checkpoint он ещё выполняется; итог обязательно перепроверить через GitHub Actions перед дальнейшими изменениями.
+
+**Не закрывать A1-405 и не передавать APK владельцу.** Сначала получить точный stage failure нового Redroid run, устранить причину, повторить install/resume gate и только после полного PASS разрешить создание private unpublished Draft Release. Account prompt остаётся NOT_TESTED в Redroid без owner account и требует отдельного HONOR 50 acceptance.
