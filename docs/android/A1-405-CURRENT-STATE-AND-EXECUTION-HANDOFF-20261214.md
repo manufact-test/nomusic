@@ -2,7 +2,7 @@
 
 Дата: 14.12.2026.
 
-**Статус:** song-status bug частично исправлен на уровне отображения и диагностики, но основная задержка получения/привязки Publisher Track ID ещё не устранена. Отдельная P0 Account / Passport реализована в другой ветке и прошла Redroid install/startup, но не проверена владельцем на HONOR 50; создание её private Draft Release заблокировалось правами GitHub Actions. Финальной общей APK нет.
+**Актуальный статус:** две ветки уже объединены, одна combined APK собрана и передана владельцу. Song-status исправлен только на уровне нейтрального wait label и диагностического dedup; exact Publisher Track ID binding остаётся открытой. Новая owner diagnostic показывает последнюю revision без Publisher ID и неполную выгрузку. Следующий чат продолжает работу в integration branch и после подтверждённого fix собирает одну обновлённую combined APK для HONOR 50. Account / Passport fix уже интегрирован и в этой задаче не переписывается.
 
 Следующий чат должен закончить song-status bug, затем интегрировать Account / Passport branch и выдать ровно одну общую owner APK.
 
@@ -343,3 +343,65 @@ Workflow [#49305133013](https://github.com/manufact-test/nomusic/actions/runs/49
 - Combined integration branch не создана; ветки не объединялись; APK и Draft Release не собирались.
 
 Следующий шаг — продолжать только при появлении прямого доказательства связи текущего FileInfo request с выбранным Track в существующем потоке либо после явного изменения владельцем ограничений. До этого сохранять fail-closed реализацию.
+
+
+---
+
+## 14. Актуальное продолжение после combined APK и новой диагностики — 14.12.2026
+
+### Текущая рабочая ветка
+
+Работа продолжается в уже созданной integration branch:
+`experiment/android-a1-405-combined-owner-honor50-20261214`.
+
+На начало этого документационного обновления live HEAD:
+`3a3dd4cee9c1d7592e704889010df5c29f12001f`.
+Перед кодовыми изменениями получить live HEAD повторно.
+
+Интеграция уже выполнена:
+- merge commit: `096c6433c71df5f31451987edc3c1c22cf27457`;
+- source commit combined APK: `5fd754dfa1b7d975c51518083176fca16663d122`;
+- Actions run #36: `49315346933` SUCCESS;
+- artifact: `celikom-a1-405-honor50-apk`, ID `16767271801`;
+- APK SHA-256: `003b939b0e9589426b838a32368810b675c9a9d8ee1ca9aa7e62ebc6d6120320`;
+- package/versionCode: `pro.celikom.yandex.nativeclonelab` / `24025542`;
+- owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`;
+- UPDATE_EXISTING only.
+
+**Не выполнять повторный merge current-song и Account / Passport веток.** Account / Passport уже находится в combined branch; не расследовать и не менять эту часть в текущем чате.
+
+### Новая диагностика
+
+Актуальное вложение: CELIKOM-A1-Diagnostics-1797261450254.txt (две копии с одинаковым SHA) и screenshot photo_2026-12-14_18-22-44.jpg.
+
+SHA-256: `7a246d9f3c06a37c166001eef9dcacf6b6ee555f46c3b08a44940619ffa5b306`.
+428,692 bytes / 3,314 строк.
+
+Основной результат:
+- revision 50 в последнем сохранённом фрагменте не имеет Publisher digest;
+- для неё FILEINFO_BIND = NO_MATCH, PRESENCE_DECISION = NO_EXACT_PUBLISHER_TRACK_ID;
+- WebPanel/JS render завершился за 2–3 ms;
+- всего 18 presence requests, 18 HTTP COMPLETED, 6 APPLIED и 12 STALE_DROP;
+- 13 FileInfo captures — все PREFETCH_UNPROVEN;
+- 40 NO_UNIQUE_CANDIDATE;
+- только 6 итоговых статусов: 5 NONE, 1 APPROVED.
+
+Диагностика неполная: буфер потерял 675,474 bytes / 3,305 events; cap 256 KiB. Полный разбор внесён в A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md, раздел 12.
+
+Скриншот показывает только My Wave и neutral identity-wait label. Два TXT — один и тот же файл; сравнения album vs My Wave в этих данных нет. Сам файл не доказывает exact APK provenance.
+
+### Приоритет следующего чата
+
+1. Разобрать revision-level цепочку для последнего файла, особенно 49 → 50.
+2. Проверить повторные presence requests на одной revision и 12 stale drops, не удаляя stale guards.
+3. Найти реальный callsite-level proof для next-song FileInfo prefetch. Само имя FileInfoApi не является таким proof.
+4. Проверить album reference reuse: в логе UNDER_TWO_SUCCESSFUL_EPOCHS; безопасная привязка не доказана.
+5. Если proof отсутствует — не включать prefetchProven=true и не использовать album ID/title/artist/order/timing heuristics.
+6. Внести минимальный подтверждённый fix, сохранить fail-closed CTA и нейтральный wait label.
+7. Сократить диагностический шум и обеспечить сохранение целевых событий без потерь, не увеличивая буфер автоматически.
+8. Пройти Java/Node/Python/static, Gradle, x64, paired ARM13 25/25, clone-alone ARM13 25/25 и combined provenance/signer gates.
+9. Собрать одну обновлённую combined owner APK в текущей ветке для проверки на HONOR 50.
+
+Подробная инструкция и первое сообщение: A1-405-POST-COMBINED-DIAGNOSTIC-FIRST-MESSAGE-20261214.md.
+План проверки владельцем: A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt.
+
