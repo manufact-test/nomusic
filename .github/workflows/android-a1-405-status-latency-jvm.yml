@@ -7,6 +7,9 @@ on:
     branches:
       - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
+      - 'server/src/Application.php'
+      - 'server/src/Application/TrackUploadStatusService.php'
+      - 'server/tests/status-metadata.php'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
@@ -59,6 +62,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run metadata-only PHP status contract (no deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l server/src/Application.php
+          php -l server/src/Application/TrackUploadStatusService.php
+          php -l server/tests/status-metadata.php
+          php server/tests/status-metadata.php
       - name: Compile A1-405 Java models and regression tests
         shell: bash
         run: |
