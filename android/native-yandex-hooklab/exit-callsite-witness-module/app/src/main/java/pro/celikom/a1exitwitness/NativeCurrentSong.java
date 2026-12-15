@@ -210,6 +210,20 @@ final class NativeCurrentSong {
                 current.pending=false;current.boundRevision=-1L;
             }
         }
+        synchronized boolean restorePending(Request candidate,long ownerEpoch,long nowMs) {
+            if(candidate==null || ownerEpoch<0L || candidate.ownerEpoch!=ownerEpoch)return false;
+            Request current=requests.get(candidate.key);
+            if(current!=candidate || current.sequence!=candidate.sequence
+                    || current.ownerEpoch!=ownerEpoch)return false;
+            long age=nowMs-current.capturedAtMs;
+            if(age<0L || age>REQUEST_TTL_MS) {
+                current.pending=false;current.boundRevision=-1L;
+                return false;
+            }
+            current.pending=true;
+            current.boundRevision=-1L;
+            return true;
+        }
         synchronized long revisionFor(String key,long ownerEpoch,long nowMs) {
             Request request=requests.get(key);
             if(request==null||request.pending||request.boundRevision<0L
@@ -550,6 +564,22 @@ final class NativeCurrentSong {
         }
         if(changed)publish();
         return true;
+    }
+
+    /** Roll back only the exact ID/revision/owner tuple after a failed post-bind recheck. */
+    boolean clearPublisherTrackIdIfExact(Snapshot pinned,String exactTrackId,long ownerEpoch) {
+        boolean changed=false;
+        synchronized(this) {
+            if(ownerEpoch<0L || this.ownerEpoch!=ownerEpoch
+                    || !matchesCurrentSnapshotLocked(pinned)
+                    || publisherTrackId==null || !publisherTrackId.equals(exactTrackId)
+                    || publisherTrackIdRevision!=pinned.revision
+                    || publisherTrackIdOwnerEpoch!=ownerEpoch)return false;
+            clearPublisherTrackIdLocked();
+            changed=true;
+        }
+        if(changed)publish();
+        return changed;
     }
 
     /** Return the publisher ID only for the exact current revision and owner epoch. */
