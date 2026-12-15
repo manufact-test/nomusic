@@ -4437,6 +4437,115 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final java.util.ArrayList<IssuerTrackProxyLink> issuerTrackProxyLinks=
         new java.util.ArrayList<>();
 
+    private static final class FileInfoCallRequestLink {
+        final java.lang.ref.WeakReference<Object> call;
+        final java.lang.ref.WeakReference<
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request> request;
+        boolean conflict;
+        FileInfoCallRequestLink(Object call,
+                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+            this.call=new java.lang.ref.WeakReference<>(call);
+            this.request=new java.lang.ref.WeakReference<>(request);
+        }
+    }
+    private static final class FileInfoResponseRequestLink {
+        final java.lang.ref.WeakReference<Object> response;
+        final java.lang.ref.WeakReference<
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request> request;
+        boolean conflict;
+        FileInfoResponseRequestLink(Object response,
+                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+            this.response=new java.lang.ref.WeakReference<>(response);
+            this.request=new java.lang.ref.WeakReference<>(request);
+        }
+    }
+    private final java.util.ArrayList<FileInfoCallRequestLink> fileInfoCallRequestLinks=
+        new java.util.ArrayList<>();
+    private final java.util.ArrayList<FileInfoResponseRequestLink> fileInfoResponseRequestLinks=
+        new java.util.ArrayList<>();
+
+    private synchronized void rememberFileInfoCallRequest(Object call,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        if(call==null || request==null)return;
+        for(int i=fileInfoCallRequestLinks.size()-1;i>=0;i--) {
+            FileInfoCallRequestLink previous=fileInfoCallRequestLinks.get(i);
+            Object previousCall=previous.call.get();
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request previousRequest=
+                previous.request.get();
+            if(previousCall==null || previousRequest==null) {
+                fileInfoCallRequestLinks.remove(i);
+                continue;
+            }
+            if(previousCall==call) {
+                if(previousRequest!=request)previous.conflict=true;
+                return;
+            }
+        }
+        if(fileInfoCallRequestLinks.size()>=64)fileInfoCallRequestLinks.remove(0);
+        fileInfoCallRequestLinks.add(new FileInfoCallRequestLink(call,request));
+    }
+
+    private synchronized NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+            fileInfoRequestForCall(Object call) {
+        if(call==null)return null;
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request found=null;
+        for(int i=fileInfoCallRequestLinks.size()-1;i>=0;i--) {
+            FileInfoCallRequestLink link=fileInfoCallRequestLinks.get(i);
+            Object candidateCall=link.call.get();
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request candidate=
+                link.request.get();
+            if(candidateCall==null || candidate==null) {
+                fileInfoCallRequestLinks.remove(i);
+                continue;
+            }
+            if(candidateCall!=call)continue;
+            if(link.conflict || found!=null&&found!=candidate)return null;
+            found=candidate;
+        }
+        return found;
+    }
+
+    private synchronized void rememberFileInfoResponseRequest(Object response,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        if(response==null || request==null)return;
+        for(int i=fileInfoResponseRequestLinks.size()-1;i>=0;i--) {
+            FileInfoResponseRequestLink previous=fileInfoResponseRequestLinks.get(i);
+            Object previousResponse=previous.response.get();
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request previousRequest=
+                previous.request.get();
+            if(previousResponse==null || previousRequest==null) {
+                fileInfoResponseRequestLinks.remove(i);
+                continue;
+            }
+            if(previousResponse==response) {
+                if(previousRequest!=request)previous.conflict=true;
+                return;
+            }
+        }
+        if(fileInfoResponseRequestLinks.size()>=64)fileInfoResponseRequestLinks.remove(0);
+        fileInfoResponseRequestLinks.add(new FileInfoResponseRequestLink(response,request));
+    }
+
+    private synchronized NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+            fileInfoRequestForResponse(Object response) {
+        if(response==null)return null;
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request found=null;
+        for(int i=fileInfoResponseRequestLinks.size()-1;i>=0;i--) {
+            FileInfoResponseRequestLink link=fileInfoResponseRequestLinks.get(i);
+            Object candidateResponse=link.response.get();
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request candidate=
+                link.request.get();
+            if(candidateResponse==null || candidate==null) {
+                fileInfoResponseRequestLinks.remove(i);
+                continue;
+            }
+            if(candidateResponse!=response)continue;
+            if(link.conflict || found!=null&&found!=candidate)return null;
+            found=candidate;
+        }
+        return found;
+    }
+
     private void emitIssuerProxyInspection(
             PublisherTrackIdProxyContract.Inspection inspection) {
         if (inspection == null) return;
@@ -4586,6 +4695,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             hook(concrete).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(chain -> {
                     boolean fileInfoCall = false;
+                    NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request fileInfoRequest=null;
                     try {
                         Object receiver = chain.getThisObject();
                         Object invoked = chain.getArg(1);
@@ -4603,13 +4713,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             && values.length > known.trackArgumentIndex) {
                                         NativeTrackIdBetaPolicy.mark(
                                             NativeTrackIdBetaPolicy.Step.ISSUER_HANDLER_ARGS_PRESENT);
-                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
-                                            values[known.trackArgumentIndex]);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
-                                            boolean trackIdRecorded =
-                                                rememberFileInfoRequestTrackId(
-                                                    values[known.trackArgumentIndex]);
+                                            fileInfoRequest=rememberFileInfoRequestTrackId(
+                                                values[known.trackArgumentIndex]);
+                                            boolean trackIdRecorded=fileInfoRequest!=null;
                                             if(trackIdRecorded) {
                                                 NativeTrackIdBetaPolicy.mark(
                                                     NativeTrackIdBetaPolicy.Step.FILEINFO_REQUEST_PREFETCH_CALL);
@@ -4627,6 +4735,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",
                                                     trackIdRecorded ? "TRACK_ID_RECORDED"
                                                         : "TRACK_ID_UNAVAILABLE");
+                                        } else {
+                                            STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
+                                                values[known.trackArgumentIndex]);
                                         }
                                         // BETA34: preserve the original publisher codec request.
                                         // BETA32's request-only MP3 override did not produce an observed
@@ -4658,6 +4769,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     Object callResult = chain.proceed(); // original Retrofit handler ONCE
                     if (fileInfoCall && callResult != null) {
                         try {
+                            rememberFileInfoCallRequest(callResult,fileInfoRequest);
                             installFckOkHttpCallParseResponseWitness(
                                 callResult, "RETROFIT_CALL_INSTANCE");
                         } catch (Throwable ignored) { }
@@ -4849,7 +4961,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if (rawText != null) {
                                 if (body == null) body = fallbackBody;
                                 processFckFileInfoResponse(rawResponse, body, rawText,
-                                    "RESPONSE_CONSTRUCTOR");
+                                    "RESPONSE_CONSTRUCTOR",null);
                             }
                         } catch (Throwable ignored) {
                             // Best-effort response replacement must never throw through Retrofit.
@@ -4895,7 +5007,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             String rawText = fckRawResponseUrlText(raw);
                             if (isFckFileInfoUrl(rawText))
                                 processFckFileInfoResponse(raw, body, rawText,
-                                    "RESPONSE_BODY_GETTER");
+                                    "RESPONSE_BODY_GETTER",
+                                    fileInfoRequestForResponse(response));
                         } catch (Throwable ignored) { }
                         return body;
                     });
@@ -4945,7 +5058,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 method.setAccessible(true);
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
+                        Object callObject=chain.getThisObject();
+                        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest=
+                            fileInfoRequestForCall(callObject);
                         Object response = chain.proceed();
+                        if(response!=null && exactRequest!=null)
+                            rememberFileInfoResponseRequest(response,exactRequest);
                         int calls = fckOkHttpParseResponseCalls.incrementAndGet();
                         if (calls <= 16) {
                             emit("AUDIO_FCK_PARSE_RESPONSE", "RETROFIT_OKHTTP_CALL",
@@ -5034,20 +5152,23 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object body = fckRetrofitBody(response);
             String rawText = fckRawResponseUrlText(raw);
             if (isFckFileInfoUrl(rawText))
-                processFckFileInfoResponse(raw, body, rawText, origin);
+                processFckFileInfoResponse(raw,body,rawText,origin,
+                    fileInfoRequestForResponse(response));
         } catch (Throwable ignored) {
             // Reflection failures preserve the original publisher response.
         }
     }
 
     private void processFckFileInfoResponse(
-            Object rawResponse, Object body, String rawText, String origin) {
+            Object rawResponse,Object body,String rawText,String origin,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest) {
         if (!isFckFileInfoUrl(rawText)) return;
 
         int count = fckFileInfoResponseEvents.incrementAndGet();
         String trackId = responseTrackId(rawText);
         String bodyCategory = body == null ? "BODY_NULL" : responseBodyCategory(body);
-        boolean recent = trackId != null && hasRecentFileInfoRequestTrackId(trackId);
+        boolean recent = exactRequest!=null && trackId!=null
+            && trackId.equals(exactRequest.publisherTrackId);
         if(recent)
             emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE","REQUEST_TRACK_MATCH");
         else
@@ -5056,8 +5177,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         int responseCode = originalResponseHttpCode(rawResponse);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
             trackId, recent, responseCode, bodyCategory);
-        boolean joined = eligible
-            && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+        PublisherFileInfoRevisionJoin.Context responseJoinContext=recent
+            ?currentPublisherFileInfoRevisionJoinContext(exactRequest,CURRENT_CUSTOMER_SONG.snapshot())
+            :null;
+        boolean joined=eligible && recent
+            && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(
+                exactRequest,trackId,responseJoinContext);
         // A1-341 owner diagnostic: bounded read-only per-response reasons, never a DTO patch gate.
         if(eligible && recent) {
             String lateSourceTrackId=NATIVE_RENDERER_EVIDENCE
@@ -5067,7 +5192,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_ID_RELATION",
                 STAGE_B_AUDIO.classifyConfirmedFileInfoCurrentSourceId(trackId));
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN_REASON",
-                joined?"JOINED":STAGE_B_AUDIO.classifyConfirmedOriginalFileInfoJoinReason(trackId));
+                joined?"JOINED":"STRICT_JOIN_UNAVAILABLE");
         }
         if(recent)
             emitFileInfoCorrelation(trackId,"ORIGINAL_SOURCE_JOIN",
@@ -5168,11 +5293,12 @@ public final class ExitCallsiteWitness extends XposedModule {
             && value.toLowerCase(java.util.Locale.ROOT).contains("file-info");
     }
 
-    private boolean rememberFileInfoRequestTrackId(Object value) {
+    private NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+            rememberFileInfoRequestTrackId(Object value) {
         String id=numericTrackId(value);
-        if(id==null)return false;
+        if(id==null)return null;
         String digest=trackIdDigest(id);
-        if(digest==null)return false;
+        if(digest==null)return null;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         Object requestSession;
@@ -5198,14 +5324,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             requestMetadataCallbackSequence=metadataCallbackSequence==null
                 ?0L:metadataCallbackSequence.longValue();
         }
-        // This proxy boundary has no exact next-song prefetch provenance.
-        // Keep the default prefetchProven=false; only the exact current-metadata
-        // callback path below may bind this request.
-        // Once bound, NativeCurrentSong.State is the durable Publisher Track ID
-        // source for the matching revision/owner epoch; request TTL is only for
-        // pending correlation and accepted-grant provenance.
-        // UI consumers must read this bound identity from the immutable state,
-        // not revalidate it against the expiring recent-request registry.
+        // This FileInfo proxy boundary has no exact next-song prefetch provenance.
+        // Keep prefetchProven=false, but do not interpret that as proof of current source.
         long capturedAtMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request recorded=
             recentFileInfoRequests.recordAndGet(digest,id,requestSession,ownerEpoch,
@@ -5221,18 +5341,53 @@ public final class ExitCallsiteWitness extends XposedModule {
             "PREFETCH_UNPROVEN");
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
-        // A request with the already-bound publisher ID stays on the current song.
-        // A different publisher ID remains pending for the next metadata callback,
-        // where it can be checked against the previous and (if known) next publisher ID.
-        boolean bound=bindPendingFileInfoRequestTrackId(requestSong,requestSession,null,
-            recorded==null?0L:recorded.sequence);
+        if(recorded==null)return null;
+
+        // Pass the exact object created above. Stage B must not reconstruct it
+        // from the raw ID or correlate it by a callback-time window.
+        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded);
+        boolean bound=bindPendingFileInfoRequestTrackId(
+            requestSong,requestSession,null,recorded.sequence);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);
-        return true;
+        return recorded;
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
             NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId) {
         return bindPendingFileInfoRequestTrackId(current,session,previousPublisherTrackId,0L);
+    }
+
+    private PublisherFileInfoRevisionJoin.Context
+            currentPublisherFileInfoRevisionJoinContext(
+                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+                NativeCurrentSong.Snapshot snapshot) {
+        Object selectedSession;
+        long ownerEpoch;
+        long metadataSequence=0L,callbackSequence=0L,metadataCallbackSequence=0L;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        synchronized(customerMediaSessionLock) {
+            selectedSession=currentCustomerMediaSession;
+            if(selectedSession!=null && customerActiveMediaSessions.containsKey(selectedSession)) {
+                Long metadata=customerSessionMetadataSequences.get(selectedSession);
+                Long callback=customerActiveMediaSessions.get(selectedSession);
+                Long metadataCallback=
+                    customerSessionMetadataCallbackSequences.get(selectedSession);
+                metadataSequence=metadata==null?0L:metadata.longValue();
+                callbackSequence=callback==null?0L:callback.longValue();
+                metadataCallbackSequence=metadataCallback==null
+                    ?0L:metadataCallback.longValue();
+            } else {
+                selectedSession=null;
+            }
+        }
+        // Fail closed until exact controller-token/readback, setter-event/snapshot,
+        // and same-source MediaItem/PeriodID witnesses are installed.
+        return new PublisherFileInfoRevisionJoin.Context(
+            selectedSession,ownerEpoch,metadataSequence,
+            snapshot==null?-1L:snapshot.revision,callbackSequence,
+            metadataCallbackSequence,false,false,false,false,false,
+            null,null,null,null,null,-1L,null);
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
@@ -5276,9 +5431,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,"SESSION_NOT_CURRENT");
             return false;
         }
-        // MediaSession IDs are compared only with MediaSession IDs. Publisher IDs
-        // are compared only with the already-bound publisher ID from the previous
-        // current revision; the two ID namespaces are never mixed.
         if(selectedMetadata==null||!current.id.equals(selectedMetadata.id)
                 ||metadataSequence<=0L) {
             emitCustomerSongStatusTrace(bindTrace,"FILEINFO_BIND","REJECTED",
@@ -5290,19 +5442,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             current.revision,currentOwnerEpoch);
         long nowMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
-            recentFileInfoRequests.claimForNextMetadata(session,metadataSequence,
-                current.revision,currentOwnerEpoch,currentCallbackSequence,
-                currentMetadataCallbackSequence,previousPublisherTrackId,
-                currentPublisherTrackId,nowMs);
-        String claimPath=request==null?"CLAIM_CURRENT":"CLAIM_NEXT";
-        if(request==null)
-            request=recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
+            recentFileInfoRequests.claimForCurrentMetadata(session,metadataSequence,
                 current.revision,currentOwnerEpoch,currentMetadataCallbackSequence,
                 currentPublisherTrackId,nowMs);
         if(request==null) {
             emitCustomerSongStatusTrace(bindTrace,"FILEINFO_BIND","NO_MATCH",
                 android.os.SystemClock.elapsedRealtime()-bindStartedAtMs,
-                "NO_UNIQUE_CANDIDATE");
+                "NO_UNIQUE_CURRENT_REVISION_CANDIDATE");
             return false;
         }
         NativeCurrentSongStatusTrace.Context requestTrace=customerSongStatusTraceContext(
@@ -5318,48 +5464,57 @@ public final class ExitCallsiteWitness extends XposedModule {
                 "OWNER_EPOCH_CHANGED");
             return false;
         }
+
+        PublisherFileInfoRevisionJoin.Context beforeContext=
+            currentPublisherFileInfoRevisionJoinContext(request,current);
+        String beforeJoin=STAGE_B_AUDIO.joinPublisherFileInfoRequest(request,beforeContext);
+        if(!PublisherFileInfoRevisionJoin.MATCH.equals(beforeJoin)) {
+            recentFileInfoRequests.restorePending(request,currentOwnerEpoch,
+                android.os.SystemClock.elapsedRealtime());
+            emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","PENDING",
+                android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,
+                "STRICT_JOIN_"+beforeJoin);
+            emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_BIND",
+                "STRICT_JOIN_"+beforeJoin);
+            return false;
+        }
+
         boolean bound=CURRENT_CUSTOMER_SONG.setPublisherTrackId(
             current,request.publisherTrackId,request.ownerEpoch);
         boolean stillCurrent=false;
         if(bound&&owner==nativeOwnerControl
                 &&(owner==null||owner.ownerEpoch()==currentOwnerEpoch)) {
-            synchronized(customerMediaSessionLock) {
-                Long metadataNow=customerSessionMetadataSequences.get(session);
-                Long metadataCallbackNow=customerSessionMetadataCallbackSequences.get(session);
-                stillCurrent=currentCustomerMediaSession==session
-                    &&customerActiveMediaSessions.containsKey(session)
-                    &&metadataNow!=null&&metadataNow.longValue()==metadataSequence
-                    &&metadataCallbackNow!=null
-                    &&metadataCallbackNow.longValue()==currentMetadataCallbackSequence
-                    &&customerSessionMetadata.get(session)==selectedMetadata;
-                if(stillCurrent)
-                    stillCurrent=recentFileInfoRequests.markBound(
-                        request,current.revision,currentOwnerEpoch);
+            PublisherFileInfoRevisionJoin.Context afterContext=
+                currentPublisherFileInfoRevisionJoinContext(request,current);
+            String afterJoin=STAGE_B_AUDIO.joinPublisherFileInfoRequest(request,afterContext);
+            if(PublisherFileInfoRevisionJoin.MATCH.equals(afterJoin)) {
+                synchronized(customerMediaSessionLock) {
+                    Long metadataNow=customerSessionMetadataSequences.get(session);
+                    Long metadataCallbackNow=customerSessionMetadataCallbackSequences.get(session);
+                    stillCurrent=currentCustomerMediaSession==session
+                        &&customerActiveMediaSessions.containsKey(session)
+                        &&metadataNow!=null&&metadataNow.longValue()==metadataSequence
+                        &&metadataCallbackNow!=null
+                        &&metadataCallbackNow.longValue()==currentMetadataCallbackSequence
+                        &&customerSessionMetadata.get(session)==selectedMetadata;
+                    if(stillCurrent)
+                        stillCurrent=recentFileInfoRequests.markBound(
+                            request,current.revision,currentOwnerEpoch);
+                }
             }
         }
         if(!bound||!stillCurrent||owner!=nativeOwnerControl
                 ||owner!=null&&owner.ownerEpoch()!=currentOwnerEpoch) {
+            if(bound)CURRENT_CUSTOMER_SONG.clearPublisherTrackIdIfExact(
+                current,request.publisherTrackId,currentOwnerEpoch);
             recentFileInfoRequests.reject(request);
             emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","REJECTED",
                 android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,
-                !bound?"STATE_REJECTED":"CURRENT_REVISION_OR_OWNER_CHANGED");
+                !bound?"STATE_REJECTED":"POST_BIND_REVALIDATION_FAILED");
             return false;
         }
         emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","BOUND",
-            android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,claimPath);
-        long identityWaitMs=-1L;
-        synchronized(customerIdentityTimingLock) {
-            if(customerIdentityTimingRevision==current.revision
-                    &&customerIdentityTimingStartedMs>=0L
-                    &&request.capturedAtMs>=customerIdentityTimingStartedMs)
-                identityWaitMs=request.capturedAtMs-customerIdentityTimingStartedMs;
-        }
-        emitCustomerSongStatusTrace(requestTrace,"FILEINFO_IDENTITY_WAIT","MEASURED",
-            Math.max(0L,identityWaitMs),
-            identityWaitMs<0L?"NO_METADATA_ANCHOR":
-            identityWaitMs<1000L?"DELAY_LT_1S":
-            identityWaitMs<3000L?"DELAY_1_3S":
-            identityWaitMs<10000L?"DELAY_3_10S":"DELAY_OVER_10S");
+            android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,"STRICT_JOIN_MATCH");
         emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_REQUEST",
             "TRACK_ID_BOUND_TO_CURRENT_REVISION");
         return true;
