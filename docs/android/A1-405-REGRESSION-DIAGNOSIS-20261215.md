@@ -253,3 +253,17 @@ After correcting owner CI source-list, stale version assertions and the clone-on
 The single APK passed persistent owner signer/package/version proof and Redroid Android 13 startup. Artifact `celikom-a1-405-honor50-apk` (ID 16905101848) contains APK SHA-256 `d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6`, versionCode 24025543, persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING only. No product release.
 
 **This validates packaging and startup, not song search, real FileInfo Request/Response join or audible CELIKOM replacement.** These P0 blockers require direct HONOR 50 verification with a new diagnostic TXT. Account/Passport P0 remains completed/out of scope. A1-405 is still NOT ACCEPTED.
+
+
+## 15. Diagnostic comparison handoff — after the successfully built 24025543 APK
+
+Historical old-owner TXT markers (`NO_EXACT_CALL_FRAME=5/5`, `FILEINFO_BIND/NO_MATCH=38`, `STRICT_JOIN_STALE=36`, `AUDIO_FCK_PARSE_RESPONSE_HOOK/NO_MATCHING_METHOD=5`, `REQUEST_TRACKID_UNSEEN=10`, `RESPONSE_NOT_ELIGIBLE=10`) **must not be presented as the results of the new APK**.
+
+New build source `b54bfaa7`, Actions #49589453723 SUCCESS, artifact 16905101848, APK versionCode 24025543. Real owner runtime diagnostic has not yet been provided. A1-405 remains NOT ACCEPTED.
+
+On receiving the user's ONE new complete HONOR 50 TXT in the next chat, examine separately:
+1. Exact producer handoff `MEDIAITEM_SESSION_PRODUCER`, `FILEINFO_MEDIAITEM_FRAME` (`EXACT_PRODUCER_WITNESS_ATTACHED` vs `NO_EXACT_PRODUCER_WITNESS`), `FILEINFO_BIND`, source generation, live PeriodID, ownerEpoch and current revision, `PRESENCE_DECISION`.
+2. Exact FileInfo Request → Retrofit Call / enqueue/execute → OkHttp Call → raw Response → Retrofit Response: `AUDIO_FCK_PARSE_RESPONSE_HOOK`, `AUDIO_FCK_RESPONSE_TRACK`, `AUDIO_FCK_RESPONSE_JOIN`; distinguish successful hook registration from an actual same-object response correlation.
+3. Approved *own* song actual CELIKOM audible source versus original; negative no-version original playback; do not infer source handoff from status/grant counters. Treat Mode0 deferred/Mode1 observer outcomes as separate diagnostics.
+
+Preserve owner log privacy (never commit raw TXT/track titles/IDs/tokens), all exact identity/stale guards, and frozen audio. Fix the earliest real failing causal edge with positive and negative regression tests before contemplating one further justified APK. Canonical full handoff: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`.
