@@ -1,4 +1,5 @@
 name: CELIKOM A1-405 status-only guarded API deployment
+# Status-only deployment is gated by lint, exact live anchors, atomic release and rollback.
 on:
   push:
     branches:
