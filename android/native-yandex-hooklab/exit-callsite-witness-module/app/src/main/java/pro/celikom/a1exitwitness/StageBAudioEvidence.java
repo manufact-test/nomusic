@@ -535,6 +535,11 @@ final class StageBAudioEvidence {
         }
     }
     private final ArrayList<WrapperBirth> wrapperBirths = new ArrayList<>();
+    // Same Request object created by ExitCallsiteWitness; weak and bounded.
+    // FileInfo never enters the unscoped/time-window issuer observation path.
+    private final ArrayList<WeakReference<
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request>>
+        pendingPublisherFileInfoRequests = new ArrayList<>();
     // Provenance must originate from the issuer-annotated trackId method on
     // a REAL concrete Retrofit proxy, inside the exact Gp0 Track request.
     // String IDs are never included in exported diagnostics or saved files.
@@ -699,6 +704,21 @@ final class StageBAudioEvidence {
         String id=String.valueOf(raw);
         return id.matches("[1-9][0-9]{0,23}")?id:null;
     }
+    synchronized void onPublisherAnnotatedTrackId(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        if(request==null || !NativeGrantContract.isExactTrackId(request.publisherTrackId)
+                || request.mediaSession==null || request.mediaSession.get()==null)return;
+        for(int i=pendingPublisherFileInfoRequests.size()-1;i>=0;i--) {
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request previous=
+                pendingPublisherFileInfoRequests.get(i).get();
+            if(previous==null)pendingPublisherFileInfoRequests.remove(i);
+            else if(previous==request)return;
+        }
+        if(pendingPublisherFileInfoRequests.size()>=32)
+            pendingPublisherFileInfoRequests.remove(0);
+        pendingPublisherFileInfoRequests.add(new WeakReference<>(request));
+    }
+
     synchronized void onPublisherAnnotatedTrackId(Object raw) {
         // Metadata-only issuer argument witness. Never persist the actual ID,
         // titles, request parameters, selected objects or network URLs.
@@ -944,66 +964,133 @@ final class StageBAudioEvidence {
      * only rechecks existing original creator/selected-source identity.
      * It does not mint a new ticket or authorize alternate audio.
      */
-    /** A1-341: per-eligible-FileInfo diagnostic only; preserves existing join/patch gates. */
-    synchronized String classifyConfirmedOriginalFileInfoJoinReason(String issuerId) {
-        if(sourceBatchTrace==null)return "NO_SOURCE_BATCH_TRACE";
-        if(!NativeGrantContract.isExactTrackId(issuerId))return "INVALID_FILEINFO_ISSUER_ID";
-        boolean idMatched=false, liveTicket=false, exactRefs=false, linked=false, setter=false;
-        String furthest="NO_CREATOR_KEY_MATCH";
-        for(WrapperBirth birth:wrapperBirths) {
-            if(birth.conflicted || !issuerId.equals(birth.originalConstructorKey))continue;
-            idMatched=true;
-            long now=issuerClock.getAsLong();
-            boolean fresh=false;
-            for(AsyncIssuerObservation ticket:unscopedIssuerObservations) {
-                if(!issuerId.equals(ticket.id))continue;
-                if(now>=ticket.observedElapsedMs
-                        && inIssuerWindow(now,ticket.observedElapsedMs)
-                        && inIssuerWindow(birth.bornElapsedMs,ticket.observedElapsedMs))
-                    fresh=true;
-            }
-            if(!fresh)continue;
-            liveTicket=true;
-            Object wrapper=birth.wrapper.get();
-            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
-            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
-            if(wrapper==null || track==null || album==null)continue;
-            Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
-            if(exact==null || exact[0]!=track || exact[1]!=album)continue;
-            exactRefs=true;
-            NativeTrackSourceLink link=findByWrapper(wrapper);
-            if(link==null || link.playerSourceConflicted || link.wrapper==null
-                    || link.wrapper.get()!=wrapper || link.track==null
-                    || link.track.get()!=track || link.albumInstance==null
-                    || link.albumInstance.get()!=album || link.playerSource==null)
-                continue;
-            Object source=link.playerSource.get();
-            if(source==null)continue;
-            linked=true;
-            if(!sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
-                    wrapper,track,album,source))continue;
-            setter=true;
-            String answer=sourceBatchTrace.classifyExactIssuerForCurrentOriginalSource(
-                wrapper,track,album,source,issuerId);
-            if("EXACT_CURRENT_ISSUER_GATES_PASS".equals(answer))
-                return "ELIGIBLE_BUT_UNJOINED";
-            furthest=answer;
-        }
-        if(setter)return furthest;
-        if(linked)return "CURRENT_SETTER_IDENTITY_MISMATCH";
-        if(exactRefs)return "SOURCE_LINK_IDENTITY_MISMATCH";
-        if(liveTicket)return "CREATOR_TRACK_ALBUM_MISMATCH";
-        if(idMatched)return "ISSUER_TICKET_MISSING_OR_STALE";
-        return "NO_CREATOR_KEY_MATCH";
-    }
     synchronized String classifyConfirmedFileInfoCurrentSourceId(String issuerId) {
         return sourceBatchTrace==null?"CURRENT_SOURCE_ID_UNAVAILABLE":
             sourceBatchTrace.classifyCurrentSourceIssuerRelation(issuerId);
     }
 
-    synchronized boolean onConfirmedOriginalFileInfoResponse(String issuerId) {
-        return NativeGrantContract.isExactTrackId(issuerId)
-            && reconcileLateIssuerForSelectedSource(issuerId);
+    private boolean hasExactPendingFileInfoRequest(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        for(int i=pendingPublisherFileInfoRequests.size()-1;i>=0;i--) {
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request candidate=
+                pendingPublisherFileInfoRequests.get(i).get();
+            if(candidate==null)pendingPublisherFileInfoRequests.remove(i);
+            else if(candidate==request)return true;
+        }
+        return false;
+    }
+
+    private NativeTrackSourceLink uniqueTrackSourceLinkForWrapper(Object wrapper) {
+        if(wrapper==null)return null;
+        NativeTrackSourceLink found=null;
+        for(NativeTrackSourceLink candidate:nativeTrackSourceLinks) {
+            if(candidate.wrapper==null || candidate.wrapper.get()!=wrapper)continue;
+            if(found!=null)return null;
+            found=candidate;
+        }
+        return found;
+    }
+
+    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(
+            Object wrapper,Object source) {
+        if(wrapper==null || source==null)return null;
+        OriginalMediaSourceItemLink found=null;
+        for(OriginalMediaSourceItemLink candidate:originalMediaSourceItems) {
+            if(candidate.wrapper==null || candidate.wrapper.get()!=wrapper
+                    || candidate.source==null || candidate.source.get()!=source)continue;
+            if(found!=null)return null;
+            found=candidate;
+        }
+        return found;
+    }
+
+    private ArrayList<PublisherFileInfoRevisionJoin.Candidate>
+            publisherFileInfoCandidates(
+                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+                PublisherFileInfoRevisionJoin.Context context) {
+        ArrayList<PublisherFileInfoRevisionJoin.Candidate> result=new ArrayList<>();
+        if(request==null)return result;
+        for(WrapperBirth birth:wrapperBirths) {
+            if(birth==null || birth.originalConstructorKey==null
+                    || !birth.originalConstructorKey.equals(request.publisherTrackId))continue;
+            Object wrapper=birth.wrapper==null?null:birth.wrapper.get();
+            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
+            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
+            NativeTrackSourceLink link=uniqueTrackSourceLinkForWrapper(wrapper);
+            Object linkedTrack=link==null || link.track==null?null:link.track.get();
+            Object linkedAlbum=link==null || link.albumInstance==null
+                ?null:link.albumInstance.get();
+            Object source=link==null || link.playerSource==null
+                ?null:link.playerSource.get();
+            Object[] creator=wrapper==null?null:exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+            boolean creatorExact=creator!=null && creator.length>=2
+                && creator[0]==track && creator[1]==album;
+            boolean sourceLinkExact=creatorExact && link!=null
+                && !link.playerSourceConflicted && link.wrapper!=null
+                && link.wrapper.get()==wrapper && linkedTrack==track
+                && linkedAlbum==album && source!=null
+                && sourceBatchTrace!=null
+                && sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                    wrapper,track,album,source);
+            OriginalMediaSourceItemLink itemLink=
+                uniqueOriginalMediaSourceItemLink(wrapper,source);
+            Object mediaItem=itemLink==null || itemLink.item==null
+                ?null:itemLink.item.get();
+            boolean mediaItemLinkExact=itemLink!=null && !itemLink.conflicted
+                && itemLink.wrapper!=null && itemLink.wrapper.get()==wrapper
+                && itemLink.source!=null && itemLink.source.get()==source
+                && mediaItem!=null;
+            boolean sameCurrentSource=context!=null && source!=null
+                && source==context.source;
+            long generation=sourceLinkExact && sameCurrentSource
+                ?context.sourceGeneration:-1L;
+            Object period=generation>=0L && context!=null?context.periodId:null;
+            result.add(new PublisherFileInfoRevisionJoin.Candidate(
+                birth.originalConstructorKey,track,wrapper,album,source,mediaItem,
+                generation,period,birth.creatorOwnerAtBirth,sourceLinkExact,
+                mediaItemLinkExact,birth.conflicted));
+        }
+        return result;
+    }
+
+    /**
+     * Strict read-only per-revision join. The same Request object must have
+     * been registered at the FileInfo proxy. No unscoped issuer ticket,
+     * callback-time window, or reconstructed Request is accepted here.
+     */
+    synchronized String joinPublisherFileInfoRequest(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+            PublisherFileInfoRevisionJoin.Context context) {
+        if(!hasExactPendingFileInfoRequest(request))
+            return PublisherFileInfoRevisionJoin.UNAVAILABLE;
+        ArrayList<PublisherFileInfoRevisionJoin.Candidate> candidates=
+            publisherFileInfoCandidates(request,context);
+        String before=PublisherFileInfoRevisionJoin.evaluate(request,context,candidates);
+        if(!PublisherFileInfoRevisionJoin.MATCH.equals(before))return before;
+        PublisherFileInfoRevisionJoin.Candidate selected=null;
+        for(PublisherFileInfoRevisionJoin.Candidate candidate:candidates) {
+            if(candidate!=null && request.publisherTrackId.equals(candidate.creatorTrackId)) {
+                if(selected!=null)return PublisherFileInfoRevisionJoin.AMBIGUOUS;
+                selected=candidate;
+            }
+        }
+        if(selected==null || !noteExactIssuerTicketAtSelectedSource(
+                selected.wrapper,selected.track,selected.album,request.publisherTrackId))
+            return PublisherFileInfoRevisionJoin.UNAVAILABLE;
+        ArrayList<PublisherFileInfoRevisionJoin.Candidate> afterCandidates=
+            publisherFileInfoCandidates(request,context);
+        String after=PublisherFileInfoRevisionJoin.evaluate(request,context,afterCandidates);
+        return PublisherFileInfoRevisionJoin.MATCH.equals(after)
+            ?PublisherFileInfoRevisionJoin.MATCH:PublisherFileInfoRevisionJoin.STALE;
+    }
+
+    synchronized boolean onConfirmedOriginalFileInfoResponse(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+            String responseTrackId,PublisherFileInfoRevisionJoin.Context context) {
+        return request!=null && NativeGrantContract.isExactTrackId(responseTrackId)
+            && responseTrackId.equals(request.publisherTrackId)
+            && PublisherFileInfoRevisionJoin.MATCH.equals(
+                joinPublisherFileInfoRequest(request,context));
     }
 
     // Read-only, selected-source-scoped issuer provenance. The API's
