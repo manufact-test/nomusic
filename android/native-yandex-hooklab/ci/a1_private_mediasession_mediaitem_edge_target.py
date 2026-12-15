@@ -21,6 +21,7 @@ import a1_405_signed_mediasession_source_producer_audit as producer_audit
 
 TARGET_METHOD_TOKEN="612d87030ce047ac"
 TARGET_LOGICAL_ARGUMENT_POSITION=1
+TARGET_MEDIAITEM_DESCRIPTOR=producer_audit.ITEM
 ACC_ABSTRACT=0x0400
 
 
@@ -37,7 +38,7 @@ def mediaitem_parameter(method,flags: int,logical_position: int):
     if index<0 or index>=len(parameters):
         raise ValueError("MEDIAITEM_PARAMETER_INDEX_OUT_OF_RANGE")
     descriptor=parameters[index]
-    if not descriptor.endswith("/MediaItem;"):
+    if descriptor!=TARGET_MEDIAITEM_DESCRIPTOR:
         raise ValueError("SIGNED_MEDIAITEM_PARAMETER_TYPE_MISMATCH")
     return index,descriptor,is_static
 
