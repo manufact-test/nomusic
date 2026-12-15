@@ -58,7 +58,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", capture)
-        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(requestSong,requestSession,null,?")
+        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(\s*requestSong,requestSession,null,recorded.sequence\)")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
