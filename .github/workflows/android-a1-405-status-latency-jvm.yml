@@ -6,6 +6,8 @@ on:
       - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
@@ -53,7 +55,9 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherTrackIdProxyContract.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyLookupTest.java
       - name: Run Java state, correlation, privacy and 12-transition diagnostics
@@ -62,6 +66,7 @@ jobs:
           set -euo pipefail
           build="$RUNNER_TEMP/a1-405-status-latency-tests"
           java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongTest
+          java -cp "$build" pro.celikom.a1exitwitness.PublisherFileInfoRevisionJoinTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongStatusTraceTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
