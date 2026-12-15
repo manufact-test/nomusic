@@ -5589,7 +5589,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private void recordMediaMetadataRevisionWitness(
-            MediaMetadataReadbackWitness readback,Object session,
+            MediaMetadataReadbackWitness readback,Object session,Object setterCandidate,
             NativeCurrentSong.Metadata metadata) {
         if(readback==null||session==null||metadata==null)return;
         NativeOwnerControlPlane owner=nativeOwnerControl;
@@ -5628,7 +5628,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 snapshot.revision,snapshot.revision,metadataCallbackSequence,
                 metadataCallbackSequence,selected,active,readbackMetadata!=null)
             &&PublisherFileInfoRevisionJoin.sameLocalMetadataReference(
-                readbackMetadata,readbackMetadata);
+                readbackMetadata,setterCandidate);
         if(!stable) {
             emit("CUSTOMER_CURRENT_SONG","METADATA_REVISION","READBACK_NOT_CURRENT");
             return;
@@ -9972,7 +9972,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                         if(active)selectLatestActiveCustomerMediaSession();
                         if(readback!=null&&active)
-                            recordMediaMetadataRevisionWitness(readback,session,metadata);
+                            recordMediaMetadataRevisionWitness(readback,session,candidate,metadata);
                         return result;
                     });
                 customerMetadataHookReady=true;
