@@ -26,6 +26,17 @@ jobs:
               echo "HOST=$host PATH=$path HTTP=$code"
             done
           done
+      - name: Inspect origin response headers and version fingerprints
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in api.celikom.com darkred-camel-588676.hostingersite.com; do
+            echo "ORIGIN=$host HEALTH:"
+            curl -fsS --max-time 15 "https://$host/api/v1/health" || true
+            echo
+            echo "ORIGIN=$host HEADERS:"
+            curl -sS --max-time 15 -D - -o /dev/null "https://$host/api/v1/tracks/version-status-by-metadata?service=yandex&title=Test&artist=Test&album=Test&duration_ms=180000" | head -24 || true
+          done
       - name: Verify the ORIGIN hardcoded by Android actually serves status-only endpoint
         shell: bash
         run: |
