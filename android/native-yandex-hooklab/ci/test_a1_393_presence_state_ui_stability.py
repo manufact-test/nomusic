@@ -176,14 +176,14 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"ownerEpoch",state.ownerEpoch', publish)
         self.assertIn('"stateSequence",state.stateSequence', publish)
         self.assertIn('"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch', publish)
-        self.assertIn('"versionStatusRefreshing",state.versionStatusRefreshing', publish)
+        self.assertIn('"versionStatusRefreshing",refreshing', publish)
         self.assertIn("latest.stateSequence!=state.stateSequence", publish)
 
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         render = self.between(js, "function renderCurrentSong", "function accountView")
         self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", render)
         self.assertIn("incomingSequence<currentSequence", render)
-        self.assertIn("publisherTrackIdOwnerEpoch", render)
+        self.assertIn("const displayedTrackId=hasTrack?", render)
         self.assertIn("const refreshing=!!currentSongState.versionStatusRefreshing", render)
         self.assertIn("const effectiveStatus=refreshing?", render)
         self.assertIn("currentSongState.versionStatus", render)
