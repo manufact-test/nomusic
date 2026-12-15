@@ -4467,6 +4467,16 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void rememberFileInfoCallRequest(Object call,
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
         if(call==null || request==null)return;
+        // Reuse the same bounded delegate walk used to choose parseResponse methods.
+        // The hooked receiver may be an inner OkHttpCall rather than the outer Call adapter.
+        for(Object delegate:FckOkHttpCallContract.callDelegateInstances(call)) {
+            if(delegate==null)continue;
+            rememberFileInfoCallRequestInstance(delegate,request);
+        }
+    }
+
+    private void rememberFileInfoCallRequestInstance(Object call,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
         for(int i=fileInfoCallRequestLinks.size()-1;i>=0;i--) {
             FileInfoCallRequestLink previous=fileInfoCallRequestLinks.get(i);
             Object previousCall=previous.call.get();
