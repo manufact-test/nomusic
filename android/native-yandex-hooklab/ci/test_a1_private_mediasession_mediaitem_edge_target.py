@@ -29,17 +29,17 @@ class MediaItemSessionProducerTargetTests(unittest.TestCase):
             target.mediaitem_parameter(("Lx/Y;", "m", "(Lx/A;)V"), 0, 0)
 
     def test_instance_mediaitem_formal_maps_to_xposed_argument_zero(self):
-        method=("Lx/Y;","m","(Lx/media/MediaItem;Ljava/lang/String;)V")
+        method=("Lx/Y;","m","("+target.TARGET_MEDIAITEM_DESCRIPTOR+"Ljava/lang/String;)V")
         index,descriptor,is_static=target.mediaitem_parameter(method,0,1)
         self.assertEqual(index,0)
-        self.assertEqual(descriptor,"Lx/media/MediaItem;")
+        self.assertEqual(descriptor,target.TARGET_MEDIAITEM_DESCRIPTOR)
         self.assertFalse(is_static)
 
     def test_static_mediaitem_formal_maps_without_receiver_adjustment(self):
-        method=("Lx/Y;","m","(Ljava/lang/String;Lx/media/MediaItem;)V")
+        method=("Lx/Y;","m","(Ljava/lang/String;"+target.TARGET_MEDIAITEM_DESCRIPTOR+")V")
         index,descriptor,is_static=target.mediaitem_parameter(method,8,1)
         self.assertEqual(index,1)
-        self.assertEqual(descriptor,"Lx/media/MediaItem;")
+        self.assertEqual(descriptor,target.TARGET_MEDIAITEM_DESCRIPTOR)
         self.assertTrue(is_static)
 
     def test_mediaitem_parameter_descriptor_must_be_signed_type(self):
