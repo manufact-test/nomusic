@@ -138,7 +138,7 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 - Actions #49565222922 — workflow validation SUCCESS, но build-and-deliver SKIPPED; artifacts пустые. APK не собиралась и не выдавалась.
 - Промежуточный compile run #49564114144 на 6c7b304d завершился ошибкой компиляции; readiness variable была исправлена в fcedad86 и последующие source compile на 514d8bb5 прошли. Не возвращай старую ошибку.
 
-Важно: push workflow с названием combined owner APK build-only сам по себе не означает выпуск APK. В #49565222922 job build-and-deliver был SKIPPED. Не создавай APK и не запускай защищённый delivery без отдельного нового разрешения владельца.
+Важно: название push workflow само по себе не означает выпуск APK. В #49565222922 build-and-deliver был SKIPPED. **15.12.2026 владелец дал постоянное разрешение на целевые диагностические/проверочные сборки при необходимости.** Нельзя выпускать бессмысленные версии; для A1-405 разрешена одна конкретная owner-test сборка актуального checkpoint после test/source PASS, UPDATE_EXISTING only. Release или публикация не разрешены.
 
 ## 8. Точное ДЗ следующему чату
 
@@ -182,12 +182,12 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 - A1-392, A1-393, A1-396, A1-397 retained regressions.
 - Owner artifact/provenance/signer contracts.
 - Android source compile-only с pinned signed original и ephemeral target cleanup.
-- Полный module build/provenance/Redroid startup только в разрешённом owner workflow после approval.
-- Никаких APK в промежуточных commits.
+- Полный module build/provenance/Redroid startup — только в существующем защищённом owner workflow по ранее данному разрешению на необходимую проверочную сборку.
+- Никаких пустых и повторных APK: каждый запуск должен закрывать конкретный нерешённый runtime-вопрос, с зафиксированным checkpoint.
 
 ### Этап 6 — одна owner APK и HONOR 50 acceptance
 Только когда этапы 1–5 действительно PASS:
-1. Попросить новое явное разрешение владельца на один combined owner build.
+1. Разрешение на обоснованную проверочную сборку уже получено владельцем 15.12.2026. Не переспрашивать разрешение на диагностический APK при конкретной необходимости; не создавать версию просто для отчёта.
 2. Собрать ровно одну APK с versionCode выше 24025542, тем же package и owner signer, UPDATE_EXISTING only.
 3. Проверить SHA-256, размер, signer, package, versionCode, provenance и один Actions artifact. Не создавать Release/Draft Release.
 4. Владелец устанавливает её на существующий HONOR 50 только поверх установленной CELIKOM. Не удалять приложение, не очищать data/cache, не выходить из аккаунта и не менять Android accounts.
@@ -226,3 +226,12 @@ Code commit: `1f1b80398c9976bedaae938e9ea84f4388561b17`.
 - Actions #49570862963: owner validation SUCCESS; `build-and-deliver` SKIPPED.
 
 The old Mode1/Mode0 diagnostic statuses were traced to separate read-only/deferred routes. They must not be bypassed to force Of6. The mainline FileInfo/Cipher replacement is the path to validate. A1-405 remains NOT ACCEPTED until real Request/Response/current-source joins and actual CELIKOM playback are confirmed on HONOR 50.
+
+
+## 12. Уточнение разрешений владельца — 15.12.2026
+
+**Постоянное правило для CELIKOM:** если для продолжения исправления объективно нужна диагностическая/проверочная APK, исполнитель вправе создать её без нового вопроса владельцу. Запрет касается бессмысленных сборок «абы было», параллельных версий без диагностической цели, повторных сборок того же неизменённого кода и преждевременной публикации.
+
+Текущее решение: после Java/JVM/WebPanel и Android compile-only PASS для `1f1b803` требуется одна owner-test версия, потому что exact Request→Response и фактическую CELIKOM-подмену на HONOR 50 нельзя подтвердить компиляцией. Сборка допускается существующим owner workflow, с package `pro.celikom.yandex.nativeclonelab`, старым owner signer, `versionCode 24025543` (больше 24025542) и только `UPDATE_EXISTING`. До установки/акцепта статус A1-405 остаётся NOT ACCEPTED. Если сборка провалится — исправлять конкретную причину, а не выпускать череду бессмысленных APK.
+
+Документировать source SHA, run ID, signer, SHA, размер и результат Redroid; предоставлять владельцу один итоговый artifact с понятным чек-листом. Не создавать Release/Draft, не публиковать, не удалять приложение/аккаунты и не менять frozen audio baseline.

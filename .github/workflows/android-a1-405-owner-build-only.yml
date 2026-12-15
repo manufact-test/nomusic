@@ -77,7 +77,9 @@ jobs:
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'
+      # Authorized single purpose-built A1-405 HONOR 50 diagnostic checkpoint (15 Dec 2026).
+      # Update over existing installation only; no release or unattended rollout.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025543'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -406,7 +408,7 @@ jobs:
           match = re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging)
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
-          assert version_code.isdigit()
+          assert version_code.isdigit() and int(version_code) > 24025542
 
           receipt = {
               "schema": 1,

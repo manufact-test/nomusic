@@ -84,7 +84,7 @@ No frozen audio component was changed.
 2. Confirm real Request → Retrofit Call → OkHttp Call → raw Response → Retrofit Response association. The JVM contract tests pass, but the prior runtime's `NO_MATCHING_METHOD` result has not yet been disproved on device.
 3. Confirm an approved own song receives the CELIKOM source and that a missing version, invalid grant or stale source leaves original playback intact.
 4. Run any remaining platform/ABI/provenance gates required by the owner handoff.
-5. Only after pre-build technical gates pass, obtain new explicit owner approval for exactly one combined APK. VersionCode must exceed 24025542, same package/signer, UPDATE_EXISTING only. No Release/Draft.
+5. On 15 Dec 2026 owner granted standing permission for purposeful diagnostic/verification APKs without repeatedly asking. One combined A1-405 runtime-validation APK is now justified after existing source/tests PASS; use versionCode 24025543, same package/signer, UPDATE_EXISTING only. Never publish or create Release/Draft. No gratuitous/repeated parallel builds.
 6. Owner acceptance on the existing HONOR 50 remains mandatory. Host/JVM/Redroid passes are not device acceptance.
 
 ## Protected scope
@@ -95,3 +95,12 @@ No frozen audio component was changed.
 - Frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` remains frozen.
 - No backend/payment/Firebase/permission/package/signer changes.
 - No raw owner TXT, raw track IDs, track titles, object addresses or private vendor data in Git.
+
+
+## Owner diagnostic-build authorization (15 December 2026)
+
+Owner explicitly clarified: diagnostic or verification builds are allowed whenever they advance a specific open blocker. Do not repeatedly seek consent for a necessary diagnostic APK. Do not generate intermediate APKs merely to have another build, and do not release/publish the application.
+
+Decision for code `1f1b803`: exact producer MediaItem handoff and Call/Response tests PASS on host, Android Java compile PASS, but runtime audio substitution and exact FileInfo join are not yet proven. One purposeful A1-405 HONOR 50 build is therefore justified, with unchanged package/signature, UPDATE_EXISTING only, no cleanup/reinstall and versionCode `24025543`. This is a **test artifact, not release acceptance**; capture diagnostics and evaluate positive/negative song paths on the one existing phone.
+
+The existing protected owner-build workflow remains the only approved build route. Record real Actions run outcome; no build is considered successful until artifact provenance and checks pass. No further build on unchanged code merely to rerun an experiment.
