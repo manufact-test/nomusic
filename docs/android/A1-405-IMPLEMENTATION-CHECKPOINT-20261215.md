@@ -133,3 +133,10 @@ Corrected monotonic version test on code/docs commit `8a5d3d17365b7d486426b59138
 Explicitly passed: Java model state and async identity/correlation, embedded WebPanel, retained A1-392/393/396/397, A1-405 trace/privacy and owner-artifact contracts. The 24025543 workflow version now satisfies the strict numeric >24025542 contract. No APK was built by test-only validation.
 
 Owner-authorized diagnostic release gate: one combined A1-405 build is now requested through the EXISTING protected owner workflow and the commit marker below. Purpose remains to verify real HONOR 50 identity, Request→Response and audio replacement; product acceptance NOT YET established. Do not retry unchanged code after a successful APK.
+
+
+## Build trigger path correction — 15.12.2026
+
+The documentation-only marker commit `b83faee74b98c56c3714e7e6869d6ca53a97747e` did **not** create an Actions run: the existing owner workflow's push paths do not include docs. No APK or extra run was created by it.
+
+To trigger the single authorized owner diagnostic on the already test-only-validated code, the protected workflow file itself is updated with a comment-only checkpoint annotation and the existing `[build-only-a1-405]` commit marker. This matches the workflow's existing push path filter, without altering executable build logic or audio code. The resulting build commit SHA is the provenance target.
