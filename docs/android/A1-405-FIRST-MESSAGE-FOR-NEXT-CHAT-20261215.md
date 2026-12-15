@@ -14,7 +14,7 @@
 
 - Репозиторий: manufact-test/nomusic
 - Рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214
-- Кодовый checkpoint перед этим documentation update: bf2eb3839369ed33a079ab0e9b9f72e1154e68e9
+- Кодовый checkpoint перед этим documentation update: 1f1b80398c9976bedaae938e9ea84f4388561b17
 - После документационного коммита HEAD изменится только из-за docs. Получи live HEAD перед первым действием.
 - Никаких новых веток, повторных merge, cherry-pick из исходных веток или параллельных APK.
 - Song-status и Account / Passport P0 уже объединены. Passport P0 завершён и вне текущего объёма. Сохраняй его код без изменений; не расследуй и не переписывай его повторно.
@@ -211,4 +211,18 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 
 ## 10. Текущий итог
 
-A1-405 — NOT ACCEPTED. Test-only regression на bf2eb383 прошёл. Source compile-only на 514d8bb5 и на актуальном bf2eb383 прошёл. Последний результат #49565222855 — BUILD SUCCESSFUL, NO APK. Producer async MediaItem handoff не доказан, FileInfo runtime Call/Response join ещё не подтверждён на HONOR 50, Stage B audio replacement не восстановлена и не проверена. APK не выпускалась. Следующий чат должен продолжить исправления по этапам 1–6, без повторного общего расследования и без преждевременной сборки.
+A1-405 — NOT ACCEPTED. Code checkpoint `1f1b803` содержит bounded exact MediaItem producer handoff и strict FileInfo response patch gate. Test-only regressions #49570862711 и Android source compile-only #49570862801 — SUCCESS; owner validation #49570862963 — SUCCESS, build-and-deliver SKIPPED. Static audit по исходному field-register остаётся отрицательным. Runtime Request/Response join, фактическая CELIKOM audio replacement и HONOR 50 acceptance ещё не подтверждены. APK не выпускалась. Продолжать с реальной runtime-проверки; не повторять broad audit и не собирать APK без нового явного разрешения.
+
+
+## 11. Latest implementation addendum — 15.12.2026
+
+Code commit: `1f1b80398c9976bedaae938e9ea84f4388561b17`.
+
+- Producer handoff: weak bounded registry stores the exact signed-producer MediaItem after successful return. A later callback resolves it only against the exact currently selected renderer MediaItem reference; all existing source/PeriodID/generation/ownerEpoch checks remain.
+- FileInfo replacement: exact current-source join is now mandatory before the signed grant can patch the DTO.
+- New async producer-return integration test and existing Call/Response execution-scope tests passed.
+- Actions #49570862711: test-only regressions SUCCESS.
+- Actions #49570862801: pinned-XAPK Android Java compile SUCCESS; narrow original field-register audit still returns `MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`; no APK.
+- Actions #49570862963: owner validation SUCCESS; `build-and-deliver` SKIPPED.
+
+The old Mode1/Mode0 diagnostic statuses were traced to separate read-only/deferred routes. They must not be bypassed to force Of6. The mainline FileInfo/Cipher replacement is the path to validate. A1-405 remains NOT ACCEPTED until real Request/Response/current-source joins and actual CELIKOM playback are confirmed on HONOR 50.

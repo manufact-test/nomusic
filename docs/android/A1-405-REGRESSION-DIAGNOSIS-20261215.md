@@ -213,3 +213,34 @@ Actions #49565222855 on code commit bf2eb3839369ed33a079ab0e9b9f72e1154e68e9 —
 - No APK assemble, signing, upload or owner delivery was performed.
 
 This confirms source compilation of the Retrofit enqueue/execute scope change. It does not prove producer async MediaItem identity, real device Call/Response mapping or Stage B audio replacement.
+
+
+## 12. Implementation follow-up — 15.12.2026, code 1f1b803
+
+Latest code commit: `1f1b80398c9976bedaae938e9ea84f4388561b17`.
+
+### Producer handoff implemented
+
+A bounded weak registry now retains the exact MediaItem argument from the signed producer after the original call returns. Later FileInfo/MediaSession callbacks can resolve it only when the existing live renderer witness independently returns the same object reference. The current renderer witness revalidates the exact live SLOT_B/PeriodID, source generation, source tuple and ownerEpoch before the producer frame is accepted. No ID/title/artist/queue/time/order inference was added.
+
+The new regression test covers producer return, ThreadLocal cleanup, a later executor/thread, exact same object, different object, ownerEpoch mismatch and expiry. It passes in Actions #49570862711.
+
+### FileInfo replacement gate strengthened
+
+The FileInfo response patcher now requires `joined == true` before it can request the signed grant and patch the DTO. A response without the exact current-source join remains original. The Call/Response JVM correlation and execution-scope tests pass, but actual runtime Request → Retrofit Call → OkHttp Call → Response → Retrofit Response association remains unconfirmed on HONOR 50.
+
+### Stage B diagnosis
+
+The old owner TXT is evidence from the regressed APK:
+- Mode1 is a read-only observer; its original return is passed through unchanged. Mode2 selected the original Exo player in that session.
+- Mode0 deferred because the exact current setter/proof and first-open source chain were not fully attested. The same TXT records missing exact IR8 factory linkage and `CURRENT_SOURCE_NOT_ATTESTED`.
+- These are separate fail-closed experimental routes. Do not force an Of6 return or bypass the setter/PeriodID/first-open guards. The mainline replacement to validate is FileInfo → exact Response/current-source join → signed CELIKOM URL → existing Cipher/audio path.
+
+### Validation
+
+- Actions #49570862711 — test-only regressions SUCCESS.
+- Actions #49570862801 — pinned XAPK verified, six existing plus new MediaItem target generated, Android Java compile BUILD SUCCESSFUL, cleanup complete, no APK.
+- Actions #49570862963 — owner validation SUCCESS; build-and-deliver SKIPPED.
+- Narrow field-register audit still returns `MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`. This remains a negative verdict for that original field/register path; it is not the verdict for the new exact renderer-reference bridge.
+
+**A1-405 remains NOT ACCEPTED.** Runtime identity, real Call/Response mapping, actual CELIKOM audio replacement and HONOR 50 owner acceptance remain open. No APK was created.

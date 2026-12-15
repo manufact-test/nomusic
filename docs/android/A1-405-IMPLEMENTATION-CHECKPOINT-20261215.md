@@ -2,77 +2,96 @@
 
 ## Status
 
-P0 regression remains OPEN / NOT ACCEPTED. No new APK was built or delivered in this checkpoint.
+**P0 remains OPEN / NOT ACCEPTED.** Source changes and host regressions are green, but real FileInfo runtime correlation and actual CELIKOM audio replacement have not been verified on HONOR 50. No APK was built, signed, uploaded or delivered.
 
-Repository: manufact-test/nomusic  
-Branch: experiment/android-a1-405-combined-owner-honor50-20261214  
-Code checkpoint: bf2eb3839369ed33a079ab0e9b9f72e1154e68e9
+Repository: `manufact-test/nomusic`  
+Branch: `experiment/android-a1-405-combined-owner-honor50-20261214`  
+Previous HEAD: `b90793fe1689fde17ddbea2075b6a7c955f14eb0`  
+Latest code checkpoint: `1f1b80398c9976bedaae938e9ea84f4388561b17`
 
-## What changed
+## Implemented in 1f1b803
 
-### FileInfo identity correlation
-- Separate weak-reference identity maps for Retrofit Call, raw OkHttp Call and Response.
-- Exact delegate Call instances can map to the same Request without false conflict.
-- A single Call or Response object cannot be rebound to a different Request; conflicts invalidate both sides.
-- No URL, Track ID, time, response text or ordering join.
+### Producer → asynchronous MediaItem identity
 
-### Runtime boundaries
-- Hook OkHttpClient.newCall(Request) and capture the returned raw Call.
-- Hook raw OkHttp Call.enqueue/execute and callback onResponse to associate exact raw Response.
-- Associate raw Response with the exact Retrofit Response constructor/body boundary.
-- Keep the original constructor invocation single-shot and diagnostic hooks fail-safe.
-- Latest change: hook Retrofit Call.enqueue/execute and push the exact Request around that later execution. Retrofit returns Call from the API proxy before OkHttp normally creates raw Call; scoping only the initial proxy invocation was insufficient.
+- Added `MediaItemProducerWitnessRegistry`: weak references only, maximum 32 entries, 30-second TTL, ownerEpoch and producer callSequence retained.
+- After the signed producer method returns successfully, its exact MediaItem argument is retained weakly. The original ThreadLocal remains only for the synchronous portion.
+- Later FileInfo/MediaSession callbacks first ask the existing renderer witness for its currently selected exact MediaItem. The registry returns a producer witness only when the two references are the same Java object (`==`).
+- Before use, `captureCurrentSourceJoinForMediaItem` revalidates the live SLOT_B/PeriodID, source generation, exact source tuple and ownerEpoch. Missing, collected, stale, different-object or wrong-owner evidence remains unavailable.
+- No ID/title/artist/queue/order/time-window inference, new observer, polling or second current-song source was added.
 
-### Tests
-Actions #49565222754 — SUCCESS on bf2eb383:
-- 247 state/current-song/stale-action/version cases.
-- PublisherFileInfoRevisionJoin tests.
-- FileInfoCallResponseCorrelation tests.
-- FckOkHttpCallContract tests.
+This is a new exact renderer-reference bridge. It is **not** proof that the original signed Yandex code writes the MediaItem into the audited metadata field/register.
+
+### FileInfo response safety
+
+- The existing exact Request → Retrofit Call → raw OkHttp Call → Response correlation remains object-identity based.
+- Retrofit `enqueue/execute` request scope is preserved across the later execution boundary.
+- `processFckFileInfoResponse` now requires the strict current-source join (`joined`) before it can request a signed grant or patch the FileInfo DTO. If the join is missing/stale, the original response is left untouched.
+- Cipher, decoder, AudioTrack, renderer, routing and frozen audio baseline were not changed.
+
+## Validation
+
+### Test-only regression — Actions #49570862711
+
+**SUCCESS**
+- 247 current-song/state/stale-action/version cases.
+- Publisher FileInfo revision join tests, including producer return → later async executor → exact MediaItem reference.
+- FileInfo Call/Response correlation tests.
+- FckOkHttp Call/Response contract.
 - 90 trace/correlation/privacy/dedup/buffer cases.
-- 9 diagnostic policy checks, 16 strict Track ID link cases, 4 FileInfo proxy resolution cases.
-- Embedded WebPanel A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios.
-- A1-392, A1-393, A1-396, A1-397 regressions.
+- 9 diagnostic policy checks and 16 strict Track ID link cases.
+- Embedded WebPanel scenarios.
+- Retained A1-392, A1-393, A1-396 and A1-397 regressions.
 
-Actions #49564414129 — SUCCESS on 514d8bb5:
-- Pinned signed XAPK verified.
-- Seven ephemeral private targets generated.
-- Android module javac compile BUILD SUCCESSFUL.
-- Cleanup removed generated sources and build output.
-- No APK output.
+### Android source compile-only — Actions #49570862801
 
-Actions #49565222855 — compile-only on bf2eb383:
-- Completed SUCCESS: BUILD SUCCESSFUL, cleanup complete, NO APK.
-- Must fetch final run result before proceeding.
+**SUCCESS**
+- Pinned signed original XAPK verified.
+- Narrow MediaItem field/register audit executed.
+- Six existing plus the new MediaItem private target generated.
+- Android module Java compile: `BUILD SUCCESSFUL`.
+- Ephemeral generated targets and build output removed.
+- Explicit result: `A1_405_ANDROID_SOURCE_COMPILE_ONLY_PASS_NO_APK`.
 
-Actions #49565222922 — push workflow:
-- validate-private-target-generators SUCCESS.
-- build-and-deliver SKIPPED.
-- No artifacts; no APK built, signed, installed or delivered.
+### Owner build validation — Actions #49570862963
 
-## Important negative producer result
+**SUCCESS**
+- Private target generator validation passed.
+- `build-and-deliver` was **SKIPPED**.
+- No APK artifact was created or delivered.
 
-The narrow signed-original MediaItem-to-MediaSession audit in #49564414129 returned MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN. This is a negative semantic result despite the workflow being green. The producer ThreadLocal frame is still temporary and does not prove a later asynchronous FileInfo Request's MediaItem.
+## Important negative audit result
 
-The exact producer → async FileInfo/MediaSession handoff remains unresolved. Do not weaken semantic gates or invent identity. Use a proven exact source-level handoff or remain UNAVAILABLE.
+The narrow signed-original audit still reports:
 
-## Next tasks
+`MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`
 
-1. Latest compile #49565222855 is complete and green; do not rerun without a code change.
-2. Verify real FileInfo Request → Retrofit Call → enqueue/execute → OkHttp newCall → raw Call → callback/execute Response → Retrofit Response constructor/body mapping.
-3. Keep exact object identity, weak references, bounded lifetime and conflict invalidation. Add/retain negative method-not-found, missing, different, conflict and collected-reference tests.
-4. Close producer → async MediaItem identity only through an exact proven original object/field/request path. No broad repeat scans; existing audit result is negative.
-5. Restore Stage B current-source setter and actual CELIKOM audio replacement. Investigate ORIGINAL_NON_OF6_RETURN and DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING. Do not touch frozen audio pipeline.
-6. Run full Java/Node/WebPanel/A1-392/393/396/397/provenance/source compile regressions.
-7. Only after all technical gates pass, obtain new explicit owner approval for one APK. VersionCode > 24025542, same package/signer, UPDATE_EXISTING only. No Release/Draft.
-8. Owner acceptance on the existing HONOR 50 is mandatory; Redroid/JVM pass is not device acceptance.
+That verdict remains correct for the original metadata field/register path. It must not be presented as a positive audit. The new implementation uses a different, explicit runtime identity bridge: producer argument reference → exact current renderer MediaItem reference. It is accepted only when the existing live renderer witness independently returns that same object and all source/PeriodID/owner checks pass. The audit workflow being green does not prove that the bridge occurs on a real device.
+
+## Stage B / audio-path diagnosis
+
+The old owner diagnostic is historical evidence from the regressed APK, not proof of the new code's runtime behavior.
+
+- `ORIGINAL_NON_OF6_RETURN` comes from a read-only Mode1 observer. Its hook returns the vendor's original result unchanged; it does not select the CELIKOM source. The same diagnostic shows Mode2 selecting the original Exo player.
+- `DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING` is a fail-closed result from the separate Mode0 deferred-child route when the exact current setter tuple or signed invocation proof is missing.
+- The old diagnostic also records missing exact IR8 factory linkage and an unattested first-open/current-source chain. Forcing an Of6 return or bypassing the first-open gate would be unsafe.
+- The mainline replacement path to verify is FileInfo → exact Response/current-source join → signed CELIKOM URL → existing Cipher/audio pipeline. The FileInfo patch now refuses to run unless `joined` is true.
+
+No frozen audio component was changed.
+
+## Remaining work
+
+1. Confirm on HONOR 50 that producer return → exact renderer MediaItem → later FileInfo Request and MediaSession metadata setter resolve the same object and produce a positive current-revision join.
+2. Confirm real Request → Retrofit Call → OkHttp Call → raw Response → Retrofit Response association. The JVM contract tests pass, but the prior runtime's `NO_MATCHING_METHOD` result has not yet been disproved on device.
+3. Confirm an approved own song receives the CELIKOM source and that a missing version, invalid grant or stale source leaves original playback intact.
+4. Run any remaining platform/ABI/provenance gates required by the owner handoff.
+5. Only after pre-build technical gates pass, obtain new explicit owner approval for exactly one combined APK. VersionCode must exceed 24025542, same package/signer, UPDATE_EXISTING only. No Release/Draft.
+6. Owner acceptance on the existing HONOR 50 remains mandatory. Host/JVM/Redroid passes are not device acceptance.
 
 ## Protected scope
 
 - Existing branch only; no new branches or merges.
-- Account / Passport P0 stays unchanged and out of scope.
-- A1-404 stays untouched.
-- Frozen audio baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 remains frozen.
+- Account / Passport P0 remains untouched.
+- A1-404 remains untouched.
+- Frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` remains frozen.
 - No backend/payment/Firebase/permission/package/signer changes.
-- No raw owner TXT, IDs, track titles, object addresses or private vendor data in Git.
-
+- No raw owner TXT, raw track IDs, track titles, object addresses or private vendor data in Git.

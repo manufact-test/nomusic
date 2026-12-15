@@ -180,3 +180,18 @@ The same bounded signed-original audit was rerun in Actions #49565222855 against
 MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 
 The Android source compile in that run passed, but the semantic audit remains negative. Do not treat successful generation/compilation as proof of the producer → asynchronous FileInfo MediaItem identity handoff. The current ThreadLocal frame is still insufficient after producer return. Exact runtime evidence or a proven source-level handoff is still required; otherwise remain UNAVAILABLE.
+
+
+## 11. Follow-up implementation — exact renderer-reference bridge, 15.12.2026
+
+Code commit `1f1b80398c9976bedaae938e9ea84f4388561b17` adds a separate runtime identity path; it does not change the negative verdict of this static field/register audit.
+
+- The signed producer hook retains its exact MediaItem argument in a bounded weak registry after the original producer method returns.
+- A later FileInfo/MediaSession boundary asks the existing renderer witness for its currently selected exact MediaItem.
+- The registry returns a producer witness only when the two references are the same Java object (`==`), with matching ownerEpoch and positive producer callSequence.
+- The caller then revalidates the live SLOT_B/PeriodID, source generation and exact source tuple through the existing renderer/source join.
+- Missing, collected, stale, different-object, wrong-owner or ambiguous evidence remains UNAVAILABLE.
+
+This is not a newly discovered original metadata-field writer and must not be described as proof of the field-register flow. The narrow audit correctly remains `MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`. The new path is an explicit runtime reference bridge through the existing current renderer witness.
+
+The producer-return/async-executor regression, Publisher FileInfo join suite, FileInfo Call/Response correlation suite, FckOkHttp contract suite and Android source compile passed in Actions #49570862711 and #49570862801. These are host/source results only. Actual runtime matching and audio replacement on HONOR 50 are still unverified; A1-405 remains NOT ACCEPTED.
