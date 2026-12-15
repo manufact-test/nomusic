@@ -141,4 +141,46 @@ final class PublisherFileInfoRevisionJoin {
     static boolean sameLocalMetadataReference(Object readback,Object setterCandidate) {
         return readback!=null&&readback==setterCandidate;
     }
+
+    /** Exact same-process MediaController readback -> selected MediaSession setter edge. */
+    static boolean matchesMetadataReadback(
+            Object controllerToken,Object selectedSessionToken,
+            Object readbackSession,Object setterSession,
+            Object readbackMetadata,Object setterCandidate,
+            long readbackOwnerEpoch,long currentOwnerEpoch,
+            long readbackMetadataSequence,long currentMetadataSequence,
+            long readbackSongRevision,long currentSongRevision,
+            long readbackMetadataCallbackSequence,long currentMetadataCallbackSequence,
+            boolean selected,boolean active) {
+        return selected&&active
+            &&readbackSession!=null&&readbackSession==setterSession
+            &&sameSessionToken(controllerToken,selectedSessionToken)
+            &&sameLocalMetadataReference(readbackMetadata,setterCandidate)
+            &&readbackOwnerEpoch>=0L&&readbackOwnerEpoch==currentOwnerEpoch
+            &&readbackMetadataSequence>0L
+            &&readbackMetadataSequence==currentMetadataSequence
+            &&readbackSongRevision>=0L&&readbackSongRevision==currentSongRevision
+            &&readbackMetadataCallbackSequence>0L
+            &&readbackMetadataCallbackSequence==currentMetadataCallbackSequence;
+    }
+
+    /** Revalidation of a previously proven readback/setter receipt at bind time. */
+    static boolean matchesMetadataRevisionReceipt(
+            Object witnessSession,Object selectedSession,
+            Object witnessToken,Object selectedToken,
+            long witnessOwnerEpoch,long currentOwnerEpoch,
+            long witnessMetadataSequence,long currentMetadataSequence,
+            long witnessSongRevision,long currentSongRevision,
+            long witnessMetadataCallbackSequence,long currentMetadataCallbackSequence,
+            boolean selected,boolean active,boolean metadataObjectAvailable) {
+        return selected&&active&&metadataObjectAvailable
+            &&witnessSession!=null&&witnessSession==selectedSession
+            &&sameSessionToken(witnessToken,selectedToken)
+            &&witnessOwnerEpoch>=0L&&witnessOwnerEpoch==currentOwnerEpoch
+            &&witnessMetadataSequence>0L
+            &&witnessMetadataSequence==currentMetadataSequence
+            &&witnessSongRevision>=0L&&witnessSongRevision==currentSongRevision
+            &&witnessMetadataCallbackSequence>0L
+            &&witnessMetadataCallbackSequence==currentMetadataCallbackSequence;
+    }
 }
