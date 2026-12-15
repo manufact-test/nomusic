@@ -5,11 +5,11 @@
 
 ## 0. Что требуется от следующего чата
 
-Твоя задача — довести A1-405 до технически проверенного кандидата и затем, только после отдельного разрешения владельца, до одной combined owner-signed APK для проверки на HONOR 50.
+Твоя задача — довести A1-405 до технически проверенного кандидата, провести owner runtime verification на HONOR 50 и закрыть оставшиеся acceptance items. По явному разрешению владельца от 15.12.2026 уже собрана и выдана одна combined owner-signed APK A1-405. Повторную/вторую APK не создавать без отдельной необходимости и нового согласования.
 
 Не ограничивайся чтением документов и новой диагностикой. Сначала проверь актуальные GitHub HEAD и Actions, прочитай это ТЗ и supporting docs, затем продолжай конкретные незакрытые пункты ниже.
 
-**Сейчас A1-405 НЕ ПРИНЯТА.** Source compile-only и полный test-only regression прошли. Статический signed-original audit подтвердил FileInfo `@Query(trackId)`, но не доказал прямую static same-Track source relation. Вместо предположения добавлен строгий runtime semantic join: exact FileInfo Request ↔ exact producer MediaItem ↔ same original Track/wrapper/Album/source ↔ creator key ↔ same MediaSession metadata revision. Этот gate ещё не подтверждён положительным runtime на HONOR 50. APK не собиралась.
+**Сейчас A1-405 НЕ ПРИНЯТА.** Source compile-only, полный test-only regression, combined Android module build, semantic join tests, owner signer verification и Redroid Android 13 startup gate прошли. Статический signed-original audit подтвердил FileInfo `@Query(trackId)`, но не доказал прямую static same-Track source relation. Вместо предположения добавлен строгий runtime semantic join: exact FileInfo Request ↔ exact producer MediaItem ↔ same original Track/wrapper/Album/source ↔ creator key ↔ same MediaSession metadata revision. Он компилируется и проходит unit tests, но ещё не подтверждён положительным runtime на HONOR 50. Одна owner-authorized APK уже собрана; теперь нужна проверка владельца на телефоне.
 
 ## 1. Репозиторий, ветка и неизменяемые ограничения
 
@@ -24,13 +24,14 @@
 - Package: `pro.celikom.yandex.nativeclonelab`.
 - Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - Source versionCode не ниже `24025542`; только `UPDATE_EXISTING`.
-- Единственная имеющаяся combined diagnostic APK: Actions [#49347304331](https://github.com/manufact-test/nomusic/actions/runs/49347304331), attempt #2; SHA-256 `6205e15090a4989ea06c5697e840496db24bb17672b9bc294589f3dd80320298`. Она собрана до текущих source changes и **не является исправленной сборкой**.
+- Предыдущая combined APK из Actions [#49347304331](https://github.com/manufact-test/nomusic/actions/runs/49347304331), attempt #2, устарела и **не устанавливается**.
+- Текущая единственная owner-approved combined APK: Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141), artifact `celikom-a1-405-honor50-apk`, APK SHA-256 `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`, размер 72,003,564 bytes. Package `pro.celikom.yandex.nativeclonelab`, versionCode `24025542`, install mode `UPDATE_EXISTING`, owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 
 ### Жёсткие запреты
 
 1. Не создавать новые ветки, не повторять merge, не трогать исходные ветки.
-2. Не собирать, не подписывать, не экспортировать и не устанавливать APK без отдельного явного разрешения владельца. Текущий handoff такого разрешения не даёт.
-3. Не запускать owner `build-and-deliver` / `workflow_dispatch`; на обычных push этот job должен оставаться SKIPPED.
+2. Единственная owner-authorized сборка A1-405 уже выполнена по разрешению владельца от 15.12.2026: Actions #49520320141. Не создавать вторую/промежуточную APK и не запускать повторный `build-and-deliver` без нового отдельного согласования.
+3. В текущем owner build workflow на обычных push без специального маркера `build-and-deliver` должен оставаться SKIPPED.
 4. Не делать uninstall, clear data/cache, logout, fresh install или изменение Android accounts. Когда сборка будет разрешена — только `UPDATE_EXISTING`.
 5. Не менять frozen audio baseline, MAINLINE-1, Cipher, декодер, AudioTrack, renderer/audio routing, Start / Stop / Restore, Firebase/NAV17, backend, оплату, системные permissions и Account / Passport P0 implementation.
 6. Не подменять Publisher ID значением MediaSession ID, title/artist, queue index, временем, первым кандидатом или одним callback.
@@ -143,7 +144,7 @@ Runtime changes уже внесены и проходят host/regression suite:
 1. Bounded static audit выполнен: [Actions #49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS, но его честный verdict — `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`. Не повторять общий 254,355-method scan.
 2. На основе уже имеющегося exact Request→MediaItem→source capture добавлен runtime semantic join. Он требует same original Track/wrapper/Album/source/MediaItem, exact equality FileInfo query value ↔ creator `tCa(String)` key и same metadata revision/owner/source generation/PeriodID.
 3. Java negative/positive tests и source contract обновлены; full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
-4. Следующий незакрытый proof — положительный owner runtime на HONOR 50 после отдельного разрешения на одну APK. До него semantic gate не считается принятой; любые missing/conflict/stale cases должны оставаться fail-closed. Raw ID не экспортировать.
+4. Следующий незакрытый proof — положительный owner runtime на HONOR 50 с уже выданной APK. Новая сборка для начала этой диагностики не нужна. До положительного runtime cross-check semantic gate не считается принятой; любые missing/conflict/stale cases должны оставаться fail-closed. Raw ID не экспортировать.
 
 ### Этап C — укрепить regressions
 
@@ -163,16 +164,16 @@ Runtime changes уже внесены и проходят host/regression suite:
 - Suggest/Upload остаются fail-closed до exact identity + fresh presence;
 - Account / Passport P0 regressions и retained A1-392/A1-393/A1-396/A1-397.
 
-### Этап D — APK и устройство только после разрешения
+### Этап D — owner APK и проверка устройства
 
-После обеих доказанных identity legs и полного technical PASS запроси отдельное разрешение владельца на один combined candidate APK. Не создавай промежуточную/параллельную APK.
+Одна combined owner-signed APK уже собрана по разрешению владельца: Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141). Все build gates, private target DEX inclusion, semantic join unit test, owner signer, package/version, SHA-256 и Redroid Android 13 startup gate прошли. Артефакт содержит ровно один APK; GitHub Release/Draft не создавался.
 
-Когда разрешение получено:
-1. Один existing owner workflow, одна combined APK, owner signer, versionCode не ниже 24025542, package неизменен.
-2. Проверить private target DEX inclusion (включая `PrivateMediaItemSessionProducerTarget`), signer, namespace, package/version, source commit, APK SHA-256 и размер.
-3. Redroid Android 13 ARM gates и полный regression suite.
-4. Передать одну APK с инструкцией `UPDATE_EXISTING`; не публиковать GitHub Release/Draft и не создавать вторую сборку.
-5. На единственном HONOR 50 проверить My Wave 4–6 собственных песен подряд, быстрые/медленные переключения, песни без версии, отсутствие ложного approved, корректный none, отсутствие бесконечного WAITING, отсутствие повторного поиска после background/resume и повторного открытия панели, CTA locks, Account / Passport prompt, звук и Start/Stop/Restore.
+Теперь:
+1. Использовать только artifact `celikom-a1-405-honor50-apk` из Actions #49520320141. Старую APK из #49347304331 не устанавливать.
+2. Установить APK поверх существующей CELIKOM — строго `UPDATE_EXISTING`. Не удалять приложение, не очищать data/cache, не выходить из аккаунта и не менять Android accounts.
+3. На единственном HONOR 50 проверить My Wave и 4–6 собственных песен подряд, быстрые/медленные переключения, песни без версии, отсутствие ложного approved, корректный none, отсутствие бесконечного WAITING, отсутствие повторного поиска после background/resume и повторного открытия панели, CTA locks, Account / Passport prompt и сохранность работы оригинальной Яндекс Музыки.
+4. Не нажимать Start / Stop / Restore, Suggest, Upload, choose-file или submit во время диагностического прогона.
+5. Экспортировать один полный diagnostic TXT и передать его вместе с короткими наблюдениями. Новая сборка не нужна, пока результаты этой APK не разобраны.
 
 Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно принять только после фактического owner PASS.
 
@@ -211,6 +212,13 @@ Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно при
 - Owner generator validation [#49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — SUCCESS; `build-and-deliver` SKIPPED.
 - Bounded signed-original semantic audit [#49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS as an audit run, but static verdict is `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`.
 - The runtime semantic join is now conditional on exact FileInfo Request→producer MediaItem→original Track/source/creator key→same metadata revision. It has regression coverage but no positive HONOR 50 runtime observation yet.
-- No APK, no install, no Redroid/device acceptance. Do not trigger owner build-and-deliver without separate permission.
+- Owner permission to build one combined A1-405 APK received on 15.12.2026.
+- Owner build Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141) — SUCCESS. Both jobs and all 30 steps passed.
+- The run generated all seven private targets, built the Android module, ran `PublisherFileInfoRevisionJoinTest` and the retained regression suite, packaged one owner-signed APK, installed/launched that exact APK on Redroid Android 13 ARM64, wiped the Redroid guest, verified provenance and uploaded one artifact.
+- Artifact: `celikom-a1-405-honor50-apk`; artifact ID `16870110245`; one APK only; no GitHub Release/Draft.
+- APK SHA-256: `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`; size 72,003,564 bytes; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025542`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
+- Redroid verdict: `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED`. This is not HONOR 50 acceptance and does not prove the real Account / Passport prompt behavior or positive Publisher ID runtime bind.
+- Build source commit: `6ce14798dfedf161b80528299efcfa6948f101f0`; live branch HEAD at start of documentation update: `6ce14798dfedf161b80528299efcfa6948f101f0`.
+- No HONOR 50 install has yet been performed in this work. Owner must install the current artifact and return one complete diagnostic TXT plus observations.
 
-**Current decision: technical source/tests PASS; Publisher ID runtime acceptance and A1-405 owner acceptance remain PENDING / NOT ACCEPTED.**
+**Current decision: build/host/Redroid gates PASS; positive Publisher ID runtime proof and HONOR 50 owner acceptance remain PENDING / NOT ACCEPTED.**
