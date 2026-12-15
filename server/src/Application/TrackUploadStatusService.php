@@ -29,6 +29,52 @@ final class TrackUploadStatusService
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 
+
+    /**
+     * Read-only status-side lookup for the song ALREADY displayed by Android.
+     * It never scans playback, creates catalogue rows, or infers NONE from absence.
+     * A unique metadata row is a catalogue candidate, not an audio identity grant.
+     */
+    public function resolveMetadata(string $service, string $title, string $artist,
+        string $album, int $durationMs): array
+    {
+        if ($service !== 'yandex' || $durationMs < 1000 || $durationMs > 86400000) {
+            throw new \InvalidArgumentException('invalid_metadata');
+        }
+        foreach ([$title, $artist, $album] as $value) {
+            if (strlen($value) > 240 || !preg_match('//u', $value)
+                || preg_match('/[\x00-\x1F\x7F]/', $value)) {
+                throw new \InvalidArgumentException('invalid_metadata');
+            }
+        }
+        $title = trim($title);
+        $artist = trim($artist);
+        $album = trim($album);
+        if ($title === '' || $artist === '') {
+            throw new \InvalidArgumentException('invalid_metadata');
+        }
+        // Never relax the edition check to a bare title/artist guess.
+        // LIMIT 2 is sufficient to detect ambiguity without exposing the catalogue.
+        $stmt = $this->pdo->prepare("SELECT t.service_track_id
+            FROM tracks t
+            WHERE t.service = ? AND t.title = ? AND t.artist = ?
+              AND t.album = ?
+              AND ABS(CAST(t.duration_ms AS SIGNED) - ?) <= 1500
+            LIMIT 2");
+        $stmt->execute([$service, $title, $artist, $album, $durationMs]);
+        $ids = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        if (count($ids) !== 1) {
+            // Missing row is UNKNOWN, never NONE; multiple editions are ambiguous.
+            return ['status' => 'unknown', 'reason' => count($ids) ? 'ambiguous' : 'not_indexed'];
+        }
+        $id = (string) $ids[0];
+        if (!preg_match('/^[1-9]\d{0,23}$/D', $id)) {
+            return ['status' => 'unknown', 'reason' => 'invalid_catalogue_id'];
+        }
+        return ['status' => $this->state($service, $id)['status'],
+            'track_id' => $id, 'match' => 'unique_catalogue_metadata'];
+    }
+
     public function state(string $service, string $trackId): array
     {
         if ($service !== 'yandex' || !preg_match('/^[1-9]\d{0,23}$/D', $trackId)) {
