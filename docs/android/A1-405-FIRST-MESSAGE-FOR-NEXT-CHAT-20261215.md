@@ -142,9 +142,9 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 
 ## 8. Точное ДЗ следующему чату
 
-### Этап 1 — завершить текущую проверку
+### Этап 1 — зафиксировать готовую стартовую точку
 1. Получить live HEAD.
-2. Дождаться результата Actions #49565222855 для bf2eb383.
+2. Зафиксировать уже полученный SUCCESS Actions #49565222855 для bf2eb383: javac BUILD SUCCESSFUL, cleanup complete, NO APK. Повторять compile без изменения кода не нужно.
 3. Если compile упал — исправить только конкретную compile ошибку, добавить тест и повторить source compile-only. Не запускать APK delivery.
 4. Проверить, что private generated targets и build output удалены workflow cleanup.
 5. Зафиксировать точный compile result в checkpoint doc.
