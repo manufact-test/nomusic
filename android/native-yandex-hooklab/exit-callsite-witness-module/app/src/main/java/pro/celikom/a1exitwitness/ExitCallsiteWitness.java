@@ -5409,6 +5409,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
             rememberFileInfoRequestTrackId(Object value) {
+        MediaItemProducerCallFrame producerFrame=currentMediaItemProducerCallFrame();
         String id=numericTrackId(value);
         if(id==null)return null;
         String digest=trackIdDigest(id);
@@ -5456,6 +5457,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         emitFileInfoCorrelation(id,"FILEINFO_REQUEST","TRACK_ID_CAPTURED");
         recordPublisherFileInfoRequest(id);
         if(recorded==null)return null;
+        boolean mediaItemFrameAttached=producerFrame!=null
+            &&producerFrame.ownerEpoch==recorded.ownerEpoch
+            &&recentFileInfoRequests.attachMediaItemWitness(
+                recorded,producerFrame.mediaItem,producerFrame.ownerEpoch,
+                producerFrame.callSequence);
+        if(recorded.sequence<=32L)
+            emit("CUSTOMER_CURRENT_SONG","FILEINFO_MEDIAITEM_FRAME",
+                mediaItemFrameAttached?"EXACT_CALL_FRAME_ATTACHED":"NO_EXACT_CALL_FRAME");
 
         // Pass the exact object created above. Stage B must not reconstruct it
         // from the raw ID or correlate it by a callback-time window.
