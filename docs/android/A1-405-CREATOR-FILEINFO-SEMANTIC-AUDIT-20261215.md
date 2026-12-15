@@ -195,3 +195,12 @@ Code commit `1f1b80398c9976bedaae938e9ea84f4388561b17` adds a separate runtime i
 This is not a newly discovered original metadata-field writer and must not be described as proof of the field-register flow. The narrow audit correctly remains `MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`. The new path is an explicit runtime reference bridge through the existing current renderer witness.
 
 The producer-return/async-executor regression, Publisher FileInfo join suite, FileInfo Call/Response correlation suite, FckOkHttp contract suite and Android source compile passed in Actions #49570862711 and #49570862801. These are host/source results only. Actual runtime matching and audio replacement on HONOR 50 are still unverified; A1-405 remains NOT ACCEPTED.
+
+
+## 13. Precise audit status at diagnostic APK handoff — 15.12.2026
+
+Owner diagnostic APK `24025543` (source `b54bfaa7`) was signed, verified, started on Redroid and uploaded by successful Actions #49589453723. This is **not** a positive signed-original field-register audit and not a verified HONOR 50 song/audio test.
+
+`MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN` remains the correct **negative** verdict for the originally studied field/register route. The new `MediaItemProducerWitnessRegistry` supplies a different exact producer → independent-current-renderer MediaItem reference bridge; its host and Android build tests passed, **real live same-object handoff still unproven**.
+
+No further broad signed-original scan should be run by default. Await the owner's new 24025543 TXT in the next chat; distinguish genuine `EXACT_PRODUCER_WITNESS_ATTACHED` runtime observations from registration, synthetic tests or old counters. If the bridge fails, isolate its exact ownerEpoch/PeriodID/generation/source/witness failure and fix narrowly without any inferred Track/ID match. A1-405 remains NOT ACCEPTED. Full instructions: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`.
