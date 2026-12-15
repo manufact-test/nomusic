@@ -236,3 +236,24 @@ E. The status path may observe publisher FileInfo request/response **read-only**
 5. Do not compile a new owner APK until there is an actual independent viable status solution and tests PASS; preserve signed version 24025546. No new branches, APK variants, merge or release. Real HONOR 50 validation still needed after any future legitimate fix.
 
 **Critical distinction:** The failed `PublisherFileInfoRevisionJoin.MATCH` is a *diagnostic finding*. It is not an invitation to edit that shared code again. The previous section 11 suggestion to fix `bindPendingFileInfoRequestTrackId` in place was unsafe and is explicitly rescinded. This document now establishes the architecture boundary **before** source changes.
+
+
+---
+
+## 13. OWNER-IDENTIFIED ENTRY POINT — ATTACH STATUS TO OUR ALREADY WORKING CURRENT-SONG WINDOW
+
+**15 December 2026: owner explicitly identified the desired boundary.** The existing CELIKOM window reliably displays the current Yandex Music song title and artist. Do **not** go searching for a new playback interceptor; do **not** touch the patched playback pipeline or its upstream FileInfo/renderer/metadata hooks. Subscribe to the already delivered **current-song UI event** and build status lookup/application on the consumer side.
+
+### Verified exact implementation in live source
+
+1. `NativeCurrentSong.observe(Metadata)` stores a selected current-song `Snapshot`; its `State` is published to observers. `Metadata.from(mediaId,mediaUri,...)` extracts `Snapshot.id` **only** when numeric or canonical `https://music.yandex.ru/track/<id>` / `/album/<id>/track/<id>`, and rejects conflicting mediaId and mediaUri. It provides title/artist/duration and monotonic revision/owner epoch/state sequence.
+2. `NativeCelikomWebPanel.publishSongState()` already receives that state and sends `send("current-song",json(...))`: `hasTrack,id,title,artist,duration,revision,ownerEpoch,stateSequence,trackId,versionStatus,canSuggest,canUpload`.
+3. The embedded JS `renderCurrentSong(data)` already accepts this event, discards stale stateSequence/revision/epoch, updates the actual song label, status text, and buttons. This is **exactly the existing window-entry point requested by owner**. A status-only observer/consumer must react to the same event/state; **do not create a second song source or intercept renderer/FileInfo**.
+4. **Important distinction:** `id` is a validated MediaSession Yandex URL/number-derived track identity, while `trackId` is separately proven FileInfo Publisher Track ID; current tests explicitly cover cases in which they differ. Thus the current-song event is a proven **trigger/current-song snapshot** but automatic equivalence `id==trackId` is NOT proven by the code. No blind request to `tracks/version-status?service=yandex&track_id=<id>` until semantic equivalence for the real selected Yandex song is confirmed by existing evidence/contracts. Do not match status by title alone.
+
+### Narrow execution, no audio source changes
+
+- Use the existing `current-song` notification / `NativeCurrentSong.Observer` as the sole trigger and immutable song-snapshot key. A lightweight **consumer-only status controller** may be in the window/UI layer and use the existing owner API to request presence, with strict revision/epoch/sequence guards and cancellation on a new song. Do not refresh/reselect audio.
+- First verify whether the canonical Yandex `Snapshot.id` already is the appropriate current-track ID for CELIKOM status API on actual A1 runtime. This is a bounded contract check, NOT open-ended code archaeology. If exact semantics are proven, invoke existing presence check once per new confirmed song and guard application against stale responses; if disproven, explain the missing current-song-to-Publisher-ID mapping at the UI boundary without introducing any music hook.
+- UI labels and buttons are derived from the status result for exactly this visible `current-song` event (and the current CELIKOM session permissions). Incoming own CELIKOM song in My Wave is a mandatory test. Approved/pending/none/unknown and A→B→A, delayed responses, reopen, pause/resume are mandatory.
+- **Zero diffs in audio/Passport code** from `24025546`; no speculative installation. This section takes priority over all previous proposals to patch `ExitCallsiteWitness` / FileInfo / StageB in place.
