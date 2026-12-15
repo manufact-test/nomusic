@@ -443,3 +443,30 @@ Build provenance:
 The exact APK and owner-test README are in the single Actions artifact. The README instructs `UPDATE_EXISTING` only and explicitly forbids uninstall, clear data/cache, logout, Android account changes, or accepting any system Account / Passport prompt.
 
 **Current decision:** source/runtime semantic gate compiles and its logic tests pass; the APK is ready for owner testing. The semantic join has not yet been positively observed on the owner's HONOR 50. Redroid did not have an owner account, so Account / Passport prompt behavior remains untested there. A1-405 remains **NOT ACCEPTED** until the owner returns the HONOR 50 diagnostic TXT and confirms the device acceptance matrix.
+
+
+---
+
+## 2026-12-15.6 — owner runtime falsifies the synchronous producer-frame assumption
+
+The latest owner TXT shows five exact FileInfo requests, each with FILEINFO_MEDIAITEM_FRAME=NO_EXACT_CALL_FRAME. This is not a failure of hook registration: MEDIAITEM_SESSION_PRODUCER reports OBSERVER_READY. It is a failure of identity propagation at the time the later FileInfo request is captured.
+
+The source stores MediaItemProducerCallFrame in ThreadLocal<ArrayDeque<...>> only while the signed producer method executes chain.proceed(); finally removes the frame. rememberFileInfoRequestTrackId() later reads currentMediaItemProducerCallFrame(). That design only works if FileInfo invocation occurs synchronously within the producer method on the same thread. The actual runtime does not satisfy this assumption for the five observed captures.
+
+The same ThreadLocal is read in the MediaSession.setMetadata() hook. The next source pass must independently prove that sourceJoinCapture is present at the actual metadata setter and linked to the selected current revision. Hook registration/OBSERVER_READY is not proof of successful capture.
+
+**Required correction:** trace the exact pinned signed-original producer and async handoff. Propagate only the exact MediaItem object and producer sequence through a proven original source-level edge, with bounded weak identity state, ownerEpoch and current source/PeriodID/revision revalidation. No time, title, artist, queue, numeric ID or callback-order fallback. If the causal edge cannot be proven, return UNAVAILABLE.
+
+## 2026-12-15.7 — exact FileInfo response association also fails
+
+The same owner TXT records five parseResponse hook attempts as NO_MATCHING_METHOD and export summary AUDIO_FCK_PARSE_RESPONSE_HOOK=NOT_REGISTERED. Ten response observations are REQUEST_TRACKID_UNSEEN / RESPONSE_NOT_ELIGIBLE. The existing code stores a weak exact Call reference, but runtime parseResponse target discovery fails to identify the actual concrete method. As a result, the Request cannot be attached to the Response.
+
+The next pass must inspect the actual concrete Call/delegate/classloader and use a verified exact response boundary. Do not correlate by URL, track ID, time, order or response text. Add exact Request→Call→Response tests including method-not-found and conflict cases.
+
+## 2026-12-15.8 — test gap and product impact
+
+PublisherFileInfoRevisionJoinTest manually attaches a known MediaItem witness to a synthetic Request. This verifies the join predicate when evidence is already present, but not the real asynchronous lifecycle that supplies that evidence. Add an integration test that returns from the producer method, clears ThreadLocal, then invokes FileInfo later and/or from another executor. It must prove the new exact handoff or fail closed.
+
+The owner reports all songs failing recognition and loss of audio replacement. The diagnostic records 8 ORIGINAL_NON_OF6_RETURN events and DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING. It also contains some APPROVED/signed-grant/audio-range counters; therefore do not diagnose the backend as universally dead. Separate the identity failure, response-link failure and Stage B current-source failure.
+
+A1-405 remains **NOT ACCEPTED**. Current owner APK #49520320141 is a runtime regression despite successful build and Redroid startup. Preserve frozen audio and Account / Passport P0. A new APK requires both exact identity chains fixed, Stage B replacement verified, full regression PASS and new explicit owner approval.
