@@ -19,7 +19,7 @@
 - Repo: https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214
 - Live HEAD перед этой документационной передачей: 2b0fd7bb49716991e4a8d3ee60b8f6b0c030be89. Это documentation-only HEAD; перед любым действием получи новый live HEAD.
-- Последний runtime/source commit: 7b4d37a3a23fc06133042afe7b441? **Не используй этот сокращённый/непроверенный SHA из handoff как команду.** Проверь полный SHA через GitHub. Из предыдущей source audit записи: 7b4d37a3a23fc06133042afe7b441?; полный точный runtime commit должен быть подтверждён live GitHub перед изменением.
+- Последний runtime/source commit: 7b4d37a3a23fc06133042afe3b44106c7ace2680 (commit title: fix(android): prove FileInfo creator key on exact source MediaItem).
 - Последний test/contract checkpoint: fbe56332c0bd2ecb911c1c061336552b809be5f7.
 - Owner build workflow run #49520320141 запускался с commit 6ce14798dfedf161b80528299efcfa6948f101f0.
 - Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
