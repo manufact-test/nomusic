@@ -341,3 +341,16 @@ This design is intentionally conservative: if FileInfo request, producer method 
 - No APK, no DEX package proof, no Redroid install, no HONOR 50 runtime proof.
 
 **Decision:** source-level MediaItem/source/session witness path is implemented but not device-validated; creator/FileInfo semantic gate is still false; Publisher Track ID remains **UNPROVEN / NOT BOUND**; A1-405 remains **NOT ACCEPTED**. No APK is authorized by this source/test work.
+
+
+## 2026-12-15.2 exact signed MediaItem formal and latest compile-only attempt
+
+The initial generator draft required a framework AndroidX MediaItem descriptor and was too narrow for the signed producer edge. The exact producer audit categorizes the formal as the signed Yandex MediaItem type. The generator now imports that exact descriptor from `a1_405_signed_mediasession_source_producer_audit.ITEM` and rejects every other formal. No generic Object/assignable fallback is allowed.
+
+- Generator fix: `1f3552088bd685406d2f4768cc830f054fe67ea4`.
+- Updated tests: `49af1046d5181102af6e9c22651211e3a3ceba30`.
+- Owner generator validation [#49512183701](https://github.com/manufact-test/nomusic/actions/runs/49512183701) — SUCCESS (16 + 9 + 4 tests); `build-and-deliver` SKIPPED.
+- Source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) was running the pinned-XAPK target generation stage at this update. It must complete exact target generation and Android Java compile before claiming source compile PASS.
+- The previous #49512173033 test failure was due stale AndroidX-type test fixtures and was corrected in #49af; the earlier #49511304636 generator failure correctly exposed the initial wrong descriptor expectation.
+
+**Current decision remains unchanged:** no APK, no DEX package proof, no device runtime validation, no Publisher Track ID bind. The independent creator/FileInfo semantic proof remains false.
