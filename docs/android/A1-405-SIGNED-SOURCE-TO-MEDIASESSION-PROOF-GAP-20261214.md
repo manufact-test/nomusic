@@ -87,3 +87,136 @@ Protected: frozen audio `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`, Account/Pass
 6. Until both joins are proven, do not call the existing `setPublisherTrackId()` path from the source candidate. Preserve the original FileInfo fallback and all revision, ownerEpoch, session, generation and stale-callback guards.
 
 **Decision:** the audit and its CI passed, but Publisher Track ID source proof remains **NOT PROVEN** and A1-405 remains **NOT ACCEPTED**. No APK was built.
+
+
+## 2026-12-15 AOSP Android 13 Binder/Parcel identity addendum
+
+This addendum supersedes the earlier suggestion that the Java identity of a MediaMetadata object must remain identical from MediaController.getMetadata() through MediaSession.setMetadata(). That requirement is impossible across the framework Binder/Parcel boundary. It does **not** remove the requirement to prove the exact selected session, metadata revision, source generation/PeriodID, and same Track identity.
+
+### AOSP version and source scope
+
+The framework paths below were checked against the Android 13 AOSP tag android-13.0.0_r1, not inferred from current mainline:
+
+- [MediaController.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/media/java/android/media/session/MediaController.java#L102)
+- [MediaSession.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/media/java/android/media/session/MediaSession.java#L195)
+- [MediaMetadata.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/media/java/android/media/MediaMetadata.java#L429)
+- [ISessionController.aidl](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/media/java/android/media/session/ISessionController.aidl#L72)
+- [ISession.aidl](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/media/java/android/media/session/ISession.aidl#L44)
+- [MediaSessionRecord.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/services/core/java/com/android/server/media/MediaSessionRecord.java#L976)
+- [Parcel.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-13.0.0_r1/core/java/android/os/Parcel.java#L135)
+- [MediaMetadataCompat.java](https://github.com/aosp-mirror/platform_frameworks_support/blob/androidx-media-release/media/src/main/java/android/support/v4/media/MediaMetadataCompat.java#L380)
+
+Official API references: [MediaController](https://developer.android.com/reference/android/media/session/MediaController), [MediaSession](https://developer.android.com/reference/android/media/session/MediaSession), [MediaSession.Token](https://developer.android.com/reference/android/media/session/MediaSession.Token), [Parcel](https://developer.android.com/reference/android/os/Parcel), [IBinder](https://developer.android.com/reference/android/os/IBinder).
+
+### Confirmed framework behavior
+
+1. **The controller is constructed from a session token.** Android 13 MediaController(Context, MediaSession.Token) stores token.getBinder() in mSessionBinder and the token in mToken. getSessionToken() returns that token. getMetadata() calls mSessionBinder.getMetadata().
+
+2. **The owning MediaSession exposes the matching token.** The Android 13 MediaSession constructor obtains its session Binder from MediaSessionManager.createSession(), creates mSessionToken = new Token(Process.myUid(), mBinder.getController()), then creates its controller from that token. MediaSession.getSessionToken() returns the token.
+
+3. **Metadata is copied before it is sent to the system service.** MediaSession.setMetadata() creates a new MediaMetadata.Builder(metadata).setBitmapDimensionLimit(...).build() result and sends that result through ISession.setMetadata(in MediaMetadata, ...).
+
+4. **The service copies and stores metadata.** MediaSessionRecord.setMetadata() creates another MediaMetadata.Builder(metadata).build() copy and stores it under mLock. MediaSessionRecord.getMetadata() returns the stored metadata under the same lock. ISessionController.getMetadata() returns a MediaMetadata Parcelable to the controller.
+
+5. **MediaMetadata Java reference identity does not cross Binder/Parcel.** Android 13 MediaMetadata.writeToParcel() writes its Bundle and bitmap-dimension limit; CREATOR.createFromParcel() calls new MediaMetadata(in). A receiving process therefore gets a reconstructed object, not the sender's Java object reference. The Parcel documentation describes Parcelable reconstruction through a Creator. The setter-side Builder copies are an additional reason not to expect reference identity between the original setter argument and the system-server copy.
+
+6. **Session identity does survive as a Binder endpoint.** MediaSession.Token writes the creator UID and mBinder.asBinder() using writeStrongBinder(). Its Parcel constructor reconstructs the interface using ISessionController.Stub.asInterface(in.readStrongBinder()). Android 13 Token.equals() compares UID and mBinder.asBinder() equality. Therefore use the framework-defined session-token comparison:
+   controller.getSessionToken().equals(selectedSession.getSessionToken()).
+   Do not compare Token wrapper objects with ==, and do not use hashCode() alone. This is Binder-session identity, not metadata-content equality.
+
+7. **MediaMetadataCompat has a local-cache exception, not cross-Parcel identity.** fromMediaMetadata() creates a compat wrapper through a Parcel round-trip and then stores the original framework object in mMetadataFwk. getMediaMetadata() returns that cached object while the same compat wrapper remains local. writeToParcel() writes only the Bundle; the Parcel constructor restores the Bundle but not mMetadataFwk. After unparceling, getMediaMetadata() creates a new framework MediaMetadata. Do not generalize the local cache into cross-process identity preservation.
+
+### Consequences for A1-405
+
+- A MediaMetadata == comparison is valid only when both references are observed in the same app-process segment and no Parcel reconstruction occurred between them. If a getMetadata() result is stored locally and that exact reference is later passed as the MediaSession.setMetadata() argument, a weak pending reference plus == can prove that **local reuse**. It cannot prove identity with the original metadata object in the system service.
+- The selected-controller proof must use MediaController.getSessionToken().equals(selectedSession.getSessionToken()), plus the existing exact MediaSession receiver/reference and ownerEpoch checks. A same-UID controller for a different Binder endpoint must fail.
+- The exact CELIKOM metadata revision remains anchored by the existing installReadOnlyCurrentSongMetadata() hook on the selected MediaSession.setMetadata() receiver: that hook captures the setter invocation, advances the per-session metadataSequence, and publishes the CELIKOM snapshot revision. The witness must preserve that exact sequence/revision link.
+- If a getMetadata() readback is used as an intermediate value, capture the controller token and metadataSequence before and after the synchronous getter. Accept the readback only if the token belongs to the selected session and the sequence/session/owner remain unchanged. If the returned object is later reused locally in setMetadata(), compare the live references with ==. If it was reconstructed again, report UNAVAILABLE; do not replace the missing reference join with content equality, title, artist, mediaId, queue index, or time proximity.
+- This framework result proves neither the original selected Track/MediaItem nor the source generation/PeriodID. The exact depth-3 MediaItem edge and source-side identity chain still need their own join.
+
+### Minimal read-only per-revision join
+
+The existing PublisherFileInfoRevisionCorrelation.Request is the correct handoff object. Preserve its query ID in memory, digest key, weak MediaSession reference, ownerEpoch, metadataSequence, songRevision, callbackSequence, metadataCallbackSequence, and prefetchProven=false.
+
+The current proxy order is wrong for exact correlation: it calls STAGE_B_AUDIO.onPublisherAnnotatedTrackId(raw) before rememberFileInfoRequestTrackId() creates the Request. Stage B therefore receives an unscoped string and relies on a time-window matcher. Change only this handoff so the exact Request is created first and the same Request object is passed to Stage B (for example, onPublisherAnnotatedTrackId(Request request)). Do not create a second independently reconstructed request.
+
+The join must require all of the following:
+
+- request.sessionRef.get() is live and is the exact selected MediaSession instance; its ownerEpoch, songRevision, and metadataSequence still match the request and current snapshot.
+- Any controller used by the metadata writer path has a session token equal to that selected session's token. A different token is a hard mismatch even if UID and metadata values match.
+- callbackSequence and metadataCallbackSequence are retained and checked using the existing stale-callback/revision policy. Do not discard them or replace them with a time window.
+- request.prefetchProven == false is **not** proof that the request is current. It means only that prefetch has not been proven. A current-source role must independently be established from the existing selected-source/generation/PeriodID witness. A request proven to be prefetch cannot authorize the current song.
+- The exact query trackId equals the exact creator tCa(String) key in memory. This string comparison is necessary but not sufficient.
+- The WrapperBirth Track, wrapper, Album and source references are the same live object chain selected by the source witness; source generation and live PeriodID are unchanged.
+- There is exactly one candidate. Any ambiguity, duplicate-ID collision on a different Track object, missing weak reference, stale revision, session switch or generation/PeriodID switch yields no bind.
+- Revalidate the session, token, ownerEpoch, revision, callback sequences, source generation/PeriodID and object chain immediately before and after any candidate bind. Until both identity legs are proven, keep the existing fail-closed behavior.
+
+Pseudocode (names are illustrative; adapt to the existing types rather than adding parallel state):
+
+~~~java
+void onPublisherAnnotatedTrackId(Request request) {
+    if (request == null) return;
+
+    MediaSession requestSession = request.sessionRef.get();
+    if (requestSession == null) return;
+
+    WrapperBirth birth = findExactWrapperBirthForSelectedSource();
+    if (birth == null || !birth.hasLiveTrackWrapperAlbumSource()) return;
+
+    if (requestSession != selectedSession
+            || !request.matchesCurrentOwnerRevisionAndCallbacks()
+            || request.prefetchProven
+            || !selectedSource.hasCurrentGenerationAndPeriodId()) {
+        return;
+    }
+
+    if (!requestSession.getSessionToken().equals(selectedSession.getSessionToken())) {
+        return;
+    }
+
+    if (!request.trackId.equals(birth.tCaTrackId)
+            || !birth.sameTrackWrapperAlbumSourceAs(selectedSource)
+            || !isUniqueCandidate(request, birth)) {
+        return;
+    }
+
+    if (!revalidateExactRequestAndSource(request, birth)) return;
+
+    noteExactIssuerTicketAtSelectedSource(request, birth);
+    // Diagnostic outcome only. No Publisher ID binding until both proof legs pass.
+}
+~~~
+
+The implementation should reuse WrapperBirth, noteExactIssuerTicketAtSelectedSource() and issuerTicketMatchesCreator only after removing the unscoped/time-window matching semantics. Export only per-revision MATCH / DIFFERENT / UNAVAILABLE / AMBIGUOUS / STALE / PREFETCH outcomes with salted or opaque digests and opaque per-process identity tokens. Never export raw IDs, private vendor symbols, object addresses, or account data.
+
+### Required tests
+
+| Case | Expected result |
+|---|---|
+| Same selected session token, exact live Track/wrapper/Album/source chain, same generation/PeriodID, matching query/creator ID and current revision | MATCH |
+| Different controller token, even with same UID and identical metadata contents | REJECT |
+| Same token wrapper reconstructed from Parcel but same underlying Binder endpoint | Session token equality passes |
+| MediaMetadata Parcel round-trip creates a new Java object with identical contents | == join fails; no fabricated identity proof |
+| MediaMetadataCompat stays local after fromMediaMetadata() | Cached framework object may match locally |
+| MediaMetadataCompat is parceled/unparceled before getMediaMetadata() | New framework object; local identity join unavailable |
+| prefetchProven=true | REJECT |
+| prefetchProven=false without positive current-source/generation proof | UNAVAILABLE; do not infer current |
+| Stale ownerEpoch, metadataSequence, songRevision, callbackSequence or metadataCallbackSequence | REJECT |
+| Same metadata digest/title/artist but different session, Track object or source generation | REJECT |
+| Same publisher string reused by a different Track object or later generation | REJECT |
+| Source generation or live PeriodID changes between capture and revalidation | REJECT |
+| Multiple candidate WrapperBirth/source matches | AMBIGUOUS; no bind |
+| Request's weak session or any required weak source/Track reference is GC'd | UNAVAILABLE |
+| Request arrives before WrapperBirth, or WrapperBirth arrives before Request | Join only when both exact records exist; no timestamp-based association |
+| Temporary suspension with same session/source/revision | Preserve pending exact request; defer bind until revalidation after resume |
+| Session release, process death, owner switch or real track change | Drop pending join; no restoration from disk |
+
+### APK/runtime evidence blocker
+
+The restored six private read-only target generators are present in owner-build commit 2c679e09b3d2b2dd86f87410c86994bbf6f829bc. Actions [#49408895819](https://github.com/manufact-test/nomusic/actions/runs/49408895819) passed the generator unit tests (16 TCA-generator tests and 4 active-period-target tests), but build-and-deliver was SKIPPED. Actual signed-XAPK target generation, APK DEX inclusion and package checks therefore remain unverified.
+
+The current owner diagnostic still reports AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK and missing original-source/Period hooks. The new Request-to-Stage-B join and controller-token witness are not runtime-proven. Obtaining that runtime evidence requires a build containing the witness, while the current owner instruction prohibits an intermediate APK. This is a real blocker, not a reason to infer success from static tests.
+
+Until the owner explicitly decides whether to permit one temporary diagnostic APK or to approve a single combined candidate APK containing the witness, continue only with source review and host/unit tests. Do not run build-and-deliver, create any APK, or weaken the proof gates.
+
+**Decision:** Publisher Track ID remains **UNPROVEN / NOT BOUND**; A1-405 remains **NOT ACCEPTED**. This addendum is research/design only; it changes no Android runtime code and does not authorize an APK build.
