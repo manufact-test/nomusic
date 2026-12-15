@@ -98,7 +98,7 @@ jobs:
           set -Eeuo pipefail
           sudo timeout 120 apt-get update -qq
           sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
-          sdk="$RUNNER_TEMP/celikom-2025-lspatch2-sdk"
+          sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT must be set by setup-android}"
           mkdir -p "$sdk/build-tools/35.0.0"
           for tool in aapt apksigner zipalign; do
             ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
@@ -175,4 +175,4 @@ jobs:
             "$src/PrivateOriginalChildSourceTarget.java" \
             "$src/PrivateMediaItemSessionProducerTarget.java"
           rm -rf android/native-yandex-hooklab/exit-callsite-witness-module/app/build
-          rm -rf "$RUNNER_TEMP/celikom-a1-405-source" "$RUNNER_TEMP/celikom-2025-lspatch2-sdk" "$RUNNER_TEMP/ci-test-tmp"
+          rm -rf "$RUNNER_TEMP/celikom-a1-405-source" "$RUNNER_TEMP/ci-test-tmp"
