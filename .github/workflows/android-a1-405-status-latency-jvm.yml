@@ -1,4 +1,6 @@
 name: CELIKOM A1-405 current-song identity and trace regressions (test-only)
+# A1-405 status-only owner update: JVM/UI gates validated; next signed APK is 24025547.
+# Runtime audio and Android Passport remain unchanged; workflow never publishes a release.
 
 on:
   push:
