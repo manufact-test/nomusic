@@ -99,6 +99,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("hasExactPendingFileInfoRequest(request)", join)
         self.assertIn("PublisherFileInfoRevisionJoin.evaluate", join)
         self.assertIn("noteExactIssuerTicketAtSelectedSource", join)
+        candidates = STAGEB[STAGEB.index("publisherFileInfoCandidates("):
+                             STAGEB.index("synchronized String joinPublisherFileInfoRequest")]
+        self.assertIn("birth.creatorOwnerAtBirth,false,sourceLinkExact", candidates)
         self.assertNotIn("inIssuerWindow", join)
         self.assertNotIn("issuerTicketMatchesCreator", join)
         self.assertIn("Request request", response)
@@ -157,7 +160,8 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          "controllerToken.equals(selectedSessionToken)",
                          "readback==setterCandidate",
                          "matchesMetadataReadback",
-                         "matchesMetadataRevisionReceipt"):
+                         "matchesMetadataRevisionReceipt",
+                         "!selected.creatorFileInfoSemanticProven"):
             self.assertIn(required, JOIN)
         self.assertNotIn("setPublisherTrackId", JOIN)
 
