@@ -101,7 +101,30 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("noteExactIssuerTicketAtSelectedSource", join)
         candidates = STAGEB[STAGEB.index("publisherFileInfoCandidates("):
                              STAGEB.index("synchronized String joinPublisherFileInfoRequest")]
-        self.assertIn("birth.creatorOwnerAtBirth,false,sourceLinkExact", candidates)
+        self.assertIn("PublisherFileInfoRevisionJoin.hasExactMediaItemWitness(request,mediaItem)", candidates)
+        self.assertIn("creatorFileInfoSemanticProven=requestMediaItemExact", candidates)
+        for required in ("creatorExact", "birth.creatorOwnerAtBirth", "!birth.conflicted",
+                         "sourceLinkExact", "mediaItemLinkExact", "sameCurrentSource",
+                         "context.sourceMediaItemProven", "context.sourcePeriodLive",
+                         "context.track==track", "context.wrapper==wrapper",
+                         "context.album==album", "context.source==source",
+                         "context.mediaItem==mediaItem",
+                         "context.sourceGeneration==generation", "context.periodId==period",
+                         "request.ownerEpoch==context.ownerEpoch",
+                         "request.metadataSequence==context.metadataSequence",
+                         "request.songRevision==context.songRevision",
+                         "request.callbackSequence==context.callbackSequence",
+                         "request.metadataCallbackSequence==context.metadataCallbackSequence",
+                         "request.publisherTrackId.equals(birth.originalConstructorKey)"):
+            self.assertIn(required, candidates)
+        self.assertIn("hasExactMediaItemWitness(request,selected.mediaItem)", JOIN)
+        media_item_proof = JOIN[JOIN.index("static boolean hasExactMediaItemWitness"):
+                                JOIN.index("static boolean sameSessionToken")]
+        for required in ("request.mediaItem.get()==expectedMediaItem",
+                         "!request.mediaItemConflicted",
+                         "request.mediaItemOwnerEpoch==request.ownerEpoch",
+                         "request.mediaItemCallSequence>0L"):
+            self.assertIn(required, media_item_proof)
         self.assertNotIn("inIssuerWindow", join)
         self.assertNotIn("issuerTicketMatchesCreator", join)
         self.assertIn("Request request", response)
