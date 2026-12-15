@@ -96,9 +96,30 @@ final class NativeCelikomWebPanel {
         this.commands=commands;
         this.initialAction=initialAction;
         this.windowPresence=new NativeWindowSongPresence(
-            (trackId,reply)->control.customerGet(
-                "tracks/version-status?service=yandex&track_id="+trackId,
-                (data,error)->reply.done(data==null?null:data.optString("status",""),error)),
+            new NativeWindowSongPresence.Provider() {
+                @Override public void query(String trackId,NativeWindowSongPresence.Reply reply) {
+                    control.customerGet("tracks/version-status?service=yandex&track_id="+trackId,
+                        (data,error)->reply.done(data==null?null:data.optString("status",""),error));
+                }
+                @Override public void resolve(String title,String artist,String album,
+                        long durationMs,NativeWindowSongPresence.MetadataReply reply) {
+                    String path="tracks/version-status-by-metadata?service=yandex"
+                        +"&title="+Uri.encode(title)
+                        +"&artist="+Uri.encode(artist)
+                        +"&album="+Uri.encode(album)
+                        +"&duration_ms="+durationMs;
+                    control.customerGet(path,(data,error)->{
+                        if(error!=null||data==null) {
+                            reply.done(null,null,error==null?"network_or_response_error":error);
+                        }else {
+                            String status=data.optString("status","");
+                            String id=data.optString("track_id","");
+                            reply.done(id,status,
+                                "unknown".equals(status)?data.optString("reason","identity_pending"):"");
+                        }
+                    });
+                }
+            },
             ()->ui.post(()->publishSongState(songState.state())));
     }
 
@@ -307,7 +328,9 @@ final class NativeCelikomWebPanel {
         if(state.song==null||!songState.same(pinned,false)
                 ||state.revision!=pinned.revision
                 ||state.ownerEpoch!=control.ownerEpoch())return null;
-        return publisherTrackIdForState(state);
+        String exact=publisherTrackIdForState(state);
+        return exact!=null?exact:windowPresence.publisherForStatus(
+            pinned.id,pinned.revision,state.ownerEpoch);
     }
 
     private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
@@ -332,7 +355,9 @@ final class NativeCelikomWebPanel {
         String publisherTrackId=publisherTrackIdForState(state);
         // UI current-song drives an isolated status request, not the audio route.
         windowPresence.observe(song==null?null:song.id,publisherTrackId,
-            state.revision,state.ownerEpoch,control.hasSession());
+            state.revision,state.ownerEpoch,control.hasSession(),
+            song==null?"":song.title,song==null?"":song.artist,
+            song==null?"":song.album,song==null?0L:song.durationMs);
         NativeCurrentSong.State latest=songState.state();
         if(latest.ownerEpoch!=ownerEpoch||control.ownerEpoch()!=ownerEpoch)return;
         if(latest.stateSequence!=state.stateSequence) {
@@ -342,6 +367,9 @@ final class NativeCelikomWebPanel {
         state=latest;
         song=state.song;
         publisherTrackId=publisherTrackIdForState(state);
+        if(publisherTrackId==null&&song!=null)
+            publisherTrackId=windowPresence.publisherForStatus(
+                song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
         boolean refreshing=(presence.refreshing||state.versionStatusRefreshing)
@@ -380,7 +408,9 @@ final class NativeCelikomWebPanel {
         if(state.ownerEpoch!=control.ownerEpoch())return;
         windowPresence.observe(state.song==null?null:state.song.id,
             publisherTrackIdForState(state),state.revision,state.ownerEpoch,
-            control.hasSession());
+            control.hasSession(),state.song==null?"":state.song.title,
+            state.song==null?"":state.song.artist,state.song==null?"":state.song.album,
+            state.song==null?0L:state.song.durationMs);
         windowPresence.refresh();
     }
 
@@ -399,9 +429,9 @@ final class NativeCelikomWebPanel {
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
             &&!state.versionStatusRefreshing
-            &&publisherTrackIdForState(state)!=null
+            &&publisherForAction(state.song)!=null
             &&windowPresence.matchesPublisher(state.song.id,
-                publisherTrackIdForState(state),state.revision,state.ownerEpoch)
+                publisherForAction(state.song),state.revision,state.ownerEpoch)
             &&state.ownerEpoch==control.ownerEpoch()
             &&control.hasSession()&&!refreshing&&"none".equals(status);
     }
