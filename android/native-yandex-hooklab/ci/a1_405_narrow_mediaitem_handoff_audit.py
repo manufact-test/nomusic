@@ -146,7 +146,11 @@ def inspect_handoff(splits):
     methods = locate_methods(splits, wanted)
     target_dex, target_method, target_flags, target_code = methods[TARGET_METHOD_TOKEN]
     target_params = audit.parse_types(target_method[2])
-    if not target_params or target_params[0] != producer_audit.ITEM:
+    media_item_parameter_indices = [
+        index for index, descriptor in enumerate(target_params)
+        if descriptor == producer_audit.ITEM
+    ]
+    if len(media_item_parameter_indices) != 1:
         raise ValueError("A1_405_NARROW_MEDIAITEM_FORMAL_MISMATCH")
 
     item_field_sites = []
@@ -161,7 +165,8 @@ def inspect_handoff(splits):
     item_field, nested_field = (site["field"] for site in item_field_sites)
     target_instructions = list(audit.instructions(target_dex, target_code))
     item_parameter = first_parameter_register(
-        target_dex, target_method, target_flags, target_code, 0
+        target_dex, target_method, target_flags, target_code,
+        media_item_parameter_indices[0]
     )
     item_receiver_is_parameter = (
         item_field_sites[0]["receiver"] is not None
@@ -186,6 +191,8 @@ def inspect_handoff(splits):
 
     metadata_fields = []
     producer_receiver_matches = 0
+    producer_owner_matches = 0
+    producer_this_receiver_matches = 0
     producer_metadata_reads = 0
     for token in PRODUCER_METHOD_TOKENS:
         dex, method, flags, code_off = methods[token]
@@ -196,6 +203,8 @@ def inspect_handoff(splits):
             metadata_fields.append(site["field"])
             producer_metadata_reads += 1
             owner_is_field_owner = method[0] == site["field"][0]
+            if owner_is_field_owner:
+                producer_owner_matches += 1
             current_this = this_register(dex, flags, code_off)
             receiver_is_this = (
                 not site["static"]
@@ -207,6 +216,8 @@ def inspect_handoff(splits):
                     current_this,
                 )
             )
+            if receiver_is_this:
+                producer_this_receiver_matches += 1
             if owner_is_field_owner and receiver_is_this:
                 producer_receiver_matches += 1
 
@@ -220,6 +231,20 @@ def inspect_handoff(splits):
     handoff_params = audit.parse_types(handoff_method[2])
     handoff_param0_matches_nested_type = (
         bool(handoff_params) and handoff_params[0] == nested_field[2]
+    )
+    handoff_instructions = list(audit.instructions(handoff_dex, handoff_code))
+    handoff_invoke_count = sum(1 for _pc, op, _words in handoff_instructions
+                               if op in audit.INVOKES)
+    handoff_field_read_count = sum(
+        1 for _pc, op, _words in handoff_instructions
+        if 0x52 <= op <= 0x58 or 0x60 <= op <= 0x66
+    )
+    handoff_field_write_count = sum(
+        1 for _pc, op, _words in handoff_instructions
+        if 0x59 <= op <= 0x5F or 0x67 <= op <= 0x6D
+    )
+    handoff_return_object_count = sum(
+        1 for _pc, op, _words in handoff_instructions if op == 0x11
     )
     handoff_call_present = any(
         op in audit.INVOKES
@@ -245,9 +270,17 @@ def inspect_handoff(splits):
         "nested_field_receiver_is_exact_first_field_value": nested_receiver_is_field_value,
         "nested_object_type_is_shared_metadata_owner": nested_field[2] == metadata_owner,
         "producer_metadata_field_read_count": producer_metadata_reads,
+        "producer_methods_with_metadata_field_owner": producer_owner_matches,
+        "producer_metadata_field_reads_using_this_receiver": producer_this_receiver_matches,
         "producer_methods_reading_shared_field_from_this": producer_receiver_matches,
         "handoff_call_present": handoff_call_present,
+        "handoff_method_owner_matches_nested_object_type": handoff_method[0] == nested_field[2],
+        "handoff_method_owner_matches_metadata_owner": handoff_method[0] == metadata_owner,
         "handoff_method_first_parameter_matches_nested_object_type": handoff_param0_matches_nested_type,
+        "handoff_method_invoke_count": handoff_invoke_count,
+        "handoff_method_field_read_count": handoff_field_read_count,
+        "handoff_method_field_write_count": handoff_field_write_count,
+        "handoff_method_return_object_count": handoff_return_object_count,
         "verdict": verdict,
         "raw_original_identity_or_binary_exported": False,
         "raw_original_method_or_field_names_exported": False,
