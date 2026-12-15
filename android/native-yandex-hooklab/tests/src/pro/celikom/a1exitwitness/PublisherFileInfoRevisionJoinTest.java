@@ -195,6 +195,66 @@ public final class PublisherFileInfoRevisionJoinTest {
             readback,compatParcelRoundTrip),"compat Parcel round-trip is unavailable");
     }
 
+    private static void metadataReadbackRevisionReceipt() {
+        Object session=new Object(),otherSession=new Object();
+        Object binder=new Object(),otherBinder=new Object();
+        FakeToken controllerToken=new FakeToken(1000,binder);
+        FakeToken selectedToken=new FakeToken(1000,binder);
+        Object metadata=new Object(),parcelClone=new Object();
+        check(PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,11L,13L,13L,19L,19L,true,true),
+            "exact controller token and local metadata reference accepted");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,new FakeToken(1000,otherBinder),session,session,
+            metadata,metadata,7L,7L,11L,11L,13L,13L,19L,19L,true,true),
+            "same UID different session Binder rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,parcelClone,
+            7L,7L,11L,11L,13L,13L,19L,19L,true,true),
+            "Parcel clone is not local metadata identity");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,otherSession,metadata,metadata,
+            7L,7L,11L,11L,13L,13L,19L,19L,true,true),
+            "different MediaSession instance rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,8L,11L,11L,13L,13L,19L,19L,true,true),
+            "owner epoch mismatch rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,12L,13L,13L,19L,19L,true,true),
+            "metadata sequence mismatch rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,11L,13L,14L,19L,19L,true,true),
+            "song revision mismatch rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,11L,13L,13L,19L,20L,true,true),
+            "metadata callback sequence mismatch rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,11L,13L,13L,19L,19L,false,true),
+            "non-selected session rejected");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+            controllerToken,selectedToken,session,session,metadata,metadata,
+            7L,7L,11L,11L,13L,13L,19L,19L,true,false),
+            "inactive session rejected");
+        check(PublisherFileInfoRevisionJoin.matchesMetadataRevisionReceipt(
+            session,session,controllerToken,selectedToken,7L,7L,
+            12L,12L,13L,13L,20L,20L,true,true,true),
+            "current metadata revision receipt accepted");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataRevisionReceipt(
+            session,session,controllerToken,selectedToken,7L,7L,
+            12L,12L,13L,13L,20L,20L,true,true,false),
+            "collected metadata reference invalidates receipt");
+        check(!PublisherFileInfoRevisionJoin.matchesMetadataRevisionReceipt(
+            session,otherSession,controllerToken,selectedToken,7L,7L,
+            12L,12L,13L,13L,20L,20L,true,true,true),
+            "receipt cannot migrate to another selected session");
+    }
+
     private static void weakSessionLoss() {
         Object session=new Object();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
@@ -214,6 +274,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         everyRevisionMismatchIsStale();
         sourceIdentityAndAmbiguity();
         suspensionAndMetadataObjectIdentity();
+        metadataReadbackRevisionReceipt();
         weakSessionLoss();
         System.out.println("A1_405_PUBLISHER_FILEINFO_REVISION_JOIN_TESTS_PASS");
     }
