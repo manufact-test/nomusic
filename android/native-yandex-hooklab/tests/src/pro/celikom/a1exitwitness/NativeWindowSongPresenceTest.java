@@ -2,19 +2,19 @@ package pro.celikom.a1exitwitness;
 
 import java.util.ArrayList;
 
-/** Deterministic API callbacks: no Android runtime or music hooks required. */
+/** Contract regression: MediaSession ID alone must NEVER authorize a NONE. */
 public final class NativeWindowSongPresenceTest {
-    private static int cases;
-    private static void check(boolean ok,String message) {
-        cases++;
-        if(!ok)throw new AssertionError(message);
+    private static int assertions;
+    private static void check(boolean value,String message) {
+        assertions++;
+        if(!value)throw new AssertionError(message);
     }
 
     private static final class Pending {
-        final String id;
+        final String publisherId;
         final NativeWindowSongPresence.Reply reply;
         Pending(String id,NativeWindowSongPresence.Reply reply) {
-            this.id=id;this.reply=reply;
+            publisherId=id;this.reply=reply;
         }
         void done(String status) {reply.done(status,"");}
         void fail(String error) {reply.done(null,error);}
@@ -25,14 +25,14 @@ public final class NativeWindowSongPresenceTest {
         @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
             calls.add(new Pending(id,reply));
         }
-        Pending last() {return calls.get(calls.size()-1);}
-        int count() {return calls.size();}
+        Pending last(){return calls.get(calls.size()-1);}
+        int count(){return calls.size();}
     }
 
     private static String status(NativeWindowSongPresence c) {return c.view().status;}
     private static void checking(NativeWindowSongPresence c) {
         check("checking".equals(status(c))&&c.view().refreshing,
-            "In-flight request must be checking and fail closed");
+            "Publisher status in flight must be checking and fail closed");
     }
 
     public static void main(String[] args) {
@@ -42,130 +42,145 @@ public final class NativeWindowSongPresenceTest {
             api,()->notifications[0]++);
         c.observe(null,null,0,1,true);
         check("unknown".equals(status(c))&&api.count()==0,
-            "Missing selected song cannot be queried");
+            "No visible song must not make an API request");
         c.observe("100",null,1,1,false);
         check("unknown".equals(status(c))&&api.count()==0,
-            "Unsigned account cannot query or enable actions");
+            "Logged-out account must not make an API request");
+
+        // This was the exact 24025547 regression: a valid numeric MediaSession
+        // ID gets NONE while the approved version is catalogued under another ID.
         c.observe("100",null,1,1,true);
+        check("unknown".equals(status(c))&&api.count()==0,
+            "No exact Publisher ID: NEVER query MediaSession ID and claim NONE");
+        check(c.view().label(true).equals("Проверяем наличие версии CELIKOM…"),
+            "Missing proof uses the shared non-committal label");
+        c.refresh();
+        check(api.count()==0&&"unknown".equals(status(c)),
+            "Manual refresh cannot invent an authoritative Publisher ID");
+        c.observe("100","900",1,1,true);
         checking(c);
-        check(api.count()==1&&"100".equals(api.last().id),
-            "Displayed UI track ID is the primary server presence key");
+        check(api.count()==1&&"900".equals(api.last().publisherId),
+            "Only the exact publisher ID may reach the catalogue API");
         api.last().done("approved");
-        check("approved".equals(status(c))&&notifications[0]>0,
-            "Approved from backend is applied to displayed song");
-        c.observe("100",null,1,1,true);
-        check(api.count()==1,"Duplicate/pause/buffering/stateSequence cannot repoll");
+        check("approved".equals(status(c)),
+            "Approved Publisher catalogue entry wins over unrelated MediaSession NONE");
+        check(c.view().label(true).equals("Версия песни CELIKOM доступна для подмены"),
+            "Approved wording must match Chrome/desktop");
+        check(notifications[0]>0,"Status result must notify the UI");
+        c.observe("100","900",1,1,true);
+        check(api.count()==1,"Duplicate media state does not repeat the API read");
         c.refresh();
         checking(c);
-        check(api.count()==2,"Explicit refresh sends one new request");
-        api.calls.get(0).done("none");
+        check(api.count()==2,"Explicit refresh sends a new Publisher-only request");
+        Pending stale=api.calls.get(0);
+        stale.done("none");
         checking(c);
-        api.calls.get(1).done("pending");
-        check("pending".equals(status(c)),"Later valid refresh wins");
+        api.last().done("pending");
+        check("pending".equals(status(c)),"Fresh verified response replaces prior result");
+        check(c.view().label(true).equals("Версия песни CELIKOM на проверке"),
+            "Pending wording must match Chrome/desktop");
 
-        // A -> B -> A never resurrects the first A response or its status.
-        c.observe("200",null,2,1,true);
+        // The same song may reappear, but its OLD reply may not unlock buttons.
+        c.observe("200","920",2,1,true);
         Pending b=api.last();
         checking(c);
-        c.observe("100",null,3,1,true);
+        c.observe("100","900",3,1,true);
         Pending aNew=api.last();
         checking(c);
         b.done("approved");
         checking(c);
         aNew.done("none");
-        check("none".equals(status(c)),"New A must use a fresh server result");
-        check(c.matches("100",3,1)&&!c.matches("100",1,1),
-            "Revision is part of the window action permission fence");
+        check("none".equals(status(c))&&c.matches("100",3,1)
+                &&!c.matches("100",1,1),
+            "A -> B -> A requires fresh Publisher result and exact new revision");
+        check(c.view().label(true).equals("Версия песни CELIKOM ещё не загружена"),
+            "NONE wording must match Chrome/desktop");
+        // A new MediaSession song must not inherit the previous approved status.
+        c.observe("210",null,4,1,true);
+        check("unknown".equals(status(c))&&api.count()==4,
+            "Unproven My Wave song must stay unknown, never inherit approved/NONE");
 
-        // 16 switches including My Wave own/pending/ordinary songs.
-        ArrayList<Pending> old=new ArrayList<>();
+        // Sixteen My Wave changes, with the old callbacks delivered backwards.
+        ArrayList<Pending> oldReplies=new ArrayList<>();
         for(int i=0;i<16;i++) {
-            c.observe(String.valueOf(300+i),null,4+i,1,true);
+            c.observe(String.valueOf(300+i),String.valueOf(900+i),5+i,1,true);
             checking(c);
-            old.add(api.last());
+            oldReplies.add(api.last());
         }
-        for(int i=0;i<15;i++)old.get(i).done(i%2==0?"approved":"pending");
+        for(int i=0;i<15;i++)oldReplies.get(i).done(i%2==0?"approved":"none");
         checking(c);
-        old.get(15).done("approved");
-        check("approved".equals(status(c)),"Final My Wave own song takes its own status");
-        c.observe("500",null,20,1,true);
-        api.last().done("none");
-        check("none".equals(status(c)),"Ordinary My Wave song is not approved by predecessor");
-        c.observe("501",null,21,1,true);
-        api.last().done("pending");
-        check("pending".equals(status(c)),"Reviewing My Wave song has pending state");
-
-        // An existing exact per-revision Publisher association is ONLY an API
-        // alias for this already-visible song; no title/artist/time guesses.
-        c.observe("600","900",22,1,true);
-        Pending primary=api.last();
-        check("600".equals(primary.id),"MediaSession UI ID is queried first");
-        primary.done("none");
-        Pending alias=api.last();
-        check("900".equals(alias.id),"Only exact publisher alias is queried second");
-        checking(c);
-        alias.done("approved");
+        oldReplies.get(15).done("approved");
         check("approved".equals(status(c)),
-            "Own approved version under the proven alias wins over UI none");
-
-        c.observe("601","901",23,1,true);
+            "The final My Wave own song gets its OWN approved status");
+        c.observe("500","950",21,1,true);
         api.last().done("none");
+        check("none".equals(status(c)),
+            "My Wave ordinary song is NONE only after exact publisher proof");
+        c.observe("501","951",22,1,true);
         api.last().done("pending");
-        check("pending".equals(status(c)),"Second confirmed key pending is honored");
-        c.observe("602","902",24,1,true);
-        api.last().done("none");
+        check("pending".equals(status(c)),
+            "My Wave reviewing song gets the exact pending state");
+
+        // Identity arrives late and differs from the numeric UI ID.
+        c.observe("600",null,23,1,true);
+        int before=api.count();
+        check("unknown".equals(status(c))&&api.count()==before,
+            "Unbound ID cannot be sent even when syntactically numeric");
+        c.observe("600","960",23,1,true);
+        check("960".equals(api.last().publisherId),
+            "Late exact Publisher ID launches a status-only query");
         api.last().fail("http_5xx");
         check("unknown".equals(status(c))&&!c.view().refreshing,
-            "Alias failure plus none must not claim no version");
+            "HTTP failure is UNKNOWN, not a fake NONE");
 
-        // Pending after successful upload/request is not replaced by a delayed
-        // pre-submission API response, nor by a same-song alias arriving later.
-        c.observe("700",null,25,1,true);
+        // An existing signed submission must keep local pending through a
+        // late pre-submission API callback and alias re-observation.
+        c.observe("700","970",24,1,true);
         Pending beforeSubmit=api.last();
-        c.markPending("700",25,1);
+        c.markPending("700",24,1);
         check("pending".equals(status(c)),"Successful submission locks actions");
         beforeSubmit.done("none");
-        check("pending".equals(status(c)),"Pre-submission NONE is stale");
-        c.observe("700","970",25,1,true);
-        api.last().done("none");
+        check("pending".equals(status(c)),"Old pre-submission NONE is stale");
+        c.observe("700","971",24,1,true);
         api.last().done("none");
         check("pending".equals(status(c)),
-            "Same displayed revision preserves local pending across exact alias arrival");
-
-        c.observe("710",null,26,1,true);
+            "Same UI revision with an exact corrected ID preserves pending");
+        c.observe("710","980",25,1,true);
         api.last().done("approved");
-        c.markPending("710",26,1);
+        c.markPending("710",25,1);
         check("approved".equals(status(c)),
-            "Late submit completion cannot downgrade a server approval");
-        c.observe("720",null,27,1,true);
+            "Successful approval cannot be downgraded by late submit");
+        c.observe("720","990",26,1,true);
         api.last().fail("http_429");
-        check("unknown".equals(status(c))&&c.view().label(true).contains("ограничена"),
-            "API error stays unknown with useful text");
+        check("unknown".equals(status(c))
+                &&c.view().label(true).contains("ограничена"),
+            "Rate limit has no fake NONE and retains established error text");
 
-        // Bad ID, session/account switch and delayed old-epoch callbacks fail shut.
-        c.observe("not-a-yandex-track",null,28,1,true);
+        // Validate account change and old callback dropping.
+        c.observe("not-a-yandex-track","999",27,1,true);
         check("unknown".equals(status(c))&&!c.view().refreshing,
-            "Noncanonical visible ID cannot be guessed from metadata");
-        c.observe("800",null,29,1,true);
+            "Missing displayed canonical ID is not a valid status target");
+        c.observe("800","1000",28,1,true);
         Pending oldOwner=api.last();
-        c.observe("800",null,29,2,true);
+        c.observe("800","1000",28,2,true);
         Pending newOwner=api.last();
         oldOwner.done("approved");
         checking(c);
         newOwner.done("none");
-        check("none".equals(status(c)),"Owner epoch invalidates prior owner response");
-        c.observe("800",null,29,2,false);
+        check("none".equals(status(c)),
+            "Owner epoch invalidates prior status callbacks");
+        c.observe("800","1000",28,2,false);
         check("unknown".equals(status(c))&&c.view().label(false).contains("Войдите"),
-            "Logout discards permission and labels");
-        c.observe("801",null,30,3,true);
+            "Logout discards state and disables actions");
+        c.observe("801","1001",29,3,true);
         Pending closing=api.last();
         c.close();
         closing.done("approved");
-        check(!c.matches("801",30,3)&&!"approved".equals(status(c)),
-            "Closing window invalidates in-flight callbacks");
+        check(!c.matches("801",29,3)&&!"approved".equals(status(c)),
+            "Closed window must not apply late responses");
 
-        System.out.println("PASS: "+cases+" window-current-song presence checks; "
-            +"ordinary/approved/pending My Wave; 16 transitions; A-B-A; alias; stale; "
-            +"revision; owner epoch; refresh; pending; logout; close");
+        System.out.println("PASS: "+assertions+" publisher-only presence checks, "
+            +"numeric MediaSession mismatch, original labels, A-B-A, My Wave "
+            +"16 switches, stale callback/owner/logout/close/refresh");
     }
 }
