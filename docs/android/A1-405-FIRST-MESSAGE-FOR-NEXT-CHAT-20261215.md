@@ -15,7 +15,7 @@
 
 - Repo: `manufact-test/nomusic` — https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
-- Live HEAD на момент последнего handoff update: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
+- Последний source/test checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`; последующие commits — documentation-only. Перед продолжением получи live HEAD.
 - Последний runtime/source commit: `7b4d37a3a23fc06133042afe3b44106c7ace2680` (включает строгий creator/FileInfo semantic join). После него менялись только test fixtures/contracts и документация.
 - Последний test-only / contract checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
 - Ранее внесённые generator fixes: `1f3552088bd685406d2f4768cc830f054fe67ea4`; generator test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
@@ -117,7 +117,9 @@ Runtime changes уже внесены и проходят host/regression suite:
 
 Отсутствие/потеря/конфликт MediaItem, несовпадение ID, Track/source/revision или callSequence оставляет результат UNAVAILABLE/STALE. Это строгий runtime proof condition, но он ещё не наблюдался на HONOR 50. До positive owner device cross-check A1-405 остаётся NOT ACCEPTED.
 
-## 4. Последние проверки и текущий CI статус
+## 4. Исторические CI checkpoints
+
+> Исторические runs ниже сохранены для контекста. Актуальные результаты после semantic join implementation приведены в разделе 8.
 
 - Test-only regression Actions [#49510949993](https://github.com/manufact-test/nomusic/actions/runs/49510949993) — **SUCCESS** на source/test checkpoint `de5b254`. Прошли Java state/correlation/privacy/12-transition tests, embedded WebPanel scenarios, retained A1-392/A1-393/A1-396/A1-397 regressions и A1-405 status/privacy/owner-artifact contracts.
 - Owner generator validation [#49512183701](https://github.com/manufact-test/nomusic/actions/runs/49512183701) — **SUCCESS** на commit `49af104`: 16 TCA tests, 9 MediaItem target tests, 4 active-period target tests; `build-and-deliver` — SKIPPED.
@@ -202,7 +204,7 @@ Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно при
 
 ## 8. Live continuation checkpoint — 15.12.2026
 
-- Current branch HEAD: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
+- Last source/test checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`; subsequent commits are documentation-only. Fetch live HEAD before continuing.
 - Runtime/source checkpoint: `7b4d37a3a23fc06133042afe3b44106c7ace2680`; later commits update test fixtures/contracts and documentation only.
 - Android source compile-only [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS; all seven private targets generated, Java compile passed, no APK/artifacts.
 - Full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
