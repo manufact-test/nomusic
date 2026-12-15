@@ -4977,11 +4977,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 candidate.setAccessible(true);
                 hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
+                        Object rawResponse = null;
+                        Object body = null;
+                        Object fallbackBody = null;
+                        String rawText = null;
+                        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest = null;
                         try {
-                            Object rawResponse = null;
-                            Object body = null;
-                            Object fallbackBody = null;
-                            String rawText = null;
                             for (int i = 0; i < candidate.getParameterCount(); i++) {
                                 Object argument = chain.getArg(i);
                                 if (argument == null) continue;
@@ -5010,19 +5011,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                             if (rawText != null) {
                                 if (body == null) body = fallbackBody;
-                                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest =
-                                    fileInfoRequestForResponse(rawResponse);
+                                exactRequest = fileInfoRequestForResponse(rawResponse);
                                 processFckFileInfoResponse(rawResponse, body, rawText,
                                     "RESPONSE_CONSTRUCTOR",exactRequest);
-                                Object retrofitResponse=chain.proceed();
-                                if(retrofitResponse!=null && exactRequest!=null)
-                                    rememberFileInfoResponseRequest(retrofitResponse,exactRequest);
-                                return retrofitResponse;
                             }
                         } catch (Throwable ignored) {
                             // Best-effort response replacement must never throw through Retrofit.
                         }
-                        return chain.proceed();
+                        // The original constructor is invoked exactly once, outside the
+                        // best-effort diagnostic/patch block.
+                        Object retrofitResponse=chain.proceed();
+                        if(retrofitResponse!=null && exactRequest!=null) {
+                            try {
+                                rememberFileInfoResponseRequest(retrofitResponse,exactRequest);
+                            } catch(Throwable ignored) { }
+                        }
+                        return retrofitResponse;
                     });
                 registered = true;
             } catch (Throwable ignored) {
@@ -5148,7 +5152,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void installFckOkHttpCallResponseWitness(
             Object call,String loaderOrigin) {
         if(call==null)return;
-        boolean registered=false;
+        boolean enqueueRegistered=false;
+        boolean responseRegistered=false;
         for(Method method:FckOkHttpCallContract.matchingOkHttpEnqueueMethodsForInstance(call)) {
             if(fckOkHttpEnqueueHookedMethods.contains(method)) {
                 registered=true;
@@ -5164,7 +5169,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         return chain.proceed();
                     });
                 fckOkHttpEnqueueHookedMethods.add(method);
-                registered=true;
+                enqueueRegistered=true;
             } catch(Throwable ignored) { }
         }
         for(Method method:FckOkHttpCallContract.matchingOkHttpExecuteMethodsForInstance(call)) {
@@ -5194,13 +5199,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                         return response;
                     });
                 fckOkHttpExecuteHookedMethods.add(method);
-                registered=true;
+                responseRegistered=true;
             } catch(Throwable ignored) { }
         }
-        if(registered) {
+        if(enqueueRegistered)
+            emit("AUDIO_FCK_OKHTTP_ENQUEUE_HOOK",loaderOrigin,"REGISTERED");
+        if(responseRegistered) {
             fckOkHttpResponseHookReady=true;
             emit("AUDIO_FCK_OKHTTP_RESPONSE_HOOK",loaderOrigin,"REGISTERED");
-        } else {
+        } else if(!enqueueRegistered) {
             emit("AUDIO_FCK_OKHTTP_RESPONSE_HOOK",loaderOrigin,"NO_MATCHING_METHOD");
         }
     }
@@ -5243,6 +5250,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(registered) {
             fckOkHttpResponseHookReady=true;
             emit("AUDIO_FCK_OKHTTP_CALLBACK_RESPONSE_HOOK",loaderOrigin,"REGISTERED");
+            emit("AUDIO_FCK_OKHTTP_RESPONSE_HOOK",loaderOrigin,"REGISTERED");
         } else {
             emit("AUDIO_FCK_OKHTTP_CALLBACK_RESPONSE_HOOK",loaderOrigin,"NO_MATCHING_METHOD");
         }
