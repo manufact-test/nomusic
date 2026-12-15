@@ -5156,7 +5156,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean responseRegistered=false;
         for(Method method:FckOkHttpCallContract.matchingOkHttpEnqueueMethodsForInstance(call)) {
             if(fckOkHttpEnqueueHookedMethods.contains(method)) {
-                registered=true;
+                enqueueRegistered=true;
                 continue;
             }
             try {
@@ -5174,7 +5174,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         for(Method method:FckOkHttpCallContract.matchingOkHttpExecuteMethodsForInstance(call)) {
             if(fckOkHttpExecuteHookedMethods.contains(method)) {
-                registered=true;
+                responseRegistered=true;
                 continue;
             }
             try {
