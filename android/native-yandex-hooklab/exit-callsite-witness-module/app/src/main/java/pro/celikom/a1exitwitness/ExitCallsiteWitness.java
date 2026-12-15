@@ -5526,6 +5526,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","BOUND",
             android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,"STRICT_JOIN_MATCH");
+        long identityWaitMs=-1L;
+        synchronized(customerIdentityTimingLock) {
+            if(customerIdentityTimingRevision==current.revision
+                    &&customerIdentityTimingStartedMs>=0L
+                    &&request.capturedAtMs>=customerIdentityTimingStartedMs)
+                identityWaitMs=request.capturedAtMs-customerIdentityTimingStartedMs;
+        }
+        emitCustomerSongStatusTrace(requestTrace,"FILEINFO_IDENTITY_WAIT","MEASURED",
+            Math.max(0L,identityWaitMs),
+            identityWaitMs<0L?"NO_METADATA_ANCHOR":
+            identityWaitMs<1000L?"DELAY_LT_1S":
+            identityWaitMs<3000L?"DELAY_1_3S":
+            identityWaitMs<10000L?"DELAY_3_10S":"DELAY_OVER_10S");
         emitFileInfoCorrelation(request.publisherTrackId,"FILEINFO_REQUEST",
             "TRACK_ID_BOUND_TO_CURRENT_REVISION");
         return true;
