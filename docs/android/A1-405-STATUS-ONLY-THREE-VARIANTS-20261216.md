@@ -1,3 +1,5 @@
+**СОСТОЯНИЕ 16.12.2026 — APK `24025549` ГОТОВА, OWNER-ПРИЁМКА НЕ ПРОШЛА И НЕ ПРОВАЛЕНА (ещё нет результатов):** [build 49661031082](https://github.com/manufact-test/nomusic/actions/runs/49661031082) SUCCESS, artifact `16937401996`, подписана прежним owner signer, SHA256 `b948ebb52b9b4201f80972fb1fa9e0f609361a508ad48988a29c25b5c2a21a51`, `UPDATE_EXISTING`, прямой файл передан владельцу. Исправление только клиентского status GET allowlist, сервер/музыка/Passport не тронуты. Продолжаем вариант 2; вариант 3 резервный. Ждать owner диагностику именно 24025549.
+
 **UPDATE 16.12.2026: OWNER FAIL на 24025548.** Ошибка второго варианта найдена в статусном API allowlist Android: `NativeOwnerControlPlane.customerGetAllowed()` отвергал `version-status-by-metadata` как `invalid_request` до HTTP. Это исправлено в `e6dd0f6` (строгий новый маршрут + тест), инициирована одна build-only APK `24025549` через run `49661031082`; результат HONOR 50 ещё неизвестен. Вариант 2 продолжается, вариант 3 не запускать. Музыку/подмену/Passport/server не трогать.
 
 # CELIKOM Android A1-405 — три сохранённых варианта восстановления статусов/кнопок

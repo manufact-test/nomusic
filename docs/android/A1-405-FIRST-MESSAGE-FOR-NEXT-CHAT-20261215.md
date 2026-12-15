@@ -1,6 +1,6 @@
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
 
-> **ТЕКУЩЕЕ ОБНОВЛЕНИЕ: РАЗДЕЛ 17 после FAIL 24025548; статус фикса 24025549 и owner build.** Предыдущий раздел 16 и ниже сохраняют историю.
+> **ТЕКУЩЕЕ ОБНОВЛЕНИЕ: РАЗДЕЛ 18 — 24025549 APK выдана, ждём owner verification.** Предыдущий раздел 16 и ниже сохраняют историю.
 
 > **ИСТОРИЧЕСКАЯ ПЕРЕДАЧА 16.12.2026 — ПРИОРИТЕТ ПЕРЕД СТАРЫМИ РАЗДЕЛАМИ 0–15.** Владелец получил новую APK `24025548` и ушёл проверять на HONOR 50; **результат ещё НЕ известен, следующему чату ЖДАТЬ ДИАГНОСТИКИ, никаких новых действий до неё.** Реальный FlokiNET status-only endpoint развернут и проверен, музыка/подмена в обоих режимах уже работали до этой попытки, Passport не трогать. Отдельная карта **ВСЕХ ТРЁХ** вариантов: [A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md](A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md), готовое **первое сообщение и полное ДЗ**: [A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md](A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md). Разделы ниже — хронология, в том числе старые ещё не обновлённые статусы сборки/серверного деплоя; применяй финальный раздел 16, а не утверждения, что endpoint 404 или APK не собрана.
 
@@ -314,3 +314,11 @@
 Одна реальная owner-signed build-only сборка 24025549 инициирована marker-коммитом `5f15aa7c4bd427e315afb24607914da98b67fb57` через existing workflow, run [49661031082](https://github.com/manufact-test/nomusic/actions/runs/49661031082); **пока не считать APK собранной, выданной или принятой**. Предыдущий push-run 49660692391 был зелёным только для preflight, job `build-and-deliver` был SKIPPED — он APK НЕ собрал. Итог смотреть по финальному status/artifact настоящего run.
 
 Если новая APK реально готова: подтвердить owner signer/package/versionCode и UPDATE_EXISTING поверх 24025548, дать прямую ссылку на **саму APK**, не ZIP/Actions. Только после проверки владельца обоих режимов, `approved/pending/none/unknown`, Suggest/Upload можно принять вариант 2. Пока вариант 2 дорабатывается, вариант 3 остаётся не начатым резервом. **Никаких правок музыки, подмены, определения песни, FileInfo, Cipher, Passport, серверного audio или БД.**
+
+## 18. OWNER APK 24025549 СОБРАНА И ПЕРЕДАНА (16.12.2026)
+
+Сверка после исправления allowlist: status-only test run [49660692323](https://github.com/manufact-test/nomusic/actions/runs/49660692323) PASS; Android Java source compile [49660692326](https://github.com/manufact-test/nomusic/actions/runs/49660692326) PASS. Единственная owner-signed build-and-deliver выполнена [49661031082](https://github.com/manufact-test/nomusic/actions/runs/49661031082) SUCCESS, не путать с preflight-only run 49660692391 (там был SKIPPED build).
+
+Artifact ID `16937401996`; ZIP содержит ровно одну APK. Извлечена и передана пользователю прямым файлом `CELIKOM-A1-405-HONOR50-24025549.apk`. SHA256 `b948ebb52b9b4201f80972fb1fa9e0f609361a508ad48988a29c25b5c2a21a51`; bytes `72015852`. Package `pro.celikom.yandex.nativeclonelab`; `versionCode 24025549`; owner signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install `UPDATE_EXISTING` поверх 24025548, без удаления данных. Source commit `5f15aa7c4bd427e315afb24607914da98b67fb57`; документы обновлены позднее, их SHA не меняет байты APK. Build-PROVENANCE.json и файл SHA256SUMS.txt сверены с извлечённой APK.
+
+Новая APK **ещё не проверена владельцем на HONOR 50**. Redroid Android13 `NOT_TESTED_INFRA_FAILURE`, это не runtime fail приложения и не runtime PASS. Критерий: реально работающие `approved/pending/none/unknown`, CTA, обе категории, A→B→A; сохранить уже работавшие музыку/подмену. До результата владельца не считать A1-405 завершённым. Если проблема остаётся, диагностировать только status/UI/HTTP второго варианта; вариант 3 сохранить не начатым. Никаких audio, FileInfo, Cipher, MediaSession, Passport, auth, DB, server audio изменений.
