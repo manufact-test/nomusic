@@ -1,5 +1,7 @@
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
 
+> **ВАЖНО — исправление ТЗ после замечания владельца 15.12.2026:** разделы 5, 10 и 11 ниже НЕ разрешают редактировать общий музыкальный путь и методы `ExitCallsiteWitness`/FileInfo. Их предложения о непосредственном «исправлении bindPendingFileInfoRequestTrackId» и «переподключении Request/Response» как способе восстановления статусов **ОТМЕНЕНЫ**. Приоритет имеет раздел 12: сначала проект отдельного пассивного потребителя уже существующих доказанных событий/состояния, без вмешательства в аудиопоток. Актуальная APK 24025546 — защищённый рабочий аудиобазис.
+
 **15 декабря 2026 года. P0: BROKEN / NOT ACCEPTED.** Владелец проверил на единственном HONOR 50 последнюю APK `24025545`: **ни прежняя слышимая подмена песен, ни корректные названия/статусы/кнопки CELIKOM не работают**. Любые прошлые фразы ассистента «исправлено», «аудиопуть восстановлен», «готово» — **ОШИБОЧНЫ**. Зеленый CI, Redroid, `APPROVED`, `DTO_PATCH` и `AudioTrack` сами по себе не доказывают слышимый CELIKOM звук. **Приоритет — вернуть уже ПРИНЯТЫЙ рабочий аудиопатч**, а не строить новую систему.
 
 **Источник истины:** этот файл, текущая живая ветка GitHub, оригинальная принятая source-база и свежая диагностика владельца. Старые разделы исторических документов могут противоречить этому состоянию; их даты и прежние «READY» не считать актуальными.
@@ -210,3 +212,27 @@ E. The status path may observe publisher FileInfo request/response **read-only**
 - Owner acceptance: CELIKOM audible own-song audio still works; statuses and buttons correct in album and My Wave; no cross-song bleed after 12+ switches, A→B→A, pause/reopen; Passport remains unchanged. If any failure, FAIL: preserve owner-working `24025546`, investigate exact failed stage, no mass rollback or speculative build.
 
 **Priority:** recover status-boundary proof without audio mutations; then specifically finish the My Wave own-song scenario. This is a finish-the-existing-70%-component task, not a new identity architecture project.
+
+
+---
+
+## 12. OWNER CORRECTION — STATUS IS AN INDEPENDENT READ-ONLY CONSUMER; AUDIO CODE OUT OF SCOPE
+
+**15 December 2026 — authoritative owner constraint, overrides all contradictory implementation instructions above.** User explicitly rejected another attempt to fix status inside the very same shared audio code that was previously broken. Prior assistant proposed changing `ExitCallsiteWitness.bindPendingFileInfoRequestTrackId` to remove/replace a guard; **this proposal is withdrawn**. Do not edit that function, audio FileInfo proxy/transport, `NativeOwnerControlPlane` grants, `StageBAudioEvidence`, source bridge, renderer, Cipher, DTO patch, callback dispatch or other shared audio runtime to make UI statuses work. Treat APK 24025546 and the completed Passport P0 as frozen.
+
+### Confirmed available, read-only surfaces (as of source at 7eb8aa29)
+
+- `NativeCurrentSong` already exposes an immutable `State` with selected MediaSession snapshot, revision, owner epoch, publisher ID (when actually proven), version status, refresh flag, and action flags; it has observer registration. The title and artist reach the panel without audio intervention.
+- `NativeCelikomWebPanel` already subscribes to `NativeCurrentSong`, republishes the latest state with ownerEpoch/stateSequence guards, and renders button/status flags; this is a consumer/UI area, not the audio provider.
+- `NativeEarlySourceLifecycleBridge` has `currentPublisherTrackIdForUi()` and `setCurrentSongUiRefresh(Runnable)`, **but this candidate is conditional on a successful, conflict-free exact selected-source generation**. Its presence does NOT prove that My Wave has a usable Publisher ID; its availability and identity must be demonstrated first **without changing the bridge**.
+- `NativeOwnerControlPlane.currentPublisherTrackIdForRevision` currently calls `ExitCallsiteWitness.customerPublisherTrackIdForRevision`; if status binding failed, it returns null. Merely using the current state cannot conjure the absent identity.
+
+### Correct assignment before changing any code
+
+1. Inventory all **already emitted** production events and read-only state/observer boundaries around `NativeCurrentSong`, `NativeCelikomWebPanel`, the existing owner event channel, and the original source bridge, including their provenance. Determine whether any event provides an **independent, exact, current song Publisher Track ID** tied safely to selected MediaSession/revision/owner epoch, without touching or intercepting the music/transport code.
+2. If a valid existing read-only proof surface is found, design an **isolated status-only consumer** (new adapter/component if needed) subscribing to the proven event/snapshot. It may read data and call the existing CELIKOM presence endpoint in the existing authorized context, but must not modify playback data, FileInfo request/response, source selection, warm grant, DTO patch, or trigger new FileInfo requests. Status and buttons derive from one immutable verified song snapshot; unclear proof -> UNKNOWN with disabled actions.
+3. If no such independently proven ID is already available, **explicitly report this architectural gap**. Do not make up a track ID, reuse a prior song, bypass identity safety, reintroduce a shared audio hook, silently weaken a guard or claim full status recovery. A safe read-only publication boundary would require a separately reviewed architectural change; the owner has not authorized modifying the audio pathway.
+4. Unit-test the adapter/event flow entirely outside the audio code, including A→B→A, My Wave own songs and other songs, immediate switching, late responses, prefetch, owner epoch/session lifecycle, WebPanel reopen, pending/approved/none/unknown, and action availability. Compare the protected audio and Passport file hashes against the 24025546 source; **zero changes to these classes** is the enforced source gate.
+5. Do not compile a new owner APK until there is an actual independent viable status solution and tests PASS; preserve signed version 24025546. No new branches, APK variants, merge or release. Real HONOR 50 validation still needed after any future legitimate fix.
+
+**Critical distinction:** The failed `PublisherFileInfoRevisionJoin.MATCH` is a *diagnostic finding*. It is not an invitation to edit that shared code again. The previous section 11 suggestion to fix `bindPendingFileInfoRequestTrackId` in place was unsafe and is explicitly rescinded. This document now establishes the architecture boundary **before** source changes.
