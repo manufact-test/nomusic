@@ -27,7 +27,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         )
         binding = self.between(
             EXIT,
-            "private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current",
+            "private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId,\n            long triggeringRequestSequence",
             "private void discardPendingFileInfoRequestsForMediaSession(",
         )
         publish = self.between(
@@ -51,7 +51,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
         self.assertNotIn("claimForNextMetadata(", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
-        self.assertIn("currentPublisherTrackIdForRevision(", binding)
+        self.assertIn("publisherTrackIdForRevision(", binding)
         self.assertIn("joinPublisherFileInfoRequest", binding)
         self.assertLess(binding.index("joinPublisherFileInfoRequest"),
                         binding.index("setPublisherTrackId"))
