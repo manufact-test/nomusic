@@ -267,3 +267,40 @@ The current owner diagnostic still reports AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK
 Until the owner explicitly decides whether to permit one temporary diagnostic APK or to approve a single combined candidate APK containing the witness, continue only with source review and host/unit tests. Do not run build-and-deliver, create any APK, or weaken the proof gates.
 
 **Decision:** Publisher Track ID remains **UNPROVEN / NOT BOUND**; A1-405 remains **NOT ACCEPTED**. This addendum is research/design only; it changes no Android runtime code and does not authorize an APK build.
+
+
+## 2026-12-15 implementation and bounded depth-4 follow-up
+
+The source implementation now contains a read-only metadata/session receipt, but it does not close the source identity gap and does not authorize Publisher Track ID binding.
+
+### Exact metadata/session receipt now implemented in source
+
+- `ExitCallsiteWitness.installReadOnlyCurrentSongMetadata()` hooks `MediaController.getMetadata()` and the existing `MediaSession.setMetadata()` hook.
+- At controller readback, the runtime compares `controller.getSessionToken()` with the currently selected active `MediaSession.getSessionToken()` using Android framework `Token.equals()`. The capture is retained only while the same selected session, ownerEpoch, metadataSequence, metadataCallbackSequence and CELIKOM snapshot revision remain current.
+- At `setMetadata()`, the runtime accepts a receipt only if the receiver is the same MediaSession instance and the exact local `MediaMetadata` reference returned by `getMetadata()` is the setter argument. It does not compare metadata content as identity and does not require Java reference identity across Binder/Parcel.
+- After the setter call, the hook records the new metadataSequence, metadataCallbackSequence, callbackSequence and CELIKOM snapshot revision. Bind-time lookup revalidates those values against the same exact Request and selected session.
+- Witnesses are weak, bounded in memory, TTL-limited for cleanup, and emit finite diagnostic enums only. No raw track IDs, object addresses, titles or artists are exported.
+- JVM helper tests cover Token.equals() Binder semantics, same-process metadata reference reuse, Parcel-clone rejection, session mismatch, owner/metadata/revision/callback mismatch, and missing metadata references.
+
+This proves only the selected-session metadata leg when the exact local readback/setter handoff is observed. It does **not** prove that the selected MediaItem/source belongs to that MediaSession.
+
+### Separate creator/FileInfo semantic gate
+
+`PublisherFileInfoRevisionJoin.Candidate` now has `creatorFileInfoSemanticProven`. The current Stage B candidate builder explicitly supplies `false`. This is intentional: the signed-original audits still do not establish that the `tCa(String)` creator key is semantically the FileInfo `@Query(trackId)` value for the same Track/revision. The join returns UNAVAILABLE while this flag is false, even if the remaining object links match.
+
+### Bounded depth-4 audit result
+
+Actions [#49500018284](https://github.com/manufact-test/nomusic/actions/runs/49500018284) completed SUCCESS after following the known depth-3 MediaItem edge by one additional bounded hop. No depth-4 frontier was found. The known edge remains caller token `ba2e9f9cf849929d` → callee token `612d87030ce047ac`, argument position 1. The downstream field-value call reaches `c9b4a0f46919f22b`, which has no Track/source-role calls, object-return edges, object-store edges or PeriodID proof. The verdict remains `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`; exact source-to-MediaSession proof remains false. Do not repeat the broad DEX scan.
+
+### Current gates
+
+- Exact FileInfo Request object propagation through proxy → Retrofit Call/delegate → parseResponse → Response is implemented with bounded weak identity links; no callback-time window is used.
+- Stage B accepts the same Request object and no longer promotes FileInfo identity from an unscoped raw String.
+- `PublisherFileInfoRevisionJoin.Context` currently has metadata/session proof from the new receipt but keeps `sourceMediaItemProven=false` and `sourcePeriodLive=false`; source references remain null.
+- `creatorFileInfoSemanticProven=false` independently blocks the join.
+- The exact Request join therefore remains UNAVAILABLE and no Publisher Track ID is bound.
+
+Test-only Actions [#49501866285](https://github.com/manufact-test/nomusic/actions/runs/49501866285) passed all host Java, WebPanel, retained A1-392/A1-393/A1-396/A1-397 and A1-405 contract checks. Owner build-only Actions [#49501866323](https://github.com/manufact-test/nomusic/actions/runs/49501866323) passed private-target-generator validation but skipped `build-and-deliver`; no artifact or APK was produced. The Android runtime hooks are not yet runtime-validated on HONOR 50.
+
+**Decision:** keep Publisher Track ID **UNPROVEN / NOT BOUND** and A1-405 **NOT ACCEPTED**. The next valid step is to close both remaining identity legs with exact evidence. No APK build is authorized by these source/unit results.
+
