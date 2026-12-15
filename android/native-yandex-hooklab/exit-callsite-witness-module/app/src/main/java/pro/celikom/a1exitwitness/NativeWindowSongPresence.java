@@ -79,12 +79,16 @@ final class NativeWindowSongPresence {
             boolean sameSong=Objects.equals(songId,id)
                 &&this.revision==revision&&this.ownerEpoch==ownerEpoch
                 &&this.signedIn==signedIn;
+            // A successful submission is tied to a specific catalogue row.
+            // If that verified publisher key changes, the old PENDING must not
+            // leak onto the new row even when the displayed revision is equal.
+            boolean sameCatalogueKey=Objects.equals(exactPublisherId,exactPublisher);
             songId=id;
             exactPublisherId=exactPublisher;
             this.revision=revision;
             this.ownerEpoch=ownerEpoch;
             this.signedIn=signedIn;
-            if(!sameSong)localPending=false;
+            if(!sameSong||!sameCatalogueKey)localPending=false;
             request=++generation;
             shouldQuery=id!=null&&signedIn&&exactPublisher!=null;
             view=initialView(id,signedIn,exactPublisher,localPending);
