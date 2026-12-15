@@ -345,7 +345,8 @@ final class NativeCelikomWebPanel {
             "versionStatus",displayedStatus,
             "versionStatusRefreshing",refreshing,
             "versionLabel","approved".equals(displayedStatus)
-                ?"Версия CELIKOM доступна":presence.label(control.hasSession()),
+                ?"Версия песни CELIKOM доступна для подмены"
+                :presence.label(control.hasSession()),
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
