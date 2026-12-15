@@ -71,7 +71,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         parse = EXIT[EXIT.index("private synchronized void installFckOkHttpCallParseResponseWitness"):
                      EXIT.index("private static boolean isFckRawResponseType")]
         response = EXIT[EXIT.index("private void processFckFileInfoResponse"):
-                        EXIT.index("private boolean markFckRawResponseProcessed")]
+                        EXIT.index("private synchronized boolean markFckRawResponseProcessed")]
         self.assertIn("fileInfoRequest=rememberFileInfoRequestTrackId", proxy)
         self.assertIn("rememberFileInfoCallRequest(callResult,fileInfoRequest)", proxy)
         self.assertIn("FckOkHttpCallContract.callDelegateInstances(call)", EXIT)
@@ -107,9 +107,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertNotIn("onConfirmedOriginalFileInfoResponse(String", STAGEB)
 
     def test_publisher_binding_is_gated_by_both_read_only_proof_legs(self):
-        context = EXIT[EXIT.index("currentPublisherFileInfoRevisionJoinContext"):
+        context = EXIT[EXIT.index("private PublisherFileInfoRevisionJoin.Context"):
                        EXIT.index("private boolean bindPendingFileInfoRequestTrackId(",
-                                  EXIT.index("currentPublisherFileInfoRevisionJoinContext"))]
+                                  EXIT.index("private PublisherFileInfoRevisionJoin.Context"))]
         bind_start = EXIT.index("private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current")
         bind_end = EXIT.index("private void discardPendingFileInfoRequestsForMediaSession",bind_start)
         bind = EXIT[bind_start:bind_end]
