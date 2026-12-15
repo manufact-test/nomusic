@@ -304,3 +304,40 @@ Test-only Actions [#49501866285](https://github.com/manufact-test/nomusic/action
 
 **Decision:** keep Publisher Track ID **UNPROVEN / NOT BOUND** and A1-405 **NOT ACCEPTED**. The next valid step is to close both remaining identity legs with exact evidence. No APK build is authorized by these source/unit results.
 
+
+
+## 2026-12-15 source implementation follow-up — MediaItem producer call frame and exact Request join
+
+This addendum records source changes made after the prior audit-only conclusion. It does **not** convert the signed static audit into proof that the runtime hook has executed on HONOR 50.
+
+### Exact signed producer target
+
+- New generator: `android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py`.
+- It resolves only the known signed-original method token `612d87030ce047ac` and logical argument position 1 from the already pinned 2025.10.4 #120.1gpr signed XAPK.
+- It validates the exact formal parameter as MediaItem, rejects missing/ambiguous targets, and generates a temporary `PrivateMediaItemSessionProducerTarget.java`. It does not export original method/field names or the XAPK.
+- The generator is wired into the owner build and source compile-only workflows. The generated source is removed after each job. The owner build's package gate now expects this target in DEX, but no APK packaging job has been authorized or run.
+
+### Runtime witness path added
+
+1. `NativeRendererStreamEvidence.observeSelectedMediaItemSameRead()` captures a weak witness only when the selected MediaItem is the exact same reference as the original source MediaItem and the current original source setter generation, live queue slot, PeriodID UID/index pair and holder/source links pass.
+2. `currentExactSourceMediaItemWitness(expectedItem)` revalidates that exact tuple; it does not use equals(), media ID, title, artist or time.
+3. `StageBAudioEvidence.exactCurrentSourceIdentity(source,item)` links exact Track/wrapper/Album/source/MediaItem through unique weak references, creator birth, source setter ledger and original MediaItem link.
+4. The generated producer method hook holds an exact MediaItem + ownerEpoch + callSequence in a ThreadLocal for the duration of the original method. It never changes vendor arguments or result.
+5. The exact FileInfo Request can attach that same producer-frame MediaItem reference, ownerEpoch and callSequence. Conflicting MediaItem/callSequence observations poison the witness.
+6. The existing `MediaSession.setMetadata()` hook captures the source identity from that same producer frame and stores it with the metadata revision receipt.
+7. Before a join can use the source leg, `revalidateCurrentSourceJoinCapture()` requires exact Request MediaItem identity, ownerEpoch and callSequence equality with the metadata/source capture and revalidates the live current source/generation/PeriodID again.
+
+This design is intentionally conservative: if FileInfo request, producer method and metadata setter do not occur within the same exact call frame, the source leg is unavailable and no binding occurs.
+
+### Independent creator/FileInfo semantic proof remains missing
+
+`PublisherFileInfoRevisionJoin.Candidate.creatorFileInfoSemanticProven` remains false in the Stage B candidate builder. Existing signed-original work established the FileInfo annotation and creator `tCa(String)` origin categories, but did not prove that the creator key is the same semantic Publisher Track ID as FileInfo `@Query(trackId)` for the same arbitrary Track/revision. The numeric shape or string equality alone is insufficient. The join must remain UNAVAILABLE until this semantic relation is proven and cross-checked against positive FileInfo captures.
+
+### Verification status
+
+- Test-only Actions [#49510949993](https://github.com/manufact-test/nomusic/actions/runs/49510949993) — SUCCESS.
+- Owner generator validation [#49511304455](https://github.com/manufact-test/nomusic/actions/runs/49511304455) — SUCCESS; `build-and-deliver` SKIPPED.
+- Source compile-only [#49511304636](https://github.com/manufact-test/nomusic/actions/runs/49511304636) — at the time of this addendum, check the final status in Actions. The earlier #49510651727 failure was due to the generator's missing abstract access-flag constant and was corrected in `4f4fec5`.
+- No APK, no DEX package proof, no Redroid install, no HONOR 50 runtime proof.
+
+**Decision:** source-level MediaItem/source/session witness path is implemented but not device-validated; creator/FileInfo semantic gate is still false; Publisher Track ID remains **UNPROVEN / NOT BOUND**; A1-405 remains **NOT ACCEPTED**. No APK is authorized by this source/test work.
