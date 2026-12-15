@@ -82,8 +82,8 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("trackId.equals(exactRequest.publisherTrackId)", response)
         self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", response)
         self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(trackId)", response)
-        fileinfo_branch = proxy[proxy.index("if (known.originalFileInfoApi)"):
-                                proxy.index("// BETA34: preserve the original publisher codec request.")]
+        fileinfo_start = proxy.index("if (known.originalFileInfoApi)")
+        fileinfo_branch = proxy[fileinfo_start:proxy.index("} else {",fileinfo_start)]
         self.assertIn("rememberFileInfoRequestTrackId", fileinfo_branch)
         self.assertNotIn("onPublisherAnnotatedTrackId(", fileinfo_branch)
 
@@ -133,7 +133,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          "selected.source!=context.source",
                          "selected.mediaItem!=context.mediaItem",
                          "controllerToken.equals(selectedSessionToken)",
-                         "readback==setterCandidate"):
+                         "readback==setterCandidate",
+                         "matchesMetadataReadback",
+                         "matchesMetadataRevisionReceipt"):
             self.assertIn(required, JOIN)
         self.assertNotIn("setPublisherTrackId", JOIN)
 
