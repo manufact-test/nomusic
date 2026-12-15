@@ -172,3 +172,11 @@ Important distinction:
 The next implementation must not weaken hasExactMediaItemWitness(), creatorFileInfoSemanticProven, source/PeriodID/revision/ownerEpoch checks or stale guards. Do not bind by ID shape, title/artist, queue, time, order or callback proximity. Use only a concrete exact source-level identity-preserving edge if one exists. If it cannot be proven, return UNAVAILABLE and report the blocker instead of manufacturing a MATCH.
 
 This negative audit supersedes any reading of earlier wording that implied the runtime producer frame was already propagated into the later FileInfo Request. The semantic gate remains intentionally strict; its real runtime evidence path is not yet complete.
+
+
+## 10. Latest audit rerun on current implementation checkpoint — 15.12.2026
+
+The same bounded signed-original audit was rerun in Actions #49565222855 against code checkpoint bf2eb3839369ed33a079ab0e9b9f72e1154e68e9. Its result is unchanged:
+MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
+
+The Android source compile in that run passed, but the semantic audit remains negative. Do not treat successful generation/compilation as proof of the producer → asynchronous FileInfo MediaItem identity handoff. The current ThreadLocal frame is still insufficient after producer return. Exact runtime evidence or a proven source-level handoff is still required; otherwise remain UNAVAILABLE.

@@ -42,7 +42,7 @@ Actions #49564414129 — SUCCESS on 514d8bb5:
 - No APK output.
 
 Actions #49565222855 — compile-only on bf2eb383:
-- At checkpoint creation, target generation completed and Java compile was running.
+- Completed SUCCESS: BUILD SUCCESSFUL, cleanup complete, NO APK.
 - Must fetch final run result before proceeding.
 
 Actions #49565222922 — push workflow:

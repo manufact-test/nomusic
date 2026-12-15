@@ -198,3 +198,18 @@ Direct producer call count = 0; metadata field owner/receiver path не совп
 ### 10.4 Текущий вывод
 
 Call/Response source code получил более правильную точку request scope — Retrofit enqueue/execute. JVM correlation/contract tests прошли. Но actual runtime Call → Response association ещё не доказана на HONOR 50. Producer → async MediaItem handoff остаётся отдельным открытым P0 blocker. Stage B replacement не восстановлена и не принята. No APK / no owner install / no product release.
+
+
+## 11. Final source compile-only result for latest code checkpoint — 15.12.2026
+
+Actions #49565222855 on code commit bf2eb3839369ed33a079ab0e9b9f72e1154e68e9 — **SUCCESS**.
+
+- Pinned signed original XAPK verified.
+- Narrow MediaItem handoff audit executed; semantic verdict remains MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
+- Seven ephemeral private targets generated.
+- Android module Java compile completed: BUILD SUCCESSFUL.
+- Cleanup step completed; generated private targets and build output removed.
+- Explicit marker: A1_405_ANDROID_SOURCE_COMPILE_ONLY_PASS_NO_APK.
+- No APK assemble, signing, upload or owner delivery was performed.
+
+This confirms source compilation of the Retrofit enqueue/execute scope change. It does not prove producer async MediaItem identity, real device Call/Response mapping or Stage B audio replacement.

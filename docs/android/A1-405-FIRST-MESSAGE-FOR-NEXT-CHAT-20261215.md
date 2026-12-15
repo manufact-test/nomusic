@@ -134,7 +134,7 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
   - embedded WebPanel A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios;
   - retained A1-392 / A1-393 / A1-396 / A1-397 regressions.
 - Actions #49564414129 — SUCCESS, Android source compile-only на 514d8bb5; BUILD SUCCESSFUL, без APK. В том же run содержательный audit verdict — MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
-- Actions #49565222855 — source compile-only для bf2eb383; на момент передачи генерация private targets завершена, Java compile выполняется. Обнови статус до дальнейших изменений.
+- Actions #49565222855 — SUCCESS на bf2eb383: pinned XAPK проверен, семь ephemeral private targets сгенерированы, Android javac BUILD SUCCESSFUL, cleanup выполнен. Это compile-only, без APK.
 - Actions #49565222922 — workflow validation SUCCESS, но build-and-deliver SKIPPED; artifacts пустые. APK не собиралась и не выдавалась.
 - Промежуточный compile run #49564114144 на 6c7b304d завершился ошибкой компиляции; readiness variable была исправлена в fcedad86 и последующие source compile на 514d8bb5 прошли. Не возвращай старую ошибку.
 
@@ -211,4 +211,4 @@ MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
 
 ## 10. Текущий итог
 
-A1-405 — NOT ACCEPTED. Test-only regression на bf2eb383 прошёл. Source compile на 514d8bb5 прошёл; compile bf2eb383 ожидает финального результата. Producer async MediaItem handoff не доказан, FileInfo runtime Call/Response join ещё не подтверждён на HONOR 50, Stage B audio replacement не восстановлена и не проверена. APK не выпускалась. Следующий чат должен продолжить исправления по этапам 1–6, без повторного общего расследования и без преждевременной сборки.
+A1-405 — NOT ACCEPTED. Test-only regression на bf2eb383 прошёл. Source compile-only на 514d8bb5 и на актуальном bf2eb383 прошёл. Последний результат #49565222855 — BUILD SUCCESSFUL, NO APK. Producer async MediaItem handoff не доказан, FileInfo runtime Call/Response join ещё не подтверждён на HONOR 50, Stage B audio replacement не восстановлена и не проверена. APK не выпускалась. Следующий чат должен продолжить исправления по этапам 1–6, без повторного общего расследования и без преждевременной сборки.
