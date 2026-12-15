@@ -1,0 +1,27 @@
+import unittest
+
+import a1_private_mediasession_mediaitem_edge_target as target
+
+
+class MediaItemSessionProducerTargetTests(unittest.TestCase):
+    def test_instance_method_logical_position_includes_this(self):
+        self.assertEqual(target.xposed_argument_index(False, 1), 0)
+
+    def test_static_method_logical_position_is_java_argument_index(self):
+        self.assertEqual(target.xposed_argument_index(True, 1), 1)
+
+    def test_negative_logical_position_rejected(self):
+        with self.assertRaisesRegex(ValueError, "MEDIAITEM_LOGICAL_POSITION_INVALID"):
+            target.xposed_argument_index(False, -1)
+
+    def test_instance_method_receiver_position_rejected(self):
+        with self.assertRaisesRegex(ValueError, "MEDIAITEM_PARAMETER_INDEX_OUT_OF_RANGE"):
+            target.mediaitem_parameter(("Lx/Y;", "m", "(Lx/A;)V"), 0, 0)
+
+    def test_mediaitem_parameter_descriptor_must_be_signed_type(self):
+        with self.assertRaisesRegex(ValueError, "SIGNED_MEDIAITEM_PARAMETER_TYPE_MISMATCH"):
+            target.mediaitem_parameter(("Lx/Y;", "m", "(Lx/A;Lx/B;)V"), 0, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
