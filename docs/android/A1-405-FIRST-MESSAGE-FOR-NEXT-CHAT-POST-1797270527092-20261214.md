@@ -463,3 +463,16 @@ The first target generator draft incorrectly expected the framework AndroidX Med
 - No APK build, DEX package proof, Redroid install or HONOR 50 validation occurred.
 
 The exact signed target remains a candidate call-frame hook only. It does not close the independent `tCa(String)` → FileInfo `@Query(trackId)` semantic gate. Publisher Track ID remains UNPROVEN / NOT BOUND.
+
+
+## 6.11 2026-12-15 source compile gate — signed target generation PASS, SDK setup corrected
+
+- Source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) verified/downloaded the pinned signed XAPK and **successfully generated all six existing private targets plus the new exact MediaItem producer target**.
+- The following Java compile task failed before javac because the workflow injected two different SDK paths: custom `ANDROID_HOME` and setup-android `ANDROID_SDK_ROOT`. This was a CI environment configuration error, not a Java compiler error and not a source PASS.
+- Fixed both source compile and owner build workflows to use the same SDK root supplied by `setup-android`:
+  - compile workflow: `494189c9e22f981ab025790795605c413110c3c9`;
+  - owner workflow: `3baf627675c065cfcf3c607b5bba631542cdd369`.
+- New source compile-only [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373) is the verification run for this correction. Check its final status.
+- Owner workflow [#49513211231](https://github.com/manufact-test/nomusic/actions/runs/49513211231) runs generator validation only; `build-and-deliver` remains SKIPPED.
+
+No APK was built. Android Java compilation, DEX package inclusion, Redroid and HONOR 50 acceptance remain unverified.
