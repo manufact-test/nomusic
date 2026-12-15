@@ -354,3 +354,18 @@ The initial generator draft required a framework AndroidX MediaItem descriptor a
 - The previous #49512173033 test failure was due stale AndroidX-type test fixtures and was corrected in #49af; the earlier #49511304636 generator failure correctly exposed the initial wrong descriptor expectation.
 
 **Current decision remains unchanged:** no APK, no DEX package proof, no device runtime validation, no Publisher Track ID bind. The independent creator/FileInfo semantic proof remains false.
+
+
+## 2026-12-15.3 source compile-only outcome and SDK path correction
+
+The exact signed target generation stage has now completed successfully in Actions [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664): all six existing ephemeral private targets and the new MediaItem producer target were generated from the pinned signed XAPK. The run then failed before javac because Gradle saw different `ANDROID_HOME` and `ANDROID_SDK_ROOT` values.
+
+Both workflows were corrected to use the single SDK root exported by `setup-android`:
+
+- Source compile-only workflow commit: `494189c9e22f981ab025790795605c413110c3c9`.
+- Owner build workflow commit: `3baf627675c065cfcf3c607b5bba631542cdd369`.
+- Verification run: [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373).
+
+The owner build workflow's actual APK job remains SKIPPED. No Java compile PASS, APK, DEX package proof, Redroid install or HONOR 50 runtime proof is claimed until #49513201373 completes.
+
+The generator now resolves the exact signed Yandex MediaItem formal, not the AndroidX framework MediaItem type. This is target identification only; it does not close the independent creator/FileInfo semantic proof.
