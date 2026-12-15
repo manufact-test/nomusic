@@ -5506,7 +5506,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         &&metadataNow!=null&&metadataNow.longValue()==metadataSequence
                         &&metadataCallbackNow!=null
                         &&metadataCallbackNow.longValue()==currentMetadataCallbackSequence
-                        &&customerSessionMetadata.get(session)==selectedMetadata;
+                        &&customerSessionMetadata.get(session)==selectedMetadata
+                        &&CURRENT_CUSTOMER_SONG.snapshot()==current;
                     if(stillCurrent)
                         stillCurrent=recentFileInfoRequests.markBound(
                             request,current.revision,currentOwnerEpoch);
@@ -5543,11 +5544,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.os.SystemClock.elapsedRealtime());
     }
 
-    private boolean hasRecentFileInfoRequestTrackId(String id) {
-        String digest=trackIdDigest(id);
-        return digest!=null&&recentFileInfoRequests.hasRecent(digest,
-            android.os.SystemClock.elapsedRealtime());
-    }
+
 
     private static String numericTrackId(Object value) {
         if (!(value instanceof String) && !(value instanceof Number)) return null;
