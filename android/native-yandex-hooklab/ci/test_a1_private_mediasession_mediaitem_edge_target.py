@@ -10,6 +10,16 @@ class MediaItemSessionProducerTargetTests(unittest.TestCase):
     def test_static_method_logical_position_is_java_argument_index(self):
         self.assertEqual(target.xposed_argument_index(True, 1), 1)
 
+    def test_all_android_multidex_names_are_recognized(self):
+        for name in ("classes.dex", "classes2.dex", "classes9.dex",
+                     "classes10.dex", "classes100.dex"):
+            self.assertTrue(target.is_dex_member(name), name)
+
+    def test_non_dex_and_invalid_dex_names_are_rejected(self):
+        for name in ("resources.arsc", "classes1.dex", "classes0.dex",
+                     "classesx.dex", "classes10.odex"):
+            self.assertFalse(target.is_dex_member(name), name)
+
     def test_negative_logical_position_rejected(self):
         with self.assertRaisesRegex(ValueError, "MEDIAITEM_LOGICAL_POSITION_INVALID"):
             target.xposed_argument_index(False, -1)
