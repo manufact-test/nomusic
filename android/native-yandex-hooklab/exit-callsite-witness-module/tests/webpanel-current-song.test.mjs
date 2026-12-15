@@ -92,7 +92,7 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
 
 ui.renderCurrentSong(payload());
 assert.equal(ui.q("[data-track]").textContent, "Песня A — Артист A");
-assert.equal(ui.q("[data-track]").dataset.trackId, "111111111");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-A");
 assertButtons(false, false, "none");
 
 const songB = payload({
@@ -109,17 +109,17 @@ const songB = payload({
 });
 ui.renderCurrentSong(songB);
 assert.equal(ui.q("[data-track]").textContent, "Песня B — Артист B");
-assert.equal(ui.q("[data-track]").dataset.trackId, "222222222");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
 assertButtons(true, true, "pending");
 
 // A late A callback must not roll B's title, ID or CTA state backwards.
 ui.renderCurrentSong(payload({ title: "Поздняя песня A", stateSequence: 1, revision: 1 }));
 assert.equal(ui.state.title, "Песня B");
 assert.equal(ui.q("[data-track]").textContent, "Песня B — Артист B");
-assert.equal(ui.q("[data-track]").dataset.trackId, "222222222");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
 assertButtons(true, true, "pending");
 
-// A Publisher ID from another owner epoch is not an identity for this song.
+// A Publisher ID from another owner epoch cannot change the displayed song ID or a valid API status.
 ui.renderCurrentSong(payload({
   id: "media-session-B",
   title: "Песня B",
@@ -132,10 +132,10 @@ ui.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(ui.q("[data-track]").dataset.trackId, "");
-assertButtons(true, true, "none");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
+assertButtons(false, false, "none");
 
-// With exact identity and NONE, existing duration rules still distinguish the actions.
+// Version status NONE drives Suggest; upload separately preserves duration rules.
 ui.renderCurrentSong(payload({
   id: "media-session-B",
   title: "Песня B",
@@ -251,7 +251,7 @@ const newOwner = payload({
   canUpload: true
 });
 ui.renderCurrentSong(newOwner);
-assert.equal(ui.q("[data-track]").dataset.trackId, "");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
 assertButtons(true, true, "none");
 ui.renderCurrentSong(payload({
   title: "Старая песня старого владельца",
@@ -263,7 +263,7 @@ assert.equal(ui.state.ownerEpoch, 6);
 assert.equal(ui.state.title, "Песня нового владельца");
 assertButtons(true, true, "none");
 
-// Once the new owner has a freshly correlated ID, only the matching snapshot unlocks actions.
+// On new owner epoch, only this displayed song's status can unlock actions.
 ui.renderCurrentSong(payload({
   id: "media-session-owner-2",
   title: "Песня нового владельца",
@@ -278,7 +278,7 @@ ui.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(ui.q("[data-track]").dataset.trackId, "333333333");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
 assertButtons(false, false, "none");
 
 // Same-owner stale sequence and stale revision payloads cannot replace the accepted state.
@@ -296,7 +296,7 @@ ui.renderCurrentSong(payload({
 }));
 assert.equal(ui.state.title, "Песня нового владельца");
 assert.equal(ui.state.revision, 3);
-assert.equal(ui.q("[data-track]").dataset.trackId, "333333333");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
 assertButtons(false, false, "none");
 
 
@@ -331,7 +331,7 @@ for (let index = 0; index < 12; index++) {
     canUpload: actionable
   }));
   assert.equal(mixed.state.title, title, "12 switches: title mismatch " + index);
-  assert.equal(mixed.q("[data-track]").dataset.trackId, trackId,
+  assert.equal(mixed.q("[data-track]").dataset.trackId, "media-session-" + index,
     "12 switches: Publisher ID mismatch " + index);
   assertButtons(!actionable, !actionable, versionStatus, mixed);
   if (index > 0) {
@@ -347,15 +347,15 @@ for (let index = 0; index < 12; index++) {
       canUpload: false
     }));
     assert.equal(mixed.state.title, title, "stale song overwrote active title " + index);
-    assert.equal(mixed.q("[data-track]").dataset.trackId, trackId,
+    assert.equal(mixed.q("[data-track]").dataset.trackId, "media-session-" + index,
       "stale Publisher ID overwrote active " + index);
     assertButtons(!actionable, !actionable, versionStatus, mixed);
   }
   expectedTitle = title;
-  expectedTrackId = trackId;
+  expectedTrackId = "media-session-" + index;
 }
 assert.equal(expectedTitle, "Наша A");
-assert.equal(expectedTrackId, "101010101");
+assert.equal(expectedTrackId, "media-session-11");
 
 // Regression 2: closing/reopening WebPanel is a NEW renderer, not cached old UI.
 // Initial empty state is disabled, then the live B snapshot hydrates it atomically.
@@ -379,11 +379,11 @@ reopened.renderCurrentSong(payload({
   canUpload: false
 }));
 assert.equal(reopened.q("[data-track]").textContent, "Возобновлённая B — Артист B");
-assert.equal(reopened.q("[data-track]").dataset.trackId, "404040404");
+assert.equal(reopened.q("[data-track]").dataset.trackId, "media-session-reopened-B");
 assertButtons(true, true, "pending", reopened);
 
-// Regression 3: a process restart must not retain an old Publisher ID or actions.
-// Only a fresh exact identity + NONE can enable both CTAs, not just MediaSession metadata.
+// Regression 3: restart never restores old status; after fresh API NONE, no Publisher ID is needed.
+// The displayed MediaSession ID alone is valid for the independent status consumer.
 const restarted = buildRenderer();
 restarted.q("[data-suggest-panel]").hidden = true;
 restarted.q("[data-upload-panel]").hidden = true;
@@ -399,7 +399,7 @@ restarted.renderCurrentSong(payload({
   canSuggest: false,
   canUpload: false
 }));
-assert.equal(restarted.q("[data-track]").dataset.trackId, "");
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
 assertButtons(true, true, "unknown", restarted);
 restarted.renderCurrentSong(payload({
   id: "media-session-restarted",
@@ -413,8 +413,8 @@ restarted.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(restarted.q("[data-track]").dataset.trackId, "");
-assertButtons(true, true, "none", restarted);
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
+assertButtons(false, false, "none", restarted);
 restarted.renderCurrentSong(payload({
   id: "media-session-restarted",
   title: "После рестарта",
@@ -427,7 +427,7 @@ restarted.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(restarted.q("[data-track]").dataset.trackId, "505050505");
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
 assertButtons(false, false, "none", restarted);
 
 const identityPending = buildRenderer();
@@ -451,7 +451,7 @@ assert.equal(
   "Определяем песню для проверки версии CELIKOM…",
   "missing exact Publisher ID is a neutral identity-wait state"
 );
-assert.equal(identityPending.q("[data-track]").dataset.trackId, "");
+assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
 assertButtons(true, true, "unknown", identityPending);
 
 const checking = buildRenderer();
