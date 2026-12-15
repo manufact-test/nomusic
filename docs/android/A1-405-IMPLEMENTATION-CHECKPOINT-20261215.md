@@ -104,3 +104,12 @@ Owner explicitly clarified: diagnostic or verification builds are allowed whenev
 Decision for code `1f1b803`: exact producer MediaItem handoff and Call/Response tests PASS on host, Android Java compile PASS, but runtime audio substitution and exact FileInfo join are not yet proven. One purposeful A1-405 HONOR 50 build is therefore justified, with unchanged package/signature, UPDATE_EXISTING only, no cleanup/reinstall and versionCode `24025543`. This is a **test artifact, not release acceptance**; capture diagnostics and evaluate positive/negative song paths on the one existing phone.
 
 The existing protected owner-build workflow remains the only approved build route. Record real Actions run outcome; no build is considered successful until artifact provenance and checks pass. No further build on unchanged code merely to rerun an experiment.
+
+
+## Targeted owner-build correction — 15.12.2026
+
+- Owner-authorized diagnostic run [#49583904221](https://github.com/manufact-test/nomusic/actions/runs/49583904221) **FAILED** during the owner workflow's second host `javac` invocation, after the Android module build itself succeeded.
+- Exact failure: six `cannot find symbol MediaItemProducerWitnessRegistry` diagnostics in `PublisherFileInfoRevisionJoinTest.java`. The owner workflow's explicit `javac` source list omitted the registry class added in code checkpoint `1f1b803`; the regular JVM/test-only workflow included it and had passed.
+- This is a build-script omission, not evidence that the audio/runtime code was rejected. Packaging, signing, Redroid install/startup, provenance and artifact upload were **SKIPPED**, and no APK was generated.
+- Fix: add exactly `MediaItemProducerWitnessRegistry.java` to the owner's host `javac` source list; preserve all P0 audio, Account/Passport, A1-404 and frozen baseline code unchanged.
+- Under standing owner authorization, one corrected run remains justified for this **same** diagnostic build: package/sign only if all gates pass, retain `versionCode 24025543` (failed run did not package/install), same package/signer and `UPDATE_EXISTING`. No release, no parallel APK.
