@@ -530,6 +530,22 @@ final class NativeRendererStreamEvidence {
     synchronized void setCurrentPeriodSourceProbe(CurrentPeriodSourceProbe probe) {
         currentPeriodSourceProbe=probe;
     }
+    private static final class CurrentMediaItemSourceWitness {
+        final WeakReference<Object> engine,holder,period,source,item,playbackId,holderId;
+        final long sourceGeneration;
+        CurrentMediaItemSourceWitness(Object engine,Object holder,Object period,Object source,
+                Object item,Object playbackId,Object holderId,long sourceGeneration) {
+            this.engine=new WeakReference<>(engine);
+            this.holder=new WeakReference<>(holder);
+            this.period=new WeakReference<>(period);
+            this.source=new WeakReference<>(source);
+            this.item=new WeakReference<>(item);
+            this.playbackId=new WeakReference<>(playbackId);
+            this.holderId=new WeakReference<>(holderId);
+            this.sourceGeneration=sourceGeneration;
+        }
+    }
+    private volatile CurrentMediaItemSourceWitness currentMediaItemSourceWitness;
     private AlternateSourceReadEvidence alternateSourceReadEvidence;
     interface AdmissionPeriodReadObserver { void observe(Object period,Object source); }
     private AdmissionPeriodReadObserver admissionPeriodReadObserver;
@@ -1619,6 +1635,7 @@ final class NativeRendererStreamEvidence {
     private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {
         SelectedItemProbe probe=sampleSelectedSource(holder,source);
         if(probe==null || engine==null)return;
+        currentMediaItemSourceWitness=null;
         try {
             if(!selectedSourceMediaItemField.getDeclaringClass().isInstance(source))
                 throw new IllegalStateException("NAV44_SOURCE_CLASS_OTHER");
@@ -1684,8 +1701,18 @@ final class NativeRendererStreamEvidence {
                 return;
             }
             probe.finalResult=true;
-            if(selected==sourceItem)selectedItemSame=inc(selectedItemSame);
-            else selectedItemDifferent=inc(selectedItemDifferent);
+            if(selected==sourceItem) {
+                Object[] setter=exactOriginalSetterGenerationAtMode0(source);
+                if(setter!=null&&setter.length==5&&setter[3]==source
+                        &&setter[4] instanceof Long) {
+                    long generation=((Long)setter[4]).longValue();
+                    if(generation>=0L&&generation==earlySourceGeneration
+                            &&exactCurrentOriginalMediaItemForPeriod(exactPeriod,source,selected))
+                        currentMediaItemSourceWitness=new CurrentMediaItemSourceWitness(
+                            engine,holder,exactPeriod,source,selected,playbackId,holderId,generation);
+                }
+                selectedItemSame=inc(selectedItemSame);
+            } else selectedItemDifferent=inc(selectedItemDifferent);
             if(selectedLogicalIdHook>0 && selectedLogicalItemIdField!=null) {
                 // Only two immutable String fields; comparison is local.
                 // Nonempty equality is candidate logical item identity,
@@ -4177,6 +4204,39 @@ final class NativeRendererStreamEvidence {
             Object originalPeriod,Object originalSource,Object expectedItem) {
         return "MATCH".equals(exactCurrentOriginalMediaItemStatus(
             originalPeriod,originalSource,expectedItem));
+    }
+
+    /**
+     * Revalidate the exact MediaItem/PeriodID object tuple last observed by
+     * the guarded renderer read. A caller must supply that same MediaItem object.
+     */
+    synchronized Object[] currentExactSourceMediaItemWitness(Object expectedItem) {
+        CurrentMediaItemSourceWitness witness=currentMediaItemSourceWitness;
+        if(witness==null||expectedItem==null)return null;
+        Object engine=witness.engine.get(),holder=witness.holder.get();
+        Object period=witness.period.get(),source=witness.source.get();
+        Object item=witness.item.get(),playbackId=witness.playbackId.get();
+        Object holderId=witness.holderId.get();
+        if(engine==null||holder==null||period==null||source==null||item==null
+                ||playbackId==null||holderId==null||item!=expectedItem)return null;
+        if(liveQueueSlotMatches(engine,holder)!=1
+                ||!originalPeriodIdStillCurrent(engine,holder)
+                ||!holderStillHasExactPeriod(holder,period,source)
+                ||!exactCurrentOriginalMediaItemForPeriod(period,source,item))return null;
+        try {
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object holderInfo=currentHolderInfoField.get(holder);
+            if(info==null||holderInfo==null
+                    ||currentPlaybackIdField.get(info)!=playbackId
+                    ||currentHolderIdField.get(holderInfo)!=holderId)return null;
+        } catch(Throwable ignored) {return null;}
+        Object[] setter=exactOriginalSetterGenerationAtMode0(source);
+        if(setter==null||setter.length!=5||setter[3]!=source
+                ||!(setter[4] instanceof Long))return null;
+        long generation=((Long)setter[4]).longValue();
+        if(generation!=witness.sourceGeneration||generation!=earlySourceGeneration)return null;
+        return new Object[]{period,source,item,playbackId,holderId,
+            Long.valueOf(generation),engine,holder};
     }
 
     /** Finite internal reason for the source/JVM fixture; never exported. */
