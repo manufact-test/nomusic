@@ -195,7 +195,70 @@ public final class ExitCallsiteWitness extends XposedModule {
         emitCustomerSongStatusTrace(context, stage, outcome, durationMs, reason);
     }
 
+    private static final long CUSTOMER_METADATA_WITNESS_TTL_MS=30000L;
+
+    private static final class MediaMetadataReadbackCapture {
+        final Object session,sessionToken;
+        final long ownerEpoch,metadataSequence,metadataCallbackSequence;
+        final NativeCurrentSong.Snapshot snapshot;
+        final NativeCurrentSong.Metadata sessionMetadata;
+        MediaMetadataReadbackCapture(Object session,Object sessionToken,long ownerEpoch,
+                long metadataSequence,long metadataCallbackSequence,
+                NativeCurrentSong.Snapshot snapshot,
+                NativeCurrentSong.Metadata sessionMetadata) {
+            this.session=session;this.sessionToken=sessionToken;this.ownerEpoch=ownerEpoch;
+            this.metadataSequence=metadataSequence;
+            this.metadataCallbackSequence=metadataCallbackSequence;
+            this.snapshot=snapshot;this.sessionMetadata=sessionMetadata;
+        }
+    }
+
+    private static final class MediaMetadataReadbackWitness {
+        final java.lang.ref.WeakReference<Object> session,metadata;
+        final Object sessionToken;
+        final long ownerEpoch,metadataSequence,metadataCallbackSequence;
+        final long snapshotRevision,capturedAtMs;
+        MediaMetadataReadbackWitness(MediaMetadataReadbackCapture capture,Object metadata,
+                long capturedAtMs) {
+            this.session=new java.lang.ref.WeakReference<>(capture.session);
+            this.metadata=new java.lang.ref.WeakReference<>(metadata);
+            this.sessionToken=capture.sessionToken;
+            this.ownerEpoch=capture.ownerEpoch;
+            this.metadataSequence=capture.metadataSequence;
+            this.metadataCallbackSequence=capture.metadataCallbackSequence;
+            this.snapshotRevision=capture.snapshot.revision;
+            this.capturedAtMs=capturedAtMs;
+        }
+    }
+
+    private static final class MediaMetadataRevisionWitness {
+        final java.lang.ref.WeakReference<Object> session,metadata;
+        final Object sessionToken;
+        final long ownerEpoch,metadataSequence,metadataCallbackSequence;
+        final long callbackSequence,snapshotRevision,capturedAtMs;
+        MediaMetadataRevisionWitness(MediaMetadataReadbackWitness readback,
+                long metadataSequence,long metadataCallbackSequence,long callbackSequence,
+                long snapshotRevision,long capturedAtMs) {
+            this.session=new java.lang.ref.WeakReference<>(readback.session.get());
+            this.metadata=new java.lang.ref.WeakReference<>(readback.metadata.get());
+            this.sessionToken=readback.sessionToken;
+            this.ownerEpoch=readback.ownerEpoch;
+            this.metadataSequence=metadataSequence;
+            this.metadataCallbackSequence=metadataCallbackSequence;
+            this.callbackSequence=callbackSequence;
+            this.snapshotRevision=snapshotRevision;
+            this.capturedAtMs=capturedAtMs;
+        }
+    }
+
     private boolean customerMetadataHookReady;
+    private boolean customerControllerMetadataHookReady;
+    private final Object customerMetadataWitnessLock=new Object();
+    private final java.util.ArrayList<MediaMetadataReadbackWitness>
+        customerMetadataReadbackWitnesses=new java.util.ArrayList<>();
+    private final java.util.ArrayList<MediaMetadataRevisionWitness>
+        customerMetadataRevisionWitnesses=new java.util.ArrayList<>();
+
     private boolean customerActiveHookReady;
     private boolean customerReleaseHookReady;
     private boolean customerPlaybackStateHookReady;
@@ -5367,6 +5430,267 @@ public final class ExitCallsiteWitness extends XposedModule {
         return bindPendingFileInfoRequestTrackId(current,session,previousPublisherTrackId,0L);
     }
 
+    private void pruneCustomerMetadataWitnessesLocked(long nowMs) {
+        for(int i=customerMetadataReadbackWitnesses.size()-1;i>=0;i--) {
+            MediaMetadataReadbackWitness witness=customerMetadataReadbackWitnesses.get(i);
+            long age=nowMs-witness.capturedAtMs;
+            if(witness.session.get()==null||witness.metadata.get()==null
+                    ||age<0L||age>CUSTOMER_METADATA_WITNESS_TTL_MS)
+                customerMetadataReadbackWitnesses.remove(i);
+        }
+        for(int i=customerMetadataRevisionWitnesses.size()-1;i>=0;i--) {
+            MediaMetadataRevisionWitness witness=customerMetadataRevisionWitnesses.get(i);
+            long age=nowMs-witness.capturedAtMs;
+            if(witness.session.get()==null||witness.metadata.get()==null
+                    ||age<0L||age>CUSTOMER_METADATA_WITNESS_TTL_MS)
+                customerMetadataRevisionWitnesses.remove(i);
+        }
+        while(customerMetadataReadbackWitnesses.size()>16)
+            customerMetadataReadbackWitnesses.remove(0);
+        while(customerMetadataRevisionWitnesses.size()>16)
+            customerMetadataRevisionWitnesses.remove(0);
+    }
+
+    private MediaMetadataReadbackCapture beginMediaControllerMetadataReadback(
+            Object controller) {
+        if(!(controller instanceof android.media.session.MediaController))return null;
+        Object session;
+        NativeCurrentSong.Metadata sessionMetadata;
+        long metadataSequence,metadataCallbackSequence;
+        NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        synchronized(customerMediaSessionLock) {
+            session=currentCustomerMediaSession;
+            if(session==null||!customerActiveMediaSessions.containsKey(session))return null;
+            sessionMetadata=customerSessionMetadata.get(session);
+            Long metadata=sessionMetadata==null?null:customerSessionMetadataSequences.get(session);
+            Long metadataCallback=sessionMetadata==null?null:
+                customerSessionMetadataCallbackSequences.get(session);
+            metadataSequence=metadata==null?0L:metadata.longValue();
+            metadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
+        }
+        if(!(session instanceof android.media.session.MediaSession)
+                ||snapshot==null||sessionMetadata==null
+                ||!snapshot.id.equals(sessionMetadata.id)
+                ||metadataSequence<=0L||metadataCallbackSequence<=0L)return null;
+        try {
+            Object controllerToken=
+                ((android.media.session.MediaController)controller).getSessionToken();
+            Object selectedToken=
+                ((android.media.session.MediaSession)session).getSessionToken();
+            if(!PublisherFileInfoRevisionJoin.sameSessionToken(
+                    controllerToken,selectedToken)) {
+                emit("CUSTOMER_CURRENT_SONG","CONTROLLER_METADATA","TOKEN_DIFFERENT");
+                return null;
+            }
+            return new MediaMetadataReadbackCapture(session,controllerToken,ownerEpoch,
+                metadataSequence,metadataCallbackSequence,snapshot,sessionMetadata);
+        } catch(Throwable ignored) {
+            return null;
+        }
+    }
+
+    private void finishMediaControllerMetadataReadback(
+            MediaMetadataReadbackCapture capture,Object result) {
+        if(capture==null||!(result instanceof android.media.MediaMetadata))return;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        NativeCurrentSong.Metadata sessionMetadata;
+        long metadataSequence,metadataCallbackSequence;
+        boolean selected,active;
+        synchronized(customerMediaSessionLock) {
+            selected=currentCustomerMediaSession==capture.session;
+            active=customerActiveMediaSessions.containsKey(capture.session);
+            sessionMetadata=customerSessionMetadata.get(capture.session);
+            Long metadata=customerSessionMetadataSequences.get(capture.session);
+            Long metadataCallback=
+                customerSessionMetadataCallbackSequences.get(capture.session);
+            metadataSequence=metadata==null?0L:metadata.longValue();
+            metadataCallbackSequence=metadataCallback==null
+                ?0L:metadataCallback.longValue();
+        }
+        Object selectedToken;
+        try {
+            selectedToken=((android.media.session.MediaSession)capture.session).getSessionToken();
+        } catch(Throwable ignored) {return;}
+        boolean stable=selected&&active&&ownerEpoch==capture.ownerEpoch
+            &&sessionMetadata==capture.sessionMetadata
+            &&metadataSequence==capture.metadataSequence
+            &&metadataCallbackSequence==capture.metadataCallbackSequence
+            &&snapshot!=null&&snapshot.revision==capture.snapshot.revision
+            &&snapshot.id.equals(capture.snapshot.id)
+            &&PublisherFileInfoRevisionJoin.sameSessionToken(
+                capture.sessionToken,selectedToken);
+        if(!stable) {
+            emit("CUSTOMER_CURRENT_SONG","CONTROLLER_METADATA","READBACK_STALE");
+            return;
+        }
+        synchronized(customerMetadataWitnessLock) {
+            long nowMs=android.os.SystemClock.elapsedRealtime();
+            pruneCustomerMetadataWitnessesLocked(nowMs);
+            for(int i=customerMetadataReadbackWitnesses.size()-1;i>=0;i--) {
+                MediaMetadataReadbackWitness previous=customerMetadataReadbackWitnesses.get(i);
+                if(previous.session.get()==capture.session)
+                    customerMetadataReadbackWitnesses.remove(i);
+            }
+            customerMetadataReadbackWitnesses.add(
+                new MediaMetadataReadbackWitness(capture,result,nowMs));
+        }
+        emit("CUSTOMER_CURRENT_SONG","CONTROLLER_METADATA","READBACK_CAPTURED");
+    }
+
+    private MediaMetadataReadbackWitness consumeMediaMetadataReadbackWitness(
+            Object session,Object setterCandidate) {
+        if(session==null||!(setterCandidate instanceof android.media.MediaMetadata))return null;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        long metadataSequence,metadataCallbackSequence;
+        boolean selected,active;
+        synchronized(customerMediaSessionLock) {
+            selected=currentCustomerMediaSession==session;
+            active=customerActiveMediaSessions.containsKey(session);
+            Long metadata=customerSessionMetadataSequences.get(session);
+            Long metadataCallback=customerSessionMetadataCallbackSequences.get(session);
+            metadataSequence=metadata==null?0L:metadata.longValue();
+            metadataCallbackSequence=metadataCallback==null?0L:metadataCallback.longValue();
+        }
+        if(!(session instanceof android.media.session.MediaSession)||snapshot==null
+                ||!selected||!active)return null;
+        Object selectedToken;
+        try {
+            selectedToken=((android.media.session.MediaSession)session).getSessionToken();
+        } catch(Throwable ignored) {return null;}
+        synchronized(customerMetadataWitnessLock) {
+            long nowMs=android.os.SystemClock.elapsedRealtime();
+            pruneCustomerMetadataWitnessesLocked(nowMs);
+            MediaMetadataReadbackWitness found=null;
+            for(int i=customerMetadataReadbackWitnesses.size()-1;i>=0;i--) {
+                MediaMetadataReadbackWitness witness=customerMetadataReadbackWitnesses.get(i);
+                Object readbackSession=witness.session.get();
+                Object readbackMetadata=witness.metadata.get();
+                if(readbackSession!=session||readbackMetadata!=setterCandidate)continue;
+                boolean match=PublisherFileInfoRevisionJoin.matchesMetadataReadback(
+                    witness.sessionToken,selectedToken,readbackSession,session,
+                    readbackMetadata,setterCandidate,witness.ownerEpoch,ownerEpoch,
+                    witness.metadataSequence,metadataSequence,witness.snapshotRevision,
+                    snapshot.revision,witness.metadataCallbackSequence,
+                    metadataCallbackSequence,selected,active);
+                if(!match)continue;
+                if(found!=null)return null;
+                found=witness;
+            }
+            if(found==null)return null;
+            customerMetadataReadbackWitnesses.remove(found);
+            return found;
+        }
+    }
+
+    private void recordMediaMetadataRevisionWitness(
+            MediaMetadataReadbackWitness readback,Object session,
+            NativeCurrentSong.Metadata metadata) {
+        if(readback==null||session==null||metadata==null)return;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        NativeCurrentSong.Metadata storedMetadata;
+        long metadataSequence,callbackSequence,metadataCallbackSequence;
+        boolean selected,active;
+        synchronized(customerMediaSessionLock) {
+            selected=currentCustomerMediaSession==session;
+            active=customerActiveMediaSessions.containsKey(session);
+            storedMetadata=customerSessionMetadata.get(session);
+            Long metadataValue=customerSessionMetadataSequences.get(session);
+            Long callbackValue=customerActiveMediaSessions.get(session);
+            Long metadataCallbackValue=customerSessionMetadataCallbackSequences.get(session);
+            metadataSequence=metadataValue==null?0L:metadataValue.longValue();
+            callbackSequence=callbackValue==null?0L:callbackValue.longValue();
+            metadataCallbackSequence=metadataCallbackValue==null
+                ?0L:metadataCallbackValue.longValue();
+        }
+        Object selectedToken;
+        try {
+            selectedToken=((android.media.session.MediaSession)session).getSessionToken();
+        } catch(Throwable ignored) {return;}
+        Object readbackSession=readback.session.get();
+        Object readbackMetadata=readback.metadata.get();
+        boolean stable=selected&&active&&readbackSession==session
+            &&readbackMetadata!=null&&storedMetadata==metadata
+            &&ownerEpoch==readback.ownerEpoch
+            &&metadataSequence==readback.metadataSequence+1L
+            &&metadataCallbackSequence>readback.metadataCallbackSequence
+            &&snapshot!=null&&snapshot.id.equals(metadata.id)
+            &&PublisherFileInfoRevisionJoin.matchesMetadataRevisionReceipt(
+                readbackSession,session,readback.sessionToken,selectedToken,
+                readback.ownerEpoch,ownerEpoch,metadataSequence,metadataSequence,
+                snapshot.revision,snapshot.revision,metadataCallbackSequence,
+                metadataCallbackSequence,selected,active,readbackMetadata!=null)
+            &&PublisherFileInfoRevisionJoin.sameLocalMetadataReference(
+                readbackMetadata,readbackMetadata);
+        if(!stable) {
+            emit("CUSTOMER_CURRENT_SONG","METADATA_REVISION","READBACK_NOT_CURRENT");
+            return;
+        }
+        synchronized(customerMetadataWitnessLock) {
+            long nowMs=android.os.SystemClock.elapsedRealtime();
+            pruneCustomerMetadataWitnessesLocked(nowMs);
+            for(int i=customerMetadataRevisionWitnesses.size()-1;i>=0;i--) {
+                MediaMetadataRevisionWitness previous=customerMetadataRevisionWitnesses.get(i);
+                if(previous.session.get()==session)
+                    customerMetadataRevisionWitnesses.remove(i);
+            }
+            customerMetadataRevisionWitnesses.add(new MediaMetadataRevisionWitness(
+                readback,metadataSequence,metadataCallbackSequence,callbackSequence,
+                snapshot.revision,nowMs));
+        }
+        emit("CUSTOMER_CURRENT_SONG","METADATA_REVISION","READBACK_SETTER_MATCH");
+    }
+
+    private MediaMetadataRevisionWitness currentMediaMetadataRevisionWitness(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+            NativeCurrentSong.Snapshot snapshot,Object selectedSession,long ownerEpoch,
+            long metadataSequence,long callbackSequence,long metadataCallbackSequence) {
+        if(request==null||snapshot==null||selectedSession==null
+                ||request.mediaSession==null||request.mediaSession.get()!=selectedSession)
+            return null;
+        if(!(selectedSession instanceof android.media.session.MediaSession))return null;
+        boolean selected,active;
+        synchronized(customerMediaSessionLock) {
+            selected=currentCustomerMediaSession==selectedSession;
+            active=customerActiveMediaSessions.containsKey(selectedSession);
+        }
+        Object selectedToken;
+        try {
+            selectedToken=((android.media.session.MediaSession)selectedSession).getSessionToken();
+        } catch(Throwable ignored) {return null;}
+        synchronized(customerMetadataWitnessLock) {
+            long nowMs=android.os.SystemClock.elapsedRealtime();
+            pruneCustomerMetadataWitnessesLocked(nowMs);
+            MediaMetadataRevisionWitness found=null;
+            for(MediaMetadataRevisionWitness witness:customerMetadataRevisionWitnesses) {
+                Object witnessSession=witness.session.get();
+                Object metadata=witness.metadata.get();
+                boolean receipt=PublisherFileInfoRevisionJoin.matchesMetadataRevisionReceipt(
+                    witnessSession,selectedSession,witness.sessionToken,selectedToken,
+                    witness.ownerEpoch,ownerEpoch,witness.metadataSequence,metadataSequence,
+                    witness.snapshotRevision,snapshot.revision,
+                    witness.metadataCallbackSequence,metadataCallbackSequence,
+                    selected,active,metadata!=null);
+                if(!receipt||request.ownerEpoch!=witness.ownerEpoch
+                        ||request.metadataSequence!=witness.metadataSequence
+                        ||request.songRevision!=witness.snapshotRevision
+                        ||request.metadataCallbackSequence!=witness.metadataCallbackSequence
+                        ||request.callbackSequence<witness.callbackSequence
+                        ||request.callbackSequence>callbackSequence)continue;
+                if(found!=null)return null;
+                found=witness;
+            }
+            return found;
+        }
+    }
+
     private PublisherFileInfoRevisionJoin.Context
             currentPublisherFileInfoRevisionJoinContext(
                 NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
@@ -5391,13 +5715,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                 selectedSession=null;
             }
         }
-        // Fail closed until exact controller-token/readback, setter-event/snapshot,
-        // and same-source MediaItem/PeriodID witnesses are installed.
+        MediaMetadataRevisionWitness metadataWitness=
+            currentMediaMetadataRevisionWitness(request,snapshot,selectedSession,
+                ownerEpoch,metadataSequence,callbackSequence,metadataCallbackSequence);
+        boolean controllerTokenAvailable=metadataWitness!=null;
+        boolean controllerTokenMatches=metadataWitness!=null;
+        boolean metadataRevisionProven=metadataWitness!=null;
+        // The metadata/session leg is now independently witnessed. The source/
+        // MediaItem/PeriodID leg remains unavailable until its exact runtime join exists.
         return new PublisherFileInfoRevisionJoin.Context(
             selectedSession,ownerEpoch,metadataSequence,
             snapshot==null?-1L:snapshot.revision,callbackSequence,
-            metadataCallbackSequence,false,false,false,false,false,
-            null,null,null,null,null,-1L,null);
+            metadataCallbackSequence,controllerTokenAvailable,controllerTokenMatches,
+            metadataRevisionProven,false,false,null,null,null,null,null,-1L,null);
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
@@ -9605,8 +9935,8 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private synchronized void installReadOnlyCurrentSongMetadata() {
         installMediaSessionTransportWitness();
-        if(customerMetadataHookReady&&customerActiveHookReady
-                &&customerPlaybackStateHookReady)return;
+        if(customerMetadataHookReady&&customerControllerMetadataHookReady
+                &&customerActiveHookReady&&customerPlaybackStateHookReady)return;
         try {
             if(!customerMetadataHookReady) {
                 Method metadataMethod=android.media.session.MediaSession.class
@@ -9615,6 +9945,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain->{
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
+                        MediaMetadataReadbackWitness readback=
+                            consumeMediaMetadataReadbackWitness(session,candidate);
                         Object result=chain.proceed(); // exactly one unchanged vendor call.
                         NativeCurrentSong.Metadata metadata=null;
                         try {metadata=currentSongMetadata(candidate);}catch(Throwable ignored) {}
@@ -9639,12 +9971,32 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                         }
                         if(active)selectLatestActiveCustomerMediaSession();
+                        if(readback!=null&&active)
+                            recordMediaMetadataRevisionWitness(readback,session,metadata);
                         return result;
                     });
                 customerMetadataHookReady=true;
             }
         }catch(Throwable ignored) {
             emit("CUSTOMER_CURRENT_SONG","MEDIASESSION_METADATA","UNAVAILABLE");
+        }
+        try {
+            if(!customerControllerMetadataHookReady) {
+                Method controllerMetadataMethod=
+                    android.media.session.MediaController.class.getDeclaredMethod("getMetadata");
+                hook(controllerMetadataMethod)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        MediaMetadataReadbackCapture capture=
+                            beginMediaControllerMetadataReadback(chain.getThisObject());
+                        Object result=chain.proceed();
+                        finishMediaControllerMetadataReadback(capture,result);
+                        return result;
+                    });
+                customerControllerMetadataHookReady=true;
+            }
+        } catch(Throwable ignored) {
+            emit("CUSTOMER_CURRENT_SONG","CONTROLLER_METADATA","OBSERVER_UNAVAILABLE");
         }
         try {
             if(!customerActiveHookReady) {
@@ -9759,8 +10111,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         }catch(Throwable ignored) {
             emit("CUSTOMER_CURRENT_SONG","PLAYBACK_STATE","OBSERVER_UNAVAILABLE");
         }
-        if(customerMetadataHookReady&&customerActiveHookReady
-                &&customerPlaybackStateHookReady)
+        if(customerMetadataHookReady&&customerControllerMetadataHookReady
+                &&customerActiveHookReady&&customerPlaybackStateHookReady)
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_READY");
         else
             emit("CUSTOMER_CURRENT_SONG","ACTIVE_MEDIASESSION","OBSERVER_UNAVAILABLE");
