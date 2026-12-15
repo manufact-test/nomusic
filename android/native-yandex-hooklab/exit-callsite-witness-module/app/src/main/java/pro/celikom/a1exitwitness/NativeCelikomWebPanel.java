@@ -372,7 +372,8 @@ final class NativeCelikomWebPanel {
                 song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
-        boolean refreshing=(presence.refreshing||state.versionStatusRefreshing)
+        boolean refreshing=(presence.refreshing
+            ||(state.versionStatusRefreshing&&publisherTrackIdForState(state)!=null))
             &&!"approved".equals(displayedStatus);
         boolean canSuggest=canSuggestWindow(state,displayedStatus,refreshing);
         boolean canUpload=canSuggest&&song!=null&&song.canUpload();
@@ -420,7 +421,9 @@ final class NativeCelikomWebPanel {
             return "approved"; // Existing exact-revision proof; no grant-cache reads.
         // Another existing presence consumer may be verifying this same song.
         // Do not expose its older NONE (or enable CTA) while that check is in flight.
-        if(state.song!=null&&state.versionStatusRefreshing&&"none".equals(presence.status))
+        if(state.song!=null&&state.versionStatusRefreshing
+                &&publisherTrackIdForState(state)!=null
+                &&"none".equals(presence.status))
             return "checking";
         return presence.status;
     }
@@ -428,7 +431,7 @@ final class NativeCelikomWebPanel {
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
-            &&!state.versionStatusRefreshing
+            &&(!state.versionStatusRefreshing||publisherTrackIdForState(state)==null)
             &&publisherForAction(state.song)!=null
             &&windowPresence.matchesPublisher(state.song.id,
                 publisherForAction(state.song),state.revision,state.ownerEpoch)
