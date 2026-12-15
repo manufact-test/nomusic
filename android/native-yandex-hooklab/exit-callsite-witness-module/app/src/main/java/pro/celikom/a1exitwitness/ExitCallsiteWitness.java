@@ -5856,13 +5856,24 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean controllerTokenAvailable=metadataWitness!=null;
         boolean controllerTokenMatches=metadataWitness!=null;
         boolean metadataRevisionProven=metadataWitness!=null;
-        // The metadata/session leg is now independently witnessed. The source/
-        // MediaItem/PeriodID leg remains unavailable until its exact runtime join exists.
+        MediaItemSourceJoinCapture sourceCapture=metadataWitness==null
+            ?null:metadataWitness.sourceJoinCapture;
+        boolean sourceMediaItemProven=revalidateCurrentSourceJoinCapture(
+            sourceCapture,request,snapshot,ownerEpoch);
+        boolean sourcePeriodLive=sourceMediaItemProven;
+        Object track=sourceMediaItemProven?sourceCapture.track.get():null;
+        Object wrapper=sourceMediaItemProven?sourceCapture.wrapper.get():null;
+        Object album=sourceMediaItemProven?sourceCapture.album.get():null;
+        Object source=sourceMediaItemProven?sourceCapture.source.get():null;
+        Object mediaItem=sourceMediaItemProven?sourceCapture.mediaItem.get():null;
+        long sourceGeneration=sourceMediaItemProven?sourceCapture.sourceGeneration:-1L;
+        Object periodId=sourceMediaItemProven?sourceCapture.playbackId.get():null;
         return new PublisherFileInfoRevisionJoin.Context(
             selectedSession,ownerEpoch,metadataSequence,
             snapshot==null?-1L:snapshot.revision,callbackSequence,
             metadataCallbackSequence,controllerTokenAvailable,controllerTokenMatches,
-            metadataRevisionProven,false,false,null,null,null,null,null,-1L,null);
+            metadataRevisionProven,sourceMediaItemProven,sourcePeriodLive,
+            track,wrapper,album,source,mediaItem,sourceGeneration,periodId);
     }
 
     private boolean bindPendingFileInfoRequestTrackId(
