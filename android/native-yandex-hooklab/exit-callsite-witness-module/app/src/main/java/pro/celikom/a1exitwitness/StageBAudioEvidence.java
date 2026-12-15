@@ -1047,7 +1047,7 @@ final class StageBAudioEvidence {
             Object period=generation>=0L && context!=null?context.periodId:null;
             result.add(new PublisherFileInfoRevisionJoin.Candidate(
                 birth.originalConstructorKey,track,wrapper,album,source,mediaItem,
-                generation,period,birth.creatorOwnerAtBirth,sourceLinkExact,
+                generation,period,birth.creatorOwnerAtBirth,false,sourceLinkExact,
                 mediaItemLinkExact,birth.conflicted));
         }
         return result;
