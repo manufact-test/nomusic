@@ -77,7 +77,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", remember)
         self.assertIn("fileInfoRequestForCall(callObject)", parse)
         self.assertIn("rememberFileInfoResponseRequest(response,exactRequest)", parse)
-        self.assertIn("fileInfoRequestForResponse(response)", response)
+        self.assertIn("fileInfoRequestForResponse(response)", EXIT)
         self.assertIn("trackId.equals(exactRequest.publisherTrackId)", response)
         self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", response)
         self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(trackId)", response)
@@ -126,11 +126,11 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          "request.ownerEpoch", "request.metadataSequence",
                          "request.songRevision", "request.callbackSequence",
                          "request.metadataCallbackSequence", "sourceGeneration",
-                         "periodId", "candidate.track!=context.track",
-                         "candidate.wrapper!=context.wrapper",
-                         "candidate.album!=context.album",
-                         "candidate.source!=context.source",
-                         "candidate.mediaItem!=context.mediaItem",
+                         "periodId", "selected.track!=context.track",
+                         "selected.wrapper!=context.wrapper",
+                         "selected.album!=context.album",
+                         "selected.source!=context.source",
+                         "selected.mediaItem!=context.mediaItem",
                          "controllerToken.equals(selectedSessionToken)",
                          "readback==setterCandidate"):
             self.assertIn(required, JOIN)
