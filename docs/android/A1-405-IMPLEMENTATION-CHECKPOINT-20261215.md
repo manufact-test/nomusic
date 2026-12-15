@@ -187,3 +187,17 @@ Under the owner's standing authorization, the next existing protected owner work
 - Artifact retention: 14 days from run; use exact run link above.
 
 **Current status: A1-405 NOT ACCEPTED pending HONOR 50 owner verification.** The next step is a single owner update/test of My Wave, "Наши песни", approved own song with audible CELIKOM substitution, own song with no version where original plays, A→B→A, pause/resume, WebPanel and diagnostic TXT. Do NOT repeat Account / Passport P0 investigation; it is completed and outside scope. If any song fails, use the new TXT to make an evidence-based fix before creating another APK.
+
+
+## LOCKED CHECKPOINT / next chat handoff — 15.12.2026
+
+**Authoritative instructions:** `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md` rewritten as the complete current plan; the older "await APK / ask permission" notes in this chronologically accumulated checkpoint are HISTORICAL.
+
+- Working branch unchanged: `experiment/android-a1-405-combined-owner-honor50-20261214`.
+- Functional source checkpoint: `1f1b80398c9976bedaae938e9ea84f4388561b17`; owner APK source commit `b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20`. Documentation-only commits after this must NOT be confused with APK source.
+- One successful owner-authorized APK: Actions [#49589453723](https://github.com/manufact-test/nomusic/actions/runs/49589453723), artifact `celikom-a1-405-honor50-apk` ID `16905101848`, versionCode `24025543`, APK SHA-256 `d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6`, 72007660 bytes, same package/signature, UPDATE_EXISTING only. Redroid startup PASS but no phone song acceptance.
+- A1-405 status remains **NOT ACCEPTED**: producer→async MediaItem, Request→Call→Response join, Publisher Track ID status and audible CELIKOM substitution still require new HONOR 50 observations. No post-build owner diagnostic has been supplied in this chat.
+- Historical failures #49583904221 (missing javac registry file), #49585339585 (stale version assertion), #49587280119 (outer clone versionCode drift) are repaired and superseded by successful #49589453723.
+- Owner will provide ONE full fresh diagnostic TXT in the next chat. Read new counters/events, compare old vs new identity, transport and audio proof, fix only the first real failing edge. Do not start new exploratory scans or rebuild without new evidence.
+- Account / Passport P0 is completed/out of scope. A1-404 unchanged. Frozen audio baseline untouched.
+- Owner's standing permission (15.12.2026): necessary targeted diagnostic builds allowed without repetitive permission requests; **no arbitrary, parallel or unchanged-code APK**, no Releases/Drafts/publication. A later justified update must advance versionCode strictly beyond `24025543`.
