@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   compile-only:
-    if: github.repository == 'manufact-test/nomusic'
+    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-405-combined-owner-honor50-20261214'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     steps:
