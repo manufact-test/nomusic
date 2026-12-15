@@ -162,3 +162,51 @@
 5. After owner confirms restored statuses and Suggest/Upload, complete originally remaining bug: own CELIKOM songs specifically when they appear in **«Моя волна»**, without perturbing ordinary playback.
 
 **Acceptance now split:** AUDIO for approved own songs = owner-reported PASS on 24025546; versions/status/buttons = FAIL; My Wave own songs = NOT ACCEPTED; overall A1-405 = NOT ACCEPTED. Protect audible PASS at all costs.
+
+
+---
+
+## 11. FINAL OWNER SCOPE — SALVAGE A1-404 STATUS COMPONENT ONLY (NOT AN APK ROLLBACK)
+
+**15.12.2026, owner instruction for next work:** Current installed owner-tested `24025546` is the MASTER baseline. Its audible approved-song substitution was restored and Account/Passport P0 is complete. **Do not revert the APK, do not transplant an entire historical file, do not touch working music or Android Passport.** The deliverable is the repaired and completed historical ~70%-working **status/buttons/current-song correlation component**, integrated in place in the same branch; then one higher versionCode update APK only after passing gates.
+
+### Exact donor — not a whole-branch rollback
+
+- Historical partial-status source: `18b398f991f1c45063c3a344f60556b51e70ed81` (A1-404). See `docs/android/A1-404-CURRENT-SONG-UI-DIAGNOSTIC-AND-REPAIR-SPEC-20261214.md` §18. Owner-observed My Wave status largely stable; album sometimes correct; own-song presence intermittent/slow (up to ~10 seconds); diagnostic had 15 FileInfo captures and 12 bound-to-current revision events. NOTE: diagnostic lacked an unambiguous exact APK/source receipt. This was PARTIAL, not accepted or safe to restore wholesale. Historical A1-397 `29d60248a921ea5e7f124d2a01e36b6210296864` was owner-REJECTED for false/cross-track statuses after transitions/relaunch and must NOT be treated as a stable ready APK.
+- Current built source: `7913735ee322ebf904471a810413f2001d1319b0`; APK `24025546` and owner-reported audible PASS, no new audible regressions permitted.
+- Current docs-only branch HEAD may advance. Protect all commits and functional changes after A1-404, including A1-404 UI state fixes, A1-405 Account/Passport P0 and 24025546 audio recovery.
+
+### Exact comparison and confirmed regression
+
+1. Older `ExitCallsiteWitness.rememberFileInfoRequestTrackId()` recorded original exact FileInfo ID/session/revision/ownerEpoch and asked `bindPendingFileInfoRequestTrackId()` to claim the unique current metadata request and revalidate selected session/metadata before assigning exact Publisher ID.
+2. Current `NativeCurrentSong.PublisherFileInfoRevisionCorrelation.claimForCurrentMetadata()` still has essentially the A1-404 same-generation/current-revision, non-prefetch, metadata-callback constraints. **Do not throw it out or re-implement it without a failing test.**
+3. Current `ExitCallsiteWitness.bindPendingFileInfoRequestTrackId()` additionally requires `STAGE_B_AUDIO.joinPublisherFileInfoRequest() == PublisherFileInfoRevisionJoin.MATCH` both before and after the `setPublisherTrackId()`. That join requires exact MediaItem producer-frame→FileInfo request, selected source/PeriodID and MediaController metadata readback; on HONOR 50 all 8 observed FileInfo captures emit `NO_EXACT_PRODUCER_WITNESS`, and `FILEINFO_BIND` stays `STRICT_JOIN_UNAVAILABLE/STALE`. This is the demonstrated immediate block of current-song status, not a basis to modify audio.
+4. `refreshCustomerSongStatus()` correctly refuses presence without `currentPublisherTrackIdForRevision()`, `NativeCurrentSong.State.hasPublisherIdentity()` correctly disables CTA without exact current identity, `NativeCelikomWebPanel.publishSongState()` still emits current song and action flags. Hence **do not paper over missing ID by forcing enabled buttons, copying a previous status, or hiding the check**.
+5. The concurrent `FileInfoCallResponseCorrelation` Retrofit/OkHttp join reports `NO_MATCHING_METHOD`/response track unseen, and the witness registry exists but fails the current runtime handoff. Treat as unproven status-provenance instrumentation, not proof the audio path is faulty.
+
+### Implementation assignment (STATUS PATH ONLY)
+
+A. Diff **methods, not files** between A1-404 `18b398f...` and current live branch in:
+`ExitCallsiteWitness.java` (`rememberFileInfoRequestTrackId`, `bindPendingFileInfoRequestTrackId`, `publishCurrentCustomerMediaSession`, `refreshCustomerSongStatus`),
+`NativeCurrentSong.java` (request correlation, state, publisher identity/status refresh),
+`NativeCelikomWebPanel.java` (immutable state publication/buttons),
+`PublisherFileInfoRevisionJoin.java`, `MediaItemProducerWitnessRegistry.java`, `FileInfoCallResponseCorrelation.java` (status evidence only). Use historical A1-397 / A1-404 tests as behavioral references, not source to paste blind.
+
+B. Re-enable the previously functional **exact current-metadata FileInfo → Publisher ID → pinned revision → presence → UI** positive path for ordinary album playback, while retaining correct current owner epoch, session reference, unique request, non-prefetch, metadata callback/revision, stale-response rejection. The present renderer-period/source identity join is over-constrained for UI at the observed FileInfo boundary; redesign which proof is essential for UI instead of requiring a missing synchronous audio renderer witness. An unproven/ambiguous FileInfo ID must remain UNKNOWN/disabled, never guessed. No title/artist/time/queue/neighbor track inference or forcing prefetchProven.
+
+C. Repair remaining My Wave handoff: current song A → new song B, including **own CELIKOM B** and normal/without-version songs; late original response of A cannot decorate B; UI must not reuse approved/pending/none from A. Prove a true next-track prefetch independently; do not convert every current-track FileInfo request after a playback-state callback into a prefetch, nor any different request in current generation into the current song.
+
+D. Preserve already implemented `versionStatusRefreshing` consistency: while checking, label must say checking and Suggest/Upload disabled. APPROVED or PENDING: buttons visible and disabled; NONE: correct eligible actions available if signed in and duration permits; unknown/error: visible disabled; no stale states, ownerEpoch/session changes flush status as appropriate. Don't touch button design/layout.
+
+E. The status path may observe publisher FileInfo request/response **read-only**, but may not alter timing/order/conditions of `rememberPlaybackFileInfoRequestTrackId`, `warmFileInfoGrantFromPublisherTrackId`, `processFckFileInfoResponse`, accepted signed grants, DTO patch, original response, alternate source, StageB audio admission, renderer, Cipher, codec/AudioTrack. Existing Android Passport, account bridge, A1-404 resolved behavior, Start/Stop/Restore and existing WebPanel work are protected. Must demonstrate audio-first order survived in source test.
+
+### Mandatory tests and release barrier
+
+- Positive: approved own song from album, ordinary song with NONE, PENDING, actual upload/suggest eligibility, an own song appearing inside My Wave. Correct ID, revision, owner epoch, label and action flags from ONE immutable state. Resolve delay and prove callbacks eventually publish.
+- Negative: A→B→A, `>=12` changes including My Wave↔album, pause/resume/buffering, duplicate/reordered callbacks, true next-track prefetch vs same-track request after playback-state, late response from A, source switch, different MediaSession/owner epoch, reused same ID with new metadata revision, multiple pending requests, app background/WebPanel reopen; no wrong APPROVED, enabled CTA or wrong audio.
+- Read-only audio contract: signed existing approved current target remains substituted, no target falls back to original, nonapproved/unavailable original fallback; no UI failure can disable the audio grant, patch, Cipher/renderer routes or Android Passport.
+- Execute targeted behavioral Java/JVM regressions (not only static grep), Python status contract checks, retained A1/Account/WebPanel tests, Android pinned-XAPK source compile-only and retained CI. **PASS CI != owner functional PASS**.
+- Only if there is an actual reviewed, tested source correction, produce one **owner-signed** APK with versionCode `>24025546`, package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`; verify archive/provenance/Redroid, send **direct APK link**. One HONOR 50 only. Do not remove app, clear data/cache, logout, request new phone or Release.
+- Owner acceptance: CELIKOM audible own-song audio still works; statuses and buttons correct in album and My Wave; no cross-song bleed after 12+ switches, A→B→A, pause/reopen; Passport remains unchanged. If any failure, FAIL: preserve owner-working `24025546`, investigate exact failed stage, no mass rollback or speculative build.
+
+**Priority:** recover status-boundary proof without audio mutations; then specifically finish the My Wave own-song scenario. This is a finish-the-existing-70%-component task, not a new identity architecture project.
