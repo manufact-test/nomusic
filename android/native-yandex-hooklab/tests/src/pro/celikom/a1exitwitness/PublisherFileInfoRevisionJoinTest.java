@@ -145,7 +145,7 @@ public final class PublisherFileInfoRevisionJoinTest {
     private static void sourceIdentityAndAmbiguity() {
         Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
         Object source=new Object(),item=new Object(),period=new Object();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false,item);
         PublisherFileInfoRevisionJoin.Context context=context(
             session,track,wrapper,album,source,item,period);
         check(PublisherFileInfoRevisionJoin.DIFFERENT.equals(
@@ -223,9 +223,7 @@ public final class PublisherFileInfoRevisionJoinTest {
             PublisherFileInfoRevisionJoin.evaluate(wrongOwner,context,Arrays.asList(candidate))),
             "different owner epoch is unavailable");
 
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request noCallSequence=
-            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation().recordAndGet(
-                "digest","123456",session,7L,11L,13L,17L,19L,1000L,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation noCallSequence;
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation noCallSequenceCorrelation=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         noCallSequence=noCallSequenceCorrelation.recordAndGet(
@@ -240,7 +238,7 @@ public final class PublisherFileInfoRevisionJoinTest {
     private static void missingCreatorFileInfoSemanticsFailClosed() {
         Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
         Object source=new Object(),item=new Object(),period=new Object();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false,item);
         PublisherFileInfoRevisionJoin.Context context=context(
             session,track,wrapper,album,source,item,period);
         PublisherFileInfoRevisionJoin.Candidate candidate=
@@ -254,7 +252,7 @@ public final class PublisherFileInfoRevisionJoinTest {
     private static void suspensionAndMetadataObjectIdentity() {
         Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
         Object source=new Object(),item=new Object(),period=new Object();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false,item);
         PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
             track,wrapper,album,source,item,period);
         PublisherFileInfoRevisionJoin.Context suspended=new PublisherFileInfoRevisionJoin.Context(
