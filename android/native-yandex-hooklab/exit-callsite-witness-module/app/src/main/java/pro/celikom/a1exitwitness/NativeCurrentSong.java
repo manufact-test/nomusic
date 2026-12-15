@@ -55,6 +55,9 @@ final class NativeCurrentSong {
             final long callbackSequence,metadataCallbackSequence;
             final boolean prefetchProven;
             final java.lang.ref.WeakReference<Object> mediaSession;
+            volatile java.lang.ref.WeakReference<Object> mediaItem;
+            volatile long mediaItemOwnerEpoch=-1L,mediaItemCallSequence=-1L;
+            volatile boolean mediaItemConflicted;
             boolean pending;
             long boundRevision=-1L;
             Request(String key,String publisherTrackId,long sequence,long capturedAtMs,
@@ -106,6 +109,25 @@ final class NativeCurrentSong {
             requests.put(key,request);
             while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
             return request;
+        }
+
+        /** Attach only the MediaItem observed in the exact signed producer call frame. */
+        synchronized boolean attachMediaItemWitness(Request candidate,Object mediaItem,
+                long ownerEpoch,long callSequence) {
+            if(candidate==null||mediaItem==null||ownerEpoch<0L||callSequence<=0L
+                    ||candidate.ownerEpoch!=ownerEpoch)return false;
+            Request current=requests.get(candidate.key);
+            if(current!=candidate||current.sequence!=candidate.sequence)return false;
+            Object previous=current.mediaItem==null?null:current.mediaItem.get();
+            if(current.mediaItemCallSequence>0L) {
+                if(previous!=mediaItem||current.mediaItemCallSequence!=callSequence)
+                    current.mediaItemConflicted=true;
+                return !current.mediaItemConflicted;
+            }
+            current.mediaItem=new java.lang.ref.WeakReference<>(mediaItem);
+            current.mediaItemOwnerEpoch=ownerEpoch;
+            current.mediaItemCallSequence=callSequence;
+            return true;
         }
 
         private boolean validPending(Request request,long ownerEpoch,long nowMs) {
