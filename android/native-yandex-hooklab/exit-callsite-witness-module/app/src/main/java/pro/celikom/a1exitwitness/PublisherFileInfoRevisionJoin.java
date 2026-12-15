@@ -55,12 +55,13 @@ final class PublisherFileInfoRevisionJoin {
         final String creatorTrackId;
         final Object track,wrapper,album,source,mediaItem,periodId;
         final long sourceGeneration;
-        final boolean creatorOwnerAtBirth,sourceLinkExact,mediaItemLinkExact,conflicted;
+        final boolean creatorOwnerAtBirth,creatorFileInfoSemanticProven;
+        final boolean sourceLinkExact,mediaItemLinkExact,conflicted;
 
         Candidate(String creatorTrackId,Object track,Object wrapper,Object album,
                 Object source,Object mediaItem,long sourceGeneration,Object periodId,
-                boolean creatorOwnerAtBirth,boolean sourceLinkExact,
-                boolean mediaItemLinkExact,boolean conflicted) {
+                boolean creatorOwnerAtBirth,boolean creatorFileInfoSemanticProven,
+                boolean sourceLinkExact,boolean mediaItemLinkExact,boolean conflicted) {
             this.creatorTrackId=creatorTrackId;
             this.track=track;
             this.wrapper=wrapper;
@@ -70,6 +71,7 @@ final class PublisherFileInfoRevisionJoin {
             this.sourceGeneration=sourceGeneration;
             this.periodId=periodId;
             this.creatorOwnerAtBirth=creatorOwnerAtBirth;
+            this.creatorFileInfoSemanticProven=creatorFileInfoSemanticProven;
             this.sourceLinkExact=sourceLinkExact;
             this.mediaItemLinkExact=mediaItemLinkExact;
             this.conflicted=conflicted;
@@ -117,6 +119,9 @@ final class PublisherFileInfoRevisionJoin {
         }
         if(selected==null)return UNAVAILABLE;
         if(selected.conflicted||!selected.creatorOwnerAtBirth)return DIFFERENT;
+        // tCa(String) creator key is not a generic Publisher Track ID without
+        // a separate signed-original semantic join to FileInfo @Query(trackId).
+        if(!selected.creatorFileInfoSemanticProven)return UNAVAILABLE;
         if(selected.track==null||selected.wrapper==null||selected.album==null
                 ||selected.source==null||selected.mediaItem==null
                 ||selected.periodId==null||selected.sourceGeneration<0L)
