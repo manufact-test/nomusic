@@ -1,0 +1,71 @@
+name: CELIKOM A1-405 undo unintended legacy Hostinger status-only deployment
+on:
+  push:
+    branches:
+      - experiment/android-a1-405-combined-owner-honor50-20261214
+    paths:
+      - .github/workflows/android-a1-405-hostinger-backout.yml
+
+permissions:
+  contents: read
+
+jobs:
+  restore-legacy-hostinger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Restore exactly the previous immutable Hostinger pointer (not the Floki live API)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY" && test -n "$SSH_KNOWN_HOSTS"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known"
+          chmod 600 "$RUNNER_TEMP/ssh/"*
+          ssh -T -p 65002 -i "$RUNNER_TEMP/ssh/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known" \
+            u235811320@92.113.19.189 'python3 -' <<'PY'
+          import os
+          from pathlib import Path
+          site = Path("/home/u235811320/domains/darkred-camel-588676.hostingersite.com")
+          root = site / "celikom"
+          pointer = root / "current"
+          releases = (root / "releases").resolve()
+          backup = Path("/home/u235811320/celikom-private-backups/a1-405-status-49646374831")
+          if not pointer.is_symlink() or not backup.is_dir():
+              raise SystemExit("RESTORE_GUARD_MISSING_POINTER_OR_BACKUP")
+          previous = Path((backup / "previous-release").read_text().strip()).resolve()
+          deployed = Path((backup / "new-release").read_text().strip()).resolve()
+          if not previous.is_relative_to(releases) or not deployed.is_relative_to(releases):
+              raise SystemExit("RESTORE_GUARD_RELEASE_OUTSIDE_ROOT")
+          if not deployed.name.endswith("-a1405status-49646374831"):
+              raise SystemExit("RESTORE_GUARD_UNEXPECTED_DEPLOYED_RELEASE")
+          if pointer.resolve() != deployed:
+              raise SystemExit("RESTORE_GUARD_CONCURRENT_RELEASE_CHANGE_REFUSE")
+          temp = root / ".a1405-status-backout-${GITHUB_RUN_ID}"
+          if temp.exists() or temp.is_symlink():
+              raise SystemExit("RESTORE_GUARD_TEMP_POINTER_EXISTS")
+          temp.symlink_to(previous)
+          os.replace(temp, pointer)
+          if pointer.resolve() != previous:
+              raise SystemExit("RESTORE_POINTER_VERIFY_FAILED")
+          print("PASS: Legacy Hostinger restored to pre-A1-405 exact immutable release")
+          PY
+      - name: Verify the old Hostinger API was restored and music routes still protected
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://darkred-camel-588676.hostingersite.com
+          code="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' \
+            "$base/api/v1/tracks/version-status-by-metadata?service=yandex&title=Test&artist=Test&album=Test&duration_ms=180000")"
+          test "$code" = 404
+          code="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' \
+            "$base/api/v1/tracks/version-status?service=yandex&track_id=1")"
+          test "$code" = 401
+          echo "PASS: legacy API has its prior status route and no new metadata route."
