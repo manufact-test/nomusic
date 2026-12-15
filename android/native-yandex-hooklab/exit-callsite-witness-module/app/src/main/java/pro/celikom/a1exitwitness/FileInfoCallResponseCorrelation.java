@@ -32,6 +32,8 @@ final class FileInfoCallResponseCorrelation {
         }
     }
 
+    private final ThreadLocal<ArrayList<NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request>>
+        apiRequestStack = new ThreadLocal<>();
     private final ArrayList<CallLink> okHttpCallLinks = new ArrayList<>();
     private final ArrayList<CallLink> retrofitCallLinks = new ArrayList<>();
     private final ArrayList<ResponseLink> responseLinks = new ArrayList<>();
@@ -39,6 +41,46 @@ final class FileInfoCallResponseCorrelation {
     synchronized boolean rememberOkHttpCall(Object call,
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
         return rememberCall(okHttpCallLinks, call, request);
+    }
+
+    /** Scoped only to synchronous Retrofit API invocation / OkHttp Call creation. */
+    synchronized void pushApiRequest(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        if (request == null) return;
+        ArrayList<NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request> stack =
+            apiRequestStack.get();
+        if (stack == null) {
+            stack = new ArrayList<>();
+            apiRequestStack.set(stack);
+        }
+        stack.add(request);
+    }
+
+    synchronized void popApiRequest(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        ArrayList<NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request> stack =
+            apiRequestStack.get();
+        if (stack == null || request == null) return;
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            if (stack.get(i) == request) {
+                stack.remove(i);
+                break;
+            }
+        }
+        if (stack.isEmpty()) apiRequestStack.remove();
+    }
+
+    synchronized NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+            currentApiRequest() {
+        ArrayList<NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request> stack =
+            apiRequestStack.get();
+        return stack == null || stack.isEmpty() ? null : stack.get(stack.size() - 1);
+    }
+
+    synchronized boolean rememberCurrentOkHttpCall(Object call) {
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
+            currentApiRequest();
+        return request != null && rememberCall(okHttpCallLinks, call, request);
     }
 
     synchronized boolean rememberRetrofitCall(Object call,
@@ -113,12 +155,6 @@ final class FileInfoCallResponseCorrelation {
                 link.request.get();
             if (existingCall == call) {
                 if (existingRequest == request && !link.conflicted) return true;
-                link.conflicted = true;
-                markConflicted(existingRequest);
-                markConflicted(request);
-                return false;
-            }
-            if (existingRequest == request && existingCall != null) {
                 link.conflicted = true;
                 markConflicted(existingRequest);
                 markConflicted(request);

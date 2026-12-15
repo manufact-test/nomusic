@@ -115,14 +115,53 @@ public final class FileInfoCallResponseCorrelationTest {
             "conflicted Response never resolves");
     }
 
-    private static void oneRequestCannotHaveTwoRawCalls() {
+    private static void oneRequestMayHaveMultipleExactCallIdentities() {
         FileInfoCallResponseCorrelation correlation = new FileInfoCallResponseCorrelation();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
             request("789012");
-        check(correlation.rememberOkHttpCall(new Object(), request), "first Call");
-        check(!correlation.rememberOkHttpCall(new Object(), request),
-            "second different raw Call for one Request is conflict");
-        check(request.responseCorrelationConflicted, "request is invalidated");
+        Object wrapper = new Object();
+        Object delegate = new Object();
+        check(correlation.rememberRetrofitCall(wrapper, request), "outer Call wrapper");
+        check(correlation.rememberRetrofitCall(delegate, request), "exact inner Call delegate");
+        check(correlation.requestForRetrofitCall(wrapper) == request,
+            "outer wrapper resolves same Request");
+        check(correlation.requestForRetrofitCall(delegate) == request,
+            "inner delegate resolves same Request");
+        check(!request.responseCorrelationConflicted,
+            "related exact delegate identities do not poison Request");
+    }
+
+    private static void apiRequestScopeCapturesCallBeforeAsyncResponse() throws Exception {
+        FileInfoCallResponseCorrelation correlation = new FileInfoCallResponseCorrelation();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
+            request("901234");
+        Object rawCall = new Object();
+        Object rawResponse = new Object();
+
+        correlation.pushApiRequest(request);
+        check(correlation.currentApiRequest() == request,
+            "exact Request is scoped during original API invocation");
+        check(correlation.rememberCurrentOkHttpCall(rawCall),
+            "OkHttp Call created inside API scope is linked by exact identity");
+        correlation.popApiRequest(request);
+        check(correlation.currentApiRequest() == null,
+            "API scope is cleared after original invocation returns");
+
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread callbackThread = new Thread(() -> {
+            try {
+                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exact =
+                    correlation.requestForOkHttpCall(rawCall);
+                check(exact == request, "async callback resolves exact Call Request");
+                check(correlation.rememberResponse(rawResponse, exact),
+                    "async callback links exact raw Response");
+            } catch (Throwable error) { failure.set(error); }
+        });
+        callbackThread.start();
+        callbackThread.join();
+        check(failure.get() == null, "async response callback has no failure");
+        check(correlation.requestForResponse(rawResponse) == request,
+            "exact raw Response resolves original Request after thread boundary");
     }
 
     @SuppressWarnings("unchecked")
@@ -151,7 +190,8 @@ public final class FileInfoCallResponseCorrelationTest {
         exactCallResponseSurvivesThreadBoundary();
         transportLayersRemainSeparate();
         callAndResponseConflictsFailClosed();
-        oneRequestCannotHaveTwoRawCalls();
+        oneRequestMayHaveMultipleExactCallIdentities();
+        apiRequestScopeCapturesCallBeforeAsyncResponse();
         collectedWeakCallReferenceIsPruned();
         System.out.println("A1_405_FILEINFO_CALL_RESPONSE_CORRELATION_TESTS_PASS");
     }

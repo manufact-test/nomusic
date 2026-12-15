@@ -61,9 +61,14 @@ public final class FckOkHttpCallContractTest {
         check(method.getReturnType().getName().equals("retrofit2.Response"),
             "EXACT_RETROFIT_RESPONSE_RETURN");
 
+        CallWrapper wrapped = new CallWrapper(new ChildCall());
+        List<Object> delegates = FckOkHttpCallContract.callDelegateInstances(wrapped);
+        check(delegates.size() == 2, "EXACT_BOUNDED_CALL_DELEGATE_CHAIN");
+        check(delegates.get(0) == wrapped, "ROOT_CALL_IDENTITY_PRESERVED");
+        check(delegates.get(1) == ((CallWrapper) wrapped).delegate,
+            "INNER_CALL_IDENTITY_PRESERVED");
         List<Method> unwrapped =
-            FckOkHttpCallContract.matchingParseResponseMethodsForInstance(
-                new CallWrapper(new ChildCall()));
+            FckOkHttpCallContract.matchingParseResponseMethodsForInstance(wrapped);
         check(unwrapped.size() == 1, "WRAPPED_CALL_DELEGATE_UNWRAPPED");
         check(unwrapped.get(0).getDeclaringClass() == FakeCall.class,
             "PARSE_METHOD_FOUND_ON_DELEGATE");
