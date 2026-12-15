@@ -153,3 +153,48 @@ A1-405 остаётся NOT ACCEPTED, пока не выполнено всё:
 10. Владелец подтвердил реальный PASS на единственном HONOR 50.
 
 **Вывод:** текущая APK — регрессия, а не кандидат на приёмку. Следующий чат должен исправить две exact identity цепочки и восстановить аудиоподмену до следующей установки.
+
+---
+
+## 10. Implementation checkpoint — 15.12.2026, после owner regression
+
+Кодовый HEAD перед documentation update: bf2eb3839369ed33a079ab0e9b9f72e1154e68e9.
+
+### 10.1 FileInfo Call / Response implementation progress
+
+Последовательность изменений в существующей ветке:
+- 244fd6537525df1bb5c11c4b954cae82b95d6fce — добавлены отдельные weak identity maps для Retrofit Call, raw OkHttp Call и Response; несколько точных delegate Call identities могут принадлежать одному Request; добавлены correlation tests.
+- 6c7b304d5b7f6d7f387a7c8a942950602e227f1c — добавлен OkHttp factory/response boundary и exact raw Response → Retrofit Response mapping; original Response constructor вызывается один раз.
+- fcedad86bec61c40216bc6a2fee82a6331371148 — исправлена readiness tracking ошибка в raw OkHttp hooks.
+- 514d8bb5eb0f05088f4d3183b94286bb408c1ea6 — fail-safe guards вокруг диагностических interceptors, exact Response receiver mapping и summary counters.
+- bf2eb3839369ed33a079ab0e9b9f72e1154e68e9 — добавлены Retrofit Call enqueue/execute hooks. Request scope охватывает позднее создание raw OkHttp Call внутри Retrofit execution, а не только первоначальный API proxy invocation.
+
+Новая последовательность, которую необходимо подтвердить на runtime:
+FileInfo Request → Retrofit Call/delegate → Retrofit enqueue/execute scope → OkHttpClient.newCall → raw OkHttp Call → raw callback/execute Response → Retrofit Response constructor/body → тот же Request.
+
+### 10.2 Тесты и compile
+
+- Actions #49565222754 — SUCCESS на bf2eb383. В логах явно присутствуют:
+  - A1_405_PUBLISHER_FILEINFO_REVISION_JOIN_TESTS_PASS;
+  - A1_405_FILEINFO_CALL_RESPONSE_CORRELATION_TESTS_PASS;
+  - FCK_OKHTTP_CALL_RESPONSE_CONTRACT_PASS;
+  - 247 current-song/state/stale-action/version cases;
+  - 90 trace/correlation/privacy/dedup/buffer cases;
+  - embedded WebPanel сценарии;
+  - retained A1-392/A1-393/A1-396/A1-397 tests.
+- Actions #49564414129 — SUCCESS, source compile-only на 514d8bb5; BUILD SUCCESSFUL. Никакого APK output.
+- Actions #49565222855 — source compile-only на bf2eb383; на момент создания этой записи генерация private targets завершилась, шаг javac выполняется. После завершения обновить статус.
+- Actions #49565222922 — validation job SUCCESS, build-and-deliver SKIPPED, artifacts отсутствуют. APK не создавалась.
+
+Промежуточный compile #49564114144 на 6c7b304d завершился ошибкой: undefined readiness variable в ExitCallsiteWitness.java. Исправлено в fcedad86; последующий compile #49564414129 прошёл.
+
+### 10.3 Отдельный отрицательный результат producer audit
+
+Narrow signed-original audit в Actions #49564414129 завершился технически успешно, но содержательный verdict:
+MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
+
+Direct producer call count = 0; metadata field owner/receiver path не совпал; field writer не найден. Это не доказывает causal identity handoff. Существующий ThreadLocal producer frame по-прежнему не переживает producer return и async boundary. Не называть OBSERVER_READY или audit workflow SUCCESS доказательством MediaItem witness.
+
+### 10.4 Текущий вывод
+
+Call/Response source code получил более правильную точку request scope — Retrofit enqueue/execute. JVM correlation/contract tests прошли. Но actual runtime Call → Response association ещё не доказана на HONOR 50. Producer → async MediaItem handoff остаётся отдельным открытым P0 blocker. Stage B replacement не восстановлена и не принята. No APK / no owner install / no product release.

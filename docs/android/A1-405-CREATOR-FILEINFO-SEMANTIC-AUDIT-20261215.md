@@ -155,3 +155,20 @@ The positive test manually calls attachMediaItemWitness() on a synthetic Request
 ### Decision
 
 Do not weaken hasExactMediaItemWitness(), creatorFileInfoSemanticProven, source/PeriodID/revision checks, or stale guards. Do not create another diagnostic APK. Repair both identity propagation and response correlation, verify Stage B audio replacement, run the complete regression suite, then obtain a new explicit owner approval for one corrected combined APK. Owner PASS on HONOR 50 remains mandatory.
+
+---
+
+## 9. Latest signed-original handoff audit — 15.12.2026
+
+Narrow read-only audit in Actions #49564414129 ran against the pinned signed original and returned:
+MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN.
+
+Important distinction:
+- Workflow SUCCESS means the audit script and its bounded tests ran successfully.
+- The semantic verdict is negative: no direct producer call was found; metadata field owner/receiver does not match the required shared metadata owner; no field writer was established; the producer-to-register flow is not proven.
+- The five owner FileInfo captures remain 5/5 NO_EXACT_CALL_FRAME. Hook registration/OBSERVER_READY is not runtime identity evidence.
+- The current producer ThreadLocal frame is removed when the producer method returns. It cannot be treated as an asynchronous handoff.
+
+The next implementation must not weaken hasExactMediaItemWitness(), creatorFileInfoSemanticProven, source/PeriodID/revision/ownerEpoch checks or stale guards. Do not bind by ID shape, title/artist, queue, time, order or callback proximity. Use only a concrete exact source-level identity-preserving edge if one exists. If it cannot be proven, return UNAVAILABLE and report the blocker instead of manufacturing a MATCH.
+
+This negative audit supersedes any reading of earlier wording that implied the runtime producer frame was already propagated into the later FileInfo Request. The semantic gate remains intentionally strict; its real runtime evidence path is not yet complete.
