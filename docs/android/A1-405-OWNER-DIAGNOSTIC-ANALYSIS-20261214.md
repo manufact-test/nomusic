@@ -347,3 +347,50 @@ Fix commit: `e240dec52d8faa91f814de5f1867c2864708efaa`. In-flight guard тепе
 ## ТРЕТИЙ HONOR50 owner TXT — P0, 14.12.2026 (приоритет перед старым выводом)
 
 Owner TXT `CELIKOM-A1-Diagnostics-1797270527092.txt` SHA256 `59a4262aa79b96a4280280b8a15d0f018b62d39885ea273e0d6a884cf4fe3e47`, 304972 bytes, 2464 lines. 16 MediaSession revisions; four original FileInfo captures and four successful binds (rev2/4/8/10); last six rev11–16 have **zero** FileInfo capture, bind or presence HTTP. On rev16 `OWNER_EXPORT_SNAPSHOT=WAITING`, publisher ID absent after 11569 ms. Rev4 bound only after 9003 ms. Seven HTTP calls completed; three callbacks APPLIED, four correctly STALE_DROP. Repeated MediaSession digest with different Publisher IDs (rev2/8): do not alias these namespaces. Owner reports 4–5 own songs in My Wave stuck successively, while other songs found their status. No owner acceptance; exact per-song name not in TXT. No runtime patch in this documentation handoff. **Full primary evidence:** `docs/android/A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md`; **implementation spec** `docs/android/A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md`; **ready first message** `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`. Work same already combined branch, new source proof first; no re-merge, no early status without certified exact Publisher Track ID; frozen audio and account P0 untouched.
+
+
+## 21. Новая owner runtime-регрессия после combined APK — 15.12.2026
+
+**Статус: P0 / REGRESSION CONFIRMED / NOT ACCEPTED.** Владелец сообщил, что после последней combined APK не находится ни одна песня, My Wave не работает, а в «Наших песнях» исчезла подмена оригинального аудио.
+
+Источник: owner TXT «Вставленный текст(20261215-074234).txt». Доступная выгрузка bounded prefix/tail; raw TXT не коммитить. В самом TXT нет проверяемых A1-405 source commit/versionCode/APK SHA, поэтому не считать его самостоятельным доказательством build provenance.
+
+### Runtime counters
+
+- MEDIAITEM_SESSION_PRODUCER / OBSERVER_READY: hook зарегистрирован, но это не доказывает фактическую передачу MediaItem.
+- FILEINFO_CAPTURE / CAPTURED: 5.
+- FILEINFO_REQUEST / TRACK_ID_CAPTURED: 5.
+- FILEINFO_MEDIAITEM_FRAME / NO_EXACT_CALL_FRAME: 5 из 5.
+- FILEINFO_BIND / NO_MATCH / NO_UNIQUE_CURRENT_REVISION_CANDIDATE: 38.
+- FILEINFO_BIND / PENDING / STRICT_JOIN_UNAVAILABLE: 4.
+- FILEINFO_BIND / PENDING / STRICT_JOIN_STALE: 36.
+- PRESENCE_DECISION / SKIPPED / NO_EXACT_PUBLISHER_TRACK_ID: 7; ещё 2 пропуска NO_CURRENT_SNAPSHOT.
+- Последний OWNER_EXPORT_SNAPSHOT: revision 4, WAITING, NO_EXACT_PUBLISHER_TRACK_ID, duration 18459 ms.
+- AUDIO_FCK_PARSE_RESPONSE_HOOK / NO_MATCHING_METHOD: 5; export summary — NOT_REGISTERED.
+- AUDIO_FCK_RESPONSE_TRACK / REQUEST_TRACKID_UNSEEN: 10.
+- AUDIO_FCK_RESPONSE_JOIN / RESPONSE_NOT_ELIGIBLE: 10.
+- AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE / ORIGINAL_NON_OF6_RETURN: 8.
+- AUDIO_CHROMA120_MODE0_STAGED_COUPLING / DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING observed.
+- В агрегатах есть OWNER_RESOLVE_APPROVED, OWNER_SIGNED_GRANT_VALID и OWNER_AUDIO_RANGE_VALID со значением FEW. Не объявлять backend/grant pipeline полностью мёртвым; эти счётчики не доказывают, что конкретный current source прошёл identity join и был подменён.
+
+### Source-level root cause A — producer frame живёт только в ThreadLocal
+
+В runtime commit 7b4d37a3a23fc06133042afe3b44106c7ace2680 ExitCallsiteWitness.java хранит mediaItemProducerCallStack в ThreadLocal<ArrayDeque<MediaItemProducerCallFrame>>. installMediaItemSessionProducerWitness() помещает frame только вокруг chain.proceed() и удаляет его в finally. Позднее rememberFileInfoRequestTrackId() пытается получить frame через currentMediaItemProducerCallFrame(). После возврата producer method или на другом потоке frame уже недоступен. Все пять реальных FileInfo requests получили NO_EXACT_CALL_FRAME.
+
+Это означает, что source предполагал синхронное producer → FileInfo call-stack продолжение, которого реальный async runtime не предоставляет. ThreadLocal не является persistent cross-thread identity handoff. Не удалять exact witness gate; исправить передачу identity через доказанный source-level async edge.
+
+### Source-level root cause B — exact Call → Response hook не находит runtime method
+
+После сохранения exact Call instance matchingParseResponseMethodsForInstance() не находит parseResponse method. В результате exact Request не прикрепляется к Response; все десять наблюдавшихся response events получают REQUEST_TRACKID_UNSEEN / RESPONSE_NOT_ELIGIBLE. Найти фактический concrete Call/delegate/Response boundary и сохранить Request → Call → Response identity; не сопоставлять по URL, ID, времени или порядку.
+
+### Audio replacement
+
+В TXT есть ORIGINAL_NON_OF6_RETURN и DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING. Это согласуется с жалобой владельца, но не доказывает, что только один blocker объясняет всю подмену. Следующий чат обязан разделить producer identity, FileInfo response association и Stage B current-source selection, затем проверить реальную audible replacement на HONOR 50.
+
+### Test gap
+
+PublisherFileInfoRevisionJoinTest вручную прикрепляет MediaItem через attachMediaItemWitness() к synthetic Request. Он тестирует join при наличии witness, но не реальную async передачу после producer return. Нужен integration regression test: producer returns/ThreadLocal clears → delayed FileInfo invocation, в том числе с другого executor/thread → exact identity handoff или fail-closed. Отдельно проверить exact Call → Response association и method-not-found.
+
+### Решение
+
+Последняя combined APK — подтверждённая runtime-регрессия, не candidate for acceptance. Не просить владельца повторно ставить её или делать новый diagnostic-only APK. Исправить две exact identity chains и Stage B, пройти полный CI, получить новое явное разрешение на одну следующую combined APK и только затем провести owner retest на единственном HONOR 50.
