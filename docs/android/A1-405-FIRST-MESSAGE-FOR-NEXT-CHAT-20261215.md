@@ -98,3 +98,34 @@
 - Предыдущие полные диагностические TXT оставались в разговоре, не в GitHub.
 
 **Следующему чату:** это не задача «написать ещё один статус» и не разрешение снова ломать музыку. Это задача **восстановить принятый рабочий патч, затем закончить связывание UI с точной текущей песней**, с доказательствами, а не догадками.
+
+---
+
+## 9. UPDATE 15.12.2026 — ТОЧЕЧНОЕ ВОССТАНОВЛЕНИЕ AUDIO MAINLINE-1 / HONOR 50
+
+**СТАТУС: ИСХОДНИКИ И APK ПРОВЕРЕНЫ В CI, РЕАЛЬНЫЙ ЗВУК НА HONOR 50 ЕЩЁ НЕ ПОДТВЕРЖДЁН. A1-405 = NOT ACCEPTED.** Этот раздел обновляет старую передачу выше без её удаления.
+
+### 9.1 Что сделано в одной существующей ветке
+
+- До работ HEAD был `4c49cd7284935e5f2a2bab62f572e620e824b75c`. Принятая аудиобаза для сравнений: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
+- `4837020e77ca970643fa084c21e51715d7c07d54`: в `NativeOwnerControlPlane.java` валидный signed FileInfo grant больше **не удаляется** из аудиокеша только из-за mismatch ревизии UI. Неподписанные/просроченные/невалидные разрешения всё ещё отклоняются. В `StageBAudioEvidence.java` восстановлена принятая read-only `reconcileLateIssuerForSelectedSource` в отдельном `onAcceptedOriginalFileInfoResponseForAudio(String)`, который вызывается в `ExitCallsiteWitness.java` независимо от строгого UI join. Этот witness **не выдаёт разрешение на подмену** и не доказывает слышимый звук.
+- `886b36b81908875c0c14d7cdaece2c364fd3ad39`: в оригинальном `FileInfoApi` proxy сначала независимо фиксируется signed numeric playback Track ID и запускается prefetch approved signed grant; лишь потом выполняется потенциально падающий/недоступный `MediaItem`/status observer. Выделен `rememberPlaybackFileInfoRequestTrackId`, аудиоledger не зависит от `MediaSession`/producer frame. Если UI correlation падает, её ошибка не препятствует warm-up аудио. Source code и status-консервативная защита сохранены. Добавлены позитивные/негативные проверки в `test_a1_405_status_trace_contract.py`.
+- Проверено, что `CelikoFileInfoResponsePatcher.java`, `FckResponseConstructorContract.java`, `NativeFileInfoReplacementPolicy.java` имеют одинаковые blob SHA в принятом baseline и текущем коде: исходный DTO patcher и eligibility не переписаны.
+- Account/Passport P0, A1-404, package, подпись, Cipher, decoder, AudioTrack, renderer, Start/Stop/Restore не менялись. Новая ветка, merge, cherry-pick, GitHub Release не создавались.
+
+### 9.2 Тесты и APK
+
+- A1-405 JVM/Python/WebPanel/retained source regressions: **SUCCESS**, Actions `49608761578` (исходники `886b36b`).
+- Android source compile-only из pinned signed XAPK: **SUCCESS**, Actions `49608761457` (исходники `886b36b`).
+- Одна owner-signed APK `versionCode 24025546` создана коммитом workflow `7913735ee322ebf904471a810413f2001d1319b0`; Actions `49609938734`: **SUCCESS**, в том числе package, Java/Python/status/account gates, подпись, Redroid Android 13 startup.
+- GitHub Actions artifact `celikom-a1-405-honor50-apk`, ID `16912533837`, содержит одну APK `CELIKOM-A1-405-HONOR50-20261214.apk` (имя исторически сохраняется), README, provenance и hashes. Прямой APK из ZIP извлечён и checksum-проверен для выдачи владельцу в текущем чате как `CELIKOM-A1-405-HONOR50-24025546.apk`.
+- APK: 72 007 660 байт, SHA-256 `478643b14af273ae4bd9ba3f2ee2724a1eb2cbec71669e3fba9c620b8516c643`; package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING` только поверх 24025545. `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED`.
+- CI PASS, DTO_PATCH, Codec/AudioTrack events и Redroid startup **не являются доказательством реальной слышимой подмены на HONOR 50**. Owner-device validation остаётся обязательной.
+
+### 9.3 Следующий шаг / то, что НЕ закрыто
+
+1. Владелец устанавливает ровно эту единственную APK поверх текущей, **без удаления или сброса**, включает CELIKOM, проверяет ранее работающую approved собственную композицию в «Наших песнях» на слух; затем трек без CELIKOM-версии должен играть оригиналом. При FAIL анализировать новый bounded privacy-safe TXT, не выдумывать успешную подмену и не делать слепых APK.
+2. Лишь после owner PASS слышимого audio отдельно исправить доказанный exact `MediaItem → Publisher Track ID → selected MediaSession revision` status join. Старые `NO_EXACT_PRODUCER_WITNESS`, `NO_MATCHING_METHOD`, `STRICT_JOIN_STALE`, `NO_EXACT_PUBLISHER_TRACK_ID` **ещё не считаются исправленными**. UI кнопки должны оставаться fail-closed, но не мешать аудио.
+3. После этого отдельно «Моя волна», A→B→A, пауза, фон, повторное открытие, отсутствие переноса чужого статуса. Никаких обещаний full PASS без owner HONOR 50.
+
+**Текущий исходный код для APK:** `7913735ee322ebf904471a810413f2001d1319b0` (два source-коммита и workflow version bump). Последующий documentation-only HEAD может отличаться; не путать с APK source commit.
