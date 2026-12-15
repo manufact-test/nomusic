@@ -108,7 +108,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("fileInfoRequestRevision.forPublisherTrackId(trackId)", OWNER)
         self.assertNotIn("bridge.currentPublisherTrackIdForUi()", helper)
 
-    def test_presence_and_grant_checks_use_the_same_publisher_id_not_media_session_id(self):
+    def test_legacy_audio_uses_publisher_but_window_uses_displayed_song_id(self):
         status = self.status_method()
         self.assertIn("control.currentPublisherTrackIdForRevision(pinned.revision)", status)
         self.assertIn('track_id="+publisherTrackId', status)
@@ -117,17 +117,18 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("publisherTrackIdForState(state)", panel)
         self.assertNotIn("control.currentPublisherTrackIdForRevision(song.revision)", panel)
         self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
-        self.assertIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)
-        self.assertIn("control.hasVerifiedCurrentTrackReplacement(publisherTrackId)", panel)
+        self.assertIn("windowPresence.observe(song==null?null:song.id,publisherTrackId", panel)
+        self.assertNotIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)
+        self.assertNotIn("control.hasVerifiedCurrentTrackReplacement(publisherTrackId)", panel)
         self.assertNotIn("hasFreshFileInfoGrant(song.id", panel)
         self.assertNotIn("hasVerifiedCurrentTrackReplacement(song.id", panel)
 
     def test_publisher_id_is_internal_data_track_id_and_never_visible_text(self):
         panel = self.panel_method()
         self.assertIn('"trackId",publisherTrackId==null?"":publisherTrackId', panel)
-        self.assertIn("track.dataset.trackId=exactTrackId", PANEL)
+        self.assertIn("track.dataset.trackId=displayedTrackId", PANEL)
         self.assertIn("publisherTrackIdOwnerEpoch", PANEL)
-        self.assertIn("currentSongState.trackId", PANEL)
+        self.assertIn("currentSongState.id", PANEL)
         self.assertNotIn('text("[data-track-id]"', PANEL)
         self.assertIn("final String publisherTrackId;", SONG)
         self.assertIn("publisherTrackIdRevision", SONG)
