@@ -2,8 +2,8 @@
 
 Date: 2026-12-15
 
-Status: **SOURCE-LEVEL RUNTIME GATE IMPLEMENTED; OWNER DEVICE PROOF PENDING.**
-A1-405 remains **NOT ACCEPTED**. One combined owner-signed A1-405 APK has now been built and delivered after explicit owner approval; HONOR 50 runtime proof is still pending.
+Status: **RUNTIME REGRESSION CONFIRMED; EXACT PRODUCER WITNESS AND RESPONSE JOIN FAIL ON HONOR 50.**
+A1-405 remains **NOT ACCEPTED**. The owner supplied a new diagnostic showing that the implemented runtime gate cannot receive the exact producer frame and that the FileInfo response cannot be linked to its Request.
 
 ## 1. Scope and immutable original
 
@@ -123,3 +123,35 @@ The owner explicitly approved one next combined A1-405 build in chat on 15.12.20
 - The build report confirms `owner_phone_touched=false`, `native_runtime_tested=false`, `product_release=false`.
 
 The owner must now install this artifact on the existing HONOR 50 CELIKOM using `UPDATE_EXISTING`, perform the bounded test in the included README and return one complete diagnostic TXT plus observations. A1-405 remains **NOT ACCEPTED** until positive exact Publisher ID runtime evidence and the full owner device acceptance matrix pass.
+
+
+## 8. Owner runtime regression — 2026-12-15
+
+The latest owner diagnostic supersedes the earlier "device proof pending" status. It shows that the source-level semantic gate compiled and passed synthetic logic tests but failed to receive the required identity evidence in the actual runtime.
+
+Observed:
+- 5 FileInfo captures / 5 exact TRACK_ID_CAPTURED events.
+- All five FILEINFO_MEDIAITEM_FRAME events are NO_EXACT_CALL_FRAME.
+- FILEINFO_BIND: 38 NO_MATCH, 4 STRICT_JOIN_UNAVAILABLE, 36 STRICT_JOIN_STALE.
+- 7 presence checks skipped with NO_EXACT_PUBLISHER_TRACK_ID.
+- 5 runtime parseResponse target attempts report NO_MATCHING_METHOD; export summary says NOT_REGISTERED.
+- 10 response observations report REQUEST_TRACKID_UNSEEN / RESPONSE_NOT_ELIGIBLE.
+- The owner reports no song recognition and missing original-audio replacement.
+
+### Implementation defect
+
+The MediaItem producer witness is stored in a ThreadLocal stack only for the duration of chain.proceed() in the producer method. The FileInfo proxy later calls currentMediaItemProducerCallFrame(). Once the producer method has returned, or when the FileInfo call runs on another thread, the frame is absent. The runtime evidence is 5/5 NO_EXACT_CALL_FRAME.
+
+This is a producer-to-async-request propagation defect, not proof that the semantic gate is wrong. Keep the gate fail-closed and replace the ThreadLocal-only association with a proven exact source-level asynchronous identity handoff.
+
+### Separate response defect
+
+matchingParseResponseMethodsForInstance() does not find the actual runtime parseResponse method. Consequently the saved exact Call cannot associate the returned Response with the original Request. The response is observed but not eligible because its exact request is unknown. Find the concrete runtime Call/delegate/Response boundary and preserve identity; do not match by ID, URL or time.
+
+### Test coverage defect
+
+The positive test manually calls attachMediaItemWitness() on a synthetic Request. It tests the join after witness attachment, not the real producer-return → async FileInfo request lifecycle. Add a concurrency/integration test that exercises the real lifetime and a separate exact Call → Response test.
+
+### Decision
+
+Do not weaken hasExactMediaItemWitness(), creatorFileInfoSemanticProven, source/PeriodID/revision checks, or stale guards. Do not create another diagnostic APK. Repair both identity propagation and response correlation, verify Stage B audio replacement, run the complete regression suite, then obtain a new explicit owner approval for one corrected combined APK. Owner PASS on HONOR 50 remains mandatory.
