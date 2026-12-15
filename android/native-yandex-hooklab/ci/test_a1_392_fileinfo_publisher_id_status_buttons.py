@@ -93,7 +93,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("candidates.size()!=1", correlation)
         self.assertIn("request.ownerEpoch!=ownerEpoch", correlation)
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
-        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        self.assertNotIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        self.assertIn("fileInfoRequestForResponse(response)", EXIT)
+        self.assertIn("trackId.equals(exactRequest.publisherTrackId)", EXIT)
 
     def test_owner_uses_revision_bound_publisher_id_and_keeps_digest_revision_correlation(self):
         helper = OWNER.split(
