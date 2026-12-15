@@ -64,7 +64,7 @@
 
 ## 4. Подтверждённая ошибка реализации producer witness
 
-Runtime source checkpoint: 7b4d37a3a23fc06133042afe7b441? **Перед изменением исходников сверить точный live SHA; известный runtime commit: 7b4d37a3a23fc06133042afe7b441?** 
+Runtime source checkpoint: 7b4d37a3a23fc06133042afe3b44106c7ace2680.
 
 В ExitCallsiteWitness.java:
 
