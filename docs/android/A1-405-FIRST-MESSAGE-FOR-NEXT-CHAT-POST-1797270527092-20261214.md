@@ -449,3 +449,17 @@ This section supersedes the earlier §6.8 statement that the source/MediaItem le
 - No APK, no DEX package check, no Redroid install and no HONOR 50 runtime validation occurred.
 
 **Next execution:** use the canonical task `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. First inspect Actions #49511304636 and live branch HEAD. Do not trigger owner build-and-deliver or create an APK without separate owner permission.
+
+
+## 6.10 2026-12-15 signed MediaItem target descriptor correction and compile gate
+
+The first target generator draft incorrectly expected the framework AndroidX MediaItem formal. The signed-original audit identifies the relevant Yandex MediaItem formal through its own typed identity category; the generator now takes the exact descriptor constant from that signed audit rather than guessing a framework type. This is a fail-closed exact descriptor check, not a broad Object/assignable-type fallback.
+
+- Generator correction: `1f3552088bd685406d2f4768cc830f054fe67ea4`.
+- Matching generator unit-test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
+- Owner generator validation [#49512183701](https://github.com/manufact-test/nomusic/actions/runs/49512183701) — SUCCESS; 16 TCA, 9 MediaItem target, 4 active-period tests; owner `build-and-deliver` SKIPPED.
+- Source compile-only [#49512173033](https://github.com/manufact-test/nomusic/actions/runs/49512173033) used the generator fix but ran before the updated test fixture and failed in the two stale AndroidX-descriptor unit tests. Do not treat it as a failure of the signed source target.
+- Source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) runs on the corrected generator + tests at `49af104`. It successfully verified/downloaded the pinned private XAPK and was still in target-generation stage at this documentation update. Check its final result before further source work.
+- No APK build, DEX package proof, Redroid install or HONOR 50 validation occurred.
+
+The exact signed target remains a candidate call-frame hook only. It does not close the independent `tCa(String)` → FileInfo `@Query(trackId)` semantic gate. Publisher Track ID remains UNPROVEN / NOT BOUND.
