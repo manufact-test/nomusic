@@ -121,7 +121,9 @@ final class PublisherFileInfoRevisionJoin {
         if(selected.conflicted||!selected.creatorOwnerAtBirth)return DIFFERENT;
         // tCa(String) creator key is not a generic Publisher Track ID without
         // a separate signed-original semantic join to FileInfo @Query(trackId).
-        if(!selected.creatorFileInfoSemanticProven)return UNAVAILABLE;
+        if(!selected.creatorFileInfoSemanticProven
+                ||!hasExactMediaItemWitness(request,selected.mediaItem))
+            return UNAVAILABLE;
         if(selected.track==null||selected.wrapper==null||selected.album==null
                 ||selected.source==null||selected.mediaItem==null
                 ||selected.periodId==null||selected.sourceGeneration<0L)
@@ -134,6 +136,24 @@ final class PublisherFileInfoRevisionJoin {
                 ||selected.periodId!=context.periodId)return STALE;
         if(!selected.sourceLinkExact||!selected.mediaItemLinkExact)return UNAVAILABLE;
         return MATCH;
+    }
+
+    /**
+     * The exact FileInfo @Query(trackId) request must carry the same MediaItem
+     * reference from the signed MediaItem-session producer call frame that is
+     * independently linked to the original Track/creator source. This is a
+     * runtime identity witness, not callback timing or value proximity.
+     */
+    static boolean hasExactMediaItemWitness(
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+            Object expectedMediaItem) {
+        return request!=null && expectedMediaItem!=null
+            &&request.mediaItem!=null
+            &&request.mediaItem.get()==expectedMediaItem
+            &&!request.mediaItemConflicted
+            &&request.mediaItemOwnerEpoch>=0L
+            &&request.mediaItemOwnerEpoch==request.ownerEpoch
+            &&request.mediaItemCallSequence>0L;
     }
 
     /** Framework Token.equals() semantics: UID plus Binder endpoint, not object identity. */
