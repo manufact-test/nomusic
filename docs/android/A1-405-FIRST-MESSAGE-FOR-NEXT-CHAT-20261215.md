@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — первое сообщение следующему чату / полное ДЗ
 Дата: 15.12.2026, обновлено после owner diagnostic
 
-> **Продолжай текущую работу. Не начинай A1-405 с нуля.** Song-status и Android Account / Passport P0 уже объединены в одной рабочей ветке. Повторный merge запрещён. Последняя APK дала подтверждённую runtime-регрессию: поиск песен не работает, а подмена оригинального аудио исчезла. Твоя задача — исправить регрессию, доказать восстановление обеих функций и только после этого готовить следующую единственную combined APK.
+> **Продолжай текущую работу. Не начинай A1-405 с нуля.** Song-status и завершённый Android Account / Passport P0 уже находятся в одной рабочей ветке. Passport P0 закрыт и исключён из текущего объёма: сохранить существующую реализацию без изменений, не расследовать и не дорабатывать её повторно. Повторный merge запрещён. Последняя APK дала подтверждённую runtime-регрессию: поиск песен не работает, а подмена оригинального аудио исчезла. Твоя задача — исправить song-status и audio replacement, доказать восстановление обеих функций и только после этого готовить следующую единственную combined APK.
 
 ## 0. Главная цель CELIKOM A1-405
 
@@ -10,7 +10,7 @@
 1. **Распознавание песни и Publisher Track ID.** CELIKOM должен получать точную идентичность текущей песни в My Wave и сценарии «Наши песни», корректно проверять наличие версии и показывать правильный статус.
 2. **Подмена оригинального аудио.** Для собственной песни с одобренной CELIKOM-версией должна работать подмена оригинального аудиопотока на CELIKOM source. Если версии нет или доказательство не получено, оригинальное воспроизведение должно оставаться безопасным и неизменённым.
 3. **Стабильность статуса.** Pause/resume, background, screen lock/unlock, быстрые переходы и повторное открытие WebPanel не должны сбрасывать подтверждённую идентичность, запускать лишний поиск или переносить статус старой песни.
-4. **Android Account / Passport P0.** Сохранить уже интегрированное исправление повторяющегося системного Account / Passport окна и отдельно подтвердить, что оно не регрессировало.
+4. **Android Account / Passport P0 — завершено, вне текущего объёма.** Существующую реализацию сохранить без изменений. Не выполнять отдельное расследование, доработку или owner-проверку Passport.
 
 Финальная цель — одна проверенная combined owner-signed APK для существующего HONOR 50. Не публиковать приложение и не создавать GitHub Release/Draft.
 
@@ -44,7 +44,7 @@ Previous owner approval was used for this build. A new APK may be built only onc
 
 1. Не создавать новые ветки, не повторять merge и не трогать исходные ветки.
 2. Не менять frozen audio baseline, MAINLINE-1, Cipher, decoder, AudioTrack, renderer/audio routing, Start / Stop / Restore.
-3. Не переписывать Account / Passport P0 implementation; сохранить и прогнать его регрессии.
+3. Не трогать завершённую Account / Passport P0 implementation; эта задача закрыта и исключена из текущего объёма.
 4. Не менять backend, оплату, Firebase/NAV17, системные permissions, package identity или owner signer.
 5. Не делать uninstall, clear data/cache, logout, fresh install или изменение Android accounts. Следующая установка — только UPDATE_EXISTING.
 6. Не коммитить raw owner TXT, сырые track IDs, названия треков, object addresses, vendor binaries или приватные vendor symbols.
@@ -54,7 +54,7 @@ Previous owner approval was used for this build. A new APK may be built only onc
 
 ### 2.1 Combined branch
 
-- Song-status и Android Account / Passport P0 уже объединены в текущей ветке.
+- Song-status и завершённый Android Account / Passport P0 уже объединены в текущей ветке. Passport P0 не является текущей задачей.
 - Повторный merge не нужен.
 - Существующие account hooks и source code должны сохраниться без переписывания.
 - Frozen audio baseline остаётся неизменным.
@@ -210,7 +210,6 @@ PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaIte
 - Node / embedded WebPanel tests;
 - Python source contracts и generator tests;
 - A1-392 / A1-393 / A1-396 / A1-397 retained regressions;
-- Account / Passport P0 tests;
 - full Android module compile;
 - x64 и ARM13 gates, paired/clone-alone Redroid where available;
 - privacy/diagnostic contracts;
@@ -247,8 +246,7 @@ PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaIte
 6. Pause/resume, background/foreground, screen lock/unlock, повторное открытие WebPanel.
 7. Отсутствие повторного поиска уже подтверждённой песни и отсутствия бесконечного WAITING при наличии точного ID.
 8. Suggest/Upload закрыты без точного ID и допустимого статуса.
-9. Account / Passport prompt: не должно быть неожиданного повторного системного окна. Если оно появляется — не нажимать «Разрешить»/«Подтвердить», остановить сценарий и зафиксировать.
-10. Оригинальная Яндекс Музыка не должна терять обычное воспроизведение.
+9. Оригинальная Яндекс Музыка не должна терять обычное воспроизведение.
 
 Во время диагностического прогона не нажимать Start / Stop / Restore, Suggest, Upload, choose-file или submit. После сценария экспортировать один TXT и приложить короткие наблюдения.
 
@@ -262,7 +260,7 @@ PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaIte
 
 **Safety:** все CTA остаются fail-closed; stale/conflict/missing evidence не приводит к MATCH.
 
-**Account / Passport:** интегрированный P0 не регрессировал; owner acceptance получен на HONOR 50.
+**Passport P0:** завершён и исключён из текущей приёмки; существующую реализацию не менять.
 
 **Delivery:** одна combined APK, same package/signer, UPDATE_EXISTING, точный provenance и owner PASS.
 
@@ -277,7 +275,7 @@ PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaIte
 - Связывать Response с Request по URL/track ID/time.
 - Включать prefetchProven=true без доказанного original prefetch callsite.
 - Добавлять polling, новый observer, endpoint или второй source of truth.
-- Менять frozen audio path или Account / Passport P0.
+- Менять frozen audio path или завершённую реализацию Passport P0.
 - Просить владельца снова тестировать старую сломанную APK.
 
 ## 8. Supporting documents
@@ -288,7 +286,7 @@ PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaIte
 4. docs/android/A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md — предыдущая exact Publisher ID implementation spec; использовать с учётом новой регрессии.
 5. docs/android/A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md — предыдущая диагностика 16 revisions.
 6. docs/android/A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md — накопленный диагностический журнал, дополнен новой регрессией.
-7. docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md — отдельная Account / Passport P0.
+7. docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md — исторический документ закрытой Passport P0; не входит в текущие задачи.
 8. docs/android/A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt — новый план проверки после исправления.
 
 **Начинай с source investigation двух провалившихся identity chains. Не начинай с новой APK и не проси владельца снова тестировать текущую.**
