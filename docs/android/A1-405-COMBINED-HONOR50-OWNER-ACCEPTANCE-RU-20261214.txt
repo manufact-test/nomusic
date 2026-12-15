@@ -1,3 +1,32 @@
+АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025548 — ОЖИДАЕМ ДИАГНОСТИКУ
+
+Это приоритетный блок. ВСЕ дальнейшие строки файла про 24025543, старые APK,
+«Redroid PASS», расследования Passport и прочее — ИСТОРИЯ, а не новые поручения.
+
+ЕДИНСТВЕННАЯ сейчас выданная на проверку Android APK:
+CELIKOM-A1-405-HONOR50-24025548.apk
+versionCode 24025548; package pro.celikom.yandex.nativeclonelab
+SHA256 51bd03bd898dc4d32ca70b1f7e61aca421c3174ce66a703d86958277b86c7d16
+Owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+Build PASS https://github.com/manufact-test/nomusic/actions/runs/49651328248
+Artifact 16932728196, только UPDATE_EXISTING поверх установленной ранее 24025547.
+Redroid НЕ ТЕСТИРОВАЛ: сбой VM до установки APK. HONOR 50 — ждём отзыв владельца.
+
+Владелец именно сейчас проверяет СТАТУСЫ И ОБЕ КНОПКИ В ОБОИХ РЕЖИМАХ:
+«Наши песни» и «Моя волна»; музыка и подмена уже работали, НЕ ТРОГАТЬ!
+Единственный статусный API — действующий FlokiNET api.celikom.com;
+статусный metadata lookup развернут и тестирован серверно (250/250).
+НЕ ОТКРЫВАТЬ НОВЫЕ РАБОТЫ ДО ПОЛУЧЕНИЯ OWNER ДИАГНОСТИКИ.
+
+Полное актуальное ДЗ:
+docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md (раздел 16)
+Отдельный сохранённый план трёх решений:
+docs/android/A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md
+Первое готовое сообщение:
+docs/android/A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md
+
+=============== ИСТОРИЧЕСКИЕ ИНСТРУКЦИИ НИЖЕ ===============
+
 АКТУАЛЬНО НА 15.12.2026: ЕДИНСТВЕННАЯ ГОТОВАЯ APK И ДИАГНОСТИКА
 
 Сборка: SUCCESS https://github.com/manufact-test/nomusic/actions/runs/49589453723
