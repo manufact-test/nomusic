@@ -82,3 +82,14 @@
 - Pinned XAPK Android source compile для последней правки: запущен `49623851026`; перед фактической выдачей APK обязательно сверить его финальный результат, а также результаты подписанной сборки и Redroid.
 - **Не подтверждено владельцем на HONOR 50:** корректные `approved/pending/none` в «Моей волне», отсутствие регресса реального звука после обновления и сохранение Passport. Не путать успешные CI с приёмкой телефона. До установки APK `24025546` остаётся рабочей.
 - Никаких новых веток, merge, откатов на историческую `18b398f`, публичного релиза или установки без разрешения. Финальный файл должен быть одной подписанной APK с прямой ссылкой.
+
+## 8. РЕЗУЛЬТАТ СБОРКИ APK 24025547 — 15.12.2026
+
+**Код/сборочный SHA:** `35666f294ae3dceb18db17d9d696a415a330ef15` (ветка неизменна, никаких merge или revert). После этого SHA обновлялся только этот документ с результатом.
+
+- JVM/WebPanel/Python/status/privacy gates: **PASS**, `https://github.com/manufact-test/nomusic/actions/runs/49624497027`.
+- Android source compile from последнего кодового изменения: **PASS**, `https://github.com/manufact-test/nomusic/actions/runs/49623851026`.
+- Один owner-signed output: **PASS** на втором запуске job того же workflow `https://github.com/manufact-test/nomusic/actions/runs/49624497039`, artifact `16921675767`. На первом запуске **до установки приложения** упал чистый Redroid guest (APEX boot failure); на втором установку/запуск и все gate подтвердили, без каких-либо правок кода/аудио/Passport.
+- `versionCode=24025547`, пакет `pro.celikom.yandex.nativeclonelab`, установка `UPDATE_EXISTING`, подпись owner SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Проверки подписи/версии/provenance/Redroid успешны. Никакого публичного релиза.
+- Из Actions artifact извлечён **ровно один APK**; SHA256 `824e8a5d3c7b0904d5165a8a87e539c4085841b962e3c2fe86e30a5c4426fddb`, размер `72011756` байт. SHA и размер независимо сверены с `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`. В чате он выдан прямой ссылкой на `CELIKOM-A1-405-HONOR50-24025547.apk` (без ZIP). GitHub Actions artifact хранится ограниченное время.
+- Важно: Redroid на чистой системе подтвердил запуск, но проверка персональной авторизации/музыкальной подмены на **реальном HONOR 50** и «Моя волна» ещё **не принималась владельцем**. Статус `AWAITING_HONOR50_OWNER_ACCEPTANCE`. Устанавливать поверх `24025546` **без удаления данных**. Проверить работу музыки, Passport, `approved/pending/none`, действия кнопок, A→B→A и переключения в «Моей волне». При регрессе не чинить audio/Passport без отдельного согласования.
