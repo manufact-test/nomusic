@@ -169,3 +169,21 @@ Test-only [Actions #49589241712](https://github.com/manufact-test/nomusic/action
 The added `test_a1_405_clone_manifest_version.py` ran successfully and exercises clone base/split version upgrade, negative publisher-package proof, stale/already-updated input, downgrade/non-numeric value, malformed manifest, and hexadecimal source version. Existing full Java/identity/WebPanel/retained A1 regression tests also pass.
 
 Under the owner's standing authorization, the next existing protected owner workflow is being triggered exactly once from a workflow-comment change with `[build-only-a1-405]`. This is a concrete re-attempt after correcting the observed packer NO_GO, not an arbitrary additional APK. The intended output remains versionCode `24025543`, same owner signer/package, UPDATE_EXISTING only; no product release.
+
+
+## Final diagnostic APK build result — 15.12.2026
+
+**ONE owner-authorized combined APK was successfully created, signed, Redroid-started and uploaded. This supersedes earlier failed attempt notes and earlier "no APK" statements.**
+
+- Source/build commit: `b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20`. Earlier functional runtime changes were committed in `1f1b803`; subsequent fixes changed only owner-build test logic, outer clone `versionCode` handling and CI/docs.
+- [GitHub Actions #49589453723](https://github.com/manufact-test/nomusic/actions/runs/49589453723): **completed SUCCESS**, including generator validation, Android source/module assembly, all Java/WebPanel/A1 regressions, Account/Passport retained contracts, clone packaging, persistent owner signing, Redroid Android 13 ARM64 installation and launch, provenance verification and single artifact upload.
+- Artifact: `celikom-a1-405-honor50-apk`, ID `16905101848`, one ZIP containing `CELIKOM-A1-405-HONOR50-20261214.apk`, `README-A1-405-RU.txt`, `BUILD-PROVENANCE.json` and `SHA256SUMS.txt`.
+- APK SHA-256: `d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6`.
+- APK size: **72007660 bytes**.
+- `versionCode 24025543`, `package pro.celikom.yandex.nativeclonelab`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Redroid result: `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED` — clone installed and resumed; this is startup only, not song playback or account prompt acceptance.
+- Install mode: **UPDATE_EXISTING ONLY**; do not uninstall or wipe phone app/data/cache/account; no Release, Draft Release, product publication or automated delivery to the phone.
+- Artifact retention: 14 days from run; use exact run link above.
+
+**Current status: A1-405 NOT ACCEPTED pending HONOR 50 owner verification.** The next step is a single owner update/test of My Wave, "Наши песни", approved own song with audible CELIKOM substitution, own song with no version where original plays, A→B→A, pause/resume, WebPanel and diagnostic TXT. Do NOT repeat Account / Passport P0 investigation; it is completed and outside scope. If any song fails, use the new TXT to make an evidence-based fix before creating another APK.

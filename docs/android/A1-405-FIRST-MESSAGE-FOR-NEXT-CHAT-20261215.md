@@ -235,3 +235,19 @@ The old Mode1/Mode0 diagnostic statuses were traced to separate read-only/deferr
 Текущее решение: после Java/JVM/WebPanel и Android compile-only PASS для `1f1b803` требуется одна owner-test версия, потому что exact Request→Response и фактическую CELIKOM-подмену на HONOR 50 нельзя подтвердить компиляцией. Сборка допускается существующим owner workflow, с package `pro.celikom.yandex.nativeclonelab`, старым owner signer, `versionCode 24025543` (больше 24025542) и только `UPDATE_EXISTING`. До установки/акцепта статус A1-405 остаётся NOT ACCEPTED. Если сборка провалится — исправлять конкретную причину, а не выпускать череду бессмысленных APK.
 
 Документировать source SHA, run ID, signer, SHA, размер и результат Redroid; предоставлять владельцу один итоговый artifact с понятным чек-листом. Не создавать Release/Draft, не публиковать, не удалять приложение/аккаунты и не менять frozen audio baseline.
+
+
+## 13. АКТУАЛЬНОЕ СОСТОЯНИЕ: одна успешная диагностическая APK, 15.12.2026
+
+**Эта секция заменяет прежние временные записи "APK не выпускалась".** Сборка для HONOR 50 теперь получена. Технический owner build PASS, но А1-405 всё ещё **NOT ACCEPTED**, пока на реальном телефоне не подтверждены поиск треков, Publisher Track ID, настоящая аудиоподмена и корректный fallback.
+
+- Актуальный APK source commit: `b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20`.
+- Android функциональные исправления: `1f1b803`, затем только узкие CI/упаковочные изменения. Замороженный аудиотракт, Account/Passport P0, A1-404 не менялись.
+- Actions [#49589453723](https://github.com/manufact-test/nomusic/actions/runs/49589453723) — **SUCCESS**, build-and-deliver SUCCESS, Redroid Android 13 startup PASS, один Artifact `celikom-a1-405-honor50-apk`.
+- Внутри ZIP: `CELIKOM-A1-405-HONOR50-20261214.apk`, README, provenance, SHA256SUMS.
+- APK `versionCode 24025543`, package `pro.celikom.yandex.nativeclonelab`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; APK SHA-256 `d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6`; размер **72007660 байт**; `UPDATE_EXISTING` only.
+- Перед установкой сверить хэш с SHA256SUMS. НИКОГДА не удалять установленную CELIKOM, не очищать data/cache и не менять Android accounts.
+- Проверить на единственном HONOR 50: My Wave, «Наши песни», собственную approved песню с фактически слышимой CELIKOM-версией, песню без версии с сохранением оригинального аудио, быстрый A-B-A, pause/resume, background, reopen WebPanel. Экспортировать один полный диагностический TXT и кратко указать фактическое звучание.
+- Account / Passport P0 завершён и не требует повторного расследования. А1-404 не трогать.
+- Владелец 15.12.2026 разрешил необходимые диагностические APK без повторного вопроса, но запретил пустые и параллельные сборки. Новую APK после этой создавать только при новой доказанной ошибке/исправлении, не просто ради очередного PASS.
+- Полный технический checkpoint: `docs/android/A1-405-IMPLEMENTATION-CHECKPOINT-20261215.md`.

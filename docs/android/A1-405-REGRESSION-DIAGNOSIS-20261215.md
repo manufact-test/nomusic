@@ -244,3 +244,12 @@ The old owner TXT is evidence from the regressed APK:
 - Narrow field-register audit still returns `MEDIAITEM_FIELD_REGISTER_FLOW_NOT_PROVEN`. This remains a negative verdict for that original field/register path; it is not the verdict for the new exact renderer-reference bridge.
 
 **A1-405 remains NOT ACCEPTED.** Runtime identity, real Call/Response mapping, actual CELIKOM audio replacement and HONOR 50 owner acceptance remain open. No APK was created.
+
+
+## 13. Successful rebuilt owner diagnostic APK — 15.12.2026
+
+After correcting owner CI source-list, stale version assertions and the clone-only outer AndroidManifest version update, the owner build on `b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20` completed **SUCCESS** in [Actions #49589453723](https://github.com/manufact-test/nomusic/actions/runs/49589453723).
+
+The single APK passed persistent owner signer/package/version proof and Redroid Android 13 startup. Artifact `celikom-a1-405-honor50-apk` (ID 16905101848) contains APK SHA-256 `d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6`, versionCode 24025543, persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING only. No product release.
+
+**This validates packaging and startup, not song search, real FileInfo Request/Response join or audible CELIKOM replacement.** These P0 blockers require direct HONOR 50 verification with a new diagnostic TXT. Account/Passport P0 remains completed/out of scope. A1-405 is still NOT ACCEPTED.
