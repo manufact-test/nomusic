@@ -412,7 +412,8 @@ jobs:
           match = re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging)
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
-          assert version_code.isdigit() and int(version_code) == 24025547 and int(version_code) > 24025546
+          assert version_code.isdigit() and int(version_code) > 24025542
+          assert int(version_code) == 24025547 and int(version_code) > 24025546
 
           receipt = {
               "schema": 1,
