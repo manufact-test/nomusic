@@ -3,19 +3,20 @@ package pro.celikom.a1exitwitness;
 import java.util.Objects;
 
 /**
- * Status-only observer for the song ALREADY selected by CELIKOM's window.
- *
- * The displayed MediaSession ID identifies the UI snapshot, NOT the publisher
- * catalogue row. A negative catalogue response for a MediaSession ID would
- * incorrectly unlock Suggest and Upload for a song with an existing version.
- *
- * Only a publisher ID already bound by NativeCurrentSong to this same
- * revision/owner epoch may be sent to tracks/version-status. This class
- * never resolves audio, reads FileInfo, or guesses an ID from song labels.
+ * Window-only status observer for the song ALREADY selected by CELIKOM.
+ * No music hooks, FileInfo, audio source changes, or second song detector.
  */
 final class NativeWindowSongPresence {
     interface Reply { void done(String status,String error); }
-    interface Provider { void query(String publisherTrackId,Reply reply); }
+    interface MetadataReply { void done(String publisherId,String status,String error); }
+    interface Provider {
+        void query(String publisherTrackId,Reply reply);
+        /** Optional status-catalogue-only lookup; older provider tests remain valid. */
+        default void resolve(String title,String artist,String album,long durationMs,
+                MetadataReply reply) {
+            reply.done(null,null,"identity_pending");
+        }
+    }
 
     static final class View {
         final String status;
@@ -23,9 +24,7 @@ final class NativeWindowSongPresence {
         final String error;
 
         View(String status,boolean refreshing,String error) {
-            this.status=status;
-            this.refreshing=refreshing;
-            this.error=error;
+            this.status=status;this.refreshing=refreshing;this.error=error;
         }
 
         String label(boolean signedIn) {
@@ -52,8 +51,9 @@ final class NativeWindowSongPresence {
 
     private final Provider provider;
     private final Runnable changed;
-    private String songId,exactPublisherId;
-    private long revision=-1L,ownerEpoch=-1L,generation;
+    private String songId,exactPublisherId,metadataPublisherId;
+    private String title="",artist="",album="";
+    private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
     private View view=new View("unknown",false,"identity_pending");
 
@@ -62,63 +62,80 @@ final class NativeWindowSongPresence {
         this.changed=Objects.requireNonNull(changed);
     }
 
-    /** Called whenever the already-selected current-song snapshot is published. */
+    /** Legacy exact-Publisher call; cannot guess a song from labels. */
     void observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn) {
-        String id=NativeYandexTrackLink.trackId(displayedId);
-        // Caller passes only publisherTrackIdForState(), which verifies BOTH the
-        // revision and owner epoch; a mere numeric MediaSession ID is not a fallback.
-        String exactPublisher=NativeYandexTrackLink.trackId(publisherId);
-        final long request;
-        final boolean shouldQuery;
-        synchronized(this) {
-            if(closed)return;
-            if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,exactPublisher)
-                    &&this.revision==revision&&this.ownerEpoch==ownerEpoch
-                    &&this.signedIn==signedIn)return;
-            boolean sameSong=Objects.equals(songId,id)
-                &&this.revision==revision&&this.ownerEpoch==ownerEpoch
-                &&this.signedIn==signedIn;
-            // A successful submission is tied to a specific catalogue row.
-            // If that verified publisher key changes, the old PENDING must not
-            // leak onto the new row even when the displayed revision is equal.
-            boolean sameCatalogueKey=Objects.equals(exactPublisherId,exactPublisher);
-            songId=id;
-            exactPublisherId=exactPublisher;
-            this.revision=revision;
-            this.ownerEpoch=ownerEpoch;
-            this.signedIn=signedIn;
-            if(!sameSong||!sameCatalogueKey)localPending=false;
-            request=++generation;
-            shouldQuery=id!=null&&signedIn&&exactPublisher!=null;
-            view=initialView(id,signedIn,exactPublisher,localPending);
-        }
-        if(shouldQuery)query(request,exactPublisher);
+        observe(displayedId,publisherId,revision,ownerEpoch,signedIn,"","","",0L);
     }
 
-    /** Refreshes only the status API, never the source/renderer/FileInfo path. */
-    void refresh() {
+    /** Observes only already-displayed metadata. Never changes the song itself. */
+    void observe(String displayedId,String publisherId,long revision,long ownerEpoch,
+            boolean signedIn,String title,String artist,String album,long durationMs) {
+        String id=NativeYandexTrackLink.trackId(displayedId);
+        String exact=NativeYandexTrackLink.trackId(publisherId);
+        String nextTitle=title==null?"":title.trim();
+        String nextArtist=artist==null?"":artist.trim();
+        String nextAlbum=album==null?"":album.trim();
         final long request;
-        final String publisherId;
-        final boolean shouldQuery;
+        final boolean exactQuery,metadataQuery;
+        synchronized(this) {
+            if(closed)return;
+            if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,exact)
+                    &&this.revision==revision&&this.ownerEpoch==ownerEpoch
+                    &&this.signedIn==signedIn&&Objects.equals(this.title,nextTitle)
+                    &&Objects.equals(this.artist,nextArtist)&&Objects.equals(this.album,nextAlbum)
+                    &&this.durationMs==durationMs)return;
+            boolean sameSong=Objects.equals(songId,id)&&this.revision==revision
+                &&this.ownerEpoch==ownerEpoch&&this.signedIn==signedIn;
+            boolean sameKey=Objects.equals(exactPublisherId,exact);
+            songId=id;exactPublisherId=exact;metadataPublisherId=null;
+            this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
+            this.durationMs=durationMs;this.revision=revision;
+            this.ownerEpoch=ownerEpoch;this.signedIn=signedIn;
+            if(!sameSong||!sameKey)localPending=false;
+            request=++generation;
+            exactQuery=id!=null&&signedIn&&exact!=null;
+            metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata();
+            view=initialView(id,signedIn,exactQuery||metadataQuery,localPending);
+        }
+        changed.run();
+        if(exactQuery)query(request,exact);
+        else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs);
+    }
+
+    private boolean canResolveMetadata() {
+        return !title.isEmpty()&&!artist.isEmpty()&&durationMs>=1000L
+            &&durationMs<=86400000L&&title.length()<=240&&artist.length()<=240
+            &&album.length()<=240;
+    }
+
+    /** Refreshes status only; never invokes playback/FileInfo. */
+    void refresh() {
+        final long request,metadataDuration;
+        final String publisherId,t,a,al;
+        final boolean exactQuery,metadataQuery;
         synchronized(this) {
             if(closed)return;
             request=++generation;
             publisherId=exactPublisherId;
-            shouldQuery=songId!=null&&signedIn&&publisherId!=null;
-            view=initialView(songId,signedIn,publisherId,localPending);
+            t=title;a=artist;al=album;metadataDuration=durationMs;
+            exactQuery=songId!=null&&signedIn&&publisherId!=null;
+            metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
+            metadataPublisherId=null;
+            view=initialView(songId,signedIn,exactQuery||metadataQuery,localPending);
         }
         changed.run();
-        if(shouldQuery)query(request,publisherId);
+        if(exactQuery)query(request,publisherId);
+        else if(metadataQuery)resolve(request,t,a,al,metadataDuration);
     }
 
-    private static View initialView(String id,boolean signed,String publisherId,
+    private static View initialView(String id,boolean signed,boolean canQuery,
             boolean localPending) {
         if(id==null)return new View("unknown",false,"invalid_track");
         if(!signed)return new View("unknown",false,"login_required");
         if(localPending)return new View("pending",false,"");
-        if(publisherId==null)return new View("unknown",false,"identity_pending");
-        return new View("checking",true,"");
+        return canQuery?new View("checking",true,"")
+            :new View("unknown",false,"identity_pending");
     }
 
     synchronized View view() {return view;}
@@ -128,43 +145,56 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** The checked catalogue key must still match this exact displayed revision. */
-    synchronized boolean matchesPublisher(String displayedId,String publisherId,
-            long revision,long ownerEpoch) {
-        return publisherId!=null&&matches(displayedId,revision,ownerEpoch)
-            &&Objects.equals(exactPublisherId,NativeYandexTrackLink.trackId(publisherId));
+    /** Metadata-matched ID belongs to this current status revision, never audio. */
+    synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
+        if(!matches(displayedId,revision,ownerEpoch))return null;
+        return exactPublisherId!=null?exactPublisherId:metadataPublisherId;
     }
 
-    /** A successful user submission remains pending until newer proof exists. */
+    synchronized boolean matchesPublisher(String displayedId,String publisherId,
+            long revision,long ownerEpoch) {
+        return publisherId!=null&&Objects.equals(
+            publisherForStatus(displayedId,revision,ownerEpoch),
+            NativeYandexTrackLink.trackId(publisherId));
+    }
+
+    /** Keep a successful submission pending until newer proof exists. */
     void markPending(String id,long revision,long ownerEpoch) {
         boolean notify=false;
         synchronized(this) {
             if(matches(id,revision,ownerEpoch)&&signedIn
+                    &&publisherForStatus(id,revision,ownerEpoch)!=null
                     &&!"approved".equals(view.status)) {
-                ++generation;
-                localPending=true;
-                view=new View("pending",false,"");
-                notify=true;
+                ++generation;localPending=true;
+                view=new View("pending",false,"");notify=true;
             }
         }
         if(notify)changed.run();
     }
 
     synchronized void close() {
-        closed=true;
-        ++generation;
+        closed=true;++generation;
     }
 
     private void query(long request,String publisherId) {
         try {
-            provider.query(publisherId,(status,error)->apply(request,status,error));
+            provider.query(publisherId,(status,error)->applyExact(request,status,error));
         }catch(RuntimeException failure) {
-            apply(request,null,"network_or_response_error");
+            applyExact(request,null,"network_or_response_error");
         }
     }
 
-    private void apply(long request,String status,String error) {
-        boolean notify=false;
+    private void resolve(long request,String title,String artist,String album,long duration) {
+        try {
+            provider.resolve(title,artist,album,duration,
+                (publisherId,status,error)->applyMetadata(request,publisherId,status,error));
+        }catch(RuntimeException failure) {
+            applyMetadata(request,null,null,"network_or_response_error");
+        }
+    }
+
+    private void applyExact(long request,String status,String error) {
+        boolean notify;
         synchronized(this) {
             if(closed||!signedIn||request!=generation)return;
             if(error!=null&&!error.isEmpty()||!valid(status)) {
@@ -172,6 +202,27 @@ final class NativeWindowSongPresence {
                     :new View("unknown",false,error!=null&&!error.isEmpty()
                         ?error:"invalid_status");
             }else {
+                if("approved".equals(status))localPending=false;
+                view=new View(localPending&&"none".equals(status)?"pending":status,
+                    false,"");
+            }
+            notify=true;
+        }
+        if(notify)changed.run();
+    }
+
+    private void applyMetadata(long request,String publisherId,String status,String error) {
+        boolean notify;
+        synchronized(this) {
+            if(closed||!signedIn||request!=generation||exactPublisherId!=null)return;
+            String candidate=NativeYandexTrackLink.trackId(publisherId);
+            if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
+                metadataPublisherId=null;
+                view=localPending?new View("pending",false,"")
+                    :new View("unknown",false,error!=null&&!error.isEmpty()
+                        ?error:"identity_pending");
+            }else {
+                metadataPublisherId=candidate;
                 if("approved".equals(status))localPending=false;
                 view=new View(localPending&&"none".equals(status)?"pending":status,
                     false,"");
