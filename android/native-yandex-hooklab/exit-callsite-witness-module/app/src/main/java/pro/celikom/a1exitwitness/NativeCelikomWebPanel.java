@@ -300,6 +300,21 @@ final class NativeCelikomWebPanel {
         return state.publisherTrackId;
     }
 
+    /** Status/action-only ID tied to the already displayed revision. */
+    private String publisherForAction(NativeCurrentSong.Snapshot pinned) {
+        if(pinned==null)return null;
+        NativeCurrentSong.State state=songState.state();
+        if(state.song==null||!songState.same(pinned,false)
+                ||state.revision!=pinned.revision
+                ||state.ownerEpoch!=control.ownerEpoch())return null;
+        return publisherTrackIdForState(state);
+    }
+
+    private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
+            String publisherId) {
+        return publisherId!=null&&publisherId.equals(publisherForAction(pinned));
+    }
+
     private void publishSongState(NativeCurrentSong.State state) {
         publishSongState(state,null);
     }
@@ -368,12 +383,18 @@ final class NativeCelikomWebPanel {
             NativeWindowSongPresence.View presence) {
         if(state.song!=null&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch))
             return "approved"; // Existing exact-revision proof, read-only.
+        String publisherId=publisherTrackIdForState(state);
+        if(state.song!=null&&publisherId!=null
+                &&(control.hasFreshFileInfoGrant(publisherId,state.revision)
+                    ||control.hasVerifiedCurrentTrackReplacement(publisherId)))
+            return "approved"; // Read-only, exact revision + existing signed grant.
         return presence.status;
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
+            &&publisherTrackIdForState(state)!=null
             &&state.ownerEpoch==control.ownerEpoch()
             &&control.hasSession()&&!refreshing&&"none".equals(status);
     }
@@ -562,40 +583,44 @@ final class NativeCelikomWebPanel {
             case "suggest":
                 if(!control.hasSession()||suggestionBusy)return;
                 NativeCurrentSong.Snapshot suggested=songState.snapshot();
-                if(suggested!=null&&songState.same(suggested,false)
-                        &&(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                            ||control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                final String suggestionPublisherId=publisherForAction(suggested);
+                if(suggestionPublisherId!=null&&songState.same(suggested,false)
+                        &&(control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
+                            ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                             ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch()))) {
-                    control.markCurrentCustomerSongVersionApproved(suggested.id,suggested.revision);
+                    control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
                     songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
                     send("notice",json("message",
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
                 }
                 if(suggested==null||!songState.same(suggested,false)
+                        ||!matchesPublisherForAction(suggested,suggestionPublisherId)
                         ||!canSuggestWindow(suggested)) {
                     refreshWindowSongStatus();
                     send("suggest",json("status","track_changed"));
                     return;
                 }
                 suggestionBusy=true;
-                control.requestTrack(suggested.id,suggested.artist,suggested.title,
-                    ()->canSuggestWindow(suggested)
-                        &&!control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                control.requestTrack(suggestionPublisherId,suggested.artist,suggested.title,
+                    ()->matchesPublisherForAction(suggested,suggestionPublisherId)
+                        &&canSuggestWindow(suggested)
+                        &&!control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
+                        &&!control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                         &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
                         suggestionBusy=false;
                         if(!songState.same(suggested,false)
+                                ||!matchesPublisherForAction(suggested,suggestionPublisherId)
                                 ||!windowPresence.matches(suggested.id,
                                     suggested.revision,control.ownerEpoch())) {
                             refreshWindowSongStatus();
                             send("suggest",json("status","track_changed"));
                             return;
                         }
-                        if(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
-                                ||control.hasVerifiedCurrentTrackReplacement(suggested.id)
+                        if(control.hasFreshFileInfoGrant(suggestionPublisherId,suggested.revision)
+                                ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                                 ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
-                            control.markCurrentCustomerSongVersionApproved(suggested.id,suggested.revision);
+                            control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
                             songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
                             send("notice",json("message",
                                 "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
