@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
@@ -261,7 +262,15 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("OUTPUT_NAME_405", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'", WORKFLOW)
+        # The installed owner build was 24025542; diagnostic updates must
+        # advance the actual workflow value, not pin the previous version.
+        configured = re.search(
+            r"(?m)^\s+CELIKOM_A1_SOURCE_VERSION_CODE: '([0-9]+)'$",
+            WORKFLOW,
+        )
+        self.assertIsNotNone(configured)
+        self.assertGreater(int(configured.group(1)), 24025542)
+        self.assertIn("int(version_code) > 24025542", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 

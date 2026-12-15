@@ -113,3 +113,14 @@ The existing protected owner-build workflow remains the only approved build rout
 - This is a build-script omission, not evidence that the audio/runtime code was rejected. Packaging, signing, Redroid install/startup, provenance and artifact upload were **SKIPPED**, and no APK was generated.
 - Fix: add exactly `MediaItemProducerWitnessRegistry.java` to the owner's host `javac` source list; preserve all P0 audio, Account/Passport, A1-404 and frozen baseline code unchanged.
 - Under standing owner authorization, one corrected run remains justified for this **same** diagnostic build: package/sign only if all gates pass, retain `versionCode 24025543` (failed run did not package/install), same package/signer and `UPDATE_EXISTING`. No release, no parallel APK.
+
+
+## Second targeted build failure — 15.12.2026
+
+Actions [#49585339585](https://github.com/manufact-test/nomusic/actions/runs/49585339585) **FAILED** during `Run current-song status and identity regression gates`, after Android module assembly, Java tests, WebPanel and retained A1 regressions had passed.
+
+Exact cause: one stale Python source-contract assertion in `test_a1_405_status_trace_contract.py:test_build_version_is_monotonic_and_update_existing` required the previous value `CELIKOM_A1_SOURCE_VERSION_CODE: '24025542'`. The workflow correctly used `24025543` for UPDATE_EXISTING, so this test assertion was outdated. The other 16 tests in that suite passed.
+
+Correction: match the configured numeric workflow `CELIKOM_A1_SOURCE_VERSION_CODE`, verify it is **strictly greater than 24025542**, and retain the independent packer lower-bound, package/signer and UPDATE_EXISTING controls. The owner workflow already checks the actual APK badging versionCode after packaging. No runtime audio/source/frozen components were changed.
+
+This checkpoint commit contains **no build trigger**; first run test-only CI and confirm the corrected contract passes, then create a single narrowly justified build trigger. Both failed attempts stopped before APK packaging/signing/upload; versionCode `24025543` remains unused.
