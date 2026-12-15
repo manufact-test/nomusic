@@ -383,6 +383,35 @@ public final class NativeCurrentSongTest {
         check(requestA!=null&&correlation.markBound(requestA,7L,44L)
                 &&correlation.revisionFor("digest-a",44L,1002L)==7L,
             "current FileInfo request binds only when no session callback followed its metadata");
+
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation frameCorrelation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object frameSession=new Object(),mediaItemA=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request frameRequest=
+            frameCorrelation.recordAndGet("digest-frame","3333333333333",frameSession,
+                44L,10L,7L,100L,100L,1003L,false);
+        check(frameRequest!=null
+                &&frameCorrelation.attachMediaItemWitness(frameRequest,mediaItemA,44L,9L)
+                &&frameRequest.mediaItem!=null&&frameRequest.mediaItem.get()==mediaItemA
+                &&frameRequest.mediaItemOwnerEpoch==44L
+                &&frameRequest.mediaItemCallSequence==9L
+                &&!frameRequest.mediaItemConflicted,
+            "FileInfo Request retains the exact producer MediaItem call-frame witness");
+        check(!frameCorrelation.attachMediaItemWitness(
+                frameRequest,new Object(),44L,9L)
+                &&frameRequest.mediaItemConflicted,
+            "a second different MediaItem for the same FileInfo Request poisons the witness");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation wrongEpochCorrelation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request wrongEpochRequest=
+            wrongEpochCorrelation.recordAndGet("digest-frame-epoch","4444444444444",
+                frameSession,44L,10L,7L,100L,100L,1004L,false);
+        check(wrongEpochRequest!=null
+                &&!wrongEpochCorrelation.attachMediaItemWitness(
+                    wrongEpochRequest,mediaItemA,45L,10L)
+                &&wrongEpochRequest.mediaItem==null,
+            "a producer MediaItem from a different owner epoch is never attached");
+
         // A current-track request captured before a playback-state callback remains
         // attached to the same metadata revision; playback state is not a new song.
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation playbackCorrelation =
