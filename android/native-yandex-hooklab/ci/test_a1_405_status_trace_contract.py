@@ -334,13 +334,54 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("installExact2025NativeRendererReadWitness(caller,loader)", EXIT)
         self.assertIn("installMediaItemSessionProducerWitness(loader)", EXIT)
 
+    def test_metadata_status_route_allowlist_accepts_only_encoded_status_lookup(self):
+        # Regression 24025548: the new UI metadata resolver was rejected locally as
+        # invalid_request, before authentication or an HTTP request could happen.
+        from urllib.parse import quote
+
+        start = OWNER.index("private static boolean customerGetAllowed(String path)")
+        end = OWNER.index("private void customerReply(", start)
+        allowlist = OWNER[start:end]
+        route_start = allowlist.index('path.matches("tracks/version-status-by-metadata')
+        route_end = allowlist.index(");", route_start)
+        route = allowlist[route_start:route_end + 2]
+        java_parts = re.findall(r'"([^"]*)"', route)
+        pattern = "".join(java_parts).replace("\\\\", "\\")
+        self.assertIn("tracks/version-status-by-metadata", pattern)
+        self.assertIn("tracks/version-status", allowlist)
+        safe = "_-!.~'()*"
+
+        def lookup(title, artist, album, duration):
+            return ("tracks/version-status-by-metadata?service=yandex"
+                    + "&title=" + quote(title, safe=safe)
+                    + "&artist=" + quote(artist, safe=safe)
+                    + "&album=" + quote(album, safe=safe)
+                    + "&duration_ms=" + str(duration))
+
+        for path in (lookup("Из моей головы", "Гарик Погорелов", "", 187000),
+                     lookup("A&B=track?", "Mr. O'Brian", "Deluxe (2026)", 86400000),
+                     lookup("Song", "Artist", "Album", 1000)):
+            self.assertIsNotNone(re.fullmatch(pattern, path), path)
+        for path in (lookup("", "Artist", "Album", 120000),
+                     lookup("Song", "", "Album", 120000),
+                     lookup("Song", "Artist", "Album", 999),
+                     lookup("Song", "Artist", "Album", 864000000),
+                     "tracks/version-status-by-metadata?service=yandex"
+                     "&title=Song&artist=Artist&album=A&B&duration_ms=120000",
+                     "tracks/version-status-by-metadata?service=spotify"
+                     "&title=Song&artist=Artist&album=Album&duration_ms=120000",
+                     lookup("Song", "Artist", "Album", 120000) + "&admin=1"):
+            self.assertIsNone(re.fullmatch(pattern, path), path)
+        self.assertNotIn('path.startsWith("tracks/")', allowlist)
+        self.assertIn('path.matches("tracks/version-status\\\\?service=yandex', allowlist)
+
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)
         self.assertIn("OUTPUT_NAME_405", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
-        # The phone has 24025547: build only a monotonic UPDATE_EXISTING APK,
+        # The latest owner-tested APK is 24025548: build monotonic UPDATE_EXISTING only,
         # never repackage the installed owner version.
         configured = re.search(
             r"(?m)^\s+CELIKOM_A1_SOURCE_VERSION_CODE: '([0-9]+)'$",
@@ -349,9 +390,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025548)
+        self.assertEqual(int(configured.group(1)), 24025549)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
-        self.assertIn("int(version_code) > 24025547", WORKFLOW)
+        self.assertIn("int(version_code) > 24025548", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 

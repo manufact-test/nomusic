@@ -938,7 +938,14 @@ final class NativeOwnerControlPlane {
             || "referrals".equals(path) || "rewards".equals(path)
             || path!=null && path.matches("support\\?page=[1-9][0-9]{0,4}")
             || path!=null && path.matches("support/[1-9][0-9]{0,17}(\\?message_page=[1-9][0-9]{0,4})?")
-            || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}");
+            || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}")
+            // Only percent-encoded title/artist/album from the existing displayed-song
+            // status consumer; no generic API URL bypass or unrestricted query suffix.
+            || path!=null && path.matches("tracks/version-status-by-metadata\\?service=yandex"
+                +"&title=(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){1,2880}"
+                +"&artist=(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){1,2880}"
+                +"&album=(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){0,2880}"
+                +"&duration_ms=[1-9][0-9]{3,7}");
     }
 
     private void customerReply(CustomerData callback,JSONObject data,
