@@ -34,6 +34,9 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_player_period_current_target.py'
       - 'android/native-yandex-hooklab/ci/a1_private_current_mediaitem_source_target.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateMediaItemSessionProducerTarget.java'
   workflow_dispatch:
 
 permissions:
@@ -57,8 +60,10 @@ jobs:
             "$ci/a1_private_active_period_source_target.py" \
             "$ci/a1_private_player_period_current_target.py" \
             "$ci/a1_private_current_mediaitem_source_target.py" \
-            "$ci/a1_private_original_child_item_field_witness.py"
+            "$ci/a1_private_original_child_item_field_witness.py" \
+            "$ci/a1_private_mediasession_mediaitem_edge_target.py"
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
 
   build-and-deliver:
@@ -179,7 +184,8 @@ jobs:
           player_target="$src/PrivateNativePlayerPeriodTarget.java"
           item_target="$src/PrivateNativeCurrentMediaItemTarget.java"
           child_target="$src/PrivateOriginalChildSourceTarget.java"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target"; do
+          mediaitem_session_target="$src/PrivateMediaItemSessionProducerTarget.java"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target"; do
             test ! -e "$target"
           done
           python3 -B -m py_compile \
@@ -188,8 +194,10 @@ jobs:
             "$ci/a1_private_active_period_source_target.py" \
             "$ci/a1_private_player_period_current_target.py" \
             "$ci/a1_private_current_mediaitem_source_target.py" \
-            "$ci/a1_private_original_child_item_field_witness.py"
+            "$ci/a1_private_original_child_item_field_witness.py" \
+            "$ci/a1_private_mediasession_mediaitem_edge_target.py"
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
           python3 -B "$ci/lca9_tca_birth_origin.py" --xapk "$xapk" --private-java "$tca_target"
           python3 -B "$ci/a1_private_live_queue_slot_target.py" --xapk "$xapk" --private-java "$queue_target"
@@ -197,7 +205,8 @@ jobs:
           python3 -B "$ci/a1_private_player_period_current_target.py" --xapk "$xapk" --private-java "$player_target"
           python3 -B "$ci/a1_private_current_mediaitem_source_target.py" --xapk "$xapk" --private-java "$item_target"
           python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target"; do
+          python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target"; do
             test -s "$target"
           done
           grep -q "ITEM_LOGICAL_ID" "$item_target"
@@ -225,6 +234,7 @@ jobs:
               b"PrivateNativePlayerPeriodTarget",
               b"PrivateNativeCurrentMediaItemTarget",
               b"PrivateOriginalChildSourceTarget",
+              b"PrivateMediaItemSessionProducerTarget",
           )
           if any(cls not in dex for cls in required):
               raise SystemExit("A1_405_REQUIRED_PRIVATE_READ_ONLY_TARGET_NOT_PACKAGED")
@@ -247,7 +257,8 @@ jobs:
             "$src/PrivateNativeActivePeriodTarget.java" \
             "$src/PrivateNativePlayerPeriodTarget.java" \
             "$src/PrivateNativeCurrentMediaItemTarget.java" \
-            "$src/PrivateOriginalChildSourceTarget.java"
+            "$src/PrivateOriginalChildSourceTarget.java" \
+            "$src/PrivateMediaItemSessionProducerTarget.java"
 
       - uses: actions/setup-java@v4
         with:
