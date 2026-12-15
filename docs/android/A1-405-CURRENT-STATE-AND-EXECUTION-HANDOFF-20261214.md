@@ -4,7 +4,7 @@
 
 Дата: 14.12.2026.
 
-**Актуальный статус:** две ветки уже объединены, одна combined APK собрана и передана владельцу. Song-status исправлен только на уровне нейтрального wait label и диагностического dedup; exact Publisher Track ID binding остаётся открытой. Новая owner diagnostic показывает последнюю revision без Publisher ID и неполную выгрузку. Следующий чат продолжает работу в integration branch и после подтверждённого fix собирает одну обновлённую combined APK для HONOR 50. Account / Passport fix уже интегрирован и в этой задаче не переписывается.
+**Актуальный статус на 15.12.2026:** ветки уже объединены; combined APK #49520320141 прошла сборку и Redroid startup, но owner runtime diagnostic подтвердила P0-регрессию: все пять FileInfo captures не получили exact MediaItem frame, exact Call → Response association не сработала, а аудиомеханизм наблюдал ORIGINAL_NON_OF6_RETURN / DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING. По report владельца не находится ни одна песня и исчезла подмена в «Наших песнях». A1-405 — **NOT ACCEPTED**. Account / Passport P0 остаётся интегрированным и не переписывается. Исправить producer async identity handoff, FileInfo response join и Stage B audio path до следующей APK.
 
 **Приоритет документа:** раздел 17 ниже — актуальный addendum и имеет преимущество над историческими разделами 1–12, если их старые планы/статусы расходятся с текущим состоянием.
 
