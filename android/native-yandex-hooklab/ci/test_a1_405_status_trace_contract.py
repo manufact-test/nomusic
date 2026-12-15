@@ -395,15 +395,19 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                         active_hook.index("discardPendingFileInfoRequestsForMediaSession(session)"))
 
 
-    def test_window_version_status_uses_only_bound_publisher_identity_and_ui_copy(self):
+    def test_window_version_status_uses_bounded_publisher_or_metadata_catalogue_identity(self):
         presence = (JAVA / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
         chrome = (ROOT / "extension/src/popup/version-status.ts").read_text(encoding="utf-8")
-        self.assertIn("String exactPublisher=NativeYandexTrackLink.trackId(publisherId)", presence)
-        self.assertIn("shouldQuery=id!=null&&signedIn&&exactPublisher!=null", presence)
+        self.assertIn("String exact=NativeYandexTrackLink.trackId(publisherId)", presence)
+        self.assertIn("exactQuery=id!=null&&signedIn&&exact!=null", presence)
+        self.assertIn("metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata()", presence)
+        self.assertIn("provider.resolve(title,artist,album,duration,", presence)
+        self.assertIn("request!=generation", presence)
+        self.assertIn("return exactPublisherId!=null?exactPublisherId:metadataPublisherId", presence)
         self.assertIn("provider.query(publisherId,", presence)
         self.assertNotIn("provider.query(id,", presence)
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
-        self.assertIn('publisherTrackIdForState(state)!=null', PANEL)
+        self.assertIn('publisherForAction(state.song)!=null', PANEL)
         self.assertIn("publisherForAction(suggested)", PANEL)
         # A concurrent native status check must not let an older window NONE
         # enable Suggest/Upload for a version that may already be approved.
