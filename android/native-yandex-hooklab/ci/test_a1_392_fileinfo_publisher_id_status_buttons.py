@@ -53,12 +53,12 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
 
     def test_file_info_argument_uses_exact_request_and_strict_join_gate(self):
         capture = self.remember_file_info()
-        self.assertRegex(capture, r"recentFileInfoRequests\\.recordAndGet\\(")
+        self.assertRegex(capture, r"recentFileInfoRequests\.recordAndGet\(")
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", capture)
-        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\\(requestSong,requestSession,null,?")
+        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(requestSong,requestSession,null,?")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
