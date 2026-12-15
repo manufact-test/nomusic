@@ -45,7 +45,7 @@ def locate_target(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for member in archive.infolist():
-                if not re.fullmatch(r"classes(?:[2-9][0-9]*)?\\.dex",member.filename):
+                if not re.fullmatch(r"classes(?:[2-9][0-9]*)?\.dex",member.filename):
                     continue
                 dex=audit.Dex(archive.read(member.filename))
                 for method,flags,code_off in audit.method_definitions_with_flags(dex):
