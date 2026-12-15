@@ -86,7 +86,10 @@ final class NativeWindowSongPresence {
                     &&Objects.equals(this.artist,nextArtist)&&Objects.equals(this.album,nextAlbum)
                     &&this.durationMs==durationMs)return;
             boolean sameSong=Objects.equals(songId,id)&&this.revision==revision
-                &&this.ownerEpoch==ownerEpoch&&this.signedIn==signedIn;
+                &&this.ownerEpoch==ownerEpoch&&this.signedIn==signedIn
+                &&Objects.equals(this.title,nextTitle)
+                &&Objects.equals(this.artist,nextArtist)
+                &&Objects.equals(this.album,nextAlbum)&&this.durationMs==durationMs;
             boolean sameKey=Objects.equals(exactPublisherId,exact);
             songId=id;exactPublisherId=exact;metadataPublisherId=null;
             this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
