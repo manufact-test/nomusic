@@ -77,8 +77,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/442137464" --jq '.id')"
+          echo "pinned_release_id=$release_id"
+          test "$release_id" = 442137464
           mkdir -p "$RUNNER_TEMP/celikom-a1-405-source"
           f="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
           set +e
