@@ -4771,19 +4771,29 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             values[known.trackArgumentIndex]);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
-                                            fileInfoRequest=rememberFileInfoRequestTrackId(
-                                                values[known.trackArgumentIndex]);
-                                            boolean trackIdRecorded=fileInfoRequest!=null;
+                                            Object signedTrackId=values[known.trackArgumentIndex];
+                                            // MAINLINE-1 audio registration and grant warm-up
+                                            // run BEFORE fallible MediaItem/status correlation.
+                                            // A missing producer frame must not prevent sound.
+                                            boolean trackIdRecorded=
+                                                rememberPlaybackFileInfoRequestTrackId(signedTrackId);
                                             if(trackIdRecorded) {
                                                 NativeTrackIdBetaPolicy.mark(
                                                     NativeTrackIdBetaPolicy.Step.FILEINFO_REQUEST_PREFETCH_CALL);
                                                 NativeOwnerControlPlane prefetchOwner=nativeOwnerControl;
                                                 if(prefetchOwner!=null)
                                                     prefetchOwner.warmFileInfoGrantFromPublisherTrackId(
-                                                        String.valueOf(values[known.trackArgumentIndex]));
+                                                        String.valueOf(signedTrackId));
                                                 else
                                                     NativeTrackIdBetaPolicy.mark(
                                                         NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_OWNER_MISSING);
+                                            }
+                                            try {
+                                                fileInfoRequest=rememberFileInfoRequestTrackId(signedTrackId);
+                                            } catch(Throwable statusUnavailable) {
+                                                // Status is fail-closed; original audio stays alive.
+                                                emit("CUSTOMER_CURRENT_SONG","FILEINFO_CAPTURE",
+                                                    "UI_WITNESS_UNAVAILABLE");
                                             }
                                             int requestCount =
                                                 fckFileInfoRequestEvents.incrementAndGet();
@@ -5652,15 +5662,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
-    private NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
-            rememberFileInfoRequestTrackId(Object value) {
-        MediaItemProducerCallFrame producerFrame=currentMediaItemProducerCallFrame();
+    // Exact original signed FileInfoApi publisher argument, audio only.
+    // No MediaSession snapshot, producer frame or status observer is consulted.
+    private boolean rememberPlaybackFileInfoRequestTrackId(Object value) {
         String id=numericTrackId(value);
-        if(id==null)return null;
+        if(id==null)return false;
         String digest=trackIdDigest(id);
-        if(digest==null)return null;
-        // This is the exact MAINLINE-1 signed FileInfoApi argument, NOT a
-        // WebPanel identity or metadata revision. Only audio uses this map.
+        if(digest==null)return false;
         synchronized(playbackFileInfoRequestTrackIds) {
             playbackFileInfoRequestTrackIds.put(digest,
                 android.os.SystemClock.elapsedRealtime());
@@ -5669,6 +5677,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                 playbackFileInfoRequestTrackIds.remove(oldest);
             }
         }
+        return true;
+    }
+
+    private NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+            rememberFileInfoRequestTrackId(Object value) {
+        MediaItemProducerCallFrame producerFrame=currentMediaItemProducerCallFrame();
+        String id=numericTrackId(value);
+        if(id==null)return null;
+        String digest=trackIdDigest(id);
+        if(digest==null)return null;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         Object requestSession;

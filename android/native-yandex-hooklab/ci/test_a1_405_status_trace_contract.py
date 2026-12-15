@@ -96,14 +96,38 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("if(joined && now!=null", response)
         self.assertIn("trackId.equals(exactRequest.publisherTrackId)", response)
         self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", response)
-        self.assertIn("playbackFileInfoRequestTrackIds.put(digest,", remember)
-        self.assertIn("playbackFileInfoRequestTrackIds.size()>64", remember)
+        audio_ledger = EXIT[EXIT.index("rememberPlaybackFileInfoRequestTrackId(Object value)"):
+                            EXIT.index("rememberFileInfoRequestTrackId(Object value)")]
+        self.assertIn("playbackFileInfoRequestTrackIds.put(digest,", audio_ledger)
+        self.assertIn("playbackFileInfoRequestTrackIds.size()>64", audio_ledger)
+        self.assertNotIn("CURRENT_CUSTOMER_SONG", audio_ledger)
+        self.assertNotIn("currentMediaItemProducerCallFrame()", audio_ledger)
         self.assertIn("age>=0L && age<=120000L", EXIT)
         self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(trackId)", response)
         fileinfo_start = proxy.index("if (known.originalFileInfoApi)")
         fileinfo_branch = proxy[fileinfo_start:proxy.index("} else {",fileinfo_start)]
         self.assertIn("rememberFileInfoRequestTrackId", fileinfo_branch)
         self.assertNotIn("onPublisherAnnotatedTrackId(", fileinfo_branch)
+
+    def test_accepted_audio_warmup_precedes_failable_ui_correlation(self):
+        proxy = EXIT[EXIT.index("private synchronized void hookConcretePublisherTrackIdProxy"):
+                     EXIT.index("private synchronized void installFckFileInfoResponseWitnessFromApi")]
+        audio = proxy.index("rememberPlaybackFileInfoRequestTrackId(signedTrackId)")
+        grant = proxy.index("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(")
+        ui = proxy.index("fileInfoRequest=rememberFileInfoRequestTrackId(signedTrackId)")
+        self.assertLess(audio, grant)
+        self.assertLess(grant, ui)
+        self.assertIn("catch(Throwable statusUnavailable)", proxy)
+        self.assertIn("UI_WITNESS_UNAVAILABLE", proxy)
+        self.assertIn("fileInfoRequestScopePushed", proxy)
+        self.assertIn("chain.proceed(); // original Retrofit handler ONCE", proxy)
+        self.assertNotIn("boolean trackIdRecorded=fileInfoRequest!=null", proxy)
+        # Negative: a nonnumeric/unverified signed API argument cannot warm a grant.
+        helper = EXIT[EXIT.index("private boolean rememberPlaybackFileInfoRequestTrackId("):
+                      EXIT.index("rememberFileInfoRequestTrackId(Object value)")]
+        self.assertIn("if(id==null)return false", helper)
+        self.assertIn("if(digest==null)return false", helper)
+        self.assertIn("if(trackIdRecorded)", proxy)
 
     def test_owner_accepted_audio_stays_independent_of_ui_revision(self):
         cache = OWNER[OWNER.index("void warmFileInfoGrantFromPublisherTrackId("):
