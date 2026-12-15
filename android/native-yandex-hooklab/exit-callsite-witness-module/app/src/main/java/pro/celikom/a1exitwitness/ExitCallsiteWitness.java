@@ -268,9 +268,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         final Object sessionToken;
         final long ownerEpoch,metadataSequence,metadataCallbackSequence;
         final long callbackSequence,snapshotRevision,capturedAtMs;
+        final MediaItemSourceJoinCapture sourceJoinCapture;
         MediaMetadataRevisionWitness(MediaMetadataReadbackWitness readback,
                 long metadataSequence,long metadataCallbackSequence,long callbackSequence,
-                long snapshotRevision,long capturedAtMs) {
+                long snapshotRevision,long capturedAtMs,
+                MediaItemSourceJoinCapture sourceJoinCapture) {
             this.session=new java.lang.ref.WeakReference<>(readback.session.get());
             this.metadata=new java.lang.ref.WeakReference<>(readback.metadata.get());
             this.sessionToken=readback.sessionToken;
@@ -280,6 +282,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             this.callbackSequence=callbackSequence;
             this.snapshotRevision=snapshotRevision;
             this.capturedAtMs=capturedAtMs;
+            this.sourceJoinCapture=sourceJoinCapture;
         }
     }
 
@@ -5722,7 +5725,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void recordMediaMetadataRevisionWitness(
             MediaMetadataReadbackWitness readback,Object session,Object setterCandidate,
-            NativeCurrentSong.Metadata metadata) {
+            NativeCurrentSong.Metadata metadata,MediaItemSourceJoinCapture sourceJoinCapture) {
         if(readback==null||session==null||metadata==null)return;
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
@@ -5775,7 +5778,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             customerMetadataRevisionWitnesses.add(new MediaMetadataRevisionWitness(
                 readback,metadataSequence,metadataCallbackSequence,callbackSequence,
-                snapshot.revision,nowMs));
+                snapshot.revision,nowMs,sourceJoinCapture));
         }
         emit("CUSTOMER_CURRENT_SONG","METADATA_REVISION","READBACK_SETTER_MATCH");
     }
@@ -10077,6 +10080,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain->{
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
+                        MediaItemProducerCallFrame producerFrame=
+                            currentMediaItemProducerCallFrame();
+                        MediaItemSourceJoinCapture sourceJoinCapture=
+                            captureCurrentSourceJoinForMediaItem(producerFrame);
                         MediaMetadataReadbackWitness readback=
                             consumeMediaMetadataReadbackWitness(session,candidate);
                         Object result=chain.proceed(); // exactly one unchanged vendor call.
@@ -10104,7 +10111,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                         if(active)selectLatestActiveCustomerMediaSession();
                         if(readback!=null&&active)
-                            recordMediaMetadataRevisionWitness(readback,session,candidate,metadata);
+                            recordMediaMetadataRevisionWitness(
+                                readback,session,candidate,metadata,sourceJoinCapture);
                         return result;
                     });
                 customerMetadataHookReady=true;
