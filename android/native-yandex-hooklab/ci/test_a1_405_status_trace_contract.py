@@ -395,5 +395,32 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                         active_hook.index("discardPendingFileInfoRequestsForMediaSession(session)"))
 
 
+    def test_window_version_status_uses_only_bound_publisher_identity_and_ui_copy(self):
+        presence = (JAVA / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
+        chrome = (ROOT / "extension/src/popup/version-status.ts").read_text(encoding="utf-8")
+        self.assertIn("String exactPublisher=NativeYandexTrackLink.trackId(publisherId)", presence)
+        self.assertIn("shouldQuery=id!=null&&signedIn&&exactPublisher!=null", presence)
+        self.assertIn("provider.query(publisherId,", presence)
+        self.assertNotIn("provider.query(id,", presence)
+        self.assertIn('new View("unknown",false,"identity_pending")', presence)
+        self.assertIn('publisherTrackIdForState(state)!=null', PANEL)
+        self.assertIn("publisherForAction(suggested)", PANEL)
+        self.assertIn("control.requestTrack(suggestionPublisherId,", PANEL)
+        self.assertIn("pickerPublisherId,pinned.artist,pinned.title,pinned.album", PANEL)
+        self.assertIn("final String uploadPublisherId=chosenMetadata.trackId", PANEL)
+        self.assertIn("matchesPublisherForAction(pinnedUpload,uploadPublisherId)", PANEL)
+        self.assertNotIn("control.requestTrack(suggested.id,", PANEL)
+        self.assertNotIn("pinned.id,pinned.artist,pinned.title,pinned.album", PANEL)
+        for label in (
+            "Версия песни CELIKOM ещё не загружена",
+            "Версия песни CELIKOM на проверке",
+            "Версия песни CELIKOM доступна для подмены",
+        ):
+            self.assertIn(label, chrome)
+            self.assertIn(label, presence)
+        self.assertNotIn('"Версия CELIKOM доступна"', PANEL)
+
+
+
 if __name__ == "__main__":
     unittest.main()
