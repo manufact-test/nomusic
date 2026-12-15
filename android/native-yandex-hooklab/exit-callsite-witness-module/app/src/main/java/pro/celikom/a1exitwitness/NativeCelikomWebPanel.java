@@ -385,12 +385,17 @@ final class NativeCelikomWebPanel {
             NativeWindowSongPresence.View presence) {
         if(state.song!=null&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch))
             return "approved"; // Existing exact-revision proof; no grant-cache reads.
+        // Another existing presence consumer may be verifying this same song.
+        // Do not expose its older NONE (or enable CTA) while that check is in flight.
+        if(state.song!=null&&state.versionStatusRefreshing&&"none".equals(presence.status))
+            return "checking";
         return presence.status;
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
+            &&!state.versionStatusRefreshing
             &&publisherTrackIdForState(state)!=null
             &&windowPresence.matchesPublisher(state.song.id,
                 publisherTrackIdForState(state),state.revision,state.ownerEpoch)
