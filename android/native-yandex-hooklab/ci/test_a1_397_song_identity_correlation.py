@@ -38,7 +38,7 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         )
         binding = self.between(
             EXIT,
-            "private boolean bindPendingFileInfoRequestTrackId(",
+            "private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId,\n            long triggeringRequestSequence",
             "private void discardPendingFileInfoRequestsForMediaSession(",
         )
         publish = self.between(
@@ -58,13 +58,22 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("request.metadataCallbackSequence==currentMetadataCallbackSequence", current_claim)
         self.assertNotIn("request.callbackSequence==request.metadataCallbackSequence", current_claim)
         self.assertIn("request.pending=false;request.boundRevision=-1L;continue;", current_claim)
-        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("claimForCurrentMetadata(", binding)
+        self.assertNotIn("claimForNextMetadata(", binding)
+        self.assertIn("joinPublisherFileInfoRequest", binding)
+        self.assertLess(binding.index("joinPublisherFileInfoRequest"),
+                        binding.index("setPublisherTrackId"))
+        self.assertGreater(binding.rindex("joinPublisherFileInfoRequest"),
+                           binding.index("setPublisherTrackId"))
         self.assertIn("publisherTrackIdForRevision(", binding)
+        self.assertIn("restorePending", binding)
+        self.assertIn("clearPublisherTrackIdIfExact", binding)
+        self.assertIn("markBound(", binding)
+        self.assertIn("CURRENT_CUSTOMER_SONG.snapshot()==current", binding)
         self.assertIn("previousPublisherTrackId=previousSession==session", publish)
         self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
         self.assertNotIn("publisherTrackId.equals(selectedMetadata.id)", binding)
-
 
     def test_file_info_prefetch_and_response_recognition_remain_independent(self):
         self.assertRegex(EXIT, r"recentFileInfoRequests\.record(?:AndGet)?\(")
@@ -73,21 +82,20 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("requestMetadataCallbackSequence", EXIT)
         production_request = self.between(
             EXIT,
-            "private boolean rememberFileInfoRequestTrackId(Object value)",
-            "private boolean bindPendingFileInfoRequestTrackId(",
+            "rememberFileInfoRequestTrackId(Object value)",
+            "private PublisherFileInfoRevisionJoin.Context",
         )
-        record_call = (
-            "recentFileInfoRequests.recordAndGet("
-            if "recentFileInfoRequests.recordAndGet(" in production_request
-            else "recentFileInfoRequests.record("
-        )
+        record_call = "recentFileInfoRequests.recordAndGet("
+        self.assertIn(record_call, production_request)
         record_arguments = production_request.split(record_call, 1)[1].split(");", 1)[0]
         self.assertIn("requestMetadataCallbackSequence", record_arguments)
-        self.assertNotIn("prefetchProven", record_arguments)
-        self.assertNotIn(",true", record_arguments)
+        self.assertIn("false", record_arguments)
+        self.assertNotIn("true", record_arguments)
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
-        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
-        self.assertIn("hasRecentFileInfoRequestTrackId(trackId)", EXIT)
+        self.assertNotIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", EXIT)
+        self.assertIn("fileInfoRequestForResponse(response)", EXIT)
+        self.assertIn("trackId.equals(exactRequest.publisherTrackId)", EXIT)
 
         prefetch = self.between(
             OWNER,
