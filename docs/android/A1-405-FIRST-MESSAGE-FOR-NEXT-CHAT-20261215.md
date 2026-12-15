@@ -9,16 +9,17 @@
 
 Не ограничивайся чтением документов и новой диагностикой. Сначала проверь актуальные GitHub HEAD и Actions, прочитай это ТЗ и supporting docs, затем продолжай конкретные незакрытые пункты ниже.
 
-**Сейчас A1-405 НЕ ПРИНЯТА.** Точный Publisher Track ID по-прежнему не имеет полного доказательства для произвольных песен. Новая source-level связка MediaItem → source/Track → MediaSession revision реализована как fail-closed witness path, но ещё не подтверждена реальным runtime на HONOR 50. Отдельное доказательство семантики creator `tCa(String)` против FileInfo `@Query(trackId)` отсутствует.
+**Сейчас A1-405 НЕ ПРИНЯТА.** Source compile-only и полный test-only regression прошли. Статический signed-original audit подтвердил FileInfo `@Query(trackId)`, но не доказал прямую static same-Track source relation. Вместо предположения добавлен строгий runtime semantic join: exact FileInfo Request ↔ exact producer MediaItem ↔ same original Track/wrapper/Album/source ↔ creator key ↔ same MediaSession metadata revision. Этот gate ещё не подтверждён положительным runtime на HONOR 50. APK не собиралась.
 
 ## 1. Репозиторий, ветка и неизменяемые ограничения
 
 - Repo: `manufact-test/nomusic` — https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
-- Последний runtime/source commit: `6f110ceb14d3bb27f497bf7e14f6d40a994bf455`.
-- Последний test-only checkpoint до generator changes: `de5b254fe74d2bcf5661f6ce42eeb8cc2b5b8309`.
-- Generator code fix: `1f3552088bd685406d2f4768cc830f054fe67ea4`; generator test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
-- Source/test checkpoint до docs-only handoff updates: `49af1046d5181102af6e9c22651211e3a3ceba30`. После него менялись только workflow SDK-root configuration и handoff docs; Android runtime не менялся. Перед началом работы обязательно получи live HEAD.
+- Live HEAD на момент последнего handoff update: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
+- Последний runtime/source commit: `7b4d37a3a23fc06133042afe3b44106c7ace2680` (включает строгий creator/FileInfo semantic join). После него менялись только test fixtures/contracts и документация.
+- Последний test-only / contract checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
+- Ранее внесённые generator fixes: `1f3552088bd685406d2f4768cc830f054fe67ea4`; generator test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
+- Перед продолжением всегда проверь live HEAD; не откатывайся к старым checkpoint.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 - Package: `pro.celikom.yandex.nativeclonelab`.
 - Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
@@ -108,11 +109,13 @@ Runtime changes уже внесены и проходят host/regression suite:
 
 **Критически важно:** этот witness path теперь реализован в source, но его фактическая регистрация и непрерывность producer call frame ещё не подтверждены на HONOR 50. Если цепочка не наблюдается в runtime, результат должен остаться UNAVAILABLE. Не подменять отсутствие witness таймингом или эвристикой.
 
-### 3.6 Отдельный semantic Publisher ID gate всё ещё закрыт
+### 3.6 Creator / FileInfo semantic Publisher ID gate
 
-`PublisherFileInfoRevisionJoin.Candidate.creatorFileInfoSemanticProven` обязателен. Stage B пока передаёт `false`. Signed-original исследования не доказали, что creator `tCa(String)` для произвольного Track семантически равен FileInfo `@Query(trackId)` для того же Track/revision. Равенство двух числовых строк или форма ID не доказывает семантику.
+Статический signed-original audit не доказал direct same-Track source path: результат `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`, same-formal Track path = 0, branch-aware receiver = `CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN`. Не повторять широкий DEX scan и не выдавать эту статическую находку за доказательство.
 
-**Даже если MediaItem/source/MediaSession witness успешно сработает, join останется UNAVAILABLE, пока этот отдельный gate не доказан.** Не менять флаг на true без прямого signed-original + same-object runtime evidence и positive FileInfo cross-check.
+Вместо этого runtime gate теперь вычисляется только при полном exact join. `StageBAudioEvidence.publisherFileInfoCandidates()` может выставить `creatorFileInfoSemanticProven=true` только если exact FileInfo Request содержит тот же MediaItem из signed producer call frame, этот MediaItem независимо связан с exact creator Track/wrapper/Album/source, query value равен исходному `tCa(String)` key, а source generation, live PeriodID, ownerEpoch, metadata sequence, song revision и callback sequences совпадают. `PublisherFileInfoRevisionJoin.evaluate()` повторно требует semantic flag и exact Request→MediaItem identity.
+
+Отсутствие/потеря/конфликт MediaItem, несовпадение ID, Track/source/revision или callSequence оставляет результат UNAVAILABLE/STALE. Это строгий runtime proof condition, но он ещё не наблюдался на HONOR 50. До positive owner device cross-check A1-405 остаётся NOT ACCEPTED.
 
 ## 4. Последние проверки и текущий CI статус
 
@@ -129,20 +132,16 @@ Runtime changes уже внесены и проходят host/regression suite:
 
 ## 5. Что делать дальше — строго по порядку
 
-### Этап A — закончить source compile-only gate
+### Этап A — source compile-only gate
 
-1. Открой актуальный source compile-only Actions [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373).
-2. Проверь, что pinned XAPK успешно проверен по размеру 45,961,661 bytes и SHA-256 `8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053`.
-3. Убедись, что все шесть прежних private targets и новый `PrivateMediaItemSessionProducerTarget` сгенерированы из exact signed source.
-4. Доведи только `:app:compileDebugJavaWithJavac`. Workflow специально запрещает assemble/APK/sign/upload и проверяет отсутствие APK output.
-5. Если generator или compile падает — исправь только конкретную ошибку, повтори test-only / generator validation / compile-only. Не запускай owner build-and-deliver.
+Завершён на runtime/source checkpoint `7b4d37a3a23fc06133042afe3b44106c7ace2680`: Actions [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS. Pinned XAPK проверен, все семь private targets сгенерированы, `:app:compileDebugJavaWithJavac` — BUILD SUCCESSFUL, ephemeral targets/build output удалены, APK/artifacts отсутствуют. Повторять compile-only нужно только после изменения Android runtime source.
 
-### Этап B — закрыть semantic creator/FileInfo gap
+### Этап B — creator / FileInfo semantic proof
 
-1. Продолжить только targeted audit известных `tCa(String)` creator callsites, FileInfo `@Query(trackId)` positive captures и exact Track/WrapperBirth/source chain. Не повторять общий 254,355-method scan.
-2. Доказать, что creator key и annotated FileInfo query value относятся к одному exact original Track object и одной revision. Использовать positive FileInfo captures rev2/rev4/rev8/rev10 как cross-check.
-3. Runtime comparison наружу — только `MATCH / DIFFERENT / UNAVAILABLE / AMBIGUOUS / STALE` и salted/opaque digests. Raw ID не экспортировать.
-4. До прямого доказательства оставить `creatorFileInfoSemanticProven=false`. Если связи нет — документировать точное отсутствующее звено, не ослаблять gate.
+1. Bounded static audit выполнен: [Actions #49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS, но его честный verdict — `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`. Не повторять общий 254,355-method scan.
+2. На основе уже имеющегося exact Request→MediaItem→source capture добавлен runtime semantic join. Он требует same original Track/wrapper/Album/source/MediaItem, exact equality FileInfo query value ↔ creator `tCa(String)` key и same metadata revision/owner/source generation/PeriodID.
+3. Java negative/positive tests и source contract обновлены; full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
+4. Следующий незакрытый proof — положительный owner runtime на HONOR 50 после отдельного разрешения на одну APK. До него semantic gate не считается принятой; любые missing/conflict/stale cases должны оставаться fail-closed. Raw ID не экспортировать.
 
 ### Этап C — укрепить regressions
 
@@ -192,9 +191,24 @@ Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно при
 - `docs/android/A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md` — полный разбор третьего owner TXT.
 - `docs/android/A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md` — почему FileInfo API, queue и Timeline Window не дают source proof.
 - `docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md` — signed producer audit, Binder/Parcel caveats и текущая реализация witness.
+- `docs/android/A1-405-CREATOR-FILEINFO-SEMANTIC-AUDIT-20261215.md` — bounded signed-original audit result, exact runtime semantic gate and current proof status.
 - `docs/android/A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md` — строгая схема exact Publisher ID join и тестовая матрица.
 - `docs/android/A1-405-CURRENT-SONG-STATUS-LATENCY-SPEC-20261214.md` — lifecycle/status latency investigation.
 - `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — Account / Passport P0, который уже интегрирован и не должен переписываться.
 - `docs/android/A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md` — исторический план интеграции; merge уже завершён, не повторять.
 
 **Начинай с проверки финального результата Actions #49513201373 и live HEAD. Не считай A1-405 исправленной только потому, что host tests зелёные.**
+
+
+## 8. Live continuation checkpoint — 15.12.2026
+
+- Current branch HEAD: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
+- Runtime/source checkpoint: `7b4d37a3a23fc06133042afe3b44106c7ace2680`; later commits update test fixtures/contracts and documentation only.
+- Android source compile-only [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS; all seven private targets generated, Java compile passed, no APK/artifacts.
+- Full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
+- Owner generator validation [#49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — SUCCESS; `build-and-deliver` SKIPPED.
+- Bounded signed-original semantic audit [#49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS as an audit run, but static verdict is `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`.
+- The runtime semantic join is now conditional on exact FileInfo Request→producer MediaItem→original Track/source/creator key→same metadata revision. It has regression coverage but no positive HONOR 50 runtime observation yet.
+- No APK, no install, no Redroid/device acceptance. Do not trigger owner build-and-deliver without separate permission.
+
+**Current decision: technical source/tests PASS; Publisher ID runtime acceptance and A1-405 owner acceptance remain PENDING / NOT ACCEPTED.**
