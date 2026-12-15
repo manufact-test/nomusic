@@ -344,7 +344,8 @@ final class NativeCelikomWebPanel {
         publisherTrackId=publisherTrackIdForState(state);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
-        boolean refreshing=presence.refreshing&&!"approved".equals(displayedStatus);
+        boolean refreshing=(presence.refreshing||state.versionStatusRefreshing)
+            &&!"approved".equals(displayedStatus);
         boolean canSuggest=canSuggestWindow(state,displayedStatus,refreshing);
         boolean canUpload=canSuggest&&song!=null&&song.canUpload();
         send("current-song",json(
@@ -363,7 +364,9 @@ final class NativeCelikomWebPanel {
             "versionStatusRefreshing",refreshing,
             "versionLabel","approved".equals(displayedStatus)
                 ?"Версия песни CELIKOM доступна для подмены"
-                :presence.label(control.hasSession()),
+                :"checking".equals(displayedStatus)
+                    ?"Проверяем наличие версии CELIKOM…"
+                    :presence.label(control.hasSession()),
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
