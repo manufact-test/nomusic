@@ -74,6 +74,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                         EXIT.index("private boolean markFckRawResponseProcessed")]
         self.assertIn("fileInfoRequest=rememberFileInfoRequestTrackId", proxy)
         self.assertIn("rememberFileInfoCallRequest(callResult,fileInfoRequest)", proxy)
+        self.assertIn("FckOkHttpCallContract.callDelegateInstances(call)", EXIT)
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", remember)
         self.assertIn("fileInfoRequestForCall(callObject)", parse)
         self.assertIn("rememberFileInfoResponseRequest(response,exactRequest)", parse)
