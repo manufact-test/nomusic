@@ -58,7 +58,7 @@ The exact producer → async FileInfo/MediaSession handoff remains unresolved. D
 
 ## Next tasks
 
-1. Finish latest compile #49565222855.
+1. Latest compile #49565222855 is complete and green; do not rerun without a code change.
 2. Verify real FileInfo Request → Retrofit Call → enqueue/execute → OkHttp newCall → raw Call → callback/execute Response → Retrofit Response constructor/body mapping.
 3. Keep exact object identity, weak references, bounded lifetime and conflict invalidation. Add/retain negative method-not-found, missing, different, conflict and collected-reference tests.
 4. Close producer → async MediaItem identity only through an exact proven original object/field/request path. No broad repeat scans; existing audit result is negative.

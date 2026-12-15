@@ -183,7 +183,7 @@ FileInfo Request → Retrofit Call/delegate → Retrofit enqueue/execute scope �
   - embedded WebPanel сценарии;
   - retained A1-392/A1-393/A1-396/A1-397 tests.
 - Actions #49564414129 — SUCCESS, source compile-only на 514d8bb5; BUILD SUCCESSFUL. Никакого APK output.
-- Actions #49565222855 — source compile-only на bf2eb383; на момент создания этой записи генерация private targets завершилась, шаг javac выполняется. После завершения обновить статус.
+- Actions #49565222855 — SUCCESS на bf2eb383: seven private targets generated, javac BUILD SUCCESSFUL, cleanup complete, no APK.
 - Actions #49565222922 — validation job SUCCESS, build-and-deliver SKIPPED, artifacts отсутствуют. APK не создавалась.
 
 Промежуточный compile #49564114144 на 6c7b304d завершился ошибкой: undefined readiness variable в ExitCallsiteWitness.java. Исправлено в fcedad86; последующий compile #49564414129 прошёл.
