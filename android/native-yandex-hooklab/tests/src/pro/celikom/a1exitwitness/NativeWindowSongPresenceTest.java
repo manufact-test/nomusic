@@ -148,18 +148,22 @@ public final class NativeWindowSongPresenceTest {
         check("approved".equals(status(c)),
             "Only the new publisher key may apply to same revision");
 
-        // An existing signed submission must keep local pending through a
-        // late pre-submission API callback and alias re-observation.
+        // Pending belongs to one exact catalogue ID, never merely UI revision.
         c.observe("700","970",24,1,true);
         Pending beforeSubmit=api.last();
         c.markPending("700",24,1);
         check("pending".equals(status(c)),"Successful submission locks actions");
         beforeSubmit.done("none");
         check("pending".equals(status(c)),"Old pre-submission NONE is stale");
+        int queryCount=api.count();
+        c.observe("700","970",24,1,true);
+        check("pending".equals(status(c))&&api.count()==queryCount,
+            "Repeated same-ID observation preserves valid submitted pending");
         c.observe("700","971",24,1,true);
+        checking(c);
         api.last().done("none");
-        check("pending".equals(status(c)),
-            "Same UI revision with an exact corrected ID preserves pending");
+        check("none".equals(status(c)),
+            "New exact Publisher ID must not inherit previous row's pending");
         c.observe("710","980",25,1,true);
         api.last().done("approved");
         c.markPending("710",25,1);
