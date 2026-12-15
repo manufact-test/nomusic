@@ -73,12 +73,15 @@ final class NativeWindowSongPresence {
             if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,alias)
                     &&this.revision==revision&&this.ownerEpoch==ownerEpoch
                     &&this.signedIn==signedIn)return;
+            boolean sameDisplayedSong=Objects.equals(songId,id)
+                &&this.revision==revision&&this.ownerEpoch==ownerEpoch
+                &&this.signedIn==signedIn;
             songId=id;
             exactPublisherId=alias;
             this.revision=revision;
             this.ownerEpoch=ownerEpoch;
             this.signedIn=signedIn;
-            localPending=false;
+            if(!sameDisplayedSong)localPending=false;
             request=++generation;
             view=id==null||!signedIn
                 ?new View("unknown",false,id==null?"invalid_track":"")
@@ -116,7 +119,8 @@ final class NativeWindowSongPresence {
     void markPending(String id,long revision,long ownerEpoch) {
         boolean notify=false;
         synchronized(this) {
-            if(matches(id,revision,ownerEpoch)&&signedIn) {
+            if(matches(id,revision,ownerEpoch)&&signedIn
+                    &&!"approved".equals(view.status)) {
                 ++generation;
                 localPending=true;
                 view=new View("pending",false,"");
@@ -139,7 +143,8 @@ final class NativeWindowSongPresence {
                 if(!isCurrent(request))return;
                 // Two confirmed identifiers can refer to the displayed revision.
                 // Compare exact-ID presence only; never join via title/artist.
-                if(alias==null) {
+                if(alias==null||"approved".equals(primary)
+                        &&(firstError==null||firstError.isEmpty())) {
                     apply(request,primary,firstError);
                     return;
                 }
@@ -148,7 +153,9 @@ final class NativeWindowSongPresence {
                         apply(request,combine(primary,firstError,secondary,secondError),
                             combinedError(primary,firstError,secondary,secondError)));
                 }catch(RuntimeException rejected) {
-                    apply(request,primary,"network_or_response_error");
+                    apply(request,
+                        combine(primary,firstError,null,"network_or_response_error"),
+                        combinedError(primary,firstError,null,"network_or_response_error"));
                 }
             });
         }catch(RuntimeException rejected) {
