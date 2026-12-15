@@ -119,12 +119,12 @@ public final class PublisherFileInfoRevisionJoinTest {
         List<PublisherFileInfoRevisionJoin.Candidate> candidates=Arrays.asList(
             candidate(track,wrapper,album,source,item,period));
         PublisherFileInfoRevisionJoin.Context[] contexts={
-            new PublisherFileInfoRevisionJoin.Context(session,8L,11L,13L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
-            new PublisherFileInfoRevisionJoin.Context(session,7L,12L,13L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
-            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,14L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,8L,11L,13L,17L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,12L,13L,17L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,14L,17L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
             new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,16L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
             new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,18L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
-            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,21L,20L,true,true,true,true,true,track,wrapper,album,source,item,23L,period)
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,17L,20L,true,true,true,true,true,track,wrapper,album,source,item,23L,period)
         };
         for(int i=0;i<contexts.length;i++)
             check(PublisherFileInfoRevisionJoin.STALE.equals(
