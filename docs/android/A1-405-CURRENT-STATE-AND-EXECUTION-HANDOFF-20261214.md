@@ -1,4 +1,4 @@
-> **HISTORICAL / SUPERSEDED FOR EXECUTION.** Этот файл сохраняется как архив предыдущих этапов и диагностических checkpoint'ов; в нём встречаются старые инструкции до merge и устаревшие HEAD/APK. Для текущей работы единственный источник истины — `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`. Не следовать старым шагам merge и не читать этот файл как стартовое ТЗ.
+> **HISTORICAL / SUPERSEDED FOR EXECUTION.** Этот файл сохраняется как архив предыдущих этапов и диагностических checkpoint'ов; в нём встречаются старые инструкции до merge и устаревшие HEAD/APK. Для текущей работы единственный источник истины — `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. Новая регрессия описана в `docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md`. Не следовать старым шагам merge и не читать этот файл как стартовое ТЗ.
 
 # CELIKOM Android A1-405 — актуальное состояние и handoff
 
@@ -6,7 +6,7 @@
 
 **Актуальный статус:** две ветки уже объединены, одна combined APK собрана и передана владельцу. Song-status исправлен только на уровне нейтрального wait label и диагностического dedup; exact Publisher Track ID binding остаётся открытой. Новая owner diagnostic показывает последнюю revision без Publisher ID и неполную выгрузку. Следующий чат продолжает работу в integration branch и после подтверждённого fix собирает одну обновлённую combined APK для HONOR 50. Account / Passport fix уже интегрирован и в этой задаче не переписывается.
 
-**Приоритет документа:** раздел 15 ниже — актуальный addendum и имеет преимущество над историческими разделами 1–12, если их старые планы/статусы расходятся с текущим состоянием.
+**Приоритет документа:** раздел 17 ниже — актуальный addendum и имеет преимущество над историческими разделами 1–12, если их старые планы/статусы расходятся с текущим состоянием.
 
 Следующий чат должен закончить song-status bug в уже существующей integration branch и выдать ровно одну обновлённую combined owner APK. Повторный merge не нужен.
 
@@ -466,3 +466,48 @@ On combined HEAD `a00b3018dd3dc29ca5d866a62453426058b00b18` the existing signed-
 - First run [#49358243330](https://github.com/manufact-test/nomusic/actions/runs/49358243330) failed due too-small static parser method guard (200,000); guard raised to 800,000 (actual 254,355). Successful run proves **audit executed**, not an Android fix. No Java/Node/Python product logic, runtime, audio, account/passport, package/signing, owner APK, releases or branch merges changed.
 - **Next narrow source question:** inspect only original concrete producers and their first **two or more** upstream hops, maintaining exact receiver/argument/field aliasing across branches to the specific original Track/MediaItem and actual selected source; then separately validate the general original trackId creator-key semantic relation with FileInfo positive references. Typed proximity/call graph alone is insufficient and cannot authorize binding. A1-405 remains **NOT ACCEPTED**.
 
+
+
+---
+
+## 17. Новая combined APK runtime-регрессия — 15.12.2026
+
+**Current status: P0 REGRESSION CONFIRMED / NOT ACCEPTED.** Этот раздел supersedes старые статусы о том, что owner runtime verification ещё только ожидается.
+
+### Владелец сообщил
+- ни одна песня не находится;
+- My Wave не работает;
+- в «Наших песнях» пропала подмена оригинального аудио.
+
+### Свежий owner TXT
+Источник: «Вставленный текст(20261215-074234).txt», bounded prefix/tail. Raw TXT не добавлять в GitHub; сам TXT не содержит проверяемых A1-405 commit/versionCode/APK SHA.
+
+- 5 FileInfo captures и 5 TRACK_ID_CAPTURED.
+- 5/5 FILEINFO_MEDIAITEM_FRAME = NO_EXACT_CALL_FRAME.
+- 38 FILEINFO_BIND NO_MATCH / NO_UNIQUE_CURRENT_REVISION_CANDIDATE.
+- 4 STRICT_JOIN_UNAVAILABLE; 36 STRICT_JOIN_STALE.
+- 7 presence checks skipped NO_EXACT_PUBLISHER_TRACK_ID.
+- Последний OWNER_EXPORT_SNAPSHOT — WAITING / NO_EXACT_PUBLISHER_TRACK_ID после 18.459 сек.
+- 5 parseResponse hook attempts — NO_MATCHING_METHOD; export summary NOT_REGISTERED.
+- 10 response observations — REQUEST_TRACKID_UNSEEN и RESPONSE_NOT_ELIGIBLE.
+- 8 Mode1 original-route observations — ORIGINAL_NON_OF6_RETURN.
+- Есть DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING.
+
+### Подтверждённые source blockers
+1. Producer MediaItem witness хранится только в ThreadLocal на время chain.proceed() и удаляется в finally. FileInfo request приходит позже/асинхронно, поэтому все пять захватов не получили exact call frame. Это не повод ослабить join; нужен explicit exact identity handoff через реальный async source path.
+2. Runtime parseResponse target discovery не находит matching method. Поэтому exact Request не связывается с Response; нужен проверенный exact Call → Response boundary.
+3. Stage B откладывает current setter/source proof, а Mode1 возвращает ORIGINAL_NON_OF6_RETURN. Нужен отдельный анализ аудиоподмены; нельзя считать, что один лишь grant или HTTP 2xx доказывает replacement.
+
+### Тестовый gap
+Текущий positive JVM test вручную прикрепляет MediaItem к synthetic Request. Он не проверяет реальный producer-return → delayed FileInfo invocation. Добавить async integration test и отдельный Call/Response identity test.
+
+### Дальнейшие действия
+- Исправить producer → FileInfo/MediaSession async witness.
+- Исправить exact FileInfo Request → Call → Response correlation.
+- Восстановить и реально проверить Stage B audio replacement.
+- Прогнать полный Java/Node/Python/Gradle/Android13/retained regression suite.
+- Не менять frozen audio baseline, MAINLINE-1, Account / Passport P0, package или signer.
+- Следующую одну combined APK строить только после всех gates и нового явного owner approval; UPDATE_EXISTING only.
+- Owner retest — только на HONOR 50, не просить второй телефон и не очищать данные.
+
+**Текущая APK #49520320141 не принята.** Build/Redroid startup PASS не означает функциональный PASS.
