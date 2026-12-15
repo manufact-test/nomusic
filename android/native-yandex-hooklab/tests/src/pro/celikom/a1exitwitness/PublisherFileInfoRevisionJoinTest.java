@@ -1,0 +1,219 @@
+package pro.celikom.a1exitwitness;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+public final class PublisherFileInfoRevisionJoinTest {
+    private static void check(boolean value,String name) {
+        if(!value)throw new AssertionError(name);
+    }
+
+    private static final class FakeToken {
+        final int uid;
+        final Object binder;
+        FakeToken(int uid,Object binder){this.uid=uid;this.binder=binder;}
+        @Override public boolean equals(Object other) {
+            if(!(other instanceof FakeToken))return false;
+            FakeToken token=(FakeToken)other;
+            return uid==token.uid&&binder==token.binder;
+        }
+        @Override public int hashCode(){return uid*31+System.identityHashCode(binder);}
+    }
+
+    private static NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request(
+            Object session,boolean prefetch) {
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation correlation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        return correlation.recordAndGet("digest","123456",session,7L,11L,13L,
+            17L,19L,1000L,prefetch);
+    }
+
+    private static PublisherFileInfoRevisionJoin.Context context(
+            Object session,Object track,Object wrapper,Object album,Object source,
+            Object item,Object period) {
+        return new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,
+            21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period);
+    }
+
+    private static PublisherFileInfoRevisionJoin.Candidate candidate(
+            Object track,Object wrapper,Object album,Object source,Object item,Object period) {
+        return new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
+            source,item,23L,period,true,true,true,false);
+    }
+
+    private static void positiveAndOrderIndependence() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        PublisherFileInfoRevisionJoin.Context context=context(
+            session,track,wrapper,album,source,item,period);
+        PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
+            track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Collections.emptyList())),
+            "request before WrapperBirth stays unavailable");
+        check(PublisherFileInfoRevisionJoin.MATCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(candidate))),
+            "same Request joins when exact WrapperBirth arrives");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request later=request(session,false);
+        check(PublisherFileInfoRevisionJoin.MATCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(later,context,Arrays.asList(candidate))),
+            "WrapperBirth before Request joins without time-window matching");
+    }
+
+    private static void sessionAndTokenIdentity() {
+        Object session=new Object(),otherSession=new Object();
+        Object track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        PublisherFileInfoRevisionJoin.Context other=context(
+            otherSession,track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.DIFFERENT.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,other,Arrays.asList(
+                candidate(track,wrapper,album,source,item,period)))),
+            "different MediaSession instance rejected");
+
+        Object binderA=new Object(),binderB=new Object();
+        check(!PublisherFileInfoRevisionJoin.sameSessionToken(
+            new FakeToken(1000,binderA),new FakeToken(1000,binderB)),
+            "same UID but different Binder endpoint rejected");
+        check(PublisherFileInfoRevisionJoin.sameSessionToken(
+            new FakeToken(1000,binderA),new FakeToken(1000,binderA)),
+            "Token wrapper reconstructed around same Binder endpoint accepted");
+    }
+
+    private static void prefetchAndMissingProofsFailClosed() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
+            track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.PREFETCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,true),
+                context(session,track,wrapper,album,source,item,period),
+                Arrays.asList(candidate))),"proven prefetch rejected");
+        PublisherFileInfoRevisionJoin.Context noController=new PublisherFileInfoRevisionJoin.Context(
+            session,7L,11L,13L,21L,19L,false,false,true,true,true,
+            track,wrapper,album,source,item,23L,period);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false),noController,
+                Arrays.asList(candidate))),"missing controller-token witness unavailable");
+        PublisherFileInfoRevisionJoin.Context noMetadata=new PublisherFileInfoRevisionJoin.Context(
+            session,7L,11L,13L,21L,19L,true,true,false,true,true,
+            track,wrapper,album,source,item,23L,period);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false),noMetadata,
+                Arrays.asList(candidate))),"missing metadata revision proof unavailable");
+        PublisherFileInfoRevisionJoin.Context noSource=new PublisherFileInfoRevisionJoin.Context(
+            session,7L,11L,13L,21L,19L,true,true,true,false,false,
+            track,wrapper,album,source,item,23L,period);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false),noSource,
+                Arrays.asList(candidate))),"prefetchProven=false is not current-source proof");
+    }
+
+    private static void everyRevisionMismatchIsStale() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        List<PublisherFileInfoRevisionJoin.Candidate> candidates=Arrays.asList(
+            candidate(track,wrapper,album,source,item,period));
+        PublisherFileInfoRevisionJoin.Context[] contexts={
+            new PublisherFileInfoRevisionJoin.Context(session,8L,11L,13L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,12L,13L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,14L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,16L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,21L,20L,true,true,true,true,true,track,wrapper,album,source,item,23L,period)
+        };
+        for(int i=0;i<contexts.length;i++)
+            check(PublisherFileInfoRevisionJoin.STALE.equals(
+                PublisherFileInfoRevisionJoin.evaluate(request,contexts[i],candidates)),
+                "revision/epoch mismatch "+i);
+    }
+
+    private static void sourceIdentityAndAmbiguity() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        PublisherFileInfoRevisionJoin.Context context=context(
+            session,track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.DIFFERENT.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(
+                candidate(new Object(),wrapper,album,source,item,period)))),
+            "same ID on another Track object rejected");
+        check(PublisherFileInfoRevisionJoin.AMBIGUOUS.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(
+                candidate(track,wrapper,album,source,item,period),
+                candidate(new Object(),new Object(),new Object(),new Object(),
+                    new Object(),new Object())))),
+            "duplicate creator key is ambiguous");
+        PublisherFileInfoRevisionJoin.Candidate staleGeneration=
+            new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
+                source,item,24L,period,true,true,true,false);
+        check(PublisherFileInfoRevisionJoin.STALE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,
+                Arrays.asList(staleGeneration))),"source generation mismatch rejected");
+        PublisherFileInfoRevisionJoin.Candidate stalePeriod=
+            new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
+                source,item,23L,new Object(),true,true,true,false);
+        check(PublisherFileInfoRevisionJoin.STALE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,
+                Arrays.asList(stalePeriod))),"PeriodID mismatch rejected");
+        PublisherFileInfoRevisionJoin.Candidate weakLost=
+            new PublisherFileInfoRevisionJoin.Candidate("123456",null,wrapper,album,
+                source,item,23L,period,true,true,true,false);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,
+                Arrays.asList(weakLost))),"lost weak identity fails closed");
+    }
+
+    private static void suspensionAndMetadataObjectIdentity() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
+            track,wrapper,album,source,item,period);
+        PublisherFileInfoRevisionJoin.Context suspended=new PublisherFileInfoRevisionJoin.Context(
+            session,7L,11L,13L,21L,19L,true,true,true,false,false,
+            track,wrapper,album,source,item,23L,period);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,suspended,Arrays.asList(candidate))),
+            "suspension does not turn stale source into current");
+        check(PublisherFileInfoRevisionJoin.MATCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,
+                context(session,track,wrapper,album,source,item,period),
+                Arrays.asList(candidate))),"same session/source can match after resume");
+
+        Object readback=new Object(),compatCached=readback,parcelClone=new Object();
+        check(PublisherFileInfoRevisionJoin.sameLocalMetadataReference(readback,compatCached),
+            "MediaMetadataCompat local cache preserves same-process identity");
+        check(!PublisherFileInfoRevisionJoin.sameLocalMetadataReference(readback,parcelClone),
+            "MediaMetadata Parcel clone is not treated as same Java object");
+        Object compatParcelRoundTrip=new Object();
+        check(!PublisherFileInfoRevisionJoin.sameLocalMetadataReference(
+            readback,compatParcelRoundTrip),"compat Parcel round-trip is unavailable");
+    }
+
+    private static void weakSessionLoss() {
+        Object session=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        request.mediaSession.clear();
+        PublisherFileInfoRevisionJoin.Context context=new PublisherFileInfoRevisionJoin.Context(
+            session,7L,11L,13L,21L,19L,true,true,true,true,true,
+            new Object(),new Object(),new Object(),new Object(),new Object(),23L,new Object());
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Collections.emptyList())),
+            "collected MediaSession weak reference unavailable");
+    }
+
+    public static void main(String[] args) {
+        positiveAndOrderIndependence();
+        sessionAndTokenIdentity();
+        prefetchAndMissingProofsFailClosed();
+        everyRevisionMismatchIsStale();
+        sourceIdentityAndAmbiguity();
+        suspensionAndMetadataObjectIdentity();
+        weakSessionLoss();
+        System.out.println("A1_405_PUBLISHER_FILEINFO_REVISION_JOIN_TESTS_PASS");
+    }
+}
