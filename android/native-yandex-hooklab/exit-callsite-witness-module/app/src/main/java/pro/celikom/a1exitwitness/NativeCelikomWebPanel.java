@@ -693,6 +693,7 @@ final class NativeCelikomWebPanel {
                 if(uploadBusy||chosenUri==null||chosenMetadata==null||chosenSong==null)return;
                 if(!control.hasSession())return;
                 final NativeCurrentSong.Snapshot pinnedUpload=chosenSong;
+                final long uploadOwnerEpoch=control.ownerEpoch();
                 boolean existingUploadGrant=control.hasFreshFileInfoGrant(
                     pinnedUpload.id,pinnedUpload.revision)
                     ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id)
@@ -723,6 +724,15 @@ final class NativeCelikomWebPanel {
                     chosenUri=null;
                     chosenMetadata=null;
                     chosenSong=null;
+                    // A late upload response must not update a different owner/song.
+                    if(uploadOwnerEpoch!=control.ownerEpoch()
+                            ||!windowPresence.matches(pinnedUpload.id,
+                                pinnedUpload.revision,uploadOwnerEpoch)
+                            ||!songState.same(pinnedUpload,true)) {
+                        send("upload",json("status","track_changed",
+                            "message","Текущая песня или аккаунт изменились."));
+                        return;
+                    }
                     String status=result==null?"error":result.optString("status","");
                     if(control.hasFreshFileInfoGrant(pinnedUpload.id,pinnedUpload.revision)
                             ||control.hasVerifiedCurrentTrackReplacement(pinnedUpload.id)
