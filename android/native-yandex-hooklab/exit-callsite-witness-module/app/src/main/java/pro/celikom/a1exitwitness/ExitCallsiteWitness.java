@@ -535,6 +535,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.HashSet<>();
     private final java.util.Set<Method> fckOkHttpExecuteHookedMethods =
         new java.util.HashSet<>();
+    private final java.util.Set<Method> fckRetrofitEnqueueHookedMethods =
+        new java.util.HashSet<>();
+    private final java.util.Set<Method> fckRetrofitExecuteHookedMethods =
+        new java.util.HashSet<>();
     private final java.util.Set<Method> fckOkHttpCallbackResponseHookedMethods =
         new java.util.HashSet<>();
     private final java.util.concurrent.atomic.AtomicInteger fckOkHttpCallFactoryEvents =
@@ -4818,6 +4822,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         try {
                             if(FckOkHttpCallContract.isRetrofitCallInstance(callResult)) {
                                 rememberFileInfoCallRequest(callResult,fileInfoRequest);
+                                installFckRetrofitCallResponseWitness(
+                                    callResult, "RETROFIT_CALL_INSTANCE");
                                 installFckOkHttpCallParseResponseWitness(
                                     callResult, "RETROFIT_CALL_INSTANCE");
                             }
@@ -5089,9 +5095,80 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     /**
-     * Capture the exact OkHttp Call created inside the original FileInfo API invocation.
-     * Only the synchronous API-call scope is ThreadLocal; the Call -> Response handoff
-     * is retained by weak object identity and is safe across executor/thread boundaries.
+     * Retrofit's proxy returns a Call before OkHttp creates its raw Call.
+     * Scope the exact Request around the later Retrofit enqueue/execute call,
+     * because OkHttpClient.newCall() is normally invoked from that lifecycle.
+     */
+    private synchronized void installFckRetrofitCallResponseWitness(
+            Object callInstance,String loaderOrigin) {
+        if(callInstance==null || !FckOkHttpCallContract.isRetrofitCallInstance(callInstance))
+            return;
+        boolean enqueueRegistered=false;
+        boolean executeRegistered=false;
+        for(Object candidate:FckOkHttpCallContract.callDelegateInstances(callInstance)) {
+            for(Method method:
+                    FckOkHttpCallContract.matchingRetrofitEnqueueMethodsForInstance(candidate)) {
+                if(fckRetrofitEnqueueHookedMethods.contains(method)) {
+                    enqueueRegistered=true;
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            Object exactCall=chain.getThisObject();
+                            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
+                                fileInfoRequestForCall(exactCall);
+                            boolean pushed=request!=null;
+                            if(pushed)fckFileInfoCallResponseCorrelation.pushApiRequest(request);
+                            try {
+                                return chain.proceed();
+                            } finally {
+                                if(pushed)fckFileInfoCallResponseCorrelation.popApiRequest(request);
+                            }
+                        });
+                    fckRetrofitEnqueueHookedMethods.add(method);
+                    enqueueRegistered=true;
+                } catch(Throwable ignored) { }
+            }
+            for(Method method:
+                    FckOkHttpCallContract.matchingRetrofitExecuteMethodsForInstance(candidate)) {
+                if(fckRetrofitExecuteHookedMethods.contains(method)) {
+                    executeRegistered=true;
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            Object exactCall=chain.getThisObject();
+                            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
+                                fileInfoRequestForCall(exactCall);
+                            boolean pushed=request!=null;
+                            if(pushed)fckFileInfoCallResponseCorrelation.pushApiRequest(request);
+                            try {
+                                return chain.proceed();
+                            } finally {
+                                if(pushed)fckFileInfoCallResponseCorrelation.popApiRequest(request);
+                            }
+                        });
+                    fckRetrofitExecuteHookedMethods.add(method);
+                    executeRegistered=true;
+                } catch(Throwable ignored) { }
+            }
+        }
+        if(enqueueRegistered)
+            emit("AUDIO_FCK_RETROFIT_ENQUEUE_HOOK",loaderOrigin,"REGISTERED");
+        if(executeRegistered)
+            emit("AUDIO_FCK_RETROFIT_EXECUTE_HOOK",loaderOrigin,"REGISTERED");
+        if(!enqueueRegistered && !executeRegistered)
+            emit("AUDIO_FCK_RETROFIT_CALL_HOOK",loaderOrigin,"NO_MATCHING_METHOD");
+    }
+
+    /**
+     * Capture the exact OkHttp Call created while the exact Retrofit Call is executing.
+     * The short-lived ThreadLocal is pushed around Retrofit enqueue/execute only;
+     * Call -> Response identity is retained weakly across callback threads.
      */
     private synchronized void installFckOkHttpCallFactoryWitness(
             ClassLoader loader,String loaderOrigin) {
@@ -12307,6 +12384,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 output.write(("event=AUDIO_FCK_OKHTTP_CALL_FACTORY_HOOK;origin=EXPORT_SUMMARY;error="
                     +(fckOkHttpCallFactoryHookReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_RETROFIT_CALL_HOOKS;origin=EXPORT_SUMMARY;error="
+                    +(!fckRetrofitEnqueueHookedMethods.isEmpty() || !fckRetrofitExecuteHookedMethods.isEmpty()
+                        ?"REGISTERED":"NOT_REGISTERED")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 output.write(("event=AUDIO_FCK_OKHTTP_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error="
                     +(fckOkHttpResponseHookReady?"REGISTERED":"NOT_REGISTERED")

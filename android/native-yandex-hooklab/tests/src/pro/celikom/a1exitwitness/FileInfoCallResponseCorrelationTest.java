@@ -131,21 +131,32 @@ public final class FileInfoCallResponseCorrelationTest {
             "related exact delegate identities do not poison Request");
     }
 
-    private static void apiRequestScopeCapturesCallBeforeAsyncResponse() throws Exception {
+    private static void retrofitExecutionScopeCapturesOkHttpCallAfterApiReturns()
+            throws Exception {
         FileInfoCallResponseCorrelation correlation = new FileInfoCallResponseCorrelation();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
             request("901234");
+        Object retrofitCall = new Object();
         Object rawCall = new Object();
         Object rawResponse = new Object();
 
-        correlation.pushApiRequest(request);
+        check(correlation.rememberRetrofitCall(retrofitCall,request),
+            "proxy return stores exact Retrofit Call -> Request");
+        check(correlation.currentApiRequest() == null,
+            "original API invocation has already returned before Call execution");
+        check(correlation.requestForRetrofitCall(retrofitCall) == request,
+            "later Retrofit enqueue resolves the original Request by Call identity");
+
+        // Models the short scope around Retrofit Call.enqueue/execute. OkHttpClient.newCall()
+        // is created synchronously inside this execution scope, not during proxy creation.
+        correlation.pushApiRequest(correlation.requestForRetrofitCall(retrofitCall));
         check(correlation.currentApiRequest() == request,
-            "exact Request is scoped during original API invocation");
+            "exact Request is scoped during later Retrofit execution");
         check(correlation.rememberCurrentOkHttpCall(rawCall),
-            "OkHttp Call created inside API scope is linked by exact identity");
+            "OkHttp Call created during Retrofit execution is linked by exact identity");
         correlation.popApiRequest(request);
         check(correlation.currentApiRequest() == null,
-            "API scope is cleared after original invocation returns");
+            "execution scope is cleared before asynchronous response callback");
 
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread callbackThread = new Thread(() -> {
@@ -191,7 +202,7 @@ public final class FileInfoCallResponseCorrelationTest {
         transportLayersRemainSeparate();
         callAndResponseConflictsFailClosed();
         oneRequestMayHaveMultipleExactCallIdentities();
-        apiRequestScopeCapturesCallBeforeAsyncResponse();
+        retrofitExecutionScopeCapturesOkHttpCallAfterApiReturns();
         collectedWeakCallReferenceIsPruned();
         System.out.println("A1_405_FILEINFO_CALL_RESPONSE_CORRELATION_TESTS_PASS");
     }

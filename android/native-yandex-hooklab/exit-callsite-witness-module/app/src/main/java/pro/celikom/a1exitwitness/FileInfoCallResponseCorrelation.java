@@ -43,7 +43,7 @@ final class FileInfoCallResponseCorrelation {
         return rememberCall(okHttpCallLinks, call, request);
     }
 
-    /** Scoped only to synchronous Retrofit API invocation / OkHttp Call creation. */
+    /** Short-lived scope around the exact Retrofit Call execution that creates OkHttp Call. */
     synchronized void pushApiRequest(
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
         if (request == null) return;
