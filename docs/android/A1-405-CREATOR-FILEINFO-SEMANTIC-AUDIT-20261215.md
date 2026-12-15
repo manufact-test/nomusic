@@ -88,7 +88,7 @@ The Python source contract now asserts the complete creator/FileInfo same-object
 - Ephemeral generated targets and build output removed.
 - No APK output and no workflow artifacts.
 
-The current branch HEAD after test/contract updates is `fbe56332c0bd2ecb911c1c061336552b809be5f7`. The Java runtime source did not change after the compile checkpoint; later commits updated tests/contracts only.
+The last source/test checkpoint is `fbe56332c0bd2ecb911c1c061336552b809be5f7`. The Java runtime source did not change after the compile checkpoint; subsequent commits updated documentation only. Fetch the live branch HEAD before continuing.
 
 Owner validation [Actions #49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — **SUCCESS**; `build-and-deliver` — **SKIPPED**.
 
