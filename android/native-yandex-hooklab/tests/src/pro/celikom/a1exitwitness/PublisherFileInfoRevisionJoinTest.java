@@ -23,10 +23,20 @@ public final class PublisherFileInfoRevisionJoinTest {
 
     private static NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request(
             Object session,boolean prefetch) {
+        return request(session,prefetch,null);
+    }
+
+    private static NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request(
+            Object session,boolean prefetch,Object mediaItem) {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation correlation=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
-        return correlation.recordAndGet("digest","123456",session,7L,11L,13L,
-            17L,19L,1000L,prefetch);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
+            correlation.recordAndGet("digest","123456",session,7L,11L,13L,
+                17L,19L,1000L,prefetch);
+        if(mediaItem!=null)
+            check(correlation.attachMediaItemWitness(request,mediaItem,7L,23L),
+                "exact producer MediaItem witness attaches");
+        return request;
     }
 
     private static PublisherFileInfoRevisionJoin.Context context(
@@ -45,7 +55,7 @@ public final class PublisherFileInfoRevisionJoinTest {
     private static void positiveAndOrderIndependence() {
         Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
         Object source=new Object(),item=new Object(),period=new Object();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false,item);
         PublisherFileInfoRevisionJoin.Context context=context(
             session,track,wrapper,album,source,item,period);
         PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
@@ -56,7 +66,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         check(PublisherFileInfoRevisionJoin.MATCH.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(candidate))),
             "same Request joins when exact WrapperBirth arrives");
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request later=request(session,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request later=request(session,false,item);
         check(PublisherFileInfoRevisionJoin.MATCH.equals(
             PublisherFileInfoRevisionJoin.evaluate(later,context,Arrays.asList(candidate))),
             "WrapperBirth before Request joins without time-window matching");
@@ -166,6 +176,65 @@ public final class PublisherFileInfoRevisionJoinTest {
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,
                 Arrays.asList(weakLost))),"lost weak identity fails closed");
+    }
+
+    private static void mediaItemWitnessMustBeExactAndFailClosed() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        PublisherFileInfoRevisionJoin.Context context=context(
+            session,track,wrapper,album,source,item,period);
+        PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
+            track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.MATCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false,item),
+                context,Arrays.asList(candidate))),
+            "same exact producer MediaItem proves the creator/FileInfo semantic join");
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false),
+                context,Arrays.asList(candidate))),
+            "missing producer MediaItem witness is unavailable");
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request(session,false,new Object()),
+                context,Arrays.asList(candidate))),
+            "different producer MediaItem is unavailable");
+
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation conflictCorrelation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request conflict=
+            conflictCorrelation.recordAndGet("digest","123456",session,7L,11L,13L,
+                17L,19L,1000L,false);
+        check(conflictCorrelation.attachMediaItemWitness(conflict,item,7L,23L),
+            "first exact producer frame attaches");
+        check(!conflictCorrelation.attachMediaItemWitness(conflict,new Object(),7L,23L)
+                &&conflict.mediaItemConflicted,
+            "second different producer item permanently conflicts the request");
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(conflict,context,Arrays.asList(candidate))),
+            "conflicted producer item witness is unavailable");
+
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation wrongOwnerCorrelation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request wrongOwner=
+            wrongOwnerCorrelation.recordAndGet("digest","123456",session,7L,11L,13L,
+                17L,19L,1000L,false);
+        check(!wrongOwnerCorrelation.attachMediaItemWitness(wrongOwner,item,8L,23L),
+            "different owner epoch cannot attach");
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(wrongOwner,context,Arrays.asList(candidate))),
+            "different owner epoch is unavailable");
+
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request noCallSequence=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation().recordAndGet(
+                "digest","123456",session,7L,11L,13L,17L,19L,1000L,false);
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation noCallSequenceCorrelation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        noCallSequence=noCallSequenceCorrelation.recordAndGet(
+            "digest","123456",session,7L,11L,13L,17L,19L,1000L,false);
+        check(!noCallSequenceCorrelation.attachMediaItemWitness(noCallSequence,item,7L,0L),
+            "zero producer call sequence cannot attach");
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(noCallSequence,context,Arrays.asList(candidate))),
+            "missing producer call sequence is unavailable");
     }
 
     private static void missingCreatorFileInfoSemanticsFailClosed() {
@@ -287,6 +356,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         prefetchAndMissingProofsFailClosed();
         everyRevisionMismatchIsStale();
         sourceIdentityAndAmbiguity();
+        mediaItemWitnessMustBeExactAndFailClosed();
         missingCreatorFileInfoSemanticsFailClosed();
         suspensionAndMetadataObjectIdentity();
         metadataReadbackRevisionReceipt();
