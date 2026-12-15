@@ -257,6 +257,15 @@ public final class NativeWindowSongPresenceTest {
         check("pending".equals(status(fallback))
                 &&fallback.publisherForStatus("5004",105,1)==null,
             "Account generation must reject prior user metadata replies");
+        fallback.markPending("5004",105,2);
+        check("pending".equals(status(fallback)),"Successful metadata-bound submit locks CTA");
+        fallback.observe("5004",null,105,2,true,
+            "Кандидат другой","Артист","Альбом",185000);
+        checking(fallback);
+        metadataReplies.get(7).done("9105","none","");
+        check("none".equals(status(fallback))
+                &&fallback.matchesPublisher("5004","9105",105,2),
+            "revised metadata in same displayed revision must clear old pending");
         fallback.close();
         check(!fallback.matches("5004",105,2),
             "Closed status resolver does not own stale song");
