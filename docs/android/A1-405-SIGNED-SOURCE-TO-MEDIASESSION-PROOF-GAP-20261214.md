@@ -369,3 +369,46 @@ Both workflows were corrected to use the single SDK root exported by `setup-andr
 The owner build workflow's actual APK job remains SKIPPED. No Java compile PASS, APK, DEX package proof, Redroid install or HONOR 50 runtime proof is claimed until #49513201373 completes.
 
 The generator now resolves the exact signed Yandex MediaItem formal, not the AndroidX framework MediaItem type. This is target identification only; it does not close the independent creator/FileInfo semantic proof.
+
+
+## 2026-12-15.4 targeted creator / FileInfo semantic audit and runtime join
+
+This section supersedes the earlier "Independent creator/FileInfo semantic proof remains missing" implementation status above. The static audit remains negative; the source now contains a stricter runtime proof condition that must still be observed on HONOR 50.
+
+### Bounded static audit result
+
+Read-only workflow [#49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) completed successfully against the pinned signed original. It confirms the FileInfo `@Query(trackId)` annotation but returns:
+
+- `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`.
+- One annotated FileInfo entrypoint declared on an interface; no concrete body in that declaring owner.
+- One original caller, zero same-method Track proximity.
+- 21 bounded inbound paths to the exact intermediate String field writer.
+- A Track-typed parameter exists on a source-creator path, but no same-formal Track-to-query path.
+- Branch-aware receiver result: `CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN`.
+- Direct original API method interception, same original live source and active generation are not statically proven.
+
+No broad DEX scan was repeated. This result is not reinterpreted as static semantic proof.
+
+### Runtime semantic join implemented
+
+The existing signed MediaItem producer call-frame and source-capture chain already carries the exact FileInfo Request MediaItem reference, ownerEpoch and callSequence, and revalidates it against the exact MediaSession metadata/source capture. That witness is now consumed by the semantic gate rather than left unused.
+
+- `PublisherFileInfoRevisionJoin.hasExactMediaItemWitness()` requires the same MediaItem object, no conflict, matching ownerEpoch and a positive producer callSequence.
+- `StageBAudioEvidence.publisherFileInfoCandidates()` sets `creatorFileInfoSemanticProven` only if the exact FileInfo request MediaItem is the same item independently linked to the exact creator Track/wrapper/Album/source, the query value equals the creator `tCa(String)` key, and the same current source/MediaSession revision tokens all match.
+- `PublisherFileInfoRevisionJoin.evaluate()` independently requires both the semantic flag and exact Request-to-candidate MediaItem identity before returning MATCH.
+- Any missing/collected/mismatched/conflicted MediaItem, owner mismatch, zero callSequence, ID mismatch, source/generation/PeriodID mismatch, stale revision, or ambiguous candidate remains fail-closed.
+
+This is a runtime semantic proof condition, not yet a runtime proof observation. The flag is not accepted merely because the source compiles.
+
+### Regression and source verification
+
+- Test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS. It includes positive exact MediaItem and negative missing/different/conflicted/wrong-owner/zero-callSequence cases, plus existing revision/source/ambiguity/suspension regressions and source contracts.
+- Source compile-only [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS on source checkpoint `7b4d37a3a23fc06133042afe3b44106c7ace2680`. All seven private targets generated from pinned XAPK; `:app:compileDebugJavaWithJavac` BUILD SUCCESSFUL; ephemeral targets/build output removed; no APK or workflow artifacts.
+- Owner validation [#49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — SUCCESS; `build-and-deliver` SKIPPED.
+- Current branch HEAD at documentation update: `1c0229fdf67676ac4bee3b36439424abedaf7f1c`.
+
+### Decision
+
+Source compile and host regressions are green. The static audit did not establish a direct source-level same-Track path; the new runtime semantic join requires an exact same-object/current-revision witness. It still needs a positive owner runtime observation on HONOR 50 after separate explicit permission for one combined APK.
+
+No APK was built, signed, exported, installed or uploaded. No account state was changed. A1-405 remains **NOT ACCEPTED** until the exact runtime join and the full owner device acceptance matrix pass.
