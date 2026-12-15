@@ -964,6 +964,17 @@ final class StageBAudioEvidence {
      * only rechecks existing original creator/selected-source identity.
      * It does not mint a new ticket or authorize alternate audio.
      */
+    /**
+     * Owner-accepted MAINLINE-1 source/creator reconciliation at a genuine
+     * eligible original FileInfo response. Read-only evidence: this does NOT
+     * mint a signed grant, authorize alternate audio or claim UI identity.
+     * Keep it independent of the newer strict MediaItem/status join.
+     */
+    synchronized boolean onAcceptedOriginalFileInfoResponseForAudio(String issuerId) {
+        return NativeGrantContract.isExactTrackId(issuerId)
+            && reconcileLateIssuerForSelectedSource(issuerId);
+    }
+
     synchronized String classifyConfirmedFileInfoCurrentSourceId(String issuerId) {
         return sourceBatchTrace==null?"CURRENT_SOURCE_ID_UNAVAILABLE":
             sourceBatchTrace.classifyCurrentSourceIssuerRelation(issuerId);

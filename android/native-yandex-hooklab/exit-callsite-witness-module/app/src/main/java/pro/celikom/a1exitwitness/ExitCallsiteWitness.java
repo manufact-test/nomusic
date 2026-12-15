@@ -5517,6 +5517,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         PublisherFileInfoRevisionJoin.Context responseJoinContext=recent
             ?currentPublisherFileInfoRevisionJoinContext(exactRequest,CURRENT_CUSTOMER_SONG.snapshot())
             :null;
+        // Restore the original accepted selected-source evidence independently.
+        // Its result never gates a FileInfo DTO patch or UI identity.
+        boolean originalSourceReconciled=eligible
+            && STAGE_B_AUDIO.onAcceptedOriginalFileInfoResponseForAudio(trackId);
+        if(count<=32)emit("AUDIO_FCK_ORIGINAL_SOURCE_WITNESS",
+            "MAINLINE_1",originalSourceReconciled?"RECONCILED":"UNAVAILABLE");
         boolean joined=eligible && recent
             && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(
                 exactRequest,trackId,responseJoinContext);

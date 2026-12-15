@@ -190,25 +190,18 @@ final class NativeOwnerControlPlane {
                 System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
         if(slot.cachedGrant!=null) {
             if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant)) {
+                // MAINLINE-1 audio cache is scoped by the signed publisher Track ID,
+                // owner epoch and grant TTL, NOT by UI MediaSession metadata revision.
+                // A stale/unknown UI revision must never evict a valid audio grant.
                 Long cachedRevision=fileInfoGrantRevisions.get(originalTrackId);
-                boolean sameRevision=customerRevision<0L
-                    ||(cachedRevision!=null
-                        &&cachedRevision.longValue()==customerRevision);
-                if(sameRevision) {
-                    if(customerRevision>=0L)
-                        markCurrentCustomerSongVersionApprovedFromAcceptedGrant(
-                            originalTrackId,customerRevision,owner,slot.cachedGrant);
-                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT);
-                    ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,
-                        "GRANT_CACHE","HIT");
-                    return;
-                }
-                // Same numeric Track ID, but a new visible metadata revision:
-                // never attach the old revision's grant to this snapshot.
-                fileInfoGrantCache.invalidate(originalTrackId,owner,slot.cachedGrant);
-                fileInfoGrantRevisions.remove(originalTrackId);
-                slot=fileInfoGrantCache.acquire(originalTrackId,owner,
-                    System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
+                if(customerRevision>=0L && cachedRevision!=null
+                        &&cachedRevision.longValue()==customerRevision)
+                    markCurrentCustomerSongVersionApprovedFromAcceptedGrant(
+                        originalTrackId,customerRevision,owner,slot.cachedGrant);
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT);
+                ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,
+                    "GRANT_CACHE","HIT");
+                return;
             } else {
                 NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_SIGNED_GRANT_REJECTED);
                 ExitCallsiteWitness.emitFileInfoCorrelation(originalTrackId,

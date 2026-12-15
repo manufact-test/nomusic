@@ -105,6 +105,40 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("rememberFileInfoRequestTrackId", fileinfo_branch)
         self.assertNotIn("onPublisherAnnotatedTrackId(", fileinfo_branch)
 
+    def test_owner_accepted_audio_stays_independent_of_ui_revision(self):
+        cache = OWNER[OWNER.index("void warmFileInfoGrantFromPublisherTrackId("):
+                      OWNER.index("final FileInfoGrantCache.Pending pending=")]
+        self.assertIn("if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant))", cache)
+        self.assertIn("NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT", cache)
+        self.assertIn('"GRANT_CACHE","HIT"', cache)
+        self.assertNotIn("boolean sameRevision=", cache)
+        self.assertNotIn("if(sameRevision)", cache)
+        # Negative regression: invalid signed grants still invalidate the cache.
+        self.assertIn("fileInfoGrantCache.invalidate(originalTrackId,owner,slot.cachedGrant)", cache)
+        self.assertIn("FILEINFO_SIGNED_GRANT_REJECTED", cache)
+        self.assertIn("cachedRevision.longValue()==customerRevision", cache)
+
+        response = EXIT[EXIT.index("private void processFckFileInfoResponse("):
+                        EXIT.index("private synchronized boolean markFckRawResponseProcessed")]
+        self.assertIn("hasRecentPlaybackFileInfoRequestTrackId(trackId)", response)
+        self.assertIn("STAGE_B_AUDIO.onAcceptedOriginalFileInfoResponseForAudio(trackId)", response)
+        self.assertIn("STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(", response)
+        self.assertLess(response.index("onAcceptedOriginalFileInfoResponseForAudio(trackId)"),
+                        response.index("onConfirmedOriginalFileInfoResponse("))
+        self.assertLess(response.index("if (!eligible || body == null)"),
+                        response.index("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)"))
+        self.assertNotIn("if (!eligible || body == null || !joined)", response)
+        # Negative regression: exact UI status remains fail-closed.
+        self.assertIn("if(joined && now!=null", response)
+        self.assertIn("trackId.equals(exactRequest.publisherTrackId)", response)
+        self.assertIn("owner.grantForFileInfoResponse(trackId)", response)
+
+        audio = STAGEB[STAGEB.index("onAcceptedOriginalFileInfoResponseForAudio("):
+                       STAGEB.index("synchronized String classifyConfirmedFileInfoCurrentSourceId")]
+        self.assertIn("NativeGrantContract.isExactTrackId(issuerId)", audio)
+        self.assertIn("reconcileLateIssuerForSelectedSource(issuerId)", audio)
+        self.assertNotIn("lifecycle.offerValidated", audio)
+
     def test_stage_b_fileinfo_join_uses_exact_request_and_no_time_window(self):
         intake = STAGEB[STAGEB.index("synchronized void onPublisherAnnotatedTrackId("):
                         STAGEB.index("synchronized void onPublisherAnnotatedTrackId(Object raw)")]
