@@ -106,14 +106,17 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(String", STAGEB)
         self.assertNotIn("onConfirmedOriginalFileInfoResponse(String", STAGEB)
 
-    def test_publisher_binding_is_gated_by_both_read_only_proof_legs(self):
+    def test_publisher_binding_requires_source_proof_after_metadata_revision_receipt(self):
         context = EXIT[EXIT.index("private PublisherFileInfoRevisionJoin.Context"):
                        EXIT.index("private boolean bindPendingFileInfoRequestTrackId(",
                                   EXIT.index("private PublisherFileInfoRevisionJoin.Context"))]
         bind_start = EXIT.index("private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current")
         bind_end = EXIT.index("private void discardPendingFileInfoRequestsForMediaSession",bind_start)
         bind = EXIT[bind_start:bind_end]
-        self.assertIn("false,false,false,false,false", context)
+        self.assertIn("currentMediaMetadataRevisionWitness", context)
+        self.assertIn("controllerTokenAvailable,controllerTokenMatches", context)
+        self.assertIn("metadataRevisionProven,false,false", context)
+        self.assertIn("null,null,null,null,null,-1L,null", context)
         self.assertLess(bind.index("joinPublisherFileInfoRequest"),
                         bind.index("setPublisherTrackId"))
         self.assertGreater(bind.rindex("joinPublisherFileInfoRequest"),
@@ -121,6 +124,25 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("restorePending", bind)
         self.assertIn("clearPublisherTrackIdIfExact", bind)
         self.assertIn("POST_BIND_REVALIDATION_FAILED", bind)
+
+    def test_media_controller_readback_is_bound_to_exact_selected_session_revision(self):
+        install = EXIT[EXIT.index("private synchronized void installReadOnlyCurrentSongMetadata()"):
+                       EXIT.index("private static String customerPlaybackStatus")]
+        self.assertIn('MediaController.class.getDeclaredMethod("getMetadata")', install)
+        self.assertIn("beginMediaControllerMetadataReadback", install)
+        self.assertIn("finishMediaControllerMetadataReadback", install)
+        self.assertIn("consumeMediaMetadataReadbackWitness(session,candidate)", install)
+        self.assertIn("recordMediaMetadataRevisionWitness(readback,session,candidate,metadata)", install)
+        self.assertIn("sameSessionToken", EXIT)
+        self.assertIn("sameLocalMetadataReference", EXIT)
+        self.assertIn("metadataSequence==readback.metadataSequence+1L", EXIT)
+        self.assertIn("currentMediaMetadataRevisionWitness", EXIT)
+        self.assertIn("request.metadataSequence!=witness.metadataSequence", EXIT)
+        self.assertIn("request.songRevision!=witness.snapshotRevision", EXIT)
+        self.assertIn("request.metadataCallbackSequence!=witness.metadataCallbackSequence", EXIT)
+        self.assertIn("CUSTOMER_METADATA_WITNESS_TTL_MS", EXIT)
+        self.assertNotIn("System.identityHashCode", EXIT)
+        self.assertNotIn("MediaMetadata.toString", EXIT)
 
     def test_strict_join_model_covers_revision_identity_binder_and_parcel_rules(self):
         for required in ("request.mediaSession.get()", "request.prefetchProven",
