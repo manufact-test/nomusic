@@ -6,6 +6,9 @@ on:
       - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
@@ -26,6 +29,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongStatusTraceTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
@@ -67,6 +71,8 @@ jobs:
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/MediaItemProducerWitnessRegistry.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
@@ -99,6 +105,7 @@ jobs:
           java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongStatusTraceTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
       - name: Run the actual embedded WebPanel renderer scenarios
         shell: bash
