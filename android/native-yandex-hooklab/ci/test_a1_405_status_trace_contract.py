@@ -340,8 +340,8 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("OUTPUT_NAME_405", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
-        # The installed owner build was 24025542; diagnostic updates must
-        # advance the actual workflow value, not pin the previous version.
+        # The phone has 24025547: build only a monotonic UPDATE_EXISTING APK,
+        # never repackage the installed owner version.
         configured = re.search(
             r"(?m)^\s+CELIKOM_A1_SOURCE_VERSION_CODE: '([0-9]+)'$",
             WORKFLOW,
@@ -349,9 +349,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025547)
+        self.assertEqual(int(configured.group(1)), 24025548)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
-        self.assertIn("int(version_code) > 24025546", WORKFLOW)
+        self.assertIn("int(version_code) > 24025547", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 
