@@ -81,12 +81,18 @@ jobs:
             --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
           mkdir -p "$RUNNER_TEMP/celikom-a1-405-source"
           f="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
-          curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+          set +e
+          download_info="$(curl --silent --show-error --location --retry 2 --max-time 180 \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/octet-stream" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
+            --write-out 'http=%{http_code} bytes=%{size_download} type=%{content_type}' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/736739728" \
-            --output "$f"
+            --output "$f")"
+          curl_status=$?
+          set -e
+          echo "pinned_source_asset_download_status=$curl_status $download_info"
+          test "$curl_status" = 0
           actual_size="$(stat -c '%s' "$f")"
           actual_sha="$(sha256sum "$f" | cut -d' ' -f1)"
           echo "pinned_source_asset_size=$actual_size sha256=$actual_sha"
