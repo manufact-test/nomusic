@@ -202,32 +202,72 @@
 
 Не удалять приложения, не очищать данные/cache, не выходить из аккаунтов. **A1-405 считается ACCEPTED только после явного PASS владельца на HONOR 50.**
 
-## 5. Первое сообщение для нового чата
+## 5. Первое сообщение для следующего чата
 
 Скопируй следующее сообщение целиком:
 
-Продолжаем CELIKOM Android A1-405. Работай только в существующей ветке `experiment/android-a1-405-combined-owner-honor50-20261214` репозитория `manufact-test/nomusic`. Не создавай ветки, не делай повторный merge: song-status и Account / Passport P0 уже объединены.
+Продолжаем CELIKOM Android A1-405. Работай только в существующей ветке experiment/android-a1-405-combined-owner-honor50-20261214 репозитория manufact-test/nomusic. Никаких новых веток, повторных merge или параллельных APK. Song-status и Android Account / Passport P0 уже объединены.
 
-Единственный актуальный документ с полным ТЗ: [`docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`](https://github.com/manufact-test/nomusic/blob/experiment/android-a1-405-combined-owner-honor50-20261214/docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md). Прочитай его целиком и выполняй пошагово. Не создавай новые документы без необходимости: в этом handoff уже собраны статус, исследования, точные blockers и план.
+Сначала полностью прочитай два документа:
+1. docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md — единственный актуальный handoff и полное ТЗ.
+2. docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md — полный статический аудит, точные proof gaps и новый addendum от 15.12.2026 по AOSP Android 13 Binder/Parcel.
 
-Текущая точка:
-- Последний проверенный code/test checkpoint: `f0df773af9a97da6a8859e88f635ed10e8babaf5`. После него добавлены только документационные коммиты; при старте проверь текущий live HEAD и продолжай в этой же ветке.
-- Последний Android runtime/source checkpoint: `c27dda9e748a18367239f4b87671072a18d00f2d`. После него Android runtime не менялся; `afc533f` — только read-only audit script, `f0df773` — только workflow trigger.
-- Lifecycle fix уже реализован в runtime commits `21f1200` и `a8121bb`; pending exact FileInfo handoff при временной suspension сохраняется.
-- Test-only regression suite прошёл на code/test checkpoint `f0df773`: Actions [#49401006152](https://github.com/manufact-test/nomusic/actions/runs/49401006152) SUCCESS. После этого в ветке были только документационные коммиты.
-- Последний read-only signed producer audit: Actions [#49400835112](https://github.com/manufact-test/nomusic/actions/runs/49400835112) SUCCESS. Он нашёл один typed `MEDIA_ITEM` edge на depth 3, но не доказал связь с выбранным source setter / generation / PeriodID и той же MediaSession metadata revision. Раскрыты writer value paths через `MediaController.getMetadata()` и `Parcelable.Creator.createFromParcel()`, но typed Track/MediaItem/source identity в этих values не найден. Verdict: `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
-- Owner build workflow #49401006169 был SKIPPED штатно. Новая APK НЕ собиралась. Последняя существующая APK — старая диагностическая сборка из #49347304331; она не содержит lifecycle runtime changes и не считается исправлением.
+Проверь live HEAD, чистоту рабочей директории и текущую ветку. Последний известный runtime/code-test checkpoint остаётся f0df773af9a97da6a8859e88f635ed10e8babaf5 / runtime checkpoint c27dda9e748a18367239f4b87671072a18d00f2d. После них были документационные изменения; не предполагай, что HEAD всё ещё равен старому SHA. Не переключайся на другие ветки.
 
-Что делать дальше:
-1. Сверить live HEAD и изменения после `f0df773`. Не повторять уже пройденные тесты без изменения исходников.
-2. Продолжить только узкий source proof, без повторного общего 254k-method scan: проследить exact depth-3 `MEDIA_ITEM` edge до original source setter / source generation / live PeriodID; проследить конкретный `MediaController` instance, его selected MediaSession, `getMetadata()` result, writer field и тот же object в `MediaSession.setMetadata()` / CELIKOM revision. Четыре same-receiver joins не доказывают уникального writer или dominance.
-3. Отдельно доказать, что creator `tCa(String)` для произвольных песен несёт тот же semantic Publisher Track ID, что annotated FileInfo `@Query(trackId)`; сверить positive FileInfo captures. Если обе связи не доказаны — никаких guessed binds, оставить fail-closed и записать конкретное отсутствующее звено.
-4. Lifecycle fix не переписывать с нуля. Сохранять same-session state при background/pause/lock/unlock/reopen, сбрасывать его только при реальной смене session/track/owner. Не добавлять polling, новый observer/source/endpoint, disk persistence или дополнительные Yandex запросы.
-5. Сохранить Account / Passport P0 и frozen audio baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`. Не менять package, signer, backend, Firebase, payments, original Yandex Music или рабочий звук. Не ослаблять revision, ownerEpoch, session, generation и stale-callback guards.
-6. Только после доказанного Publisher ID решения, lifecycle verification и полного PASS технических gates собрать ровно одну combined owner-signed APK существующим workflow `.github/workflows/android-a1-405-owner-build-only.yml`. Только `UPDATE_EXISTING`; не удалять приложения, не чистить data/cache, не выходить из аккаунтов. Проверить package `pro.celikom.yandex.nativeclonelab`, постоянный owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, source provenance и SHA-256.
-7. После сборки пройти Redroid Android 13 install/foreground gate, затем отдать APK владельцу для проверки на HONOR 50: собственные песни в My Wave, быстрые/медленные переключения, обычные песни без версии, pause/background/screen lock/unlock/reopen, отсутствие повторного поиска на той же песне, корректное обновление на другой песне, fail-closed buttons, исходный звук и отсутствие Account/Passport prompt.
+### Что уже сделано
 
-Не объявляй A1-405 завершённой до явного PASS владельца на HONOR 50. Не выпускай промежуточную APK, Draft Release или несколько вариантов. Если exact source proof не находится — не маскируй это UI-правкой и не выпускай сборку как готовое исправление.
+- Lifecycle fix реализован в runtime commits 21f1200 и a8121bb; pending exact FileInfo handoff при временной suspension сохраняется.
+- Test-only regression suite прошёл: Actions #49401006152 SUCCESS на code/test checkpoint f0df773.
+- Signed producer audit прошёл: Actions #49400835112 SUCCESS. Общий аудит 254 355 DEX methods уже выполнен; повторять его нельзя.
+- Зафиксированы пять producer methods, семь metadata-field writer methods, десять writer sites; источники writer values включают MediaController.getMetadata() и Parcelable.Creator.createFromParcel(). Ни один writer не доказал оригинальную Track/MediaItem/source identity.
+- Известен только один typed depth-3 MEDIA_ITEM edge: ba2e9f9cf849929d → 612d87030ce047ac, argument 1; depth-2 путь к c9b4a0f46919f22b не доказывает Track/source setter/PeriodID.
+- Положительные owner FileInfo captures для snapshot revisions 2/4/8/10 существуют, но TCA creator hook в тех захватах отсутствовал: AUDIO_NATIVE_TCA_CREATOR_HOOK=NO_HOOK. Это не доказательство tCa ↔ FileInfo для этих ревизий или произвольных песен.
+- В коде уже есть PublisherFileInfoRevisionCorrelation.Request с query ID/digest, weak MediaSession reference, ownerEpoch, metadataSequence, songRevision, callbackSequence, metadataCallbackSequence и prefetchProven=false.
+- Установлено, что proxy hook сейчас передаёт в Stage B только raw String до создания Request. Из-за этого Stage B использует unscoped/time-window matching.
+- В commit 2c679e09b3d2b2dd86f87410c86994bbf6f829bc восстановлена генерация шести private read-only TCA/source/Period targets. Actions #49408895819: unit tests генераторов SUCCESS (16 TCA + 4 active-period). build-and-deliver SKIPPED; реальная XAPK generation, DEX inclusion и APK/package checks ещё не выполнялись.
+- Исследован точный Android 13 AOSP tag android-13.0.0_r1. Java object identity MediaMetadata не переживает Binder/Parcel. MediaSession.Token сохраняет Binder endpoint; MediaController.getSessionToken().equals(selectedSession.getSessionToken()) — корректная проверка принадлежности controller к session. Подробности и исходники находятся во втором документе.
+- Никакой новой runtime-реализации per-revision TCA/FileInfo join пока нет. Новая APK не собиралась. A1-405 не принят.
+
+### Что нужно сделать дальше
+
+1. **Не повторять широкую диагностику.** Работай только с известными producer methods, единственным depth-3 edge ba2e9f9cf849929d → 612d87030ce047ac (arg 1), depth-2 c9b4a0f46919f22b и уже найденными writer sites. Не запускать повторный 254k-method scan или depth-4 reverse-caller scan, который снова потребует полного декодирования DEX.
+
+2. **Исправить передачу FileInfo evidence в Stage B.** В месте ExitCallsiteWitness.rememberFileInfoRequestTrackId() сначала создаётся точный PublisherFileInfoRevisionCorrelation.Request, затем этот же объект Request передаётся в Stage B. Убрать путь, где Stage B получает только raw String через onPublisherAnnotatedTrackId(raw) и сопоставляет его по временному окну. Не создавать второй Request и не реконструировать контекст по времени.
+
+3. **Сделать строгий read-only per-revision join.** Сопоставлять Request с существующим WrapperBirth (creator Track object + tCa(String) key) и существующим noteExactIssuerTicketAtSelectedSource() source link. Обязательные условия:
+   - weak MediaSession из Request жива и это точная выбранная MediaSession instance;
+   - controller.getSessionToken().equals(selectedSession.getSessionToken()) для controller, участвующего в metadata path;
+   - ownerEpoch, metadataSequence, songRevision, callbackSequence и metadataCallbackSequence соответствуют текущему request/revision и не устарели;
+   - exact query trackId == exact tCa(String) creator key в памяти;
+   - тот же Track object, wrapper, Album и source object chain;
+   - тот же source generation и live PeriodID;
+   - ровно один кандидат;
+   - повторная проверка всех ссылок и ревизий непосредственно до и после любого candidate bind.
+   - prefetchProven=false означает только «prefetch не доказан», а не «доказан current». Для положительного результата отдельно нужен current selected-source/generation/PeriodID witness. Доказанный prefetch никогда не авторизует текущий трек.
+
+4. **Правильно учитывать Binder/Parcel.** Не требовать MediaMetadata Java == между объектами по разные стороны Binder. Android 13 MediaController.getMetadata() получает Parcelable-копию; MediaSession.setMetadata() копирует вход через Builder до Binder, а system-server MediaSessionRecord копирует ещё раз. Local == допустим только между двумя ссылками, наблюдаемыми в одном app-process segment без нового Parcel round-trip. Если getMetadata() result локально передан в setter, можно доказать только это local reuse. Для session identity использовать framework Token.equals(), который сравнивает UID и Binder endpoint; не использовать Token object == и не полагаться на hashCode alone.
+
+5. **Связать metadata revision с CELIKOM snapshot.** Переиспользовать существующий installReadOnlyCurrentSongMetadata() hook на точном MediaSession.setMetadata() receiver. Он должен сохранять точный setter event, per-session metadataSequence и публикацию CELIKOM snapshot revision. Если используется getMetadata() readback, фиксировать controller token и metadataSequence до/после getter; при смене session/sequence/owner результат UNAVAILABLE. Не заменять отсутствующую identity связь title, artist, mediaId, content equality или близостью по времени.
+
+6. **Покрыть тестами положительные и отрицательные сценарии.** Обязательны: корректный same-session/current-source join; другой Binder token при том же UID и одинаковых метаданных; prefetch true; prefetchProven=false без current-source proof; stale callback и mismatch каждой revision/epoch sequence; смена session/generation/PeriodID; повторный ID у другого Track object; неоднозначные кандидаты; GC weak references; Request раньше WrapperBirth и наоборот; suspension/resume; MediaMetadata Parcel clone; MediaMetadataCompat local cache и compat Parcel round-trip. Любой mismatch — fail-closed, без bind.
+
+7. **Не переписывать lifecycle fix.** Сохранить same-session state при background/pause/lock/unlock/reopen, сбрасывать его только при реальной смене session/track/owner. Не добавлять polling, observers, новые song sources, endpoints, disk persistence или дополнительные Yandex requests.
+
+8. **Не трогать frozen/защищённые компоненты.** Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261. Сохранить Account / Passport P0, package pro.celikom.yandex.nativeclonelab, owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, backend/Firebase/payments, original Yandex Music, рабочий звук и все revision/ownerEpoch/session/generation/stale-callback guards. Не удалять приложение, не чистить data/cache и не менять аккаунты.
+
+9. **Учитывать blocker runtime evidence.** Новые TCA/source/controller-token hooks отсутствуют в старом owner diagnostic APK. Чтобы получить новые реальные runtime evidence, нужен APK с диагностическим witness, но действующее указание владельца запрещает промежуточную APK. Поэтому до отдельного явного решения владельца допустимы только source review, host/unit tests и документация. Не запускать build-and-deliver и не собирать APK самовольно. Когда source/unit этап завершён, чётко сообщить, что runtime proof заблокирован запретом на diagnostic APK, и запросить отдельное решение: разрешить один временный diagnostic APK либо согласовать один combined candidate APK с witness. Не подменять отсутствие runtime evidence статическими тестами.
+
+10. **Только после закрытия proof gaps и разрешения владельца** пройти все технические gates и собрать ровно одну combined owner-signed APK существующим workflow .github/workflows/android-a1-405-owner-build-only.yml. Проверить генерацию и упаковку всех шести private targets, source provenance, package и signer, SHA-256, Redroid Android 13 install/foreground gate. Использовать только UPDATE_EXISTING.
+
+11. **После технических gates передать APK владельцу для HONOR 50 acceptance.** Проверить собственные песни в My Wave, быстрые/медленные переключения, обычные песни без версии, pause/background/screen lock/unlock/reopen, отсутствие повторного поиска на той же песне, корректное обновление на другой песне, fail-closed buttons, исходный звук и отсутствие Account/Passport prompt.
+
+### Критерии завершения
+
+Publisher Track ID разрешено связывать только после доказательства обеих независимых связей:
+A. тот же оригинальный Track/MediaItem и selected source generation/PeriodID → exact metadata field / selected MediaSession revision → CELIKOM snapshot revision;
+B. тот же original Track object → creator tCa(String) key == FileInfo @Query(trackId) value на конкретной ревизии.
+
+До этого оставить fail-closed и не вызывать guessed setPublisherTrackId(). A1-405 не считать исправленной или принятой до полного технического PASS и явного PASS владельца на HONOR 50. Никаких промежуточных APK, Draft Release, Release, новых веток или merge.
 
 ## 6. 2026-12-15 follow-up — proof blockers and owner-build packaging
 
@@ -289,23 +329,42 @@ The existing A1-405 owner-build workflow has now been updated in commit `2c679e0
 
 Actions [#49408895819](https://github.com/manufact-test/nomusic/actions/runs/49408895819) completed SUCCESS. The `validate-private-target-generators` job passed Python compilation plus 16 TCA-generator unit tests and 4 active-period-target unit tests. The `build-and-deliver` job was SKIPPED: the actual signed-XAPK target-generation step and APK/package checks have not run in this research stage. Thus the current owner diagnostic still has no new runtime evidence; do not infer that the missing hooks are already active. Do not trigger the owner APK build during this research stage.
 
-### 6.5 Narrow read-only witness design if static proof remains inconclusive
+### 6.5 Исправленный read-only witness design после проверки AOSP Android 13
 
-If the targeted static pass cannot prove the joins, the feasible witness is an in-memory, fail-closed identity join using opaque object tokens only:
+Предыдущая формулировка о необходимости одного и того же Java MediaMetadata object через getMetadata() → Binder → setMetadata() неверна и заменена выводами AOSP Android 13 из supporting addendum. Binder/Parcel реконструирует MediaMetadata; требовать Java == через эту границу нельзя.
 
-1. MediaSession path: reuse the existing `installReadOnlyCurrentSongMetadata()` hook on `MediaSession.setMetadata()`. It already captures the exact `session` receiver and `candidate` metadata object, increments that session's metadata sequence, and updates the CELIKOM snapshot revision through `publishCurrentCustomerMediaSession()`. Add only a read-only `MediaController.getMetadata()`/session-token witness: assign opaque tokens to the controller, returned metadata object and session token; compare the returned metadata object by `==` with the exact `candidate` passed to the selected session's `setMetadata()`, and compare the controller token with that selected session's token (or underlying binder identity). Emit the join with the existing metadataSequence/revision/ownerEpoch. If the returned metadata object and setter argument are the same object, that proves it survived the intervening writer-field path without needing to log or inspect the private field value.
-2. Source path: use the six existing private queue/period/current-MediaItem/original-child targets now wired into the owner-build workflow; when that build is eventually authorized, correlate the exact MediaItem object token with the selected original source setter, source generation and live PeriodID.
-3. Publisher ID path: use the exact TCA creator target now wired into the owner-build workflow; correlate the creator's Track object token and `tCa(String)` digest with the FileInfo `@Query(trackId)` digest at each positive capture (revisions 2/4/8/10). A string/time-window match without the same Track token remains insufficient.
+1. **Session identity:** в точке MediaController.getMetadata() получить controller.getSessionToken(); сравнить его через Token.equals() с selectedSession.getSessionToken(). Дополнительно Request должен ссылаться на ту же живую MediaSession instance. Это доказывает session endpoint, а не Track/source.
+2. **Local metadata reuse:** если конкретный getMetadata() result после возврата хранится в app process и именно эта ссылка позже передаётся в MediaSession.setMetadata(), можно удержать только WeakReference и сравнить result == setter candidate при живых ссылках. Это доказывает только local reuse client-side Parcelable copy. Если был Parcel round-trip или другая реконструкция — UNAVAILABLE, не подменять equality содержимого.
+3. **Revision → CELIKOM snapshot:** использовать существующий installReadOnlyCurrentSongMetadata() hook на точном MediaSession.setMetadata() receiver. Сохранять metadataSequence и соответствующий CELIKOM snapshot revision из того же hook event. Для readback фиксировать metadataSequence до/после синхронного getMetadata(); если session/sequence/owner меняются — отклонить readback.
+4. **Source identity:** продолжить использовать шесть существующих private read-only targets для exact MediaItem → selected original source setter → source generation/live PeriodID. Не выводить source identity из MediaMetadata fields.
+5. **Publisher ID:** Request создаётся в ExitCallsiteWitness.rememberFileInfoRequestTrackId() и тот же Request передаётся Stage B. Join с WrapperBirth и noteExactIssuerTicketAtSelectedSource() требует exact query trackId == creator tCa(String) key, exact Track/wrapper/Album/source object chain, same session/ownerEpoch/metadataSequence/songRevision/callback guards, current source generation/PeriodID и unique candidate. prefetchProven=false не считается доказательством current.
 
-A source review found that the exact per-revision FileInfo context already exists. `ExitCallsiteWitness.rememberFileInfoRequestTrackId()` creates a `NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request` containing the query ID, its digest key, weak MediaSession reference, ownerEpoch, metadataSequence, songRevision, callbackSequence and metadataCallbackSequence. It is recorded with `prefetchProven=false` and is the source of the existing per-revision `FILEINFO_CAPTURE` events. However, the proxy hook calls `STAGE_B_AUDIO.onPublisherAnnotatedTrackId(raw)` before creating this Request; Stage B therefore sees only an unscoped string observation and uses the time-window matcher.
+Pseudocode, матрица положительных/отрицательных тестов, Parcel/MediaMetadataCompat caveats и ссылки на AOSP Android 13 находятся в docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md, раздел от 15.12.2026.
 
-The narrowest TCA/FileInfo witness does not need another API hook: pass the already-created exact Request to Stage B and reconcile it with the existing `WrapperBirth` (creator Track object + `tCa(String)` key) and existing `noteExactIssuerTicketAtSelectedSource()` source link. Require exact publisher-string equality, the same MediaSession object, ownerEpoch, songRevision and metadataSequence, plus the same creator Track/wrapper/Album/source object identities. Emit only per-revision digest and opaque identity-token outcomes. This is a feasible reuse of existing hooks/state, not a new Yandex request, endpoint, polling loop or disk store. It is not implemented yet and must remain fail-closed.
+Никаких raw IDs или object addresses в логи; для Track/wrapper/Album/source — только живые reference comparisons и opaque per-process tokens. Для session token разрешён именно framework Token.equals() (UID + Binder endpoint), но не hashCode alone. Сохранять bounded in-memory state, fail-closed и повторную проверку до/после candidate bind.
 
-The witness must not log raw IDs, private vendor symbols, URLs or account data; must not use `equals()`/`hashCode()` as identity; and must not add polling, song sources, endpoints, disk persistence or extra Yandex requests. It may use only the existing diagnostic output and bounded in-memory opaque tokens/digests.
 
-### 6.6 Decision and next bounded stage
+### 6.6 Решение и следующий bounded stage
 
-- Publisher Track ID remains **UNPROVEN / NOT BOUND**. Keep the existing fail-closed behavior.
-- Do not change Android runtime, audio behavior, Account/Passport P0, package, signer, backend or revision/session/generation guards in this stage.
-- Do not build or export an APK. No new branch, merge, Release or Draft Release.
-- Next: (a) only inspect intra-method identity flow in the already-known producer methods and the exact depth-3 methods. A depth-4 reverse-caller lookup without a precomputed xref would still require decoding all DEX method bodies again; do not run that broad pass. If it cannot be answered from the known methods, use the existing read-only source/Period hooks after target generation. (b) implement and test the per-revision TCA/FileInfo join by passing the existing `PublisherFileInfoRevisionCorrelation.Request` into Stage B and reconciling it with the existing `WrapperBirth`/source link; keep it diagnostic-only and fail-closed. (c) determine whether the controller/session join can be proven statically; otherwise add the narrow read-only `MediaController.getMetadata()`/session-token object witness by reusing the existing `MediaSession.setMetadata()` hook. The target-generation workflow is restored and its pure unit tests pass, but its actual XAPK generation/package gate has not run. Do not trigger `build-and-deliver` until the proof decision and technical gates are complete. Final APK remains gated on proof and the complete technical checks, followed by explicit HONOR 50 PASS.
+- Publisher Track ID остаётся **UNPROVEN / NOT BOUND**. Существующее fail-closed поведение сохраняется.
+- Android runtime, audio behavior, Account/Passport P0, package, signer, backend и revision/session/generation guards не менять без отдельного основания.
+- APK не собирать и не экспортировать. Новые ветки, merge, Release и Draft Release запрещены.
+- Следующий этап: (a) только узкая проверка известных producer methods, depth-3 edge ba2e9f9cf849929d → 612d87030ce047ac (arg 1) и depth-2 c9b4a0f46919f22b; не повторять broad DEX scan. (b) передать уже существующий Request в Stage B и реализовать строгий per-revision TCA/FileInfo join с WrapperBirth/source link; сначала diagnostic-only и fail-closed. (c) использовать Android 13 Token.equals() для controller→selected-session proof и не требовать MediaMetadata == через Binder. (d) добавить тесты из supporting addendum. (e) отдельно закрыть source Track/MediaItem → selected source setter/generation/PeriodID → MediaSession revision → CELIKOM snapshot.
+- Build blocker остаётся: commit 2c679e0 восстановил генераторы шести private targets, Actions #49408895819 прошёл unit tests, но build-and-deliver был SKIPPED. Реальная XAPK generation, DEX inclusion и package checks не проверены. Runtime witness отсутствует в текущем owner diagnostic APK.
+- Получить новые runtime evidence без APK невозможно, а промежуточная APK запрещена текущим указанием. Поэтому после source/unit tests остановиться и запросить отдельное решение владельца. Не запускать build-and-deliver без явного разрешения.
+- Только после обеих доказанных identity legs, полного PASS технических gates и отдельного разрешения владельца возможна одна combined owner-signed APK, затем Redroid Android 13 gate и HONOR 50 acceptance. A1-405 не принимать до явного PASS владельца.
+
+### 6.7 AOSP Android 13 Binder/Parcel findings — 15.12.2026
+
+Проверен точный AOSP tag android-13.0.0_r1. Подтверждено:
+
+- MediaController создаётся из MediaSession.Token, хранит binder/token, getMetadata() читает через ISessionController Binder, getSessionToken() возвращает connected token.
+- MediaSession создаёт Token из своего controller Binder; setMetadata() копирует вход через Builder и передаёт его в ISession.
+- MediaSessionRecord на стороне system_server копирует и хранит metadata; getMetadata() возвращает сохранённое значение через AIDL.
+- MediaMetadata Parcelable создаётся заново через CREATOR после Parcel. Java reference identity между исходным объектом и Binder-readback не сохраняется.
+- MediaSession.Token сериализует UID + strong Binder; Android 13 Token.equals() сравнивает UID и Binder endpoint. Это корректный session identity proof.
+- MediaMetadataCompat может держать original framework object только в локальном mMetadataFwk cache; этот cache не сериализуется в Parcel.
+
+Полный разбор, exact source links/line anchors, minimal pseudocode, positive/negative test matrix и APK blocker добавлены в supporting document: docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md. Это исследовательское и документационное обновление: runtime code не менялся, APK не собиралась.
+
+
