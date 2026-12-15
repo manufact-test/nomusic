@@ -25,8 +25,11 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
                                      "synchronized Request claimForNextMetadata")
         next_claim = self.between(SONG, "synchronized Request claimForNextMetadata",
                                   "synchronized boolean markBound")
-        binding = self.between(EXIT, "private boolean bindPendingFileInfoRequestTrackId(",
-                               "private void discardPendingFileInfoRequestsForMediaSession(")
+        binding = self.between(
+            EXIT,
+            "private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId,\n            long triggeringRequestSequence",
+            "private void discardPendingFileInfoRequestsForMediaSession(",
+        )
         publish = self.between(EXIT, "private void publishCurrentCustomerMediaSession(",
                                "private void selectLatestActiveCustomerMediaSession(")
         self.assertIn("currentPublisherTrackId.equals(request.publisherTrackId)", current_claim)
@@ -40,8 +43,18 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         self.assertIn("request.ownerEpoch!=ownerEpoch", SONG)
         self.assertIn("REQUEST_TTL_MS", SONG)
         self.assertIn("candidates.size()!=1", SONG)
-        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertIn("claimForCurrentMetadata(", binding)
+        self.assertNotIn("claimForNextMetadata(", binding)
+        self.assertIn("joinPublisherFileInfoRequest", binding)
+        self.assertLess(binding.index("joinPublisherFileInfoRequest"),
+                        binding.index("setPublisherTrackId"))
+        self.assertGreater(binding.rindex("joinPublisherFileInfoRequest"),
+                           binding.index("setPublisherTrackId"))
+        self.assertIn("restorePending", binding)
+        self.assertIn("clearPublisherTrackIdIfExact", binding)
         self.assertIn("publisherTrackIdForRevision(", binding)
+        self.assertIn("CURRENT_CUSTOMER_SONG.snapshot()==current", binding)
+        self.assertIn("markBound(", binding)
         self.assertIn("previousPublisherTrackId=previousSession==session", publish)
         self.assertIn("bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId)", publish)
         self.assertNotIn("publisherTrackId.equals(current.id)", binding)
@@ -50,7 +63,8 @@ class A1396UpperLevelSongIdentityPromoPassportTests(unittest.TestCase):
         # The real FileInfo grant prefetch is independent from revision binding:
         # it still warms the exact publisher ID and keeps the response path intact.
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
-        self.assertIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        self.assertNotIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
+        self.assertIn("fileInfoRequestForResponse(response)", EXIT)
         prefetch = self.between(OWNER, "void warmFileInfoGrantFromPublisherTrackId(",
                                 "NativeGrantContract.Grant grantForFileInfoResponse(")
         self.assertIn("fileInfoGrantCache.acquire(", prefetch)
