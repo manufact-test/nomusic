@@ -1,3 +1,5 @@
+> **Execution handoff superseded on 15.12.2026.** The current first message and complete task for the next chat is now `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. This file remains the prior handoff and evidence history; do not use its older runtime checkpoints as current state.
+
 # CELIKOM Android A1-405 — единое ТЗ для следующего чата
 Дата создания: 14.12.2026
 Последнее обновление: 15.12.2026
@@ -414,3 +416,36 @@ Read-only signed producer audit Actions [#49500018284](https://github.com/manufa
 3. Только после обеих identity legs — Android compile/package checks, generated private-target DEX inclusion, Redroid Android 13 gates и полный regression suite.
 4. **Не собирать APK без отдельного разрешения владельца.** Текущий код и host tests не являются основанием объявлять A1-405 исправленной или готовой к HONOR 50 acceptance.
 
+
+
+## 6.9 2026-12-15 exact MediaItem/source/Request runtime witness implementation
+
+This section supersedes the earlier §6.8 statement that the source/MediaItem leg remained unimplemented and that the join Context always carried null source references. A source-level witness path has now been added. It remains **unvalidated on HONOR 50**, and the separate creator/FileInfo semantic gate remains closed.
+
+**Runtime/source checkpoint:** `6f110ceb14d3bb27f497bf7e14f6d40a994bf455`  
+**Latest test checkpoint:** `de5b254fe74d2bcf5661f6ce42eeb8cc2b5b8309`  
+**Latest generator/CI checkpoint:** `4f4fec5239f36e8992104882b7a6fccad312e182`
+
+### Source changes
+
+1. `NativeRendererStreamEvidence` now records a bounded weak `CurrentMediaItemSourceWitness` only when the selected Timeline MediaItem is the exact same object as the original source MediaItem and the exact original source setter/generation, live queue slot, PeriodID UID/index pair, holder period/source and playback/holder IDs revalidate.
+2. `StageBAudioEvidence.exactCurrentSourceIdentity(source,item)` now exposes a read-only exact chain from the selected original source and MediaItem to the unique Track, wrapper and Album. It requires creator Track/Album identity, source setter ledger and unique original MediaItem link. No title, artist, media ID, queue order or time matching is used.
+3. A signed-target generator resolves only method token `612d87030ce047ac`, logical argument position 1, from the pinned publisher-signed XAPK. It checks that the exact formal is a MediaItem and that the target is unique. The generated `PrivateMediaItemSessionProducerTarget.java` is ephemeral, added to both owner packaging and source compile-only workflows, and removed in cleanup.
+4. `ExitCallsiteWitness.installMediaItemSessionProducerWitness(loader)` wraps that exact method with a ThreadLocal call frame containing the exact MediaItem object, ownerEpoch and monotonic callSequence. Original arguments/result are unchanged.
+5. The exact FileInfo Request now carries a weak MediaItem reference, ownerEpoch, callSequence and conflict bit. The proxy attaches only the currently active producer frame. A different MediaItem or callSequence poisons the Request witness.
+6. The MediaSession `setMetadata()` hook captures the current source identity from the same producer frame and stores it on the metadata revision witness.
+7. At join Context construction, `revalidateCurrentSourceJoinCapture()` requires the Request's MediaItem reference, ownerEpoch and callSequence to match the metadata/source capture exactly, then revalidates the live source, Track/wrapper/Album/MediaItem, source generation and PeriodID. Missing/stale/ambiguous references remain fail-closed.
+
+### Still-unresolved semantic gate
+
+`StageBAudioEvidence.publisherFileInfoCandidates()` explicitly sets `creatorFileInfoSemanticProven=false`. The current signed-original audit has not proven that arbitrary creator `tCa(String)` values are semantically identical to the annotated FileInfo `@Query(trackId)` for the same Track/revision. Therefore Publisher Track ID binding remains **UNPROVEN / NOT BOUND**, even if the new MediaItem/source/MediaSession witness is observed.
+
+### Tests and CI at this checkpoint
+
+- Test-only Actions [#49510949993](https://github.com/manufact-test/nomusic/actions/runs/49510949993) — SUCCESS. Java state/correlation/privacy/12-transition tests, embedded WebPanel scenarios, retained A1-392/A1-393/A1-396/A1-397 regressions and A1-405 source contracts passed.
+- Owner private-target validation [#49511304455](https://github.com/manufact-test/nomusic/actions/runs/49511304455) — SUCCESS. TCA, active-period and new MediaItem target generator syntax/unit tests passed. `build-and-deliver` was SKIPPED.
+- Source compile-only [#49510651727](https://github.com/manufact-test/nomusic/actions/runs/49510651727) — failed on missing `audit.ACC_ABSTRACT`; fixed by using local DEX access flag `0x0400` in commit `4f4fec5`.
+- Source compile-only [#49511304636](https://github.com/manufact-test/nomusic/actions/runs/49511304636) — running on `4f4fec5` when this section was written; check its final result. This workflow does not assemble, sign, export or upload an APK.
+- No APK, no DEX package check, no Redroid install and no HONOR 50 runtime validation occurred.
+
+**Next execution:** use the canonical task `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. First inspect Actions #49511304636 and live branch HEAD. Do not trigger owner build-and-deliver or create an APK without separate owner permission.
