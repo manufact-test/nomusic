@@ -312,7 +312,9 @@ final class NativeCelikomWebPanel {
 
     private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
             String publisherId) {
-        return publisherId!=null&&publisherId.equals(publisherForAction(pinned));
+        return publisherId!=null&&publisherId.equals(publisherForAction(pinned))
+            &&windowPresence.matchesPublisher(pinned.id,publisherId,pinned.revision,
+                control.ownerEpoch());
     }
 
     private void publishSongState(NativeCurrentSong.State state) {
@@ -395,6 +397,8 @@ final class NativeCelikomWebPanel {
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
             &&publisherTrackIdForState(state)!=null
+            &&windowPresence.matchesPublisher(state.song.id,
+                publisherTrackIdForState(state),state.revision,state.ownerEpoch)
             &&state.ownerEpoch==control.ownerEpoch()
             &&control.hasSession()&&!refreshing&&"none".equals(status);
     }
