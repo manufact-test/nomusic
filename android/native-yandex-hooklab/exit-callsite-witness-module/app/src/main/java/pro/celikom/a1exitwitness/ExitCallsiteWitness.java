@@ -5494,13 +5494,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             hook(target)
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(chain->{
-                    Object[] args=chain.getArgs();
-                    if(args==null||mediaItemIndex>=args.length||args[mediaItemIndex]==null)
+                    List<Object> args=chain.getArgs();
+                    if(args==null||mediaItemIndex>=args.size()||args.get(mediaItemIndex)==null)
                         return chain.proceed();
                     NativeOwnerControlPlane owner=nativeOwnerControl;
                     long ownerEpoch=owner==null?0L:owner.ownerEpoch();
                     MediaItemProducerCallFrame frame=new MediaItemProducerCallFrame(
-                        args[mediaItemIndex],ownerEpoch,
+                        args.get(mediaItemIndex),ownerEpoch,
                         mediaItemProducerCallSequence.incrementAndGet());
                     java.util.ArrayDeque<MediaItemProducerCallFrame> stack=
                         mediaItemProducerCallStack.get();
@@ -10248,11 +10248,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object session=chain.getThisObject();
                         Object candidate=chain.getArg(0);
                         Object result=chain.proceed(); // exactly one vendor call.
+                        Integer candidatePlaybackState=
+                            candidate instanceof android.media.session.PlaybackState
+                                ?Integer.valueOf(
+                                    ((android.media.session.PlaybackState)candidate).getState())
+                                :null;
                         boolean active,selected,suspended;
                         synchronized(customerMediaSessionLock) {
-                            if(candidate instanceof android.media.session.PlaybackState) {
-                                int state=((android.media.session.PlaybackState)candidate).getState();
-                                customerSessionPlaybackStates.put(session,state);
+                            if(candidatePlaybackState!=null) {
+                                customerSessionPlaybackStates.put(
+                                    session,candidatePlaybackState.intValue());
                             } else {
                                 customerSessionPlaybackStates.remove(session);
                             }
@@ -10266,7 +10271,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                         // A temporarily inactive selected session remains suspended
                         // through PAUSED/PLAYING callbacks. STOPPED or release retires it.
-                        boolean terminal="stopped".equals(customerPlaybackSelectionStatus(candidate));
+                        boolean terminal="stopped".equals(
+                            customerPlaybackSelectionStatus(candidatePlaybackState));
                         if(active||selected&&(!suspended||terminal))
                             selectLatestActiveCustomerMediaSession();
                         return result;
