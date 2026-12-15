@@ -154,23 +154,70 @@ The join must require all of the following:
 Pseudocode (names are illustrative; adapt to the existing types rather than adding parallel state):
 
 ~~~java
+void onControllerGetMetadataAfter(
+        MediaController controller, MediaMetadata result, ReadbackContext context) {
+    MediaSession selected = context.selectedSessionRef.get();
+    if (selected == null || controller == null || result == null) return;
+
+    MediaSession.Token controllerToken = controller.getSessionToken();
+    if (!controllerToken.equals(selected.getSessionToken())) {
+        emit(SESSION_MISMATCH);
+        return;
+    }
+
+    if (context.metadataSequenceBefore != currentMetadataSequence(selected)
+            || context.ownerEpoch != currentOwnerEpoch(selected)) {
+        emit(STALE);
+        return;
+    }
+
+    // Bounded, weak, in-memory evidence for this exact returned object.
+    rememberWeakReadback(result, selected, controllerToken,
+            context.ownerEpoch, context.metadataSequenceBefore,
+            context.songRevision, context.callbackSequence,
+            context.metadataCallbackSequence);
+}
+
+void onSetMetadataBefore(MediaSession session, MediaMetadata candidate) {
+    ReadbackWitness readback = pendingReadbackFor(session);
+    if (readback == null) return;
+
+    MediaSession readbackSession = readback.sessionRef.get();
+    MediaMetadata returned = readback.metadataRef.get();
+    if (readbackSession == null || returned == null || readbackSession != session) {
+        emit(UNAVAILABLE);
+        return;
+    }
+
+    if (!readback.controllerToken.equals(session.getSessionToken())
+            || readback.metadataSequence != currentMetadataSequence(session)
+            || readback.ownerEpoch != currentOwnerEpoch(session)) {
+        emit(STALE);
+        return;
+    }
+
+    if (returned != candidate) {
+        emit(UNAVAILABLE); // No local same-reference handoff was observed.
+        return;
+    }
+
+    emit(LOCAL_READBACK_REUSE_PROVEN);
+    // Existing setMetadata hook now records its own new metadataSequence
+    // and publishes the CELIKOM snapshot revision.
+}
+
 void onPublisherAnnotatedTrackId(Request request) {
     if (request == null) return;
 
     MediaSession requestSession = request.sessionRef.get();
-    if (requestSession == null) return;
+    if (requestSession == null || requestSession != selectedSession) return;
 
     WrapperBirth birth = findExactWrapperBirthForSelectedSource();
     if (birth == null || !birth.hasLiveTrackWrapperAlbumSource()) return;
 
-    if (requestSession != selectedSession
-            || !request.matchesCurrentOwnerRevisionAndCallbacks()
+    if (!request.matchesCurrentOwnerRevisionAndCallbacks()
             || request.prefetchProven
             || !selectedSource.hasCurrentGenerationAndPeriodId()) {
-        return;
-    }
-
-    if (!requestSession.getSessionToken().equals(selectedSession.getSessionToken())) {
         return;
     }
 
