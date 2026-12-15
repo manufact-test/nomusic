@@ -7,7 +7,8 @@ app=/srv/celikom/app/staging-20261122
 test -f "$app/src/Application.php" && test -f "$app/src/Application/TrackUploadStatusService.php"
 php -l "$app/src/Application.php" >/dev/null
 php -l "$app/src/Application/TrackUploadStatusService.php" >/dev/null
-runuser -u www-data -- php -r '
+runuser -u www-data -- php <<'PHP'
+<?php
 declare(strict_types=1);
 $dir="/srv/celikom/app/staging-20261122";
 require $dir."/bootstrap.php";
@@ -17,16 +18,14 @@ $p->exec("SET TRANSACTION READ ONLY");
 $p->beginTransaction();
 try {
     $q=$p->query("SELECT COUNT(*) AS all_tracks,
-        SUM(CASE WHEN title <> '\'''\''
-            AND artist <> '\'''\''
-            AND duration_ms >= 1000 THEN 1 ELSE 0 END) AS resolvable
-        FROM tracks WHERE service='\''yandex'\''");
+        SUM(CASE WHEN title <> '' AND artist <> '' AND duration_ms >= 1000
+            THEN 1 ELSE 0 END) AS resolvable
+        FROM tracks WHERE service='yandex'");
     $stats=$q->fetch(PDO::FETCH_ASSOC);
     echo "STATUS_REAL_CATALOGUE_ELIGIBLE=",(int)$stats["resolvable"],
          "/",(int)$stats["all_tracks"],PHP_EOL;
     $q=$p->query("SELECT service_track_id,title,artist,album,duration_ms
-        FROM tracks WHERE service='\''yandex'\'' AND title <> '\'''\''
-        AND artist <> '\'''\''
+        FROM tracks WHERE service='yandex' AND title <> '' AND artist <> ''
         AND duration_ms >= 1000 ORDER BY id LIMIT 250");
     $svc=new Celikom\Application\TrackUploadStatusService($p);
     $matched=0;$attempted=0;
@@ -50,7 +49,7 @@ try {
     echo "STATUS_REAL_CATALOGUE_MATCHES=",$matched,"/",$attempted,PHP_EOL;
     echo "STATUS_REAL_DB_READ_ONLY_PASS",PHP_EOL;
 }finally{if($p->inTransaction())$p->rollBack();}
-'
+PHP
 for endpoint in '/api/v1/health' '/api/v1/tracks/version-status?service=yandex&track_id=1' '/api/v1/tracks/version-status-by-metadata?service=yandex&title=Test&artist=Test&album=Test&duration_ms=180000'; do
   code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "https://api.celikom.com$endpoint")
   echo "STATUS_LIVE_HTTP=$code"
