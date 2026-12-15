@@ -991,6 +991,46 @@ final class StageBAudioEvidence {
         return found;
     }
 
+    private NativeTrackSourceLink uniqueTrackSourceLinkForSource(Object source) {
+        if(source==null)return null;
+        NativeTrackSourceLink found=null;
+        for(NativeTrackSourceLink candidate:nativeTrackSourceLinks) {
+            if(candidate.playerSource==null || candidate.playerSource.get()!=source)continue;
+            if(found!=null)return null;
+            found=candidate;
+        }
+        return found;
+    }
+
+    /**
+     * Exact creator Track/Album -> original source -> MediaItem identity for
+     * the currently selected source. No ID or title matching is used.
+     */
+    synchronized Object[] exactCurrentSourceIdentity(
+            Object source,Object expectedMediaItem) {
+        if(source==null||expectedMediaItem==null)return null;
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted||link.wrapper==null
+                ||link.track==null||link.albumInstance==null)return null;
+        Object wrapper=link.wrapper.get();
+        Object track=link.track.get();
+        Object album=link.albumInstance.get();
+        if(wrapper==null||track==null||album==null)return null;
+        Object[] creator=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+        if(creator==null||creator.length<2||creator[0]!=track||creator[1]!=album)
+            return null;
+        if(sourceBatchTrace==null
+                ||!sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                    wrapper,track,album,source))return null;
+        OriginalMediaSourceItemLink itemLink=
+            uniqueOriginalMediaSourceItemLink(wrapper,source);
+        Object item=itemLink==null||itemLink.item==null?null:itemLink.item.get();
+        if(itemLink==null||itemLink.conflicted||itemLink.wrapper==null
+                ||itemLink.wrapper.get()!=wrapper||itemLink.source==null
+                ||itemLink.source.get()!=source||item!=expectedMediaItem)return null;
+        return new Object[]{track,wrapper,album,source,item};
+    }
+
     private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(
             Object wrapper,Object source) {
         if(wrapper==null || source==null)return null;
