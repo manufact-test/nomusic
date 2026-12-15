@@ -133,6 +133,21 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(c))&&!c.view().refreshing,
             "HTTP failure is UNKNOWN, not a fake NONE");
 
+        // Same displayed song / same revision with a corrected Publisher ID:
+        // the older catalogue answer must not authorize the newly bound ID.
+        c.observe("699","969",230,1,true);
+        Pending wrongPublisher=api.last();
+        c.observe("699","968",230,1,true);
+        Pending correctedPublisher=api.last();
+        check(!c.matchesPublisher("699","969",230,1)
+                &&c.matchesPublisher("699","968",230,1),
+            "Publisher correction must invalidate the previous status identity");
+        wrongPublisher.done("none");
+        checking(c);
+        correctedPublisher.done("approved");
+        check("approved".equals(status(c)),
+            "Only the new publisher key may apply to same revision");
+
         // An existing signed submission must keep local pending through a
         // late pre-submission API callback and alias re-observation.
         c.observe("700","970",24,1,true);
