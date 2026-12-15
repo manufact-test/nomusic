@@ -39,6 +39,11 @@ final class FckOkHttpCallContract {
         return Collections.unmodifiableList(matches);
     }
 
+    /** Exact bounded delegate objects whose parseResponse methods are hooked. */
+    static List<Object> callDelegateInstances(Object callInstance) {
+        return Collections.unmodifiableList(callDelegateChain(callInstance));
+    }
+
     static List<Method> matchingParseResponseMethodsForInstance(Object callInstance) {
         if (callInstance == null) return Collections.emptyList();
         List<Method> matches = new ArrayList<>();
