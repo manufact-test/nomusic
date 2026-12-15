@@ -14,6 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Inspect real API and Hostinger DNS and public health without mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in api.celikom.com darkred-camel-588676.hostingersite.com lemonchiffon-narwhal-791953.hostingersite.com; do
+            echo "HOST=$host"
+            getent ahostsv4 "$host" | head -3 || true
+            for path in /api/v1/health /api/v1/tracks/version-status; do
+              code="$(curl -sS -m 18 -o "$RUNNER_TEMP/health.json" -w '%{http_code}' "https://$host$path" || true)"
+              echo "HOST=$host PATH=$path HTTP=$code"
+            done
+          done
       - name: Verify the ORIGIN hardcoded by Android actually serves status-only endpoint
         shell: bash
         run: |
