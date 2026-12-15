@@ -39,7 +39,7 @@ public final class PublisherFileInfoRevisionJoinTest {
     private static PublisherFileInfoRevisionJoin.Candidate candidate(
             Object track,Object wrapper,Object album,Object source,Object item,Object period) {
         return new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
-            source,item,23L,period,true,true,true,false);
+            source,item,23L,period,true,true,true,true,false);
     }
 
     private static void positiveAndOrderIndependence() {
@@ -150,22 +150,36 @@ public final class PublisherFileInfoRevisionJoinTest {
             "duplicate creator key is ambiguous");
         PublisherFileInfoRevisionJoin.Candidate staleGeneration=
             new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
-                source,item,24L,period,true,true,true,false);
+                source,item,24L,period,true,true,true,true,false);
         check(PublisherFileInfoRevisionJoin.STALE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,
                 Arrays.asList(staleGeneration))),"source generation mismatch rejected");
         PublisherFileInfoRevisionJoin.Candidate stalePeriod=
             new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
-                source,item,23L,new Object(),true,true,true,false);
+                source,item,23L,new Object(),true,true,true,true,false);
         check(PublisherFileInfoRevisionJoin.STALE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,
                 Arrays.asList(stalePeriod))),"PeriodID mismatch rejected");
         PublisherFileInfoRevisionJoin.Candidate weakLost=
             new PublisherFileInfoRevisionJoin.Candidate("123456",null,wrapper,album,
-                source,item,23L,period,true,true,true,false);
+                source,item,23L,period,true,true,true,true,false);
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,
                 Arrays.asList(weakLost))),"lost weak identity fails closed");
+    }
+
+    private static void missingCreatorFileInfoSemanticsFailClosed() {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
+        PublisherFileInfoRevisionJoin.Context context=context(
+            session,track,wrapper,album,source,item,period);
+        PublisherFileInfoRevisionJoin.Candidate candidate=
+            new PublisherFileInfoRevisionJoin.Candidate("123456",track,wrapper,album,
+                source,item,23L,period,true,false,true,true,false);
+        check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(candidate))),
+            "creator tCa(String) key alone cannot prove FileInfo Publisher Track ID semantics");
     }
 
     private static void suspensionAndMetadataObjectIdentity() {
@@ -273,6 +287,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         prefetchAndMissingProofsFailClosed();
         everyRevisionMismatchIsStale();
         sourceIdentityAndAmbiguity();
+        missingCreatorFileInfoSemanticsFailClosed();
         suspensionAndMetadataObjectIdentity();
         metadataReadbackRevisionReceipt();
         weakSessionLoss();
