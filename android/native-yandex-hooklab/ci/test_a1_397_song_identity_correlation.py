@@ -94,6 +94,10 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("prefetchOwner.warmFileInfoGrantFromPublisherTrackId(", EXIT)
         self.assertNotIn("recentFileInfoRequests.hasRecent(digest,", EXIT)
         self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", EXIT)
+        self.assertIn("hasRecentPlaybackFileInfoRequestTrackId(trackId)", EXIT)
+        self.assertIn("playbackFileInfoRequestTrackIds.put(digest,", EXIT)
+        self.assertIn("if (!eligible || body == null)", EXIT)
+        self.assertNotIn("if (!eligible || body == null || !joined)", EXIT)
         self.assertIn("fileInfoRequestForResponse(response)", EXIT)
         self.assertIn("trackId.equals(exactRequest.publisherTrackId)", EXIT)
 

@@ -588,6 +588,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =
         new java.util.concurrent.atomic.AtomicInteger();
+    // Restored owner-accepted MAINLINE-1 audio-only FileInfo request evidence.
+    // UI status still uses the separate exact Request/MediaSession correlation.
+    private final java.util.LinkedHashMap<String,Long> playbackFileInfoRequestTrackIds =
+        new java.util.LinkedHashMap<>();
     // Existing FileInfo hook requests are correlated with existing MediaSession callbacks.
     // This state is not part of the audio grant/DTO pipeline.
     private final NativeCurrentSong.PublisherFileInfoRevisionCorrelation recentFileInfoRequests =
@@ -4760,6 +4764,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             && values.length > known.trackArgumentIndex) {
                                         NativeTrackIdBetaPolicy.mark(
                                             NativeTrackIdBetaPolicy.Step.ISSUER_HANDLER_ARGS_PRESENT);
+                                        // Keep the accepted Stage B issuer witness on
+                                        // the ORIGINAL signed proxy event; status
+                                        // correlation must not suppress audio evidence.
+                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
+                                            values[known.trackArgumentIndex]);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
                                             fileInfoRequest=rememberFileInfoRequestTrackId(
@@ -4782,9 +4791,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",
                                                     trackIdRecorded ? "TRACK_ID_RECORDED"
                                                         : "TRACK_ID_UNAVAILABLE");
-                                        } else {
-                                            STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
-                                                values[known.trackArgumentIndex]);
                                         }
                                         // BETA34: preserve the original publisher codec request.
                                         // BETA32's request-only MP3 override did not produce an observed
@@ -5499,8 +5505,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             emitPlaybackCorrelation(null,"FILEINFO_RESPONSE",
                 trackId==null?"TRACK_ID_ABSENT":"REQUEST_TRACK_UNSEEN");
         int responseCode = originalResponseHttpCode(rawResponse);
+        // Audio and status are deliberately independent: the selected-session
+        // strict join is for DISPLAY/STATUS only. MAINLINE-1 already played
+        // signed MP3 via a recent ORIGINAL FileInfoApi track ID and 2xx DTO.
+        boolean playbackRecent=trackId!=null
+            && hasRecentPlaybackFileInfoRequestTrackId(trackId);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
-            trackId, recent, responseCode, bodyCategory);
+            trackId, playbackRecent, responseCode, bodyCategory);
+        if(count<=32)emit("AUDIO_FCK_PLAYBACK_REQUEST","ORIGINAL_FILEINFO_API",
+            playbackRecent?"MATCHED":"MISSING_OR_EXPIRED");
         PublisherFileInfoRevisionJoin.Context responseJoinContext=recent
             ?currentPublisherFileInfoRevisionJoinContext(exactRequest,CURRENT_CUSTOMER_SONG.snapshot())
             :null;
@@ -5536,17 +5549,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                     : eligible ? "NO_CURRENT_SOURCE" : "RESPONSE_NOT_ELIGIBLE");
         }
 
-        if (!eligible || body == null || !joined) {
+        // RESTORE MAINLINE-1: the strict UI join is read-only diagnostic here;
+        // it must NEVER veto an approved audio DTO. Signed grant, owner epoch,
+        // response shape, HTTP status and original request trackId still gate.
+        if (!eligible || body == null) {
             if(recent)emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE",
-                body==null?"BODY_NULL_ORIGINAL_FALLBACK":
-                    !eligible?"NOT_ELIGIBLE":"STRICT_SOURCE_JOIN_UNAVAILABLE");
+                body==null?"BODY_NULL_ORIGINAL_FALLBACK":"NOT_ELIGIBLE");
             return;
         }
         NativeOwnerControlPlane owner = nativeOwnerControl;
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
-            recordPublisherOriginalFileInfoResponse(
+            if(joined)recordPublisherOriginalFileInfoResponse(
                 trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
             fckFileInfoReplacementMisses.incrementAndGet();
@@ -5570,7 +5585,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             // current version; a racing negative presence response must not
             // enable Suggest/Upload for this SAME selected revision.
             NativeCurrentSong.Snapshot now=CURRENT_CUSTOMER_SONG.snapshot();
-            if(now!=null && trackId.equals(now.id)
+            if(joined && now!=null && trackId.equals(now.id)
                     && CURRENT_CUSTOMER_SONG.same(now,false))
                 owner.markCurrentCustomerSongVersionApproved(trackId,now.revision);
             if (count <= 32)
@@ -5618,6 +5633,19 @@ public final class ExitCallsiteWitness extends XposedModule {
             && value.toLowerCase(java.util.Locale.ROOT).contains("file-info");
     }
 
+    // Owner-accepted MAINLINE-1 request/response track ID evidence, audio only.
+    // Exact current-song status continues to fail closed without its own join.
+    private boolean hasRecentPlaybackFileInfoRequestTrackId(String trackId) {
+        String digest=trackIdDigest(trackId);
+        if(digest==null)return false;
+        synchronized(playbackFileInfoRequestTrackIds) {
+            Long seenAt=playbackFileInfoRequestTrackIds.get(digest);
+            if(seenAt==null)return false;
+            long age=android.os.SystemClock.elapsedRealtime()-seenAt.longValue();
+            return age>=0L && age<=120000L;
+        }
+    }
+
     private NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
             rememberFileInfoRequestTrackId(Object value) {
         MediaItemProducerCallFrame producerFrame=currentMediaItemProducerCallFrame();
@@ -5625,6 +5653,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(id==null)return null;
         String digest=trackIdDigest(id);
         if(digest==null)return null;
+        // This is the exact MAINLINE-1 signed FileInfoApi argument, NOT a
+        // WebPanel identity or metadata revision. Only audio uses this map.
+        synchronized(playbackFileInfoRequestTrackIds) {
+            playbackFileInfoRequestTrackIds.put(digest,
+                android.os.SystemClock.elapsedRealtime());
+            while(playbackFileInfoRequestTrackIds.size()>64) {
+                String oldest=playbackFileInfoRequestTrackIds.keySet().iterator().next();
+                playbackFileInfoRequestTrackIds.remove(oldest);
+            }
+        }
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
         Object requestSession;
