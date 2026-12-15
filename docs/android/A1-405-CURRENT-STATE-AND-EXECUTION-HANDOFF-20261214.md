@@ -1,3 +1,5 @@
+> **Историческая передача; не использовать как текущее ДЗ (15.12.2026).** Единственный актуальный документ: [A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md). Новая проверочная APK `24025543` уже успешно собрана (Actions #49589453723), но HONOR 50 music/audio пока NOT ACCEPTED; новый TXT придёт в следующий чат. Account/Passport P0 завершён, не повторять.
+
 > **HISTORICAL / SUPERSEDED FOR EXECUTION.** Этот файл сохраняется как архив предыдущих этапов и диагностических checkpoint'ов; в нём встречаются старые инструкции до merge и устаревшие HEAD/APK. Для текущей работы единственный источник истины — `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. Новая регрессия описана в `docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md`. Не следовать старым шагам merge и не читать этот файл как стартовое ТЗ.
 
 # CELIKOM Android A1-405 — актуальное состояние и handoff
