@@ -3,7 +3,7 @@
 Date: 2026-12-15
 
 Status: **SOURCE-LEVEL RUNTIME GATE IMPLEMENTED; OWNER DEVICE PROOF PENDING.**
-A1-405 remains **NOT ACCEPTED**. No APK was built, signed, exported, installed or uploaded.
+A1-405 remains **NOT ACCEPTED**. One combined owner-signed A1-405 APK has now been built and delivered after explicit owner approval; HONOR 50 runtime proof is still pending.
 
 ## 1. Scope and immutable original
 
@@ -96,9 +96,30 @@ Owner validation [Actions #49517330976](https://github.com/manufact-test/nomusic
 
 1. Preserve the semantic gate exactly as implemented; do not make it permissive to force a MATCH.
 2. Continue full technical regression and verify the current source/test HEAD.
-3. Only after separate explicit owner permission may one combined owner-signed APK be built for `UPDATE_EXISTING`.
+3. Owner approval was received on 15.12.2026 and one combined owner-signed APK was built for `UPDATE_EXISTING`; do not create a second APK before reviewing this owner run.
 4. On HONOR 50, collect privacy-safe evidence for positive FileInfo captures and revisions with no FileInfo capture. A positive bind must demonstrate exact request → producer MediaItem → original source/Track/Album/wrapper → creator key → same MediaSession metadata revision, with the same query/creator ID.
 5. Verify missing/mismatched/conflicted/stale cases remain UNAVAILABLE/STALE and never bind.
 6. Complete lifecycle, audio, Account / Passport P0 and device acceptance. Redroid/host PASS does not replace HONOR 50 owner acceptance.
 
-No APK, install, account change or device acceptance was performed in this work.
+One APK was built and installed only on the clean Redroid Android 13 test guest; no install, account change or acceptance on the owner's HONOR 50 has been performed.
+
+
+## 7. Owner-approved combined APK build and Redroid gate — 2026-12-15
+
+The owner explicitly approved one next combined A1-405 build in chat on 15.12.2026. The existing owner workflow was used; no second branch, merge, Release or Draft Release was created.
+
+[Actions #49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141) — **SUCCESS**. Both jobs and all 30 steps passed.
+
+- Source/build commit: `6ce14798dfedf161b80528299efcfa6948f101f0`.
+- All seven private targets generated from the pinned signed XAPK.
+- Android module build succeeded; the owner build workflow additionally ran `PublisherFileInfoRevisionJoinTest` and the current-song / Account / Passport regression gates.
+- One combined owner-signed APK packaged and verified; no second APK was generated.
+- Package: `pro.celikom.yandex.nativeclonelab`; versionCode `24025542`; install mode `UPDATE_EXISTING`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- APK: `CELIKOM-A1-405-HONOR50-20261214.apk`; size 72,003,564 bytes; SHA-256 `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`.
+- Actions artifact: `celikom-a1-405-honor50-apk`, ID `16870110245`, one APK plus owner instructions/provenance/checksums.
+- Redroid Android 13 ARM64 startup: `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED`; the exact owner-signed APK installed and launched, then the temporary guest was wiped.
+- Redroid has no owner Android account, so Account / Passport prompt was explicitly **NOT TESTED**. This does not substitute for HONOR 50.
+- The build report confirms `owner_phone_touched=false`, `native_runtime_tested=false`, `product_release=false`.
+
+The owner must now install this artifact on the existing HONOR 50 CELIKOM using `UPDATE_EXISTING`, perform the bounded test in the included README and return one complete diagnostic TXT plus observations. A1-405 remains **NOT ACCEPTED** until positive exact Publisher ID runtime evidence and the full owner device acceptance matrix pass.
