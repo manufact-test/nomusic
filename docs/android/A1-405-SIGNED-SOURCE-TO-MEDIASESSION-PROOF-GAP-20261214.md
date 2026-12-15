@@ -412,3 +412,34 @@ This is a runtime semantic proof condition, not yet a runtime proof observation.
 Source compile and host regressions are green. The static audit did not establish a direct source-level same-Track path; the new runtime semantic join requires an exact same-object/current-revision witness. It still needs a positive owner runtime observation on HONOR 50 after separate explicit permission for one combined APK.
 
 No APK was built, signed, exported, installed or uploaded. No account state was changed. A1-405 remains **NOT ACCEPTED** until the exact runtime join and the full owner device acceptance matrix pass.
+
+
+## 2026-12-15.5 owner-approved combined A1-405 build and Redroid validation
+
+The owner clarified that the next A1-405 APK is the single main combined build for the only HONOR 50, not a separate throwaway diagnostic build, and explicitly approved it in chat. That approval was used to run the existing owner workflow exactly once.
+
+[Actions #49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141) — **SUCCESS**:
+- All seven private targets generated from the pinned publisher-signed original.
+- Current Android module assembled successfully.
+- `PublisherFileInfoRevisionJoinTest` passed inside the owner build job, including exact same MediaItem positive join and missing/different/conflicted/wrong-owner/zero-callSequence negative cases.
+- Current-song and Account / Passport regression gates passed.
+- Exactly one combined APK was packaged and owner-signed.
+- Exact APK installed and launched on a clean Redroid Android 13 ARM64 guest; startup gate passed.
+- Temporary Redroid guest wiped.
+- Provenance and one-artifact verification passed; artifact uploaded.
+- No GitHub Release/Draft Release, no owner phone install, no account changes.
+
+Build provenance:
+- Source/build commit: `6ce14798dfedf161b80528299efcfa6948f101f0`.
+- Artifact: `celikom-a1-405-honor50-apk`, ID `16870110245`.
+- APK filename: `CELIKOM-A1-405-HONOR50-20261214.apk`.
+- Package: `pro.celikom.yandex.nativeclonelab`.
+- VersionCode: `24025542`; install mode: `UPDATE_EXISTING`.
+- Size: `72,003,564` bytes.
+- APK SHA-256: `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Redroid verdict: `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED`.
+
+The exact APK and owner-test README are in the single Actions artifact. The README instructs `UPDATE_EXISTING` only and explicitly forbids uninstall, clear data/cache, logout, Android account changes, or accepting any system Account / Passport prompt.
+
+**Current decision:** source/runtime semantic gate compiles and its logic tests pass; the APK is ready for owner testing. The semantic join has not yet been positively observed on the owner's HONOR 50. Redroid did not have an owner account, so Account / Passport prompt behavior remains untested there. A1-405 remains **NOT ACCEPTED** until the owner returns the HONOR 50 diagnostic TXT and confirms the device acceptance matrix.
