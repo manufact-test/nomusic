@@ -1,0 +1,74 @@
+name: CELIKOM A1-405 creator and FileInfo semantic provenance audit (read-only)
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-405-combined-owner-honor50-20261214
+    paths:
+      - android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py
+      - android/native-yandex-hooklab/ci/a1_trackid_cfg_track_alias.py
+      - android/native-yandex-hooklab/audit_native_selected_item_handoff.py
+      - .github/workflows/android-a1-405-creator-fileinfo-semantic-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  creator-fileinfo-semantic:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate targeted audit sources
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B -m py_compile \
+            android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py \
+            android/native-yandex-hooklab/ci/a1_trackid_cfg_track_alias.py \
+            android/native-yandex-hooklab/ci/lft2_class_inspection.py \
+            android/native-yandex-hooklab/audit_native_selected_item_handoff.py
+
+      - name: Install original signer verification tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+
+      - name: Retrieve pre-existing private owner-authorized original XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          d="$RUNNER_TEMP/celikom-a1-405-creator-fileinfo"
+          mkdir -p -m700 "$d"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$d" >/dev/null
+          f="$d/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c '%s' "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Audit signed creator and annotated FileInfo trackId provenance
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py \
+            --xapk "$RUNNER_TEMP/celikom-a1-405-creator-fileinfo/yandex-music-2025-10-4-120-1gpr.xapk"
+          echo "STATIC_PROVENANCE_ONLY_NO_RUNTIME_BIND_NO_OWNER_APK"
+
+      - name: Erase ephemeral original archive
+        if: always()
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/celikom-a1-405-creator-fileinfo"
