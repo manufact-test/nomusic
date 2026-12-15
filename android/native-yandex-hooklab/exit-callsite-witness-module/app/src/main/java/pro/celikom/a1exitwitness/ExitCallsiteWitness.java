@@ -2952,7 +2952,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (context == null || !PACKAGE.equals(context.getPackageName())) return false;
         try {
             android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(PACKAGE, 0);
-            return info != null && info.getLongVersionCode() == 24025542L;
+            return info != null && FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(
+                info.getLongVersionCode());
         } catch (Throwable ignored) {
             return false;
         }
@@ -3071,7 +3072,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             android.content.pm.PackageInfo info=caller.getPackageManager()
                 .getPackageInfo(PACKAGE,0);
-            if (info==null || info.getLongVersionCode()!=24025542L) {
+            if (info==null || !FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(
+                    info.getLongVersionCode())) {
                 emit("AUDIO_NATIVE_RENDERER_HOOK","PINNED_2025","WRONG_VERSION");
                 return;
             }

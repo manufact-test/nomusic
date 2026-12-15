@@ -256,6 +256,17 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("MAX_LINE_BYTES = 4096", BUFFER)
         self.assertIn("MAX_EVENT_CHARS = 512", TRACE)
 
+    def test_pinned_original_audio_hooks_remain_enabled_on_owner_clone_updates(self):
+        # Two actual runtime gates: early FileInfo/Cipher and the renderer/
+        # exact MediaItem producer. Signed-original provenance stays in CI.
+        self.assertEqual(EXIT.count(
+            "FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion("), 2)
+        self.assertNotIn("info.getLongVersionCode() == 24025542L", EXIT)
+        self.assertNotIn("info.getLongVersionCode()!=24025542L", EXIT)
+        self.assertIn("installFckFileInfoResponseWitnessFromApi(loader)", EXIT)
+        self.assertIn("installExact2025NativeRendererReadWitness(caller,loader)", EXIT)
+        self.assertIn("installMediaItemSessionProducerWitness(loader)", EXIT)
+
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)

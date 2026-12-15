@@ -50,6 +50,16 @@ public final class FckOkHttpCallContractTest {
     }
 
     public static void main(String[] args) {
+        check(!FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(-1L),
+            "INVALID_HOST_VERSION_REJECTED");
+        check(!FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(24025541L),
+            "UNPINNED_OLDER_HOST_REJECTED");
+        check(FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(24025542L),
+            "SIGNED_ORIGINAL_VERSION_SUPPORTED");
+        check(FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(24025543L),
+            "CURRENT_OWNER_UPDATE_VERSION_SUPPORTED");
+        check(FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(24025544L),
+            "NEXT_OWNER_UPDATE_VERSION_SUPPORTED");
         List<Method> selected =
             FckOkHttpCallContract.matchingParseResponseMethods(ChildCall.class);
         check(selected.size() == 1, "ONE_EXACT_PARSE_RESPONSE_METHOD");

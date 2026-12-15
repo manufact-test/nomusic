@@ -18,6 +18,14 @@ final class FckOkHttpCallContract {
 
     private FckOkHttpCallContract() {}
 
+    /** The publisher-signed 2025 origin remains pinned by the owner build.
+     * Only the CELIKOM-owned outer clone manifest advances its versionCode.
+     * A clone update must not disable the verified original audio observers.
+     */
+    static boolean supportsPinned2025OwnerCloneVersion(long versionCode) {
+        return versionCode >= 24025542L;
+    }
+
     static List<Method> matchingParseResponseMethods(Class<?> callClass) {
         if (callClass == null) return Collections.emptyList();
         List<Method> matches = new ArrayList<>();
