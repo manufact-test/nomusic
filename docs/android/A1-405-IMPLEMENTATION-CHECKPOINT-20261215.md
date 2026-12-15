@@ -124,3 +124,12 @@ Exact cause: one stale Python source-contract assertion in `test_a1_405_status_t
 Correction: match the configured numeric workflow `CELIKOM_A1_SOURCE_VERSION_CODE`, verify it is **strictly greater than 24025542**, and retain the independent packer lower-bound, package/signer and UPDATE_EXISTING controls. The owner workflow already checks the actual APK badging versionCode after packaging. No runtime audio/source/frozen components were changed.
 
 This checkpoint commit contains **no build trigger**; first run test-only CI and confirm the corrected contract passes, then create a single narrowly justified build trigger. Both failed attempts stopped before APK packaging/signing/upload; versionCode `24025543` remains unused.
+
+
+## Prebuild regression verified — 15.12.2026
+
+Corrected monotonic version test on code/docs commit `8a5d3d17365b7d486426b59138833b959533656c` was verified by test-only [Actions #49586896719](https://github.com/manufact-test/nomusic/actions/runs/49586896719): **SUCCESS**.
+
+Explicitly passed: Java model state and async identity/correlation, embedded WebPanel, retained A1-392/393/396/397, A1-405 trace/privacy and owner-artifact contracts. The 24025543 workflow version now satisfies the strict numeric >24025542 contract. No APK was built by test-only validation.
+
+Owner-authorized diagnostic release gate: one combined A1-405 build is now requested through the EXISTING protected owner workflow and the commit marker below. Purpose remains to verify real HONOR 50 identity, Request→Response and audio replacement; product acceptance NOT YET established. Do not retry unchanged code after a successful APK.
