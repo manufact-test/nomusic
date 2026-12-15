@@ -405,7 +405,7 @@ This is a runtime semantic proof condition, not yet a runtime proof observation.
 - Test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS. It includes positive exact MediaItem and negative missing/different/conflicted/wrong-owner/zero-callSequence cases, plus existing revision/source/ambiguity/suspension regressions and source contracts.
 - Source compile-only [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS on source checkpoint `7b4d37a3a23fc06133042afe3b44106c7ace2680`. All seven private targets generated from pinned XAPK; `:app:compileDebugJavaWithJavac` BUILD SUCCESSFUL; ephemeral targets/build output removed; no APK or workflow artifacts.
 - Owner validation [#49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — SUCCESS; `build-and-deliver` SKIPPED.
-- Current branch HEAD at documentation update: `1c0229fdf67676ac4bee3b36439424abedaf7f1c`.
+- Last source/test checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`; subsequent commits are documentation-only. Fetch the live branch HEAD before continuing.
 
 ### Decision
 
