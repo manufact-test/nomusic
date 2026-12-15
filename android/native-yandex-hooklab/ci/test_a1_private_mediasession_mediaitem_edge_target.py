@@ -18,6 +18,20 @@ class MediaItemSessionProducerTargetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "MEDIAITEM_PARAMETER_INDEX_OUT_OF_RANGE"):
             target.mediaitem_parameter(("Lx/Y;", "m", "(Lx/A;)V"), 0, 0)
 
+    def test_instance_mediaitem_formal_maps_to_xposed_argument_zero(self):
+        method=("Lx/Y;","m","(Lx/media/MediaItem;Ljava/lang/String;)V")
+        index,descriptor,is_static=target.mediaitem_parameter(method,0,1)
+        self.assertEqual(index,0)
+        self.assertEqual(descriptor,"Lx/media/MediaItem;")
+        self.assertFalse(is_static)
+
+    def test_static_mediaitem_formal_maps_without_receiver_adjustment(self):
+        method=("Lx/Y;","m","(Ljava/lang/String;Lx/media/MediaItem;)V")
+        index,descriptor,is_static=target.mediaitem_parameter(method,8,1)
+        self.assertEqual(index,1)
+        self.assertEqual(descriptor,"Lx/media/MediaItem;")
+        self.assertTrue(is_static)
+
     def test_mediaitem_parameter_descriptor_must_be_signed_type(self):
         with self.assertRaisesRegex(ValueError, "SIGNED_MEDIAITEM_PARAMETER_TYPE_MISMATCH"):
             target.mediaitem_parameter(("Lx/Y;", "m", "(Lx/A;Lx/B;)V"), 0, 1)
