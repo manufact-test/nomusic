@@ -1,24 +1,23 @@
 # CELIKOM Android A1 — NEXT CHAT
 
 **Единственный актуальный handoff / полное ДЗ:**
-`docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-POST-1797270527092-20261214.md`
+docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md
 
-Следующему чату читать только этот документ. В нём собраны обе задачи A1-405, три сохранённых исследования, обновлённый статус runtime, точные CI результаты, следующий source pass, тесты, условия сборки и готовое первое сообщение.
+**Новая регрессия и её доказательства:**
+docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md
 
-- Repo: `manufact-test/nomusic`
-- Branch: `experiment/android-a1-405-combined-owner-honor50-20261214`
-- Runtime/source checkpoint: `c27dda9e748a18367239f4b87671072a18d00f2d`.
-- Все последующие commits после этого runtime/source checkpoint — только docs-only handoff updates; runtime source checkpoint не менялся.
-- Lifecycle fix уже внесён; test-only regression run #49383298703 SUCCESS. На HONOR 50 новая версия ещё не проверена.
-- Publisher Track ID proof остаётся NOT PROVEN. Последний static audit #49384712084 SUCCESS нашёл depth-3 MEDIA_ITEM candidate, но требует same-object join с выбранным source/PeriodID и MediaSession metadata revision.
-- Новая combined APK после lifecycle changes НЕ собиралась. A1-405: **NOT ACCEPTED**.
-- Две исходные ветки уже объединены. Не создавать ветку и не выполнять merge.
-- Сохранить Account / Passport P0, frozen audio baseline, package и owner signer.
-- Собирать ровно одну combined owner-signed APK только после обоих исправлений и полного PASS; UPDATE_EXISTING only.
+- Repo: manufact-test/nomusic
+- Branch: experiment/android-a1-405-combined-owner-honor50-20261214
+- Live HEAD перед последним docs update: 2b0fd7bb49716991e4a8d3ee60b8f6b0c030be89; после docs commits получить новый live HEAD.
+- Runtime/source commit, содержащий ошибочный ThreadLocal producer witness: 7b4d37a3a23fc06133042afe7b441? Проверить полный SHA через GitHub до изменения кода; не использовать сокращённую запись как ref.
+- Последний test/contract checkpoint: fbe56332c0bd2ecb911c1c061336552b809be5f7.
+- Owner build #49520320141 собран/подписан и прошёл Redroid startup, но owner runtime diagnostic показал регрессию. Не переиспользовать этот APK и не объявлять PASS.
+- Новая диагностика: пять из пяти FileInfo requests без exact MediaItem frame; 38 NO_MATCH, 4 STRICT_JOIN_UNAVAILABLE, 36 STRICT_JOIN_STALE; десять response observations без exact Request link; Mode1 original route наблюдался восемь раз.
+- Основные blockers: ThreadLocal producer frame не переживает async boundary; Call → Response hook не находит parseResponse method; Stage B defers current source proof.
+- Задача следующего чата: исправить обе exact identity chains, восстановить распознавание My Wave и «Наших песен», доказать аудиоподмену, сохранить Account / Passport P0 и пройти полную регрессию.
+- Никаких новых веток/merge, ослабления identity guards, time/title/queue heuristics, изменений frozen audio baseline или Account P0.
+- Следующую единственную combined APK собирать только после source fix + full gates + нового явного owner approval; UPDATE_EXISTING only.
+- Владелец использует один HONOR 50. Не просить второй телефон, не удалять CELIKOM, не очищать данные, не менять аккаунты.
+- Raw owner TXT не коммитить.
 
-Три исследования сохранены:
-1. `A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md`
-2. `A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md`
-3. `A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md`
-
-Старые first-message/current-state документы — история, не стартовые инструкции. Не заставлять новый чат читать их все подряд. Raw owner TXT не коммитить.
+Старые first-message/current-state документы — supporting history, а не стартовое задание. Следующему чату достаточно прочитать актуальный handoff и два supporting specs, затем продолжить source work.
