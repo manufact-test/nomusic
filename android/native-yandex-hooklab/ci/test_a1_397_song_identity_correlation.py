@@ -146,10 +146,11 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
             "state.revision",
             "state.ownerEpoch",
             "state.stateSequence",
-            "state.versionStatus",
-            "state.versionStatusRefreshing",
-            "state.canSuggest()",
-            "state.canUpload()",
+            "windowPresence.observe",
+            "displayedStatus",
+            "presence.refreshing",
+            "canSuggestWindow",
+            "canUpload=canSuggest",
             "song=state.song",
             "song.title",
             "song.artist",
@@ -158,7 +159,7 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
         self.assertIn("songState.addObserver(songObserver)", PANEL)
         self.assertIn("songState.removeObserver(songObserver)", PANEL)
-        self.assertIn('"versionStatusRefreshing",state.versionStatusRefreshing', publish)
+        self.assertIn('"versionStatusRefreshing",refreshing', publish)
         self.assertIn("matchesCurrentSnapshotAndOwnerEpochLocked(pinned,ownerEpoch)", SONG)
         self.assertIn("publishSongState(songState.state()", PANEL)
         self.assertIn("incomingOwnerEpoch<currentOwnerEpoch", PANEL)
@@ -167,8 +168,8 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
         self.assertIn("uploadButton.hidden=false", PANEL)
         self.assertIn("suggestButton.disabled=!canSuggest", PANEL)
         self.assertIn("uploadButton.disabled=!canUpload", PANEL)
-        self.assertIn("const hasPublisherIdentity=!!exactTrackId", PANEL)
-        self.assertIn("&&hasPublisherIdentity", PANEL)
+        self.assertIn("const displayedTrackId=hasTrack?", PANEL)
+        self.assertNotIn("&&hasPublisherIdentity", PANEL)
         self.assertIn("ambiguous-b-unproven", JAVA_TEST)
         self.assertIn("bound-request-expiry", JAVA_TEST)
         self.assertIn("reopened WebPanel immediately receives current B", JAVA_TEST)
