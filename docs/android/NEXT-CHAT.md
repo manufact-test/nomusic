@@ -9,7 +9,7 @@ docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md
 - Repo: manufact-test/nomusic
 - Branch: experiment/android-a1-405-combined-owner-honor50-20261214
 - Live HEAD перед последним docs update: 2b0fd7bb49716991e4a8d3ee60b8f6b0c030be89; после docs commits получить новый live HEAD.
-- Runtime/source commit, содержащий ошибочный ThreadLocal producer witness: 7b4d37a3a23fc06133042afe7b441? Проверить полный SHA через GitHub до изменения кода; не использовать сокращённую запись как ref.
+- Runtime/source commit, содержащий ошибочный ThreadLocal producer witness: 7b4d37a3a23fc06133042afe3b44106c7ace2680.
 - Последний test/contract checkpoint: fbe56332c0bd2ecb911c1c061336552b809be5f7.
 - Owner build #49520320141 собран/подписан и прошёл Redroid startup, но owner runtime diagnostic показал регрессию. Не переиспользовать этот APK и не объявлять PASS.
 - Новая диагностика: пять из пяти FileInfo requests без exact MediaItem frame; 38 NO_MATCH, 4 STRICT_JOIN_UNAVAILABLE, 36 STRICT_JOIN_STALE; десять response observations без exact Request link; Mode1 original route наблюдался восемь раз.
