@@ -1,6 +1,6 @@
 # CELIKOM Android A1-405 — АКТУАЛЬНОЕ ПЕРВОЕ СООБЩЕНИЕ СЛЕДУЮЩЕМУ ЧАТУ
 
-**Передача: 15.12.2026. Статус: P0 / NOT ACCEPTED.** Владелец передаст **новую диагностику с единственного HONOR 50 в следующем чате**. Её результата сейчас нет. **Не считать успешную GitHub APK доказательством исправленной музыки.**
+**Обновление: 15.12.2026, свежая диагностика HONOR 50 разобрана. Статус: P0 / NOT ACCEPTED.** Владелец подтвердил: в APK `24025543` ни определение текущей песни, ни подмена не работают. **Не считать успешную GitHub APK доказательством исправленной музыки.**
 
 Этот документ — **единое актуальное ДЗ**; прежние фразы в исторических документах («APK пока не было», «нужно повторное разрешение», «начать с merge») неактуальны.
 
@@ -111,3 +111,14 @@ My Wave и «Наши песни» реально находят песни. Pub
 - `.github/workflows/android-a1-405-status-latency-jvm.yml`, `android-a1-405-source-compile-only.yml`, `android-a1-405-owner-build-only.yml`.
 
 **СТАРТ СЛЕДУЮЩЕГО ЧАТА:** пользователь присылает свежий диагностический TXT новой сборки. Твоя работа — определить точный остаточный сбой, исправить по evidence, проверить и вернуть реально работающий CELIKOM. Не писать очередное исследовательское ТЗ.
+
+## 9. ФАКТИЧЕСКАЯ новая диагностика HONOR 50 и причина полного отключения аудио — 15.12.2026
+
+- Диагностика получена и полностью прочитана только локально; сырой TXT, названия/Track IDs и private поля **не помещать в GitHub**.
+- 8 `FILEINFO_REQUEST/TRACK_ID_CAPTURED`, 8 `NO_EXACT_PRODUCER_WITNESS`, 8 `AUDIO_FCK_RETROFIT_CALL_HOOK/NO_MATCHING_METHOD`. `PRESENCE_DECISION/NO_EXACT_PUBLISHER_TRACK_ID` повторяется; status/UI не имеет подтверждённого exact Publisher ID.
+- Для 4 попыток есть `RESOLVE/APPROVED`, `SIGNED_GRANT/VALIDATED`, `AUDIO_RANGE/VALIDATED`; это подтверждает серверный разрешённый аудиодоступ, **не звук**.
+- На телефоне экспорт сообщил `AUDIO_NATIVE_2025_WITNESS/PINNED_2025/NOT_APPLICABLE`; `AUDIO_FCK_RESPONSE_HOOK`, `AUDIO_FCK_PARSE_RESPONSE_HOOK`, `AUDIO_FCK_CIPHER_HOOK` — `NOT_REGISTERED`; DTO patch, marker init, actual alternate audio — 0. WebPanel JavaScript callback выполнялся, поэтому не считать WebPanel основной причиной.
+- **Доказанный причинный баг по source:** `isPinned2025Host()` и `installExact2025NativeRendererReadWitness()` проверяли, что installed **outer CELIKOM clone** `versionCode == 24025542`; однако последняя корректная UPDATE_EXISTING APK имеет `24025543`. Из-за этого не устанавливались важные FileInfo/Cipher и renderer/producer hooks, а основной audio-route был полностью выключен. Проверка подписанного original `24025542` внутри сборки при этом не равна требованию, чтобы номер собственного клона вечно оставался `24025542`.
+- **Исправление в рабочей ветке:** `ad405d6a8d6de9c83c0209b43c06295069e3517d`. Два runtime gate используют единое `supportsPinned2025OwnerCloneVersion(code >= 24025542)`, применяемое только в clone package. Защита signed-original XAPK на этапе CI, package/signer, exact identity/ownerEpoch/source/PeriodID и frozen baseline остаются. Добавлены Java позитивные/негативные проверки версии и Python source-contract. Test-only Actions [#49597748544](https://github.com/manufact-test/nomusic/actions/runs/49597748544) — SUCCESS. Compile-only [#49597748487](https://github.com/manufact-test/nomusic/actions/runs/49597748487) на момент записи ещё выполняется. Новую APK пока **не собрали**.
+- **Отдельный остаточный blocker:** `NO_MATCHING_METHOD` для concrete Retrofit Call и прежняя недоказанная async MediaItem/response join. Починка version gate необходима, но сама по себе **не доказывает**, что второй blocker исчез. После source compile PASS допустима одна проверочная APK с `versionCode >24025543`; её результат необходимо проверить по новой диагностики и слышимому audio, не выдавая host тесты за приёмку.
+- **Позиция владельца:** первоначальная задача была только про текст текущей песни/статус/кнопки, не про изменение работающего звукового тракта. Любые дальнейшие изменения обязаны сохранять приоритет существующей MAINLINE-1 подмены; не вводить вторую аудиосистему и не использовать неподтверждённый UI-status для ложного переключения source. Account/Passport P0, A1-404 и frozen audio не трогать.
