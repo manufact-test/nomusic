@@ -124,6 +124,13 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
+    /** The checked catalogue key must still match this exact displayed revision. */
+    synchronized boolean matchesPublisher(String displayedId,String publisherId,
+            long revision,long ownerEpoch) {
+        return publisherId!=null&&matches(displayedId,revision,ownerEpoch)
+            &&Objects.equals(exactPublisherId,NativeYandexTrackLink.trackId(publisherId));
+    }
+
     /** A successful user submission remains pending until newer proof exists. */
     void markPending(String id,long revision,long ownerEpoch) {
         boolean notify=false;
