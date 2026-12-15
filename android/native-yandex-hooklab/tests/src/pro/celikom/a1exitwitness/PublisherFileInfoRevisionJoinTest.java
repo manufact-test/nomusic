@@ -33,7 +33,7 @@ public final class PublisherFileInfoRevisionJoinTest {
             Object session,Object track,Object wrapper,Object album,Object source,
             Object item,Object period) {
         return new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,
-            21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period);
+            17L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period);
     }
 
     private static PublisherFileInfoRevisionJoin.Candidate candidate(
@@ -93,19 +93,19 @@ public final class PublisherFileInfoRevisionJoinTest {
                 context(session,track,wrapper,album,source,item,period),
                 Arrays.asList(candidate))),"proven prefetch rejected");
         PublisherFileInfoRevisionJoin.Context noController=new PublisherFileInfoRevisionJoin.Context(
-            session,7L,11L,13L,21L,19L,false,false,true,true,true,
+            session,7L,11L,13L,17L,19L,false,false,true,true,true,
             track,wrapper,album,source,item,23L,period);
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request(session,false),noController,
                 Arrays.asList(candidate))),"missing controller-token witness unavailable");
         PublisherFileInfoRevisionJoin.Context noMetadata=new PublisherFileInfoRevisionJoin.Context(
-            session,7L,11L,13L,21L,19L,true,true,false,true,true,
+            session,7L,11L,13L,17L,19L,true,true,false,true,true,
             track,wrapper,album,source,item,23L,period);
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request(session,false),noMetadata,
                 Arrays.asList(candidate))),"missing metadata revision proof unavailable");
         PublisherFileInfoRevisionJoin.Context noSource=new PublisherFileInfoRevisionJoin.Context(
-            session,7L,11L,13L,21L,19L,true,true,true,false,false,
+            session,7L,11L,13L,17L,19L,true,true,true,false,false,
             track,wrapper,album,source,item,23L,period);
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request(session,false),noSource,
@@ -123,6 +123,7 @@ public final class PublisherFileInfoRevisionJoinTest {
             new PublisherFileInfoRevisionJoin.Context(session,7L,12L,13L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
             new PublisherFileInfoRevisionJoin.Context(session,7L,11L,14L,21L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
             new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,16L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
+            new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,18L,19L,true,true,true,true,true,track,wrapper,album,source,item,23L,period),
             new PublisherFileInfoRevisionJoin.Context(session,7L,11L,13L,21L,20L,true,true,true,true,true,track,wrapper,album,source,item,23L,period)
         };
         for(int i=0;i<contexts.length;i++)
@@ -174,7 +175,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
             track,wrapper,album,source,item,period);
         PublisherFileInfoRevisionJoin.Context suspended=new PublisherFileInfoRevisionJoin.Context(
-            session,7L,11L,13L,21L,19L,true,true,true,false,false,
+            session,7L,11L,13L,17L,19L,true,true,true,false,false,
             track,wrapper,album,source,item,23L,period);
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,suspended,Arrays.asList(candidate))),
@@ -199,7 +200,7 @@ public final class PublisherFileInfoRevisionJoinTest {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=request(session,false);
         request.mediaSession.clear();
         PublisherFileInfoRevisionJoin.Context context=new PublisherFileInfoRevisionJoin.Context(
-            session,7L,11L,13L,21L,19L,true,true,true,true,true,
+            session,7L,11L,13L,17L,19L,true,true,true,true,true,
             new Object(),new Object(),new Object(),new Object(),new Object(),23L,new Object());
         check(PublisherFileInfoRevisionJoin.UNAVAILABLE.equals(
             PublisherFileInfoRevisionJoin.evaluate(request,context,Collections.emptyList())),
