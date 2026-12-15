@@ -5021,9 +5021,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // The original constructor is invoked exactly once, outside the
                         // best-effort diagnostic/patch block.
                         Object retrofitResponse=chain.proceed();
-                        if(retrofitResponse!=null && exactRequest!=null) {
+                        Object responseInstance=retrofitResponse!=null
+                            ?retrofitResponse:chain.getThisObject();
+                        if(responseInstance!=null && exactRequest!=null) {
                             try {
-                                rememberFileInfoResponseRequest(retrofitResponse,exactRequest);
+                                rememberFileInfoResponseRequest(responseInstance,exactRequest);
                             } catch(Throwable ignored) { }
                         }
                         return retrofitResponse;
@@ -5122,16 +5124,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                             fckFileInfoCallResponseCorrelation.currentApiRequest();
                         Object call=chain.proceed();
                         if(scopedRequest!=null && call!=null) {
-                            boolean remembered=
-                                fckFileInfoCallResponseCorrelation.rememberOkHttpCall(
-                                    call,scopedRequest);
-                            if(remembered) {
-                                fckOkHttpCallFactoryEvents.incrementAndGet();
-                                installFckOkHttpCallResponseWitness(call,loaderOrigin);
-                                emit("AUDIO_FCK_OKHTTP_CALL","FILEINFO","EXACT_CALL_CAPTURED");
-                            } else {
-                                emit("AUDIO_FCK_OKHTTP_CALL","FILEINFO","CALL_IDENTITY_CONFLICT");
-                            }
+                            try {
+                                boolean remembered=
+                                    fckFileInfoCallResponseCorrelation.rememberOkHttpCall(
+                                        call,scopedRequest);
+                                if(remembered) {
+                                    fckOkHttpCallFactoryEvents.incrementAndGet();
+                                    installFckOkHttpCallResponseWitness(call,loaderOrigin);
+                                    emit("AUDIO_FCK_OKHTTP_CALL","FILEINFO","EXACT_CALL_CAPTURED");
+                                } else {
+                                    emit("AUDIO_FCK_OKHTTP_CALL","FILEINFO","CALL_IDENTITY_CONFLICT");
+                                }
+                            } catch(Throwable ignored) { }
                         }
                         return call;
                     });
@@ -5163,9 +5167,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 method.setAccessible(true);
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
-                        Object callback=chain.getArg(0);
-                        if(callback!=null)
-                            installFckOkHttpCallbackResponseWitness(callback,loaderOrigin);
+                        try {
+                            Object callback=chain.getArg(0);
+                            if(callback!=null)
+                                installFckOkHttpCallbackResponseWitness(callback,loaderOrigin);
+                        } catch(Throwable ignored) { }
                         return chain.proceed();
                     });
                 fckOkHttpEnqueueHookedMethods.add(method);
@@ -5186,15 +5192,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest =
                             fckFileInfoCallResponseCorrelation.requestForOkHttpCall(exactCall);
                         if(response!=null && exactRequest!=null) {
-                            if(fckFileInfoCallResponseCorrelation.rememberResponse(
-                                    response,exactRequest)) {
-                                fckOkHttpResponseLinkEvents.incrementAndGet();
-                                emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","EXECUTE",
-                                    "REQUEST_TRACK_MATCH");
-                            } else {
-                                emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","EXECUTE",
-                                    "REQUEST_RESPONSE_CONFLICT");
-                            }
+                            try {
+                                if(fckFileInfoCallResponseCorrelation.rememberResponse(
+                                        response,exactRequest)) {
+                                    fckOkHttpResponseLinkEvents.incrementAndGet();
+                                    emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","EXECUTE",
+                                        "REQUEST_TRACK_MATCH");
+                                } else {
+                                    emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","EXECUTE",
+                                        "REQUEST_RESPONSE_CONFLICT");
+                                }
+                            } catch(Throwable ignored) { }
                         }
                         return response;
                     });
@@ -5231,15 +5239,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exactRequest =
                             fckFileInfoCallResponseCorrelation.requestForOkHttpCall(call);
                         if(response!=null && exactRequest!=null) {
-                            if(fckFileInfoCallResponseCorrelation.rememberResponse(
-                                    response,exactRequest)) {
-                                fckOkHttpResponseLinkEvents.incrementAndGet();
-                                emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","ENQUEUE_CALLBACK",
-                                    "REQUEST_TRACK_MATCH");
-                            } else {
-                                emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","ENQUEUE_CALLBACK",
-                                    "REQUEST_RESPONSE_CONFLICT");
-                            }
+                            try {
+                                if(fckFileInfoCallResponseCorrelation.rememberResponse(
+                                        response,exactRequest)) {
+                                    fckOkHttpResponseLinkEvents.incrementAndGet();
+                                    emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","ENQUEUE_CALLBACK",
+                                        "REQUEST_TRACK_MATCH");
+                                } else {
+                                    emit("AUDIO_FCK_OKHTTP_RESPONSE_TRACK","ENQUEUE_CALLBACK",
+                                        "REQUEST_RESPONSE_CONFLICT");
+                                }
+                            } catch(Throwable ignored) { }
                         }
                         return chain.proceed();
                     });
