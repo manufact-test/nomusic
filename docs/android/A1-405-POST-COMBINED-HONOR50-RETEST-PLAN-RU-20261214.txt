@@ -1,6 +1,6 @@
 CELIKOM ANDROID A1-405 — ПОВТОРНАЯ ПРОВЕРКА ИСПРАВЛЕННОЙ COMBINED APK НА HONOR 50
 Дата обновления: 15.12.2026
-Статус: NOT READY — текущая APK дала runtime regression. Этот план применять только после source fix, полного CI PASS и выпуска одной новой owner APK.
+Статус: READY FOR OWNER DIAGNOSTIC — новая APK 24025543 успешно собрана (Actions #49589453723); реальная музыка на HONOR 50 ещё NOT ACCEPTED.
 
 ЦЕЛЬ
 Подтвердить, что CELIKOM снова:
@@ -10,11 +10,14 @@ CELIKOM ANDROID A1-405 — ПОВТОРНАЯ ПРОВЕРКА ИСПРАВЛЕ�
 4. подменяет оригинальный audio source на CELIKOM source для approved own track;
 5. не ломает оригинальное воспроизведение, если версии нет;
 
-ТЕКУЩАЯ APK
-Actions #49520320141 — сборка и Redroid Android 13 startup PASS, но runtime regression подтверждена owner TXT. Эту APK повторно не устанавливать и не считать исправленной. Следующая APK должна иметь versionCode выше 24025542, тот же package и owner signer, UPDATE_EXISTING only.
+ПРЕЖНЯЯ СЛОМАННАЯ APK (ИСТОРИЯ)
+Actions #49520320141 дала runtime regression; её не переустанавливать.
+
+ТЕКУЩАЯ ГОТОВАЯ ДИАГНОСТИЧЕСКАЯ APK
+Actions https://github.com/manufact-test/nomusic/actions/runs/49589453723 — SUCCESS; source b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20; artifact celikom-a1-405-honor50-apk (16905101848); CELIKOM-A1-405-HONOR50-20261214.apk; SHA-256 d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6; versionCode 24025543. Подпись и package прежние, UPDATE_EXISTING only. Redroid startup PASS не означает, что песни уже заработали.
 
 ПЕРЕД УСТАНОВКОЙ
-- Дождаться новой единственной combined APK после source fix и всех тестов.
+- Новая APK уже готова: использовать только artifact Actions #49589453723, не инициировать следующую без новой диагностики и конкретного fix.
 - Проверить exact source commit, workflow, artifact provenance, package, versionCode, ABI, owner signer и SHA-256.
 - Package: pro.celikom.yandex.nativeclonelab.
 - Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
@@ -86,3 +89,5 @@ Actions #49520320141 — сборка и Redroid Android 13 startup PASS, но r
 
 ФИНАЛЬНЫЙ СТАТУС
 До полного технического PASS и owner PASS на HONOR 50 — NOT ACCEPTED. Эта проверка не является публикацией продукта.
+
+ПЕРЕДАЧА 15.12.2026: владелец отправит один ПОЛНЫЙ diagnostic TXT от версии 24025543 в следующий чат. Не пересчитывать старую диагностику как новую; не предполагать PASS до проверки. Account / Passport P0 завершён. Каноническое ДЗ: docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md.
