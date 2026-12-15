@@ -368,3 +368,49 @@ Pseudocode, матрица положительных/отрицательных
 Полный разбор, exact source links/line anchors, minimal pseudocode, positive/negative test matrix и APK blocker добавлены в supporting document: docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md. Это исследовательское и документационное обновление: runtime code не менялся, APK не собиралась.
 
 
+
+
+## 6.8 2026-12-15 implementation follow-up — exact Request path, metadata readback receipt, strict blockers
+
+This addendum supersedes the earlier statement that no Android runtime/source changes occurred after §6.7. Source changes and host/unit tests were made on the same existing branch only. No APK was built, installed, delivered, or exported.
+
+**Current branch HEAD:** `9dcb13d12798b478f573293cf0bea088d7effbbc`
+
+### Что сделано в runtime/source
+
+1. **Один точный FileInfo Request проходит через весь путь.** `ExitCallsiteWitness.rememberFileInfoRequestTrackId()` создаёт конкретный `PublisherFileInfoRevisionCorrelation.Request`. Тот же объект передаётся в Stage B. Для Retrofit Call сохраняются bounded weak identity links к Call/delegate objects, затем к точному OkHttp parseResponse и Response object. FileInfo response больше не использует `hasRecentFileInfoRequestTrackId(trackId)`, time-window matching или raw-ID Stage B intake.
+
+2. **Stage B принимает Request, а не реконструирует его из String.** `StageBAudioEvidence` хранит bounded weak references на exact Request, строит кандидатов только из WrapperBirth и exact Track/wrapper/Album/source/MediaItem links, проверяет уникальность и повторно оценивает join после issuer-ticket observation. Несовпадение или потеря weak identity остаётся UNAVAILABLE/STALE/DIFFERENT/AMBIGUOUS.
+
+3. **Добавлена строгая read-only модель join.** `PublisherFileInfoRevisionJoin` проверяет exact MediaSession instance, ownerEpoch, metadataSequence, songRevision, callbackSequence, metadataCallbackSequence, prefetch state, controller token, Track/wrapper/Album/source/MediaItem identity, source generation, live PeriodID и unique candidate. Модель не вызывает `setPublisherTrackId()`.
+
+4. **Добавлен MediaController → MediaSession metadata receipt.** Hook на `MediaController.getMetadata()` фиксирует только controller token, совпадающий с token выбранной активной MediaSession через framework `Token.equals()`, и bounded weak reference на возвращённый MediaMetadata object. Hook на `MediaSession.setMetadata()` принимает receipt только при том же session object и том же локальном Java object reference (`==`) в setter argument, неизменных owner/session/metadata sequence и snapshot revision. После setter event сохраняется receipt новой metadataSequence → CELIKOM snapshot revision. Binder/Parcel object identity не предполагается; Parcel clone не принимается. Вся проверка повторяется при построении контекста для exact Request.
+
+5. **Сохранён latency diagnostic.** После успешного strict bind снова фиксируется `FILEINFO_IDENTITY_WAIT` с конечными категориями `NO_METADATA_ANCHOR`, `DELAY_LT_1S`, `DELAY_1_3S`, `DELAY_3_10S`, `DELAY_OVER_10S`.
+
+6. **Добавлен отдельный semantic fail-closed gate.** `Candidate.creatorFileInfoSemanticProven` обязателен. Stage B пока передаёт `false`: signed-original evidence не доказывает, что creator `tCa(String)` key семантически является значением FileInfo `@Query(trackId)` для того же Track/revision. Простого равенства двух числовых строк недостаточно.
+
+### Что намеренно остаётся закрытым
+
+- Metadata/session receipt теперь может подтвердить только metadata leg: exact selected session token → same local readback/setter object → exact metadataSequence/snapshot revision.
+- Source/MediaItem/PeriodID leg всё ещё передаётся как unproven: `sourceMediaItemProven=false`, `sourcePeriodLive=false`, source identity fields null. Поэтому `PublisherFileInfoRevisionJoin.evaluate()` возвращает UNAVAILABLE и не разрешает bind.
+- Creator/FileInfo semantic leg также unproven: `creatorFileInfoSemanticProven=false`. Даже после будущего source proof join останется закрытым до отдельного доказательства этой связи.
+- Ни одна из новых runtime hooks не проверена на HONOR 50: текущий owner diagnostic APK не содержит эти hooks. Host/static tests не заменяют runtime evidence.
+
+### Новая bounded static проверка
+
+Read-only signed producer audit Actions [#49500018284](https://github.com/manufact-test/nomusic/actions/runs/49500018284) завершился SUCCESS после увеличения глубины только на один hop (depth 4). Нового depth-4 frontier не обнаружено. Известная depth-3 связь `ba2e9f9cf849929d → 612d87030ce047ac` (MediaItem arg 1) заканчивается на field-value path к `c9b4a0f46919f22b`; там нет Track/source-role calls, object returns/stores или PeriodID proof. Итоговый verdict остаётся `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`; source proof=false. Общий DEX scan повторно не запускать.
+
+### Проверки и build status
+
+- Test-only Actions [#49501866285](https://github.com/manufact-test/nomusic/actions/runs/49501866285) — SUCCESS. Пройдены Java state/correlation/privacy/12-transition tests, embedded WebPanel scenarios, retained A1-392/A1-393/A1-396/A1-397 regressions и A1-405 source contracts (17 tests). Отдельно в том же workflow прошли owner artifact tests (20), phone diagnostic artifact tests (19) и signer tests (7).
+- Owner build-only Actions [#49501866323](https://github.com/manufact-test/nomusic/actions/runs/49501866323) — validation-private-target-generators SUCCESS; `build-and-deliver` SKIPPED; artifacts отсутствуют. Это не Android compile/package PASS и не APK.
+- Не запускались Gradle APK tasks, DEX packaging, install gate или HONOR 50 acceptance.
+
+### Следующий обязательный этап
+
+1. Найти signed-original identity-preserving путь от текущего exact MediaItem/source generation/live PeriodID к конкретной selected MediaSession metadata revision. Не использовать temporal proximity, media ID, title/artist equality или неуникальный session priority как substitute.
+2. Отдельно доказать для arbitrary song, что `tCa(String)` creator key == FileInfo `@Query(trackId)` на том же original Track object и revision. До доказательства оставить semantic flag false.
+3. Только после обеих identity legs — Android compile/package checks, generated private-target DEX inclusion, Redroid Android 13 gates и полный regression suite.
+4. **Не собирать APK без отдельного разрешения владельца.** Текущий код и host tests не являются основанием объявлять A1-405 исправленной или готовой к HONOR 50 acceptance.
+
