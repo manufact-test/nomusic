@@ -18,7 +18,7 @@
 - Последний runtime/source commit: `6f110ceb14d3bb27f497bf7e14f6d40a994bf455`.
 - Последний test-only checkpoint до generator changes: `de5b254fe74d2bcf5661f6ce42eeb8cc2b5b8309`.
 - Generator code fix: `1f3552088bd685406d2f4768cc830f054fe67ea4`; generator test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
-- Source/test checkpoint до docs-only handoff updates: `49af1046d5181102af6e9c22651211e3a3ceba30`. После него добавлены только docs-only commits; Android runtime не менялся. Перед началом работы обязательно получи live HEAD.
+- Source/test checkpoint до docs-only handoff updates: `49af1046d5181102af6e9c22651211e3a3ceba30`. После него менялись только workflow SDK-root configuration и handoff docs; Android runtime не менялся. Перед началом работы обязательно получи live HEAD.
 - Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
 - Package: `pro.celikom.yandex.nativeclonelab`.
 - Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
@@ -119,9 +119,11 @@ Runtime changes уже внесены и проходят host/regression suite:
 - Test-only regression Actions [#49510949993](https://github.com/manufact-test/nomusic/actions/runs/49510949993) — **SUCCESS** на source/test checkpoint `de5b254`. Прошли Java state/correlation/privacy/12-transition tests, embedded WebPanel scenarios, retained A1-392/A1-393/A1-396/A1-397 regressions и A1-405 status/privacy/owner-artifact contracts.
 - Owner generator validation [#49512183701](https://github.com/manufact-test/nomusic/actions/runs/49512183701) — **SUCCESS** на commit `49af104`: 16 TCA tests, 9 MediaItem target tests, 4 active-period target tests; `build-and-deliver` — SKIPPED.
 - Более ранняя source compile-only [#49511304636](https://github.com/manufact-test/nomusic/actions/runs/49511304636) остановилась на слишком узкой проверке framework AndroidX MediaItem formal. Generator исправлен в `1f355208` и теперь требует точный signed-original Yandex MediaItem formal из producer audit.
-- Промежуточный compile-only [#49512173033](https://github.com/manufact-test/nomusic/actions/runs/49512173033) выполнялся на generator commit до обновления тестовых fixtures и упал на двух старых AndroidX-type tests. Тесты исправлены в `49af1046`.
-- Актуальный source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) запущен на `49af1046`; pinned XAPK успешно скачан и проверен, SDK/CLI/package tools подготовлены, генерация шести прежних и нового target ещё выполняется. Android Java compile пока не начался. **Проверь финальный результат этого run первым действием.**
-- Ранее source compile workflow падал с HTTP 403 из-за `contents: read`; job permission и private XAPK download flow исправлены.
+- Промежуточный compile-only [#49512173033](https://github.com/manufact-test/nomusic/actions/runs/49512173033) выполнялся до обновления тестовых fixtures и упал на двух старых AndroidX-type tests. Тесты исправлены в `49af1046`.
+- Source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) **успешно проверил pinned XAPK и сгенерировал все шесть прежних private targets плюс новый MediaItem target**, но упал до javac: Gradle обнаружил разные пути в `ANDROID_HOME` и `ANDROID_SDK_ROOT`. Это environment setup failure, не Java source compile result.
+- Исправлено в compile workflow commit `494189c9e22f981ab025790795605c413110c3c9` и owner workflow commit `3baf627675c065cfcf3c607b5bba631542cdd369`: оба используют один SDK root, полученный от `setup-android`.
+- Новый source compile-only [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373) запущен с исправленным SDK path; при обновлении handoff находится в queued/in progress. **Проверь его финальный результат первым действием.**
+- Owner validation [#49513211231](https://github.com/manufact-test/nomusic/actions/runs/49513211231) выполняет только generator validation; `build-and-deliver` SKIPPED.
 
 Ни один из этих runs не собирал APK. Owner `build-and-deliver` был SKIPPED. Redroid и HONOR 50 runtime acceptance после новых witness changes не проводились.
 
@@ -129,7 +131,7 @@ Runtime changes уже внесены и проходят host/regression suite:
 
 ### Этап A — закончить source compile-only gate
 
-1. Открой Actions [#49511304636](https://github.com/manufact-test/nomusic/actions/runs/49511304636).
+1. Открой актуальный source compile-only Actions [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373).
 2. Проверь, что pinned XAPK успешно проверен по размеру 45,961,661 bytes и SHA-256 `8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053`.
 3. Убедись, что все шесть прежних private targets и новый `PrivateMediaItemSessionProducerTarget` сгенерированы из exact signed source.
 4. Доведи только `:app:compileDebugJavaWithJavac`. Workflow специально запрещает assemble/APK/sign/upload и проверяет отсутствие APK output.
