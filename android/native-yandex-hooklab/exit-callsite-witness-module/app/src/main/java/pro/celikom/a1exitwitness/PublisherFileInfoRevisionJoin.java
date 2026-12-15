@@ -84,6 +84,7 @@ final class PublisherFileInfoRevisionJoin {
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
             Context context,List<Candidate> candidates) {
         if(request==null||context==null)return UNAVAILABLE;
+        if(request.responseCorrelationConflicted)return UNAVAILABLE;
         Object requestSession=request.mediaSession==null?null:request.mediaSession.get();
         if(requestSession==null||context.selectedSession==null)return UNAVAILABLE;
         if(requestSession!=context.selectedSession)return DIFFERENT;

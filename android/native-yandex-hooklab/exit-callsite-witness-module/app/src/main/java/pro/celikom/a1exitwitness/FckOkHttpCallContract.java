@@ -11,7 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Selects Retrofit's parsed-response boundary, including Call adapter delegates. */
+/** Selects exact Retrofit and OkHttp Call/Response boundaries without source names. */
 final class FckOkHttpCallContract {
     private static final int MAX_DELEGATE_DEPTH = 4;
     private static final int MAX_CALL_INSTANCES = 8;
@@ -25,8 +25,6 @@ final class FckOkHttpCallContract {
                 current != null && current != Object.class;
                 current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
-                // R8 may rename the implementation method. Match the exact
-                // OkHttp -> Retrofit ABI, not the method's source-level name.
                 if (Modifier.isStatic(method.getModifiers())
                         || method.getParameterCount() != 1) continue;
                 if (!"okhttp3.Response".equals(
@@ -39,13 +37,17 @@ final class FckOkHttpCallContract {
         return Collections.unmodifiableList(matches);
     }
 
-    /** Exact bounded delegate objects whose parseResponse methods are hooked. */
+    static boolean isRetrofitCallInstance(Object value) {
+        return value != null && isRetrofitCallType(value.getClass());
+    }
+
+    /** Exact bounded Retrofit delegate objects whose parseResponse methods are hooked. */
     static List<Object> callDelegateInstances(Object callInstance) {
         return Collections.unmodifiableList(callDelegateChain(callInstance));
     }
 
     static List<Method> matchingParseResponseMethodsForInstance(Object callInstance) {
-        if (callInstance == null) return Collections.emptyList();
+        if (!isRetrofitCallInstance(callInstance)) return Collections.emptyList();
         List<Method> matches = new ArrayList<>();
         Set<Method> seen = new LinkedHashSet<>();
         for (Object candidate : callDelegateChain(callInstance)) {
@@ -56,8 +58,87 @@ final class FckOkHttpCallContract {
         return Collections.unmodifiableList(matches);
     }
 
+    static List<Method> matchingOkHttpCallFactoryMethods(Class<?> clientClass) {
+        List<Method> matches = new ArrayList<>();
+        if (clientClass == null) return Collections.emptyList();
+        for (Method method : allMethods(clientClass)) {
+            if (!"newCall".equals(method.getName())
+                    || Modifier.isStatic(method.getModifiers())
+                    || method.getParameterCount() != 1
+                    || !"okhttp3.Request".equals(method.getParameterTypes()[0].getName())
+                    || !"okhttp3.Call".equals(method.getReturnType().getName())) continue;
+            matches.add(method);
+        }
+        return Collections.unmodifiableList(matches);
+    }
+
+    static List<Method> matchingOkHttpEnqueueMethodsForInstance(Object call) {
+        return matchingInstanceMethod(call, "enqueue",
+            new String[] {"okhttp3.Callback"}, "void");
+    }
+
+    static List<Method> matchingOkHttpExecuteMethodsForInstance(Object call) {
+        return matchingInstanceMethod(call, "execute",
+            new String[0], "okhttp3.Response");
+    }
+
+    static List<Method> matchingOkHttpCallbackResponseMethodsForInstance(Object callback) {
+        return matchingInstanceMethod(callback, "onResponse",
+            new String[] {"okhttp3.Call", "okhttp3.Response"}, "void");
+    }
+
+    static List<Method> matchingRetrofitEnqueueMethodsForInstance(Object call) {
+        if (!isRetrofitCallInstance(call)) return Collections.emptyList();
+        return matchingInstanceMethod(call, "enqueue",
+            new String[] {"retrofit2.Callback"}, "void");
+    }
+
+    static List<Method> matchingRetrofitExecuteMethodsForInstance(Object call) {
+        if (!isRetrofitCallInstance(call)) return Collections.emptyList();
+        return matchingInstanceMethod(call, "execute",
+            new String[0], "retrofit2.Response");
+    }
+
+    static List<Method> matchingRetrofitCallbackResponseMethodsForInstance(Object callback) {
+        return matchingInstanceMethod(callback, "onResponse",
+            new String[] {"retrofit2.Call", "retrofit2.Response"}, "void");
+    }
+
+    private static List<Method> matchingInstanceMethod(Object instance, String name,
+            String[] parameterTypes, String returnType) {
+        if (instance == null) return Collections.emptyList();
+        List<Method> matches = new ArrayList<>();
+        for (Method method : allMethods(instance.getClass())) {
+            if (!name.equals(method.getName())
+                    || Modifier.isStatic(method.getModifiers())
+                    || method.getParameterCount() != parameterTypes.length
+                    || !returnType.equals(method.getReturnType().getName())) continue;
+            Class<?>[] actual = method.getParameterTypes();
+            boolean exact = true;
+            for (int i = 0; i < actual.length; i++) {
+                if (!parameterTypes[i].equals(actual[i].getName())) {
+                    exact = false;
+                    break;
+                }
+            }
+            if (exact) matches.add(method);
+        }
+        return Collections.unmodifiableList(matches);
+    }
+
+    private static List<Method> allMethods(Class<?> type) {
+        Set<Method> methods = new LinkedHashSet<>();
+        for (Class<?> current = type;
+                current != null && current != Object.class;
+                current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) methods.add(method);
+        }
+        for (Method method : type.getMethods()) methods.add(method);
+        return new ArrayList<>(methods);
+    }
+
     private static List<Object> callDelegateChain(Object root) {
-        if (root == null) return Collections.emptyList();
+        if (!isRetrofitCallInstance(root)) return Collections.emptyList();
         final class Pending {
             final Object value;
             final int depth;

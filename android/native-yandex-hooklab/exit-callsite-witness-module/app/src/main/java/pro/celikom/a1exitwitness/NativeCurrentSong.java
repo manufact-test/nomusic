@@ -58,6 +58,7 @@ final class NativeCurrentSong {
             volatile java.lang.ref.WeakReference<Object> mediaItem;
             volatile long mediaItemOwnerEpoch=-1L,mediaItemCallSequence=-1L;
             volatile boolean mediaItemConflicted;
+            volatile boolean responseCorrelationConflicted;
             boolean pending;
             long boundRevision=-1L;
             Request(String key,String publisherTrackId,long sequence,long capturedAtMs,

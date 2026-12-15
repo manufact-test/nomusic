@@ -1,3 +1,5 @@
 package retrofit2;
-/** Minimal test fixture for Retrofit Call wrappers. */
-public interface Call {}
+public interface Call {
+    void enqueue(Callback callback);
+    Response execute();
+}

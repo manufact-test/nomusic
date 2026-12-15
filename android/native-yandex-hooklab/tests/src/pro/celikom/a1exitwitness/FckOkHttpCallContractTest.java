@@ -5,31 +5,44 @@ import java.util.List;
 
 public final class FckOkHttpCallContractTest {
     private static class FakeCall implements retrofit2.Call {
-        private retrofit2.Response a(okhttp3.Response raw) {
+        private retrofit2.Response a(okhttp3.Response raw) { return null; }
+        private retrofit2.Response parseResponse(String wrongArgument) { return null; }
+        private retrofit2.Response parseResponse(okhttp3.Response raw, boolean wrongArity) {
             return null;
         }
-        private retrofit2.Response parseResponse(String wrongArgument) {
-            return null;
-        }
-        private retrofit2.Response parseResponse(okhttp3.Response raw,
-                boolean wrongArity) {
-            return null;
-        }
+        @Override public void enqueue(retrofit2.Callback callback) {}
+        @Override public retrofit2.Response execute() { return null; }
     }
     private static final class ChildCall extends FakeCall {}
     private static final class CallWrapper implements retrofit2.Call {
         private final retrofit2.Call delegate;
         CallWrapper(retrofit2.Call delegate) { this.delegate=delegate; }
+        @Override public void enqueue(retrofit2.Callback callback) {}
+        @Override public retrofit2.Response execute() { return null; }
     }
     private static final class StaticCall {
-        private static retrofit2.Response parseResponse(okhttp3.Response raw) {
-            return null;
-        }
+        private static retrofit2.Response parseResponse(okhttp3.Response raw) { return null; }
     }
     private static final class WrongCall {
-        private String parseResponse(okhttp3.Response raw) {
-            return null;
-        }
+        private String parseResponse(okhttp3.Response raw) { return null; }
+    }
+    private static final class FakeRetrofitCallback implements retrofit2.Callback {
+        @Override public void onResponse(retrofit2.Call call, retrofit2.Response response) {}
+        @Override public void onFailure(retrofit2.Call call, Throwable error) {}
+    }
+    private static final class FakeOkHttpCall implements okhttp3.Call {
+        @Override public void enqueue(okhttp3.Callback callback) {}
+        @Override public okhttp3.Response execute() { return null; }
+    }
+    private static final class FakeOkHttpCallback implements okhttp3.Callback {
+        @Override public void onResponse(okhttp3.Call call, okhttp3.Response response) {}
+        @Override public void onFailure(okhttp3.Call call, Throwable error) {}
+    }
+    private static final class WrongOkHttpCallback {
+        public void onResponse(Object call, okhttp3.Response response) {}
+    }
+    private static final class WrongOkHttpClient {
+        public Object newCall(String request) { return null; }
     }
 
     private static void check(boolean value, String label) {
@@ -63,6 +76,29 @@ public final class FckOkHttpCallContractTest {
             "STATIC_METHOD_REJECTED");
         check(FckOkHttpCallContract.matchingParseResponseMethodsForInstance(null).isEmpty(),
             "NULL_CALL_INSTANCE_REJECTED");
-        System.out.println("FCK_OKHTTP_PARSE_RESPONSE_CONTRACT_PASS");
+        check(!FckOkHttpCallContract.isRetrofitCallInstance(new Object()),
+            "COROUTINE_SENTINEL_NOT_TREATED_AS_RETROFIT_CALL");
+        check(FckOkHttpCallContract.callDelegateInstances(new Object()).isEmpty(),
+            "NON_CALL_HAS_NO_DELEGATE_CHAIN");
+
+        check(FckOkHttpCallContract.matchingOkHttpCallFactoryMethods(
+            okhttp3.OkHttpClient.class).size() == 1, "EXACT_OKHTTP_NEW_CALL_FACTORY");
+        check(FckOkHttpCallContract.matchingOkHttpCallFactoryMethods(
+            WrongOkHttpClient.class).isEmpty(), "WRONG_CALL_FACTORY_SIGNATURE_REJECTED");
+        check(FckOkHttpCallContract.matchingOkHttpEnqueueMethodsForInstance(
+            new FakeOkHttpCall()).size() == 1, "EXACT_OKHTTP_ENQUEUE_METHOD");
+        check(FckOkHttpCallContract.matchingOkHttpExecuteMethodsForInstance(
+            new FakeOkHttpCall()).size() == 1, "EXACT_OKHTTP_EXECUTE_METHOD");
+        check(FckOkHttpCallContract.matchingOkHttpCallbackResponseMethodsForInstance(
+            new FakeOkHttpCallback()).size() == 1, "EXACT_OKHTTP_CALLBACK_RESPONSE");
+        check(FckOkHttpCallContract.matchingOkHttpCallbackResponseMethodsForInstance(
+            new WrongOkHttpCallback()).isEmpty(), "WRONG_OKHTTP_CALLBACK_SIGNATURE_REJECTED");
+        check(FckOkHttpCallContract.matchingRetrofitEnqueueMethodsForInstance(
+            new FakeCall()).size() == 1, "EXACT_RETROFIT_ENQUEUE_METHOD");
+        check(FckOkHttpCallContract.matchingRetrofitExecuteMethodsForInstance(
+            new FakeCall()).size() == 1, "EXACT_RETROFIT_EXECUTE_METHOD");
+        check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
+            new FakeRetrofitCallback()).size() == 1, "EXACT_RETROFIT_CALLBACK_RESPONSE");
+        System.out.println("FCK_OKHTTP_CALL_RESPONSE_CONTRACT_PASS");
     }
 }
