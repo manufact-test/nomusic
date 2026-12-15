@@ -1,0 +1,31 @@
+name: CELIKOM A1-405 actual Android API origin read-only status check
+on:
+  push:
+    branches:
+      - experiment/android-a1-405-combined-owner-honor50-20261214
+    paths:
+      - .github/workflows/android-a1-405-live-api-verify.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify-api-origin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the ORIGIN hardcoded by Android actually serves status-only endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in api.celikom.com darkred-camel-588676.hostingersite.com; do
+            echo "Testing $host"
+            status="$(curl -sS -m 18 -o "$RUNNER_TEMP/$host.json" -w '%{http_code}' \
+              "https://$host/api/v1/tracks/version-status-by-metadata?service=yandex&title=Test&artist=Test&album=Test&duration_ms=180000")"
+            echo "$host status=$status"
+            if [ "$host" = api.celikom.com ] && [ "$status" != 401 ]; then
+              echo "The actual Android API origin does not expose authenticated metadata status lookup." >&2
+              exit 1
+            fi
+          done
+          echo "PASS: actual Android API origin returns auth-gated 401 for new status endpoint"
