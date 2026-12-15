@@ -384,12 +384,7 @@ final class NativeCelikomWebPanel {
     private String windowVersionStatus(NativeCurrentSong.State state,
             NativeWindowSongPresence.View presence) {
         if(state.song!=null&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch))
-            return "approved"; // Existing exact-revision proof, read-only.
-        String publisherId=publisherTrackIdForState(state);
-        if(state.song!=null&&publisherId!=null
-                &&(control.hasFreshFileInfoGrant(publisherId,state.revision)
-                    ||control.hasVerifiedCurrentTrackReplacement(publisherId)))
-            return "approved"; // Read-only, exact revision + existing signed grant.
+            return "approved"; // Existing exact-revision proof; no grant-cache reads.
         return presence.status;
     }
 
