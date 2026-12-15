@@ -160,3 +160,12 @@ Narrow correction:
 - Run the test-only GitHub workflow first; no new APK is permitted until its green result. After that, one justified owner workflow build using versionCode 24025543 may be triggered.
 
 No Android runtime audio, Cipher, decoder, routing, Account/Passport or frozen audio baseline code was modified. Current A1-405 remains NOT ACCEPTED, no APK artifact exists for these failed runs.
+
+
+## Manifest version fix preflight passed — 15.12.2026
+
+Test-only [Actions #49589241712](https://github.com/manufact-test/nomusic/actions/runs/49589241712) **SUCCESS** on code checkpoint `a077ce721a446c4140d10aac538ea5d9d7d7d909`.
+
+The added `test_a1_405_clone_manifest_version.py` ran successfully and exercises clone base/split version upgrade, negative publisher-package proof, stale/already-updated input, downgrade/non-numeric value, malformed manifest, and hexadecimal source version. Existing full Java/identity/WebPanel/retained A1 regression tests also pass.
+
+Under the owner's standing authorization, the next existing protected owner workflow is being triggered exactly once from a workflow-comment change with `[build-only-a1-405]`. This is a concrete re-attempt after correcting the observed packer NO_GO, not an arbitrary additional APK. The intended output remains versionCode `24025543`, same owner signer/package, UPDATE_EXISTING only; no product release.

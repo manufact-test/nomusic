@@ -79,7 +79,7 @@ jobs:
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # Owner-authorized A1-405 HONOR 50 diagnostic at validated checkpoint 8a5d3d1 (15 Dec 2026).
+      # Owner-authorized A1-405 HONOR 50 diagnostic after clone-version tests PASS at a077ce7.
       # Update over existing installation only; no release or unattended rollout.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025543'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
