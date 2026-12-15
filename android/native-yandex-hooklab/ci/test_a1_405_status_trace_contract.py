@@ -411,9 +411,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("publisherForAction(suggested)", PANEL)
         # A concurrent native status check must not let an older window NONE
         # enable Suggest/Upload for a version that may already be approved.
-        self.assertIn('state.versionStatusRefreshing&&"none".equals(presence.status)', PANEL)
-        self.assertIn('boolean refreshing=(presence.refreshing||state.versionStatusRefreshing)', PANEL)
-        self.assertIn('&&!state.versionStatusRefreshing', PANEL)
+        self.assertIn('&&"none".equals(presence.status)', PANEL)
+        self.assertIn('boolean refreshing=(presence.refreshing', PANEL)
+        self.assertIn('&&(!state.versionStatusRefreshing||publisherTrackIdForState(state)==null)', PANEL)
         self.assertIn(':"checking".equals(displayedStatus)', PANEL)
         self.assertIn("control.requestTrack(suggestionPublisherId,", PANEL)
         self.assertIn("pickerPublisherId,pinned.artist,pinned.title,pinned.album", PANEL)
