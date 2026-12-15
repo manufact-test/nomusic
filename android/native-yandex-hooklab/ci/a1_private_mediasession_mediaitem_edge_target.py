@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
 sys.path.insert(0,str(HERE))
 import audit_native_selected_item_handoff as audit
 import lft2_class_inspection as trusted
@@ -40,12 +41,16 @@ def mediaitem_parameter(method,flags: int,logical_position: int):
     return index,descriptor,is_static
 
 
+def is_dex_member(name: str) -> bool:
+    return bool(re.fullmatch(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex",name))
+
+
 def locate_target(splits):
     found=[]
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for member in archive.infolist():
-                if not re.fullmatch(r"classes(?:[2-9][0-9]*)?\.dex",member.filename):
+                if not is_dex_member(member.filename):
                     continue
                 dex=audit.Dex(archive.read(member.filename))
                 for method,flags,code_off in audit.method_definitions_with_flags(dex):
