@@ -23,9 +23,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
 
     def remember_file_info(self):
         return EXIT.split(
-            "private boolean rememberFileInfoRequestTrackId(Object value)", 1
+            "rememberFileInfoRequestTrackId(Object value)", 1
         )[1].split(
-            "private boolean bindPendingFileInfoRequestTrackId(", 1
+            "private PublisherFileInfoRevisionJoin.Context", 1
         )[0]
 
     def status_method(self):
@@ -51,24 +51,27 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("values[known.trackArgumentIndex]", EXIT)
         self.assertIn("rememberFileInfoRequestTrackId(", EXIT)
 
-    def test_file_info_argument_uses_publisher_identity_for_current_and_next_revision(self):
+    def test_file_info_argument_uses_exact_request_and_strict_join_gate(self):
         capture = self.remember_file_info()
-        self.assertRegex(capture, r"recentFileInfoRequests\.record(?:AndGet)?\(")
+        self.assertRegex(capture, r"recentFileInfoRequests\\.recordAndGet\\(")
         self.assertIn("requestMetadataSequence", capture)
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
-        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(requestSong,requestSession,null,?")
+        self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", capture)
+        self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\\(requestSong,requestSession,null,?")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
             "private boolean bindPendingFileInfoRequestTrackId(", 1
         )[1].split("private void discardPendingFileInfoRequestsForMediaSession(", 1)[0]
-        self.assertIn("claimForNextMetadata(session,metadataSequence", binding)
         self.assertIn("claimForCurrentMetadata(session,metadataSequence", binding)
-        self.assertLess(binding.index("claimForNextMetadata("), binding.index("claimForCurrentMetadata("))
+        self.assertNotIn("claimForNextMetadata(", binding)
         self.assertIn("previousPublisherTrackId", binding)
         self.assertIn("publisherTrackIdForRevision(", binding)
         self.assertIn("current.id.equals(selectedMetadata.id)", binding)
-        self.assertIn("CURRENT_CUSTOMER_SONG.setPublisherTrackId(", binding)
+        self.assertLess(binding.index("joinPublisherFileInfoRequest"), binding.index("setPublisherTrackId"))
+        self.assertGreater(binding.rindex("joinPublisherFileInfoRequest"), binding.index("setPublisherTrackId"))
+        self.assertIn("restorePending", binding)
+        self.assertIn("clearPublisherTrackIdIfExact", binding)
         self.assertIn("markBound(", binding)
         correlation = SONG.split(
             "static final class PublisherFileInfoRevisionCorrelation", 1
