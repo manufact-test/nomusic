@@ -140,3 +140,23 @@ Owner-authorized diagnostic release gate: one combined A1-405 build is now reque
 The documentation-only marker commit `b83faee74b98c56c3714e7e6869d6ca53a97747e` did **not** create an Actions run: the existing owner workflow's push paths do not include docs. No APK or extra run was created by it.
 
 To trigger the single authorized owner diagnostic on the already test-only-validated code, the protected workflow file itself is updated with a comment-only checkpoint annotation and the existing `[build-only-a1-405]` commit marker. This matches the workflow's existing push path filter, without altering executable build logic or audio code. The resulting build commit SHA is the provenance target.
+
+
+## Third owner-build blocker — 15.12.2026
+
+Actions [#49587280119](https://github.com/manufact-test/nomusic/actions/runs/49587280119): **FAILED** at the packer stage, after pinned target generation, Android module assembly, song-status/Java/WebPanel regressions and Account/Passport/static tests passed.
+
+Exact finite error from the clone packer:
+`NAMESPACED_SIGNED_CLONE_PACKAGE_OR_SPLIT_DRIFT`.
+
+Root cause: the existing owner workflow correctly selects output versionCode `24025543`, but `name_one()` rebuilt the cloned outer manifest without upgrading its original `24025542` versionCode. The signed split metadata check expected `24025543` and correctly rejected `24025542`.
+
+Narrow correction:
+- Keep the original publisher-signed XAPK, its inner LSPatch origin APK, signer, package identity, 16 split names and DEX/native payloads unchanged.
+- Verify every pre-rebuild input APK is exactly the pinned original versionCode `CODE = 24025542`.
+- After `patch_manifest` has produced the owned clone, update **only** the clone's outer AndroidManifest `android:versionCode` to the controlled `CELIKOM_A1_SOURCE_VERSION_CODE` target.
+- Retain the downstream verification of signed split package/split/version and final merged APK metadata.
+- Add a dedicated pure, fail-closed manifest-version function and unit tests covering base+split, vendor package rejection, unexpected/already-updated version, numeric/hex input, malformed XML and downgrade.
+- Run the test-only GitHub workflow first; no new APK is permitted until its green result. After that, one justified owner workflow build using versionCode 24025543 may be triggered.
+
+No Android runtime audio, Cipher, decoder, routing, Account/Passport or frozen audio baseline code was modified. Current A1-405 remains NOT ACCEPTED, no APK artifact exists for these failed runs.

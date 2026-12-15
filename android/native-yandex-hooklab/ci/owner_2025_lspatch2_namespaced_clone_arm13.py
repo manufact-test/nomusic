@@ -33,7 +33,7 @@ from clone_lspatch_loader_zero import verify_native_loader_elf_offsets
 from ci.owner_2025_lspatch2_resigned_native_arm13 import wrap_lab_base
 from ci.owner_2025_gpr_lab_clone_no_bypass_arm13 import (
     guest,cmd,stop,verified_orig_paths,apk_name,install_clones,lab_sdk_tool,
-    ORIGINAL,SPLITS
+    ORIGINAL,SPLITS,CODE
 )
 from ci.owner_2025_same_name_own_key_arm13_control import sign_same_name
 from ci.a1_resource_package_rename import (
@@ -48,6 +48,9 @@ from owner_phone_diagnostic_artifact import (
     export_after_native_acceptance, export_after_owner_approved_manual_test,
     export_after_build_only)
 from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, normalize_sha256
+from ci.a1_405_clone_manifest_version import (
+    bump_owned_clone_manifest_version, CloneVersionMismatch
+)
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
 BRANCH="experiment/android-a1-405-combined-owner-honor50-20261214"
@@ -373,6 +376,16 @@ def name_one(apk,editor,root,index,keystore):
     if not payload.lstrip().startswith(b"<"):
         stop("NAMESPACED_DECODED_MANIFEST_NOT_XML")
     changed,stats=patch_manifest(payload)
+    # The publisher-signed original and the LSPatch embedded origin stay
+    # untouched. Bump ONLY the outer cloned manifest versionCode, and require
+    # the exact pinned source version on every one of the 16 input splits.
+    original_meta=apk_name(apk)
+    if original_meta.get("versionCode")!=CODE:
+        stop("NAMESPACED_CLONE_SOURCE_VERSION_DRIFT")
+    try:
+        changed=bump_owned_clone_manifest_version(changed,CODE,VERSION,DEST)
+    except CloneVersionMismatch:
+        stop("NAMESPACED_CLONE_VERSION_UPDATE_REJECTED")
     # Publisher base has exactly three named Passport content providers. They
     # MUST be present under the unique CELIKOM package authority, otherwise
     # getToken's ContentResolver lookup returns null after successful Passport.

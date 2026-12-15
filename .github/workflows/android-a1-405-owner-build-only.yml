@@ -24,6 +24,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
       - '.github/workflows/android-a1-405-owner-build-only.yml'
       - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
@@ -313,6 +315,7 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_passport_sync_exact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_account_prompt_audit.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_redroid_install_existing_apk.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_clone_manifest_version.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v

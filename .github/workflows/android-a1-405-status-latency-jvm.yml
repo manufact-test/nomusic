@@ -30,6 +30,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
   workflow_dispatch:
 
@@ -120,6 +122,7 @@ jobs:
             android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py \
             android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_clone_manifest_version.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
