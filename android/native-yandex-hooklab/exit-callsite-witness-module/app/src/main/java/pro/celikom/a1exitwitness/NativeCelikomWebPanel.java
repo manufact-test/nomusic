@@ -372,14 +372,15 @@ final class NativeCelikomWebPanel {
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
-        return state.song!=null&&state.song.canUpload()&&!state.sessionSuspended
+        return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
+            &&state.ownerEpoch==control.ownerEpoch()
             &&control.hasSession()&&!refreshing&&"none".equals(status);
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.Snapshot pinned) {
         NativeCurrentSong.State state=songState.state();
         NativeWindowSongPresence.View presence=windowPresence.view();
-        return pinned!=null&&songState.same(pinned,true)
+        return pinned!=null&&songState.same(pinned,false)
             &&windowPresence.matches(pinned.id,pinned.revision,state.ownerEpoch)
             &&canSuggestWindow(state,windowVersionStatus(state,presence),
                 presence.refreshing);
@@ -560,7 +561,7 @@ final class NativeCelikomWebPanel {
             case "suggest":
                 if(!control.hasSession()||suggestionBusy)return;
                 NativeCurrentSong.Snapshot suggested=songState.snapshot();
-                if(suggested!=null&&songState.same(suggested,true)
+                if(suggested!=null&&songState.same(suggested,false)
                         &&(control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
                             ||control.hasVerifiedCurrentTrackReplacement(suggested.id)
                             ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch()))) {
@@ -570,7 +571,7 @@ final class NativeCelikomWebPanel {
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
                 }
-                if(suggested==null||!songState.same(suggested,true)
+                if(suggested==null||!songState.same(suggested,false)
                         ||!canSuggestWindow(suggested)) {
                     refreshWindowSongStatus();
                     send("suggest",json("status","track_changed"));
@@ -578,12 +579,14 @@ final class NativeCelikomWebPanel {
                 }
                 suggestionBusy=true;
                 control.requestTrack(suggested.id,suggested.artist,suggested.title,
-                    ()->songState.same(suggested,true)
+                    ()->canSuggestWindow(suggested)
                         &&!control.hasFreshFileInfoGrant(suggested.id,suggested.revision)
                         &&!control.hasVerifiedCurrentTrackReplacement(suggested.id)
                         &&!songState.hasSignedGrantApproval(suggested,control.ownerEpoch()),status->{
                         suggestionBusy=false;
-                        if(!songState.same(suggested,true)) {
+                        if(!songState.same(suggested,false)
+                                ||!windowPresence.matches(suggested.id,
+                                    suggested.revision,control.ownerEpoch())) {
                             refreshWindowSongStatus();
                             send("suggest",json("status","track_changed"));
                             return;
