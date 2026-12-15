@@ -90,7 +90,7 @@ final class PublisherFileInfoRevisionJoin {
                 ||request.metadataSequence!=context.metadataSequence
                 ||request.songRevision!=context.songRevision
                 ||request.metadataCallbackSequence!=context.metadataCallbackSequence
-                ||request.callbackSequence>context.callbackSequence)
+                ||request.callbackSequence!=context.callbackSequence)
             return STALE;
         if(request.ownerEpoch<0L||request.metadataSequence<=0L
                 ||request.songRevision<0L||request.callbackSequence<=0L
