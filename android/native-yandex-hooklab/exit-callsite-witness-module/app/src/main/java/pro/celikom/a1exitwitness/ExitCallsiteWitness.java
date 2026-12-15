@@ -197,6 +197,38 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static final long CUSTOMER_METADATA_WITNESS_TTL_MS=30000L;
 
+    private static final class MediaItemProducerCallFrame {
+        final Object mediaItem;
+        final long ownerEpoch,callSequence;
+        MediaItemProducerCallFrame(Object mediaItem,long ownerEpoch,long callSequence) {
+            this.mediaItem=mediaItem;this.ownerEpoch=ownerEpoch;this.callSequence=callSequence;
+        }
+    }
+
+    private static final class MediaItemSourceJoinCapture {
+        final java.lang.ref.WeakReference<Object> engine,holder,period,source,mediaItem;
+        final java.lang.ref.WeakReference<Object> playbackId,holderId,track,wrapper,album;
+        final long sourceGeneration,ownerEpoch,callSequence,capturedAtMs;
+        MediaItemSourceJoinCapture(Object engine,Object holder,Object period,Object source,
+                Object mediaItem,Object playbackId,Object holderId,Object track,Object wrapper,
+                Object album,long sourceGeneration,long ownerEpoch,long callSequence,long capturedAtMs) {
+            this.engine=new java.lang.ref.WeakReference<>(engine);
+            this.holder=new java.lang.ref.WeakReference<>(holder);
+            this.period=new java.lang.ref.WeakReference<>(period);
+            this.source=new java.lang.ref.WeakReference<>(source);
+            this.mediaItem=new java.lang.ref.WeakReference<>(mediaItem);
+            this.playbackId=new java.lang.ref.WeakReference<>(playbackId);
+            this.holderId=new java.lang.ref.WeakReference<>(holderId);
+            this.track=new java.lang.ref.WeakReference<>(track);
+            this.wrapper=new java.lang.ref.WeakReference<>(wrapper);
+            this.album=new java.lang.ref.WeakReference<>(album);
+            this.sourceGeneration=sourceGeneration;
+            this.ownerEpoch=ownerEpoch;
+            this.callSequence=callSequence;
+            this.capturedAtMs=capturedAtMs;
+        }
+    }
+
     private static final class MediaMetadataReadbackCapture {
         final Object session,sessionToken;
         final long ownerEpoch,metadataSequence,metadataCallbackSequence;
@@ -253,6 +285,11 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private boolean customerMetadataHookReady;
     private boolean customerControllerMetadataHookReady;
+    private boolean mediaItemSessionProducerHookReady;
+    private final java.util.concurrent.atomic.AtomicLong mediaItemProducerCallSequence=
+        new java.util.concurrent.atomic.AtomicLong();
+    private final ThreadLocal<java.util.ArrayDeque<MediaItemProducerCallFrame>>
+        mediaItemProducerCallStack=new ThreadLocal<>();
     private final Object customerMetadataWitnessLock=new Object();
     private final java.util.ArrayList<MediaMetadataReadbackWitness>
         customerMetadataReadbackWitnesses=new java.util.ArrayList<>();
@@ -3428,6 +3465,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
                     "ACTIVE_PERIOD",relation);
             });
+        installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
             // Exact source-batch target ID for the direct Lo96 SAME-read
@@ -5428,6 +5466,100 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean bindPendingFileInfoRequestTrackId(
             NativeCurrentSong.Snapshot current,Object session,String previousPublisherTrackId) {
         return bindPendingFileInfoRequestTrackId(current,session,previousPublisherTrackId,0L);
+    }
+
+    private MediaItemProducerCallFrame currentMediaItemProducerCallFrame() {
+        java.util.ArrayDeque<MediaItemProducerCallFrame> stack=mediaItemProducerCallStack.get();
+        return stack==null||stack.isEmpty()?null:stack.peek();
+    }
+
+    private synchronized void installMediaItemSessionProducerWitness(ClassLoader loader) {
+        if(mediaItemSessionProducerHookReady)return;
+        try {
+            Method target=PrivateMediaItemSessionProducerTarget.resolve(loader);
+            int mediaItemIndex=PrivateMediaItemSessionProducerTarget.mediaItemArgumentIndex();
+            if(target==null||mediaItemIndex<0)throw new IllegalStateException();
+            hook(target)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain->{
+                    Object[] args=chain.getArgs();
+                    if(args==null||mediaItemIndex>=args.length||args[mediaItemIndex]==null)
+                        return chain.proceed();
+                    NativeOwnerControlPlane owner=nativeOwnerControl;
+                    long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+                    MediaItemProducerCallFrame frame=new MediaItemProducerCallFrame(
+                        args[mediaItemIndex],ownerEpoch,
+                        mediaItemProducerCallSequence.incrementAndGet());
+                    java.util.ArrayDeque<MediaItemProducerCallFrame> stack=
+                        mediaItemProducerCallStack.get();
+                    if(stack==null) {
+                        stack=new java.util.ArrayDeque<>();
+                        mediaItemProducerCallStack.set(stack);
+                    }
+                    stack.push(frame);
+                    try {
+                        return chain.proceed();
+                    } finally {
+                        if(!stack.isEmpty()&&stack.peek()==frame)stack.pop();
+                        else stack.remove(frame);
+                        if(stack.isEmpty())mediaItemProducerCallStack.remove();
+                    }
+                });
+            mediaItemSessionProducerHookReady=true;
+            emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER","OBSERVER_READY");
+        } catch(Throwable ignored) {
+            emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER","OBSERVER_UNAVAILABLE");
+        }
+    }
+
+    private MediaItemSourceJoinCapture captureCurrentSourceJoinForMediaItem(
+            MediaItemProducerCallFrame frame) {
+        if(frame==null||frame.mediaItem==null||frame.callSequence<=0L)return null;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        if(ownerEpoch!=frame.ownerEpoch)return null;
+        Object[] source=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness(frame.mediaItem);
+        if(source==null||source.length<8||source[2]!=frame.mediaItem
+                ||!(source[5] instanceof Long))return null;
+        Object period=source[0],playerSource=source[1],mediaItem=source[2];
+        Object playbackId=source[3],holderId=source[4];
+        long generation=((Long)source[5]).longValue();
+        Object engine=source[6],holder=source[7];
+        Object[] identity=STAGE_B_AUDIO.exactCurrentSourceIdentity(playerSource,mediaItem);
+        if(identity==null||identity.length<5||identity[3]!=playerSource
+                ||identity[4]!=mediaItem)return null;
+        Object track=identity[0],wrapper=identity[1],album=identity[2];
+        if(track==null||wrapper==null||album==null||generation<0L)return null;
+        return new MediaItemSourceJoinCapture(engine,holder,period,playerSource,mediaItem,
+            playbackId,holderId,track,wrapper,album,generation,ownerEpoch,
+            frame.callSequence,android.os.SystemClock.elapsedRealtime());
+    }
+
+    private boolean revalidateCurrentSourceJoinCapture(MediaItemSourceJoinCapture capture,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request,
+            NativeCurrentSong.Snapshot snapshot,long ownerEpoch) {
+        if(capture==null||request==null||snapshot==null
+                ||capture.ownerEpoch!=ownerEpoch||capture.ownerEpoch!=request.ownerEpoch
+                ||capture.callSequence<=0L)return false;
+        Object engine=capture.engine.get(),holder=capture.holder.get();
+        Object period=capture.period.get(),source=capture.source.get();
+        Object item=capture.mediaItem.get(),playbackId=capture.playbackId.get();
+        Object holderId=capture.holderId.get(),track=capture.track.get();
+        Object wrapper=capture.wrapper.get(),album=capture.album.get();
+        if(engine==null||holder==null||period==null||source==null||item==null
+                ||playbackId==null||holderId==null||track==null||wrapper==null||album==null)
+            return false;
+        Object[] current=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness(item);
+        if(current==null||current.length<8||current[0]!=period||current[1]!=source
+                ||current[2]!=item||current[3]!=playbackId||current[4]!=holderId
+                ||!(current[5] instanceof Long)
+                ||((Long)current[5]).longValue()!=capture.sourceGeneration
+                ||current[6]!=engine||current[7]!=holder)return false;
+        Object[] identity=STAGE_B_AUDIO.exactCurrentSourceIdentity(source,item);
+        return identity!=null&&identity.length>=5&&identity[0]==track
+            &&identity[1]==wrapper&&identity[2]==album
+            &&identity[3]==source&&identity[4]==item
+            &&snapshot.revision>=0L;
     }
 
     private void pruneCustomerMetadataWitnessesLocked(long nowMs) {
