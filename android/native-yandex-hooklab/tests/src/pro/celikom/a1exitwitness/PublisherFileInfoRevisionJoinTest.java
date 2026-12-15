@@ -235,6 +235,55 @@ public final class PublisherFileInfoRevisionJoinTest {
             "missing producer call sequence is unavailable");
     }
 
+    private static void producerReturnThenAsyncFileInfoRequestUsesExactCurrentSourceWitness()
+            throws Exception {
+        Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+        Object source=new Object(),item=new Object(),period=new Object();
+        MediaItemProducerWitnessRegistry registry=new MediaItemProducerWitnessRegistry();
+        check(registry.remember(item,7L,23L,1000L),
+            "successful producer return retains a weak exact MediaItem witness");
+
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation correlation=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
+            correlation.recordAndGet("digest","123456",session,7L,11L,13L,
+                17L,19L,1001L,false);
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure=
+            new java.util.concurrent.atomic.AtomicReference<>();
+        Thread laterFileInfoExecutor=new Thread(() -> {
+            try {
+                MediaItemProducerWitnessRegistry.Witness witness=
+                    registry.findExact(item,7L,1002L);
+                check(witness!=null && witness.mediaItem==item
+                        && witness.ownerEpoch==7L && witness.callSequence==23L,
+                    "later executor resolves only the same current-source MediaItem object");
+                check(correlation.attachMediaItemWitness(request,witness.mediaItem,
+                        witness.ownerEpoch,witness.callSequence),
+                    "later FileInfo request receives the exact retained producer witness");
+            } catch(Throwable error) { failure.set(error); }
+        });
+        laterFileInfoExecutor.start();
+        laterFileInfoExecutor.join();
+        check(failure.get()==null,"producer-return to async FileInfo handoff has no failure");
+
+        PublisherFileInfoRevisionJoin.Context context=context(
+            session,track,wrapper,album,source,item,period);
+        PublisherFileInfoRevisionJoin.Candidate candidate=candidate(
+            track,wrapper,album,source,item,period);
+        check(PublisherFileInfoRevisionJoin.MATCH.equals(
+            PublisherFileInfoRevisionJoin.evaluate(request,context,Arrays.asList(candidate))),
+            "same exact producer item joins after producer return and thread change");
+        check(registry.findExact(new Object(),7L,1003L)==null,
+            "different MediaItem object is never selected");
+        check(registry.findExact(item,8L,1003L)==null,
+            "different owner epoch cannot reuse retained producer evidence");
+
+        MediaItemProducerWitnessRegistry expired=new MediaItemProducerWitnessRegistry();
+        check(expired.remember(item,7L,23L,1000L),"expired fixture is retained initially");
+        check(expired.findExact(item,7L,1000L+MediaItemProducerWitnessRegistry.TTL_MS+1L)==null,
+            "expired weak producer witness is unavailable");
+    }
+
     private static void missingCreatorFileInfoSemanticsFailClosed() {
         Object session=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
         Object source=new Object(),item=new Object(),period=new Object();
@@ -348,13 +397,14 @@ public final class PublisherFileInfoRevisionJoinTest {
             "collected MediaSession weak reference unavailable");
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         positiveAndOrderIndependence();
         sessionAndTokenIdentity();
         prefetchAndMissingProofsFailClosed();
         everyRevisionMismatchIsStale();
         sourceIdentityAndAmbiguity();
         mediaItemWitnessMustBeExactAndFailClosed();
+        producerReturnThenAsyncFileInfoRequestUsesExactCurrentSourceWitness();
         missingCreatorFileInfoSemanticsFailClosed();
         suspensionAndMetadataObjectIdentity();
         metadataReadbackRevisionReceipt();

@@ -4239,6 +4239,16 @@ final class NativeRendererStreamEvidence {
             Long.valueOf(generation),engine,holder};
     }
 
+    /**
+     * Re-read the exact MediaItem already retained by the existing renderer
+     * witness. This adds no observer and never infers an item from metadata.
+     */
+    synchronized Object[] currentExactSourceMediaItemWitness() {
+        CurrentMediaItemSourceWitness witness=currentMediaItemSourceWitness;
+        Object item=witness==null?null:witness.item.get();
+        return item==null?null:currentExactSourceMediaItemWitness(item);
+    }
+
     /** Finite internal reason for the source/JVM fixture; never exported. */
     synchronized String exactCurrentOriginalMediaItemStatus(
             Object originalPeriod,Object originalSource,Object expectedItem) {

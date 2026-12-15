@@ -293,6 +293,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicLong();
     private final ThreadLocal<java.util.ArrayDeque<MediaItemProducerCallFrame>>
         mediaItemProducerCallStack=new ThreadLocal<>();
+    // Weak, bounded producer evidence survives the producer return and is
+    // consumed only after the existing renderer proves the exact current item.
+    private final MediaItemProducerWitnessRegistry mediaItemProducerWitnessRegistry =
+        new MediaItemProducerWitnessRegistry();
     private final Object customerMetadataWitnessLock=new Object();
     private final java.util.ArrayList<MediaMetadataReadbackWitness>
         customerMetadataReadbackWitnesses=new java.util.ArrayList<>();
@@ -5530,9 +5534,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     : eligible ? "NO_CURRENT_SOURCE" : "RESPONSE_NOT_ELIGIBLE");
         }
 
-        if (!eligible || body == null) {
+        if (!eligible || body == null || !joined) {
             if(recent)emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE",
-                body==null?"BODY_NULL_ORIGINAL_FALLBACK":"NOT_ELIGIBLE");
+                body==null?"BODY_NULL_ORIGINAL_FALLBACK":
+                    !eligible?"NOT_ELIGIBLE":"STRICT_SOURCE_JOIN_UNAVAILABLE");
             return;
         }
         NativeOwnerControlPlane owner = nativeOwnerControl;
@@ -5668,7 +5673,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 producerFrame.callSequence);
         if(recorded.sequence<=32L)
             emit("CUSTOMER_CURRENT_SONG","FILEINFO_MEDIAITEM_FRAME",
-                mediaItemFrameAttached?"EXACT_CALL_FRAME_ATTACHED":"NO_EXACT_CALL_FRAME");
+                mediaItemFrameAttached
+                    ?"EXACT_PRODUCER_WITNESS_ATTACHED":"NO_EXACT_PRODUCER_WITNESS");
 
         // Pass the exact object created above. Stage B must not reconstruct it
         // from the raw ID or correlate it by a callback-time window.
@@ -5686,7 +5692,38 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private MediaItemProducerCallFrame currentMediaItemProducerCallFrame() {
         java.util.ArrayDeque<MediaItemProducerCallFrame> stack=mediaItemProducerCallStack.get();
-        return stack==null||stack.isEmpty()?null:stack.peek();
+        MediaItemProducerCallFrame active=stack==null||stack.isEmpty()?null:stack.peek();
+        if(active!=null && captureCurrentSourceJoinForMediaItem(active)!=null)
+            return active;
+
+        // The producer call may have returned or the FileInfo/MediaSession
+        // callback may be on another thread. Resolve only the item already
+        // proven by the existing live SLOT_B + PeriodID renderer witness.
+        Object[] currentSource=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+        if(currentSource==null || currentSource.length<8 || currentSource[2]==null)
+            return null;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        MediaItemProducerWitnessRegistry.Witness retained=
+            mediaItemProducerWitnessRegistry.findExact(currentSource[2],ownerEpoch,
+                android.os.SystemClock.elapsedRealtime());
+        if(retained==null)return null;
+        MediaItemProducerCallFrame frame=new MediaItemProducerCallFrame(
+            retained.mediaItem,retained.ownerEpoch,retained.callSequence);
+        if(captureCurrentSourceJoinForMediaItem(frame)==null)return null;
+        emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER",
+            "EXACT_CURRENT_SOURCE_HANDOFF");
+        return frame;
+    }
+
+    private void rememberMediaItemProducerWitness(MediaItemProducerCallFrame frame) {
+        if(frame==null || frame.mediaItem==null || frame.ownerEpoch<0L
+                || frame.callSequence<=0L)return;
+        boolean stored=mediaItemProducerWitnessRegistry.remember(
+            frame.mediaItem,frame.ownerEpoch,frame.callSequence,
+            android.os.SystemClock.elapsedRealtime());
+        emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER",
+            stored?"WITNESS_STORED_WEAK":"WITNESS_STORE_UNAVAILABLE");
     }
 
     private synchronized void installMediaItemSessionProducerWitness(ClassLoader loader) {
@@ -5713,13 +5750,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                         mediaItemProducerCallStack.set(stack);
                     }
                     stack.push(frame);
+                    Object result;
                     try {
-                        return chain.proceed();
+                        result=chain.proceed();
                     } finally {
                         if(!stack.isEmpty()&&stack.peek()==frame)stack.pop();
                         else stack.remove(frame);
                         if(stack.isEmpty())mediaItemProducerCallStack.remove();
                     }
+                    // Retain only a weak reference to the exact producer
+                    // MediaItem after the original call has returned.
+                    rememberMediaItemProducerWitness(frame);
+                    return result;
                 });
             mediaItemSessionProducerHookReady=true;
             emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER","OBSERVER_READY");
