@@ -57,8 +57,8 @@ final class TrackUploadStatusService
         // LIMIT 2 is sufficient to detect ambiguity without exposing the catalogue.
         $stmt = $this->pdo->prepare("SELECT t.service_track_id
             FROM tracks t
-            WHERE t.service = ? AND t.title = ? AND t.artist = ?
-              AND t.album = ?
+            WHERE t.service = ? AND HEX(t.title) = HEX(?)
+              AND HEX(t.artist) = HEX(?) AND HEX(t.album) = HEX(?)
               AND ABS(CAST(t.duration_ms AS SIGNED) - ?) <= 1500
             LIMIT 2");
         $stmt->execute([$service, $title, $artist, $album, $durationMs]);
