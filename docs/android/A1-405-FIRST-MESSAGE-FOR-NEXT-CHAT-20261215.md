@@ -1,224 +1,294 @@
 # CELIKOM Android A1-405 — первое сообщение следующему чату / полное ДЗ
-Дата: 15.12.2026
+Дата: 15.12.2026, обновлено после owner diagnostic
 
-> **Это актуальное стартовое ТЗ.** Продолжай текущую работу, не начинай A1-405 заново. Единственная рабочая ветка уже содержит объединённые Song-status и Android Account / Passport P0. Повторный merge запрещён.
+> **Продолжай текущую работу. Не начинай A1-405 с нуля.** Song-status и Android Account / Passport P0 уже объединены в одной рабочей ветке. Повторный merge запрещён. Последняя APK дала подтверждённую runtime-регрессию: поиск песен не работает, а подмена оригинального аудио исчезла. Твоя задача — исправить регрессию, доказать восстановление обеих функций и только после этого готовить следующую единственную combined APK.
 
-## 0. Что требуется от следующего чата
+## 0. Главная цель CELIKOM A1-405
 
-Твоя задача — довести A1-405 до технически проверенного кандидата, провести owner runtime verification на HONOR 50 и закрыть оставшиеся acceptance items. По явному разрешению владельца от 15.12.2026 уже собрана и выдана одна combined owner-signed APK A1-405. Повторную/вторую APK не создавать без отдельной необходимости и нового согласования.
+Нужно довести до рабочего состояния весь основной сценарий, а не только добиться зелёной сборки:
 
-Не ограничивайся чтением документов и новой диагностикой. Сначала проверь актуальные GitHub HEAD и Actions, прочитай это ТЗ и supporting docs, затем продолжай конкретные незакрытые пункты ниже.
+1. **Распознавание песни и Publisher Track ID.** CELIKOM должен получать точную идентичность текущей песни в My Wave и сценарии «Наши песни», корректно проверять наличие версии и показывать правильный статус.
+2. **Подмена оригинального аудио.** Для собственной песни с одобренной CELIKOM-версией должна работать подмена оригинального аудиопотока на CELIKOM source. Если версии нет или доказательство не получено, оригинальное воспроизведение должно оставаться безопасным и неизменённым.
+3. **Стабильность статуса.** Pause/resume, background, screen lock/unlock, быстрые переходы и повторное открытие WebPanel не должны сбрасывать подтверждённую идентичность, запускать лишний поиск или переносить статус старой песни.
+4. **Android Account / Passport P0.** Сохранить уже интегрированное исправление повторяющегося системного Account / Passport окна и отдельно подтвердить, что оно не регрессировало.
 
-**Сейчас A1-405 НЕ ПРИНЯТА.** Source compile-only, полный test-only regression, combined Android module build, semantic join tests, owner signer verification и Redroid Android 13 startup gate прошли. Статический signed-original audit подтвердил FileInfo `@Query(trackId)`, но не доказал прямую static same-Track source relation. Вместо предположения добавлен строгий runtime semantic join: exact FileInfo Request ↔ exact producer MediaItem ↔ same original Track/wrapper/Album/source ↔ creator key ↔ same MediaSession metadata revision. Он компилируется и проходит unit tests, но ещё не подтверждён положительным runtime на HONOR 50. Одна owner-authorized APK уже собрана; теперь нужна проверка владельца на телефоне.
+Финальная цель — одна проверенная combined owner-signed APK для существующего HONOR 50. Не публиковать приложение и не создавать GitHub Release/Draft.
 
-## 1. Репозиторий, ветка и неизменяемые ограничения
+## 1. Репозиторий и неизменяемые ограничения
 
-- Repo: `manufact-test/nomusic` — https://github.com/manufact-test/nomusic
-- Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
-- Последний source/test checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`; последующие commits — documentation-only. Перед продолжением получи live HEAD.
-- Последний runtime/source commit: `7b4d37a3a23fc06133042afe3b44106c7ace2680` (включает строгий creator/FileInfo semantic join). После него менялись только test fixtures/contracts и документация.
-- Последний test-only / contract checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`.
-- Ранее внесённые generator fixes: `1f3552088bd685406d2f4768cc830f054fe67ea4`; generator test update: `49af1046d5181102af6e9c22651211e3a3ceba30`.
-- Перед продолжением всегда проверь live HEAD; не откатывайся к старым checkpoint.
-- Frozen audio baseline: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261` — FROZEN.
-- Package: `pro.celikom.yandex.nativeclonelab`.
-- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Source versionCode не ниже `24025542`; только `UPDATE_EXISTING`.
-- Предыдущая combined APK из Actions [#49347304331](https://github.com/manufact-test/nomusic/actions/runs/49347304331), attempt #2, устарела и **не устанавливается**.
-- Текущая единственная owner-approved combined APK: Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141), artifact `celikom-a1-405-honor50-apk`, APK SHA-256 `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`, размер 72,003,564 bytes. Package `pro.celikom.yandex.nativeclonelab`, versionCode `24025542`, install mode `UPDATE_EXISTING`, owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Repo: https://github.com/manufact-test/nomusic
+- Единственная рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214
+- Live HEAD перед этой документационной передачей: 2b0fd7bb49716991e4a8d3ee60b8f6b0c030be89. Это documentation-only HEAD; перед любым действием получи новый live HEAD.
+- Последний runtime/source commit: 7b4d37a3a23fc06133042afe7b441? **Не используй этот сокращённый/непроверенный SHA из handoff как команду.** Проверь полный SHA через GitHub. Из предыдущей source audit записи: 7b4d37a3a23fc06133042afe7b441?; полный точный runtime commit должен быть подтверждён live GitHub перед изменением.
+- Последний test/contract checkpoint: fbe56332c0bd2ecb911c1c061336552b809be5f7.
+- Owner build workflow run #49520320141 запускался с commit 6ce14798dfedf161b80528299efcfa6948f101f0.
+- Frozen audio baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 — FROZEN.
+- Package: pro.celikom.yandex.nativeclonelab.
+- Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Последняя выданная APK имеет versionCode 24025542. Следующая корректирующая версия должна быть выше, с тем же package и owner signer, установка только UPDATE_EXISTING.
 
-### Жёсткие запреты
+### Текущая APK — НЕ ИСПОЛЬЗОВАТЬ КАК РЕЗУЛЬТАТ
 
-1. Не создавать новые ветки, не повторять merge, не трогать исходные ветки.
-2. Единственная owner-authorized сборка A1-405 уже выполнена по разрешению владельца от 15.12.2026: Actions #49520320141. Не создавать вторую/промежуточную APK и не запускать повторный `build-and-deliver` без нового отдельного согласования.
-3. В текущем owner build workflow на обычных push без специального маркера `build-and-deliver` должен оставаться SKIPPED.
-4. Не делать uninstall, clear data/cache, logout, fresh install или изменение Android accounts. Когда сборка будет разрешена — только `UPDATE_EXISTING`.
-5. Не менять frozen audio baseline, MAINLINE-1, Cipher, декодер, AudioTrack, renderer/audio routing, Start / Stop / Restore, Firebase/NAV17, backend, оплату, системные permissions и Account / Passport P0 implementation.
-6. Не подменять Publisher ID значением MediaSession ID, title/artist, queue index, временем, первым кандидатом или одним callback.
-7. Не ослаблять revision, ownerEpoch, selected-session, source-generation, PeriodID, ambiguity, prefetch и stale-response guards.
-8. Не коммитить raw owner TXT, сырые track IDs, названия треков, object addresses, vendor binaries или приватные vendor symbols.
+Owner build Actions #49520320141: https://github.com/manufact-test/nomusic/actions/runs/49520320141
 
-## 2. Исходная задача и доказанная проблема
+- Artifact: celikom-a1-405-honor50-apk, ID 16870110245.
+- APK SHA-256: fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe.
+- Size: 72,003,564 bytes.
+- Package/versionCode: pro.celikom.yandex.nativeclonelab / 24025542.
+- Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Build and Redroid Android 13 ARM64 startup passed, but this artifact is now associated with a confirmed owner runtime regression. Do not reissue it, do not ask the owner to reinstall it and do not claim product acceptance.
 
-У A1-405 две связанные, но разные части:
+Previous owner approval was used for this build. A new APK may be built only once after the source fix and all gates pass, with a new explicit owner approval. No intermediate or parallel APKs.
 
-**A. Exact Publisher Track ID / My Wave.** Для части собственных песен в «Моей волне» не появляется Publisher Track ID, поэтому CELIKOM не может корректно проверить наличие версии. Пока ID не доказан, нижний статус должен оставаться нейтральным WAITING/unknown, а Suggest/Upload — fail-closed.
+### Запреты
 
-**B. Lifecycle / повторный поиск.** После background, pause, screen lock/unlock, возврата в приложение или повторного открытия WebPanel уже известная песня не должна снова запускать поиск и показывать бесконечное ожидание.
+1. Не создавать новые ветки, не повторять merge и не трогать исходные ветки.
+2. Не менять frozen audio baseline, MAINLINE-1, Cipher, decoder, AudioTrack, renderer/audio routing, Start / Stop / Restore.
+3. Не переписывать Account / Passport P0 implementation; сохранить и прогнать его регрессии.
+4. Не менять backend, оплату, Firebase/NAV17, системные permissions, package identity или owner signer.
+5. Не делать uninstall, clear data/cache, logout, fresh install или изменение Android accounts. Следующая установка — только UPDATE_EXISTING.
+6. Не коммитить raw owner TXT, сырые track IDs, названия треков, object addresses, vendor binaries или приватные vendor symbols.
+7. Обычные push не должны запускать owner build-and-deliver; сборка только через существующий защищённый workflow после явного разрешения.
 
-### Что показал третий HONOR 50 TXT
+## 2. Что уже сделано до регрессии
 
-Источник: `A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md`. Raw TXT `CELIKOM-A1-Diagnostics-1797270527092.txt` SHA-256 `59a4262aa79b96a4280280b8a15d0f018b62d39885ea273e0d6a884cf4fe3e47`; файл уже разобран, повторно просить его у владельца не нужно и в репозиторий его не добавлять.
+### 2.1 Combined branch
 
-- 16 последовательных revisions.
-- Только 4 original FileInfo captures: rev2, rev4, rev8, rev10; все 4 успешно BOUND.
-- Rev11–16 подряд не имеют FileInfo capture / BOUND; presence HTTP для них не стартовал.
-- Rev4 ждала FileInfo 9003 мс; rev16 оставалась WAITING 11569 мс с `NO_EXACT_PUBLISHER_TRACK_ID`.
-- 7 presence HTTP запросов стартовали и завершились; 3 callback применены, 4 stale callback корректно отброшены. Backend не является причиной отсутствия Publisher ID на rev11–16.
-- Один и тот же MediaSession digest встречался у разных Publisher digest. MediaSession ID нельзя считать Publisher Track ID или использовать вместо него.
-- Вывод: для ряда текущих playback revisions original FileInfo API вообще не вызывается в наблюдаемом hook path. Не объявляй кэш доказанной причиной: это TXT не доказывает.
+- Song-status и Android Account / Passport P0 уже объединены в текущей ветке.
+- Повторный merge не нужен.
+- Существующие account hooks и source code должны сохраниться без переписывания.
+- Frozen audio baseline остаётся неизменным.
 
-Подробные результаты и таблица revisions — в THIRD-HONOR50 diagnosis. Не повторяй широкий 254k-method DEX scan: уже выполнены original FileInfo / prefetch audit и bounded MediaSession producer audit до depth 4.
+### 2.2 Song-status lifecycle
 
-## 3. Что уже сделано
+В source уже внесены изменения:
+- убран автоматический повторный refresh при Activity resume;
+- убраны повторные refresh из diagnostic buttons, WebPanel onPageFinished и JS startup;
+- убран 15-секундный TTL для повторного использования уже подтверждённого статуса;
+- in-flight request/callback проверяет exact MediaSession instance и metadata sequence;
+- suspension той же MediaSession сохраняет известную песню/ID/status, но блокирует CTA;
+- новая MediaSession не наследует старую идентичность;
+- process death не восстанавливает Publisher ID из disk persistence.
 
-### 3.1 Combined branch и Account / Passport P0
+Это прошло host regression, но нужно повторно проверить после исправления.
 
-Song-status и Android Account / Passport P0 уже объединены в текущей ветке. Никакого повторного merge. Account / Passport код не переписывать; сохранить его и прогнать существующие регрессии. Положительное owner acceptance по устройству не объявлять без отдельного подтверждения.
+### 2.3 Exact FileInfo Request и MediaSession revision
 
-### 3.2 Lifecycle fix для известной песни
+- Original FileInfo proxy capture создаёт конкретный PublisherFileInfoRevisionCorrelation.Request.
+- Request проходит через proxy и Retrofit Call/Response correlation.
+- MediaSession hooks фиксируют выбранную active session, metadata sequence, callback sequence, metadata callback sequence и revision.
+- Stage B использует exact Request object, а не реконструкцию из raw String.
+- Добавлены exact MediaItem/source/Track/Album/creator semantic gates.
+- Missing/conflict/stale cases должны оставаться fail-closed.
 
-Runtime changes уже внесены и проходят host/regression suite:
+### 2.4 Signed MediaItem producer witness
 
-- Убран автоматический `refreshCustomerSongStatus(false)` из Activity resume.
-- Убран повторный refresh из обновления diagnostic buttons, WebPanel `onPageFinished` и JS startup.
-- Убран 15-секундный TTL для повторного использования уже подтверждённого статуса.
-- In-flight request/callback проверяет exact MediaSession instance и metadata sequence.
-- Временная suspension той же MediaSession сохраняет известную песню/ID/status, но блокирует CTA; повторная активация той же session не создаёт новую song revision.
-- При выборе другой MediaSession, даже с похожими metadata, старая идентичность не переносится; реальные release/session switch инвалидируют pending requests.
-- После process death не восстанавливать Publisher ID из disk persistence.
+- Добавлен generator exact signed-original MediaItem producer target из pinned publisher-signed XAPK.
+- Hook installMediaItemSessionProducerWitness() создаёт MediaItemProducerCallFrame с MediaItem, ownerEpoch и callSequence.
+- Source evidence проверяет exact MediaItem, original source, Track/wrapper/Album, generation и live PeriodID.
+- PublisherFileInfoRevisionJoin требует same-object MediaItem witness и same metadata revision.
+- Строгий join компилируется и имеет positive/negative JVM tests.
 
-Это подтверждено кодом и regression tests, но после этих изменений нет нового owner runtime test на HONOR 50. Включи background/resume/panel reopen в будущую acceptance matrix.
+Но runtime на HONOR 50 показал, что фактическая передача witness не работает. Это теперь P0 blocker, см. раздел 4.
 
-### 3.3 Exact FileInfo Request path
+## 3. Какие проверки уже проходили и почему этого оказалось недостаточно
 
-- `rememberFileInfoRequestTrackId()` создаёт конкретный `PublisherFileInfoRevisionCorrelation.Request`.
-- Тот же Request object проходит через proxy → Retrofit Call/delegate → exact OkHttp parseResponse → Response и затем в Stage B.
-- Stage B принимает exact Request, не реконструирует его из raw String.
-- Убраны time-window matching и unscoped raw-ID intake для этой correlation.
-- State bounded и weak-reference based; потеря/конфликт identity остаётся fail-closed.
+- Bounded signed-original audit Actions #49515758750: SUCCESS как audit, но verdict PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF. Статический audit не доказал прямой same-Track source relation.
+- Full test-only regression Actions #49517331330: SUCCESS.
+- Source compile-only Actions #49516915117: SUCCESS; семь private targets сгенерированы, javac BUILD SUCCESSFUL.
+- Owner validation Actions #49517330976: SUCCESS; build-and-deliver SKIPPED.
+- Combined owner build Actions #49520320141: SUCCESS; одна APK собрана и подписана.
+- Redroid Android 13 ARM64 startup: REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED.
 
-### 3.4 Selected MediaSession / metadata revision receipt
+Это доказывает компиляцию, host tests, упаковку, подпись и startup. **Это не доказывает поиск песен, exact Publisher ID binding, FileInfo response join или реальную подмену аудио.** Старые positive tests вручную прикрепляли MediaItem к synthetic Request и не воспроизводили реальную асинхронную последовательность producer → FileInfo.
 
-- Hook на `MediaController.getMetadata()` фиксирует controller token и сравнивает его с token выбранной active MediaSession через framework `Token.equals()`.
-- Локальная metadata reference может использоваться только там, где конкретный объект действительно повторно передан внутри того же процесса в `MediaSession.setMetadata()`.
-- Java reference identity через Binder/Parcel не требуется и не предполагается: Android 13 Parcel реконструирует MediaMetadata.
-- После `setMetadata()` сохраняются exact metadataSequence, callbackSequence, metadataCallbackSequence и CELIKOM snapshot revision.
-- Readback/receipt bounded, weak, TTL-limited; в trace нет raw IDs, названий, object addresses.
+## 4. Что сломалось — подтверждённая runtime-регрессия
 
-### 3.5 Новый exact MediaItem → source → MediaSession call-frame witness
+Полный разбор: docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md
 
-Это основной новый source-level участок после предыдущего handoff:
+Owner report:
+- все песни перестали находиться;
+- My Wave не проходит проверку;
+- в «Наших песнях» пропала подмена оригинального аудио.
 
-1. Добавлен generator `android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py`. Он извлекает единственный exact producer method по signed method token `612d87030ce047ac` и logical argument position 1 из pinned publisher-signed XAPK. Он должен проверить реальный formal type MediaItem и уникальность target. Из него генерируется ephemeral `PrivateMediaItemSessionProducerTarget.java`; этот private class не коммитится и удаляется после CI.
-2. `ExitCallsiteWitness.installMediaItemSessionProducerWitness(loader)` hook'ает только сгенерированный exact method. На время его вызова в ThreadLocal держится exact MediaItem object, ownerEpoch и monotonic callSequence. Vendor args/result не меняются.
-3. `NativeRendererStreamEvidence.observeSelectedMediaItemSameRead()` сохраняет witness только при exact same selected MediaItem, current original source setter/generation и успешной проверке текущего live PeriodID/queue slot. `currentExactSourceMediaItemWitness(expectedItem)` повторно проверяет live queue slot, PeriodID UID/index pair, holder period/source, exact MediaItem и source generation.
-4. `StageBAudioEvidence.exactCurrentSourceIdentity(source,item)` связывает exact Track, wrapper, Album, original source и MediaItem через уникальные live references, creator birth, source setter ledger и original MediaItem link. Не используется title/artist/ID/time matching.
-5. В FileInfo proxy текущий producer frame прикрепляется к тому же Request как weak MediaItem reference + ownerEpoch + callSequence. Другая MediaItem или callSequence для одного Request помечает conflict.
-6. В `MediaSession.setMetadata()` hook source capture создаётся из текущего producer frame и записывается в metadata revision witness.
-7. При построении join Context source capture повторно проверяется: exact same Request MediaItem object, ownerEpoch, callSequence, exact current MediaItem/source/Track chain, generation и live PeriodID. Несовпадение или потеря weak reference даёт UNAVAILABLE/STALE, не bind.
+В новом owner TXT:
+- 5 FILEINFO_CAPTURE и 5 FILEINFO_REQUEST / TRACK_ID_CAPTURED;
+- 5 из 5 FILEINFO_MEDIAITEM_FRAME = NO_EXACT_CALL_FRAME;
+- FILEINFO_BIND: 38 NO_MATCH / NO_UNIQUE_CURRENT_REVISION_CANDIDATE;
+- 4 STRICT_JOIN_UNAVAILABLE и 36 STRICT_JOIN_STALE;
+- 7 presence checks пропущены из-за NO_EXACT_PUBLISHER_TRACK_ID;
+- последний OWNER_EXPORT_SNAPSHOT — WAITING / NO_EXACT_PUBLISHER_TRACK_ID после 18.459 секунд;
+- 5 AUDIO_FCK_PARSE_RESPONSE_HOOK / NO_MATCHING_METHOD; export summary показывает NOT_REGISTERED;
+- 10 response observations получили REQUEST_TRACKID_UNSEEN и RESPONSE_NOT_ELIGIBLE;
+- 8 Mode1 observations вернули ORIGINAL_NON_OF6_RETURN;
+- есть DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING.
 
-**Критически важно:** этот witness path теперь реализован в source, но его фактическая регистрация и непрерывность producer call frame ещё не подтверждены на HONOR 50. Если цепочка не наблюдается в runtime, результат должен остаться UNAVAILABLE. Не подменять отсутствие witness таймингом или эвристикой.
+В агрегатах также есть отдельные APPROVED / signed grant / audio range events. Не объявляй backend полностью неработающим: проблема в доказательстве и связывании exact current identity, Request, Response и audio source.
 
-### 3.6 Creator / FileInfo semantic Publisher ID gate
+### 4.1 Ошибка A — ThreadLocal producer frame не переживает async boundary
 
-Статический signed-original audit не доказал direct same-Track source path: результат `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`, same-formal Track path = 0, branch-aware receiver = `CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN`. Не повторять широкий DEX scan и не выдавать эту статическую находку за доказательство.
+В ExitCallsiteWitness.java:
+- mediaItemProducerCallStack — ThreadLocal<ArrayDeque<MediaItemProducerCallFrame>>;
+- installMediaItemSessionProducerWitness() помещает frame только на время chain.proceed() и удаляет его в finally;
+- rememberFileInfoRequestTrackId() позднее вызывает currentMediaItemProducerCallFrame();
+- когда FileInfo proxy вызывается после возврата producer method или с другого потока, frame отсутствует;
+- все пять реальных FileInfo capture получили NO_EXACT_CALL_FRAME.
 
-Вместо этого runtime gate теперь вычисляется только при полном exact join. `StageBAudioEvidence.publisherFileInfoCandidates()` может выставить `creatorFileInfoSemanticProven=true` только если exact FileInfo Request содержит тот же MediaItem из signed producer call frame, этот MediaItem независимо связан с exact creator Track/wrapper/Album/source, query value равен исходному `tCa(String)` key, а source generation, live PeriodID, ownerEpoch, metadata sequence, song revision и callback sequences совпадают. `PublisherFileInfoRevisionJoin.evaluate()` повторно требует semantic flag и exact Request→MediaItem identity.
+Это ключевая ошибка: ThreadLocal не является способом переноса identity через асинхронную работу. Нужно найти точный signed-original causal edge и сделать explicit, bounded, weak-reference identity handoff, который реально переживает async boundary. Не использовать время, title/artist, очередь, порядок, numeric ID или один callback.
 
-Отсутствие/потеря/конфликт MediaItem, несовпадение ID, Track/source/revision или callSequence оставляет результат UNAVAILABLE/STALE. Это строгий runtime proof condition, но он ещё не наблюдался на HONOR 50. До positive owner device cross-check A1-405 остаётся NOT ACCEPTED.
+Тот же ThreadLocal читается в MediaSession.setMetadata(). Проверь отдельно, что metadata setter witness также не теряется после producer return.
 
-## 4. Исторические CI checkpoints
+### 4.2 Ошибка B — Call → Response exact link не работает
 
-> Исторические runs ниже сохранены для контекста. Актуальные результаты после semantic join implementation приведены в разделе 8.
+- После FileInfo proxy сохраняется exact Call instance.
+- matchingParseResponseMethodsForInstance() не находит runtime parseResponse method.
+- Поэтому exact Request не прикрепляется к Response.
+- На реальном runtime 10 response observations не находят Request: REQUEST_TRACKID_UNSEEN / RESPONSE_NOT_ELIGIBLE.
 
-- Test-only regression Actions [#49510949993](https://github.com/manufact-test/nomusic/actions/runs/49510949993) — **SUCCESS** на source/test checkpoint `de5b254`. Прошли Java state/correlation/privacy/12-transition tests, embedded WebPanel scenarios, retained A1-392/A1-393/A1-396/A1-397 regressions и A1-405 status/privacy/owner-artifact contracts.
-- Owner generator validation [#49512183701](https://github.com/manufact-test/nomusic/actions/runs/49512183701) — **SUCCESS** на commit `49af104`: 16 TCA tests, 9 MediaItem target tests, 4 active-period target tests; `build-and-deliver` — SKIPPED.
-- Более ранняя source compile-only [#49511304636](https://github.com/manufact-test/nomusic/actions/runs/49511304636) остановилась на слишком узкой проверке framework AndroidX MediaItem formal. Generator исправлен в `1f355208` и теперь требует точный signed-original Yandex MediaItem formal из producer audit.
-- Промежуточный compile-only [#49512173033](https://github.com/manufact-test/nomusic/actions/runs/49512173033) выполнялся до обновления тестовых fixtures и упал на двух старых AndroidX-type tests. Тесты исправлены в `49af1046`.
-- Source compile-only [#49512183664](https://github.com/manufact-test/nomusic/actions/runs/49512183664) **успешно проверил pinned XAPK и сгенерировал все шесть прежних private targets плюс новый MediaItem target**, но упал до javac: Gradle обнаружил разные пути в `ANDROID_HOME` и `ANDROID_SDK_ROOT`. Это environment setup failure, не Java source compile result.
-- Исправлено в compile workflow commit `494189c9e22f981ab025790795605c413110c3c9` и owner workflow commit `3baf627675c065cfcf3c607b5bba631542cdd369`: оба используют один SDK root, полученный от `setup-android`.
-- Новый source compile-only [#49513201373](https://github.com/manufact-test/nomusic/actions/runs/49513201373) запущен с исправленным SDK path; при обновлении handoff находится в queued/in progress. **Проверь его финальный результат первым действием.**
-- Owner validation [#49513211231](https://github.com/manufact-test/nomusic/actions/runs/49513211231) выполняет только generator validation; `build-and-deliver` SKIPPED.
+Найди реальный concrete Call/delegate/Response path и правильный exact hook boundary. Сохраняй Request → Call → Response identity. Не сопоставляй по URL, raw ID, времени, порядку или близости событий.
 
-Ни один из этих runs не собирал APK. Owner `build-and-deliver` был SKIPPED. Redroid и HONOR 50 runtime acceptance после новых witness changes не проводились.
+### 4.3 Подмена аудио
 
-## 5. Что делать дальше — строго по порядку
+Строгий semantic gate и response join сейчас не дают достаточного доказательства для current source. В TXT видны ORIGINAL_NON_OF6_RETURN и DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING. Разбери, как именно эти blockers приводят к отказу Stage B, и проверь Mode0/Mode1/Mode2 и current source setter.
 
-### Этап A — source compile-only gate
+Не обходи semantic gate ради появления подмены. Нужно доказать exact current source и вернуть рабочую подмену без изменения замороженного audio pipeline.
 
-Завершён на runtime/source checkpoint `7b4d37a3a23fc06133042afe3b44106c7ace2680`: Actions [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS. Pinned XAPK проверен, все семь private targets сгенерированы, `:app:compileDebugJavaWithJavac` — BUILD SUCCESSFUL, ephemeral targets/build output удалены, APK/artifacts отсутствуют. Повторять compile-only нужно только после изменения Android runtime source.
+### 4.4 Почему тесты пропустили это
 
-### Этап B — creator / FileInfo semantic proof
+PublisherFileInfoRevisionJoinTest вручную вызывает attachMediaItemWitness() для заранее известного MediaItem. Он проверяет join logic, когда witness уже есть, но не проверяет, может ли реальный async runtime передать его от producer к FileInfo request.
 
-1. Bounded static audit выполнен: [Actions #49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS, но его честный verdict — `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`. Не повторять общий 254,355-method scan.
-2. На основе уже имеющегося exact Request→MediaItem→source capture добавлен runtime semantic join. Он требует same original Track/wrapper/Album/source/MediaItem, exact equality FileInfo query value ↔ creator `tCa(String)` key и same metadata revision/owner/source generation/PeriodID.
-3. Java negative/positive tests и source contract обновлены; full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
-4. Следующий незакрытый proof — положительный owner runtime на HONOR 50 с уже выданной APK. Новая сборка для начала этой диагностики не нужна. До положительного runtime cross-check semantic gate не считается принятой; любые missing/conflict/stale cases должны оставаться fail-closed. Raw ID не экспортировать.
+Добавь интеграционный тест, который:
+- запускает producer method;
+- завершает chain.proceed() и очищает ThreadLocal;
+- вызывает FileInfo request позднее и с другого executor/thread;
+- проверяет exact identity handoff;
+- проверяет missing/different/conflicted/stale/owner mismatch/source-generation/PeriodID cases;
+- доказывает, что никакой неверный candidate не получает MATCH.
 
-### Этап C — укрепить regressions
+Отдельно тестируй реальный exact Call → Response handoff и method-not-found.
 
-Покрыть минимум:
+## 5. Что нужно сделать следующему чату — точное ДЗ
 
-- exact Request ↔ exact MediaItem ↔ same producer callSequence;
-- другая MediaItem / другой callSequence / ownerEpoch mismatch / weak reference GC / conflict;
-- source generation и PeriodID change между capture и revalidation;
-- selected MediaSession token mismatch, metadataSequence/revision/callbackSequence mismatch;
-- same MediaSession digest при разных Publisher IDs;
-- 4 FileInfo positive captures и 6 подряд revisions без FileInfo;
-- late FileInfo 9+ seconds, быстрые 4–6 смен треков, ambiguous candidates/sessions;
-- prefetch без прямого positive proof;
-- old HTTP callback after revision switch, ownerEpoch invalidation;
-- suspension/resume той же session и реальный track/session switch;
-- lifecycle background → resume, screen lock/unlock, повторное открытие WebPanel без лишнего presence refresh;
-- Suggest/Upload остаются fail-closed до exact identity + fresh presence;
-- Account / Passport P0 regressions и retained A1-392/A1-393/A1-396/A1-397.
+### Этап A — контрольная точка
 
-### Этап D — owner APK и проверка устройства
+1. Получить live HEAD единственной ветки.
+2. Прочитать этот документ и supporting docs из раздела 8.
+3. Проверить commit history, runtime/source commit, test checkpoint и build workflow.
+4. Не создавать новую ветку и не повторять merge.
+5. Не просить владельца снова ставить старую APK или присылать уже полученный TXT.
 
-Одна combined owner-signed APK уже собрана по разрешению владельца: Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141). Все build gates, private target DEX inclusion, semantic join unit test, owner signer, package/version, SHA-256 и Redroid Android 13 startup gate прошли. Артефакт содержит ровно один APK; GitHub Release/Draft не создавался.
+### Этап B — исправить Producer → FileInfo / MediaSession witness
 
-Теперь:
-1. Использовать только artifact `celikom-a1-405-honor50-apk` из Actions #49520320141. Старую APK из #49347304331 не устанавливать.
-2. Установить APK поверх существующей CELIKOM — строго `UPDATE_EXISTING`. Не удалять приложение, не очищать data/cache, не выходить из аккаунта и не менять Android accounts.
-3. На единственном HONOR 50 проверить My Wave и 4–6 собственных песен подряд, быстрые/медленные переключения, песни без версии, отсутствие ложного approved, корректный none, отсутствие бесконечного WAITING, отсутствие повторного поиска после background/resume и повторного открытия панели, CTA locks, Account / Passport prompt и сохранность работы оригинальной Яндекс Музыки.
-4. Не нажимать Start / Stop / Restore, Suggest, Upload, choose-file или submit во время диагностического прогона.
-5. Экспортировать один полный diagnostic TXT и передать его вместе с короткими наблюдениями. Новая сборка не нужна, пока результаты этой APK не разобраны.
+1. На pinned signed-original XAPK повторно проследить точный producer method и реальную async цепочку.
+2. Установить, где original code сохраняет и передаёт конкретный MediaItem или request object.
+3. Реализовать explicit identity handoff, переживающий реальный async boundary. Bounded/weak, exact object identity, ownerEpoch, producer callSequence.
+4. Повторно проверять selected MediaSession, metadata revision, Track/wrapper/Album/source, source generation и live PeriodID.
+5. Если causal edge не найден — оставить UNAVAILABLE. Не делать unsafe fallback.
+6. Добавить тест на producer return → delayed FileInfo invocation и на другой поток.
 
-Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно принять только после фактического owner PASS.
+### Этап C — исправить FileInfo Call → Response
+
+1. Разобрать concrete runtime Call class и delegate chain.
+2. Понять, почему matchingParseResponseMethodsForInstance() возвращает пустой список.
+3. Найти точный response boundary, где тот же Call возвращает конкретный Response.
+4. Сохранить exact Request → Call → Response object identity.
+5. Добавить positive/negative tests на exact response, другой response, missing request, conflict, weak-reference collection и method-not-found.
+6. Добиться, чтобы реальный FileInfo response был REQUEST_TRACK_MATCH, а не REQUEST_TRACKID_UNSEEN, при этом stale/conflict cases продолжали отвергаться.
+
+### Этап D — восстановить Stage B и подмену
+
+1. Проследить current source setter и точные условия DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING.
+2. Разобрать ORIGINAL_NON_OF6_RETURN и переходы Mode0/Mode1/Mode2.
+3. Подтвердить positive path: approved current own song → exact Publisher ID → exact FileInfo response/source join → CELIKOM source selected → фактическая подмена оригинального аудио.
+4. Подтвердить negative path: no version / invalid grant / stale source → оригинальный playback остаётся рабочим, ложной подмены нет.
+5. Не менять MAINLINE-1, frozen baseline, Cipher, decoder, AudioTrack, renderer, routing, Start/Stop/Restore.
+
+### Этап E — полная регрессия
+
+Обязательны:
+- Java state/correlation/semantic join и async integration tests;
+- Node / embedded WebPanel tests;
+- Python source contracts и generator tests;
+- A1-392 / A1-393 / A1-396 / A1-397 retained regressions;
+- Account / Passport P0 tests;
+- full Android module compile;
+- x64 и ARM13 gates, paired/clone-alone Redroid where available;
+- privacy/diagnostic contracts;
+- owner signer/package/version/provenance checks.
+
+Ни один PASS host/Redroid не считать доказательством реальной подмены на HONOR 50.
+
+### Этап F — следующая единственная APK
+
+1. Сначала закрыть этапы B–E.
+2. Проверить, что обычный push не запускает owner build.
+3. Получить новое явное разрешение владельца на один следующий combined owner build: прежнее разрешение уже использовано для #49520320141.
+4. Запустить существующий защищённый workflow ровно один раз. Не создавать диагностическую/промежуточную/параллельную APK.
+5. Проверить exact source commit, package, versionCode выше 24025542, owner signer, ABI, SHA-256, размер, artifact provenance и Redroid Android 13 startup.
+6. Не создавать GitHub Release/Draft и не публиковать приложение.
+
+### Этап G — проверка владельцем на HONOR 50
+
+У владельца один HONOR 50; не требовать второй телефон. После выпуска новой APK дать прямую ссылку на Actions artifact и коротко объяснить, куда нажать. Установка только UPDATE_EXISTING.
+
+До этой проверки:
+- не удалять CELIKOM;
+- не очищать data/cache;
+- не выходить из аккаунта;
+- не менять Android accounts;
+- не удалять и не переустанавливать оригинальную Яндекс Музыку.
+
+Проверить:
+1. My Wave: 4–6 собственных песен подряд, включая те, которые раньше зависали.
+2. «Наши песни»: точное определение песни и фактическая подмена оригинального аудио на CELIKOM version.
+3. Песня без CELIKOM version: корректный none/original playback, без ложного approved.
+4. Быстрые A → B → A, медленные переключения, pause ≥10 секунд → next.
+5. My Wave ↔ «Наши песни».
+6. Pause/resume, background/foreground, screen lock/unlock, повторное открытие WebPanel.
+7. Отсутствие повторного поиска уже подтверждённой песни и отсутствия бесконечного WAITING при наличии точного ID.
+8. Suggest/Upload закрыты без точного ID и допустимого статуса.
+9. Account / Passport prompt: не должно быть неожиданного повторного системного окна. Если оно появляется — не нажимать «Разрешить»/«Подтвердить», остановить сценарий и зафиксировать.
+10. Оригинальная Яндекс Музыка не должна терять обычное воспроизведение.
+
+Во время диагностического прогона не нажимать Start / Stop / Restore, Suggest, Upload, choose-file или submit. После сценария экспортировать один TXT и приложить короткие наблюдения.
 
 ## 6. Критерии готовности
 
-**Publisher ID:** для каждого bind доказаны exact Request, exact Track/wrapper/Album/source/MediaItem, source generation, live PeriodID, selected MediaSession token, metadataSequence/snapshot revision, ownerEpoch и creator/FileInfo semantic relation. Никакого bind по совпадению названия, времени или числового формата.
+**Song identity:** реальный async witness работает; exact Publisher Track ID привязывается к правильной текущей ревизии; response join точный; нет false bind.
 
-**UI/status:** известная песня не начинает новый поиск после resume/reopen; нет ложного approved/none; неизвестная identity остаётся нейтральной и блокирует CTA; старый callback не меняет новую revision.
+**Audio:** подмена собственной approved песни реально слышна и подтверждена runtime; без approved версии оригинальный поток работает; нет случайного переключения на чужой источник.
 
-**Регрессии:** audio baseline, A1-404, Account / Passport P0, A1-392/A1-393/A1-396/A1-397 и WebPanel проходят.
+**Lifecycle:** быстрые переходы, пауза, background/resume, lock/unlock и WebPanel reopen не теряют подтверждённую identity и не переносят старый status.
 
-**Delivery:** только одна owner-signed combined APK, UPDATE_EXISTING, exact source commit + workflow + SHA-256 + signer, затем положительная проверка владельца на HONOR 50.
+**Safety:** все CTA остаются fail-closed; stale/conflict/missing evidence не приводит к MATCH.
 
-До выполнения всех пунктов статус остаётся **NOT ACCEPTED**.
+**Account / Passport:** интегрированный P0 не регрессировал; owner acceptance получен на HONOR 50.
 
-## 7. Supporting documents — уже существующие доказательства
+**Delivery:** одна combined APK, same package/signer, UPDATE_EXISTING, точный provenance и owner PASS.
 
-- `docs/android/A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md` — полный разбор третьего owner TXT.
-- `docs/android/A1-405-ORIGINAL-FILEINFO-PREFETCH-PROVENANCE-AUDIT-20261214.md` — почему FileInfo API, queue и Timeline Window не дают source proof.
-- `docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md` — signed producer audit, Binder/Parcel caveats и текущая реализация witness.
-- `docs/android/A1-405-CREATOR-FILEINFO-SEMANTIC-AUDIT-20261215.md` — bounded signed-original audit result, exact runtime semantic gate and current proof status.
-- `docs/android/A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md` — строгая схема exact Publisher ID join и тестовая матрица.
-- `docs/android/A1-405-CURRENT-SONG-STATUS-LATENCY-SPEC-20261214.md` — lifecycle/status latency investigation.
-- `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — Account / Passport P0, который уже интегрирован и не должен переписываться.
-- `docs/android/A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md` — исторический план интеграции; merge уже завершён, не повторять.
+До всех пунктов статус **NOT ACCEPTED**.
 
-**Начинай с проверки финального результата Actions #49513201373 и live HEAD. Не считай A1-405 исправленной только потому, что host tests зелёные.**
+## 7. Что запрещено как «быстрый фикс»
 
+- Убирать hasExactMediaItemWitness() или semantic gate.
+- Прикреплять MediaItem по времени, ближайшему callback, queue index, title/artist, media ID или первому кандидату.
+- Использовать MediaSession ID вместо Publisher Track ID.
+- Считать HTTP 2xx или APPROVED grant достаточным доказательством exact current source.
+- Связывать Response с Request по URL/track ID/time.
+- Включать prefetchProven=true без доказанного original prefetch callsite.
+- Добавлять polling, новый observer, endpoint или второй source of truth.
+- Менять frozen audio path или Account / Passport P0.
+- Просить владельца снова тестировать старую сломанную APK.
 
-## 8. Live continuation checkpoint — 15.12.2026
+## 8. Supporting documents
 
-- Last source/test checkpoint: `fbe56332c0bd2ecb911c1c061336552b809be5f7`; subsequent commits are documentation-only. Fetch live HEAD before continuing.
-- Runtime/source checkpoint: `7b4d37a3a23fc06133042afe3b44106c7ace2680`; later commits update test fixtures/contracts and documentation only.
-- Android source compile-only [#49516915117](https://github.com/manufact-test/nomusic/actions/runs/49516915117) — SUCCESS; all seven private targets generated, Java compile passed, no APK/artifacts.
-- Full test-only regression [#49517331330](https://github.com/manufact-test/nomusic/actions/runs/49517331330) — SUCCESS.
-- Owner generator validation [#49517330976](https://github.com/manufact-test/nomusic/actions/runs/49517330976) — SUCCESS; `build-and-deliver` SKIPPED.
-- Bounded signed-original semantic audit [#49515758750](https://github.com/manufact-test/nomusic/actions/runs/49515758750) — SUCCESS as an audit run, but static verdict is `PUBLISHER_TRACKID_API_ANNOTATIONS_PRESENT_NOT_SOURCE_PROOF`.
-- The runtime semantic join is now conditional on exact FileInfo Request→producer MediaItem→original Track/source/creator key→same metadata revision. It has regression coverage but no positive HONOR 50 runtime observation yet.
-- Owner permission to build one combined A1-405 APK received on 15.12.2026.
-- Owner build Actions [#49520320141](https://github.com/manufact-test/nomusic/actions/runs/49520320141) — SUCCESS. Both jobs and all 30 steps passed.
-- The run generated all seven private targets, built the Android module, ran `PublisherFileInfoRevisionJoinTest` and the retained regression suite, packaged one owner-signed APK, installed/launched that exact APK on Redroid Android 13 ARM64, wiped the Redroid guest, verified provenance and uploaded one artifact.
-- Artifact: `celikom-a1-405-honor50-apk`; artifact ID `16870110245`; one APK only; no GitHub Release/Draft.
-- APK SHA-256: `fa795953739e27ea91c515e19ff1cb6fd880e4f549260d2280dd844a44fdfabe`; size 72,003,564 bytes; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025542`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
-- Redroid verdict: `REDROID_ANDROID13_STARTUP_PASS_ACCOUNT_PROMPT_NOT_TESTED`. This is not HONOR 50 acceptance and does not prove the real Account / Passport prompt behavior or positive Publisher ID runtime bind.
-- Build source commit: `6ce14798dfedf161b80528299efcfa6948f101f0`; live branch HEAD at start of documentation update: `6ce14798dfedf161b80528299efcfa6948f101f0`.
-- No HONOR 50 install has yet been performed in this work. Owner must install the current artifact and return one complete diagnostic TXT plus observations.
+1. docs/android/A1-405-REGRESSION-DIAGNOSIS-20261215.md — новый точный разбор регрессии.
+2. docs/android/A1-405-CREATOR-FILEINFO-SEMANTIC-AUDIT-20261215.md — статический аудит и runtime semantic gate.
+3. docs/android/A1-405-SIGNED-SOURCE-TO-MEDIASESSION-PROOF-GAP-20261214.md — signed producer/source proof и async handoff gap.
+4. docs/android/A1-405-NEXT-PASS-EXACT-PUBLISHER-ID-IMPLEMENTATION-SPEC-20261214.md — предыдущая exact Publisher ID implementation spec; использовать с учётом новой регрессии.
+5. docs/android/A1-405-THIRD-HONOR50-OWNER-DIAGNOSIS-20261214.md — предыдущая диагностика 16 revisions.
+6. docs/android/A1-405-OWNER-DIAGNOSTIC-ANALYSIS-20261214.md — накопленный диагностический журнал, дополнен новой регрессией.
+7. docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md — отдельная Account / Passport P0.
+8. docs/android/A1-405-POST-COMBINED-HONOR50-RETEST-PLAN-RU-20261214.txt — новый план проверки после исправления.
 
-**Current decision: build/host/Redroid gates PASS; positive Publisher ID runtime proof and HONOR 50 owner acceptance remain PENDING / NOT ACCEPTED.**
+**Начинай с source investigation двух провалившихся identity chains. Не начинай с новой APK и не проси владельца снова тестировать текущую.**
