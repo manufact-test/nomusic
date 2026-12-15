@@ -33,6 +33,9 @@ $status = new TrackUploadStatusService($pdo);
 $approved = $status->resolveMetadata('yandex','Моя песня','Артист','Альбом',180600);
 checkStatus($approved['status']==='approved' && $approved['track_id']==='900',
     'unique approved row and 600ms duration tolerance');
+$lowerCase = $status->resolveMetadata('yandex','моя песня','Артист','Альбом',180000);
+checkStatus($lowerCase['status']==='unknown' && !isset($lowerCase['track_id']),
+    'different case must never alias another catalogue identity');
 $pending = $status->resolveMetadata('yandex','Ожидает','Дуэт','Релиз',201000);
 checkStatus($pending['status']==='pending' && $pending['track_id']==='901',
     'unique pending row');
