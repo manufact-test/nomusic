@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdk="$RUNNER_TEMP/celikom-2025-lspatch2-sdk"
+          sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT must be set by setup-android}"
           mkdir -p "$sdk/build-tools/35.0.0"
           for tool in aapt apksigner zipalign; do
             ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
