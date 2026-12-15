@@ -223,7 +223,7 @@ public final class PublisherFileInfoRevisionJoinTest {
             PublisherFileInfoRevisionJoin.evaluate(wrongOwner,context,Arrays.asList(candidate))),
             "different owner epoch is unavailable");
 
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation noCallSequence;
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request noCallSequence;
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation noCallSequenceCorrelation=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         noCallSequence=noCallSequenceCorrelation.recordAndGet(
