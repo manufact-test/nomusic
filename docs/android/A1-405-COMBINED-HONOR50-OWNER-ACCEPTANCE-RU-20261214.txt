@@ -1,3 +1,22 @@
+АКТУАЛЬНО НА 15.12.2026: ЕДИНСТВЕННАЯ ГОТОВАЯ APK И ДИАГНОСТИКА
+
+Сборка: SUCCESS https://github.com/manufact-test/nomusic/actions/runs/49589453723
+APK source commit: b54bfaa7cd0a352aa8d080dc1b2eb96de7e10d20
+Artifact: celikom-a1-405-honor50-apk (ID 16905101848)
+APK: CELIKOM-A1-405-HONOR50-20261214.apk
+VersionCode 24025543; package pro.celikom.yandex.nativeclonelab
+APK размер 72007660 байт; SHA-256 d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6
+Owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+Redroid startup PASS — это НЕ подтверждение фактического поиска и аудиоподмены.
+Установка ТОЛЬКО поверх текущей CELIKOM: UPDATE_EXISTING, не удалять приложение/данные/аккаунты.
+Пользователь пришлёт новый диагностический TXT в следующем чате. Новых наблюдений об успехе пока НЕТ.
+Проверить My Wave, «Наши песни», approved own track (реально CELIKOM на слух), no-version original fallback, A→B→A, pause/resume/WebPanel.
+Account / Passport P0 завершён, не проводить старый отдельный цикл его расследования. При неожиданном системном окне лишь зафиксировать факт для отдельного решения.
+A1-405 — NOT ACCEPTED до полного технического и owner PASS.
+Актуальная полная передача: docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md
+
+=== ИСТОРИЧЕСКИЕ ИНСТРУКЦИИ НИЖЕ; ПРИ ПРОТИВОРЕЧИИ ПРИОРИТЕТ У БЛОКА ВЫШЕ ===
+
 CELIKOM ANDROID A1-405 — ОБЩАЯ ПРОВЕРКА НА HONOR 50
 
 Состав APK:
