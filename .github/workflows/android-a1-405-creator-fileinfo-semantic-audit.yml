@@ -31,7 +31,7 @@ jobs:
           python3 -B -m py_compile \
             android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py \
             android/native-yandex-hooklab/ci/a1_trackid_cfg_track_alias.py \
-            android/native-yandex-hooklab/lft2_class_inspection.py \
+            android/native-yandex-hooklab/ci/lft2_class_inspection.py \
             android/native-yandex-hooklab/audit_native_selected_item_handoff.py
 
       - name: Install original signer verification tools
