@@ -198,6 +198,69 @@ public final class NativeWindowSongPresenceTest {
         check(!c.matches("801",29,3)&&!"approved".equals(status(c)),
             "Closed window must not apply late responses");
 
+        // Metadata fallback belongs only to the status UI, never the audio owner.
+        final ArrayList<NativeWindowSongPresence.MetadataReply> metadataReplies
+            =new ArrayList<>();
+        final ArrayList<String> metadataQueries=new ArrayList<>();
+        NativeWindowSongPresence.Provider metadataResolveApi=
+            new NativeWindowSongPresence.Provider() {
+                @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                    throw new AssertionError("Metadata fallback must not use MediaSession ID");
+                }
+                @Override public void resolve(String title,String artist,String album,
+                        long duration,NativeWindowSongPresence.MetadataReply reply) {
+                    metadataQueries.add(title+"|"+artist+"|"+album+"|"+duration);
+                    metadataReplies.add(reply);
+                }
+            };
+        NativeWindowSongPresence fallback=new NativeWindowSongPresence(
+            metadataResolveApi,()->{});
+        fallback.observe("5000",null,100,1,true,"Трек","Артист","Альбом",185000);
+        checking(fallback);
+        check(metadataQueries.size()==1&&metadataQueries.get(0)
+                .equals("Трек|Артист|Альбом|185000"),
+            "Missing Publisher ID triggers only status-side metadata resolver");
+        metadataReplies.get(0).done("9100","approved","");
+        check("approved".equals(status(fallback))
+                &&fallback.matchesPublisher("5000","9100",100,1),
+            "Unique catalogue metadata may display approved on this exact revision");
+        fallback.observe("5001",null,101,1,true,"Другая","Артист","Альбом",185000);
+        checking(fallback);
+        NativeWindowSongPresence.MetadataReply oldMetadata=metadataReplies.get(1);
+        fallback.observe("5000",null,102,1,true,"Трек","Артист","Альбом",185000);
+        checking(fallback);
+        oldMetadata.done("9101","none","");
+        checking(fallback);
+        check(fallback.publisherForStatus("5000",102,1)==null,
+            "A-B-A cannot inherit metadata resolver result from prior revision");
+        metadataReplies.get(2).done("9100","none","");
+        check("none".equals(status(fallback))&&fallback.matchesPublisher(
+            "5000","9100",102,1),
+            "Fresh current metadata catalogue NONE gives current checked ID");
+        fallback.observe("5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
+        checking(fallback);
+        metadataReplies.get(3).done(null,"unknown","not_indexed");
+        check("unknown".equals(status(fallback))
+                &&fallback.publisherForStatus("5002",103,1)==null,
+            "Missing metadata match MUST NEVER become NONE or enable actions");
+        fallback.observe("5003",null,104,1,true,"Два издания","Артист","",185000);
+        metadataReplies.get(4).done(null,"unknown","ambiguous");
+        check("unknown".equals(status(fallback))
+                &&fallback.publisherForStatus("5003",104,1)==null,
+            "Ambiguous metadata cannot authorize arbitrary publisher key");
+        fallback.observe("5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
+        NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
+        fallback.observe("5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
+        switchedOwner.done("9104","none","");
+        checking(fallback);
+        metadataReplies.get(6).done("9104","pending","");
+        check("pending".equals(status(fallback))
+                &&fallback.publisherForStatus("5004",105,1)==null,
+            "Account generation must reject prior user metadata replies");
+        fallback.close();
+        check(!fallback.matches("5004",105,2),
+            "Closed status resolver does not own stale song");
+        
         System.out.println("PASS: "+assertions+" publisher-only presence checks, "
             +"numeric MediaSession mismatch, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
