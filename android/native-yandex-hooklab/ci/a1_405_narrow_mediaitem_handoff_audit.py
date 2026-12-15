@@ -136,6 +136,20 @@ def this_register(dex, flags, code_off):
     return dex.u16(code_off) - dex.u16(code_off + 2)
 
 
+def parameter_origin_for_register(dex, method, flags, code_off,
+                                  instructions, before_index, register):
+    params = audit.parse_types(method[2])
+    for parameter_index, descriptor in enumerate(params):
+        parameter_register = first_parameter_register(
+            dex, method, flags, code_off, parameter_index
+        )
+        if register_alias_to(
+            instructions, before_index, register, parameter_register
+        ):
+            return parameter_index, descriptor
+    return None
+
+
 def inspect_handoff(splits):
     wanted = (
         TARGET_METHOD_TOKEN,
@@ -168,6 +182,25 @@ def inspect_handoff(splits):
         target_dex, target_method, target_flags, target_code,
         media_item_parameter_indices[0]
     )
+    target_this = this_register(target_dex, target_flags, target_code)
+    first_field_receiver_is_this = (
+        target_this is not None
+        and register_alias_to(
+            target_instructions,
+            item_field_sites[0]["index"],
+            item_field_sites[0]["receiver"],
+            target_this,
+        )
+    )
+    first_field_receiver_is_parameter = (
+        item_field_sites[0]["receiver"] is not None
+        and register_alias_to(
+            target_instructions,
+            item_field_sites[0]["index"],
+            item_field_sites[0]["receiver"],
+            item_parameter,
+        )
+    )
     item_receiver_is_parameter = (
         item_field_sites[0]["receiver"] is not None
         and register_alias_to(
@@ -193,6 +226,8 @@ def inspect_handoff(splits):
     producer_receiver_matches = 0
     producer_owner_matches = 0
     producer_this_receiver_matches = 0
+    producer_receiver_parameter_matches_nested_type = 0
+    producer_receiver_parameter_matches_metadata_owner = 0
     producer_metadata_reads = 0
     for token in PRODUCER_METHOD_TOKENS:
         dex, method, flags, code_off = methods[token]
@@ -218,6 +253,18 @@ def inspect_handoff(splits):
             )
             if receiver_is_this:
                 producer_this_receiver_matches += 1
+            receiver_parameter = None
+            if site["receiver"] is not None:
+                receiver_parameter = parameter_origin_for_register(
+                    dex, method, flags, code_off,
+                    list(audit.instructions(dex, code_off)),
+                    site["index"], site["receiver"],
+                )
+            if receiver_parameter is not None:
+                if receiver_parameter[1] == nested_field[2]:
+                    producer_receiver_parameter_matches_nested_type += 1
+                if receiver_parameter[1] == site["field"][0]:
+                    producer_receiver_parameter_matches_metadata_owner += 1
             if owner_is_field_owner and receiver_is_this:
                 producer_receiver_matches += 1
 
@@ -233,6 +280,41 @@ def inspect_handoff(splits):
         bool(handoff_params) and handoff_params[0] == nested_field[2]
     )
     handoff_instructions = list(audit.instructions(handoff_dex, handoff_code))
+    handoff_field_reads = []
+    for index, (pc, op, words) in enumerate(handoff_instructions):
+        if op not in (0x52, 0x54, 0x55, 0x56, 0x57, 0x58, 0x60, 0x62, 0x63, 0x64, 0x65, 0x66):
+            continue
+        field_ref = audit.field_id(handoff_dex, words[1])
+        receiver = (words[0] >> 12) & 0x0F if 0x52 <= op <= 0x58 else None
+        handoff_field_reads.append({
+            "field": field_ref,
+            "index": index,
+            "receiver": receiver,
+            "static": 0x60 <= op <= 0x66,
+        })
+    handoff_this = this_register(handoff_dex, _handoff_flags, handoff_code)
+    handoff_field_read_type_matches_metadata_owner = any(
+        site["field"][2] == metadata_owner for site in handoff_field_reads
+    )
+    handoff_field_read_owner_matches_metadata_owner = any(
+        site["field"][0] == metadata_owner for site in handoff_field_reads
+    )
+    handoff_field_read_receiver_is_this = any(
+        not site["static"] and handoff_this is not None
+        and register_alias_to(
+            handoff_instructions, site["index"], site["receiver"], handoff_this
+        )
+        for site in handoff_field_reads
+    )
+    handoff_field_read_receiver_is_param0 = any(
+        not site["static"] and handoff_params
+        and register_alias_to(
+            handoff_instructions, site["index"], site["receiver"],
+            first_parameter_register(handoff_dex, handoff_method,
+                                     _handoff_flags, handoff_code, 0)
+        )
+        for site in handoff_field_reads
+    )
     handoff_invoke_count = sum(1 for _pc, op, _words in handoff_instructions
                                if op in audit.INVOKES)
     handoff_field_read_count = sum(
@@ -251,6 +333,19 @@ def inspect_handoff(splits):
         and producer_audit.method_token(target_dex.method(words[1])) == HANDOFF_METHOD_TOKEN
         for _pc, op, words in audit.instructions(target_dex, target_code)
     )
+    caller_dex, _caller_method, _caller_flags, caller_code = methods[CALLER_METHOD_TOKEN]
+    caller_producer_call_count = 0
+    for _pc, op, words in audit.instructions(caller_dex, caller_code):
+        if op in audit.INVOKES and producer_audit.method_token(
+            caller_dex.method(words[1])
+        ) in PRODUCER_METHOD_TOKENS:
+            caller_producer_call_count += 1
+    target_producer_call_count = 0
+    for _pc, op, words in audit.instructions(target_dex, target_code):
+        if op in audit.INVOKES and producer_audit.method_token(
+            target_dex.method(words[1])
+        ) in PRODUCER_METHOD_TOKENS:
+            target_producer_call_count += 1
 
     verdict = classify_handoff(
         item_field,
@@ -266,17 +361,32 @@ def inspect_handoff(splits):
         "caller_method_found": True,
         "handoff_method_found": True,
         "producer_methods_found": len(PRODUCER_METHOD_TOKENS),
+        "target_method_static": bool(target_flags & audit.ACC_STATIC),
+        "target_method_mediaitem_formal_index": media_item_parameter_indices[0],
+        "target_method_owner_matches_metadata_owner": target_method[0] == metadata_owner,
+        "target_method_first_field_owner_is_mediaitem_type": item_field[0] == producer_audit.ITEM,
+        "target_method_first_field_owner_matches_target_owner": item_field[0] == target_method[0],
+        "target_method_first_field_receiver_is_this": first_field_receiver_is_this,
         "mediaitem_first_field_receiver_is_exact_formal": item_receiver_is_parameter,
+        "mediaitem_first_field_receiver_register_is_exact_formal": first_field_receiver_is_parameter,
         "nested_field_receiver_is_exact_first_field_value": nested_receiver_is_field_value,
         "nested_object_type_is_shared_metadata_owner": nested_field[2] == metadata_owner,
         "producer_metadata_field_read_count": producer_metadata_reads,
         "producer_methods_with_metadata_field_owner": producer_owner_matches,
         "producer_metadata_field_reads_using_this_receiver": producer_this_receiver_matches,
         "producer_methods_reading_shared_field_from_this": producer_receiver_matches,
+        "producer_metadata_receiver_parameters_matching_nested_type": producer_receiver_parameter_matches_nested_type,
+        "producer_metadata_receiver_parameters_matching_metadata_owner": producer_receiver_parameter_matches_metadata_owner,
+        "caller_direct_producer_call_count": caller_producer_call_count,
+        "target_direct_producer_call_count": target_producer_call_count,
         "handoff_call_present": handoff_call_present,
         "handoff_method_owner_matches_nested_object_type": handoff_method[0] == nested_field[2],
         "handoff_method_owner_matches_metadata_owner": handoff_method[0] == metadata_owner,
         "handoff_method_first_parameter_matches_nested_object_type": handoff_param0_matches_nested_type,
+        "handoff_method_field_read_owner_matches_metadata_owner": handoff_field_read_owner_matches_metadata_owner,
+        "handoff_method_field_read_type_matches_metadata_owner": handoff_field_read_type_matches_metadata_owner,
+        "handoff_method_field_read_receiver_is_this": handoff_field_read_receiver_is_this,
+        "handoff_method_field_read_receiver_is_param0": handoff_field_read_receiver_is_param0,
         "handoff_method_invoke_count": handoff_invoke_count,
         "handoff_method_field_read_count": handoff_field_read_count,
         "handoff_method_field_write_count": handoff_field_write_count,
