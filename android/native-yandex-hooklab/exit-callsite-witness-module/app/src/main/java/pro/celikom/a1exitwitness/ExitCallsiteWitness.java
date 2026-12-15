@@ -5552,7 +5552,12 @@ public final class ExitCallsiteWitness extends XposedModule {
             NativeCurrentSong.Snapshot snapshot,long ownerEpoch) {
         if(capture==null||request==null||snapshot==null
                 ||capture.ownerEpoch!=ownerEpoch||capture.ownerEpoch!=request.ownerEpoch
-                ||capture.callSequence<=0L)return false;
+                ||capture.callSequence<=0L||request.mediaItemConflicted
+                ||request.mediaItem==null
+                ||request.mediaItemOwnerEpoch!=ownerEpoch
+                ||request.mediaItemCallSequence!=capture.callSequence
+                ||request.mediaItem.get()==null
+                ||request.mediaItem.get()!=capture.mediaItem.get())return false;
         Object engine=capture.engine.get(),holder=capture.holder.get();
         Object period=capture.period.get(),source=capture.source.get();
         Object item=capture.mediaItem.get(),playbackId=capture.playbackId.get();
