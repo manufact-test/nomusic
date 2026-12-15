@@ -197,4 +197,4 @@ Redroid PASS не заменяет HONOR 50 acceptance. A1-405 можно при
 - `docs/android/A1-405-ANDROID-ACCOUNT-PROMPT-P0-INVESTIGATION-AND-REPAIR-SPEC-20261214.md` — Account / Passport P0, который уже интегрирован и не должен переписываться.
 - `docs/android/A1-405-COMBINED-APK-INTEGRATION-PLAN-20261214.md` — исторический план интеграции; merge уже завершён, не повторять.
 
-**Начинай с проверки финального результата Actions #49511304636 и live HEAD. Не считай A1-405 исправленной только потому, что host tests зелёные.**
+**Начинай с проверки финального результата Actions #49513201373 и live HEAD. Не считай A1-405 исправленной только потому, что host tests зелёные.**
