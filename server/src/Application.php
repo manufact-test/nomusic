@@ -238,14 +238,14 @@ final class Application
                     return Response::json(400, ['error' => 'invalid_metadata']);
                 }
             }
-            if (!preg_match('/^[1-9]\\d{0,7}$/D', $query['duration_ms'])) {
+            if (!preg_match('/^[1-9]\d{0,7}$/D', $query['duration_ms'])) {
                 return Response::json(400, ['error' => 'invalid_metadata']);
             }
             try {
                 return Response::json(200, (new TrackUploadStatusService($pdo))
                     ->resolveMetadata($query['service'], $query['title'], $query['artist'],
                         $query['album'], (int) $query['duration_ms']));
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 return Response::json(400, ['error' => 'invalid_metadata']);
             }
         }
