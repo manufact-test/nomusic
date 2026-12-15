@@ -1076,19 +1076,39 @@ final class StageBAudioEvidence {
                 uniqueOriginalMediaSourceItemLink(wrapper,source);
             Object mediaItem=itemLink==null || itemLink.item==null
                 ?null:itemLink.item.get();
+            boolean requestMediaItemExact=
+                PublisherFileInfoRevisionJoin.hasExactMediaItemWitness(request,mediaItem);
             boolean mediaItemLinkExact=itemLink!=null && !itemLink.conflicted
                 && itemLink.wrapper!=null && itemLink.wrapper.get()==wrapper
                 && itemLink.source!=null && itemLink.source.get()==source
-                && mediaItem!=null;
+                && mediaItem!=null && requestMediaItemExact;
             boolean sameCurrentSource=context!=null && source!=null
                 && source==context.source;
             long generation=sourceLinkExact && sameCurrentSource
                 ?context.sourceGeneration:-1L;
             Object period=generation>=0L && context!=null?context.periodId:null;
+            // Semantic proof is granted only when the exact annotated FileInfo
+            // request carries the same MediaItem from the signed producer call
+            // frame, and that item is independently linked to this creator's
+            // exact Track/Album/source and current source revision.
+            boolean creatorFileInfoSemanticProven=requestMediaItemExact
+                &&creatorExact && birth.creatorOwnerAtBirth && !birth.conflicted
+                &&sourceLinkExact && mediaItemLinkExact && sameCurrentSource
+                &&context!=null && context.sourceMediaItemProven
+                &&context.sourcePeriodLive && context.track==track
+                &&context.wrapper==wrapper && context.album==album
+                &&context.source==source && context.mediaItem==mediaItem
+                &&context.sourceGeneration==generation && context.periodId==period
+                &&request.ownerEpoch==context.ownerEpoch
+                &&request.metadataSequence==context.metadataSequence
+                &&request.songRevision==context.songRevision
+                &&request.callbackSequence==context.callbackSequence
+                &&request.metadataCallbackSequence==context.metadataCallbackSequence
+                &&request.publisherTrackId.equals(birth.originalConstructorKey);
             result.add(new PublisherFileInfoRevisionJoin.Candidate(
                 birth.originalConstructorKey,track,wrapper,album,source,mediaItem,
-                generation,period,birth.creatorOwnerAtBirth,false,sourceLinkExact,
-                mediaItemLinkExact,birth.conflicted));
+                generation,period,birth.creatorOwnerAtBirth,creatorFileInfoSemanticProven,
+                sourceLinkExact,mediaItemLinkExact,birth.conflicted));
         }
         return result;
     }
