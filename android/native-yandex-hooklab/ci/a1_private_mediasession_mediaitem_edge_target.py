@@ -21,6 +21,7 @@ import a1_405_signed_mediasession_source_producer_audit as producer_audit
 
 TARGET_METHOD_TOKEN="612d87030ce047ac"
 TARGET_LOGICAL_ARGUMENT_POSITION=1
+ACC_ABSTRACT=0x0400
 
 
 def xposed_argument_index(is_static: bool,logical_position: int) -> int:
@@ -56,7 +57,7 @@ def locate_target(splits):
                 for method,flags,code_off in audit.method_definitions_with_flags(dex):
                     if producer_audit.token_parts(*method)!=TARGET_METHOD_TOKEN:
                         continue
-                    if code_off==0 or flags & audit.ACC_ABSTRACT:
+                    if code_off==0 or flags & ACC_ABSTRACT:
                         raise ValueError("SIGNED_MEDIAITEM_TARGET_HAS_NO_BODY")
                     index,parameter_descriptor,is_static=mediaitem_parameter(
                         method,flags,TARGET_LOGICAL_ARGUMENT_POSITION)
