@@ -12,6 +12,8 @@ PANEL = (JAVA / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 TRACE = (JAVA / "NativeCurrentSongStatusTrace.java").read_text(encoding="utf-8")
 BUFFER = (JAVA / "DiagnosticSessionBuffer.java").read_text(encoding="utf-8")
 CURRENT = (JAVA / "NativeCurrentSong.java").read_text(encoding="utf-8")
+STAGEB = (JAVA / "StageBAudioEvidence.java").read_text(encoding="utf-8")
+JOIN = (JAVA / "PublisherFileInfoRevisionJoin.java").read_text(encoding="utf-8")
 PACKER = (ROOT / "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 HELPER = (ROOT / "android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/android-a1-405-owner-build-only.yml").read_text(encoding="utf-8")
@@ -51,12 +53,88 @@ class A1405StatusTraceContractTests(unittest.TestCase):
 
     def test_existing_exact_identity_and_prefetch_guards_remain(self):
         self.assertIn("if(!request.prefetchProven)continue;", CURRENT)
-        self.assertIn("claimForNextMetadata", EXIT)
+        self.assertIn("claimForNextMetadata", CURRENT)
+        self.assertNotIn("claimForNextMetadata", EXIT)
         self.assertIn("claimForCurrentMetadata", EXIT)
         self.assertIn("recordAndGet", EXIT)
         self.assertIn("id,false,capturedAtMs", EXIT)
         self.assertIn("PREFETCH_UNPROVEN", EXIT)
+        self.assertIn("restorePending", CURRENT)
+        self.assertIn("clearPublisherTrackIdIfExact", CURRENT)
         self.assertNotIn("prefetchProven=true", EXIT)
+
+    def test_fileinfo_request_is_the_same_object_from_proxy_to_response(self):
+        proxy = EXIT[EXIT.index("private synchronized void hookConcretePublisherTrackIdProxy"):
+                     EXIT.index("private synchronized void installFckFileInfoResponseWitnessFromApi")]
+        remember = EXIT[EXIT.index("rememberFileInfoRequestTrackId(Object value)"):
+                        EXIT.index("private PublisherFileInfoRevisionJoin.Context")]
+        parse = EXIT[EXIT.index("private synchronized void installFckOkHttpCallParseResponseWitness"):
+                     EXIT.index("private static boolean isFckRawResponseType")]
+        response = EXIT[EXIT.index("private void processFckFileInfoResponse"):
+                        EXIT.index("private boolean markFckRawResponseProcessed")]
+        self.assertIn("fileInfoRequest=rememberFileInfoRequestTrackId", proxy)
+        self.assertIn("rememberFileInfoCallRequest(callResult,fileInfoRequest)", proxy)
+        self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", remember)
+        self.assertIn("fileInfoRequestForCall(callObject)", parse)
+        self.assertIn("rememberFileInfoResponseRequest(response,exactRequest)", parse)
+        self.assertIn("fileInfoRequestForResponse(response)", response)
+        self.assertIn("trackId.equals(exactRequest.publisherTrackId)", response)
+        self.assertNotIn("hasRecentFileInfoRequestTrackId(trackId)", response)
+        self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(trackId)", response)
+        fileinfo_branch = proxy[proxy.index("if (known.originalFileInfoApi)"):
+                                proxy.index("// BETA34: preserve the original publisher codec request.")]
+        self.assertIn("rememberFileInfoRequestTrackId", fileinfo_branch)
+        self.assertNotIn("onPublisherAnnotatedTrackId(", fileinfo_branch)
+
+    def test_stage_b_fileinfo_join_uses_exact_request_and_no_time_window(self):
+        intake = STAGEB[STAGEB.index("synchronized void onPublisherAnnotatedTrackId("):
+                        STAGEB.index("synchronized void onPublisherAnnotatedTrackId(Object raw)")]
+        join = STAGEB[STAGEB.index("synchronized String joinPublisherFileInfoRequest"):
+                      STAGEB.index("private boolean noteExactIssuerTicketAtSelectedSource")]
+        response = STAGEB[STAGEB.index("synchronized boolean onConfirmedOriginalFileInfoResponse"):
+                          STAGEB.index("private boolean noteExactIssuerTicketAtSelectedSource")]
+        self.assertIn("Request request", intake)
+        self.assertIn("new WeakReference<>(request)", intake)
+        self.assertIn("hasExactPendingFileInfoRequest(request)", join)
+        self.assertIn("PublisherFileInfoRevisionJoin.evaluate", join)
+        self.assertIn("noteExactIssuerTicketAtSelectedSource", join)
+        self.assertNotIn("inIssuerWindow", join)
+        self.assertNotIn("issuerTicketMatchesCreator", join)
+        self.assertIn("Request request", response)
+        self.assertNotIn("reconcileLateIssuerForSelectedSource", response)
+        self.assertNotIn("classifyConfirmedOriginalFileInfoJoinReason(String", STAGEB)
+        self.assertNotIn("onConfirmedOriginalFileInfoResponse(String", STAGEB)
+
+    def test_publisher_binding_is_gated_by_both_read_only_proof_legs(self):
+        context = EXIT[EXIT.index("currentPublisherFileInfoRevisionJoinContext"):
+                       EXIT.index("private boolean bindPendingFileInfoRequestTrackId(",
+                                  EXIT.index("currentPublisherFileInfoRevisionJoinContext"))]
+        bind_start = EXIT.index("private boolean bindPendingFileInfoRequestTrackId(\n            NativeCurrentSong.Snapshot current")
+        bind_end = EXIT.index("private void discardPendingFileInfoRequestsForMediaSession",bind_start)
+        bind = EXIT[bind_start:bind_end]
+        self.assertIn("false,false,false,false,false", context)
+        self.assertLess(bind.index("joinPublisherFileInfoRequest"),
+                        bind.index("setPublisherTrackId"))
+        self.assertGreater(bind.rindex("joinPublisherFileInfoRequest"),
+                           bind.index("setPublisherTrackId"))
+        self.assertIn("restorePending", bind)
+        self.assertIn("clearPublisherTrackIdIfExact", bind)
+        self.assertIn("POST_BIND_REVALIDATION_FAILED", bind)
+
+    def test_strict_join_model_covers_revision_identity_binder_and_parcel_rules(self):
+        for required in ("request.mediaSession.get()", "request.prefetchProven",
+                         "request.ownerEpoch", "request.metadataSequence",
+                         "request.songRevision", "request.callbackSequence",
+                         "request.metadataCallbackSequence", "sourceGeneration",
+                         "periodId", "candidate.track!=context.track",
+                         "candidate.wrapper!=context.wrapper",
+                         "candidate.album!=context.album",
+                         "candidate.source!=context.source",
+                         "candidate.mediaItem!=context.mediaItem",
+                         "controllerToken.equals(selectedSessionToken)",
+                         "readback==setterCandidate"):
+            self.assertIn(required, JOIN)
+        self.assertNotIn("setPublisherTrackId", JOIN)
 
 
     def test_presence_inflight_dedup_handles_retained_catalogue_status(self):
