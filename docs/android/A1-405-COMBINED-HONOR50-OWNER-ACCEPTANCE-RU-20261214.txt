@@ -9,9 +9,9 @@ versionCode 24025553; package pro.celikom.yandex.nativeclonelab
 Owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
 Только UPDATE_EXISTING поверх установленной 24025551; не удалять приложение и данные.
 Build artifact / APK SHA256 будут проверены по BUILD-PROVENANCE после единственного owner-build.
-Test-only HTTP→Java Presence/CTA→embedded JS matrix 49765163096 — PASS.
-Android source compile 49765061659 — PASS для финального Java status-кода.
-HONOR 50 runtime пока НЕ ПРОВЕРЕН; Redroid не заменяет owner acceptance.
+Test-only HTTP→Java Presence/CTA→embedded JS matrix 49767007211 — PASS (21 payloads incl. pending metadata request).
+Android source compile 49766615368 — PASS для финального Java status-кода.
+Кандидат 24025552 (run 49766016399) собран до pending-normalization правки, superseded — НЕ УСТАНАВЛИВАТЬ. Финальный кандидат 24025553. HONOR 50 runtime пока НЕ ПРОВЕРЕН; Redroid не заменяет owner acceptance.
 
 Проверяются СТАТУСЫ И ОБЕ КНОПКИ В ОБОИХ РЕЖИМАХ: «Наши песни» и «Моя волна».
 Работающая музыка/аудиоподмена, FileInfo, Cipher, MediaSession, playback, Passport,
