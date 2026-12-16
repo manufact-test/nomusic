@@ -1,3 +1,7 @@
+> **SUPERSEDED 16.12.2026:** после owner FAIL APK 24025559 актуальное ДЗ — [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Эта попытка вернула только status resolver к поведению 24025557; аудиоподмену она не восстановила. Не продолжать статусную работу до восстановления frozen audio baseline.  
+>
+> **CORRECTION:** прежнее утверждение ниже, что 24025557 была owner-confirmed working audio, отозвано. Семь DTO_PATCH — не подтверждение слышимой подмены. Нет найденного owner PASS по фактическому звуку 24025557.
+>
 # CELIKOM Android A1-405 — controlled recovery after 24025558
 
 **Date:** 16.12.2026  
@@ -7,7 +11,7 @@
 
 ## Why this recovery exists
 
-The owner-confirmed 24025557 build retained the working replacement behavior: the diagnostic recorded 7 successful FileInfo DTO patches. The owner then reported that in 24025558 substitutions and detection of CELIKOM versions had regressed.
+Earlier draft incorrectly described 24025557 as owner-confirmed working audio. Correction: its diagnostic recorded 7 FileInfo DTO patches, but no explicit owner confirmation of audible CELIKOM substitution is present. The owner then reported that in 24025558 substitutions and detection of CELIKOM versions had regressed.
 
 The 24025558 diagnostic recorded:
 - 1 successful FileInfo DTO patch (versus 7 in 24025557);
@@ -55,3 +59,13 @@ On HONOR 50, verify the same known-good cases that passed on 24025557:
 Do not change audio code to make these tests pass. If 24025559 still fails, stop and compare runtime state / installed package provenance before touching any audio hook.
 
 The status defect for songs absent from the catalogue remains intentionally unresolved in this recovery. The Hlop-Hlop status issue also remains open: a read-only catalogue lookup found Yandex track `42498648` as approved (`Хлоп-Хлоп`, `GUF, Птаха`, `Город дорог`, `duration_ms=163360`), while Android previously reported `NOT_INDEXED`. Next status-only work must compare the exact Android MediaSession tuple, especially duration, with this row; do not guess variants or touch audio. Variant 3 is not authorized and must not be started.
+
+
+## Addendum — owner FAIL 24025559 and artifact/runtime correction (16.12.2026)
+
+- Owner reports that after 24025559 statuses returned to the previous behavior, but CELIKOM audio substitution is absent. This is AUDIO FAIL; do not claim recovery.
+- The 24025559 diagnostic is CELIKOM-A1-Diagnostics-1797453109165.txt and explicitly identifies V24025559. Do not confuse it with CELIKOM-A1-Diagnostics-1797450053965.txt, which identifies V24025558.
+- The 24025559 log records 4 AUDIO_FCK_ORIGINAL_SOURCE_WITNESS=UNAVAILABLE, 4 REQUEST_TRACKID_UNSEEN, response joins 2 RESPONSE_NOT_ELIGIBLE + 2 NO_CURRENT_SOURCE, 29 NO_UNIQUE_CURRENT_REVISION_CANDIDATE, 2 STRICT_JOIN_UNAVAILABLE, 7 STRICT_JOIN_STALE, 8 ORIGINAL_NON_OF6_RETURN, Mode0 DEFERRED_NOT_ELIGIBLE, current child Period/factory gate CURRENT_CHILD_PERIOD_FACTORY_NOT_ATTESTED, first-open arm gate CURRENT_SOURCE_NOT_ATTESTED, and AUDIO_STAGE_B_STATUS=NOT_CONNECTED.
+- It also records 2 DTO_PATCH and one correlation with Cipher/codec/AudioTrack events. These are not proof that the exact selected current track received CELIKOM bytes or that the owner heard replacement.
+- Direct APK comparison: 24025557 and 24025559 have 6587 outer entries each; five entries differ. The embedded module APK ZIP byte hashes differ, but all 9 extracted inner module entries have identical content hashes (including all three DEX files). The rest of the outer APK content, including origin.apk and loader, is identical. This supports that 24025559 did not introduce new module class content relative to 24025557; it does not explain the owner runtime discrepancy by itself.
+- Canonical next action is scoped restoration from frozen audio baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261, preserving status-only and Account/Passport work. Follow the new audio-restore handoff; do not revert the entire branch.
