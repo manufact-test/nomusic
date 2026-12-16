@@ -151,3 +151,28 @@ Frozen source baseline: **3be79daffb46944b3a8fa7dd3f6cc72e7b61e261**. Не де�
 - Raw owner TXT, токены и приватные данные не коммитить.
 
 **Текущее исполняемое ДЗ — только в A1-405-NEXT-CHAT-HANDOFF-20261217.md.**
+
+
+## 8. Краткая карта версий — чтобы не спутать назначение APK
+
+| Версия | Что проверялось / что известно | Как трактовать |
+|---|---|---|
+| 24025545 | Owner FAIL по аудиоподмене и статусам. | Не принимать. |
+| 24025546 | Владелец явно сообщил, что слышимая CELIKOM-подмена вернулась; статус и CTA ещё не работали. | Последний явно записанный owner audio PASS. |
+| 24025548–24025553 | Последовательные status-only итерации варианта 2: metadata lookup, HTTP/allowlist/empty-error handling, интеграционные gates, canonical metadata и pending request normalization. | Не считать аудио acceptance. 24025553 получил owner FAIL по статусам: 5 APPROVED / 6 UNKNOWN. |
+| 24025554 | Убрана попытка передавать numeric MediaSession song.id в exact catalogue endpoint после подтверждения, что endpoint ожидает service_track_id. | MediaSession ID остаётся UI identity; для статуса нужен verified catalogue ID. |
+| 24025555–24025557 | Последующие status-only исправления/проверки. На 24025557: 4 APPROVED / 2 UNKNOWN; corr=106 владелец связал с «Хлоп-Хлоп». | Owner FAIL по статусному кейсу; DTO_PATCH не доказывает аудио. |
+| 24025558 | Runtime-регрессия status resolver fan-out. | Не использовать как рабочую базу. |
+| 24025559 | Status resolver откатан к поведению 24025557. Владелец сообщил отсутствие слышимой аудиоподмены. | Это status rollback, не audio recovery. |
+| 24025560 | Exact source-setter Publisher ID для grant prefetch и owner reselect; build #49910527115 SUCCESS. | Owner runtime result отсутствует в доступной документации. |
+
+## 9. Документационная консолидация 17.12.2026
+
+В текущей ветке добавлены:
+- A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md — этот исторический журнал;
+- A1-405-NEXT-CHAT-HANDOFF-20261217.md — единственное текущее исполняемое ДЗ;
+- docs/android/NEXT-CHAT.md и docs/android/README.md обновлены как entrypoints;
+- старые handoff/variant/audit документы сохранены, но помечены как исторические или superseded;
+- owner acceptance guide обновлён на 24025560.
+
+В рамках этой консолидации продуктовый код, Android module, audio path, status logic, сервер, БД, Account/Passport и APK не изменялись. Все commits после source/build commit 167e17cdcb20 в этой консолидации — документационные.
