@@ -584,9 +584,10 @@ final class NativeOwnerControlPlane {
             this,metadataRevision,expectedOwner);
     }
 
-    /** The owner presses Start: the current song must get its own verified
-     * signed grant BEFORE an exact native source restart. No UI-thread wait,
-     * no speculative track/album matching and no auto-start of a new song. */
+    /** The owner presses Start: the exact publisher TrackID bound to the
+     * current original source must get its own verified signed grant BEFORE
+     * an exact native source restart. MediaSession IDs are not publisher IDs.
+     * No UI-thread wait, speculative matching or auto-start of a new song. */
     void whenCurrentTrackAudioReady(String exactTrackId,Status callback) {
         final long generation=epoch.get();
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(exactTrackId)) {
