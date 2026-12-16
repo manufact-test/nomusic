@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS PROBLEM #2 OPEN  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE UNIFIED OWNER 24025562 PREPARED; RUNTIME NOT ACCEPTED  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
 **Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
@@ -10,7 +10,7 @@
 
 ## 0. Первое правило
 
-Не начинай с изменений аудиокода. 17.12.2026 владелец прямо подтвердил, что последняя установленная APK вернула слышимую подмену; позднее найденный документ «Диагностический отчёт и план» прямо связывает этот результат с 24025560 на HONOR 50. Поэтому по слышимой аудиоподмене есть owner-positive evidence, не заставлять владельца повторять тот же тест. При этом полный матричный тест оригиналов/переключений/паузы в доступной доказательной базе не зафиксирован; не объявлять окончательное принятие всего A1-405. Аудиокод заморожен. Следующая работа — только status-only «Хлоп-Хлоп» без слепых правок.
+Не начинай с изменений аудиокода. 17.12.2026 владелец прямо подтвердил, что последняя установленная APK вернула слышимую подмену; позднее найденный документ «Диагностический отчёт и план» прямо связывает этот результат с 24025560 на HONOR 50. Поэтому по слышимой аудиоподмене есть owner-positive evidence, не заставлять владельца повторять тот же тест. При этом полный матричный тест оригиналов/переключений/паузы в доступной доказательной базе не зафиксирован; не объявлять окончательное принятие всего A1-405. Аудиокод заморожен. Следующая работа — единая status-only проверка двух кейсов: «Хлоп-хлоп» (неузнанная своя песня) и «Моя волна» (отсутствующая в каталоге версия). Оба кейса проходят через одно установленное APK, один прогон и одну диагностику; никаких слепых правок.
 
 Не проси повторно объяснять историю «Хлоп-Хлоп», заново присылать скриншоты или тестировать несколько промежуточных APK. Вся известная история и точные ограничения записаны в HISTORY ledger.
 
@@ -42,7 +42,7 @@ Relevant commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc, build m
 - Документ из пользовательских файлов «Диагностический отчёт и план», созданный после сборки, указывает 24025560 и HONOR 50 как последнюю проверку с вернувшимся звуком. Это подтверждает связь номера и owner feedback, которую старый handoff пропустил.
 - **Аудиокод заморожен**, никаких новых APK, никаких повторных просьб воспроизвести уже подтверждённое восстановление звука. Отдельные детали матрицы оригиналов, A→B→A, pause/resume, seek в этой передаче не подтверждены — не выдавать аудио за полностью принятую матрицу.
 - Сохранить соответствующий owner-positive fact без коммита raw owner TXT или личных данных. Не применять предложения из неканонического отчёта о fuzzy matching, дефисах/регистре, title-only, локальном ложном совпадении и UNKNOWN→NONE: они прямо противоречат строгому контракту ниже.
-- Продолжать **только** Task B: status-only investigation без вмешательства в audio/FileInfo/Cipher/renderer, Account/Passport или A1-404.
+- Продолжать **только** status-only работу с обоими кейсами (Task B и Task C ниже), без вмешательства в audio/FileInfo/Cipher/renderer, Account/Passport или A1-404.
 
 ## 3. Task B — status problem #2: «Хлоп-Хлоп» / NOT_INDEXED
 
@@ -96,6 +96,15 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 - Confirmed NONE requires an actual unique catalogue ID with no active version; it is not inferred from absence.
 - Suggest/Upload may use only the verified catalogue ID and server-approved action flags.
 - MediaSession song.id is a UI/stale-result identity only. Never pass it to the exact catalogue endpoint as service_track_id and never use it for Suggest/Upload unless a separate verified contract is established and explicitly authorized.
+
+## 3B. Task C — «Моя волна» / missing CELIKOM version versus status error
+
+- Владелец уточнил 17.12.2026: нужна **ОДНА** owner APK для обоих случаев, «Хлоп-хлоп» и «Моя волна» с обычной песней без CELIKOM-версии. Не выпускать отдельно диагностическую APK для одного трека.
+- Сообщение «Не удалось проверить версию песни CELIKOM» на успешный metadata lookup `UNKNOWN/NOT_INDEXED` путает неиндексированную песню с HTTP error. При этом `NOT_INDEXED` нельзя юридически/технически объявлять подтверждённым `NONE` (возможна несовпадающая запись каталога).
+- В статусном `NativeWindowSongPresence.View.label()` введён безопасный текст для `NOT_INDEXED`: **«Песня пока не найдена в каталоге CELIKOM»**. Состояние остаётся UNKNOWN; CTA строго закрыты. Для `http_5xx`, `http_429`, авторизации прежние ошибки сохраняются. Подтверждённое `NONE` по verified service_track_id по-прежнему выводит «Версия песни CELIKOM ещё не загружена».
+- `WINDOW_IDENTITY_AUDIT` со статусным trace context сообщает enum-класс: `EXACT_PUBLISHER`, `METADATA_WITH_ALBUM`, `METADATA_EMPTY_ALBUM`, `METADATA_MISSING_TITLE`, `METADATA_MISSING_ARTIST`, `METADATA_INVALID_DURATION`, `SIGNED_OUT`, `NO_VISIBLE_SONG`. Никаких raw title/artist, ID, токенов, аудио. Сопоставлять с уже существующим `METADATA_HTTP_RESULT` / `WINDOW_STATUS_APPLY` по revision/corr. Если точного Publisher ID нет и сервер возвращает NOT_INDEXED, не утверждать автоматически, что запись отсутствует у Яндекса или в каталоге.
+- Java regression tests проверяют каждую identity-категорию, safe NOT_INDEXED text и отсутствие превращения UNKNOWN в NONE. Full HTTP/Java/JS workflow #49927952945 SUCCESS; after workflow-version adjustment workflow #49928129314 SUCCESS. Source compile for the latest Java source commit `5c6169d` must be checked before owner build.
+- Ранее отдельно собранный 24025561 был только «Хлоп-хлоп» evidence и **не должен устанавливаться**. Утверждённая цель — единая 24025562 после зелёных тестов и source compile, с одним owner-проходом: approved CELIKOM песня → «Хлоп-хлоп» → обычная «Моя волна» → один диагностический TXT. Не создавать дополнительные APK.
 
 ## 4. What must not be repeated
 
