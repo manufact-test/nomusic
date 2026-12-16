@@ -366,6 +366,25 @@ final class NativeWindowSongPresence {
         }
     }
 
+    /**
+     * Evidence only: compare the immutable, already-displayed Android tuple with
+     * the 2026-12-16 read-only catalogue reference for service_track_id 42498648.
+     * This NEVER resolves presence, assigns IDs, changes playback or opens CTAs.
+     * The diagnostic contains comparison bits only, not owner metadata or tokens.
+     * Equality is byte-/case-sensitive after the same field trim as observe().
+     */
+    static String known42498648MetadataAudit(String title,String artist,String album,
+            long durationMs) {
+        String actualTitle=title==null?"":title.trim();
+        String actualArtist=artist==null?"":artist.trim();
+        String actualAlbum=album==null?"":album.trim();
+        return "K42498648_T"+("Хлоп-Хлоп".equals(actualTitle)?"1":"0")
+            +"_A"+("GUF, Птаха".equals(actualArtist)?"1":"0")
+            +"_L"+("Город дорог".equals(actualAlbum)?"1":"0")
+            +"_D"+(Math.abs(durationMs-163360L)<=1500L?"1":"0")
+            +"_E"+(actualAlbum.isEmpty()?"1":"0");
+    }
+
     /** Exact GET can carry pending track_requests separately from audio status. */
     static String exactCatalogueStatus(String status,String requestStatus,String state) {
         if("none".equals(status)
