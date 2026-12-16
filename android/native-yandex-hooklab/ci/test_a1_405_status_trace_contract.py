@@ -477,7 +477,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("provider.query(publisherId,", presence)
         self.assertNotIn("provider.query(id,", presence)
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
-        self.assertIn('publisherForAction(state.song)!=null', PANEL)
+        self.assertIn('String publisherId=publisherForAction(state.song);', PANEL)
         self.assertIn("publisherForAction(suggested)", PANEL)
         # A concurrent native status check must not let an older window NONE
         # enable Suggest/Upload for a version that may already be approved.
@@ -490,8 +490,11 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn('if(!observed)windowPresence.refresh();', PANEL)
         self.assertIn('control.customerGet(path,(data,error)->{', PANEL)
         self.assertIn('},trace);', PANEL)
-        self.assertIn('&&"none".equals(status)', PANEL)
-        self.assertIn('&&!songState.hasSignedGrantApproval(state.song,state.ownerEpoch)', PANEL)
+        self.assertIn('return NativeWindowSongPresence.allowsSuggest(status,refreshing,', PANEL)
+        self.assertIn('&&"none".equals(status)', presence)
+        self.assertIn('||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)', PANEL)
+        self.assertIn('String path=NativeWindowSongPresence.metadataStatusPath(', PANEL)
+        self.assertIn('java.net.URLEncoder.encode(', presence)
         self.assertIn('"WINDOW_STATUS_PAYLOAD"', PANEL)
         self.assertIn('"METADATA_HTTP_RESULT"', PANEL)
         self.assertIn("control.requestTrack(suggestionPublisherId,", PANEL)
