@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). This 16 Dec message is superseded; its 24025550–24025553 instructions are historical. Use the 17 Dec handoff. Verify the live branch HEAD before acting.
+
+---
+
 # CELIKOM Android A1-405 — первое сообщение следующему чату / полное ДЗ
 
 > **УСТАРЕВШАЯ ПЕРЕДАЧА ПОСЛЕ APK 24025550.** Не выполнять её старые шаги/ожидания 24025551–24025553. Единственная актуальная передача после owner FAIL 24025553: [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md).
