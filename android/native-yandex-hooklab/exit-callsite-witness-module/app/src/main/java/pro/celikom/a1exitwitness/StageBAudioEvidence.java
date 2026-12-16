@@ -653,8 +653,8 @@ final class StageBAudioEvidence {
     }
     /**
      * A creator can precede owner activation. Replay it only when its exact
-     * key is the pinned current MediaSession Track ID. Recent sibling and
-     * queue-prefetch keys must never be substituted for the current song.
+     * publisher key matches the ID bound to the current original source setter.
+     * MediaSession IDs and recent sibling/queue-prefetch keys are not substitutes.
      */
     // Accept only the publisher TrackID captured from the exact current source
     // setter. Never pass NativeCurrentSong/MediaSession Snapshot.id here.
