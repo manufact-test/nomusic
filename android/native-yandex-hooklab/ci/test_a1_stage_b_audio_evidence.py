@@ -1793,6 +1793,11 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             test.write_text(HARNESS, encoding="utf-8")
             compiled = subprocess.run(["javac", "-d", tmp, str(GRANT_CONTRACT),
                                        str(BETA_POLICY), str(SOURCE_BATCH), str(FACTORY_PRODUCT),
+                                       str(SRC / "NativeCurrentSongStatusTrace.java"),
+                                       str(SRC / "NativeYandexTrackLink.java"),
+                                       str(SRC / "NativeFileInfoReplacementPolicy.java"),
+                                       str(SRC / "NativeCurrentSong.java"),
+                                       str(SRC / "PublisherFileInfoRevisionJoin.java"),
                                        str(SRC / "NativeTrackAlbumFieldWitness.java"),
                                        str(EVIDENCE), str(test)],
                                       check=False, capture_output=True, text=True)
@@ -1821,18 +1826,20 @@ class StageBAudioEvidenceTest(unittest.TestCase):
     def test_fileinfo_creator_prefetch_replays_after_owner_activation(self):
         code = EVIDENCE.read_text(encoding="utf-8")
         replay = code.split(
-            "synchronized int prefetchCurrentCreatorKey(String exactCurrentTrackId)", 1
+            "synchronized int prefetchCurrentCreatorKey(String exactPublisherTrackId)", 1
         )[1].split("synchronized void onPublisherAnnotatedTrackId", 1)[0]
         self.assertIn("birth.creatorOwnerAtBirth", replay)
         self.assertIn("birth.conflicted", replay)
         self.assertIn("120000L", replay)
-        self.assertIn("isPinnedCurrentTrackKey(key,exactCurrentTrackId)", replay)
-        self.assertIn("NativeGrantContract.isExactTrackId(exactCurrentTrackId)", replay)
+        self.assertIn("isPinnedCurrentTrackKey(key,exactPublisherTrackId)", replay)
+        self.assertIn("NativeGrantContract.isExactTrackId(exactPublisherTrackId)", replay)
         self.assertIn("prefetch.warm(key)", replay)
         hook = HOOK.read_text(encoding="utf-8")
         normalized_hook = " ".join(hook.split())
         self.assertIn('if("enabled".equals(code))', hook)
-        self.assertIn("STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id)", normalized_hook)
+        self.assertIn("currentExactPublisherTrackIdForSource()", normalized_hook)
+        self.assertIn("STAGE_B_AUDIO.prefetchCurrentCreatorKey(exactPublisherTrackId)", normalized_hook)
+        self.assertNotIn("STAGE_B_AUDIO.prefetchCurrentCreatorKey(currentPin.id)", normalized_hook)
         self.assertIn('emitFileInfoCorrelation(currentPin.id,"CURRENT_MEDIASESSION_PIN"', normalized_hook)
         self.assertIn('"CORRELATION_GENERATION","NEW_CORRELATION_GENERATION"', normalized_hook)
         self.assertIn(
