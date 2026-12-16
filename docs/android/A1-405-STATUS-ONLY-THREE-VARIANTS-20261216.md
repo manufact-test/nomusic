@@ -99,3 +99,8 @@
 ## Важное дополнение варианта 2 — pending metadata request (16.12.2026)
 
 До выдачи обнаружено: metadata GET не нормализовал комбинацию status=none + request_status=pending + state=requested, хотя exact-ID GET это делал. Это могло ложно разрешить Suggest/Upload. Исправлено общим exactCatalogueStatus() в NativeCelikomWebPanel; добавлен production-shaped HTTP fixture и Java/JS regression. Матрица теперь 21 payload. Owner-кандидат 24025552 superseded, не выдавать/не устанавливать; следующий кандидат 24025553 только после свежих тестов и source compile. Вариант 3 по-прежнему не начинать.
+
+
+## Финальный status-only gate перед APK 24025553 (16.12.2026)
+
+Исправлен pending metadata request: status=none + request_status=pending + state=requested нормализуется в pending тем же exactCatalogueStatus(), что и exact-ID GET. Test-only [49767007211](https://github.com/manufact-test/nomusic/actions/runs/49767007211) SUCCESS, 21 payloads. Android source compile [49766615368](https://github.com/manufact-test/nomusic/actions/runs/49766615368) SUCCESS. Build candidate 24025552 ([49766016399](https://github.com/manufact-test/nomusic/actions/runs/49766016399)) был собран до этой правки, superseded, не использовать. Единственная выдаваемая следующая APK — 24025553. Вариант 3 не начинать.
