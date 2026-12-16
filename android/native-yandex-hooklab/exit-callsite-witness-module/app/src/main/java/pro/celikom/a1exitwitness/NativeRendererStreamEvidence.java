@@ -1030,19 +1030,19 @@ final class NativeRendererStreamEvidence {
     }
 
     /**
-     * Return the publisher TrackID already bound to the exact current original
-     * source setter and player. A MediaSession ID is never a substitute here.
-     * The caller may use this ID for a signed grant or source-reload ticket.
+     * Return the publisher TrackID bound to the current original source setter.
+     * This is safe for grant prefetch even before the player/Period link is
+     * attested. Source-reload tickets still apply their stronger player/Period
+     * checks. A MediaSession ID is never a substitute here.
      */
     synchronized String currentExactPublisherTrackIdForSource() {
         if(poisoned||earlySourceInFlight!=null)return null;
         OriginalSetterLineage setter=exactOriginalSetterLineage;
-        if(setter==null||setter.generation!=earlySourceGeneration)return null;
+        if(setter==null||setter.generation!=earlySourceGeneration
+                ||setter.source==null||setter.source.get()==null)return null;
         String exactTrackId=setter.publisherTrackId!=null
             ?setter.publisherTrackId:setter.latePublisherTrackId;
-        if(!NativeGrantContract.isExactTrackId(exactTrackId))return null;
-        return isExactCurrentSourceTrackIdentity(
-            ownerCurrentOriginalSourceLink(exactTrackId))?exactTrackId:null;
+        return NativeGrantContract.isExactTrackId(exactTrackId)?exactTrackId:null;
     }
 
     /**
