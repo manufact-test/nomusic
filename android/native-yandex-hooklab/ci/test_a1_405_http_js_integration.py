@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""A1-405 hermetic HTTP -> real Java Presence/CTA -> embedded WebPanel JS test.
+
+No production requests, accounts, databases, uploads, APK builds or audio code.
+The HTTP transport is a local fixture; Android customerGet is additionally checked
+by the retained Android integration/source compile gates.
+"""
+import json
+import os
+import pathlib
+import re
+import subprocess
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+JAVA_DIR = ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+TEST_DIR = ROOT / "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness"
+JS_TEST = ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs"
+
+def must(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+class Fixture(BaseHTTPRequestHandler):
+    hits = []
+    errors = []
+
+    def log_message(self, _format, *_args):
+        return
+
+    def do_GET(self):
+        try:
+            self.serve_status()
+        except Exception as exc:
+            self.errors.append(str(exc))
+            self.send_response(500)
+            self.end_headers()
+
+    def serve_status(self):
+        parsed = urlsplit(self.path)
+        must(self.headers.get("Authorization") == "Bearer fixture-only",
+             "Local test transport missing auth boundary")
+        q = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+        self.hits.append((parsed.path, q, parsed.query))
+        if parsed.path == "/api/v1/tracks/version-status":
+            must(q.get("service") == ["yandex"], "Wrong exact service")
+            must(q.get("track_id") == ["9900"], "Unverified exact publisher ID")
+            status = "approved"
+            result = {"status": status, "can_suggest": False, "can_upload": False}
+        else:
+            must(parsed.path == "/api/v1/tracks/version-status-by-metadata",
+                 "Unexpected API route")
+            must(q.get("service") == ["yandex"], "Wrong metadata service")
+            must(all(k in q for k in ("title", "artist", "album", "duration_ms")),
+                 "Missing displayed metadata")
+            title, artist, album = (q[k][0] for k in ("title", "artist", "album"))
+            must(int(q["duration_ms"][0]) >= 1000, "Invalid zero-duration request")
+            if title == "Slow_A":
+                time.sleep(0.30)
+            if title == "RateLimited":
+                self.send_response(429)
+                self.end_headers()
+                return
+            if title == "BadServer":
+                self.send_response(503)
+                self.end_headers()
+                return
+            if title == "NoSession":
+                self.send_response(401)
+                self.end_headers()
+                return
+            catalogue = {
+                ("Свой трек", "Свой артист", "Альбом"): ("9100", "approved"),
+                ("На модерации", "Артист", "Альбом"): ("9101", "pending"),
+                ("Предложено", "Артист", ""): ("9102", "pending"),
+                ("Обычная & O'Connor", "Сложный & Исполнитель", ""): ("9103", "none"),
+                ("Unicode Ё & '", "O'Брайен", ""): ("9104", "none"),
+            }
+            if title == "Два издания":
+                result = {"status": "unknown", "reason": "ambiguous"}
+            elif (title, artist, album) not in catalogue:
+                result = {"status": "unknown", "reason": "not_indexed"}
+            else:
+                publisher_id, status = catalogue[(title, artist, album)]
+                result = {"status": status, "track_id": publisher_id,
+                          "match": "unique_catalogue_metadata"}
+        raw = json.dumps(result, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+def main():
+    owner_source = (JAVA_DIR / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
+    panel_source = (JAVA_DIR / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+    must("NativeWindowSongPresence.metadataStatusPath(" in panel_source,
+         "Production WebPanel does not call the URL helper exercised by HTTP fixture")
+    must("control.customerGet(path,(data,error)->{" in panel_source and "},trace);" in panel_source,
+         "Production WebPanel does not use customerGet with traced callback")
+    allowlist = owner_source[owner_source.index("private static boolean customerGetAllowed"):
+                             owner_source.index("private void customerReply(",owner_source.index(
+                                 "private static boolean customerGetAllowed"))]
+    route_start = allowlist.index('path.matches("tracks/version-status-by-metadata')
+    route_end = allowlist.index(");", route_start)
+    java_parts = re.findall(r'"([^"]*)"', allowlist[route_start:route_end])
+    java_pattern = "".join(java_parts).replace("\\\\", "\\")
+
+    Fixture.hits.clear()
+    Fixture.errors.clear()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with tempfile.TemporaryDirectory(prefix="celikom-a1-status-integration-") as tmp:
+            out = pathlib.Path(tmp)
+            subprocess.run(
+                ["javac", "--release", "17", "-encoding", "UTF-8", "-d", str(out),
+                 str(JAVA_DIR / "NativeYandexTrackLink.java"),
+                 str(JAVA_DIR / "NativeWindowSongPresence.java"),
+                 str(TEST_DIR / "NativeWindowStatusHttpFixtureRunner.java")],
+                check=True, timeout=30, capture_output=True, text=True)
+            result = subprocess.run(
+                ["java", "-cp", str(out),
+                 "pro.celikom.a1exitwitness.NativeWindowStatusHttpFixtureRunner",
+                 f"http://127.0.0.1:{server.server_address[1]}"],
+                check=True, timeout=30, capture_output=True, text=True)
+            rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+            must(len(rows) == 15, f"Expected 15 status payloads, received {len(rows)}")
+            must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
+            statuses = {row["versionStatus"] for row in rows}
+            must(statuses == {"approved", "pending", "none", "unknown"},
+                 "Missing real HTTP-derived presence statuses")
+            must(any(row["versionStatus"] == "none" and row["canSuggest"] and row["canUpload"]
+                     for row in rows), "Real NONE never unlocked both allowed CTAs")
+            must(any(row["versionStatus"] == "none" and not row["canSuggest"]
+                     for row in rows), "Signed grant conflict did not fail closed")
+            must(all(not row["canSuggest"] and not row["canUpload"]
+                     for row in rows if row["versionStatus"] != "none"),
+                 "Approved/pending/unknown incorrectly unlocked CTA")
+            paths = [raw for _path,_q,raw in Fixture.hits]
+            must(any("%26" in raw and "%27" in raw for raw in paths),
+                 "Ampersand/apostrophe not URL encoded in real request")
+            must(any("%D0%" in raw for raw in paths),
+                 "Unicode metadata was not URL encoded")
+            for path, _q, raw in Fixture.hits:
+                if path.endswith("by-metadata"):
+                    must(re.fullmatch(java_pattern, path.removeprefix("/api/v1/")+"?"+raw)
+                         is not None, "Real HTTP path rejected by Android allowlist")
+            datafile = out / "presence-http-payloads.json"
+            datafile.write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
+            env = dict(os.environ, A1_405_HTTP_JVM_PAYLOADS=str(datafile))
+            js = subprocess.run(["node", str(JS_TEST)], env=env, check=True,
+                                capture_output=True, text=True, timeout=30)
+            must("HTTP_INTEGRATION_RENDERER_PASS" in js.stdout,
+                 "Actual embedded JS renderer did not consume HTTP-derived states")
+            print("PASS A1-405: local HTTP/URL/allowlist/response -> real JVM Presence "
+                  "and shared CTA -> real embedded WebPanel JS; 15 states, "
+                  f"{len(Fixture.hits)} GETs, stale/owner fences")
+            print(result.stderr.strip())
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=3)
+
+if __name__ == "__main__":
+    main()
