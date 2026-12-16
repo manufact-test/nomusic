@@ -5809,22 +5809,26 @@ public final class NativeRendererStreamEvidenceTest {
             check(frame!=null,"OWNER_PENDING_TRACK_ID_SETTER_FRAME");
             e.finishEarlyOriginalSourceSet(frame,true);
         } finally {e.exitTrackPlayerSource(setter);}
-        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
-            "OWNER_PENDING_TRACK_ID_EXACT_PLAYER_LINK");
-        check("NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(
+        check("NO_EXACT_PLAYER_LINK".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
-            "OWNER_PENDING_TRACK_ID_DISTINCT_FROM_NO_CANDIDATE");
+            "OWNER_PENDING_TRACK_ID_HAS_NO_PLAYER_LINK_YET");
         check(e.currentExactPublisherTrackIdForSource()==null,
             "OWNER_PENDING_TRACK_ID_MUST_NOT_BE_GUESSED");
         lateTrackId[0]="123456";
         check("LATE_EXACT_TRACK_ID_CAPTURED".equals(
             e.refreshLatePublisherTrackIdEvidence()),
             "OWNER_LATE_EXACT_TRACK_ID_CAPTURED_FROM_SAME_SETTER");
+        check("123456".equals(e.currentExactPublisherTrackIdForSource()),
+            "OWNER_EXACT_PUBLISHER_ID_AVAILABLE_FOR_GRANT_PREFETCH");
+        check(e.armFreshPublisherSourceReload("123456")==null,
+            "OWNER_SOURCE_RELOAD_STILL_REQUIRES_PLAYER_LINK");
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "OWNER_PENDING_TRACK_ID_EXACT_PLAYER_LINK");
         check("SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
             "OWNER_LATE_TRACK_ID_MATCHES_CURRENT_SOURCE");
         check("123456".equals(e.currentExactPublisherTrackIdForSource()),
-            "OWNER_EXACT_PUBLISHER_ID_EXPOSED_FROM_CURRENT_SOURCE_ONLY");
+            "OWNER_EXACT_PUBLISHER_ID_REMAINS_BOUND_TO_CURRENT_SOURCE");
         check("SOURCE_TRACK_ID_MISMATCH".equals(
             e.ownerCurrentOriginalSourceLink("654321")),
             "OWNER_LATE_TRACK_ID_MISMATCH_REJECTED");
