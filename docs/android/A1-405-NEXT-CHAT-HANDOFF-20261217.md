@@ -16,7 +16,7 @@
 
 ## 1. Точка старта и текущий candidate
 
-- Branch HEAD: 167e17cdcb20733646a058f15686eac5a43fce28.
+- Last source/build commit before documentation consolidation: 167e17cdcb20733646a058f15686eac5a43fce28. Current branch HEAD is later because of docs-only commits; verify it live.
 - Последний owner APK candidate: versionCode 24025560.
 - Build run: https://github.com/manufact-test/nomusic/actions/runs/49910527115 — SUCCESS.
 - Artifact ID: 17049009862, name celikom-a1-405-honor50-apk.
