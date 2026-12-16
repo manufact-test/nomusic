@@ -1,5 +1,13 @@
 АКТУАЛЬНО НА 17.12.2026 — ЕДИНАЯ OWNER APK 24025562 ДЛЯ ДВУХ ЗАДАЧ СТАТУСОВ
-ПРОВЕРКА НА HONOR 50 ПОСЛЕ УСПЕШНОГО BUILD; НЕ УСТАНАВЛИВАТЬ ПРОМЕЖУТОЧНУЮ 24025561
+BUILD 24025562 — SUCCESS, владелец ещё НЕ ПРОВЕРИЛ НА HONOR 50; НЕ УСТАНАВЛИВАТЬ ПРОМЕЖУТОЧНУЮ 24025561.
+GitHub Actions: https://github.com/manufact-test/nomusic/actions/runs/49928917731
+Artifact ID: 17059866405 — celikom-a1-405-honor50-apk
+Прямая страница: https://github.com/manufact-test/nomusic/actions/runs/49928917731/artifacts/17059866405
+Source commit: 7d348f858ca01647d5db8d915b23162387a7ff73
+APK SHA-256: cb91366f7c166702c3983a264efdc5cf4e191284d978c7b0871b40009d95dca4
+Размер APK: 72019948 bytes (архив artifact 52152598 bytes).
+Package и owner-signature проверены build workflow; native_runtime_tested=false.
+Это один полный Android артефакт для одной проверки двух кейсов, НЕ принятая runtime сборка.
 
 Состояние звука: последняя проверенная владельцем APK 24025560 ВЕРНУЛА слышимую подмену. Аудио заморожено.
 Отдельная ранняя 24025561 диагностировала только «Хлоп-хлоп» и НЕ предлагается к установке.
