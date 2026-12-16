@@ -65,15 +65,17 @@ final class NativeWindowSongPresence {
     }
 
     /** Legacy exact-Publisher call; cannot guess a song from labels. */
-    void observe(String displayedId,String publisherId,long revision,long ownerEpoch,
+    boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn) {
-        observe(displayedId,publisherId,revision,ownerEpoch,signedIn,"","","",0L);
+        return observe(displayedId,publisherId,revision,ownerEpoch,signedIn,"","","",0L);
     }
 
     /** Observes only already-displayed metadata. Never changes the song itself. */
-    void observe(String displayedId,String publisherId,long revision,long ownerEpoch,
+    boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn,String title,String artist,String album,long durationMs) {
-        String id=NativeYandexTrackLink.trackId(displayedId);
+        // MediaSession's displayed ID identifies the visible song, never a catalogue key.
+        String id=displayedId==null?null:displayedId.trim();
+        if(id!=null&&id.isEmpty())id=null;
         String exact=NativeYandexTrackLink.trackId(publisherId);
         String nextTitle=title==null?"":title.trim();
         String nextArtist=artist==null?"":artist.trim();
@@ -81,12 +83,12 @@ final class NativeWindowSongPresence {
         final long request;
         final boolean exactQuery,metadataQuery;
         synchronized(this) {
-            if(closed)return;
+            if(closed)return false;
             if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,exact)
                     &&this.revision==revision&&this.ownerEpoch==ownerEpoch
                     &&this.signedIn==signedIn&&Objects.equals(this.title,nextTitle)
                     &&Objects.equals(this.artist,nextArtist)&&Objects.equals(this.album,nextAlbum)
-                    &&this.durationMs==durationMs)return;
+                    &&this.durationMs==durationMs)return false;
             boolean sameSong=Objects.equals(songId,id)&&this.revision==revision
                 &&this.ownerEpoch==ownerEpoch&&this.signedIn==signedIn
                 &&Objects.equals(this.title,nextTitle)
@@ -106,6 +108,7 @@ final class NativeWindowSongPresence {
         changed.run();
         if(exactQuery)query(request,exact);
         else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs);
+        return true;
     }
 
     private boolean canResolveMetadata() {
@@ -145,8 +148,11 @@ final class NativeWindowSongPresence {
 
     synchronized View view() {return view;}
 
+    /** Read-only status request generation, for stale-result diagnostics. */
+    synchronized long generation() {return generation;}
+
     synchronized boolean matches(String id,long revision,long ownerEpoch) {
-        return !closed&&Objects.equals(songId,NativeYandexTrackLink.trackId(id))
+        return !closed&&Objects.equals(songId,id==null?null:id.trim())
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
