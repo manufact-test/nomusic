@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** this file is historical evidence, not the current work order. Use [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md) for execution and [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md) for chronology. The 24025560 build succeeded; owner runtime acceptance is not recorded.
+
+---
+
 # ВАЖНО: CHECKPOINT УСТАРЕЛ — CURRENT P0 BROKEN / NOT ACCEPTED
 
 **Статус на 15.12.2026 после владельческого теста `24025545`:** приложение НЕ восстановлено. `24025543`, `24025544` и `24025545` на HONOR 50 не вернули работавшую раньше подмену; названия/статусы/кнопки также не работают. Устаревшие утверждения ниже «APK ещё не собрана», «успешная Android-сборка = исправление» и ожидания диагностики `24025543` — **исторические**, неактуальные. Актуальное полное ДЗ, приоритеты, логи и ссылки: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`. Рабочий принятый audio source baseline `3be79da`; восстановление прежде статусов, Account/Passport P0 не трогать. **Не собирать новую APK без причинно доказанного кода и проверок.**
