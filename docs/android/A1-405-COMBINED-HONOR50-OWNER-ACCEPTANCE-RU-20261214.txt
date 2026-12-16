@@ -1,32 +1,35 @@
-АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025553 — КАНДИДАТ ПОСЛЕ CI GATES
+АКТУАЛЬНО НА 16.12.2026: OWNER APK 24025553 СОБРАНА И ПРОВЕРЕНА
 
-Это приоритетный блок. Все дальнейшие строки файла про 24025548 и более ранние APK,
-старые проверки Redroid и повторное расследование Passport — ИСТОРИЯ.
-
-Следующая единственная Android APK-кандидат:
-CELIKOM-A1-405-HONOR50-20261214.apk
+Единственная APK для следующей проверки на HONOR 50:
+CELIKOM-A1-405-HONOR50-24025553.apk
 versionCode 24025553; package pro.celikom.yandex.nativeclonelab
+Размер 72019948 байт; SHA-256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c
 Owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
-Только UPDATE_EXISTING поверх установленной 24025551; не удалять приложение и данные.
-Build artifact / APK SHA256 будут проверены по BUILD-PROVENANCE после единственного owner-build.
-Test-only HTTP→Java Presence/CTA→embedded JS matrix 49767007211 — PASS (21 payloads incl. pending metadata request).
-Android source compile 49766615368 — PASS для финального Java status-кода.
-Кандидат 24025552 (run 49766016399) собран до pending-normalization правки, superseded — НЕ УСТАНАВЛИВАТЬ. Финальный кандидат 24025553. HONOR 50 runtime пока НЕ ПРОВЕРЕН; Redroid не заменяет owner acceptance.
+UPDATE_EXISTING поверх установленной 24025551; не удалять приложение и данные.
+Build SUCCESS: https://github.com/manufact-test/nomusic/actions/runs/49767499609
+Artifact celikom-a1-405-honor50-apk ID 16984856042; source commit 19402a2cb65b72052f14a0a7240a9fea130fb784
+APK SHA-256 совпал с BUILD-PROVENANCE; apksigner verify PASS (1 signer); aapt package/version assertions PASS.
+Test-only HTTP→Java Presence/CTA→embedded JS matrix 49767007211 — PASS (21 payloads).
+Android source compile 49766703318 — PASS для финального Java status-кода.
+Кандидат 24025552 (run 49766016399) был собран до pending-normalization правки, superseded — НЕ УСТАНАВЛИВАТЬ.
 
-Проверяются СТАТУСЫ И ОБЕ КНОПКИ В ОБОИХ РЕЖИМАХ: «Наши песни» и «Моя волна».
+HONOR 50 runtime пока НЕ ПРОВЕРЕН. Следующая проверка — статусы и обе кнопки в «Наших песнях» и «Моей волне», сохранность музыки/подмены. Redroid не заменяет owner acceptance.
+
 Работающая музыка/аудиоподмена, FileInfo, Cipher, MediaSession, playback, Passport,
 Android Account, vendor XAPK, сервер и БД не изменялись. Вариант 3 не начинался.
 Не удалять CELIKOM, не очищать данные, не менять аккаунты. Если Android требует
 удалить старую установку вместо UPDATE_EXISTING — остановиться.
 
 Полное актуальное ДЗ:
-docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md (раздел 23)
+docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md (раздел 26)
 Отдельная карта трёх решений:
 docs/android/A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md
 Актуальная передача:
 docs/android/A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md
 
 =============== ИСТОРИЧЕСКИЕ ИНСТРУКЦИИ НИЖЕ ===============
+
+
 
 АКТУАЛЬНО НА 15.12.2026: ЕДИНСТВЕННАЯ ГОТОВАЯ APK И ДИАГНОСТИКА
 
