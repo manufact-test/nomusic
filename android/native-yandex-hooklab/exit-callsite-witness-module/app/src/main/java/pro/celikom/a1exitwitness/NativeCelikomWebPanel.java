@@ -471,7 +471,8 @@ final class NativeCelikomWebPanel {
         boolean observed=windowPresence.observe(state.song==null?null:state.song.id,
             publisherTrackIdForState(state),state.revision,state.ownerEpoch,
             control.hasSession(),state.song==null?"":state.song.title,
-            state.song==null?"":state.song.artist,state.song==null?0L:state.song.durationMs);
+            state.song==null?"":state.song.artist,state.song==null?"":state.song.album,
+            state.song==null?0L:state.song.durationMs);
         if(!observed)windowPresence.refresh();
     }
 
