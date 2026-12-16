@@ -210,7 +210,8 @@
         this.blockedTrackId = null; this.retryBlock = null; this.lastError = null; this.publishPolicy();
       }
       const operation = this.operation;
-      const matching = operation && operation.trackId === this.snapshot?.track?.id && operation.mediaId === this.snapshot?.player?.mediaId;
+      const matching = operation && operation.trackId === this.snapshot?.track?.id && operation.mediaId === this.snapshot?.player?.mediaId
+        && (!Number.isSafeInteger(operation.resourceRevision) || operation.resourceRevision === this.snapshot?.player?.resourceRevision);
       if (this.sameBoundResourceMetadataGap(operation, this.snapshot)) {
         // Yandex may briefly clear MediaMetadata while the exact same native
         // resource keeps playing. Preserve its already-validated replacement;
@@ -231,7 +232,7 @@
       /* Warm a validated paused beginning before native playback.
          Mid-song buffering and seeks retain the existing admission rules. */
       const earlyIntro = !operation && !this.snapshot?.guard?.transitioning && this.snapshot?.player?.paused
-        && !this.snapshot.player.seeking && this.snapshot.player.currentTime <= 0.25;
+        && this.snapshot.player.currentTime <= 0.25;
       const minimumReadyState = (operation && matching) || earlyIntro ? 1 : 2;
       if (!this.eligible(this.snapshot, minimumReadyState) || (operation && !matching)) {
         if (operation) this.abort("state-changed");
@@ -241,11 +242,22 @@
         if (this.negativeResolution?.trackId === this.snapshot.track.id && this.negativeResolution.until > Date.now()) return;
         void this.prepare(); return;
       }
+      if (operation.awaitingMasterSeek) {
+        if (operation.seekReleasePending || this.snapshot.player.seeking || this.snapshot.player.readyState<3) return;
+        operation.awaitingMasterSeek=false;
+        operation.initialMasterTime=this.snapshot.player.currentTime;
+        operation.joinAligned=false;operation.reserveReady=false;operation.nativeSeekSince=null;operation.loadedAt=Date.now();
+        this.recordPlayback("master-seek-ready");
+      }
       if (this.phase === "PREPARING" && operation.loaded && !operation.activating && this.eligible()) {
         void this.activate(operation);
       }
       if (this.phase === "REPLACEMENT_ACTIVE") {
         const audio = operation.player.audio, master = this.snapshot.player;
+        if (master.seeking) {
+          operation.nativeSeekSince ??= Date.now();
+          if (Date.now()-operation.nativeSeekSince>=1500) { this.waitForMasterSeek(operation); return; }
+        } else operation.nativeSeekSince=null;
         if (!master.paused && !master.seeking && master.readyState>=3 && audio.readyState<3 && !audio.seeking) {
           if (!operation.bufferingSince) this.recordPlayback("buffer-starved", true);
           operation.bufferingSince ||= Date.now();
@@ -266,6 +278,25 @@
         try { this.driftMs = operation.sync.sync(operation.player, this.snapshot, forceSync); }
         catch (error) { this.abort(error.message, true); }
       }
+    }
+    waitForMasterSeek(operation) {
+      if (!this.current(operation) || operation.awaitingMasterSeek) return;
+      operation.player.pause();
+      this.recordPlayback("master-seek-wait", true);
+      // Release our mute after bounded waiting, retaining already verified audio.
+      // Never advance a replacement independently of Yandex's authoritative clock.
+      const token=operation.token;
+      operation.generation=++this.generation;
+      operation.token=`${this.bridge.sessionId}:${operation.generation}`;
+      operation.awaitingMasterSeek=true;operation.seekReleasePending=true;
+      operation.stage="waiting-native-seek";operation.resumeStartedAt=Date.now();this.phase="PREPARING";
+      Promise.resolve().then(()=>this.bridge.request("GUARD_RELEASE",{token,reason:"master-seek-wait"}))
+        .catch(()=>this.bridge.post("RELEASE_NOW",{token,reason:"master-seek-wait"}))
+        .finally(()=>{
+          if (!this.current(operation)) return;
+          operation.seekReleasePending=false;
+          this.reconcile();
+        });
     }
     async prepare() {
       const snapshot = this.snapshot;
@@ -335,7 +366,7 @@
     async activate(operation) {
       // A seek changes readiness while preserving this track/media binding.
       // Retain its in-flight download and activate once a fresh master is ready.
-      if (!this.current(operation) || operation.activating || !this.eligible()) return;
+      if (!this.current(operation) || operation.activating || operation.awaitingMasterSeek || this.snapshot?.player?.seeking || !this.eligible()) return;
       operation.activating = true;
       try {
         this.update(await this.bridge.getSnapshot());
@@ -408,9 +439,10 @@
         /* Bounded timings retain each recent join without URLs or credentials.
            Activation is a controller milestone, not proof of audible output. */
         this.startupHistory.push({trackId:operation.trackId, at:Date.now(),
-          prepareMs:Date.now()-operation.startedAt, warmLeadMs:operation.warmLeadMs || 0,
-          resolveMs:operation.resolvedAt-operation.startedAt,
-          loadMs:operation.loadedAt-operation.resolvedAt,
+          prepareMs:Date.now()-(operation.resumeStartedAt||operation.startedAt), warmLeadMs:operation.warmLeadMs || 0,
+          retainedDecoder:Boolean(operation.resumeStartedAt),
+          resolveMs:operation.resumeStartedAt?0:operation.resolvedAt-operation.startedAt,
+          loadMs:operation.resumeStartedAt?0:operation.loadedAt-operation.resolvedAt,
           masterTimeMs:Math.round(this.snapshot.player.currentTime*1000),
           alignmentMs:Math.max(0,Date.now()-operation.loadedAt),
           audioPreparation:operation.player.preparationTiming||null});

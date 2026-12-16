@@ -696,3 +696,28 @@ for(const delay of [450,650,850])test('confirmed decoder after '+delay+'ms never
   assert.equal(f.elements.size,1);assert.deepEqual(f.errors.map(e=>e.message),[]);
  }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
 });
+
+test('packaged seek recovery releases old MAIN lease, preserves decoder and safely acquires a new lease',async()=>{
+ const f=browserFixture(),main=f.worlds.get('MAIN'),isolated=f.worlds.get('ISOLATED');
+ const wait=()=>new Promise(resolve=>setTimeout(resolve,10));
+ await createControllerBootstrap(f.api,{wait}).ensure(42);
+ try{
+  vm.runInContext(`{const engine=__CELIKOM_CONTENT_CONTROLLER_V2__.engine;engine.warmedAsset=null;
+    engine.resolveAsset=async()=>({found:true,demoLoop:true,url:'https://fixture.test/audio'});}`,isolated);
+  vm.runInContext('globalThis.original=new HTMLMediaElement();original.currentTime=9;original.play()',main);await wait();await wait();
+  const player=[...f.elements][0],token=vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.operation.token',isolated);
+  assert(player);assert.equal(vm.runInContext('original.physicalMuted',main),true);
+  const now=Date.now();for(const ctx of [main,isolated])vm.runInContext(`globalThis.clock=${now};globalThis.Date=class extends Date{static now(){return clock}}`,ctx);
+  vm.runInContext('original.currentTime=60;original.seeking=true;original.readyState=1;original.dispatchEvent(new Event("seeking"))',main);await wait();
+  for(const ctx of [main,isolated])vm.runInContext('clock+=1501',ctx);
+  vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.tick()',isolated);await wait();await wait();
+  assert.equal(vm.runInContext('original.physicalMuted',main),false,'the old guard is released in the real MAIN handler');
+  assert.equal([...f.elements][0],player);assert.equal(player.paused,true);assert.equal(f.elements.size,1);
+  assert.equal(vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.operation.awaitingMasterSeek',isolated),true);
+  vm.runInContext('original.seeking=false;original.readyState=4;original.dispatchEvent(new Event("seeked"))',main);await wait();await wait();
+  assert.equal(vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.phase',isolated),'REPLACEMENT_ACTIVE');
+  assert.equal(vm.runInContext('original.physicalMuted',main),true);assert.equal([...f.elements][0],player);
+  assert.notEqual(vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.operation.token',isolated),token);
+  assert.deepEqual(f.errors.map(e=>e.message),[]);
+ }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
+});

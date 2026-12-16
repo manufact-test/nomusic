@@ -71,3 +71,17 @@ test('a transient buffering state does not seek away the existing half-second bu
  f.snapshot.player.currentTime=30;f.sync.sync(f.player,f.snapshot,true,1001);
  assert.equal(f.writes,writes+1);
 });
+
+test('40–60ms master advance on seek completion never creates a second decoder seek',()=>{
+ for(const advance of [0.042,0.051,0.060]){
+  const f=fixture();Object.assign(f.audio,{paused:false,readyState:4});
+  Object.assign(f.snapshot.player,{currentTime:14,seeking:true,readyState:1});
+  f.snapshot.observedAt=1000;f.sync.sync(f.player,f.snapshot,true,1000);
+  assert.equal(f.writes,1);f.audio.seeking=false;
+  Object.assign(f.snapshot.player,{currentTime:14.012,seeking:false,readyState:4});
+  f.snapshot.observedAt=2000;f.sync.sync(f.player,f.snapshot,true,2000+(advance-.012)*1000);
+  assert.equal(f.writes,1);assert.equal(f.sync.seekCount,1);
+  Object.assign(f.snapshot.player,{currentTime:28,seeking:true,readyState:1});f.snapshot.observedAt=2100;
+  f.sync.sync(f.player,f.snapshot,true,2100);assert.equal(f.writes,2,'a genuine second user seek still supersedes the first');
+ }
+});

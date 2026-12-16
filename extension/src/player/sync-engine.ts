@@ -23,6 +23,11 @@
     constructor(thresholdMs = 350) { this.thresholdMs = thresholdMs; this.lastSeekAt = 0; this.lastSeekTarget = null; this.driftMs = null; this.mode = "aligned"; this.seekCount = 0; this.lastCorrection = null; }
     sync(replacement, snapshot, force = false, now = Date.now()) {
       const player = snapshot.player;
+      // seeking + seeked describe one user action. The completion can arrive
+      // after the master advanced a few milliseconds: do not seek again for it.
+      if (force && !player.seeking && this.lastSeekTarget !== null
+          && Math.abs(driftAt(this.lastSeekTarget, player.currentTime, replacement.audio.duration, replacement.demoLoop)) <= this.thresholdMs)
+        force = false;
       replacement.applyState(player);
       const target = targetTime(projectTime(player, snapshot.observedAt, now), replacement.audio.duration, replacement.demoLoop);
       this.driftMs = driftAt(replacement.audio.currentTime, target, replacement.audio.duration, replacement.demoLoop);

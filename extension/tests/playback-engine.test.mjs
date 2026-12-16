@@ -1080,3 +1080,41 @@ test('forward buffer gate precedes original mute and a track skip cancels late a
   f.engine.destroy();
  }
 });
+
+test('known beginning buffers during native initial seek without acquiring an audio guard',async()=>{
+ const f=fixture();const initial=snapshot();Object.assign(initial.player,{currentTime:.1,paused:true,seeking:true,readyState:1});
+ f.update(initial);await settle();assert.equal(f.players.length,1);assert.equal(f.engine.phase,'PREPARING');
+ assert.equal(f.requests.some(row=>row.type==='GUARD_ENGAGE'),false);
+ assert.equal(f.players[0].audio.paused,true);
+ Object.assign(initial.player,{seeking:false,readyState:4});initial.observedAt=Date.now();f.update(initial);await settle();
+ assert.equal(f.players.length,1);assert.equal(f.engine.activationCount,1);f.engine.destroy();
+});
+test('prolonged native seek releases only the old mute, retains decoder and rejoins with a fresh lease',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000000});
+ const f=fixture();f.update(snapshot());await settle();const operation=f.engine.operation,player=f.players[0],oldToken=operation.token;
+ let seeking=snapshot();Object.assign(seeking.player,{currentTime:60,seeking:true,readyState:1});f.update(seeking,'SEEK');await settle();
+ t.mock.timers.tick(1501);seeking={...seeking,observedAt:Date.now()};f.update(seeking);await settle();
+ assert.equal(f.engine.phase,'PREPARING');assert.equal(operation.stage,'waiting-native-seek');
+ assert.equal(player.destroyed,false);assert.equal(player.audio.paused,true);assert.notEqual(operation.token,oldToken);
+ assert(f.requests.some(row=>row.type==='GUARD_RELEASE'&&row.token===oldToken&&row.reason==='master-seek-wait'));
+ assert.equal(f.engine.activationCount,1);
+ const ready=snapshot();Object.assign(ready.player,{currentTime:60});f.update(ready);await settle();
+ assert.equal(f.players.length,1);assert.equal(f.engine.activationCount,2);assert.equal(f.engine.phase,'REPLACEMENT_ACTIVE');
+ assert.equal(player.alignedAt,60);assert.equal(f.requests.filter(row=>row.type==='GUARD_ENGAGE').at(-1).token,operation.token);
+ f.engine.destroy();
+});
+test('Stop, Original, denial and resource change cancel retained seek recovery',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000000});
+ for(const control of ['stop','original','denial','source']){
+  const f=fixture();f.update(snapshot());await settle();const player=f.players[0];
+  const seeking=snapshot();Object.assign(seeking.player,{currentTime:60,seeking:true,readyState:1});f.update(seeking,'SEEK');
+  t.mock.timers.tick(1501);seeking.observedAt=Date.now();f.update(seeking);await settle();assert.equal(f.engine.phase,'PREPARING');
+  if(control==='stop')f.engine.configure(false,'2');
+  if(control==='original')f.engine.manualRestore();
+  if(control==='denial')f.engine.suspendAccess(true,'api_forbidden');
+  const ready=snapshot();if(control==='source')ready.player.resourceRevision++;
+  f.update(ready);await settle();assert.equal(player.destroyed,true);assert.equal(f.engine.activationCount,control==='source'?2:1);
+  if(control==='source')assert.notEqual(f.engine.operation.player,player);
+  f.engine.destroy();
+ }
+});

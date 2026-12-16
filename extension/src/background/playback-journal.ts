@@ -1,10 +1,10 @@
 // Device-local, bounded recovery evidence. Never persist URLs, metadata text,
 // runtime error strings, credentials, response bodies or audio bytes.
 const KEY = "celikom_playback_journal_v1";
-const events = new Set(["sample", "prepare", "activated", "buffer-starved", "controller-start", "controller-destroy", "startup-error", "worker-start", "worker-pulse", "worker-unreachable", "bridge-timeout", "controller-missing", "settings-start", "settings-stop", "connection:document", "connection:online", "connection:offline", "connection:change", "connection:visible", "connection:track", "connection:retry", "restore"]);
+const events = new Set(["sample", "prepare", "activated", "buffer-starved", "master-seek-wait", "master-seek-ready", "controller-start", "controller-destroy", "startup-error", "worker-start", "worker-pulse", "worker-unreachable", "bridge-timeout", "controller-missing", "settings-start", "settings-stop", "connection:document", "connection:online", "connection:offline", "connection:change", "connection:visible", "connection:track", "connection:retry", "restore"]);
 const phases = new Set(["IDLE", "STOPPED", "READY", "OBSERVING", "CONNECTING", "ERROR", "PREPARING", "REPLACEMENT_ACTIVE", "RESTORING"]);
 const streamPhases = new Set(["idle", "source-open", "headers", "body", "retry-wait", "buffering", "streaming", "complete", "cached", "timeout"]);
-const reasons = new Set(["state-changed", "manual-original", "controller-destroyed", "explicit-retry", "master-ended", "master-error", "replacement-ended", "bridge-timeout", "bridge-unhealthy", "bridge-request-timeout", "snapshot-stale", "master-clock-stalled", "audio-token-expired", "remote-stream-network", "remote-stream-http", "remote-stream-timeout", "remote-stream-range", "remote-stream-format", "remote-stream-route-blocked", "remote-buffer-error", "remote-buffer-timeout", "replacement-buffer-timeout", "replacement-buffer-starved", "replacement-load-timeout", "replacement-media-error", "replacement-play-blocked", "mid-song-join-timeout", "complete-join-timeout", "api_network_error", "api_server_error", "api_unavailable", "api_access_denied", "api_forbidden", "api_access_missing", "access_reconnecting", "service_incident", "page_reconnecting", "guard-state-changed", "master-binding-changed", "worker-unreachable", "worker-check-timeout", "pagehide", "invalidated", "other"]);
+const reasons = new Set(["state-changed", "manual-original", "controller-destroyed", "explicit-retry", "master-ended", "master-error", "replacement-ended", "bridge-timeout", "bridge-unhealthy", "bridge-request-timeout", "snapshot-stale", "master-clock-stalled", "master-seek-wait", "audio-token-expired", "remote-stream-network", "remote-stream-http", "remote-stream-timeout", "remote-stream-range", "remote-stream-format", "remote-stream-route-blocked", "remote-buffer-error", "remote-buffer-timeout", "replacement-buffer-timeout", "replacement-buffer-starved", "replacement-load-timeout", "replacement-media-error", "replacement-play-blocked", "mid-song-join-timeout", "complete-join-timeout", "api_network_error", "api_server_error", "api_unavailable", "api_access_denied", "api_forbidden", "api_access_missing", "access_reconnecting", "service_incident", "page_reconnecting", "guard-state-changed", "master-binding-changed", "worker-unreachable", "worker-check-timeout", "pagehide", "invalidated", "other"]);
 const number = (v, max=1e13) => Number.isFinite(v) && Math.abs(v)<=max ? Math.round(v) : null;
 export function playbackJournalEntry(input, tabId = null, now = Date.now()) {
   if (!input || typeof input !== "object") return null;
@@ -57,7 +57,7 @@ export function createPlaybackJournal(storage) {
     pending=pending.catch(()=>{}).then(async()=>{
       const data=await read();
       data.recent=[...data.recent,row].slice(-96);
-      if (["restore","buffer-starved","controller-destroy","startup-error","worker-unreachable","bridge-timeout","controller-missing"].includes(row.event))
+      if (["restore","buffer-starved","master-seek-wait","controller-destroy","startup-error","worker-unreachable","bridge-timeout","controller-missing"].includes(row.event))
         data.incidents=[...data.incidents,row].slice(-24);
       await storage.set({[KEY]:data});
     }).catch(()=>{});

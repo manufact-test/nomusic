@@ -278,7 +278,7 @@
       if (event.type === "ERROR" || (event.type === "ENDED" && event.snapshot.player?.ended === true)) {
         release(`master-${event.type.toLowerCase()}`);
       }
-      if (["PAUSE", "SEEK"].includes(event.type)) {
+      if (event.type === "PAUSE" || (event.type === "SEEK" && event.snapshot.player?.seeking)) {
         for (const element of root.document?.querySelectorAll('audio[data-celikom-replacement="true"]') || []) {
           try { element.pause(); } catch (_error) { /* isolated controller also pauses */ }
         }

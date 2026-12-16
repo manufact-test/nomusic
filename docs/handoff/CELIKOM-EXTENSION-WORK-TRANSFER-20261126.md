@@ -1,3 +1,8 @@
+Current authorized extension correction: **0.4.103**, 16 December 2026.
+Read `CELIKOM-EXTENSION-103-SEEK-COMPLETION-20261216.md` for owner evidence,
+seek-completion deduplication and retained-decoder native-wait recovery.
+Private owner delivery only; actual listening acceptance remains pending.
+
 Current authorized extension work: **0.4.102**, 16 December 2026.
 Read `CELIKOM-EXTENSION-102-PLAYBACK-RECOVERY-20261216.md` for retained evidence,
 recovery and forward audio reserve. Private owner delivery only; listening
