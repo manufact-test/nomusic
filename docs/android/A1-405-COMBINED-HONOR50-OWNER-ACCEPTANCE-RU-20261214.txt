@@ -1,3 +1,20 @@
+АКТУАЛЬНО НА 16.12.2026 — APK 24025554 СОБРАНА; OWNER ACCEPTANCE ОЖИДАЕТСЯ
+
+Последний владелец-тест: APK 24025553 — FAIL по статусам. После неё собрана новая проверочная APK 24025554; её runtime на HONOR 50 ещё не подтверждён. Ждём новую диагностику владельца именно 24025554.
+
+Build: https://github.com/manufact-test/nomusic/actions/runs/49808608700 (SUCCESS)
+Artifact: celikom-a1-405-honor50-apk, ID 17005881812
+APK: CELIKOM-A1-405-HONOR50-20261214.apk; versionCode 24025554; package pro.celikom.yandex.nativeclonelab
+Размер 72019948 байт; SHA-256 8a3929dcc418c4cee2f1ce3b475e3e8832e7a9de1f4995f107a514a9efd25998
+Owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+UPDATE_EXISTING ONLY. Последняя версия, видимая в диагностике владельца, — 24025553. Не удалять CELIKOM, не очищать данные. Если Android требует uninstall — остановиться.
+
+Test-only 49808424547 PASS; Android source compile 49808249439 PASS; owner build 49808608700 SUCCESS. HONOR 50 runtime: NOT TESTED / OWNER ACCEPTANCE PENDING. Redroid: NOT TESTED из-за guest APEX/init infra failure до установки APK.
+
+Полное актуальное ДЗ: docs/android/A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md
+
+=============== ПРЕДЫДУЩИЕ ВЕРСИИ И ИСТОРИЯ НИЖЕ ===============
+
 АКТУАЛЬНО НА 16.12.2026: APK 24025553 СОБРАНА И ПРОВЕРЕНА ПО SIGNATURE/PROVENANCE; OWNER STATUS ACCEPTANCE = FAIL
 
 Последняя APK, уже проверенная владельцем на HONOR 50 (owner FAIL по статусам; не устанавливать повторно):
