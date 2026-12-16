@@ -135,7 +135,10 @@
       if (this.snapshot && snapshot.observedAt < this.snapshot.observedAt) return;
       const previousId = this.snapshot?.track?.id;
       this.snapshot = snapshot;
-      if(this.operation && (eventType === "SEEK" || snapshot.player?.seeking)) this.operation.userSought=true;
+      if(this.operation && (eventType === "SEEK" || snapshot.player?.seeking)) {
+        this.operation.userSought=true;
+        if(this.phase==="PREPARING") {this.operation.reserveReady=false;this.operation.joinAligned=false;}
+      }
       const id = snapshot.track?.id;
       const player = snapshot.player;
       const metadataGap = this.sameBoundResourceMetadataGap(this.operation, snapshot);
@@ -373,14 +376,16 @@
         if (!this.current(operation) || !this.eligible()) return;
         if (!operation.reserveReady && typeof operation.player.waitForPlaybackBuffer === "function") {
           operation.stage="buffer-reserve";
-          await operation.player.waitForPlaybackBuffer(this.snapshot, async()=>{
+          const buffered = await operation.player.waitForPlaybackBuffer(this.snapshot, async()=>{
             if (!this.current(operation)) throw new Error("Replacement cancelled");
             this.update(await this.bridge.getSnapshot());
             if (!this.current(operation)) throw new Error("Replacement cancelled");
-            if (!this.eligible()) throw new Error("replacement-buffer-timeout");
+            // Seeking temporarily lowers native readiness. Yield preparation
+            // without treating the user's action as a transport/buffer failure.
+            if (this.snapshot.player?.seeking || !this.eligible()) return null;
             return this.snapshot;
           });
-          if (!this.current(operation) || !this.eligible()) return;
+          if (!this.current(operation) || buffered===false || !this.eligible()) return;
           operation.reserveReady=true;
         }
         if(operation.completeJoin && !operation.joinAligned) {

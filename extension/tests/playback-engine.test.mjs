@@ -77,7 +77,7 @@ test("sync projects only a running ready clock and wraps only explicit synthetic
 function snapshot(id = "2", extra = {}) {
   return { observedAt: Date.now(), track: { id, confidence: 260, ambiguous: false, metadata: { title: "Track 2", artist: "Artist 2", durationMs: 200000 } }, player: { mediaId: "master", resourceRevision: 1, paused: false, ended: false, seeking: false, readyState: 4, currentTime: 7, duration: 200, volume: 0.012, muted: false, playbackRate: 1 }, ...extra };
 }
-function fixture({ loadGate, guardGate, joinGate, bufferGate, rejectGuard = false, playerThrows = false, resolveAsset } = {}) {
+function fixture({ loadGate, guardGate, joinGate, bufferGate, bufferWait, rejectGuard = false, playerThrows = false, resolveAsset } = {}) {
   const players = []; const requests = []; let current = snapshot(); let healthy = true;
   const bridge = {
     sessionId: "session-123", isHealthy: () => healthy, getSnapshot: async () => current,
@@ -110,6 +110,7 @@ function fixture({ loadGate, guardGate, joinGate, bufferGate, rejectGuard = fals
       destroy: () => { player.destroyed = true; player.audio.paused = true; }
     };
     if (bufferGate) player.waitForPlaybackBuffer = () => bufferGate.promise;
+    if (bufferWait) player.waitForPlaybackBuffer = bufferWait;
     players.push(player); return player;
   } });
   engine.configure(true, "2");
@@ -1117,4 +1118,17 @@ test('Stop, Original, denial and resource change cancel retained seek recovery',
   if(control==='source')assert.notEqual(f.engine.operation.player,player);
   f.engine.destroy();
  }
+});
+
+test('seek during buffer reserve retains one operation and waits for current readiness before activation',async()=>{
+ let refresh,finish;
+ const f=fixture({bufferWait:async(_snapshot,read)=>{refresh=read;await new Promise(r=>finish=r);return Boolean(await read());}});
+ f.update(snapshot());await settle();const operation=f.engine.operation,player=f.players[0];assert(refresh);
+ const seeking=snapshot();Object.assign(seeking.player,{currentTime:15,seeking:true,readyState:1});f.update(seeking,'SEEK');
+ assert.equal(await refresh(),null);finish();await settle();
+ assert.equal(f.engine.operation,operation);assert.equal(player.destroyed,false);assert.equal(f.engine.lastError,null);assert.equal(f.engine.retryBlock,null);
+ assert.equal(f.engine.activationCount,0);player.waitForPlaybackBuffer=async()=>true;
+ const ready=snapshot();ready.player.currentTime=15;f.update(ready,'SEEK');await settle();
+ assert.equal(f.engine.operation,operation);assert.equal(f.players.length,1);assert.equal(f.engine.activationCount,1);
+ f.engine.destroy();
 });

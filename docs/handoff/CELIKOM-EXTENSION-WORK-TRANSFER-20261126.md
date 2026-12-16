@@ -1,3 +1,8 @@
+Current authorized extension correction: **0.4.104**, 17 December 2026.
+Read `CELIKOM-EXTENSION-104-INTRO-RESERVE-20261217.md` for current owner evidence,
+coherent fresh-resource intro deadlines and preserved reserve on native seek.
+Private owner delivery only; actual listening acceptance remains pending.
+
 Current authorized extension correction: **0.4.103**, 16 December 2026.
 Read `CELIKOM-EXTENSION-103-SEEK-COMPLETION-20261216.md` for owner evidence,
 seek-completion deduplication and retained-decoder native-wait recovery.

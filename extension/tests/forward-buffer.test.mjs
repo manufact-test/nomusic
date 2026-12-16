@@ -59,3 +59,12 @@ test('partial stalled range retries in the same decoder without appending partia
  assert.deepEqual(appends.map(bytes=>bytes.length),[65536,34464]);
  assert(appends[1].every(value=>value===34));assert.equal(p.streamState.phase,'complete');p.destroy();
 });
+
+test('native seek during forward reserve yields without discarding the decoder or inventing a buffer timeout',async t=>{
+ const f=fixture(t);let current=f.snapshot();
+ const pending=f.p.waitForPlaybackBuffer(current,async()=>current);await flush();
+ current={...current,player:{...current.player,currentTime:15,seeking:true,readyState:1}};
+ t.mock.timers.tick(100);assert.equal(await pending,false);assert.equal(f.p.destroyed,false);
+ f.setEnd(30);current={observedAt:Date.now(),player:{currentTime:15,paused:true,readyState:4,seeking:false,duration:200}};
+ assert.equal(await f.p.waitForPlaybackBuffer(current,async()=>current),true);f.p.destroy();
+});

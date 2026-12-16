@@ -75,7 +75,7 @@
     const pending = {element,invoke,trackId:snapshot.track.id,mediaId:player.mediaId,
       source:element.currentSrc||element.src||"",timer:null,
       preparationConfirmed:!handoff && preparationTimer !== null,
-      deadlineAt:Math.min(now()+1000,handoff ? handoff.startedAt+1000 : introReservationDeadline)};
+      deadlineAt:Math.min(now()+1000,handoff ? (handoff.deadlineAt ?? handoff.startedAt+1000) : introReservationDeadline)};
     pending.promise=new Promise((resolve,reject)=>{pending.resolve=resolve;pending.reject=reject;});
     pending.promise.catch(()=>{});
     heldStart=pending;
@@ -160,7 +160,7 @@
       guard.current.resourceRevision=player.resourceRevision;
       guard.current.durationMs=Math.round(player.duration*1000);
       guard.current.trackMetadata={title:String(track.metadata?.title||""),artist:String(track.metadata?.artist||"")};
-      handoff={token,admission:true,startedAt:now(),timer:root.setTimeout(()=>release("admission-timeout",token),1000)};
+      handoff={token,admission:true,startedAt:now(),deadlineAt:now()+1000,timer:root.setTimeout(()=>release("admission-timeout",token),1000)};
       trace(snapshot,"admission-guarded");
     }catch(_error){release("admission-unavailable",token);}
   }
@@ -187,7 +187,7 @@
         // Metadata can lead resource readiness by almost the entire old deadline.
         // Give this fresh native play one bounded lookup window, never a poll renewal.
         const token=lease.token,remaining=Math.min(1000,handoff.startedAt+2000-now());
-        if(remaining>0){root.clearTimeout(handoff.timer);handoff.admission=true;handoff.timer=root.setTimeout(()=>release("transition-timeout",token),remaining);}
+        if(remaining>0){root.clearTimeout(handoff.timer);handoff.admission=true;handoff.deadlineAt=now()+remaining;handoff.timer=root.setTimeout(()=>release("transition-timeout",token),remaining);}
       }
       return;
     }
@@ -225,7 +225,7 @@
         // unmute the previous ORIGINAL recording for the transition interval.
         stopReplacement();
         const token = lease.token;
-        handoff = { token, startedAt:now(), timer: root.setTimeout(() => release("transition-timeout", token), 1000) };
+        handoff = { token, startedAt:now(), deadlineAt:now()+1000, timer: root.setTimeout(() => release("transition-timeout", token), 1000) };
         post("GUARD_RELEASED", { reason: "master-binding-changed", token, detail: { reason, transitioning: true, trackId: snapshot.track?.id || null, mediaId: player.mediaId, readyState: player.readyState, seeking: Boolean(player.seeking) } });
         return;
       }
@@ -346,7 +346,15 @@
         || !Number.isFinite(player.duration) || !snapshot.track.metadata?.durationMs
         || Math.abs(player.duration * 1000 - snapshot.track.metadata.durationMs) > 1500) throw new Error("Master changed before guard");
       if (payload.preparing && !handoff) return { reserved: false };
-      const existingIntroDeadline = handoff ? handoff.startedAt+1000 : introReservationDeadline;
+      // Metadata may precede the new native resource. Use the same one fresh-
+      // resource window as checkBinding, capped by the original transition +2s.
+      // Once transferred, repeated preparation calls retain this fixed deadline.
+      const freshTransition = handoff && !handoff.admission &&
+        (snapshot.track.id !== guard.current?.trackId || (element.currentSrc||element.src||"") !== guard.current?.source);
+      const existingIntroDeadline = handoff
+        ? freshTransition ? Math.min(now()+1000,handoff.startedAt+2000)
+          : (handoff.deadlineAt ?? handoff.startedAt+1000)
+        : introReservationDeadline;
       if (preparationTimer !== null) { root.clearTimeout(preparationTimer); preparationTimer = null; }
       if (handoff && guard.current?.element === element) {
         const pending = handoff;

@@ -358,14 +358,15 @@ function createGainChain(context, audio, db) {
       } finally {this.environment.clearTimeout(timer);if(this.authorizationAbort===abort)this.authorizationAbort=null;}
     }
     async waitForPlaybackBuffer(snapshot, refreshSnapshot) {
-      if (!this.mediaSource || this.streamState.phase==="complete") return;
+      if (!this.mediaSource || this.streamState.phase==="complete") return true;
       const {projectTime} = root.__CELIKOM_SYNC_ENGINE_V1__;
       const deadline = Date.now()+10000;
       for (;;) {
         if (this.destroyed) throw new Error("Replacement cancelled");
         snapshot = await refreshSnapshot();
         if (this.destroyed) throw new Error("Replacement cancelled");
-        if (this.streamState.phase==="complete") return;
+        if (!snapshot?.player || snapshot.player.seeking || snapshot.player.readyState<2) return false;
+        if (this.streamState.phase==="complete") return true;
         const target = projectTime(snapshot.player, snapshot.observedAt, Date.now());
         const required = Math.min(4, Math.max(0, this.audio.duration-target-0.05));
         let ahead = 0;
@@ -374,7 +375,7 @@ function createGainChain(context, audio, db) {
             ahead = this.audio.buffered.end(i)-target;
         }
         this.streamState.bufferAheadMs = Math.round(ahead*1000);
-        if (ahead>=required && ahead>0) return;
+        if (ahead>=required && ahead>0) return true;
         if (Date.now()>=deadline) throw Object.assign(new Error("replacement-buffer-timeout"), {streamDetail:{...this.streamState}});
         await new Promise((resolve,reject) => {
           const finish = error => {

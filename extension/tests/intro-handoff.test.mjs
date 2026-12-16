@@ -27,7 +27,7 @@ function fixture(){
  send('INIT');send('POLICY_UPDATE',{revision:1,enabled:true,holdIntro:true});
  const hold=()=>{sink.onSnapshot(adapter.getSnapshot('before-method:play'));return sink.holdIntroPlay(media,()=>{plays++;media.paused=false;snapshot.player.paused=false;return Promise.resolve()})};
  const tick=ms=>{const end=time+ms;for(;;){const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;time=next[1].at;timers.delete(next[0]);next[1].fn()}time=end};
- const request=(preparing=false)=>send('REQUEST',{type:'GUARD_ENGAGE',payload:{token:'test-session:1',trackId:'2',mediaId:'m',preparing}});
+ const request=(preparing=false)=>send('REQUEST',{type:'GUARD_ENGAGE',payload:{token:'test-session:1',trackId:snapshot.track.id,mediaId:'m',preparing}});
  return {document,visibility:()=>documentListeners.get("visibilitychange")?.(),watchdog:()=>watchdog(),media,snapshot,hold,tick,request,send,posts,get plays(){return plays},get sink(){return sink}};
 }
 test('guarded decoder readiness resumes native intro within the unchanged 400ms deadline',async()=>{
@@ -119,4 +119,20 @@ test('preparation reservation preceding native play keeps its original deadline'
  const f=fixture();f.sink.onSnapshot({...structuredClone(f.snapshot),reason:'before-method:play',triggerMediaId:'m'});
  f.tick(100);f.request(true);f.tick(50);const pending=f.hold();assert(pending);
  f.tick(500);assert.equal(f.plays,0);f.request();await pending;assert.equal(f.plays,1);assert.equal(f.media.muted,true);
+});
+
+for(const reserveFirst of [false,true])test('late native resource uses its existing fresh-play deadline through confirmed reservation '+reserveFirst,async()=>{
+ const f=fixture();f.request();
+ f.snapshot.track.id='3';f.sink.onSnapshot({...structuredClone(f.snapshot),reason:'media-session-metadata'});
+ f.tick(800);f.media.src='https://stream.example/next';
+ if(!reserveFirst)f.sink.onSnapshot({...structuredClone(f.snapshot),reason:'before-method:play',triggerMediaId:'m'});
+ f.request(true);const pending=f.hold();assert(pending);
+ f.tick(500);assert.equal(f.plays,0);assert.equal(f.media.muted,true,'old metadata deadline cannot expose original while fresh decoder prepares');
+ f.request();await pending;assert.equal(f.plays,1);assert.equal(f.media.muted,true);
+});
+test('late fresh-resource reservation remains bounded and repeated requests cannot renew it',async()=>{
+ const f=fixture();f.request();f.snapshot.track.id='3';f.sink.onSnapshot({...structuredClone(f.snapshot),reason:'media-session-metadata'});
+ f.tick(800);f.media.src='https://stream.example/next';f.request(true);const pending=f.hold();assert(pending);
+ f.tick(600);f.request(true);f.tick(399);assert.equal(f.plays,0);
+ f.tick(1);await pending;assert.equal(f.plays,1);assert.equal(f.media.muted,false);
 });
