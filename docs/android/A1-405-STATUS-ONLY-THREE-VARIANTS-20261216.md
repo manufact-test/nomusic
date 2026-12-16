@@ -104,3 +104,8 @@
 ## Финальный status-only gate перед APK 24025553 (16.12.2026)
 
 Исправлен pending metadata request: status=none + request_status=pending + state=requested нормализуется в pending тем же exactCatalogueStatus(), что и exact-ID GET. Test-only [49767007211](https://github.com/manufact-test/nomusic/actions/runs/49767007211) SUCCESS, 21 payloads. Android source compile [49766615368](https://github.com/manufact-test/nomusic/actions/runs/49766615368) SUCCESS. Build candidate 24025552 ([49766016399](https://github.com/manufact-test/nomusic/actions/runs/49766016399)) был собран до этой правки, superseded, не использовать. Единственная выдаваемая следующая APK — 24025553. Вариант 3 не начинать.
+
+
+## Owner APK 24025553 — package verified, runtime pending (16.12.2026)
+
+Build [49767499609](https://github.com/manufact-test/nomusic/actions/runs/49767499609) SUCCESS; artifact 16984856042; exactly one APK. versionCode 24025553, package pro.celikom.yandex.nativeclonelab, UPDATE_EXISTING over 24025551, SHA256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c, owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf. Test-only 49767007211 PASS (21 payloads); source compile 49766703318 PASS. Runtime owner acceptance on HONOR 50 still pending. 24025552 superseded, do not install. Variant 3 not started.
