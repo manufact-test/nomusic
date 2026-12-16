@@ -259,6 +259,11 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
+        check("Песня не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
+            "A completed NOT_INDEXED metadata lookup must be displayed as not found");
+        check(!NativeWindowSongPresence.allowsSuggest(status(fallback),
+                fallback.view().refreshing,true,true,false,true,false,false),
+            "NOT_INDEXED must not unlock Suggest without a verified catalogue ID");
         check(!fallback.view().refreshing
                 &&!fallback.view().label(true).contains("Проверяем"),
             "Unknown metadata match must not display endless checking");

@@ -454,6 +454,25 @@ assert.equal(
 assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
 assertButtons(true, true, "unknown", identityPending);
 
+const notIndexed = buildRenderer();
+notIndexed.q("[data-suggest-panel]").hidden = true;
+notIndexed.q("[data-upload-panel]").hidden = true;
+notIndexed.renderCurrentSong(payload({
+  id: "media-session-not-indexed",
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  versionLabel: "Песня не найдена в каталоге CELIKOM",
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 2
+}));
+assert.equal(
+  notIndexed.q("[data-version-status]").textContent,
+  "Песня не найдена в каталоге CELIKOM",
+  "NOT_INDEXED must have a clear terminal label instead of generic unresolved status"
+);
+assertButtons(true, true, "unknown", notIndexed);
+
 const checking = buildRenderer();
 checking.q("[data-suggest-panel]").hidden = true;
 checking.q("[data-upload-panel]").hidden = true;

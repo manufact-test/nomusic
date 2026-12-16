@@ -397,8 +397,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          presence.index("\n    }\n\n    private final Provider", presence.index("String label(boolean signedIn)"))]
         self.assertIn('if(refreshing||"checking".equals(status))', label)
         self.assertNotIn('||"identity_pending".equals(error)', label)
-        self.assertIn('if("identity_pending".equals(error)||"not_indexed".equals(error)', label)
-        self.assertIn('"ambiguous".equals(error)', label)
+        self.assertIn('if("not_indexed".equals(error))', label)
+        self.assertIn("Песня не найдена в каталоге CELIKOM", label)
+        self.assertIn('if("identity_pending".equals(error)||"ambiguous".equals(error)', label)
         self.assertIn("Статус песни CELIKOM пока не определён", label)
         # Unknown must remain fail-closed and distinct from NONE.
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
