@@ -339,7 +339,7 @@ public final class NativeWindowSongPresenceTest {
         check(!numeric.matches("12346",109,2),
             "Closed numeric-song resolver rejects stale ownership");
 
-        System.out.println("PASS: "+assertions+" publisher-only presence checks, 
+        System.out.println("PASS: "+assertions+" publisher-only presence checks, "
             +"numeric display-ID metadata fallback, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
     }
