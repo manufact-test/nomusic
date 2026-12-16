@@ -50,7 +50,8 @@ public final class NativeWindowStatusHttpFixtureRunner {
                     }
                     String body=new String(connection.getInputStream().readAllBytes(),
                         StandardCharsets.UTF_8);
-                    String status=value(body,"status");
+                    String status=NativeWindowSongPresence.exactCatalogueStatus(
+                        value(body,"status"),value(body,"request_status"),value(body,"state"));
                     String id=value(body,"track_id");
                     String reason=value(body,"reason");
                     consumer.complete(id,status,"unknown".equals(status)?
@@ -167,7 +168,9 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("canonical-whitespace","Трек\u00A0с\u00A0NBSP","Whitespace","",186000,
                 "pending","9106",true,false,false),
             new Case("canonical-conflict","Café e\u0301","Conflict","",187000,
-                "unknown",null,true,false,false)
+                "unknown",null,true,false,false),
+            new Case("metadata-request-pending","Уже предложено","Artist","",188000,
+                "pending","9109",true,false,false)
         ));
         int seq=1;
         final long owner=5;
