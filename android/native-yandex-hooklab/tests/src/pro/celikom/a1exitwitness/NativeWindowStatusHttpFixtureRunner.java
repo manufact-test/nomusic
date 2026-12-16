@@ -206,6 +206,18 @@ public final class NativeWindowStatusHttpFixtureRunner {
         must("approved".equals(presence.view().status),"Exact contract lookup");
         System.out.println(payload(presence,exact,seq+1,seq+1,owner,false));
 
+        // Exact catalogue NONE may permit Suggest even if duration is not known;
+        // Upload remains disabled. No guessed metadata or audio identity.
+        Case undurationed=new Case("noncanonical-exact-no-duration",
+            "Нет длительности","Artist","",0,
+            "none","9901",true,false,false);
+        presence.observe(undurationed.id,"9901",seq+2,owner,true,
+            undurationed.title,undurationed.artist,undurationed.album,
+            undurationed.duration);
+        waitForResult(presence);
+        must("none".equals(presence.view().status),"Exact NONE with unknown duration");
+        System.out.println(payload(presence,undurationed,seq+2,seq+2,owner,false));
+
         // Owner epoch invalidates any prior metadata response, including A->B->A.
         NativeWindowSongPresence stale=new NativeWindowSongPresence(api,()->{});
         stale.observe("slow-A",null,100,owner,true,
