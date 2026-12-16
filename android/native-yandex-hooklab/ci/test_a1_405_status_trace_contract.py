@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # 24025559 recovery gate: status resolver restored to owner-tested 24025557 behavior; audio sources remain untouched.
+# Owner build-only trigger; this comment does not change runtime code.
 import re
 import unittest
 from pathlib import Path
