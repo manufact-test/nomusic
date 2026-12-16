@@ -46,6 +46,17 @@ Relevant commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc, build m
 
 ## 3. Task B — status problem #2: «Хлоп-Хлоп» / NOT_INDEXED
 
+### Current status-only evidence checkpoint (17.12.2026)
+
+- No status fix has been proven for «Хлоп-Хлоп». The exact Android title/artist/album/duration tuple for the owner case is still missing, so do not mark status as accepted.
+- The owner requested one APK after safeguards; a **diagnostic-only, status-only** owner candidate 24025561 is prepared but not allowed to build until JVM/HTTP/JS and full Android source compile pass. Preserve the owner-positive audible audio from 24025560.
+- The only runtime additions are in `NativeCelikomWebPanel` and `NativeWindowSongPresence`: a raw `NOT_INDEXED` callback logs `METADATA_FIELD_AUDIT` with `reason=K42498648_T*_A*_L*_D*_E*` and actual `duration_ms`. T=title, A=artist, L=album exact comparison with historical read-only reference, D=duration ±1500ms, E=empty album; 1=yes, 0=no. Correlation is bound to the current observer generation; no raw metadata/tokens are emitted. This logging does NOT change ID matching, status, CTAs, audio, server or DB.
+- The historical reference is title «Хлоп-Хлоп», artist «GUF, Птаха», album «Город дорог», duration 163360 ms, catalogue service_track_id 42498648. Compare field flags only against this dated read-only reference; if all fields agree yet server says NOT_INDEXED, verify catalogue freshness/SQL semantics rather than forging APPROVED.
+- Java regression tests assert reference comparison and demonstrate that even all matching local fields plus an actual server `NOT_INDEXED` remain UNKNOWN with no catalogue ID. No fake HTTP fixture for 42498648.
+- Old `3393fb91` deliberately reversed artist/case and inserted a synthetic fixture; `c549351` removed that. The single-field album pass-through `4eef95a5` is already present; do not reinstate either change.
+- After the owner sends a diagnostic for this version, correlate `METADATA_FIELD_AUDIT` and `METADATA_HTTP_RESULT` by `corr`/revision and confirm exact differences before any actual status fix. **Do not request multiple intermediate diagnostic APKs.**
+
+
 This task resumes only after audio behavior is confirmed and frozen. It is status-only.
 
 ### Known facts
