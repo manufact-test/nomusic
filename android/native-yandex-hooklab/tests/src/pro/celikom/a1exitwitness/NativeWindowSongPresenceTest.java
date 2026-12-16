@@ -2,7 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.util.ArrayList;
 
-/** Contract regression: MediaSession ID alone must NEVER authorize a NONE. */
+/** Contract regression: MediaSession song.id is status-only; NONE still needs catalogue confirmation. */
 public final class NativeWindowSongPresenceTest {
     private static int assertions;
     private static void check(boolean value,String message) {
@@ -53,11 +53,10 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(c))&&api.count()==0,
             "Logged-out account must not make an API request");
 
-        // This was the exact 24025547 regression: a valid numeric MediaSession
-        // ID gets NONE while the approved version is catalogued under another ID.
-        c.observe("100",null,1,1,true);
+        // A noncanonical display identity is not a Yandex ID and cannot be guessed.
+        c.observe("media-session-100",null,1,1,true);
         check("unknown".equals(status(c))&&api.count()==0,
-            "No exact Publisher ID: NEVER query MediaSession ID and claim NONE");
+            "Noncanonical MediaSession identity must not be sent as a catalogue ID");
         check(c.view().label(true).equals("Статус песни CELIKOM пока не определён"),
             "Unknown identity must not masquerade as an endless status check");
         c.refresh();
@@ -102,7 +101,7 @@ public final class NativeWindowSongPresenceTest {
         check(c.view().label(true).equals("Версия песни CELIKOM ещё не загружена"),
             "NONE wording must match Chrome/desktop");
         // A new MediaSession song must not inherit the previous approved status.
-        c.observe("210",null,4,1,true);
+        c.observe("media-session-210",null,4,1,true);
         check("unknown".equals(status(c))&&api.count()==4,
             "Unproven My Wave song must stay unknown, never inherit approved/NONE");
 
@@ -128,7 +127,7 @@ public final class NativeWindowSongPresenceTest {
             "My Wave reviewing song gets the exact pending state");
 
         // Identity arrives late and differs from the numeric UI ID.
-        c.observe("600",null,23,1,true);
+        c.observe("media-session-600",null,23,1,true);
         int before=api.count();
         check("unknown".equals(status(c))&&api.count()==before,
             "Unbound ID cannot be sent even when syntactically numeric");
@@ -253,7 +252,7 @@ public final class NativeWindowSongPresenceTest {
         check(!fallback.observe("media-session-5000",null,102,1,true,
                 "Трек","Артист","Альбом",185000),
             "Repeated same displayed snapshot cannot launch duplicate metadata HTTP");
-        fallback.observe("5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
+        fallback.observe("media-session-5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
         checking(fallback);
         metadataReplies.get(3).done(null,"unknown","not_indexed");
         check("unknown".equals(status(fallback))
@@ -262,14 +261,14 @@ public final class NativeWindowSongPresenceTest {
         check(!fallback.view().refreshing
                 &&!fallback.view().label(true).contains("Проверяем"),
             "Unknown metadata match must not display endless checking");
-        fallback.observe("5003",null,104,1,true,"Два издания","Артист","",185000);
+        fallback.observe("media-session-5003",null,104,1,true,"Два издания","Артист","",185000);
         metadataReplies.get(4).done(null,"unknown","ambiguous");
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("5003",104,1)==null,
             "Ambiguous metadata cannot authorize arbitrary publisher key");
-        fallback.observe("5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
+        fallback.observe("media-session-5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
         NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
-        fallback.observe("5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
+        fallback.observe("media-session-5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
         switchedOwner.done("9104","none","");
         checking(fallback);
         metadataReplies.get(6).done("9104","pending","");
@@ -278,7 +277,7 @@ public final class NativeWindowSongPresenceTest {
             "Account generation must reject prior user metadata replies");
         fallback.markPending("5004",105,2);
         check("pending".equals(status(fallback)),"Successful metadata-bound submit locks CTA");
-        fallback.observe("5004",null,105,2,true,
+        fallback.observe("media-session-5004",null,105,2,true,
             "Кандидат другой","Артист","Альбом",185000);
         checking(fallback);
         metadataReplies.get(7).done("9105","none","");
@@ -306,7 +305,104 @@ public final class NativeWindowSongPresenceTest {
         check(!fallback.matches("metadata-no-session-identifier",107,2),
             "Closed status resolver does not own stale song");
         
-        System.out.println("PASS: "+assertions+" publisher-only presence checks, "
+        // Exact Yandex song.id is now allowed for a status-only GET. Positive
+        // states are authoritative; NONE requires the unique metadata ID to
+        // equal that exact song.id before it can enable Suggest/Upload.
+        final ArrayList<Pending> songIdCalls=new ArrayList<>();
+        final ArrayList<NativeWindowSongPresence.MetadataReply> songIdMetadata
+            =new ArrayList<>();
+        final ArrayList<String> songIdQueries=new ArrayList<>();
+        NativeWindowSongPresence.Provider songIdApi=new NativeWindowSongPresence.Provider() {
+            @Override public void query(String publisherId,NativeWindowSongPresence.Reply reply) {
+                throw new AssertionError("MediaSession status must use the dedicated status-only provider method");
+            }
+            @Override public void queryCurrentSong(String yandexTrackId,
+                    NativeWindowSongPresence.Reply reply) {
+                songIdQueries.add(yandexTrackId);
+                songIdCalls.add(new Pending(yandexTrackId,reply));
+            }
+            @Override public void resolve(String title,String artist,String album,long duration,
+                    NativeWindowSongPresence.MetadataReply reply) {
+                songIdMetadata.add(reply);
+            }
+        };
+        NativeWindowSongPresence songIdStatus=new NativeWindowSongPresence(songIdApi,()->{});
+        songIdStatus.observe("12345",null,200,4,true,"Approved","Artist","Album",185000);
+        checking(songIdStatus);
+        check(songIdQueries.equals(java.util.Arrays.asList("12345")),
+            "Exact numeric Yandex song.id must be used for one read-only status lookup");
+        songIdCalls.get(0).done("approved");
+        check("approved".equals(status(songIdStatus))
+                &&songIdStatus.publisherForStatus("12345",200,4)==null,
+            "Direct approved status is authoritative but does not invent an action ID");
+
+        songIdStatus.observe("12346",null,201,4,true,"Pending","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(1).done("pending");
+        check("pending".equals(status(songIdStatus))
+                &&songIdStatus.publisherForStatus("12346",201,4)==null,
+            "Direct pending status is authoritative and keeps both actions locked");
+
+        songIdStatus.observe("12347",null,202,4,true,"None","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(2).done("none");
+        checking(songIdStatus);
+        check(songIdMetadata.size()==1,
+            "Direct NONE must start the unique metadata confirmation before enabling actions");
+        songIdMetadata.get(0).done("12347","none","");
+        check("none".equals(status(songIdStatus))
+                &&songIdStatus.matchesPublisher("12347","12347",202,4),
+            "Direct NONE is accepted only when metadata confirms the same catalogue ID");
+
+        songIdStatus.observe("12348",null,203,4,true,"Not indexed","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(3).done("none");
+        checking(songIdStatus);
+        songIdMetadata.get(1).done(null,"unknown","not_indexed");
+        check("unknown".equals(status(songIdStatus))
+                &&songIdStatus.publisherForStatus("12348",203,4)==null,
+            "Direct NONE for an unindexed song must remain UNKNOWN with actions closed");
+
+        songIdStatus.observe("12349",null,204,4,true,"Mismatch","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(4).done("none");
+        checking(songIdStatus);
+        songIdMetadata.get(2).done("19999","none","");
+        check("unknown".equals(status(songIdStatus))
+                &&songIdStatus.publisherForStatus("12349",204,4)==null,
+            "Metadata ID different from song.id is an identity mismatch, never NONE");
+
+        songIdStatus.observe("12350",null,205,4,true,"Conflict","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(5).done("none");
+        checking(songIdStatus);
+        songIdMetadata.get(3).done("12350","approved","");
+        check("unknown".equals(status(songIdStatus))
+                &&songIdStatus.publisherForStatus("12350",205,4)==null,
+            "Conflicting exact and metadata status responses must fail closed");
+
+        songIdStatus.observe("12351",null,206,4,true,"HTTP error","Artist","Album",185000);
+        checking(songIdStatus);
+        songIdCalls.get(6).fail("http_5xx");
+        check("unknown".equals(status(songIdStatus))&&!songIdStatus.view().refreshing,
+            "Direct status HTTP failure is bounded UNKNOWN, never NONE");
+
+        songIdStatus.observe("12352",null,207,4,true,"A","Artist","Album",185000);
+        Pending oldSongA=songIdCalls.get(7);
+        songIdStatus.observe("12353",null,208,4,true,"B","Artist","Album",185000);
+        Pending songB=songIdCalls.get(8);
+        songIdStatus.observe("12352",null,209,4,true,"A","Artist","Album",185000);
+        Pending newSongA=songIdCalls.get(9);
+        oldSongA.done("approved");
+        checking(songIdStatus);
+        songB.done("pending");
+        checking(songIdStatus);
+        newSongA.done("approved");
+        check("approved".equals(status(songIdStatus))
+                &&songIdStatus.matches("12352",209,4),
+            "A-B-A direct song.id replies are fenced by revision and generation");
+
+        System.out.println("PASS: "+assertions+" publisher-only presence checks, 
             +"numeric MediaSession mismatch, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
     }

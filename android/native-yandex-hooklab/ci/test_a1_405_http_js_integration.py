@@ -48,14 +48,19 @@ class Fixture(BaseHTTPRequestHandler):
         self.hits.append((parsed.path, q, parsed.query))
         if parsed.path == "/api/v1/tracks/version-status":
             must(q.get("service") == ["yandex"], "Wrong exact service")
-            must(q.get("track_id") in (["9900"], ["9901"], ["9902"]),
-                 "Unverified exact publisher ID")
-            status = "approved" if q["track_id"] == ["9900"] else "none"
-            result = {"status": "none" if q["track_id"] == ["9902"] else status,
-                      "request_status": "pending" if q["track_id"] == ["9902"] else "none",
-                      "state": "requested" if q["track_id"] == ["9902"] else status,
-                      "can_suggest": status == "none" and q["track_id"] != ["9902"],
-                      "can_upload": status == "none" and q["track_id"] != ["9902"]}
+            exact_statuses = {
+                "9900": "approved", "9901": "none", "9902": "none",
+                "10001": "approved", "10002": "pending", "10003": "none",
+                "10004": "none", "10005": "none"
+            }
+            track_id = q.get("track_id", [None])[0]
+            must(track_id in exact_statuses, "Unverified exact status ID")
+            status = exact_statuses[track_id]
+            result = {"status": status,
+                      "request_status": "pending" if track_id == "9902" else "none",
+                      "state": "requested" if track_id == "9902" else status,
+                      "can_suggest": status == "none" and track_id not in ("9902","10004","10005"),
+                      "can_upload": status == "none" and track_id not in ("9902","10004","10005")}
         else:
             must(parsed.path == "/api/v1/tracks/version-status-by-metadata",
                  "Unexpected API route")
@@ -79,6 +84,8 @@ class Fixture(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             catalogue = {
+                ("Direct none", "Artist", "Album"): ("10003", "none"),
+                ("Direct ID mismatch", "Artist", "Album"): ("19999", "none"),
                 ("Свой трек", "Свой артист", "Альбом"): ("9100", "approved"),
                 ("На модерации", "Артист", "Альбом"): ("9101", "pending"),
                 ("Предложено", "Артист", ""): ("9102", "pending"),
@@ -119,6 +126,10 @@ def main():
     allowlist = owner_source[owner_source.index("private static boolean customerGetAllowed"):
                              owner_source.index("private void customerReply(",owner_source.index(
                                  "private static boolean customerGetAllowed"))]
+    exact_start = allowlist.index('path.matches("tracks/version-status')
+    exact_end = allowlist.index(")", exact_start)
+    exact_parts = re.findall(r'"([^"]*)"', allowlist[exact_start:exact_end])
+    exact_pattern = "".join(exact_parts).replace("\\\\", "\\")
     route_start = allowlist.index('path.matches("tracks/version-status-by-metadata')
     route_end = allowlist.index(");", route_start)
     java_parts = re.findall(r'"([^"]*)"', allowlist[route_start:route_end])
@@ -146,7 +157,7 @@ def main():
             must(result.returncode == 0,
                  "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 21, f"Expected 21 status payloads, received {len(rows)}")
+            must(len(rows) == 26, f"Expected 26 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
@@ -167,9 +178,13 @@ def main():
             must(any("%D0%" in raw for raw in paths),
                  "Unicode metadata was not URL encoded")
             for path, _q, raw in Fixture.hits:
+                candidate = path.removeprefix("/api/v1/")+"?"+raw
                 if path.endswith("by-metadata"):
-                    must(re.fullmatch(java_pattern, path.removeprefix("/api/v1/")+"?"+raw)
-                         is not None, "Real HTTP path rejected by Android allowlist")
+                    must(re.fullmatch(java_pattern, candidate) is not None,
+                         "Real metadata HTTP path rejected by Android allowlist")
+                elif path.endswith("version-status"):
+                    must(re.fullmatch(exact_pattern, candidate) is not None,
+                         "Real song.id HTTP path rejected by Android allowlist")
             datafile = out / "presence-http-payloads.json"
             datafile.write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
             env = dict(os.environ, A1_405_HTTP_JVM_PAYLOADS=str(datafile))
@@ -180,8 +195,8 @@ def main():
             must("HTTP_INTEGRATION_RENDERER_PASS" in js.stdout,
                  "Actual embedded JS renderer did not consume HTTP-derived states")
             print("PASS A1-405: local HTTP/URL/allowlist/response -> real JVM Presence "
-                  "and shared CTA -> real embedded WebPanel JS; 17 states, "
-                  f"{len(Fixture.hits)} GETs, stale/owner fences")
+                  "and shared CTA -> real embedded WebPanel JS; 22 cases, "
+                  f"{len(Fixture.hits)} GETs, song.id/metadata identity and stale/owner fences")
             print(result.stderr.strip())
     finally:
         server.shutdown()

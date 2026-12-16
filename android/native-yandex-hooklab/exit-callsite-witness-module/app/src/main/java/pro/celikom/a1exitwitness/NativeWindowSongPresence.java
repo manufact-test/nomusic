@@ -13,6 +13,10 @@ final class NativeWindowSongPresence {
     interface MetadataReply { void done(String publisherId,String status,String error); }
     interface Provider {
         void query(String publisherTrackId,Reply reply);
+        /** Read-only lookup using the exact Yandex ID from the selected MediaSession. */
+        default void queryCurrentSong(String yandexTrackId,Reply reply) {
+            query(yandexTrackId,reply);
+        }
         /** Optional status-catalogue-only lookup; older provider tests remain valid. */
         default void resolve(String title,String artist,String album,long durationMs,
                 MetadataReply reply) {
@@ -57,6 +61,9 @@ final class NativeWindowSongPresence {
     private final Provider provider;
     private final Runnable changed;
     private String songId,exactPublisherId,metadataPublisherId;
+    // Exact Yandex ID from Snapshot.id is a status-only lookup key. It is never
+    // exposed as an action ID unless metadata independently confirms the same row.
+    private String mediaSessionLookupId,mediaSessionDirectStatus;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
@@ -80,11 +87,12 @@ final class NativeWindowSongPresence {
         String id=displayedId==null?null:displayedId.trim();
         if(id!=null&&id.isEmpty())id=null;
         String exact=NativeYandexTrackLink.trackId(publisherId);
+        String mediaSessionId=exact==null?NativeYandexTrackLink.trackId(id):null;
         String nextTitle=title==null?"":title.trim();
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
         final long request;
-        final boolean exactQuery,metadataQuery;
+        final boolean exactQuery,mediaSessionQuery,metadataQuery;
         synchronized(this) {
             if(closed)return false;
             if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,exact)
@@ -99,17 +107,21 @@ final class NativeWindowSongPresence {
                 &&Objects.equals(this.album,nextAlbum)&&this.durationMs==durationMs;
             boolean sameKey=Objects.equals(exactPublisherId,exact);
             songId=id;exactPublisherId=exact;metadataPublisherId=null;
+            mediaSessionLookupId=mediaSessionId;mediaSessionDirectStatus=null;
             this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
             this.durationMs=durationMs;this.revision=revision;
             this.ownerEpoch=ownerEpoch;this.signedIn=signedIn;
             if(!sameSong||!sameKey)localPending=false;
             request=++generation;
             exactQuery=id!=null&&signedIn&&exact!=null;
-            metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata();
-            view=initialView(id,signedIn,exactQuery||metadataQuery,localPending);
+            mediaSessionQuery=id!=null&&signedIn&&mediaSessionLookupId!=null;
+            metadataQuery=id!=null&&signedIn&&exact==null
+                &&mediaSessionLookupId==null&&canResolveMetadata();
+            view=initialView(id,signedIn,exactQuery||mediaSessionQuery||metadataQuery,localPending);
         }
         changed.run();
         if(exactQuery)query(request,exact);
+        else if(mediaSessionQuery)queryCurrentSong(request,mediaSessionLookupId);
         else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs);
         return true;
     }
@@ -123,20 +135,27 @@ final class NativeWindowSongPresence {
     /** Refreshes status only; never invokes playback/FileInfo. */
     void refresh() {
         final long request,metadataDuration;
-        final String publisherId,t,a,al;
-        final boolean exactQuery,metadataQuery;
+        final String publisherId,mediaSessionId,t,a,al;
+        final boolean exactQuery,mediaSessionQuery,metadataQuery;
         synchronized(this) {
             if(closed)return;
             request=++generation;
             publisherId=exactPublisherId;
+            mediaSessionId=mediaSessionLookupId;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
-            metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
+            mediaSessionQuery=songId!=null&&signedIn&&publisherId==null
+                &&mediaSessionId!=null;
+            metadataQuery=songId!=null&&signedIn&&publisherId==null
+                &&mediaSessionId==null&&canResolveMetadata();
             metadataPublisherId=null;
-            view=initialView(songId,signedIn,exactQuery||metadataQuery,localPending);
+            mediaSessionDirectStatus=null;
+            view=initialView(songId,signedIn,
+                exactQuery||mediaSessionQuery||metadataQuery,localPending);
         }
         changed.run();
         if(exactQuery)query(request,publisherId);
+        else if(mediaSessionQuery)queryCurrentSong(request,mediaSessionId);
         else if(metadataQuery)resolve(request,t,a,al,metadataDuration);
     }
 
@@ -198,6 +217,15 @@ final class NativeWindowSongPresence {
         }
     }
 
+    private void queryCurrentSong(long request,String yandexTrackId) {
+        try {
+            provider.queryCurrentSong(yandexTrackId,
+                (status,error)->applyMediaSessionId(request,status,error));
+        }catch(RuntimeException failure) {
+            applyMediaSessionId(request,null,"network_or_response_error");
+        }
+    }
+
     private void resolve(long request,String title,String artist,String album,long duration) {
         try {
             provider.resolve(title,artist,album,duration,
@@ -205,6 +233,45 @@ final class NativeWindowSongPresence {
         }catch(RuntimeException failure) {
             applyMetadata(request,null,null,"network_or_response_error");
         }
+    }
+
+    /**
+     * A direct MediaSession-ID result is status-only. Positive catalogue states
+     * are authoritative; NONE is accepted only after the metadata resolver
+     * independently confirms the same catalogue ID and the same status.
+     */
+    private void applyMediaSessionId(long request,String status,String error) {
+        boolean resolveNone=false,notify=false;
+        String t="",a="",al="";
+        long duration=0L;
+        synchronized(this) {
+            if(closed||!signedIn||request!=generation)return;
+            if(error!=null&&!error.isEmpty()||!valid(status)) {
+                view=localPending?new View("pending",false,"")
+                    :new View("unknown",false,error!=null&&!error.isEmpty()
+                        ?error:"invalid_status");
+                notify=true;
+            }else if("approved".equals(status)||"pending".equals(status)) {
+                mediaSessionDirectStatus=status;
+                if("approved".equals(status))localPending=false;
+                view=new View(localPending&&"none".equals(status)?"pending":status,
+                    false,"");
+                notify=true;
+            }else {
+                mediaSessionDirectStatus="none";
+                if(canResolveMetadata()) {
+                    t=title;a=artist;al=album;duration=durationMs;
+                    view=new View("checking",true,"");
+                    resolveNone=true;
+                }else {
+                    view=localPending?new View("pending",false,"")
+                        :new View("unknown",false,"identity_pending");
+                    notify=true;
+                }
+            }
+        }
+        if(resolveNone)resolve(request,t,a,al,duration);
+        else if(notify)changed.run();
     }
 
     private void applyExact(long request,String status,String error) {
@@ -235,6 +302,14 @@ final class NativeWindowSongPresence {
                 view=localPending?new View("pending",false,"")
                     :new View("unknown",false,error!=null&&!error.isEmpty()
                         ?error:"identity_pending");
+            }else if(mediaSessionLookupId!=null
+                    &&!mediaSessionLookupId.equals(candidate)) {
+                metadataPublisherId=null;
+                view=new View("unknown",false,"identity_mismatch");
+            }else if(mediaSessionDirectStatus!=null
+                    &&!mediaSessionDirectStatus.equals(status)) {
+                metadataPublisherId=null;
+                view=new View("unknown",false,"status_conflict");
             }else {
                 metadataPublisherId=candidate;
                 if("approved".equals(status))localPending=false;

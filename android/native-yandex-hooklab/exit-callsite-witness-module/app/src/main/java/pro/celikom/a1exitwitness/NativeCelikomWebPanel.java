@@ -109,21 +109,13 @@ final class NativeCelikomWebPanel {
         this.windowPresence=new NativeWindowSongPresence(
             new NativeWindowSongPresence.Provider() {
                 @Override public void query(String trackId,NativeWindowSongPresence.Reply reply) {
-                    NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(trackId);
-                    long requestGeneration=windowPresence.generation();
-                    ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
-                        "WINDOW_EXACT_QUERY","STARTED",0L,"CATALOGUE_STATUS");
-                    control.customerGet("tracks/version-status?service=yandex&track_id="+trackId,
-                        (data,error)->{
-                            String status=data==null?null:
-                                NativeWindowSongPresence.exactCatalogueStatus(
-                                    data.optString("status",""),
-                                    data.optString("request_status",""),
-                                    data.optString("state",""));
-                            reply.done(status,error);
-                            traceWindowReply(trace,requestGeneration,"WINDOW_EXACT_RESULT",
-                                status,error,trackId);
-                        },trace);
+                    queryWindowStatus(trackId,reply,"WINDOW_EXACT_QUERY",
+                        "WINDOW_EXACT_RESULT","VERIFIED_PUBLISHER_ID");
+                }
+                @Override public void queryCurrentSong(String trackId,
+                        NativeWindowSongPresence.Reply reply) {
+                    queryWindowStatus(trackId,reply,"WINDOW_MEDIASESSION_ID_QUERY",
+                        "WINDOW_MEDIASESSION_ID_RESULT","READ_ONLY_SONG_ID");
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
@@ -169,6 +161,24 @@ final class NativeCelikomWebPanel {
                 }
             },
             ()->ui.post(()->publishSongState(songState.state())));
+    }
+
+    /** Shared read-only status GET; caller controls only its status-side provenance label. */
+    private void queryWindowStatus(String trackId,NativeWindowSongPresence.Reply reply,
+            String queryEvent,String resultEvent,String reason) {
+        NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(trackId);
+        long requestGeneration=windowPresence.generation();
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+            queryEvent,"STARTED",0L,reason);
+        control.customerGet("tracks/version-status?service=yandex&track_id="+trackId,
+            (data,error)->{
+                String status=data==null?null:NativeWindowSongPresence.exactCatalogueStatus(
+                    data.optString("status",""),
+                    data.optString("request_status",""),
+                    data.optString("state",""));
+                reply.done(status,error);
+                traceWindowReply(trace,requestGeneration,resultEvent,status,error,trackId);
+            },trace);
     }
 
     /** Status-only trace; no audio or identity hook is altered. */
