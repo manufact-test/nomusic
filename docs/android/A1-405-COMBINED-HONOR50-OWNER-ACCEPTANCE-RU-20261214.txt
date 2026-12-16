@@ -1,11 +1,11 @@
-АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025552 — КАНДИДАТ ПОСЛЕ CI GATES
+АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025553 — КАНДИДАТ ПОСЛЕ CI GATES
 
 Это приоритетный блок. Все дальнейшие строки файла про 24025548 и более ранние APK,
 старые проверки Redroid и повторное расследование Passport — ИСТОРИЯ.
 
 Следующая единственная Android APK-кандидат:
 CELIKOM-A1-405-HONOR50-20261214.apk
-versionCode 24025552; package pro.celikom.yandex.nativeclonelab
+versionCode 24025553; package pro.celikom.yandex.nativeclonelab
 Owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
 Только UPDATE_EXISTING поверх установленной 24025551; не удалять приложение и данные.
 Build artifact / APK SHA256 будут проверены по BUILD-PROVENANCE после единственного owner-build.
