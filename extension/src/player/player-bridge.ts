@@ -20,6 +20,8 @@
       this.confirmAlive = options.confirmAlive || null;
       this.canRecoverAliveFailure = options.canRecoverAliveFailure || null;
       this.confirmPending = false;
+      this.confirmTimer = null;
+      this.confirmTimeoutMs = options.confirmTimeoutMs || 2500;
       this.failedAliveChecks = 0;
       this.ready = false;
       this.started = false;
@@ -103,7 +105,14 @@
       if (this.destroyed || !this.started || this.confirmPending) return;
       if (!this.confirmAlive) { this.sendVerifiedHeartbeat(); return; }
       this.confirmPending = true;
-      Promise.resolve().then(() => this.confirmAlive()).then((alive) => {
+      // A stalled runtime message must not permanently stop worker verification.
+      // A timeout grants no heartbeat; MAIN keeps its existing fail-open lease.
+      Promise.race([
+        Promise.resolve().then(() => this.confirmAlive()),
+        new Promise((_, reject) => {
+          this.confirmTimer = this.targetWindow.setTimeout(() => reject(new Error("worker-check-timeout")), this.confirmTimeoutMs);
+        })
+      ]).then((alive) => {
         if (this.destroyed || !this.started) return;
         if (alive === true) {
           this.failedAliveChecks = 0;
@@ -113,7 +122,7 @@
         }
       }).catch((error) => {
         if (!this.destroyed) this.onFailedAliveCheck(error);
-      }).finally(() => { this.confirmPending = false; });
+      }).finally(() => { this.targetWindow.clearTimeout(this.confirmTimer); this.confirmTimer = null; this.confirmPending = false; });
     }
 
     onFailedAliveCheck(error = null) {
@@ -217,6 +226,7 @@
       this.started = false;
       this.targetWindow.removeEventListener("message", this.onMessage);
       this.targetWindow.document?.removeEventListener("visibilitychange", this.onVisibilityChange);
+      this.targetWindow.clearTimeout(this.confirmTimer);
       this.targetWindow.clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
       for (const pending of this.pending.values()) {

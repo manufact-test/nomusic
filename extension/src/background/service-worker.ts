@@ -9,6 +9,7 @@ import { createActionIcon } from "./action-icon.js";
 import { createMusicTabs } from "./music-tabs.js";
 import { registerTabRecovery } from "./tab-recovery.js";
 import { createUploadBroker } from "./upload-broker.js";
+import { createPlaybackJournal } from "./playback-journal.js";
 import { createUploadJournal } from "../upload/upload-journal.js";
 
 const VERSION = chrome.runtime.getManifest().version;
@@ -24,6 +25,8 @@ const actionIcon = createActionIcon(chrome);
 const resolveApi = createApiBroker(chrome, { withAccess: userAuth.withEntitledAccess, withReadAccess: userAuth.withEntitledReadAccess, warmPublicConfig: true });
 const uploadBroker = createUploadBroker(chrome);
 const uploadJournal = createUploadJournal(chrome.storage.local);
+const playbackJournal = createPlaybackJournal(chrome.storage.local);
+void playbackJournal.record({event:"worker-start"});
 const UPLOAD_STATE_KEY = "celikom_background_upload_v1";
 let uploadStatusQueue = Promise.resolve();
 let intentGeneration = 0;
@@ -153,7 +156,11 @@ async function readState(retry = false, full = false): Promise<ExtensionState> {
     track: controller?.track || null
   };
   actionIcon.showFor(connection.tabId,enabled && !connection.error && state.bridge?.healthy===true && !state.startupError && !state.replacementError && !state.suspended && !["ERROR","CONNECTING"].includes(state.phase));
-  if (full) state["accessHistory"] = await userAuth.accessDiagnostics?.() || [];
+  if (full) {
+    if (!controller || connection.error) void playbackJournal.record({event:"controller-missing", enabled}, connection.tabId);
+    state["accessHistory"] = await userAuth.accessDiagnostics?.() || [];
+    state["playbackJournal"] = await playbackJournal.snapshot();
+  }
   return full ? state : publicPlaybackState(state) as ExtensionState;
 }
 
@@ -250,16 +257,27 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     return true;
   }
 
+  if (type==="CELIKOM_PLAYBACK_RECORD") {
+    let valid=false;
+    try { valid=sender?.id===chrome.runtime.id && Number.isInteger(sender.tab?.id)
+      && new URL(sender?.url||"").origin==="https://music.yandex.ru"; } catch {}
+    if (!valid) {sendResponse({ok:false});return false;}
+    void playbackJournal.record((message as {entry?:unknown}).entry,sender.tab.id)
+      .then(()=>sendResponse({ok:true})).catch(()=>sendResponse({ok:false}));
+    return true;
+  }
+
   if(type==="CELIKOM_RECOVERY_HINT"){
     let valid=false;try{valid=sender?.id===chrome.runtime.id&&new URL(sender?.url||"").origin==="https://music.yandex.ru";}catch{}
     const hint=message as {reason?:unknown;needsRecovery?:unknown};
-    if(!valid||!["document","visible","online"].includes(String(hint.reason))){sendResponse({ok:false});return false;}
+    if(!valid||!["document","visible","online","track","retry"].includes(String(hint.reason))){sendResponse({ok:false});return false;}
     const receivedAt=Date.now(),idle=lastPagePulseAt>0&&receivedAt-lastPagePulseAt>5000;
     void (async()=>{
       if(!await readEnabled()){sendResponse({ok:true,rechecking:false});return;}
       const now=Date.now();
       const needed=hint.reason==="online"||hint.needsRecovery===true||idle||accessRetryAt>now;
-      const duplicate=hint.reason===lastRecoveryHintReason&&now-lastRecoveryHintAt<1000;
+      const duplicate=(hint.reason===lastRecoveryHintReason&&now-lastRecoveryHintAt<1000)
+        || (["track","retry"].includes(String(hint.reason)) && (accessCheck!==null || now-lastRecoveryHintAt<5000));
       if(needed&&!duplicate){lastRecoveryHintAt=now;lastRecoveryHintReason=String(hint.reason);resetConnectivity(sender.tab?.id);}
       lastPagePulseAt=now;sendResponse({ok:true,rechecking:needed&&!duplicate});
     })().catch(()=>sendResponse({ok:false}));return true;
@@ -281,6 +299,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     sendResponse({ ok: true, version: VERSION });
     lastPagePulseAt=Date.now();
     const pulse = message as { enabled?: unknown; healthy?: unknown; phase?: unknown; replacementError?: unknown; suspended?: unknown; startupError?: unknown };
+    void playbackJournal.record({event:"worker-pulse",phase:pulse.phase,enabled:pulse.enabled,healthy:pulse.healthy,suspended:pulse.suspended},sender.tab?.id);
     const connected=pulse.enabled === true && pulse.healthy === true && pulse.replacementError !== true && pulse.suspended !== true && !pulse.startupError && !["ERROR","CONNECTING"].includes(String(pulse.phase));
     // An unhealthy page must turn gray immediately, even while auth is pending.
     if(!connected)actionIcon.update(sender.tab?.id,false);

@@ -1,3 +1,4 @@
+import {createPlaybackJournal} from '../dist/unpacked/background/playback-journal.js';
 import {buildSupportReport} from "../dist/unpacked/popup/song-report.js";
 import {startAccessError} from '../dist/unpacked/auth/start-access.js';
 import {publicPlaybackState,redactDiagnostics} from "../dist/unpacked/auth/diagnostic-access.js";
@@ -18,7 +19,7 @@ function fixture() {
  const commands={reloadMismatchedPlayer:'CELIKOM_RELOAD_MISMATCHED_PLAYER',getStatus:'CELIKOM_STATUS_GET',setEnabled:'CELIKOM_ENABLED_SET',setTestTrack:'CELIKOM_TEST_TRACK_SET',retryReplacement:'CELIKOM_REPLACEMENT_RETRY',restoreOriginal:'CELIKOM_RESTORE_ORIGINAL'};
  const chrome={action:{setIcon:async value=>icons.push(value),setTitle:async()=>{}},runtime:{id:'worker',getManifest:()=>({version:'0.4.7'}),getURL:p=>'chrome-extension://worker/'+p,onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener:fn=>{handler=fn}}},storage:{local:{get:async()=>({...local}),set:async x=>Object.assign(local,x)}},tabs:{query:async()=>[{id:1,url:'https://music.yandex.ru/'}],sendMessage:async(id,m)=>{sent.push(m);return {ok:true}}}};
  const auth={withDiagnosticsAccess:async()=>{throw Error('access_denied')},installationId:async()=>'',perform:async action=>action==='account-preview'?{ok:true,localSession}:{ok:true},withEntitledAccess:async()=>{},entitlement:async activation=>{if(activation)trialStarted++;return {allowed,valid_until:new Date(Date.now()+432000000).toISOString(),reason:allowed?'trial_active':'trial_inactive'}}};
- vm.runInNewContext(source,{setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,at:Date.now()+ms});return id},clearTimeout:id=>timers.delete(id),addEventListener:(name,fn)=>networkListeners.set(name,fn),chrome,publicPlaybackState,redactDiagnostics,buildSupportReport,startAccessError,COMMANDS:commands,normalizeEnabled:v=>v===true,registerTabRecovery,createActionIcon,createMusicTabs,createAuthBroker:()=>auth,createApiBroker:()=>async()=>({ok:true}),createUploadBroker,createUploadJournal,createControllerBootstrap:()=>({ensure:async()=>({status:controller,error:connectionError}),ensureOpenTabs:async()=>{}}),Date,URL,Promise});
+ vm.runInNewContext(source,{setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,at:Date.now()+ms});return id},clearTimeout:id=>timers.delete(id),addEventListener:(name,fn)=>networkListeners.set(name,fn),chrome,publicPlaybackState,redactDiagnostics,buildSupportReport,startAccessError,COMMANDS:commands,normalizeEnabled:v=>v===true,registerTabRecovery,createActionIcon,createMusicTabs,createAuthBroker:()=>auth,createApiBroker:()=>async()=>({ok:true}),createUploadBroker,createUploadJournal,createPlaybackJournal,createControllerBootstrap:()=>({ensure:async()=>({status:controller,error:connectionError}),ensureOpenTabs:async()=>{}}),Date,URL,Promise});
  const send=(type,more={},sender={id:'worker',url:'chrome-extension://worker/popup/popup.html'})=>new Promise(resolve=>handler({type,...more},sender,resolve));
  return {timers,runTimers:()=>{for(const [id,t] of [...timers])if(t.at<=Date.now()){timers.delete(id);t.fn()}},setController:(value,error=null)=>{controller=value;connectionError=error},send,local,sent,icons,auth,network:(name)=>networkListeners.get(name)?.(),setAllowed:v=>allowed=v,setSignedIn:v=>localSession=v,get trials(){return trialStarted}};
 }
@@ -355,4 +356,16 @@ test('pending diagnostic storage cannot delay stopping a genuinely denied sessio
  f.auth.entitlement=async()=>{throw Error('invalid_session')};
  await f.send('CELIKOM_CONTEXT_PING',{enabled:true,healthy:true},{id:'worker',url:'https://music.yandex.ru/',tab:{id:1}});
  await new Promise(setImmediate);assert.equal(f.local.enabled,false);
+});
+
+test('retained playback evidence exports even with no live controller and rejects untrusted writers',async()=>{
+ const f=fixture(),sender={id:'worker',url:'https://music.yandex.ru/',tab:{id:1}};
+ const entry={event:'restore:remote-stream-timeout',documentId:'12345678-1234-1234-1234-123456789abc',trackId:'132465315',stream:{phase:'body',partialBytes:99}};
+ assert.equal((await f.send('CELIKOM_PLAYBACK_RECORD',{entry},sender)).ok,true);
+ assert.equal((await f.send('CELIKOM_PLAYBACK_RECORD',{entry},{...sender,url:'https://evil.invalid/'})).ok,false);
+ f.setController(null,'controller-start-timeout');f.auth.withDiagnosticsAccess=async action=>action();
+ const report=await f.send('CELIKOM_DIAGNOSTICS_GET');assert.equal(report.ok,true);
+ assert.equal(report.state.connection.controllerPresent,false);
+ assert(report.state.playbackJournal.incidents.some(row=>row.trackId==='132465315'&&row.stream.partialBytes===99));
+ const ordinary=await f.send('CELIKOM_STATUS_GET');assert.equal('playbackJournal' in ordinary,false);
 });

@@ -198,3 +198,18 @@ test('return from a throttled hidden tab requests verification before applying t
  t.mock.timers.tick(1001);assert.equal(bridge.isHealthy(),false,'an unanswered verification cannot renew authority');
  assert.equal(target.posts.filter(m=>m.type==='HEARTBEAT').length,0);bridge.destroy();assert.equal(listeners.size,0);
 });
+
+test('hung worker reply expires; a later verification reconnects without Start or an unverified heartbeat',async()=>{
+ const target=new FakeWindow();let recover=false,late;
+ const bridge=new PlayerBridge(target,{confirmAlive:()=>recover?Promise.resolve(true):new Promise(resolve=>late=resolve),canRecoverAliveFailure:()=>true}).start();
+ const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};
+ bridge.heartbeat();await flush();assert.equal(bridge.confirmPending,true);
+ for(const fn of [...target.timeouts.values()])fn();await flush();assert.equal(bridge.confirmPending,false);
+ bridge.heartbeat();await flush();for(const fn of [...target.timeouts.values()])fn();await flush();
+ assert.equal(bridge.destroyed,false);assert.equal(target.posts.at(-1).type,'RELEASE_NOW');
+ assert.equal(target.posts.some(row=>row.type==='HEARTBEAT'),false);
+ late(true);await flush();assert.equal(target.posts.at(-1).type,'RELEASE_NOW','late timed-out replies cannot extend the safety lease');
+ recover=true;bridge.lastInitAt=0;bridge.heartbeat();await flush();assert.equal(target.posts.at(-1).type,'INIT');
+ target.dispatch(message(bridge,'READY',1));bridge.heartbeat();await flush();assert.equal(target.posts.at(-1).type,'HEARTBEAT');
+ bridge.destroy();assert.equal(target.timeouts.size,0);
+});

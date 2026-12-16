@@ -1,3 +1,8 @@
+Current authorized extension work: **0.4.102**, 16 December 2026.
+Read `CELIKOM-EXTENSION-102-PLAYBACK-RECOVERY-20261216.md` for retained evidence,
+recovery and forward audio reserve. Private owner delivery only; listening
+acceptance and shared-server root cause remain separate.
+
 # CELIKOM Extension — handoff to ChatGPT Work / Chrome
 
 Latest verified private owner delivery: **0.4.101 pause/access recovery**, 10 December 2026.

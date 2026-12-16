@@ -21,6 +21,7 @@
       this.createPlayer = options.createPlayer || ((onFatal) => new ReplacementPlayer(environment, onFatal));
       this.resolveAsset = options.resolveAsset || null;
       this.onEvent = options.onEvent || (() => {});
+      this.onDiagnostic = options.onDiagnostic || (() => {});
       this.negativeResolution = null;
       this.failOpen = new FailOpenController(bridge, this.log);
       this.enabled = false;
@@ -54,10 +55,10 @@
     }
     recordPlayback(event, incident = false) {
       const operation = this.operation, master = this.snapshot?.player, audio = operation?.player?.audio;
-      const sync = operation?.sync;
+      const sync = operation?.sync, stream = operation?.player?.streamState;
       const shape = [this.phase,operation?.generation,this.snapshot?.track?.id,master?.mediaId,
         master?.resourceRevision,master?.paused,master?.seeking,master?.readyState,
-        this.snapshot?.guard?.active,audio?.paused,audio?.seeking,audio?.readyState,sync?.mode,sync?.seekCount].join("|");
+        this.snapshot?.guard?.active,audio?.paused,audio?.seeking,audio?.readyState,sync?.mode,sync?.seekCount,stream?.phase,stream?.offset,stream?.partialBytes].join("|");
       const at = Date.now();
       if (event === "sample" && shape === this.lastPlaybackShape && at-this.lastPlaybackSampleAt < 5000) return;
       this.lastPlaybackShape = shape; this.lastPlaybackSampleAt = at;
@@ -70,6 +71,7 @@
           readyState:audio.readyState,rate:audio.playbackRate} : null,
         synchronization:sync ? {mode:sync.mode,driftMs:sync.driftMs,seeks:sync.seekCount,lastCorrection:sync.lastCorrection} : null};
       this.playbackHistory.push(entry);
+      try { this.onDiagnostic({...entry, stream:operation?.player?.streamState || null}); } catch {}
       if (this.playbackHistory.length > 180) this.playbackHistory.shift();
       if (incident) {
         this.incidents.push({at,event,context:this.playbackHistory.slice(-20),
@@ -243,6 +245,20 @@
         void this.activate(operation);
       }
       if (this.phase === "REPLACEMENT_ACTIVE") {
+        const audio = operation.player.audio, master = this.snapshot.player;
+        if (!master.paused && !master.seeking && master.readyState>=3 && audio.readyState<3 && !audio.seeking) {
+          if (!operation.bufferingSince) this.recordPlayback("buffer-starved", true);
+          operation.bufferingSince ||= Date.now();
+          if (Date.now()-operation.bufferingSince>=1000) {
+            this.abort("replacement-buffer-starved", true, {...operation.player.streamState}); return;
+          }
+        } else if (operation.bufferingSince) {
+          // Do not conceal a prolonged underrun with a sudden catch-up seek.
+          if (!master.paused && !master.seeking && Date.now()-operation.bufferingSince>=1000) {
+            this.abort("replacement-buffer-starved", true, {...operation.player.streamState}); return;
+          }
+          operation.bufferingSince=null;
+        }
         if (!operation.asset.demoLoop && operation.asset.expiresAt<=Date.now()) {
           if(this.snapshot.player.paused){operation.player.pause();return;}
           this.abort("audio-token-expired",true);return;
@@ -258,6 +274,7 @@
       this.operation = operation;
       this.phase = "PREPARING";
       this.log(`PREPARING · ${operation.trackId}`);
+      this.recordPlayback("prepare");
       try {
         const warm = this.warmedAsset;
         this.warmedAsset = null;
@@ -323,6 +340,18 @@
       try {
         this.update(await this.bridge.getSnapshot());
         if (!this.current(operation) || !this.eligible()) return;
+        if (!operation.reserveReady && typeof operation.player.waitForPlaybackBuffer === "function") {
+          operation.stage="buffer-reserve";
+          await operation.player.waitForPlaybackBuffer(this.snapshot, async()=>{
+            if (!this.current(operation)) throw new Error("Replacement cancelled");
+            this.update(await this.bridge.getSnapshot());
+            if (!this.current(operation)) throw new Error("Replacement cancelled");
+            if (!this.eligible()) throw new Error("replacement-buffer-timeout");
+            return this.snapshot;
+          });
+          if (!this.current(operation) || !this.eligible()) return;
+          operation.reserveReady=true;
+        }
         if(operation.completeJoin && !operation.joinAligned) {
           operation.stage="aligning-complete-file";
           await operation.player.prepareCompleteJoin(this.snapshot, async()=>{
@@ -389,17 +418,19 @@
         if (!operation.asset.demoLoop) this.event("replacement_started", { service: "yandex" });
         this.lastError = null;
         this.log(`REPLACEMENT_ACTIVE · ${operation.trackId}`);
+        this.recordPlayback("activated");
         this.reconcile(!operation.joinAligned);
       } catch (error) { if (this.current(operation)) this.abort(error.message, true, error.streamDetail || null); }
       finally { operation.activating = false; }
     }
     abort(reason, blockTrack = false, detail = null) {
+      if (/^Bridge request timed out:/.test(reason)) reason="bridge-request-timeout";
       const operation = this.operation;
       if (blockTrack) { this.blockedTrackId = operation?.trackId || this.snapshot?.track?.id; this.lastError = reason; this.publishPolicy(); }
-      const transientNetwork = ["complete-join-timeout", "mid-song-join-timeout", "remote-stream-route-blocked", "remote-stream-network", "remote-stream-timeout", "replacement-load-timeout", "api_network_error", "api_server_error", "api_unavailable"].includes(reason)
+      const transientNetwork = ["replacement-buffer-timeout", "replacement-buffer-starved", "complete-join-timeout", "mid-song-join-timeout", "remote-stream-route-blocked", "remote-stream-network", "remote-stream-timeout", "replacement-load-timeout", "api_network_error", "api_server_error", "api_unavailable"].includes(reason)
         || (reason === "remote-stream-http" && [429, 500, 502, 503, 504].includes(detail?.httpStatus))
         || (reason === "replacement-media-error" && detail?.mediaErrorCode === 2);
-      if (blockTrack && (["bridge-timeout", "bridge-unhealthy", "snapshot-stale", "master-clock-stalled", "master-error", "audio-token-expired", "guard-lost:master-error"].includes(reason)
+      if (blockTrack && (["bridge-request-timeout", "bridge-timeout", "bridge-unhealthy", "snapshot-stale", "master-clock-stalled", "master-error", "audio-token-expired", "guard-lost:master-error"].includes(reason)
         || transientNetwork || detail?.reason === "media-source-changed")) {
         const delay = transientNetwork ? Math.min(60000, 5000 * 2 ** Math.min(this.networkRetries++, 4)) : 5000;
         this.retryBlock = { at: Date.now() + delay, observedAt: this.snapshot?.observedAt || 0, reason, time: this.snapshot?.player?.currentTime || 0 };
@@ -447,8 +478,8 @@
     }
     canRecoverConnection() {
       const reason=this.retryBlock?.reason||this.lastError;
-      return ["api_network_error","api_server_error","api_unavailable","remote-stream-network","remote-stream-route-blocked",
-        "remote-stream-timeout","replacement-load-timeout","mid-song-join-timeout","bridge-timeout","bridge-unhealthy","snapshot-stale"].includes(reason)
+      return ["replacement-buffer-timeout","replacement-buffer-starved","complete-join-timeout","api_network_error","api_server_error","api_unavailable","remote-stream-network","remote-stream-route-blocked",
+        "remote-stream-timeout","replacement-load-timeout","mid-song-join-timeout","bridge-request-timeout","bridge-timeout","bridge-unhealthy","snapshot-stale"].includes(reason)
         ||(reason==="remote-stream-http"&&Boolean(this.retryBlock));
     }
     recoverConnection() {

@@ -130,12 +130,17 @@ function createGainChain(context, audio, db) {
         // Retry that exact signed range in place, retaining buffered playback.
         // Validation, revoked access, decoder errors and deadlines still fail open.
         for (;;) {
-          Object.assign(this.streamState,{phase:"headers",offset,httpStatus:null,requestAt:Date.now()});
+          Object.assign(this.streamState,{phase:"headers",offset,httpStatus:null,requestAt:Date.now(),partialBytes:0,attempts:attempt+1});
+          const requestAbort = new this.environment.AbortController();
+          const cancelRequest = () => requestAbort.abort();
+          abort.signal.addEventListener("abort", cancelRequest, {once:true});
+          if (abort.signal.aborted) cancelRequest();
+          let idleTimer;
           try {
             const response = await this.environment.fetch(asset.url, {
               method: "GET",
               headers: { Range: "bytes=" + offset + "-" + lastRequested },
-              credentials: "omit", cache: "no-store", redirect: "error", signal: abort.signal
+              credentials: "omit", cache: "no-store", redirect: "error", signal: requestAbort.signal
             });
             this.streamState.httpStatus=response.status;
             if (response.status !== 206) {
@@ -159,7 +164,33 @@ function createGainChain(context, audio, db) {
             if (total === null) this.rememberAssetIdentity(asset, response, length);
             total = length;
             this.streamState.phase="body";
-            bytes = await response.arrayBuffer();
+            Object.assign(this.streamState, {partialBytes:0, lastProgressAt:Date.now(), attempts:attempt+1});
+            const armIdle = () => {
+              this.environment.clearTimeout(idleTimer);
+              idleTimer = this.environment.setTimeout(() => requestAbort.abort(), 4000);
+            };
+            armIdle();
+            if (response.body?.getReader) {
+              const reader = response.body.getReader(), chunks = [];
+              let received = 0;
+              try {
+                for (;;) {
+                  const {done, value} = await reader.read();
+                  if (done) break;
+                  received += value.byteLength;
+                  if (received > last-from+1 || received > requestSize) throw new Error("remote-stream-range");
+                  if (value.byteLength) {
+                    chunks.push(value);
+                    Object.assign(this.streamState, {partialBytes:received, lastProgressAt:Date.now()});
+                    armIdle();
+                  }
+                }
+              } finally { try { await reader.cancel(); } catch {} }
+              const joined = new Uint8Array(received); let cursor = 0;
+              for (const chunk of chunks) { joined.set(chunk, cursor); cursor += chunk.byteLength; }
+              bytes = joined.buffer;
+            } else bytes = await response.arrayBuffer();
+            this.environment.clearTimeout(idleTimer);
             if (bytes.byteLength !== last - from + 1 || bytes.byteLength > requestSize) {
               throw new Error("remote-stream-range");
             }
@@ -179,6 +210,9 @@ function createGainChain(context, audio, db) {
               failure.streamDetail={...this.streamState,offset,attempts:attempt+1};
               throw failure;
             }
+          } finally {
+            this.environment.clearTimeout(idleTimer);
+            abort.signal.removeEventListener("abort", cancelRequest);
           }
           attempt++;
           this.streamState.phase="retry-wait";
@@ -322,6 +356,35 @@ function createGainChain(context, audio, db) {
         if(received!==last+1)throw new Error("remote-stream-range");
         return true;
       } finally {this.environment.clearTimeout(timer);if(this.authorizationAbort===abort)this.authorizationAbort=null;}
+    }
+    async waitForPlaybackBuffer(snapshot, refreshSnapshot) {
+      if (!this.mediaSource || this.streamState.phase==="complete") return;
+      const {projectTime} = root.__CELIKOM_SYNC_ENGINE_V1__;
+      const deadline = Date.now()+10000;
+      for (;;) {
+        if (this.destroyed) throw new Error("Replacement cancelled");
+        snapshot = await refreshSnapshot();
+        if (this.destroyed) throw new Error("Replacement cancelled");
+        if (this.streamState.phase==="complete") return;
+        const target = projectTime(snapshot.player, snapshot.observedAt, Date.now());
+        const required = Math.min(4, Math.max(0, this.audio.duration-target-0.05));
+        let ahead = 0;
+        for (let i=0; i<(this.audio.buffered?.length||0); i++) {
+          if (this.audio.buffered.start(i)<=target && this.audio.buffered.end(i)>target)
+            ahead = this.audio.buffered.end(i)-target;
+        }
+        this.streamState.bufferAheadMs = Math.round(ahead*1000);
+        if (ahead>=required && ahead>0) return;
+        if (Date.now()>=deadline) throw Object.assign(new Error("replacement-buffer-timeout"), {streamDetail:{...this.streamState}});
+        await new Promise((resolve,reject) => {
+          const finish = error => {
+            this.environment.clearTimeout(timer); this.cancelBufferWait = null;
+            error ? reject(error) : resolve();
+          };
+          const timer = this.environment.setTimeout(() => finish(), 100);
+          this.cancelBufferWait = () => finish(new Error("Replacement cancelled"));
+        });
+      }
     }
     async prepareIntroPosition(snapshot, refreshSnapshot) {
       // Only the existing decoder seek is moved BEFORE muting the native
@@ -590,6 +653,7 @@ function createGainChain(context, audio, db) {
       this.destroyed = true;
       this.fetchAbort?.abort();
       this.authorizationAbort?.abort();
+      this.cancelBufferWait?.();
       this.cancelIntroPosition?.();
       this.cancelMidSongPosition?.();
       this.cancelLoad?.();

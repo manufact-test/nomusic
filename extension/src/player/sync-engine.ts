@@ -45,7 +45,7 @@
         replacement.audio.playbackRate = baseRate * (this.driftMs < 0 ? 1.04 : 0.96);
       }
       const deferMinorSeek = !force && !replacement.demoLoop && !replacement.audio.paused
-        && Math.abs(this.driftMs) <= 1200 && (replacement.audio.readyState < 3 || player.readyState < 3);
+        && (replacement.audio.readyState < 3 || player.readyState < 3);
       if (deferMinorSeek) this.mode = "buffering";
       if (!deferMinorSeek && !gentle && !aligned && (!replacement.audio.seeking || newSeek)
           && (force || now - this.lastSeekAt >= 800)) {

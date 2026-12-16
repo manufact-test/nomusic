@@ -1,3 +1,8 @@
+Current owner direction, 16 December: explicitly authorized three extension
+recovery/diagnostic changes and a new private owner package. See
+`CELIKOM-EXTENSION-102-PLAYBACK-RECOVERY-20261216.md`. The historical wait below
+has been superseded; it does not prevent this authorized 0.4.102 work.
+
 Latest owner-directed diagnosis: 16 December 2026. Read
 `CELIKOM-EXTENSION-101-AUDIO-STALL-AUDIT-20261216.md` for the supplied 0.4.101
 mid-song body stall, unchanged live audio code, successful read-only signed

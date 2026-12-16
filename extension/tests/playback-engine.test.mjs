@@ -77,7 +77,7 @@ test("sync projects only a running ready clock and wraps only explicit synthetic
 function snapshot(id = "2", extra = {}) {
   return { observedAt: Date.now(), track: { id, confidence: 260, ambiguous: false, metadata: { title: "Track 2", artist: "Artist 2", durationMs: 200000 } }, player: { mediaId: "master", resourceRevision: 1, paused: false, ended: false, seeking: false, readyState: 4, currentTime: 7, duration: 200, volume: 0.012, muted: false, playbackRate: 1 }, ...extra };
 }
-function fixture({ loadGate, guardGate, joinGate, rejectGuard = false, playerThrows = false, resolveAsset } = {}) {
+function fixture({ loadGate, guardGate, joinGate, bufferGate, rejectGuard = false, playerThrows = false, resolveAsset } = {}) {
   const players = []; const requests = []; let current = snapshot(); let healthy = true;
   const bridge = {
     sessionId: "session-123", isHealthy: () => healthy, getSnapshot: async () => current,
@@ -109,6 +109,7 @@ function fixture({ loadGate, guardGate, joinGate, rejectGuard = false, playerThr
       play: () => { player.audio.paused = false; }, pause: () => { player.audio.paused = true; },
       destroy: () => { player.destroyed = true; player.audio.paused = true; }
     };
+    if (bufferGate) player.waitForPlaybackBuffer = () => bufferGate.promise;
     players.push(player); return player;
   } });
   engine.configure(true, "2");
@@ -1041,4 +1042,41 @@ test('stable playback samples are throttled while state changes remain visible',
  assert.equal(f.engine.playbackHistory.length,count);
  f.players[0].audio.readyState=1;f.engine.recordPlayback('sample');
  assert.equal(f.engine.playbackHistory.length,count+1);
+});
+
+test('underrun releases original before catch-up seek and retries automatically with fresh state',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000000});
+ const f=fixture({resolveAsset:async()=>({found:true,url:'https://fixture.invalid/audio',mimeType:'audio/mpeg',durationMs:200000,expiresAt:2000000})});
+ f.engine.configure(true,'');f.update(snapshot());await settle();
+ const first=f.players[0];assert.equal(f.engine.phase,'REPLACEMENT_ACTIVE');
+ first.audio.readyState=2;const before=first.audio.currentTime;f.update(snapshot());
+ t.mock.timers.tick(1001);const next=snapshot();next.player.currentTime+=1.001;f.update(next);await settle();
+ assert.equal(f.engine.lastError,'replacement-buffer-starved');assert.equal(first.destroyed,true);
+ assert.equal(first.audio.currentTime,before,'starved decoder is never chased with a seek');
+ assert(f.requests.some(row=>row.type==='GUARD_RELEASE'));assert(f.engine.retryBlock);
+ t.mock.timers.tick(5001);f.update(snapshot());await settle();assert.equal(f.engine.activationCount,2);
+ f.engine.destroy();
+});
+test('a lost snapshot reply retries while manual Original and Stop remain authoritative',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000000});
+ for(const control of ['retry','stop','original']){
+  const f=fixture();let unavailable=true;
+  f.bridge.getSnapshot=async()=>{if(unavailable)throw Error('Bridge request timed out: GET_SNAPSHOT');return snapshot()};
+  f.update(snapshot());await settle();assert.equal(f.engine.lastError,'bridge-request-timeout');assert(f.engine.retryBlock);
+  if(control==='stop')f.engine.configure(false,'2');
+  if(control==='original')f.engine.manualRestore();
+  unavailable=false;t.mock.timers.tick(5001);f.update(snapshot());await settle();
+  assert.equal(f.engine.activationCount,control==='retry'?1:0);f.engine.destroy();
+ }
+});
+
+test('forward buffer gate precedes original mute and a track skip cancels late admission',async()=>{
+ for(const skip of [false,true]){
+  const gate=deferred(),f=fixture({bufferGate:gate});f.update(snapshot());await settle();
+  assert.equal(f.engine.phase,'PREPARING');assert.equal(f.requests.some(row=>row.type==='GUARD_ENGAGE'),false);
+  if(skip){f.engine.configure(true,'');f.engine.resolveAsset=async()=>({found:false});f.update(snapshot('3'));await settle();}
+  gate.resolve();await settle();
+  assert.equal(f.requests.some(row=>row.type==='GUARD_ENGAGE'),!skip);assert.equal(f.engine.activationCount,skip?0:1);
+  f.engine.destroy();
+ }
 });

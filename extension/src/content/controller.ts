@@ -40,13 +40,14 @@
       this.logs = [];
       this.destroyed = false;
       this.startupError = null;
-      this.recoveryHintPending=false;this.lastRecoveryHint=null;
+      this.recoveryHintPending=false;this.lastRecoveryHint=null;this.lastAutomaticHintAt=0;
       this.mainVersion = null;
       this.testTrackId = "";
       this.apiConfigured = null;
       this.engine = new engineFactory.ReplacementController(this.bridge, root, {
         log: (message) => this.log(message),
         onEvent: (name, properties) => this.event(name, properties),
+        onDiagnostic: (entry) => this.persistPlayback(entry),
         resolveAsset: async (trackId, options = {}) => {
           let timer;
           const response = await Promise.race([
@@ -78,7 +79,16 @@
       catch (_error) { /* telemetry must never interfere with playback */ }
     }
 
+    persistPlayback(entry) {
+      try {
+        void chrome.runtime.sendMessage({type:"CELIKOM_PLAYBACK_RECORD", entry:{...entry,
+          documentId:this.bridge.sessionId, enabled:this.enabled, healthy:this.bridge.isHealthy(), suspended:this.engine?.suspended===true}}
+        ).catch(()=>undefined);
+      } catch {} // Dead contexts cannot write; the preceding checkpoints remain.
+    }
+
     async start() {
+      this.persistPlayback({event:"controller-start"});
       // Expose diagnostics even if storage or bridge initialization fails.
       chrome.runtime.onMessage.addListener(this.onRuntimeMessage);
       chrome.storage.onChanged.addListener(this.onStorageChanged);
@@ -107,10 +117,12 @@
         if (event.token === this.engine.operation?.token) this.engine.abort(`guard-lost:${event.reason}`, event.reason !== "master-binding-changed" || event.detail?.reason === "media-source-changed", event.detail);
       });
       this.bridge.on("EXTENSION_UNAVAILABLE", () => {
+        this.persistPlayback({event:"worker-unreachable"});
         this.log("Installed extension unavailable; emergency original restore");
-        this.destroy();
+        this.destroy("worker-unreachable");
       });
       this.bridge.on("BRIDGE_TIMEOUT", (payload) => {
+        this.persistPlayback({event:"bridge-timeout"});
         this.log(`bridge timeout · ${Math.round(payload?.elapsedMs || 0)} ms`);
         this.engine.abort("bridge-timeout", true);
       });
@@ -118,20 +130,26 @@
       this.connectionHint("document");
       this.onlineWake=()=>this.connectionHint("online");
       this.offlineRecord=()=>this.engine.recordPlayback("connection:offline");
-      this.routeRecord=()=>this.engine.recordPlayback("connection:change");
+      this.routeRecord=()=>{this.engine.recordPlayback("connection:change");this.connectionHint("online");};
       root.addEventListener("offline",this.offlineRecord);
       root.navigator?.connection?.addEventListener?.("change",this.routeRecord);
       this.visibleWake=()=>{if(!document.hidden)this.connectionHint("visible");};
       root.addEventListener("online",this.onlineWake);
       document.addEventListener("visibilitychange",this.visibleWake);
       this.syncTimer = root.setInterval(() => {
-        try { this.engine.tick(); } catch (error) { this.engine.abort(`sync-error:${error.message}`, true); }
+        try {
+          this.engine.tick();
+          this.engine.recordPlayback("sample");
+          if ((this.engine.suspended || this.engine.canRecoverConnection()) && Date.now()-this.lastAutomaticHintAt>=5000) {
+            this.lastAutomaticHintAt=Date.now(); this.connectionHint("retry");
+          }
+        } catch (error) { this.persistPlayback({event:"startup-error",reason:"other"}); this.engine.abort(`sync-error:${error.message}`, true); }
       }, 500);
       root.addEventListener("pagehide", (event) => {
         if (event.persisted) {
           this.engine.suspendAccess(true, "page_reconnecting");
           this.bridge.post("RELEASE_NOW", { reason: "page-cached" });
-        } else this.destroy();
+        } else this.destroy("pagehide");
       });
       root.addEventListener("pageshow", (event) => {
         if (event.persisted) {
@@ -152,15 +170,17 @@
     handleSnapshot(snapshot, source) {
       if (!snapshot || this.destroyed) return;
       if (this.snapshot && snapshot.observedAt < this.snapshot.observedAt) return;
+      const changed = snapshot.track?.id && snapshot.track.id !== this.snapshot?.track?.id;
       this.snapshot = snapshot;
       this.lastEvent = source;
       this.engine.update(snapshot);
+      if (changed && (this.engine.suspended || this.engine.canRecoverConnection())) this.connectionHint("track");
     }
 
     onStorageChanged(changes, areaName) {
       if (areaName !== "local") return;
       if ("enabled" in changes || "testTrackId" in changes) this.settingsRevision++;
-      if ("enabled" in changes) { this.enabled = changes.enabled.newValue === true; this.log(this.enabled ? "CELIKOM started" : "CELIKOM stopped"); this.event(this.enabled ? "celikom_started" : "celikom_stopped"); }
+      if ("enabled" in changes) { this.persistPlayback({event:changes.enabled.newValue===true?"settings-start":"settings-stop"}); this.enabled = changes.enabled.newValue === true; this.log(this.enabled ? "CELIKOM started" : "CELIKOM stopped"); this.event(this.enabled ? "celikom_started" : "celikom_stopped"); }
       if ("testTrackId" in changes) this.testTrackId = changes.testTrackId.newValue || "";
       if (this.startupError) return;
       this.engine.configure(this.enabled, this.testTrackId);
@@ -292,8 +312,9 @@
       }
     }
 
-    destroy() {
+    destroy(reason="controller-destroyed") {
       if (this.destroyed) return;
+      this.persistPlayback({event:"controller-destroy",reason,phase:this.getPhase(),trackId:this.snapshot?.track?.id});
       this.destroyed = true;
       root.removeEventListener("online",this.onlineWake);
       root.removeEventListener("offline",this.offlineRecord);
@@ -317,6 +338,7 @@
     writable: false
   });
   controller.start().catch((error) => {
+    controller.persistPlayback({event:"startup-error",reason:"other"});
     controller.startupError = String(error?.message || error);
     controller.log(`startup failed: ${controller.startupError}`);
   });
