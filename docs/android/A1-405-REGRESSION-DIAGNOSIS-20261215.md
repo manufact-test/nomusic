@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** this file is historical evidence, not the current work order. Use [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md) for execution and [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md) for chronology. The 24025560 build succeeded; owner runtime acceptance is not recorded.
+
+---
+
 # ВАЖНО: ИСТОРИЧЕСКОЕ ИССЛЕДОВАНИЕ — НЕ ТЕКУЩЕЕ ДЗ
 
 **Обновлено 16.12.2026:** после APK 24025559 владелец подтверждает отсутствие CELIKOM аудиоподмены. Исходная основная подмена ранее работала до доработок статусов; последующие изменения нарушили общий аудиопуть. DTO_PATCH и локальные Cipher/Codec traces не являются user-accepted audio. Восстановление выполнять от frozen baseline `3be79da`. **Единственное каноническое актуальное ДЗ:** `docs/android/A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md`. Всё ниже — исследование и история; следовать новому handoff.
