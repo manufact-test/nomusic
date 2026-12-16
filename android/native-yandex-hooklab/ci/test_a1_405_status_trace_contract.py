@@ -399,7 +399,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("Статус песни CELIKOM пока не определён", label)
         # Unknown must remain fail-closed and distinct from NONE.
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
-        self.assertIn('&&"none".equals(status)', PANEL)
+        self.assertIn('&&"none".equals(status)', presence)
 
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
