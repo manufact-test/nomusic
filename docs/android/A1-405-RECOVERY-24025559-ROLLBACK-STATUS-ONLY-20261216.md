@@ -2,7 +2,7 @@
 
 ---
 
-> **SUPERSEDED 16.12.2026:** после owner FAIL APK 24025559 актуальное ДЗ — [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Эта попытка вернула только status resolver к поведению 24025557; аудиоподмену она не восстановила. Не продолжать статусную работу до восстановления frozen audio baseline.  
+> **SUPERSEDED:** историческая запись о rollback 24025559. Эта попытка вернула только status resolver к поведению 24025557; аудиоподмену она не восстановила. Текущее ДЗ — [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md).  
 >
 > **CORRECTION:** прежнее утверждение ниже, что 24025557 была owner-confirmed working audio, отозвано. Семь DTO_PATCH — не подтверждение слышимой подмены. Нет найденного owner PASS по фактическому звуку 24025557.
 >
