@@ -31,7 +31,7 @@ final class CommercialDraftStage
 
     /** Caller holds the same exclusive CMS gate as backup. No SQL writes. */
     public static function plan(PDO $pdo,CmsWriteQuiescence $gate,string $app,
-        string $template,string $manifest,string $seed,array $candidate):array
+        string $template,string $manifest,string $seed,array $candidate,bool $preserveUnpublished=false):array
     {
         $gate->assertExclusive();
         self::assertStaging($app);
@@ -49,7 +49,8 @@ final class CommercialDraftStage
         if(CmsEditor::validate($template,$manifest,$seed,$published)!==$publishedPage)
             throw new RuntimeException('Published snapshot changed during preflight');
         $current=['content'=>$draft['content'],'faq'=>$draft['faq']];
-        if(self::digest($published)!==self::digest($current))
+        $hasUnpublished=self::digest($published)!==self::digest($current);
+        if($hasUnpublished&&!$preserveUnpublished)
             throw new RuntimeException('Owner has unpublished draft edits; reconcile separately');
         $merged=CommercialDraftMerge::merge($template,$manifest,$seed,$current,$candidate);
         $nextHtml=CmsV10OwnerMotion::apply(CmsEditor::validate($template,$manifest,$seed,$merged));
@@ -59,9 +60,12 @@ final class CommercialDraftStage
             'draft_version'=>$draft['version'],
             'published_id'=>(int)$row['published_revision_id'],
             'changed'=>self::digest($merged)!==self::digest($current),
+            'unpublished_owner_edits'=>$hasUnpublished,
+            'draft_only'=>true,
             'plan_sha256'=>self::digest([
                 'version'=>$draft['version'],'published_id'=>(int)$row['published_revision_id'],
-                'current'=>$current,'merged'=>$merged,'candidate'=>$candidate,
+                'published'=>$published,'current'=>$current,'merged'=>$merged,'candidate'=>$candidate,
+                'preserve_unpublished'=>$preserveUnpublished,
                 'template_sha'=>hash('sha256',$template),'manifest_sha'=>hash('sha256',$manifest),
                 'seed_sha'=>hash('sha256',$seed)
             ])
@@ -72,9 +76,9 @@ final class CommercialDraftStage
     /** Explicit preflight digest + active CMS actor + optimistic save. NEVER publishes. */
     public static function save(PDO $pdo,CmsWriteQuiescence $gate,string $app,
         string $template,string $manifest,string $seed,array $candidate,string $expected,int $actor,
-        string $backupDirectory,string $mediaDirectory,string $publicDirectory,string $backupKey):array
+        string $backupDirectory,string $mediaDirectory,string $publicDirectory,string $backupKey,bool $preserveUnpublished=false):array
     {
-        $plan=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate);
+        $plan=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate,$preserveUnpublished);
         if(!preg_match('/^[a-f0-9]{64}$/D',$expected)||!hash_equals($plan['report']['plan_sha256'],$expected))
             throw new RuntimeException('Stale or invalid preflight digest');
         $q=$pdo->prepare('SELECT id FROM admin_users WHERE id=? AND is_active=1');
@@ -87,7 +91,7 @@ final class CommercialDraftStage
         if(($backup['report']['consistent']??false)!==true ||
             ($backup['report']['published_id']??null)!==$plan['report']['published_id'])
             throw new RuntimeException('Backup does not match planned publication');
-        $fresh=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate);
+        $fresh=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate,$preserveUnpublished);
         if(!hash_equals($expected,$fresh['report']['plan_sha256']))
             throw new RuntimeException('CMS changed after backup; no write');
         if(CmsRevisions::publishedId($pdo)!==$plan['report']['published_id'])

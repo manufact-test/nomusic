@@ -2,11 +2,13 @@
 declare(strict_types=1);
 /** Owner-operated CLI from verified source checkout. Never use as an HTTP route. */
 if(PHP_SAPI!=='cli')exit(2);
-if(!in_array($argc,[4,7],true) || !in_array($argv[1],['--plan','--save-draft'],true) ||
-   ($argv[1]==='--plan'&&$argc!==4)||($argv[1]==='--save-draft'&&$argc!==7)){
+if(!in_array($argc,[4,7],true) || !in_array($argv[1],['--plan','--save-draft','--plan-preserve','--save-draft-preserve'],true) ||
+   (str_starts_with($argv[1],'--plan')&&$argc!==4)||(str_starts_with($argv[1],'--save-draft')&&$argc!==7)){
     fwrite(STDERR,"Usage: stage-commercial-draft.php --plan PRIVATE_APP PUBLIC_DIR OR --save-draft PRIVATE_APP PUBLIC_DIR PLAN_SHA256 ACTOR_ID PRIVATE_BACKUP_DIR\n");exit(2);
 }
 try{
+    $preserve=str_ends_with($argv[1],'-preserve');
+    $planning=str_starts_with($argv[1],'--plan');
     $base=dirname(__DIR__);
     $app=realpath($argv[2]);$public=realpath($argv[3]);
     if(!is_string($app)||!is_string($public)||!is_dir($app)||!is_dir($public)||
@@ -23,7 +25,7 @@ try{
         throw new RuntimeException('Live approved FAQ seed differs from candidate');
     $t=file_get_contents($app.'/'.$paths[0]);$m=file_get_contents($app.'/'.$paths[1]);$s=file_get_contents($seedPath);
     $candidate=json_decode(file_get_contents($base.'/app/Config/commercial-prelaunch-draft.json'),true,512,JSON_THROW_ON_ERROR);
-    if($argv[1]==='--plan'){
+    if($planning){
         // A live read-only check must not create or alter the lock file.
         $lock=getenv('CELIKOM_SITE_WRITE_GATE_FILE');
         if(!is_string($lock)||!is_file($lock)||is_link($lock)||(fileperms($lock)&0777)!==0600)
@@ -32,15 +34,15 @@ try{
     $gate=\Celikom\Website\CmsWriteQuiescence::snapshot($public);
     try{
         $pdo=\Celikom\Website\Database::connect(\Celikom\Website\CmsConfig::databaseSettings());
-        if($argv[1]==='--plan'){
+        if($planning){
             $pdo->exec('SET SESSION TRANSACTION READ ONLY');
-            $result=\Celikom\Website\CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$candidate)['report'];
+            $result=\Celikom\Website\CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$candidate,$preserve)['report'];
         }else{
             if(!ctype_digit($argv[5]))throw new RuntimeException('Numeric CMS actor required');
             $media=getenv('CELIKOM_SITE_MEDIA_DIR');
             if(!is_string($media)||!is_dir($media))throw new RuntimeException('Private CMS media directory required');
             $result=\Celikom\Website\CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$candidate,$argv[4],(int)$argv[5],
-                $argv[6],$media,$public,\Celikom\Website\CmsFullDbBackup::keyFromEnv());
+                $argv[6],$media,$public,\Celikom\Website\CmsFullDbBackup::keyFromEnv(),$preserve);
         }
         echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
     }finally{$gate->release();}

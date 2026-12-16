@@ -47,7 +47,17 @@ try{
     $unsaved=$owner;$unsaved['content']['hero.title.first']='Неопубликованная правка';
     $v2=CmsDraftStore::save($pdo,$actor,$v,$unsaved);
     reject($plan,'Owner has unpublished draft edits');
-    $v3=CmsDraftStore::save($pdo,$actor,$v2,$owner);
+    // Explicit preserve mode may combine a nonconflicting unpublished edit, never publish it.
+    $preservePlan=CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$c,true);
+    check($preservePlan['report']['unpublished_owner_edits']&&$preservePlan['merged']['content']['hero.title.first']==='Неопубликованная правка','Unpublished owner edit lost');
+    $preserved=CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$preservePlan['report']['plan_sha256'],$actor,
+        $base.'/private/backup',$base.'/private/media',$base.'/public',$key,true);
+    check($preserved['saved']&&CmsDraftStore::get($pdo)['content']['hero.title.first']==='Неопубликованная правка'&&
+        CmsRevisions::publishedId($pdo)===$p&&CmsRevisions::publishedPage($pdo,$t,$m,$s)===$before,'Preserve mode changed publication');
+    $conflict=$owner;$conflict['content']['seo.title']='Другой SEO владельца';
+    $conflictVersion=CmsDraftStore::save($pdo,$actor,$preserved['draft_version'],$conflict);
+    reject(fn()=>CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$c,true),'Owner content conflict');
+    $v3=CmsDraftStore::save($pdo,$actor,$conflictVersion,$owner);
     reject(fn()=>$save($hash),'Stale or invalid');
     file_put_contents($app.'/release-approved.php','blocked');
     reject($plan,'Only a protected staging CMS');
