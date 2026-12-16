@@ -2,460 +2,345 @@
 set -Eeuo pipefail
 umask 077
 [[ "$(id -u)" == 0 ]]
-# Protected preview, CI-verified c101a1dd05df2f151d9b0f41d8c9af49408a630b. No publication or public release.
+# Exact tested owner preview fc670e4c22684494248003698c2a467858b50505. No CMS writes or public release.
 app=''
-for path in /srv/celikom-site/celikom-private/app /srv/celikom-site/private/app; do
- if [[ -f "$path/bootstrap.php" && ! -L "$path" ]]; then
-   [[ -z "$app" ]] || { echo WEBSITE_MULTIPLE_APP_ROOTS_REFUSED; exit 1; }; app="$path"
- fi
+for p in /srv/celikom-site/celikom-private/app /srv/celikom-site/private/app; do
+ if [[ -f "$p/bootstrap.php" && ! -L "$p" ]]; then [[ -z "$app" ]]; app="$p"; fi
 done
-[[ -n "$app" ]] || { echo WEBSITE_APP_ROOT_UNAVAILABLE; exit 1; }
+[[ -n "$app" ]]
 public=''
-for path in /srv/celikom-site/public_html /srv/celikom-site/public; do
- if [[ -f "$path/index.php" && -f "$path/admin/index.php" && ! -L "$path" ]]; then
-   [[ -z "$public" ]] || { echo WEBSITE_MULTIPLE_PUBLIC_ROOTS_REFUSED; exit 1; }; public="$path"
- fi
+for p in /srv/celikom-site/public_html /srv/celikom-site/public; do
+ if [[ -f "$p/index.php" && -f "$p/admin/index.php" && ! -L "$p" ]]; then [[ -z "$public" ]]; public="$p"; fi
 done
-[[ -n "$public" ]] || { echo WEBSITE_PUBLIC_ROOT_UNAVAILABLE; exit 1; }
+[[ -n "$public" ]]
+old="$public/admin/index.php"
+class="$app/src/CommercialLegalPreview.php"
+config="$app/Config/commercial-legal-preview.json"
 cfg="$(dirname "$app")/staging-config.php"
-[[ -f "$cfg" && ! -L "$cfg" ]] || { echo WEBSITE_PRIVATE_CONFIG_UNAVAILABLE; exit 1; }
+[[ -f "$cfg" && ! -L "$cfg" ]]
 uid="$(stat -c %u "$cfg")"; gid="$(stat -c %g "$cfg")"
-[[ "$uid" -gt 0 ]] || { echo WEBSITE_NONROOT_CMS_ACTOR_REQUIRED; exit 1; }
+[[ "$uid" -gt 0 ]]
 actor="$(getent passwd "$uid" | cut -d: -f1)"
 [[ -n "$actor" ]]
-check_blob(){
- local path="$1" expected="$2" label="$3"
- [[ -f "$path" && ! -L "$path" ]] || { echo "WEBSITE_LIVE_FILE_MISSING $label"; exit 1; }
- [[ "$(git hash-object --no-filters "$path")" == "$expected" ]] || { echo "WEBSITE_SOURCE_DIFFERS $label"; exit 1; }
-}
-check_blob "$app/Templates/site-v10.html" ece0795ff0a007fd41f361af1838837b7efd2d71 template
-check_blob "$app/Config/content-fields-v10.json" 101142c3072df609347b6403c00d1b502391f972 manifest
-check_blob "$(dirname "$app")/database/seeds/faq-v10.json" 452120017b5e0eb133b4b8dfa54896b6ef4bfa0d seed
-check_blob "$app/src/CmsBackup.php" 128b3ee681baa8210d3a02946fac77d623ca7ef9 CmsBackup.php
-check_blob "$app/src/CmsConfig.php" 10ab12ca1d36801ecb4c43c4c62ea1eb68fc05e3 CmsConfig.php
-check_blob "$app/src/CmsConsistentBackup.php" 7841bf0b40bd503f4bdf59479f0fac3c17376246 CmsConsistentBackup.php
-check_blob "$app/src/CmsDraftStore.php" 313cad9586a023f6ea1cafef9f5691361e483402 CmsDraftStore.php
-check_blob "$app/src/CmsEditor.php" f9f6dda251c40d66b63f1c48705f778d621a0859 CmsEditor.php
-check_blob "$app/src/CmsFullDbBackup.php" 84ce0fe65ebae1dd9ca4d0706f37354f149806b2 CmsFullDbBackup.php
-check_blob "$app/src/CmsRecoveryPair.php" 3d6fcf118d38e9875caa6fa914acacd006b0f446 CmsRecoveryPair.php
-check_blob "$app/src/CmsRevisions.php" 246f4fadd8ff4961100b5664d9d9b24e558c39a5 CmsRevisions.php
-check_blob "$app/src/CmsStagingGate.php" f9386d7663deb0b3514e5e68f2e59ab34347ab7c CmsStagingGate.php
-check_blob "$app/src/CmsV10OwnerMotion.php" aca43af728356e1ae6a21e5a5f62b04376821639 CmsV10OwnerMotion.php
-check_blob "$app/src/CmsWriteQuiescence.php" 2823df49faae5fcb0d352f3df19836caa8afcd26 CmsWriteQuiescence.php
-check_blob "$app/src/Database.php" afe1c7f7c38252ce8938f5392024e62b935326de Database.php
-tmp="$(mktemp -d /tmp/celikom-website-preview.XXXXXXXX)"
+check_blob(){ [[ -f "$1" && ! -L "$1" && "$(git hash-object --no-filters "$1")" == "$2" ]] || { echo "WEBSITE_SOURCE_DIFFERS $3"; exit 1; }; }
+check_blob "$old" 9faa172f5e9328a3668d9fb0dcae69a96e88fa76 admin
+for p in "$class" "$config"; do [[ ! -e "$p" && ! -L "$p" ]] || { echo WEBSITE_LEGAL_FILES_ALREADY_EXIST; exit 1; }; done
+tmp="$(mktemp -d /tmp/celikom-legal-preview.XXXXXXXX)"
 trap 'rm -rf -- "$tmp"' EXIT
-mkdir -p "$tmp/website/tools" "$tmp/website/app/src" "$tmp/website/app/Config" "$tmp/website/app/Templates" "$tmp/website/database/seeds"
-cp "$app/Templates/site-v10.html" "$tmp/website/app/Templates/"
-cp "$app/Config/content-fields-v10.json" "$tmp/website/app/Config/"
-cp "$(dirname "$app")/database/seeds/faq-v10.json" "$tmp/website/database/seeds/"
-cat > "$tmp/website/tools/stage-commercial-draft.php" <<'WEBSITE_REVIEWED_0'
-<?php
-declare(strict_types=1);
-/** Owner-operated CLI from verified source checkout. Never use as an HTTP route. */
-if(PHP_SAPI!=='cli')exit(2);
-if(!in_array($argc,[4,7],true) || !in_array($argv[1],['--plan','--save-draft','--plan-preserve','--save-draft-preserve'],true) ||
-   (str_starts_with($argv[1],'--plan')&&$argc!==4)||(str_starts_with($argv[1],'--save-draft')&&$argc!==7)){
-    fwrite(STDERR,"Usage: stage-commercial-draft.php --plan PRIVATE_APP PUBLIC_DIR OR --save-draft PRIVATE_APP PUBLIC_DIR PLAN_SHA256 ACTOR_ID PRIVATE_BACKUP_DIR\n");exit(2);
-}
-try{
-    $preserve=str_ends_with($argv[1],'-preserve');
-    $planning=str_starts_with($argv[1],'--plan');
-    $base=dirname(__DIR__);
-    $app=realpath($argv[2]);$public=realpath($argv[3]);
-    if(!is_string($app)||!is_string($public)||!is_dir($app)||!is_dir($public)||
-       $app===$public||str_starts_with($app,$public.'/')||str_starts_with($public,$app.'/'))
-        throw new RuntimeException('Separate private app and public roots required');
-    require $app.'/bootstrap.php';
-    require_once $base.'/app/src/CommercialDraftMerge.php';
-    require_once $base.'/app/src/CommercialDraftStage.php';
-    $paths=['Templates/site-v10.html','Config/content-fields-v10.json'];
-    foreach($paths as $p)if(!hash_equals(hash_file('sha256',$base.'/app/'.$p),hash_file('sha256',$app.'/'.$p)))
-        throw new RuntimeException('Live approved template/manifest differs from candidate');
-    $seedPath=dirname($app).'/database/seeds/faq-v10.json';
-    if(!hash_equals(hash_file('sha256',$base.'/database/seeds/faq-v10.json'),hash_file('sha256',$seedPath)))
-        throw new RuntimeException('Live approved FAQ seed differs from candidate');
-    $t=file_get_contents($app.'/'.$paths[0]);$m=file_get_contents($app.'/'.$paths[1]);$s=file_get_contents($seedPath);
-    $candidate=json_decode(file_get_contents($base.'/app/Config/commercial-prelaunch-draft.json'),true,512,JSON_THROW_ON_ERROR);
-    if($planning){
-        // A live read-only check must not create or alter the lock file.
-        $lock=getenv('CELIKOM_SITE_WRITE_GATE_FILE');
-        if(!is_string($lock)||!is_file($lock)||is_link($lock)||(fileperms($lock)&0777)!==0600)
-            throw new RuntimeException('Existing private CMS lock required');
-    }
-    $gate=\Celikom\Website\CmsWriteQuiescence::snapshot($public);
-    try{
-        $pdo=\Celikom\Website\Database::connect(\Celikom\Website\CmsConfig::databaseSettings());
-        if($planning){
-            $pdo->exec('SET SESSION TRANSACTION READ ONLY');
-            $result=\Celikom\Website\CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$candidate,$preserve)['report'];
-        }else{
-            if(!ctype_digit($argv[5]))throw new RuntimeException('Numeric CMS actor required');
-            $media=getenv('CELIKOM_SITE_MEDIA_DIR');
-            if(!is_string($media)||!is_dir($media))throw new RuntimeException('Private CMS media directory required');
-            $result=\Celikom\Website\CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$candidate,$argv[4],(int)$argv[5],
-                $argv[6],$media,$public,\Celikom\Website\CmsFullDbBackup::keyFromEnv(),$preserve);
-        }
-        echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
-    }finally{$gate->release();}
-}catch(\Throwable $e){
-    // Exception messages from SQL/config may contain private environment info.
-    // Only fixed, reviewed reasons or validated field identifiers are reported.
-    $message=$e->getMessage();
-    $safe=['Separate private app and public roots required','Live approved template/manifest differs from candidate',
-    'Live approved FAQ seed differs from candidate','Only a protected staging CMS is allowed',
-    'Existing reviewed publication and draft required','Owner has unpublished draft edits; reconcile separately',
-    'Stale or invalid preflight digest','Active CMS actor required','Publication changed before draft save',
-    'Concurrent draft save refused','Existing stable installation link missing','Numeric CMS actor required','Existing private CMS lock required','Private CMS media directory required','Backup does not match planned publication','CMS changed after backup; no write'];
-    $reason=in_array($message,$safe,true)||preg_match('/^Owner (?:content conflict: [a-z0-9.]+|FAQ conflict: faq-question-[0-9]+\/[a-z_]+|FAQ ID conflict: faq-question-[0-9]+)$/D',$message)?$message:'Protected CMS preflight or save refused; inspect privately';
-    fwrite(STDERR,$reason."\n");exit(1);
-}
-WEBSITE_REVIEWED_0
-check_blob "$tmp/website/tools/stage-commercial-draft.php" 93c6c6c18c97fb981cddd45e7900097d3f281252 candidate-0
-cat > "$tmp/website/app/src/CommercialDraftMerge.php" <<'WEBSITE_REVIEWED_1'
+cat > "$tmp/class" <<'LEGAL_CLASS'
 <?php
 declare(strict_types=1);
 namespace Celikom\Website;
 
-/** Offline candidate merge only; never imports, writes or publishes CMS data. */
-final class CommercialDraftMerge
+/** Owner-only legal/contact presentation. Never used by the public homepage. */
+final class CommercialLegalPreview
 {
-    public static function merge(string $template,string $manifest,string $seed,array $current,array $candidate):array
+    private const NAV=['privacy'=>'Политика конфиденциальности','terms'=>'Пользовательское соглашение',
+        'payment'=>'Оплата и возвраты','contacts'=>'Контакты и поддержка'];
+    private const CSS='
+.celikom-legal-footer{margin:22px 0 0;padding:24px 0 0;border-top:1px solid #dfe5df;font-size:14px;line-height:1.55}
+.celikom-legal-footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.celikom-legal-footer h3{margin:0 0 9px;font-size:15px;color:#18312a}
+.celikom-legal-footer a{display:block;color:#264c40;text-decoration:none;width:fit-content;margin:6px 0}
+.celikom-legal-footer a:hover,.celikom-legal-footer a:focus-visible{text-decoration:underline}
+.celikom-legal-footer p{margin:5px 0;color:#52675f;max-width:38ch}
+.celikom-legal-note{font-size:12px;margin-top:18px!important;color:#52675f}
+@media(max-width:540px){.celikom-legal-footer-grid{grid-template-columns:1fr;gap:14px}.celikom-legal-footer{padding-top:18px}}
+';
+    private static function esc(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+    public static function allowed(mixed $id):bool{return is_string($id)&&isset(self::NAV[$id]);}
+    public static function footer(string $html):string
     {
-        CmsEditor::validate($template,$manifest,$seed,$current);
-        CmsEditor::validate($template,$manifest,$seed,$candidate);
-        $fields=CmsEditor::fields($manifest);
-        $rows=[];
-        foreach(json_decode($seed,true,512,JSON_THROW_ON_ERROR)['items'] as $row){
-            $rows[$row['id']]=[
-                'question'=>$row['question'],'answer'=>substr($row['answer_html'],3,-4),
-                'category'=>$row['category'],'sort_order'=>$row['sort_order'],'is_visible'=>$row['is_visible']
-            ];
+        if(substr_count($html,'</footer>')!==1||substr_count($html,'</head>')!==1||str_contains($html,'celikom-legal-footer'))
+            throw new \RuntimeException('Unexpected approved footer structure');
+        $nav='';
+        foreach(['privacy','terms','payment'] as $key){
+            $nav.='<a href="/admin/?view=legal&amp;doc='.$key.'">'.self::esc(self::NAV[$key]).'</a>';
         }
-        $out=$current;
-        foreach($candidate['content'] as $key=>$value){
-            if(array_key_exists($key,$out['content']) && $out['content'][$key]!==$value &&
-                trim($out['content'][$key])!==trim($fields[$key]['default'])){
-                throw new \RuntimeException('Owner content conflict: '.$key);
-            }
-            $out['content'][$key]=$value;
+        $footer='<div class="celikom-legal-footer"><div class="celikom-legal-footer-grid">'
+            .'<div><h3>Документы</h3>'.$nav.'</div>'
+            .'<div><h3>Связь с нами</h3><a href="/admin/?view=legal&amp;doc=contacts">Контакты и поддержка</a>'
+            .'<p>Нужна помощь? Открой раздел поддержки в CELIKOM.</p></div></div>'
+            .'<p class="celikom-legal-note">CELIKOM — независимый проект. Документы представлены для закрытого согласования.</p></div>';
+        return str_replace('</footer>',$footer.'</footer>',str_replace('</head>','<style>'.self::CSS.'</style></head>',$html));
+    }
+    public static function page(string $id):string
+    {
+        if(!self::allowed($id))throw new \InvalidArgumentException('Unknown legal preview');
+        $raw=file_get_contents(dirname(__DIR__).'/Config/commercial-legal-preview.json');
+        if(!is_string($raw))throw new \RuntimeException('Legal preview missing');
+        $data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+        $p=$data[$id];
+        $links='';
+        foreach(self::NAV as $key=>$name){
+            $links.='<a href="/admin/?view=legal&amp;doc='.$key.'"'.($key===$id?' aria-current="page"':'').'>'.self::esc($name).'</a>';
         }
-        foreach($candidate['faq']['updates']??[] as $id=>$changes){
-            foreach($changes as $field=>$value){
-                $existing=$out['faq']['updates'][$id][$field]??$rows[$id][$field];
-                if($existing!==$value && $existing!==$rows[$id][$field]){
-                    throw new \RuntimeException('Owner FAQ conflict: '.$id.'/'.$field);
-                }
-                $out['faq']['updates'][$id][$field]=$value;
-            }
+        $body='';
+        foreach($p['sections'] as [$heading,$paragraph]){
+            $body.='<section><h2>'.self::esc($heading).'</h2><p>'.self::esc($paragraph).'</p></section>';
         }
-        $new=[];
-        foreach($out['faq']['new_items']??[] as $row)$new[$row['id']]=$row;
-        foreach($candidate['faq']['new_items']??[] as $row){
-            $id=$row['id'];
-            if(isset($new[$id])){
-                $a=$new[$id];$b=$row;ksort($a);ksort($b);
-                if($a!==$b)throw new \RuntimeException('Owner FAQ ID conflict: '.$id);
-            }else{
-                $new[$id]=$row;
-            }
-        }
-        if($new!==[])$out['faq']['new_items']=array_values($new);
-        CmsEditor::validate($template,$manifest,$seed,$out);
-        return $out;
+        $pending='';
+        foreach($p['pending'] as $item)$pending.='<li>'.self::esc($item).'</li>';
+        $title=self::esc($p['title']);$intro=self::esc($p['intro']);
+        return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            .'<meta name="robots" content="noindex,nofollow,noarchive"><title>'.$title.' — CELIKOM</title>'
+            .'<link rel="stylesheet" href="/assets/css/v10/manrope-local.css"><style>'
+            .'*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#f7f8f4;color:#14251e;font-family:Manrope,system-ui,sans-serif;line-height:1.65}a{color:#235e48;text-underline-offset:3px}a:focus-visible{outline:2px solid #247a58;outline-offset:3px}.shell{max-width:920px;margin:auto;padding:32px clamp(18px,5vw,54px) 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;border-bottom:1px solid #dce5dc;padding-bottom:20px}.brand{font-size:23px;font-weight:800;letter-spacing:-.06em;text-decoration:none}.back{font-size:14px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;color:#3b6253;text-transform:uppercase;margin-top:28px}.notice{border:1px solid #c7d9ca;background:#edf3eb;border-radius:12px;padding:13px 16px;font-size:14px;margin:20px 0}.nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.nav a{font-size:13px;padding:6px 10px;border:1px solid #d3ded5;border-radius:8px;text-decoration:none}.nav a[aria-current=page]{background:#183c30;color:#fff;border-color:#183c30}h1{font-size:clamp(28px,5vw,44px);line-height:1.13;letter-spacing:-.045em;margin:12px 0}h2{font-size:19px;line-height:1.3;margin:0 0 9px}p{margin:0 0 12px;overflow-wrap:anywhere}section{border-top:1px solid #dfe6de;padding:23px 0 8px}article{max-width:730px}.intro{font-size:18px;color:#51655c}.pending{margin-top:24px;background:#edf3eb;border:1px solid #cddacd;border-radius:12px;padding:20px}.pending ul{margin:8px 0 0;padding-left:22px}.pending li{margin:6px 0}footer{margin-top:30px;font-size:13px;color:#52675f}@media(max-width:480px){.shell{padding-top:20px}.nav a{font-size:12px}section{padding-top:18px}}'
+            .'</style></head><body><main class="shell"><header class="top"><a class="brand" href="/admin/?view=preview">CELIKOM</a><a class="back" href="/admin/?view=preview#closing">← К предпросмотру сайта</a></header>'
+            .'<p class="eyebrow">Информация о CELIKOM</p><h1>'.$title.'</h1><p class="intro">'.$intro.'</p>'
+            .'<div class="notice" role="note">Закрытый черновик для согласования. Не вступил в силу и не предназначен для публичного использования.</div>'
+            .'<nav class="nav" aria-label="Документы">'.$links.'</nav><article>'.$body.'</article>'
+            .'<aside class="pending" aria-label="Редакционные задачи"><h2>Перед публикацией необходимо подтвердить</h2><ul>'.$pending.'</ul></aside>'
+            .'<footer>CELIKOM · Предпросмотр · 17.12.2026</footer></main></body></html>';
     }
 }
-WEBSITE_REVIEWED_1
-check_blob "$tmp/website/app/src/CommercialDraftMerge.php" 269da7faceeae2325457a73fde5cb2f26a48f380 candidate-1
-cat > "$tmp/website/app/src/CommercialDraftStage.php" <<'WEBSITE_REVIEWED_2'
-<?php
-declare(strict_types=1);
-namespace Celikom\Website;
-
-use PDO;
-use RuntimeException;
-
-/** Stage only: never updates the published revision, media or release markers. */
-final class CommercialDraftStage
+LEGAL_CLASS
+cat > "$tmp/config" <<'LEGAL_CONFIG'
 {
-    private static function assertStaging(string $app):void
-    {
-        if(!CmsStagingGate::approved($app) ||
-           file_exists($app.'/release-approved.php') || is_link($app.'/release-approved.php')){
-            throw new RuntimeException('Only a protected staging CMS is allowed');
-        }
-    }
-
-    private static function canonical(array $value):array
-    {
-        if(!array_is_list($value))ksort($value,SORT_STRING);
-        foreach($value as &$item)if(is_array($item))$item=self::canonical($item);
-        unset($item);
-        return $value;
-    }
-
-    private static function digest(array $value):string
-    {
-        return hash('sha256',json_encode(self::canonical($value),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
-    }
-
-    /** Caller holds the same exclusive CMS gate as backup. No SQL writes. */
-    public static function plan(PDO $pdo,CmsWriteQuiescence $gate,string $app,
-        string $template,string $manifest,string $seed,array $candidate,bool $preserveUnpublished=false):array
-    {
-        $gate->assertExclusive();
-        self::assertStaging($app);
-        if($pdo->inTransaction())throw new RuntimeException('Unexpected open DB transaction');
-        $draft=CmsDraftStore::get($pdo);
-        $row=$pdo->query('SELECT s.published_revision_id,r.snapshot_json FROM site_state s LEFT JOIN content_revisions r ON r.id=s.published_revision_id WHERE s.id=1')->fetch(PDO::FETCH_ASSOC);
-        if(!$row || (int)$row['published_revision_id']<1 || !is_string($row['snapshot_json']) || $draft['version']<1)
-            throw new RuntimeException('Existing reviewed publication and draft required');
-        $snapshot=json_decode($row['snapshot_json'],true,512,JSON_THROW_ON_ERROR);
-        // Existing revision compatibility is enforced by the canonical reader.
-        $publishedPage=CmsRevisions::publishedPage($pdo,$template,$manifest,$seed);
-        if(CmsRevisions::publishedId($pdo)!==(int)$row['published_revision_id'])
-            throw new RuntimeException('Published revision changed during preflight');
-        $published=['content'=>$snapshot['content'],'faq'=>$snapshot['faq']];
-        if(CmsEditor::validate($template,$manifest,$seed,$published)!==$publishedPage)
-            throw new RuntimeException('Published snapshot changed during preflight');
-        $current=['content'=>$draft['content'],'faq'=>$draft['faq']];
-        $hasUnpublished=self::digest($published)!==self::digest($current);
-        if($hasUnpublished&&!$preserveUnpublished)
-            throw new RuntimeException('Owner has unpublished draft edits; reconcile separately');
-        $merged=CommercialDraftMerge::merge($template,$manifest,$seed,$current,$candidate);
-        $nextHtml=CmsV10OwnerMotion::apply(CmsEditor::validate($template,$manifest,$seed,$merged));
-        if(!str_contains($nextHtml,'/downloads/windows/CELIKOM-Windows-stable.exe'))
-            throw new RuntimeException('Existing stable installation link missing');
-        $report=[
-            'draft_version'=>$draft['version'],
-            'published_id'=>(int)$row['published_revision_id'],
-            'changed'=>self::digest($merged)!==self::digest($current),
-            'unpublished_owner_edits'=>$hasUnpublished,
-            'draft_only'=>true,
-            'plan_sha256'=>self::digest([
-                'version'=>$draft['version'],'published_id'=>(int)$row['published_revision_id'],
-                'published'=>$published,'current'=>$current,'merged'=>$merged,'candidate'=>$candidate,
-                'preserve_unpublished'=>$preserveUnpublished,
-                'template_sha'=>hash('sha256',$template),'manifest_sha'=>hash('sha256',$manifest),
-                'seed_sha'=>hash('sha256',$seed)
-            ])
-        ];
-        return ['report'=>$report,'merged'=>$merged];
-    }
-
-    /** Explicit preflight digest + active CMS actor + optimistic save. NEVER publishes. */
-    public static function save(PDO $pdo,CmsWriteQuiescence $gate,string $app,
-        string $template,string $manifest,string $seed,array $candidate,string $expected,int $actor,
-        string $backupDirectory,string $mediaDirectory,string $publicDirectory,string $backupKey,bool $preserveUnpublished=false):array
-    {
-        $plan=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate,$preserveUnpublished);
-        if(!preg_match('/^[a-f0-9]{64}$/D',$expected)||!hash_equals($plan['report']['plan_sha256'],$expected))
-            throw new RuntimeException('Stale or invalid preflight digest');
-        $q=$pdo->prepare('SELECT id FROM admin_users WHERE id=? AND is_active=1');
-        $q->execute([$actor]);
-        if($actor<1 || (int)$q->fetchColumn()!==$actor)throw new RuntimeException('Active CMS actor required');
-        if(!$plan['report']['changed'])return ['saved'=>false,'draft_version'=>$plan['report']['draft_version'],'published_id'=>$plan['report']['published_id']];
-        // Capture and reverify complete site DB + private CMS media under the
-        // same exclusive gate, before any draft write. A failed backup is a stop.
-        $backup=CmsConsistentBackup::capture($pdo,$backupDirectory,$mediaDirectory,$publicDirectory,$backupKey,$gate);
-        if(($backup['report']['consistent']??false)!==true ||
-            ($backup['report']['published_id']??null)!==$plan['report']['published_id'])
-            throw new RuntimeException('Backup does not match planned publication');
-        $fresh=self::plan($pdo,$gate,$app,$template,$manifest,$seed,$candidate,$preserveUnpublished);
-        if(!hash_equals($expected,$fresh['report']['plan_sha256']))
-            throw new RuntimeException('CMS changed after backup; no write');
-        if(CmsRevisions::publishedId($pdo)!==$plan['report']['published_id'])
-            throw new RuntimeException('Publication changed before draft save');
-        $version=CmsDraftStore::save($pdo,$actor,$plan['report']['draft_version'],$plan['merged']);
-        if($version===null)throw new RuntimeException('Concurrent draft save refused');
-        return ['saved'=>true,'draft_version'=>$version,'published_id'=>$plan['report']['published_id'],'backup_manifest'=>basename($backup['manifest'])];
-    }
-}
-WEBSITE_REVIEWED_2
-check_blob "$tmp/website/app/src/CommercialDraftStage.php" ad222fe6b5a280cf2701794a5fc2da6013c64e06 candidate-2
-cat > "$tmp/website/app/Config/commercial-prelaunch-draft.json" <<'WEBSITE_REVIEWED_3'
-{
-  "content": {
-    "rewards.text.01": "Стоимость и бонусы",
-    "rewards.text.02": "Подписка — $2,99 в месяц после запуска оплаты.",
-    "seo.title": "CELIKOM — то самое звучание любимых песен",
-    "seo.description": "CELIKOM помогает вернуть знакомое звучание песен в Яндекс Музыке. Узнай, как устроен пробный доступ, плановая подписка и бонусы за одобренные записи."
+  "privacy": {
+    "title": "Политика конфиденциальности",
+    "intro": "Как CELIKOM работает с данными пользователей сайта и приложений.",
+    "sections": [
+      [
+        "1. Оператор и область действия",
+        "Политика относится к сайту CELIKOM, аккаунту, поддерживаемым приложениям и обращениям в поддержку. Данные оператора и официальный контакт должны быть указаны до запуска сервиса."
+      ],
+      [
+        "2. Какие данные обрабатываются",
+        "При регистрации используются адрес электронной почты, подтверждение адреса и сведения об аккаунте. Для работы доступа — статус пробного периода, подписки, бонусов, приглашений и промокодов. При использовании каталога могут обрабатываться запросы о композициях и сведения о предложенных или загруженных записях. При обращении в поддержку — содержание обращения и добровольно переданная диагностика. Технические сведения о запросах и сессиях могут использоваться для работы и защиты сервиса."
+      ],
+      [
+        "3. Цели обработки",
+        "Создание и защита аккаунта, предоставление функций CELIKOM, проверка доступа, модерация материалов, ответы на обращения, учёт бонусов и подтверждённых платежей после запуска оплаты. Правовые основания и обязательность предоставления данных необходимо уточнить по фактическим процессам и применимому законодательству."
+      ],
+      [
+        "4. Платежи и третьи стороны",
+        "При подключении оплаты сведения о статусе и идентификаторе платежа будут использоваться для предоставления доступа и сверки. Конкретные поставщики услуг, инфраструктура, страны обработки и меры защиты международных передач подлежат проверке перед публикацией. Не передавай пароль или коды входа службе поддержки."
+      ],
+      [
+        "5. Cookies и аналитика",
+        "Служебные механизмы сессий необходимы для входа в аккаунт и защиты сайта. Сторонняя аналитика в рамках этого этапа не подключается. До её подключения необходимо отдельно определить цели, используемые данные и требования к согласию."
+      ],
+      [
+        "6. Хранение и безопасность",
+        "Данные должны храниться не дольше, чем это необходимо для заявленных целей и исполнения правовых обязанностей. Конкретные сроки по категориям и порядок удаления будут указаны после проверки. CELIKOM применяет меры ограничения доступа; абсолютная безопасность не гарантируется."
+      ],
+      [
+        "7. Права пользователя",
+        "В зависимости от применимого законодательства пользователь может запрашивать доступ к данным, исправление, удаление, ограничение обработки, переносимость, возражать против обработки или отзывать согласие, когда обработка основана на нём. Также может быть доступно обращение в компетентный надзорный орган. Официальный канал запросов и правила их рассмотрения должны быть подтверждены."
+      ],
+      [
+        "8. Изменения политики",
+        "Дата вступления в силу и порядок уведомления о существенных изменениях будут указаны в утверждённой редакции."
+      ]
+    ],
+    "pending": [
+      "Оператор, юридический адрес и контакт по вопросам данных.",
+      "Инвентаризация фактических полей, правовых оснований, получателей, стран обработки, cookies и сроков хранения.",
+      "Подтверждённая процедура удаления/выгрузки аккаунта и применимые права."
+    ]
   },
-  "faq": {
-    "updates": {
-      "faq-question-01": {
-        "answer": "CELIKOM помогает услышать знакомую версию песни прямо в привычном плеере Яндекс Музыки. Если подходящая запись есть в проверенном каталоге, CELIKOM может заменить звук выбранной композиции."
-      },
-      "faq-question-02": {
-        "answer": "На закрытом этапе доступ к установке получают участники тестирования. Проверенные ссылки для Windows, Android и Chrome будут опубликованы в разделе «Установка» по мере готовности соответствующих релизов."
-      },
-      "faq-question-03": {
-        "answer": "Установи CELIKOM для своей платформы, войди в аккаунт и запусти работу через «Старт». Открой Яндекс Музыку: если нужная версия есть в каталоге, CELIKOM сможет включить знакомое звучание."
-      },
-      "faq-question-04": {
-        "answer": "Да, 3 дня (72 часа). Отсчёт начинается с первой активации через «Старт», а не после установки. Повторная установка не запускает новый пробный период."
-      },
-      "faq-question-05": {
-        "answer": "CELIKOM создаётся для Яндекс Музыки на Windows, Android и в браузере Chrome. Публичная доступность каждой версии будет указана в разделе «Установка»."
-      },
-      "faq-question-08": {
-        "answer": "Плановая стоимость — $2,99 в месяц. Первые 3 дня — пробный доступ. Реальная оплата пока не подключена; до запуска платного доступа оплатить подписку здесь нельзя."
-      },
-      "faq-question-09": {
-        "answer": "Загрузи новую уникальную версию песни, на использование которой у тебя есть необходимые права. После одобрения администратором предусмотрено начисление 2% скидки. Применение накопленных процентов станет доступно после подключения оплаты."
-      },
-      "faq-question-10": {
-        "answer": "По согласованным правилам — не более 20% за календарный месяц. Например, 5 одобренных песен дают 10%, а 10 песен — 20%. При базовой цене $2,99 это ориентировочно $2,69 и $2,39 соответственно. Фактическая сумма зависит от правил округления платёжного сервиса."
-      },
-      "faq-question-13": {
-        "answer": "По согласованным правилам накопленные проценты сохраняются до запуска оплаты. Применение бонусов при реальном платеже ещё предстоит подключить и проверить."
-      },
-      "faq-question-17": {
-        "answer": "Да. По согласованным правилам за 12 уникальных одобренных песен начисляется 24%: до 20% применяется в одном месяце, оставшиеся 4% переносятся. Право на загрузку и одобрение каждой записи проверяется отдельно."
-      },
-      "faq-question-26": {
-        "answer": "Да. С аккаунтом CELIKOM связаны пробный доступ, срок действия подписки и бонусы. Подарочный промокод можно активировать в аккаунте, если он получен и действителен."
-      },
-      "faq-question-27": {
-        "answer": "Проверь, что CELIKOM запущен, доступ к сервису активен, а для песни существует подходящая версия. Если проблема повторяется, воспользуйся разделом поддержки в CELIKOM."
-      }
-    },
-    "new_items": [
-      {
-        "id": "faq-question-29",
-        "category": "rewards",
-        "sort_order": 181,
-        "is_visible": true,
-        "question": "Можно ли получить скидку за приглашение друга?",
-        "answer": "Планируемая программа: пригласи трёх новых друзей, которые оплатят подписку CELIKOM, и получи скидку 50% на 12 месяцев. Регистрации по коду уже предусмотрены, но квалификация оплаченных приглашений и начисление скидки ещё не запущены. Совместимость с другими скидками будет уточнена перед запуском."
-      },
-      {
-        "id": "faq-question-30",
-        "category": "rewards",
-        "sort_order": 182,
-        "is_visible": true,
-        "question": "Как оплатить подписку CELIKOM?",
-        "answer": "Основной планируемый способ — Telegram Stars через CELIKOM Payments. После открытия оплаты нужно будет перейти в официальный бот, связать его со своим аккаунтом CELIKOM, проверить сумму и подтвердить платёж. Доступ появится после подтверждения оплаты сервером. Оплата пока закрыта; официальный адрес бота и сумма в Stars появятся здесь после проверки интеграции."
-      },
-      {
-        "id": "faq-question-31",
-        "category": "start",
-        "sort_order": 75,
-        "is_visible": true,
-        "question": "Нужно ли создавать отдельный аккаунт для каждого устройства?",
-        "answer": "Используй один аккаунт CELIKOM на поддерживаемых устройствах. Доступность платной подписки на каждой платформе будет подтверждена перед коммерческим запуском."
-      },
-      {
-        "id": "faq-question-32",
-        "category": "start",
-        "sort_order": 21,
-        "is_visible": true,
-        "question": "Как установить CELIKOM на Windows?",
-        "answer": "На закрытом этапе скачай текущий установщик из раздела «Установка». Запусти его, следуй указаниям мастера, открой CELIKOM и войди в аккаунт. Подключи Яндекс Музыку и нажми «Старт». Обновления доступны внутри CELIKOM. Не скачивай установщик из сторонних источников."
-      },
-      {
-        "id": "faq-question-33",
-        "category": "start",
-        "sort_order": 22,
-        "is_visible": true,
-        "question": "Как установить CELIKOM на Android?",
-        "answer": "Версия для Android проходит тестирование. После принятия релиза в разделе «Установка» появятся официальный APK и инструкция. Не устанавливай случайные APK из сторонних источников."
-      },
-      {
-        "id": "faq-question-34",
-        "category": "start",
-        "sort_order": 23,
-        "is_visible": true,
-        "question": "Как установить CELIKOM в Chrome?",
-        "answer": "После публикации расширения открой его официальную страницу в Chrome Web Store, нажми «Установить» и подтверди установку. Затем открой расширение, войди в аккаунт CELIKOM, перейди в Яндекс Музыку и нажми «Старт». Пока публикация не выполнена, публичной ссылки нет."
-      },
-      {
-        "id": "faq-question-35",
-        "category": "rewards",
-        "sort_order": 183,
-        "is_visible": true,
-        "question": "Как продлить или отменить подписку?",
-        "answer": "Оплата ещё не открыта. До её запуска мы опубликуем точную инструкцию по продлению и отмене. По предусмотренной логике отмена будущего продления не прекращает уже оплаченный срок, а новое продление засчитывается только после подтверждения платежа."
-      },
-      {
-        "id": "faq-question-36",
-        "category": "rewards",
-        "sort_order": 184,
-        "is_visible": true,
-        "question": "Что делать, если оплата прошла, а доступ не появился?",
-        "answer": "Не оплачивай повторно. Проверь, что используешь тот же аккаунт CELIKOM, который был связан с оплатой. Если доступ не появился, обратись в поддержку и укажи идентификатор платежа. Не отправляй пароль, коды входа или платёжные данные. Этот порядок будет действовать после проверки реальной интеграции."
-      },
-      {
-        "id": "faq-question-37",
-        "category": "rewards",
-        "sort_order": 185,
-        "is_visible": true,
-        "question": "Можно ли оплатить подписку криптовалютой?",
-        "answer": "Оплата TON и USDT через сайт рассматривается как дополнительный способ. Пока она не подключена. Не отправляй средства на адреса, полученные из сторонних сообщений; доступные валюты, сети и итоговую сумму мы укажем только после запуска проверенного способа."
-      }
+  "terms": {
+    "title": "Пользовательское соглашение",
+    "intro": "Условия использования CELIKOM и участия в сообществе.",
+    "sections": [
+      [
+        "1. О сервисе",
+        "CELIKOM — независимый сервис для воспроизведения знакомых версий песен при наличии подходящей проверенной записи. CELIKOM не является Яндекс Музыкой, не заменяет её аккаунт или подписку и не гарантирует наличие любой композиции. Сторонние сервисы регулируются собственными условиями."
+      ],
+      [
+        "2. Аккаунт",
+        "Для использования функций CELIKOM нужен аккаунт. Пользователь отвечает за сохранность данных входа и не должен передавать их третьим лицам. Пробный доступ по согласованной модели длится 72 часа с первой активации аккаунта; переустановка не начинает новый пробный период."
+      ],
+      [
+        "3. Доступ и совместимость",
+        "Работа сервиса зависит от совместимости поддерживаемого приложения, версии музыкального плеера, соединения и наличия подходящих материалов. Поддерживаемые платформы и доступные версии указываются на странице установки. Платный доступ предусмотрен на подтверждённый период после запуска оплаты."
+      ],
+      [
+        "4. Пользовательские материалы",
+        "Предлагать записи можно только при наличии необходимых прав. Загруженные материалы проверяются до появления в каталоге; предложение или загрузка не гарантируют одобрение. Перед запуском необходимо утвердить объём предоставляемых прав на использование материалов, процедуру рассмотрения претензий правообладателей и удаления записей."
+      ],
+      [
+        "5. Бонусы и приглашения",
+        "Бонусы за одобренные уникальные записи и приглашения предоставляются по правилам программы. До запуска оплаты не обещается фактическое применение скидок к платежам. Самоприглашения, обман при начислении бонусов и нарушение прав третьих лиц недопустимы."
+      ],
+      [
+        "6. Поддержка и доступность",
+        "При проблеме с работой сервиса можно обратиться через раздел поддержки CELIKOM. При необходимости приложи описание проблемы и подготовленную приложением диагностику. Не передавай пароли, коды входа или другие секреты. Обязательные права потребителя не ограничиваются этим соглашением."
+      ],
+      [
+        "7. Срок и изменения условий",
+        "Порядок уведомления об изменениях, прекращения доступа, обжалования и урегулирования споров будет уточнён в окончательной редакции с учётом применимого права."
+      ]
+    ],
+    "pending": [
+      "Сведения о продавце и юрисдикция, возрастные и территориальные условия.",
+      "Лицензионные права на каталог и демонстрации, условия предоставления прав на загружаемые материалы.",
+      "Правила модерации, претензий, прекращения договора и споров."
+    ]
+  },
+  "payment": {
+    "title": "Условия оплаты и возврата",
+    "intro": "Стоимость подписки, порядок оплаты, продления и обращения при ошибках.",
+    "sections": [
+      [
+        "1. Стоимость подписки",
+        "Плановая базовая стоимость — $2,99 за месяц. Пробный период — 72 часа с первой активации. До подтверждения заказа будут показаны итоговая сумма, валюта или количество Stars, период доступа и условия продления. Оплата пока не открыта."
+      ],
+      [
+        "2. Способы оплаты",
+        "Предусмотрена оплата через официальный Telegram-бот в Stars. TON и USDT рассматриваются как дополнительный способ через сайт. Не отправляй средства по неофициальным ссылкам или реквизитам. Точные способы, суммы и условия будут опубликованы после проверки интеграции."
+      ],
+      [
+        "3. Активация доступа",
+        "Доступ должен предоставляться после подтверждения платежа сервером CELIKOM. Если платёж прошёл, а доступ не появился, не оплачивай повторно: проверь привязанный аккаунт и обратись в поддержку с идентификатором операции."
+      ],
+      [
+        "4. Продление и отмена",
+        "Если для конкретного способа оплаты предусмотрено автопродление, пользователь должен видеть это до подтверждения заказа. Отмена будущих списаний по предусмотренной модели сохраняет уже оплаченный срок, если иное не следует из возврата или обязательного права. Реальный механизм отмены будет опубликован после проверки."
+      ],
+      [
+        "5. Скидки",
+        "За одобренную уникальную версию предусмотрено 2% скидки, до 20% использования в месяц, с переносом остатка. Реферальная программа предусматривает 50% на 12 месяцев за трёх новых оплативших друзей. Фактическое начисление реферальных скидок и списание бонусов при платеже ещё не запущены. Совместимость скидок подлежит уточнению."
+      ],
+      [
+        "6. Возвраты и ошибки",
+        "При двойном списании, ошибке платежа или проблеме с доступом обращайся в поддержку и укажи идентификатор операции. При применимости законодательства о защите потребителей сохраняются предусмотренные им права на отказ от договора, устранение недостатков, снижение цены и возврат средств. Условия и сроки рассмотрения возвратов должны быть утверждены до приёма платежей."
+      ],
+      [
+        "7. Поддержка платежей",
+        "Для Telegram Stars до запуска необходимо обеспечить поддержку платёжных обращений через /paysupport и проверенный процесс возврата Stars. Не отправляй пароль, коды входа или данные банковской карты."
+      ]
+    ],
+    "pending": [
+      "Фактические суммы Stars, налоги, валюты и условия провайдеров.",
+      "Подтверждённые механизмы продления, отмены, /paysupport и возврата.",
+      "Применимые потребительские права, сроки, способ обращения, окончательная редакция правил скидок."
+    ]
+  },
+  "contacts": {
+    "title": "Контакты и поддержка",
+    "intro": "Куда обратиться, если нужна помощь с CELIKOM.",
+    "sections": [
+      [
+        "Поддержка в CELIKOM",
+        "Открой раздел «Связь с поддержкой» в приложении или расширении. Опиши, что произошло, и при необходимости приложи диагностику, которую предлагает CELIKOM."
+      ],
+      [
+        "Вопросы об оплате",
+        "После подключения оплаты официальный канал обращения будет указан здесь. Если доступ не появился после подтверждённого платежа, сохрани идентификатор операции и не оплачивай повторно."
+      ],
+      [
+        "Официальные каналы",
+        "Контактная почта проекта и ссылки на официальные Instagram и Telegram появятся здесь после подтверждения. Не используй аккаунты, которые только похожи на CELIKOM."
+      ],
+      [
+        "Безопасность",
+        "Мы не просим передавать пароль, коды входа, секреты восстановления кошелька или данные банковской карты в обращениях."
+      ]
+    ],
+    "pending": [
+      "Точный адрес проектной Proton-почты.",
+      "Подтверждённые ссылки Instagram и Telegram; отдельно официальный платёжный бот при необходимости.",
+      "Контакт для правообладателей и запросов о персональных данных."
     ]
   }
 }
-WEBSITE_REVIEWED_3
-check_blob "$tmp/website/app/Config/commercial-prelaunch-draft.json" eda4f1ab96a5111388984d4b1098d67bdea8e97b candidate-3
-cat > "$tmp/actor.php" <<'WEBSITE_ACTOR'
+LEGAL_CONFIG
+python3 - "$old" "$tmp/admin" <<'LEGAL_PATCH'
+from pathlib import Path
+import sys
+a=Path(sys.argv[1]).read_text()
+needle="$error = null;\n$notice = null;"
+block="// Legal/contact documents are editorial drafts, available ONLY within authenticated staging.\nif (($_GET['view'] ?? '') === 'legal') {\n    if ($_SERVER['REQUEST_METHOD'] !== 'GET' || $admin === null || (!$dev && (!$stagingApproved || $productionApproved))) {\n        http_response_code(404);\n        echo 'Страница не найдена.';\n        exit;\n    }\n    $id=$_GET['doc']??null;\n    if (!\\Celikom\\Website\\CommercialLegalPreview::allowed($id)) {\n        http_response_code(404);\n        echo 'Страница не найдена.';\n        exit;\n    }\n    try {\n        echo \\Celikom\\Website\\CommercialLegalPreview::page($id);\n    } catch (\\Throwable $e) {\n        error_log('CELIKOM CMS: legal preview unavailable');\n        http_response_code(503);\n        echo 'Документ временно недоступен.';\n    }\n    exit;\n}\n"
+prev="        echo $dev ? $preview : \\Celikom\\Website\\CmsV10OwnerMotion::apply($preview);"
+next="        $preview=$dev ? $preview : \\Celikom\\Website\\CmsV10OwnerMotion::apply($preview);\n        if($dev || ($stagingApproved && !$productionApproved)){\n            $preview=\\Celikom\\Website\\CommercialLegalPreview::footer($preview);\n        }\n        echo $preview;"
+assert a.count(needle)==1 and a.count(prev)==1
+Path(sys.argv[2]).write_text(a.replace(needle,block+needle).replace(prev,next))
+LEGAL_PATCH
+check_blob "$tmp/admin" b21b12303c36984bfe45b49ceaa87894282e1a6d candidate-admin
+check_blob "$tmp/class" 5062d490261ec7fba0126fed754862cc95a56273 candidate-class
+check_blob "$tmp/config" cc8a7c9e929e42f548ef4583db601245e9b0f7b1 candidate-config
+php -l "$tmp/admin" >/dev/null
+php -l "$tmp/class" >/dev/null
+python3 -m json.tool "$tmp/config" >/dev/null
+cat > "$tmp/verify.php" <<'LEGAL_VERIFY'
 <?php
 declare(strict_types=1);
-try {
- require $argv[1].'/bootstrap.php';
+try{
+ $app=$argv[1];require $app.'/bootstrap.php';
+ if(!\Celikom\Website\CmsStagingGate::approved($app)||\Celikom\Website\CmsReleaseGate::approved($app)||file_exists($app.'/release-approved.php')||is_link($app.'/release-approved.php'))throw new RuntimeException();
  $pdo=\Celikom\Website\Database::connect(\Celikom\Website\CmsConfig::databaseSettings());
  $pdo->exec('SET SESSION TRANSACTION READ ONLY');
- $ids=$pdo->query('SELECT id FROM admin_users WHERE is_active=1 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
- if(count($ids)!==1 || (int)$ids[0]<1)throw new RuntimeException();
- echo (int)$ids[0];
-} catch(Throwable $e){fwrite(STDERR,"WEBSITE_SINGLE_ACTIVE_CMS_ACTOR_REQUIRED\n");exit(1);}
-WEBSITE_ACTOR
-cat > "$tmp/save.sh" <<'WEBSITE_SAVE'
-#!/bin/bash
-set -Eeuo pipefail
-IFS= read -r CELIKOM_SITE_FULL_BACKUP_KEY
-export CELIKOM_SITE_FULL_BACKUP_KEY
-exec php -d display_errors=0 -d log_errors=0 "$@"
-WEBSITE_SAVE
-find "$tmp" -type d -exec chmod 0700 {} +
-find "$tmp" -type f -exec chmod 0600 {} +
-chown -R -- "$uid:$gid" "$tmp"
-cli="$tmp/website/tools/stage-commercial-draft.php"
-run_php(){ runuser -u "$actor" -- env -i PATH=/usr/bin:/bin php -d display_errors=0 -d log_errors=0 "$@"; }
-php -l "$cli" >/dev/null
-for route in / /admin/; do
- [[ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://celikom.com$route")" == 401 ]] || { echo WEBSITE_AUTH_GUARD_REFUSED; exit 1; }
-done
-plan="$(run_php "$cli" --plan-preserve "$app" "$public")"
-printf 'WEBSITE_LIVE_PLAN %s\n' "$plan"
-digest="$(printf '%s' "$plan" | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["draft_only"] is True; print(p["plan_sha256"])')"
-changed="$(printf '%s' "$plan" | python3 -c 'import json,sys; print("yes" if json.load(sys.stdin)["changed"] else "no")')"
-if [[ "$changed" == no ]]; then echo WEBSITE_PREVIEW_ALREADY_STAGED; exit 0; fi
-admin="$(run_php "$tmp/actor.php" "$app")"
-[[ "$admin" =~ ^[1-9][0-9]*$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
-keydir="$(mktemp -d /root/celikom-commercial-cms-key.XXXXXXXX)"
-openssl rand -base64 32 > "$keydir/recovery.key"
-chmod 0600 "$keydir/recovery.key"
-backup="$(mktemp -d "$(dirname "$app")/commercial-backup.XXXXXXXX")"
-chown "$uid:$gid" "$backup"
-chmod 0700 "$backup"
-printf '%s\n' "$backup" > "$keydir/bundle-path"
-chmod 0600 "$keydir/bundle-path"
-result="$(runuser -u "$actor" -- env -i PATH=/usr/bin:/bin /bin/bash "$tmp/save.sh" "$cli" --save-draft-preserve "$app" "$public" "$digest" "$admin" "$backup" < "$keydir/recovery.key")"
-printf 'WEBSITE_DRAFT_SAVE %s\n' "$result"
-after="$(run_php "$cli" --plan-preserve "$app" "$public")"
-printf 'WEBSITE_POST_SAVE_PLAN %s\n' "$after"
-python3 - "$plan" "$result" "$after" <<'WEBSITE_VERIFY'
-import json,sys
-before,result,after=map(json.loads,sys.argv[1:])
-assert result["saved"] is True
-assert result["published_id"] == before["published_id"] == after["published_id"]
-assert result["draft_version"] == before["draft_version"]+1 == after["draft_version"]
-assert after["changed"] is False
-assert result["backup_manifest"]
-print("WEBSITE_DRAFT_ONLY_BACKUP_AND_UNCHANGED_PUBLICATION_PASS")
-WEBSITE_VERIFY
-for route in / /admin/ /admin/?view=preview; do
- [[ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://celikom.com$route")" == 401 ]] || { echo WEBSITE_AUTH_POSTCHECK_FAILED; exit 1; }
-done
-echo WEBSITE_PROTECTED_CMS_PREVIEW_READY
+ $draft=\Celikom\Website\CmsDraftStore::get($pdo);
+ $p=\Celikom\Website\CmsRevisions::publishedId($pdo);
+ $home=\Celikom\Website\CmsV10OwnerMotion::apply(\Celikom\Website\CmsEditor::validate(file_get_contents($app.'/Templates/site-v10.html'),file_get_contents($app.'/Config/content-fields-v10.json'),file_get_contents(dirname($app).'/database/seeds/faq-v10.json'),['content'=>$draft['content'],'faq'=>$draft['faq']]));
+ if($argv[2]==='after'){
+  $home=\Celikom\Website\CommercialLegalPreview::footer($home);
+  foreach(['privacy','terms','payment','contacts'] as $id){
+   $page=\Celikom\Website\CommercialLegalPreview::page($id);
+   if(!str_contains($page,'Закрытый черновик')||!str_contains($home,'href="/admin/?view=legal&amp;doc='.$id.'"'))throw new RuntimeException();
+  }
+ }
+ if(!str_contains($home,'/downloads/windows/CELIKOM-Windows-stable.exe')||!str_contains($home,'faq-question-37')||!str_contains($home,'owner-sound-player.js?v=511'))throw new RuntimeException();
+ echo json_encode(['draft_version'=>$draft['version'],'published_id'=>$p,'draft_digest'=>hash('sha256',json_encode($draft,JSON_THROW_ON_ERROR))],JSON_THROW_ON_ERROR)."\n";
+}catch(Throwable $e){fwrite(STDERR,"WEBSITE_LIVE_RENDER_OR_GATE_REFUSED\n");exit(1);}
+LEGAL_VERIFY
+cat > "$tmp/http.py" <<'LEGAL_HTTP'
+import base64,re,sys,urllib.request,urllib.error,hashlib
+from pathlib import Path
+secret={}
+for line in Path('/root/celikom-secrets/celikom-owner-basic-verification.txt').read_text().splitlines():
+ m=re.fullmatch(r'\s*(HTTP Basic username|HTTP Basic password)\s*[:=]\s*(.*?)\s*',line,re.I)
+ if m:secret[m[1].lower()]=m[2]
+auth=base64.b64encode((secret['http basic username']+':'+secret['http basic password']).encode()).decode()
+def read(path,authenticated=False):
+ headers={'Authorization':'Basic '+auth} if authenticated else {}
+ try:
+  with urllib.request.urlopen(urllib.request.Request('https://celikom.com'+path,headers=headers),timeout=20) as r:return r.status,r.read(1800000)
+ except urllib.error.HTTPError as e:return e.code,e.read(10000)
+routes=['/','/admin/','/admin/?view=preview']+['/admin/?view=legal&doc='+k for k in ['privacy','terms','payment','contacts']]
+for route in routes:assert read(route)[0]==401,'WEBSITE_ANONYMOUS_GUARD_FAILED'
+status,body=read('/',True)
+assert status==200 and b'/downloads/windows/CELIKOM-Windows-stable.exe' in body and b'id="faq"' in body and b'owner-sound-player.js?v=511' in body
+assert b'celikom-legal-footer' not in body
+if sys.argv[1]=='after':
+ assert read('/admin/',True)[0]==200
+ for route in routes[3:]:assert read(route,True)[0]==404,'WEBSITE_CMS_SESSION_GUARD_FAILED'
+print(hashlib.sha256(body).hexdigest())
+LEGAL_HTTP
+chown "$uid:$gid" "$tmp" "$tmp/verify.php"
+chmod 0700 "$tmp"; chmod 0600 "$tmp/verify.php"
+run_php(){ runuser -u "$actor" -- env -i PATH=/usr/bin:/bin php -d display_errors=0 -d log_errors=0 "$tmp/verify.php" "$app" "$1"; }
+before="$(run_php before)"
+homebefore="$(python3 "$tmp/http.py" before)"
+backup="$(mktemp -d /root/celikom-legal-preview-backup.XXXXXXXX)"
+cp -p "$old" "$backup/admin-index.php"
+done_class=0; done_config=0; done_admin=0; finished=0
+rollback(){
+ if [[ "$finished" != 1 ]]; then
+  if [[ "$done_admin" == 1 ]]; then cp -p "$backup/admin-index.php" "$old.legal-rollback"; mv -f "$old.legal-rollback" "$old"; fi
+  if [[ "$done_config" == 1 ]]; then rm -f -- "$config"; fi
+  if [[ "$done_class" == 1 ]]; then rm -f -- "$class"; fi
+  echo WEBSITE_LEGAL_PREVIEW_ROLLED_BACK
+ fi
+ rm -f -- "$class.legal-new" "$config.legal-new" "$old.legal-new"
+ rm -rf -- "$tmp"
+}
+trap rollback EXIT
+install -o "$(stat -c %u "$app/src/CmsEditor.php")" -g "$(stat -c %g "$app/src/CmsEditor.php")" -m "$(stat -c %a "$app/src/CmsEditor.php")" "$tmp/class" "$class.legal-new"
+mv -T "$class.legal-new" "$class"; done_class=1
+install -o "$(stat -c %u "$app/Config/content-fields-v10.json")" -g "$(stat -c %g "$app/Config/content-fields-v10.json")" -m "$(stat -c %a "$app/Config/content-fields-v10.json")" "$tmp/config" "$config.legal-new"
+mv -T "$config.legal-new" "$config"; done_config=1
+install -o "$(stat -c %u "$old")" -g "$(stat -c %g "$old")" -m "$(stat -c %a "$old")" "$tmp/admin" "$old.legal-new"
+mv -T "$old.legal-new" "$old"; done_admin=1
+check_blob "$old" b21b12303c36984bfe45b49ceaa87894282e1a6d installed-admin
+check_blob "$class" 5062d490261ec7fba0126fed754862cc95a56273 installed-class
+check_blob "$config" cc8a7c9e929e42f548ef4583db601245e9b0f7b1 installed-config
+after="$(run_php after)"
+homeafter="$(python3 "$tmp/http.py" after)"
+[[ "$before" == "$after" ]] || { echo WEBSITE_CMS_STATE_CHANGED_REFUSED; exit 1; }
+[[ "$homebefore" == "$homeafter" ]] || { echo WEBSITE_PUBLISHED_HOME_CHANGED_REFUSED; exit 1; }
+finished=1
+printf 'WEBSITE_CMS_STATE_UNCHANGED %s\n' "$after"
+echo WEBSITE_LEGAL_PREVIEW_LIVE_RENDER_AUTH_AND_ROLLBACK_BACKUP_PASS
