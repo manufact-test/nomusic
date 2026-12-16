@@ -1,6 +1,6 @@
 # CELIKOM A1-405 — актуальное состояние карты решений
 
-> **АКТУАЛЬНО: РАЗДЕЛ 21 — owner FAIL 24025550, аудит завершён, следующий шаг read-only сверка production и единое status-only исправление с интеграционными тестами.** Все более ранние ожидания диагностики/сборки исторические. [Аудит](A1-405-TECHNICAL-AUDIT-24025550-20261216.md) · [Самостоятельная передача](A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md) · [Три варианта](A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md).
+> **АКТУАЛЬНО: OWNER FAIL APK 24025553.** Вариант 2 продолжается с разрешением владельца использовать существующий song.id как identity текущей песни только на status/UI consumer стороне. Прямой вызов exact endpoint с этим ID разрешён лишь после read-only подтверждения production contract; Publisher/service/action ID остаётся отдельным до доказательства обратного. Полное новое ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Вариант 3 не начинать; музыка и защищённые слои не трогать.
 
 **Вариант 1 недостаточен. Вариант 2 продолжается:** аудит выявил шесть взаимосвязанных дефектов/пробелов; исправлять их единым status-only изменением после read-only сверки production handler, затем end-to-end тесты и только одна APK. **Вариант 3 резервный, не начат.** Полный порядок выполнения — раздел 21 основного ДЗ и актуальная самостоятельная передача. Не ждать старых TXT, не собирать по одной мелочи. Музыка/Passport/server/БД вне scope.
 
@@ -109,3 +109,14 @@
 ## Owner APK 24025553 — package verified, runtime pending (16.12.2026)
 
 Build [49767499609](https://github.com/manufact-test/nomusic/actions/runs/49767499609) SUCCESS; artifact 16984856042; exactly one APK. versionCode 24025553, package pro.celikom.yandex.nativeclonelab, UPDATE_EXISTING over 24025551, SHA256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c, owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf. Test-only 49767007211 PASS (21 payloads); source compile 49766703318 PASS. Runtime owner acceptance on HONOR 50 still pending. 24025552 superseded, do not install. Variant 3 not started.
+
+
+## Актуальное состояние после owner FAIL APK 24025553 (16.12.2026)
+
+APK 24025553 собрана успешно (build 49767499609, artifact 16984856042, SHA256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c), но owner runtime status acceptance = FAIL: заметного улучшения нет. Две проблемные песни на скриншотах: «Ты знаешь, мама — FEARSTbeats» (My Wave) и «Хлоп-Хлоп — Птаха, GUF» (альбом CELIKOM). «Как в 2010» иногда UNKNOWN при первом входе и определяется после повторного входа.
+
+TXT 1797415978547: 11 metadata responses, 5 APPROVED, 6 UNKNOWN/NOT_INDEXED; все запросы получили JSON и применили callback. В нескольких ревизиях нет Publisher ID, но текущая MediaSession snapshot identity существует. Это не сетевой/UI-only сбой.
+
+**Владелец разрешил** читать существующий song.id из выбранной активной MediaSession для status/UI identity и stale fencing. Однако audit сохраняет важное различие: MediaSession ID не доказан как tracks.service_track_id. Поэтому один read-only production contract check обязателен до прямого exact-ID lookup. Не подставлять song.id в Publisher ID или Suggest/Upload без доказанного контракта; action использует только verified catalogue ID.
+
+Вариант 2 продолжается; не повторять широкий аудит, не пересобирать APK до полного integration gate. Вариант 3 (status-alias index) остаётся резервом, не начинать. Полный порядок — в [новом handoff](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Никаких audio/FileInfo/Cipher/MediaSession producer/Passport/server/DB изменений.
