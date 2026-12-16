@@ -97,7 +97,7 @@ class Fixture(BaseHTTPRequestHandler):
                 result = {"status": "none", "request_status": "pending", "state": "requested",
                           "track_id": "9109", "match": "unique_catalogue_metadata"}
             elif (title, artist, album) not in catalogue:
-                result = {"status": "unknown", "reason": "not_indexed"}
+                result = {"status": "unknown", "reason": "NOT_INDEXED"}
             else:
                 publisher_id, status = catalogue[(title, artist, album)]
                 result = {"status": status, "track_id": publisher_id,
