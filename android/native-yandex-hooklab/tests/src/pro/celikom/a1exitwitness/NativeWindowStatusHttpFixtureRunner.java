@@ -30,7 +30,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
         final AtomicInteger requests=new AtomicInteger();
         HttpProvider(String origin) {this.origin=origin;}
 
-        private interface Consumer {void complete(String id,String status,String error);}
+        private interface Consumer {void complete(String id,String status,String error,String requestStatus,String state);}
         private void get(String path,Consumer consumer) {
             requests.incrementAndGet();
             Thread worker=new Thread(()->{
@@ -45,7 +45,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
                     if(http!=200) {
                         consumer.complete(null,null,
                             http==401?"login_required":http==429?"http_429":
-                            http>=500?"http_5xx":"http_rejected");
+                            http>=500?"http_5xx":"http_rejected",null,null);
                         return;
                     }
                     String body=new String(connection.getInputStream().readAllBytes(),
@@ -54,9 +54,10 @@ public final class NativeWindowStatusHttpFixtureRunner {
                     String id=value(body,"track_id");
                     String reason=value(body,"reason");
                     consumer.complete(id,status,"unknown".equals(status)?
-                        (reason==null?"identity_pending":reason):"");
+                        (reason==null?"identity_pending":reason):"",
+                        value(body,"request_status"),value(body,"state"));
                 }catch(Exception e) {
-                    consumer.complete(null,null,"network_or_response_error");
+                    consumer.complete(null,null,"network_or_response_error",null,null);
                 }finally {if(connection!=null)connection.disconnect();}
             },"status-fixture-http");
             worker.setDaemon(true);
@@ -65,13 +66,16 @@ public final class NativeWindowStatusHttpFixtureRunner {
 
         @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
             get("tracks/version-status?service=yandex&track_id="+id,
-                (publisher,status,error)->reply.done(status,error));
+                (publisher,status,error,requestStatus,state)->reply.done(
+                    NativeWindowSongPresence.exactCatalogueStatus(
+                        status,requestStatus,state),error));
         }
 
         @Override public void resolve(String title,String artist,String album,
                 long durationMs,NativeWindowSongPresence.MetadataReply reply) {
             get(NativeWindowSongPresence.metadataStatusPath(
-                title,artist,album,durationMs),reply::done);
+                title,artist,album,durationMs),
+                (id,status,error,requestStatus,state)->reply.done(id,status,error));
         }
     }
 
@@ -217,6 +221,18 @@ public final class NativeWindowStatusHttpFixtureRunner {
         waitForResult(presence);
         must("none".equals(presence.view().status),"Exact NONE with unknown duration");
         System.out.println(payload(presence,undurationed,seq+2,seq+2,owner,false));
+
+        // Exact endpoint keeps pending track_requests in request_status even
+        // when there is no replacement audio. UI must show PENDING, not NONE.
+        Case exactRequest=new Case("noncanonical-exact-request",
+            "Уже предложена","Artist","",185000,
+            "pending","9902",true,false,false);
+        presence.observe(exactRequest.id,"9902",seq+3,owner,true,
+            exactRequest.title,exactRequest.artist,exactRequest.album,exactRequest.duration);
+        waitForResult(presence);
+        must("pending".equals(presence.view().status),
+            "Exact pending track_request must close both CTA buttons");
+        System.out.println(payload(presence,exactRequest,seq+3,seq+3,owner,false));
 
         // Owner epoch invalidates any prior metadata response, including A->B->A.
         NativeWindowSongPresence stale=new NativeWindowSongPresence(api,()->{});
