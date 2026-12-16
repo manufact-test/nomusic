@@ -346,6 +346,36 @@ public final class NativeWindowSongPresenceTest {
         check(!numeric.matches("12346",109,2),
             "Closed numeric-song resolver rejects stale ownership");
 
+        // 24025560 owner audio is frozen. This audit reports exact field
+        // disagreement for the known catalogue reference but MUST NOT grant
+        // a status or a Publisher ID without the real server resolver.
+        check("K42498648_T1_A1_L1_D1_E0".equals(
+                NativeWindowSongPresence.known42498648MetadataAudit(
+                    "Хлоп-Хлоп","GUF, Птаха","Город дорог",163360)),
+            "All exact reference fields must compare equal");
+        check("K42498648_T1_A0_L1_D1_E0".equals(
+                NativeWindowSongPresence.known42498648MetadataAudit(
+                    "Хлоп-Хлоп","Птаха, Guf","Город дорог",163360)),
+            "Artist reordering/casing must be reported as a mismatch, NEVER guessed");
+        check("K42498648_T1_A1_L0_D1_E1".equals(
+                NativeWindowSongPresence.known42498648MetadataAudit(
+                    "Хлоп-Хлоп","GUF, Птаха","",163360)),
+            "Absent runtime album must be distinguishable from a correct album");
+        check("K42498648_T0_A1_L1_D0_E0".equals(
+                NativeWindowSongPresence.known42498648MetadataAudit(
+                    "Хлоп-хлоп","GUF, Птаха","Город дорог",165000)),
+            "Changed case and out-of-tolerance duration must not be silently normalized");
+        check("K42498648_T1_A1_L1_D1_E0".equals(
+                NativeWindowSongPresence.known42498648MetadataAudit(
+                    " Хлоп-Хлоп "," GUF, Птаха "," Город дорог ",163360)),
+            "Diagnostic trims fields exactly like the real observer");
+        numeric.observe("12347",null,110,2,true,
+            "Хлоп-Хлоп","GUF, Птаха","Город дорог",163360);
+        numericReplies.get(2).done(null,"unknown","not_indexed");
+        check("unknown".equals(status(numeric))
+                &&numeric.publisherForStatus("12347",110,2)==null,
+            "Reference audit must not synthesize catalogue presence or unlock actions");
+
         System.out.println("PASS: "+assertions+" publisher-only presence checks, "
             +"numeric display-ID metadata fallback, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
