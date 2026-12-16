@@ -2,9 +2,9 @@
 
 > **АКТУАЛЬНО ПОСЛЕ СБОРКИ 24025554 (16.12.2026):** APK 24025554 собрана, owner runtime ещё не проверен; ждём диагностику владельца. Вариант 2 продолжается только после разбора этой диагностики. В production exact endpoint ожидает service_track_id; MediaSession song.id остаётся current-song identity/stale fence, не catalogue/action ID. Новое ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md). Вариант 3 не начинать; музыка, FileInfo, Cipher, MediaSession, Passport, server/DB не трогать.
 
-> **АКТУАЛЬНО: OWNER FAIL APK 24025553.** Вариант 2 продолжается с разрешением владельца использовать существующий song.id как identity текущей песни только на status/UI consumer стороне. Прямой вызов exact endpoint с этим ID разрешён лишь после read-only подтверждения production contract; Publisher/service/action ID остаётся отдельным до доказательства обратного. Полное новое ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Вариант 3 не начинать; музыка и защищённые слои не трогать.
+> **ИСТОРИЧЕСКИЙ БЛОК: OWNER FAIL APK 24025553.** Его актуальные выводы и продолжение перенесены в новый handoff 24025554 выше. Не использовать этот старый блок как текущую точку старта.
 
-**Вариант 1 недостаточен. Вариант 2 продолжается после owner FAIL 24025553:** использовать существующий song.id только как current-song identity в status/UI consumer; direct API lookup с ним — только после read-only проверки production ID contract. Подтверждённый server catalogue/action ID остаётся отдельным. Полное текущее ДЗ находится в новом handoff, старые разделы ниже — история. **Вариант 3 резервный, не начат.** Музыка/Passport/server/БД вне scope.
+**Историческая формулировка до сборки 24025554.** Текущая реализация и следующие действия описаны в верхнем актуальном блоке и в handoff 24025554. Вариант 3 резервный, не начат. Музыка/Passport/server/БД вне scope.
 
 ---
 

@@ -23,7 +23,8 @@
 
 - Репозиторий: https://github.com/manufact-test/nomusic
 - Единственная рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214
-- HEAD на момент передачи: d8797c8dff9d786e256873bc9a569576e1a6f9d8
+- HEAD после документационного checkpoint: 668fcd3fecb633fc7807ad5249e2e5be1fd3e020
+- Source commit APK 24025554: d8797c8dff9d786e256873bc9a569576e1a6f9d8
 - Предыдущий исходный status-only fix: a3e78fc1e8b603b475b01c35abac934a9068bd7f
 - Исправление только тестового вывода: cf2e6ea59db82d3fed8c5e200e7fde6f4092f3d4
 - Build marker commit для 24025554: d8797c8dff9d786e256873bc9a569576e1a6f9d8
