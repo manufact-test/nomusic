@@ -5,6 +5,7 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
       - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
+      - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java'
