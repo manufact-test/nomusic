@@ -166,7 +166,13 @@ final class NativeCelikomWebPanel {
             &&current.ownerEpoch==trace.ownerEpoch&&current.revision==trace.revision
             &&windowPresence.matches(current.song==null?null:current.song.id,
                 trace.revision,trace.ownerEpoch);
-        if(applied&&verifiedId!=null&&!verifiedId.isEmpty()) {
+        if(applied&&(error==null||error.isEmpty())
+                &&("approved".equals(status)||"pending".equals(status)
+                    ||"none".equals(status))
+                &&verifiedId!=null&&!verifiedId.isEmpty()
+                &&windowPresence.matchesPublisher(
+                    current.song==null?null:current.song.id,verifiedId,
+                    trace.revision,trace.ownerEpoch)) {
             NativeCurrentSongStatusTrace.Context matched=
                 ExitCallsiteWitness.customerSongStatusTraceContext(
                     trace.correlationId,current.song,trace.ownerEpoch,current.stateSequence,
@@ -682,7 +688,8 @@ final class NativeCelikomWebPanel {
                             ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                             ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch()))) {
                     control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
-                    // Grant blocks the action; catalogue status must be refreshed, not overwritten with NONE.
+                    // Grant blocks the action; never overwrite catalogue presence with NONE.
+                    refreshWindowSongStatus();
                     send("notice",json("message",
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
@@ -714,7 +721,8 @@ final class NativeCelikomWebPanel {
                                 ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                                 ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
                             control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
-                            // Grant blocks the action; catalogue status must be refreshed, not overwritten with NONE.
+                            // Grant blocks the action; never overwrite catalogue presence with NONE.
+                            refreshWindowSongStatus();
                             send("notice",json("message",
                                 "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                         } else {
@@ -784,7 +792,7 @@ final class NativeCelikomWebPanel {
                             ||songState.hasSignedGrantApproval(pinned,control.ownerEpoch()));
                         if(grantArrived) {
                             control.markCurrentCustomerSongVersionApproved(pickerPublisherId,pinned.revision);
-                            // No synthetic NONE: the guarded native action rechecks catalogue status.
+                            refreshWindowSongStatus(); // Verify presence after an arriving grant.
                         }
                         if(grantArrived||!songState.same(pinned,true)
                                 ||!matchesPublisherForAction(pinned,pickerPublisherId)
@@ -870,7 +878,7 @@ final class NativeCelikomWebPanel {
                             ||control.hasVerifiedCurrentTrackReplacement(uploadPublisherId)
                             ||songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch())) {
                         control.markCurrentCustomerSongVersionApproved(uploadPublisherId,pinnedUpload.revision);
-                        // No synthetic NONE: the guarded native action rechecks catalogue status.
+                        refreshWindowSongStatus(); // Verify presence after confirmed grant.
                     }
                     else if("pending".equals(status)) {
                         songState.setVersionStatus(pinnedUpload,"pending");
