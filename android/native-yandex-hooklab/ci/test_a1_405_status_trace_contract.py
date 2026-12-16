@@ -444,7 +444,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertNotIn("prefetchCurrentCreatorKey(currentPin.id", EXIT)
         self.assertNotIn("armFreshPublisherSourceReload(manual.id", EXIT)
         self.assertNotIn("armFreshPublisherSourceReload(pinned.id", EXIT)
-        self.assertRegex(EXIT, r"armFreshPublisherSourceReload\\(\\s*exactPublisherTrackId\\s*\\)")
+        self.assertRegex(EXIT, r"armFreshPublisherSourceReload\(\s*exactPublisherTrackId\s*\)")
 
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
