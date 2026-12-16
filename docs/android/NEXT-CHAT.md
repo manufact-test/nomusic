@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — NEXT CHAT
 
+**Первое сообщение для следующего чата:**  
+[A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md)
+
 **Единственное актуальное ДЗ:**  
 [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md)
 
