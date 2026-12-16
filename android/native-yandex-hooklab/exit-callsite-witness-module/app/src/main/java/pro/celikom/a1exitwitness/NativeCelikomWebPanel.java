@@ -153,6 +153,18 @@ final class NativeCelikomWebPanel {
                                 lookupError=data.optString("reason","identity_pending");
                                 if(lookupError.isEmpty())lookupError="identity_pending";
                             }else lookupError="";
+                            // Evidence only. No fallback ID, no status override, no
+                            // producer/renderer/FileInfo touches. The saved trace
+                            // carries just exact-reference equality bits and the
+                            // actual duration, not title/artist/album or tokens.
+                            if(attempt==0&&windowPresence.generation()==requestGeneration
+                                    &&"unknown".equals(status)
+                                    &&"not_indexed".equalsIgnoreCase(lookupError)) {
+                                ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                                    "METADATA_FIELD_AUDIT","OBSERVED",durationMs,
+                                    NativeWindowSongPresence.known42498648MetadataAudit(
+                                        title,artist,album,durationMs));
+                            }
                             String outcome=(error!=null&&!error.isEmpty())||data==null
                                 ?"FAILED":status==null?"FAILED":
                                     status.toUpperCase(java.util.Locale.ROOT);
