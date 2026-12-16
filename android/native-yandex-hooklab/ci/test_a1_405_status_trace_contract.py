@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-# 24025559 recovery gate: status resolver restored to owner-tested 24025557 behavior; audio sources remain untouched.
+# 24025560 audio-owner identity gate: publisher IDs come only from the exact current source setter; MediaSession IDs remain UI pins.
 # Owner build-only trigger; this comment does not change runtime code.
 import re
 import unittest
@@ -434,6 +434,18 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("exactCatalogueStatus(", runner)
         self.assertIn('traceReason=error==null||error.isEmpty()?"STATUS_ONLY":error', PANEL)
 
+    def test_owner_audio_reselect_uses_source_bound_publisher_id_not_media_session_id(self):
+        self.assertIn("currentExactPublisherTrackIdForSource()", EXIT)
+        self.assertIn("whenCurrentTrackAudioReady(exactPublisherTrackId", EXIT)
+        self.assertIn("prefetchCurrentCreatorKey(exactPublisherTrackId)", EXIT)
+        self.assertIn("stopExactCurrentPlayerOnApplicationLooper(exactPublisherTrackId)", EXIT)
+        self.assertNotIn("whenCurrentTrackAudioReady(manual.id", EXIT)
+        self.assertNotIn("prefetchCurrentCreatorKey(manual.id", EXIT)
+        self.assertNotIn("prefetchCurrentCreatorKey(currentPin.id", EXIT)
+        self.assertNotIn("armFreshPublisherSourceReload(manual.id", EXIT)
+        self.assertNotIn("armFreshPublisherSourceReload(pinned.id", EXIT)
+        self.assertRegex(EXIT, r"armFreshPublisherSourceReload\\(\\s*exactPublisherTrackId\\s*\\)")
+
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)
@@ -449,7 +461,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025559)
+        self.assertEqual(int(configured.group(1)), 24025560)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
         self.assertIn("int(version_code) > 24025550", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
