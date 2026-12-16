@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER RUNTIME PENDING; STATUS PROBLEM #2 OPEN  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS PROBLEM #2 OPEN  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
 **Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
@@ -10,20 +10,20 @@
 
 ## 0. Первое правило
 
-Не начинай с изменений кода. Сначала установи фактическое состояние последней APK 24025560 и зафиксируй, проверял ли владелец её на единственном HONOR 50. В доступной истории есть build SUCCESS, но нет owner runtime PASS/FAIL. Не додумывай результат и не объявляй сборку рабочей.
+Не начинай с изменений аудиокода. 17.12.2026 владелец прямо подтвердил, что последняя установленная APK вернула слышимую подмену; позднее найденный документ «Диагностический отчёт и план» прямо связывает этот результат с 24025560 на HONOR 50. Поэтому по слышимой аудиоподмене есть owner-positive evidence, не заставлять владельца повторять тот же тест. При этом полный матричный тест оригиналов/переключений/паузы в доступной доказательной базе не зафиксирован; не объявлять окончательное принятие всего A1-405. Аудиокод заморожен. Следующая работа — только status-only «Хлоп-Хлоп» без слепых правок.
 
 Не проси повторно объяснять историю «Хлоп-Хлоп», заново присылать скриншоты или тестировать несколько промежуточных APK. Вся известная история и точные ограничения записаны в HISTORY ledger.
 
 ## 1. Точка старта и текущий candidate
 
 - Last source/build commit before documentation consolidation: 167e17cdcb20733646a058f15686eac5a43fce28. Current branch HEAD is later because of docs-only commits; verify it live.
-- Последний owner APK candidate: versionCode 24025560.
+- Последняя APK с подтверждённым владельцем восстановлением слышимой подмены: versionCode 24025560 (уточнено 17.12.2026).
 - Build run: https://github.com/manufact-test/nomusic/actions/runs/49910527115 — SUCCESS.
 - Artifact ID: 17049009862, name celikom-a1-405-honor50-apk.
 - Package: pro.celikom.yandex.nativeclonelab.
 - Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
 - Install mode: UPDATE_EXISTING; no uninstall, data clear, logout or reinstall.
-- Build workflow marks native_runtime_tested=false. APK 24025560 is NOT owner-accepted until the owner reports actual HONOR 50 behavior.
+- Build workflow itself marks native_runtime_tested=false (CI does not run on the owner's phone). Separate owner report from 17.12 confirms audible audio restoration on HONOR 50; do not mistake CI metadata for a later negative runtime result. Full scenario/CTA acceptance is not yet documented.
 - Exact APK SHA-256 was not present in the retrieved build metadata. Do not invent it; if needed, verify the artifact before presenting a hash.
 
 ### What changed in 24025560
@@ -36,17 +36,13 @@ This is not just another status-only build. It contains an audio identity repair
 
 Relevant commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc, build marker 167e17cdcb20. The final native renderer observer JVM run 49910380970 passed. The owner build 49910527115 passed. Neither proves audible replacement on the phone.
 
-## 2. Task A — establish 24025560 owner result
+## 2. Task A — 24025560 owner audio clarification (17.12.2026)
 
-1. Check current conversation/files for an already supplied owner result or diagnostic after 24025560. Do not ask for information already present.
-2. If the owner has installed and tested it, record exactly:
-   - approved CELIKOM song in «Наши песни»: CELIKOM audio or original;
-   - approved CELIKOM song in «Моя волна»: CELIKOM audio or original;
-   - song without CELIKOM version: original playback preserved;
-   - switching / A→B→A, pause/resume and seek: any wrong-source or stale-audio behavior.
-3. If no owner result exists, ask one concise question about the outcome of the already-built 24025560. Do not build another APK first.
-4. If audio PASS: freeze audio-related files and do not touch them during the status task.
-5. If audio FAIL: do not immediately patch or roll back. Compare only the 24025560 audio changes against the last explicit owner audio PASS on 24025546 and the frozen source baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261. Identify the earliest failing causal edge. Do not reset the branch or use 24025557/24025559 as known-good audio versions. Propose one scoped correction with positive and negative tests; do not package a new APK until the owner evidence and test gates justify it.
+- Владелец прямо сообщил, что последняя установленная версия **вернула слышимую CELIKOM-аудиоподмену** и что дополнительных исправляющих APK после неё не было.
+- Документ из пользовательских файлов «Диагностический отчёт и план», созданный после сборки, указывает 24025560 и HONOR 50 как последнюю проверку с вернувшимся звуком. Это подтверждает связь номера и owner feedback, которую старый handoff пропустил.
+- **Аудиокод заморожен**, никаких новых APK, никаких повторных просьб воспроизвести уже подтверждённое восстановление звука. Отдельные детали матрицы оригиналов, A→B→A, pause/resume, seek в этой передаче не подтверждены — не выдавать аудио за полностью принятую матрицу.
+- Сохранить соответствующий owner-positive fact без коммита raw owner TXT или личных данных. Не применять предложения из неканонического отчёта о fuzzy matching, дефисах/регистре, title-only, локальном ложном совпадении и UNKNOWN→NONE: они прямо противоречат строгому контракту ниже.
+- Продолжать **только** Task B: status-only investigation без вмешательства в audio/FileInfo/Cipher/renderer, Account/Passport или A1-404.
 
 ## 3. Task B — status problem #2: «Хлоп-Хлоп» / NOT_INDEXED
 
@@ -108,7 +104,7 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 ## 5. Acceptance criteria
 
 A1-405 is not complete until:
-1. 24025560 (or a single justified successor) has an explicit owner result on HONOR 50 proving CELIKOM audio substitution and preserved original playback.
+1. 24025560 has an explicit owner-positive result on HONOR 50 proving audible CELIKOM substitution restored; preserved original playback and full switching/pause/seek matrix still require separate documented acceptance before overall A1-405 completion.
 2. Audio code is then frozen during status-only work.
 3. The exact cause of the «Хлоп-Хлоп» NOT_INDEXED result is proven from the real Android metadata tuple versus the catalogue row, or the precise missing-evidence blocker is documented.
 4. APPROVED / PENDING / confirmed NONE / UNKNOWN and both CTAs obey the strict catalogue identity contract.
