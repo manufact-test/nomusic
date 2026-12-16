@@ -486,7 +486,7 @@ assertButtons(true, true, "unknown", checking);
 // Java NativeWindowSongPresence after real HTTP, never hand-authored JS payloads.
 if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
   const cases = JSON.parse(readFileSync(process.env.A1_405_HTTP_JVM_PAYLOADS, "utf8"));
-  assert.equal(cases.length, 16, "HTTP fixture must exercise the complete UI status set");
+  assert.equal(cases.length, 17, "HTTP fixture must exercise the complete UI status set");
   const actualHttpUI = buildRenderer();
   actualHttpUI.q("[data-suggest-panel]").hidden = true;
   actualHttpUI.q("[data-upload-panel]").hidden = true;
@@ -504,7 +504,7 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       true, "HTTP-derived status label must reach the actual renderer");
   }
   assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
-  assert.equal(actualHttpUI.state.trackId, "9901",
+  assert.equal(actualHttpUI.state.trackId, "9902",
     "Exact Publisher ID after metadata cases must be the current one");
   console.log("HTTP_INTEGRATION_RENDERER_PASS");
 }
