@@ -419,6 +419,10 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn('"METADATA_RESOLUTION"', PANEL)
         self.assertIn('"CANONICAL_RETRY"', PANEL)
         self.assertIn('lookupError=data.optString("reason","identity_pending")', PANEL)
+        self.assertIn("NativeWindowSongPresence.exactCatalogueStatus(", PANEL)
+        self.assertIn('data.optString("request_status","")', PANEL)
+        self.assertIn('data.optString("state","")', PANEL)
+        self.assertIn("exactCatalogueStatus(", runner)
         self.assertIn('traceReason=error==null||error.isEmpty()?"STATUS_ONLY":error', PANEL)
 
     def test_build_version_is_monotonic_and_update_existing(self):
