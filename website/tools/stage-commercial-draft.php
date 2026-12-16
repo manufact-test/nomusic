@@ -23,10 +23,17 @@ try{
         throw new RuntimeException('Live approved FAQ seed differs from candidate');
     $t=file_get_contents($app.'/'.$paths[0]);$m=file_get_contents($app.'/'.$paths[1]);$s=file_get_contents($seedPath);
     $candidate=json_decode(file_get_contents($base.'/app/Config/commercial-prelaunch-draft.json'),true,512,JSON_THROW_ON_ERROR);
+    if($argv[1]==='--plan'){
+        // A live read-only check must not create or alter the lock file.
+        $lock=getenv('CELIKOM_SITE_WRITE_GATE_FILE');
+        if(!is_string($lock)||!is_file($lock)||is_link($lock)||(fileperms($lock)&0777)!==0600)
+            throw new RuntimeException('Existing private CMS lock required');
+    }
     $gate=\Celikom\Website\CmsWriteQuiescence::snapshot($public);
     try{
         $pdo=\Celikom\Website\Database::connect(\Celikom\Website\CmsConfig::databaseSettings());
         if($argv[1]==='--plan'){
+            $pdo->exec('SET SESSION TRANSACTION READ ONLY');
             $result=\Celikom\Website\CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$candidate)['report'];
         }else{
             if(!ctype_digit($argv[5]))throw new RuntimeException('Numeric CMS actor required');
@@ -45,7 +52,7 @@ try{
     'Live approved FAQ seed differs from candidate','Only a protected staging CMS is allowed',
     'Existing reviewed publication and draft required','Owner has unpublished draft edits; reconcile separately',
     'Stale or invalid preflight digest','Active CMS actor required','Publication changed before draft save',
-    'Concurrent draft save refused','Existing stable installation link missing','Numeric CMS actor required','Private CMS media directory required','Backup does not match planned publication','CMS changed after backup; no write'];
+    'Concurrent draft save refused','Existing stable installation link missing','Numeric CMS actor required','Existing private CMS lock required','Private CMS media directory required','Backup does not match planned publication','CMS changed after backup; no write'];
     $reason=in_array($message,$safe,true)||preg_match('/^Owner (?:content conflict: [a-z0-9.]+|FAQ conflict: faq-question-[0-9]+\/[a-z_]+|FAQ ID conflict: faq-question-[0-9]+)$/D',$message)?$message:'Protected CMS preflight or save refused; inspect privately';
     fwrite(STDERR,$reason."\n");exit(1);
 }

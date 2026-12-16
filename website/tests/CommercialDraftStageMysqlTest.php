@@ -32,7 +32,14 @@ try{
     $plan=fn()=>CommercialDraftStage::plan($pdo,$gate,$app,$t,$m,$s,$c);
     $save=fn($hash,$id=null,$bundle=null)=>CommercialDraftStage::save($pdo,$gate,$app,$t,$m,$s,$c,$hash,$id??$actor,
         $bundle??$base.'/private/backup',$base.'/private/media',$base.'/public',$key);
+    $pdo->exec('SET SESSION TRANSACTION READ ONLY');
     $a=$plan();$hash=$a['report']['plan_sha256'];
+    // Prove the same read-only connection can plan but cannot change CMS rows.
+    $blocked=false;
+    try{$pdo->exec('UPDATE content_drafts SET optimistic_version=optimistic_version+1 WHERE id=1');}
+    catch(PDOException $e){$blocked=true;}
+    check($blocked,'Read-only preflight SQL accepted a write');
+    $pdo->exec('SET SESSION TRANSACTION READ WRITE');
     check($a['report']['changed']&&$a['report']['published_id']===$p&&$a['report']['draft_version']===$v,'Bad plan');
     check(CmsDraftStore::get($pdo)['version']===$v&&CmsRevisions::publishedId($pdo)===$p,'Plan wrote DB');
     reject(fn()=>$save(str_repeat('0',64)),'Stale or invalid');

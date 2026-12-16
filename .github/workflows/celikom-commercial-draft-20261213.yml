@@ -63,6 +63,7 @@ jobs:
           extensions: pdo_mysql, sodium, gd
           tools: none
           coverage: none
+      - run: bash -n website/tools/floki-commercial-readonly-preflight.sh
       - run: php -l website/tools/stage-commercial-draft.php
       - run: php website/tests/CommercialDraftStageMysqlTest.php
   live-anonymous-read-only:
