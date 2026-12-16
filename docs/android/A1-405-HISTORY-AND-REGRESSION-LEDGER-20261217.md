@@ -1,0 +1,153 @@
+# CELIKOM Android A1-405 — история задач и регрессий
+
+**Актуальность:** 17.12.2026  
+**Назначение:** исторический журнал решений и ошибок. Это не инструкция к выполнению. Текущее ДЗ находится в [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md).
+
+Репозиторий: manufact-test/nomusic  
+Рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214  
+Проверенный HEAD на момент фиксации: 167e17cdcb20733646a058f15686eac5a43fce28.
+
+## 1. Разделение задач — не смешивать
+
+### A1-405 Account / Passport P0
+Отдельная P0-работа по системному Android Account / Passport access prompt. Исправления и проверки уже объединены в текущую рабочую ветку. Считать этот контур закрытым в рамках текущего ДЗ и не переделывать. Не менять SyncAdapter, Authenticator, account flow, permissions, package/signer или Passport.
+
+### A1-404 current-song UI / кнопки
+Отдельная параллельная работа. Не перетаскивать её задачи в A1-405 и не переписывать кнопки/current-song UI под видом исправления статуса. Для текущей задачи разрешён только узкий статусный consumer и его безопасные CTA-решения.
+
+### A1-405 song status
+Текущий статусный вопрос: для некоторых уже отображаемых песен нет подтверждённого каталожного ID, поэтому сервер возвращает UNKNOWN / NOT_INDEXED. В частности, контрольный кейс — «Хлоп-Хлоп» (GUF, Птаха), Yandex track ID 42498648. Это отдельная status-only задача, а не повод менять музыкальный движок.
+
+### A1-405 audio substitution
+После owner FAIL на 24025559 появился отдельный P0 по аудиоподмене. Последняя сборка 24025560 содержит новую попытку привязать grant/reselect к Publisher ID точного текущего source setter. Её runtime-проверка владельцем на HONOR 50 в доступных документах не зафиксирована. До подтверждения нельзя считать аудио ни восстановленным, ни окончательно сломанным.
+
+## 2. История статусного поиска
+
+### 15–16 декабря: от exact Publisher ID к metadata resolver
+
+1. **Вариант 1 — точный Publisher Track ID.** Этот путь уже существовал: статусный запрос по подтверждённому Publisher ID с защитой revision и ownerEpoch. Он оказался недостаточным для песен, у которых в текущем состоянии не было exact Publisher ID. MediaSession ID не является автоматически Publisher/service_track_id.
+
+2. **Вариант 2 — metadata lookup.** Владелец разрешил отдельный status-only поиск по уже отображаемой композиции. Серверный resolver ищет в существующем каталоге по четырём полям: title, artist, album и duration. Требуются точное совпадение первых трёх полей, допуск по длительности ±1500 мс и ровно одна строка каталога. Только тогда возвращается проверенный service_track_id и статус. Ноль или несколько совпадений дают UNKNOWN, а не NONE.
+
+3. **Вариант 3 — status-alias index.** Только резервная идея. Не реализована и не разрешена к самостоятельному запуску.
+
+### Что именно произошло с альбомом
+
+- Коммит **4eef95a5dda1**: в NativeCelikomWebPanel.refreshWindowSongStatus() добавили передачу state.song.album в NativeWindowSongPresence.observe(). Это изменение статусного вызова: оно передаёт уже имеющееся поле album в metadata observer. Оно само по себе не доказывает, что MediaSession действительно предоставил непустой и правильный album.
+- С этого момента статусный resolver получает title, artist, album и durationMs. Поэтому повторно «добавлять album в observe» без проверки фактического значения нельзя.
+- Коммит **63d4aec1ab28**: MediaSession displayed ID оставлен UI identity, но metadata lookup разрешён и при неканоническом displayed ID. Это не разрешает использовать этот ID как service_track_id.
+- Коммит **83823fe37d2d**: статусный слой получил одного владельца состояния, один metadata read, safety-only отношение к signed grants и HTTP trace context.
+- Коммит **7d698b494d71**: добавлены только канонические Unicode NFC/NFD и whitespace-варианты. Все четыре поля сохраняются; title-only или fuzzy matching не добавлялись.
+
+### Неудачная попытка с порядком исполнителей
+
+В одном из промежуточных экспериментов metadata resolver расширяли перестановкой порядка исполнителей и изменением регистра/формы записи. Для «Хлоп-Хлоп» добавили локальный fixture, который искусственно возвращал ID 42498648 для варианта «Птаха, Guf».
+
+В коммите **c549351a34fd** эту расширенную нормализацию и синтетический fixture удалили. Это было правильное исправление доказательной базы: локальный fake response не подтверждает, что production-каталог действительно содержит такую альтернативную строку. Не возвращать эту логику без фактического сравнения записи каталога и Android metadata tuple.
+
+## 3. Что доказали owner diagnostics по статусу
+
+### APK 24025553
+
+- В диагностике было 11 metadata responses: 5 APPROVED и 6 UNKNOWN / NOT_INDEXED.
+- HTTP JSON, callback delivery и применение статуса прошли. Следовательно, это не общий сетевой сбой и не потерянный callback.
+- Сервер вернул NOT_INDEXED для шести запросов. Это означает, что текущий metadata tuple не дал уникального совпадения в resolver, а не доказывает NONE.
+
+### APK 24025557
+
+- Шесть status-only metadata queries: четыре APPROVED и два UNKNOWN / NOT_INDEXED.
+- corr=106 владелец связал с «Хлоп-Хлоп» — GUF, Птаха, Yandex album 62048 / track 42498648.
+- HTTP, JSON, callback и WINDOW_STATUS_APPLY прошли; серверный результат остался NOT_INDEXED.
+- Диагностика обезличена: в ней есть digest, а не фактические title/artist/album/duration. Поэтому по одному TXT нельзя утверждать, какое именно поле не совпало.
+
+### Известная запись каталога для контрольного трека
+
+В сохранённой read-only проверке каталога зафиксирована запись:
+- service_track_id: 42498648;
+- title: «Хлоп-Хлоп»;
+- artist: GUF, Птаха;
+- album: «Город дорог»;
+- duration_ms: 163360;
+- статус в той проверке: approved.
+
+Это известная сторона сравнения. Вторая сторона — фактический tuple, отправленный Android для corr=106. Пока точное сравнение этих двух сторон документально не завершено. Нельзя объявлять причиной «нехватку альбома» только потому, что когда-то поле album добавляли в вызов observer.
+
+## 4. История аудиоподмены и регрессий
+
+### 15 декабря: восстановление MAINLINE-1
+
+- Owner FAIL на 24025545 показал, что аудиоподмена не работает.
+- Коммиты **5f1469468e1d**, **4837020e77ca** и **886b36b81908** восстанавливали независимость принятого MAINLINE-1 audio path от строгой status/UI корреляции:
+  - аудио-регистрация FileInfo request и grant warm-up не должны зависеть от успешного MediaItem/status witness;
+  - аудио grant cache не должен инвалидироваться из-за неизвестной UI revision;
+  - audio warm-up должен происходить до потенциально неудачной status/UI корреляции.
+- Владелец сообщил, что на **24025546** слышимая CELIKOM-подмена вернулась. Это последнее явно зафиксированное положительное owner-подтверждение звука в доступной истории. Статусы и CTA при этом оставались незавершёнными.
+
+### Status-only итерации после 24025546
+
+24025548–24025557 развивали статусный вариант 2: allowlist, обработку успешного HTTP-ответа, metadata lookup, trace, pending request normalization и защиту от ложных NONE. Это не следует путать с аудио acceptance.
+
+### 24025558 → 24025559
+
+- Для 24025558 зафиксирована runtime-регрессия статусного resolver fan-out.
+- Коммит **c549351a34fd** откатил расширенную status metadata resolver логику к поведению 24025557; сборка 24025559 вернула прежнее статусное поведение.
+- Владелец затем сообщил, что на 24025559 аудиоподмена отсутствует.
+- Сравнение APK 24025557 и 24025559 показало одинаковое содержимое всех девяти извлечённых файлов внутреннего CELIKOM module APK, включая dex и ресурсы. Это не объясняет runtime FAIL и не доказывает, что установка/кэш виноваты.
+- Важная коррекция старой документации: семь DTO_PATCH событий в диагностике 24025557 не являются owner PASS по слышимой подмене. 24025557 нельзя называть доказанной audio-good версией. 24025559 тоже не является audio-good rollback.
+
+### Frozen baseline и граница доказательств
+
+Frozen source baseline: **3be79daffb46944b3a8fa7dd3f6cc72e7b61e261**. Не делать checkout всей ветки на этот commit: в текущей ветке также находятся status-only и Account/Passport исправления. Это техническая точка сравнения, а не разрешение на полный reset.
+
+Не считать доказательством слышимой подмены:
+- DTO_PATCH;
+- APPROVED или signed grant;
+- AUDIO_RANGE;
+- Cipher passthrough;
+- Codec start / AudioTrack play;
+- зелёный CI или успешную сборку.
+
+Решающее доказательство — реальный звук CELIKOM на HONOR 50.
+
+## 5. Последнее изменение аудиокода и APK 24025560
+
+После handoff от 16.12 были сделаны отдельные source changes:
+
+- **160d0a9f349d** — добавлен accessor currentExactPublisherTrackIdForSource(): Publisher TrackID берётся из lineage точного текущего original source setter. MediaSession ID не подставляется.
+- **b32cf275ac08** — разрешено использовать точный ID текущего source setter для grant prefetch до полной player/Period attestation; при этом требуются актуальное setter lineage, generation, живой source object и валидный exact TrackID. Для source-reload ticket остаются более строгие проверки.
+- **140cc3f3ac46** — owner stop/reselect, fresh source reload и creator prefetch переключены на exactPublisherTrackId из текущего source setter, а не на pinned MediaSession ID.
+- **f7c04bee9cc** — добавлен нужный import/validator.
+- **167e17cdcb20** — build-only commit для одной APK 24025560.
+
+Проверки/артефакт:
+- Native renderer observer JVM gate: run **49910380970 SUCCESS**.
+- Owner build: run **49910527115 SUCCESS**.
+- Artifact: **17049009862**, celikom-a1-405-honor50-apk, размер архива 52,150,108 bytes.
+- versionCode 24025560; package pro.celikom.yandex.nativeclonelab; UPDATE_EXISTING; owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Build workflow явно фиксирует native_runtime_tested=false. Это собранный owner candidate, не runtime PASS. SHA-256 самой APK в доступной записи пока не зафиксирован; не выдумывать его.
+
+## 6. Текущая доказательная картина
+
+1. Последний известный положительный owner audio result — 24025546.
+2. 24025559 получил owner FAIL по слышимой подмене.
+3. 24025560 — более поздняя audio identity repair candidate, собрана успешно, но owner runtime result в доступных документах отсутствует.
+4. Status problem #2 остаётся открытой: для «Хлоп-Хлоп» resolver возвращал NOT_INDEXED, хотя отдельная read-only запись каталога для ID 42498648 известна.
+5. Фактический Android tuple, отправленный в corr=106, пока не сопоставлен с каталожной записью по каждому полю.
+6. Album уже передаётся в status observer с 4eef95a5; это не подтверждает корректность/непустоту значения album в runtime.
+7. Variant 3 не начинался и не разрешён.
+
+## 7. Запреты, вытекающие из истории
+
+- Не откатывать всю ветку на frozen baseline или на APK 24025557/24025559.
+- Не считать 24025557/24025559 подтверждёнными рабочими аудиоверсиями.
+- Не менять audio/FileInfo/Cipher/renderer/source setter/grant cache ради статусной задачи.
+- Не менять A1-404 current-song UI/buttons, Account/Passport, Windows/extension, package/signer, original Yandex installation.
+- Не подменять MediaSession ID значением service_track_id / Publisher ID.
+- Не убирать album или duration из строгого metadata match.
+- Не переходить на title-only, fuzzy, artist-order/case guessing или фиктивные ответы теста.
+- NOT_INDEXED/UNKNOWN не превращать в NONE; не открывать CTA без verified catalogue ID.
+- Не менять production server/DB, не запускать deploy, SQL writes или migrations.
+- Не собирать серию промежуточных APK; не просить владельца многократно переустанавливать приложение.
+- Raw owner TXT, токены и приватные данные не коммитить.
+
+**Текущее исполняемое ДЗ — только в A1-405-NEXT-CHAT-HANDOFF-20261217.md.**
