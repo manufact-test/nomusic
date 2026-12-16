@@ -49,6 +49,11 @@ final class NativeWindowSongPresence {
                 return "Проверка версии временно ограничена. Повторите позже.";
             if("http_5xx".equals(error))
                 return "Сервер CELIKOM временно недоступен. Повторите проверку.";
+            // A successful metadata lookup with no unique catalogue row is NOT
+            // a network failure and NOT a verified NONE. Never imply that the
+            // replacement definitely does not exist when identity is unproven.
+            if("not_indexed".equalsIgnoreCase(error))
+                return "Песня пока не найдена в каталоге CELIKOM";
             return "Не удалось проверить версию песни CELIKOM";
         }
     }
@@ -383,6 +388,23 @@ final class NativeWindowSongPresence {
             +"_L"+("Город дорог".equals(actualAlbum)?"1":"0")
             +"_D"+(Math.abs(durationMs-163360L)<=1500L?"1":"0")
             +"_E"+(actualAlbum.isEmpty()?"1":"0");
+    }
+
+    /**
+     * Privacy-safe read-only classification of the status source. Used for the
+     * second owner case: My Wave songs without a verified catalogue identity.
+     * Never changes status, creates a Publisher ID or controls playback.
+     */
+    static String statusInputAudit(boolean signedIn,boolean hasTrack,
+            boolean exactPublisherId,String title,String artist,String album,long durationMs) {
+        if(!hasTrack)return "NO_VISIBLE_SONG";
+        if(!signedIn)return "SIGNED_OUT";
+        if(exactPublisherId)return "EXACT_PUBLISHER";
+        if(title==null||title.trim().isEmpty())return "METADATA_MISSING_TITLE";
+        if(artist==null||artist.trim().isEmpty())return "METADATA_MISSING_ARTIST";
+        if(durationMs<1000L||durationMs>86400000L)return "METADATA_INVALID_DURATION";
+        if(album==null||album.trim().isEmpty())return "METADATA_EMPTY_ALBUM";
+        return "METADATA_WITH_ALBUM";
     }
 
     /** Exact GET can carry pending track_requests separately from audio status. */
