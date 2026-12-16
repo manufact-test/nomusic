@@ -1,4 +1,4 @@
-АКТУАЛЬНО НА 16.12.2026: OWNER APK 24025553 СОБРАНА И ПРОВЕРЕНА
+АКТУАЛЬНО НА 16.12.2026: APK 24025553 СОБРАНА И ПРОВЕРЕНА ПО SIGNATURE/PROVENANCE; OWNER STATUS ACCEPTANCE = FAIL
 
 Единственная APK для следующей проверки на HONOR 50:
 CELIKOM-A1-405-HONOR50-24025553.apk
@@ -188,3 +188,14 @@ APK SHA-256: d99591f87e73396616b0dcbcec0cdf0762801cb6d40d4bc8c4d9370368b989e6
 Сохранить один ПОЛНЫЙ diagnostic TXT после теста и краткое наблюдение: в каком сценарии работало/не работало, действительно ли звучала CELIKOM-версия.
 
 Account / Passport P0 уже признан завершённым, отдельное расследование/принудительную проверку по старой части B не повторять. Системные аккаунты не менять. Никаких GitHub Release/Draft и публикации.
+
+
+OWNER ACCEPTANCE RESULT — APK 24025553 (16.12.2026)
+
+Владелец проверил 24025553 на HONOR 50 и сообщил FAIL по статусному поведению: заметного изменения нет. В «Моей волне» и альбоме большинство песен определяется, но остаются повторяющиеся UNKNOWN. На скриншотах UNKNOWN для «Ты знаешь, мама — FEARSTbeats» в My Wave и «Хлоп-Хлоп — Птаха, GUF» в CELIKOM album. «Как в 2010» сначала не определилась при первом входе в My Wave, затем определилась после выхода/возврата. При UNKNOWN обе CTA закрыты; это правильная fail-closed защита, не открывать их без подтверждённого NONE.
+
+Диагностика CELIKOM-A1-Diagnostics-1797415978547.txt содержит V24025553 и 3107 строк. 11 METADATA_HTTP_RESULT: 5 APPROVED, 6 UNKNOWN/NOT_INDEXED. Все получили HTTP JSON, callback и WINDOW_STATUS_APPLY. Многократно PRESENCE_DECISION/SKIPPED/NO_EXACT_PUBLISHER_TRACK_ID. MEDIASESSION_SNAPSHOT/PUBLISHED и CUSTOMER_CURRENT_SONG/IDENTITY/EXACT_TRACK_ID показывают, что существующая текущая MediaSession identity есть, хотя publisher_digest может быть NONE. TXT хеширует metadata, поэтому не сопоставлять digest конкретному названию. Приватный TXT не коммитить.
+
+Владелец разрешил использовать уже существующий song.id из выбранной активной MediaSession как identity текущей песни для status/UI и stale fencing. Это не разрешение менять MediaSession producer/hooks, NativeCurrentSong, FileInfo или музыку. Не считать этот ID равным tracks.service_track_id без read-only подтверждения фактического production contract. Exact status endpoint можно вызывать с ним только если contract доказывает ожидаемый ID type; Suggest/Upload всегда используют подтверждённый сервером catalogue/action ID.
+
+Полное новое ДЗ: docs/android/A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md. Продолжать вариант 2; вариант 3 не начинать. Следующая APK не создаётся до полного integration test gate и Android source compile PASS. Музыка, подмена, FileInfo, Cipher, MediaSession, playback, Passport, Android Account, vendor XAPK, сервер и БД не изменялись.
