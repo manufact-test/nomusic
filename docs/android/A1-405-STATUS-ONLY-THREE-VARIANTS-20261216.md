@@ -1,22 +1,8 @@
 # CELIKOM A1-405 — актуальное состояние карты решений
 
-> **АКТУАЛЬНО ПОСЛЕ СБОРКИ 24025554 (16.12.2026):** APK 24025554 собрана, owner runtime ещё не проверен; ждём диагностику владельца. Вариант 2 продолжается только после разбора этой диагностики. В production exact endpoint ожидает service_track_id; MediaSession song.id остаётся current-song identity/stale fence, не catalogue/action ID. Новое ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md). Вариант 3 не начинать; музыка, FileInfo, Cipher, MediaSession, Passport, server/DB не трогать.
+> **АКТУАЛЬНО ПОСЛЕ OWNER FAIL APK 24025557 (16.12.2026):** текущая задача и обязательное ДЗ следующему чату — [A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md). Диагностика 24025557 уже получена: 4 APPROVED, 2 UNKNOWN/NOT_INDEXED; последняя проверка corr=106 — песня «Хлоп-Хлоп» по Yandex track ID 42498648. Вариант 2 продолжается. Вариант 3 не начинать. Музыку, подмену, FileInfo, Cipher, MediaSession, playback, Passport, Android Account, vendor XAPK, server/DB не трогать.
 
-> **ИСТОРИЧЕСКИЙ БЛОК: OWNER FAIL APK 24025553.** Его актуальные выводы и продолжение перенесены в новый handoff 24025554 выше. Не использовать этот старый блок как текущую точку старта.
-
-**Историческая формулировка до сборки 24025554.** Текущая реализация и следующие действия описаны в верхнем актуальном блоке и в handoff 24025554. Вариант 3 резервный, не начат. Музыка/Passport/server/БД вне scope.
-
----
-
-## История карты (ниже сохранены исходные варианты и прежние состояния; старые указания ожидать диагностику и версии APK не действуют)
-
-**АКТУАЛЬНО 16.12.2026: owner-signed APK `24025550` собрана и выдана прямым файлом; проверка на HONOR 50 ещё не получена.** [SUCCESS build run 49741964133](https://github.com/manufact-test/nomusic/actions/runs/49741964133), artifact `16972363493`, APK SHA-256 `be324d6b49230a1b1e4525e2126c226e75e0832d673ec6174a479db39613ae6f`, `UPDATE_EXISTING` над `24025549`; source `372c19f`. Статусные тесты [49741751061](https://github.com/manufact-test/nomusic/actions/runs/49741751061) PASS. Причина FAIL предыдущей версии: успешный response с `error=""` ошибочно отбрасывался, `unknown` показывался как вечное checking; оба исправлены в статусном слое. **Текущий раздел 20 основного ДЗ.** Вариант 2 продолжается, вариант 3 резервный, музыка и Passport НЕ тронуты.
-
-**Обновление после проверки 24025549 (16.12.2026):** владелец подтвердил FAIL: всегда отображается «Проверяем наличие версии CELIKOM…», обе CTA неактивны. В коде второго варианта найдена точная ошибка: пустая строка `error=""` при успешном HTTP считалась ошибкой (`if(error!=null||data==null)`), в результате ответ не попадал в status observer, а `unknown/identity_pending` маскировался как вечное checking. Исправлено в status-only коммите `3f9a4dd`; test fix `d89358c`, CI [49741751061](https://github.com/manufact-test/nomusic/actions/runs/49741751061) PASS. Готовится единственная APK `24025550` UPDATE_EXISTING поверх `24025549`; HONOR 50 не проверен. **Вариант 3 не начинать, музыку/Passport/server не менять.**
-
-**СОСТОЯНИЕ 16.12.2026 — APK `24025549` ГОТОВА, OWNER-ПРИЁМКА НЕ ПРОШЛА И НЕ ПРОВАЛЕНА (ещё нет результатов):** [build 49661031082](https://github.com/manufact-test/nomusic/actions/runs/49661031082) SUCCESS, artifact `16937401996`, подписана прежним owner signer, SHA256 `b948ebb52b9b4201f80972fb1fa9e0f609361a508ad48988a29c25b5c2a21a51`, `UPDATE_EXISTING`, прямой файл передан владельцу. Исправление только клиентского status GET allowlist, сервер/музыка/Passport не тронуты. Продолжаем вариант 2; вариант 3 резервный. Ждать owner диагностику именно 24025549.
-
-**UPDATE 16.12.2026: OWNER FAIL на 24025548.** Ошибка второго варианта найдена в статусном API allowlist Android: `NativeOwnerControlPlane.customerGetAllowed()` отвергал `version-status-by-metadata` как `invalid_request` до HTTP. Это исправлено в `e6dd0f6` (строгий новый маршрут + тест), инициирована одна build-only APK `24025549` через run `49661031082`; результат HONOR 50 ещё неизвестен. Вариант 2 продолжается, вариант 3 не запускать. Музыку/подмену/Passport/server не трогать.
+> **ИСТОРИЧЕСКИЕ HANDOFF:** [24025554](A1-405-NEXT-CHAT-HANDOFF-24025554-OWNER-DIAGNOSTIC-20261216.md) и [24025553](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md) сохраняются как история; их инструкции ожидать старые диагностики больше не действуют.
 
 # CELIKOM Android A1-405 — три сохранённых варианта восстановления статусов/кнопок
 
@@ -150,3 +136,23 @@ Owner diagnostic's six NOT_INDEXED results therefore cannot be safely converted 
 Добавлен numeric-ID regression: MediaSession ID 12345 запускает metadata resolution; отдельный server catalogue ID 9109 может быть применён как APPROVED; NOT_INDEXED остаётся UNKNOWN без action ID. Test-only 49808424547 PASS (HTTP→Java→Presence/CTA→embedded JS: 17 states, 28 GETs; status trace tests PASS). Android source compile 49808249439 PASS. Owner build 49808608700 SUCCESS, artifact 17005881812, APK SHA256 8a3929dcc418c4cee2f1ce3b475e3e8832e7a9de1f4995f107a514a9efd25998, versionCode 24025554, прежний owner signer. HONOR 50 runtime ещё не подтверждён; ждём диагностику 24025554. Redroid не прошёл старт guest-инфраструктуры до установки.
 
 Эта APK не создаёт mapping Yandex MediaSession ID → service_track_id и не решает серверный NOT_INDEXED, если точного каталожного совпадения нет. Не выдавать сборку/CI за owner PASS. Если диагностика покажет NOT_INDEXED, не делать NONE, не открывать CTA и не начинать вариант 3 без отдельного разрешения. Полный handoff — в новом документе, ссылка выше.
+
+
+## 18. Owner FAIL APK 24025557 — текущая точка и следующий шаг (16.12.2026)
+
+APK 24025557 собрана успешно, но владелец проверил её на HONOR 50 и подтвердил, что основная проблема осталась. Изменения 24025555–24025557 в основном меняли отображение UNKNOWN/NOT_INDEXED и повторно использовали существующие тексты; механизм поиска и сопоставления каталога они не исправили. Не продолжать текстовые косметические правки.
+
+Диагностика CELIKOM-A1-Diagnostics-1797433281114.txt содержит V24025557 и шесть status-only metadata queries:
+- corr=60 → UNKNOWN / NOT_INDEXED;
+- corr=83, 88, 94, 101 → APPROVED с WINDOW_MATCHED_ID=VERIFIED;
+- corr=106 → UNKNOWN / NOT_INDEXED. Владелец идентифицировал последнюю проверку как «Хлоп-Хлоп» — GUF, Птаха, Yandex album 62048 / track 42498648: https://music.yandex.ru/album/62048/track/42498648.
+
+HTTP, JSON response, callback delivery и WINDOW_STATUS_APPLY проходят. Для corr=60 и corr=106 сервер возвращает именно NOT_INDEXED; это не сетевой сбой и не потерянное UI-обновление. Диагностика содержит digest вместо сырых title/artist/album/track ID, поэтому нельзя самостоятельно сопоставлять digest с песней. Сопоставление corr=106 с указанным треком подтверждено владельцем.
+
+Текущая цепочка Android передаёт в metadata resolver title, artist, album и durationMs уже отображаемого Snapshot. Resolver пробует исходные поля и ограниченные NFC/NFD/whitespace варианты. Серверный resolveMetadata требует точное совпадение title + artist + album и duration в пределах ±1500 мс; ноль совпадений даёт NOT_INDEXED без ID. Для «Хлоп-Хлоп» следующий чат обязан найти существующую запись в библиотеке по Yandex track ID 42498648 и установить точное поле расхождения. Скриншот у владельца не запрашивать.
+
+Проверить также corr=60 и другие песни вне библиотеки: не обобщать один дефект на весь набор. Песня в tracks без активной версии может получить подтверждённый NONE; песня без уникальной строки каталога остаётся UNKNOWN/NOT_INDEXED без ID. Не превращать NOT_INDEXED в NONE и не открывать CTA.
+
+Build run 49819185403 SUCCESS (artifact 17011960300); test-only 49819185396 SUCCESS; Android source compile 49819185414 SUCCESS. Эти результаты не отменяют owner FAIL. Следующий шаг — исправить доказанную причину только в status-only варианте №2, затем полный test gate и одна финальная APK. Никаких промежуточных APK, server/DB writes/deploy, варианта №3 или изменений защищённых слоёв.
+
+Полное актуальное ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md).
