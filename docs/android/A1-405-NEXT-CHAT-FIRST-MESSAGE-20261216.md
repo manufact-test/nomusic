@@ -76,3 +76,8 @@ Read-only re-run Floki на старом main SHA отклонён штатны�
 ## Финальная status-only регрессия до APK — metadata pending request (16.12.2026)
 
 Обнаружено и исправлено: metadata GET должен нормализовать status/request_status/state через тот же exactCatalogueStatus(), что и exact-ID GET. Иначе pending suggestion (status=none, request_status=pending, state=requested) мог бы ошибочно отображаться как NONE. Добавлен реальный HTTP fixture → Java Presence → JS renderer case; matrix расширена до 21. Кандидат 24025552 superseded, не использовать. Следующая единственная owner APK — 24025553 после fresh test-only PASS и Android source compile PASS. Server/DB и все запрещённые music/Passport/FileInfo/MediaSession слои не трогать.
+
+
+## Последний gate перед owner APK 24025553
+
+Metadata GET теперь применяет shared exactCatalogueStatus(status, request_status, state); pending track_requests остаётся pending, а не none. Test-only 49767007211 PASS (21 HTTP→Java→JS payloads); Android source compile 49766615368 PASS для финального Java status-кода. Ранее собранный 24025552 (run 49766016399) superseded, не передавать владельцу и не устанавливать. Следующая и единственная owner APK для телефона — 24025553 после final build-and-deliver SUCCESS. Вариант 3 не начинался, server/DB и защищённые слои не менялись.
