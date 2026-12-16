@@ -383,7 +383,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          PANEL.index('            },\n            ()->ui.post(', PANEL.index('control.customerGet(path,(data,error)->{'))]
         self.assertIn('if((error!=null&&!error.isEmpty())||data==null)', callback)
         self.assertNotIn('if(error!=null||data==null)', callback)
-        self.assertIn('String status=data==null?null:data.optString("status","")', callback)
+        self.assertIn('String status=data==null?null:NativeWindowSongPresence.exactCatalogueStatus(', callback)
+        self.assertIn('data.optString("request_status","")', callback)
+        self.assertIn('data.optString("state","")', callback)
         self.assertIn('String id=data==null?null:data.optString("track_id","")', callback)
         self.assertIn('reply.done(id,status,', callback)
         self.assertIn('String error="";', OWNER)
