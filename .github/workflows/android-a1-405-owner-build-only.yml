@@ -81,8 +81,8 @@ jobs:
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       # Owner-authorized A1-405 MAINLINE-1 audio regression recovery after source fixes 4837020/886b36b and current test/source-compile PASS.
       # Update over existing installation only; no release or unattended rollout.
-      # Second narrow status-only repair 24025550: empty-error success and UNKNOWN label; no music, Passport or server edits.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025550'
+      # A1-405 status-only integrated repair 24025551; preserve existing music, Passport, vendor and server.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025551'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -302,6 +302,7 @@ jobs:
           java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
@@ -358,10 +359,10 @@ jobs:
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025550"
+            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025551"
             echo "Status-only lookup на api.celikom.com; исходная музыка и Passport НЕ менялись."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО (ошибка запуска самого эмулятора до установки APK)."
-            echo "HONOR 50: НЕ ПРОВЕРЕНО; APK только обновлением поверх установленной 24025549."
+            echo "HONOR 50: НЕ ПРОВЕРЕНО; APK только обновлением поверх установленной 24025550."
             echo "Не удалять приложение, не очищать данные. Проверить статусы/кнопки в обоих режимах."
             echo "Если Android требует удалить старое приложение — остановиться."
             echo
@@ -402,7 +403,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025550 and int(version_code) > 24025549
+          assert int(version_code) == 24025551 and int(version_code) > 24025550
 
           receipt = {
               "schema": 1,
@@ -423,11 +424,11 @@ jobs:
               "audio_tested": False,
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
-              "song_status_state": "PARTIALLY_COMPLETED",
-              "song_status_open_item": "Publisher Track ID correlation/latency still requires owner verification",
+              "song_status_state": "CLIENT_INTEGRATION_TESTED_OWNER_UNVERIFIED",
+              "song_status_open_item": "Android runtime status and CTA acceptance on HONOR 50 remains unverified",
               "combined_changes": [
-                  "current-song identity and status handling",
-                  "Android Account and Passport access prompt repair"
+                  "status-only canonical/metadata lookup, pending and CTA safety fixes",
+                  "no changes to music, Passport, vendor XAPK, audio grants or backend"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
