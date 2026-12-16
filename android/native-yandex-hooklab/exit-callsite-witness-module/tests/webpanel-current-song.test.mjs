@@ -482,4 +482,31 @@ checking.renderCurrentSong(payload({
 }));
 assertButtons(true, true, "unknown", checking);
 
+// When invoked by the local HTTP fixture, these rows are produced by actual
+// Java NativeWindowSongPresence after real HTTP, never hand-authored JS payloads.
+if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
+  const cases = JSON.parse(readFileSync(process.env.A1_405_HTTP_JVM_PAYLOADS, "utf8"));
+  assert.equal(cases.length, 15, "HTTP fixture must exercise the complete UI status set");
+  const actualHttpUI = buildRenderer();
+  actualHttpUI.q("[data-suggest-panel]").hidden = true;
+  actualHttpUI.q("[data-upload-panel]").hidden = true;
+  const seen = new Set();
+  for (const data of cases) {
+    actualHttpUI.renderCurrentSong(data);
+    seen.add(actualHttpUI.state.versionStatus);
+    assert.equal(actualHttpUI.q("[data-track]").dataset.trackId, data.id,
+      "HTTP-derived visible song must never be replaced with Publisher ID");
+    assert.equal(actualHttpUI.q("[data-track]").textContent,
+      data.title + (data.artist ? " — " + data.artist : ""),
+      "HTTP-derived metadata must reach the embedded JS renderer");
+    assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
+    assert.equal(actualHttpUI.q("[data-version-status]").textContent.startsWith(data.versionLabel),
+      true, "HTTP-derived status label must reach the actual renderer");
+  }
+  assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
+  assert.equal(actualHttpUI.state.trackId, "9900",
+    "Exact Publisher ID after metadata cases must be the current one");
+  console.log("HTTP_INTEGRATION_RENDERER_PASS");
+}
+
 console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios");
