@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-# 24025560 audio-owner identity gate: publisher IDs come only from the exact current source setter; MediaSession IDs remain UI pins.
+# 24025561 evidence-only status update: preserve owner-accepted 24025560 audio and exact source-setter ID; MediaSession IDs remain UI pins.
 # Owner build-only trigger; this comment does not change runtime code.
 import re
 import unittest
