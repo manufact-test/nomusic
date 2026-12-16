@@ -187,10 +187,15 @@ public final class NativeWindowStatusHttpFixtureRunner {
             seq++;
         }
 
+        // Return to a raw-exact metadata case before checking duplicate/refresh semantics.
+        Case last=cases.get(12);
+        presence.observe(last.id,null,seq,owner,last.signed,last.title,last.artist,
+            last.album,last.duration);
+        waitForResult(presence);
+
         // Real duplicate event: no duplicate network request.
-        Case last=cases.get(12); // Raw exact Unicode match: explicit refresh is exactly one GET.
         int before=api.requests.get();
-        must(!presence.observe(last.id,null,seq-1,owner,last.signed,
+        must(!presence.observe(last.id,null,seq,owner,last.signed,
             last.title,last.artist,last.album,last.duration),"duplicate must be inert");
         must(api.requests.get()==before,"duplicate sent a second HTTP call");
 
@@ -201,12 +206,12 @@ public final class NativeWindowStatusHttpFixtureRunner {
         must("none".equals(presence.view().status),"refresh changed the verified answer");
 
         // Successful native submission locks the status as PENDING, not old NONE.
-        presence.markPending(last.id,seq-1,owner);
+        presence.markPending(last.id,seq,owner);
         must("pending".equals(presence.view().status),"Submission pending transition");
         System.out.println(payload(presence,
             new Case(last.id,last.title,last.artist,last.album,last.duration,
                 "pending",last.expectedPublisher,true,false,false),
-            seq,seq-1,owner,false));
+            seq+1,seq,owner,false));
 
         // Exact publisher path is independent of nonnumeric UI ID.
         Case exact=new Case("noncanonical-exact","Exact","Artist","Album",185000,
