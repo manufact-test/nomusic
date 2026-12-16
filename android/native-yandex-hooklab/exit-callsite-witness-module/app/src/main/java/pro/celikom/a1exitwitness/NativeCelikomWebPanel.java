@@ -115,7 +115,11 @@ final class NativeCelikomWebPanel {
                         "WINDOW_EXACT_QUERY","STARTED",0L,"CATALOGUE_STATUS");
                     control.customerGet("tracks/version-status?service=yandex&track_id="+trackId,
                         (data,error)->{
-                            String status=data==null?null:data.optString("status","");
+                            String status=data==null?null:
+                                NativeWindowSongPresence.exactCatalogueStatus(
+                                    data.optString("status",""),
+                                    data.optString("request_status",""),
+                                    data.optString("state",""));
                             reply.done(status,error);
                             traceWindowReply(trace,requestGeneration,"WINDOW_EXACT_RESULT",
                                 status,error,trackId);
