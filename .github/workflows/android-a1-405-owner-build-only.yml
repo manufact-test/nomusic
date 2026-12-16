@@ -83,9 +83,9 @@ jobs:
       # Owner-authorized A1-405 MAINLINE-1 audio regression recovery after source fixes 4837020/886b36b and current test/source-compile PASS.
       # Update over existing installation only; no release or unattended rollout.
       # A1-405 owner audio identity repair: resolve the publisher TrackID from the exact current source setter, never MediaSession.id. Preserve Account/Passport and status UI.
-      # One evidence-only 24025561 owner candidate after status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
-      # Single 24025561 evidence build: HTTP/JVM/JS run 49926427449 SUCCESS; Android source compile 49925965995 SUCCESS. AUDIO SOURCE FROZEN.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025561'
+      # One combined status 24025562 owner candidate after status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
+      # Previous 24025561 was diagnostic-only and NOT for owner installation. Combined 24025562 includes My Wave and Хлоп-Хлоп checks; build only after fresh JVM/HTTP/JS and source compile gates. AUDIO SOURCE FROZEN.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025562'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -362,7 +362,7 @@ jobs:
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025561"
+            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025562"
             echo "Status-only lookup на api.celikom.com; исходная музыка и Passport НЕ менялись."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО (ошибка запуска самого эмулятора до установки APK)."
             echo "HONOR 50: НЕ ПРОВЕРЕНО; APK только обновлением поверх установленной 24025554."
@@ -406,7 +406,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025561 and int(version_code) > 24025560 and int(version_code) > 24025550
+          assert int(version_code) == 24025562 and int(version_code) > 24025561 and int(version_code) > 24025550
 
           receipt = {
               "schema": 1,
