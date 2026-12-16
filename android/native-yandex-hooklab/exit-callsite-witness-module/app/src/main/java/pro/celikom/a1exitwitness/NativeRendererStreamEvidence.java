@@ -1030,6 +1030,22 @@ final class NativeRendererStreamEvidence {
     }
 
     /**
+     * Return the publisher TrackID already bound to the exact current original
+     * source setter and player. A MediaSession ID is never a substitute here.
+     * The caller may use this ID for a signed grant or source-reload ticket.
+     */
+    synchronized String currentExactPublisherTrackIdForSource() {
+        if(poisoned||earlySourceInFlight!=null)return null;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        if(setter==null||setter.generation!=earlySourceGeneration)return null;
+        String exactTrackId=setter.publisherTrackId!=null
+            ?setter.publisherTrackId:setter.latePublisherTrackId;
+        if(!NativeGrantContract.isExactTrackId(exactTrackId))return null;
+        return isExactCurrentSourceTrackIdentity(
+            ownerCurrentOriginalSourceLink(exactTrackId))?exactTrackId:null;
+    }
+
+    /**
      * Resolve a publisher TrackID that was explicitly pending at this exact
      * source setter. Snapshot the same weak Track/Album/Wrapper under our lock,
      * ask Stage B outside the lock, then revalidate the setter generation
