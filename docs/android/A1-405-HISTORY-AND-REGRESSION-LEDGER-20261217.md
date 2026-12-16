@@ -183,3 +183,15 @@ Frozen source baseline: **3be79daffb46944b3a8fa7dd3f6cc72e7b61e261**. Не де�
 - Это **owner-positive audible restoration**, а не подтверждение всех сценариев acceptance. Не спрашивать снова, была ли установлена 24025560, и не собирать новую APK для перепроверки восстановленного звука.
 - Теперь **freeze audio path** и продолжать только доказательный status-only анализ «Хлоп-Хлоп»: фактический Android tuple title/artist/album/duration против read-only каталога. Не применять предложения о fuzzy / дефисах / регистре / title-only из неканонических аналитических материалов, не переписывать UNKNOWN/NOT_INDEXED в NONE.
 - Raw TXT и личные данные в Git не добавлялись; полного owner diagnostic tuple для corr=106 пока нет.
+
+## 11. Уточнение владельца: две статусные проблемы в одной owner-проверке
+
+17.12.2026 владелец уточнил, что необходимо одной APK проверить **оба случая**: (A) «Хлоп-хлоп» — уже одобренная каталожная композиция не определяется; (B) «Моя волна» — песня без CELIKOM-версии ошибочно выглядит как сбой определения.
+
+- Ранее отдельно запущенная 24025561 содержит только поле-сравнение «Хлоп-хлоп» и **не предназначена для установки владельцем**.
+- Цель объединённой APK — 24025562. В `NativeWindowSongPresence` добавлены классификатор статуса без Publisher identity (`statusInputAudit`) и честная неошибочная подпись для серверного `NOT_INDEXED`: «Песня пока не найдена в каталоге CELIKOM». `UNKNOWN` остаётся `UNKNOWN`; это не доказанное `NONE` и не разблокировка CTA.
+- В `NativeCelikomWebPanel` добавлен event `WINDOW_IDENTITY_AUDIT`: перечислимые причины `EXACT_PUBLISHER` / `METADATA_WITH_ALBUM` / `METADATA_EMPTY_ALBUM` / missing field / no song / signed out. Он сопоставляется по revision/corr с уже существующим `METADATA_HTTP_RESULT` и прежним `METADATA_FIELD_AUDIT` по «Хлоп-хлоп».
+- Android audio source, FileInfo, Cipher, renderer, Account/Passport, A1-404, сервер и БД не менялись. Ни один `NOT_INDEXED` не переопределён как `NONE`, никакие artist-order/case guess и fake ID не возвращены.
+- Owner test ровно один: одна одобренная песня для контроля звука → «Хлоп-хлоп» → обычная «Моя волна» → один диагностический экспорт и два наблюдения. Acceptance guide обновлён.
+- CI для общего status logic после новых тестов #49927952945 SUCCESS; workflow version/contract gate #49928129314 SUCCESS. Полную Android source compile и итоговую owner APK 24025562 считать подтверждёнными только по фактическим результатам workflow. Сборка — не owner runtime PASS.
+
