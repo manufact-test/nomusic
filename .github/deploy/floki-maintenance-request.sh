@@ -2,29 +2,57 @@
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-[[ "$(id -u)" == 0 ]] || exit 64
-python3 <<'PY'
-import subprocess,json,re,datetime
-from pathlib import Path
-r=subprocess.run(['journalctl','-u','nginx.service','--since','2026-12-15 21:00:00 UTC','--until','2026-12-16 21:00:00 UTC','--no-pager','-o','json','-n','100'],capture_output=True,text=True,timeout=20)
-rows=[]
-for line in r.stdout.splitlines():
- try:x=json.loads(line)
- except ValueError:continue
- msg=x.get('MESSAGE','');kind=next((k for k in ['Main process exited','Failed','Starting','Started','Stopping','Stopped','Reloading','Reloaded','Deactivated'] if k.lower() in msg.lower()),'other')
- if kind=='other':continue
- rows.append({'utc':datetime.datetime.fromtimestamp(int(x.get('__REALTIME_TIMESTAMP','0'))/1000000,datetime.timezone.utc).isoformat(),'kind':kind,'result':re.findall(r'(?:status|code|result)=[A-Za-z0-9_/-]+',msg)})
-print(json.dumps({'check':'nginx_today_lifecycle','journal_exit':r.returncode,'events':rows}))
-for p in [Path('/var/log/dpkg.log'),Path('/var/log/dpkg.log.1')]:
- if not p.is_file():continue
- matches=[]
- with p.open('r',errors='replace') as f:
-  for line in f:
-   if line.startswith('2026-12-16 ') and re.search(r' (?:upgrade|install|remove|configure|status installed) (?:nginx|libnginx|openssl|libssl|php8\.3|linux-image)',line):matches.append(line.strip())
- print(json.dumps({'check':'today_web_package_events','file':p.name,'events':matches[:80]}))
-for p in [Path('/usr/sbin/nginx'),Path('/usr/sbin/php-fpm8.3')]:
- if p.is_file():print(json.dumps({'check':'server_binary_time','binary':p.name,'modified_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat()}))
-r=subprocess.run(['nginx','-v'],capture_output=True,text=True,timeout=10)
-print(json.dumps({'check':'nginx_version','version':(r.stdout+r.stderr).strip()[:100]}))
-print('EXTENSION_1612_SYSTEM_HISTORY_READONLY_COMPLETE')
-PY
+[[ "$(id -u)" == 0 && $# == 0 ]] || { echo A1_405_READONLY_ROOT_NO_ARGS_REQUIRED; exit 64; }
+php <<'PHP'
+<?php
+declare(strict_types=1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '0');
+$root = '/srv/celikom/app/staging-20261122';
+require $root . '/bootstrap.php';
+$config = require $root . '/config/app.php';
+$pdo = Celikom\Database\Connection::open($config);
+try {
+    $pdo->exec('SET TRANSACTION READ ONLY');
+    $pdo->beginTransaction();
+    $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    if ($database !== 'celikom_cutover_20261124') {
+        throw new RuntimeException('database_mismatch');
+    }
+    $stmt = $pdo->prepare("SELECT id, service, service_track_id, title, artist, album,
+            duration_ms, HEX(title) AS title_hex, HEX(artist) AS artist_hex,
+            HEX(album) AS album_hex, CHAR_LENGTH(title) AS title_chars,
+            CHAR_LENGTH(artist) AS artist_chars, CHAR_LENGTH(album) AS album_chars
+        FROM tracks
+        WHERE service = ? AND service_track_id = ?
+        LIMIT 2");
+    $stmt->execute(['yandex', '42498648']);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $status = null;
+    if (count($rows) === 1) {
+        $status = (new Celikom\Application\TrackUploadStatusService($pdo))
+            ->state('yandex', '42498648');
+    }
+    echo json_encode([
+        'check' => 'a1_405_catalogue_track_readonly',
+        'database' => $database,
+        'transaction_read_only' => true,
+        'service_track_id' => '42498648',
+        'row_count' => count($rows),
+        'rows' => $rows,
+        'status_state' => $status,
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+} catch (Throwable $error) {
+    echo json_encode([
+        'check' => 'a1_405_catalogue_track_readonly_failed',
+        'reason' => in_array($error->getMessage(), ['database_mismatch'], true)
+            ? $error->getMessage() : 'readonly_query_failed',
+    ], JSON_THROW_ON_ERROR), PHP_EOL;
+    exit(1);
+} finally {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+}
+PHP
+echo A1_405_READONLY_CATALOGUE_LOOKUP_COMPLETE
