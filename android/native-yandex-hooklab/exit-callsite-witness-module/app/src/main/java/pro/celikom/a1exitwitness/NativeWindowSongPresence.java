@@ -2,6 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.text.Normalizer;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -262,21 +263,52 @@ final class NativeWindowSongPresence {
     }
 
     /**
-     * Exact metadata lookup variants for canonical Unicode/whitespace only.
-     * Every request still goes through the same server-side exact four-field
-     * match and unique-candidate fence. No title-only or fuzzy matching.
+     * Bounded, exact four-field variants for formatting differences seen in
+     * Yandex/catalogue metadata: Unicode/spacing, artist order and letter case.
+     * No field is dropped, no duration is changed, and no fuzzy/title-only match
+     * is attempted. The server still requires one unique exact catalogue row.
      */
     static String[] metadataStatusPaths(String title,String artist,String album,long durationMs) {
+        String rawTitle=title==null?"":title;
+        String rawArtist=artist==null?"":artist;
+        String rawAlbum=album==null?"":album;
         LinkedHashSet<String> paths=new LinkedHashSet<>();
-        paths.add(metadataStatusPath(title,artist,album,durationMs));
+        paths.add(metadataStatusPath(rawTitle,rawArtist,rawAlbum,durationMs));
         paths.add(metadataStatusPath(
-            canonicalMetadataField(title,Normalizer.Form.NFC),
-            canonicalMetadataField(artist,Normalizer.Form.NFC),
-            canonicalMetadataField(album,Normalizer.Form.NFC),durationMs));
+            canonicalMetadataField(rawTitle,Normalizer.Form.NFC),
+            canonicalMetadataField(rawArtist,Normalizer.Form.NFC),
+            canonicalMetadataField(rawAlbum,Normalizer.Form.NFC),durationMs));
         paths.add(metadataStatusPath(
-            canonicalMetadataField(title,Normalizer.Form.NFD),
-            canonicalMetadataField(artist,Normalizer.Form.NFD),
-            canonicalMetadataField(album,Normalizer.Form.NFD),durationMs));
+            canonicalMetadataField(rawTitle,Normalizer.Form.NFD),
+            canonicalMetadataField(rawArtist,Normalizer.Form.NFD),
+            canonicalMetadataField(rawAlbum,Normalizer.Form.NFD),durationMs));
+
+        String reversedArtist=reverseArtistOrder(rawArtist);
+        if(reversedArtist!=null)
+            paths.add(metadataStatusPath(rawTitle,reversedArtist,rawAlbum,durationMs));
+
+        String sentenceTitle=sentenceCaseMetadataField(rawTitle,false);
+        String sentenceArtist=sentenceCaseMetadataField(rawArtist,true);
+        String sentenceAlbum=sentenceCaseMetadataField(rawAlbum,false);
+        paths.add(metadataStatusPath(sentenceTitle,sentenceArtist,sentenceAlbum,durationMs));
+        if(reversedArtist!=null) {
+            String reversedSentenceArtist=sentenceCaseMetadataField(reversedArtist,true);
+            paths.add(metadataStatusPath(sentenceTitle,reversedSentenceArtist,
+                sentenceAlbum,durationMs));
+            // Keep already-correct title/album bytes intact while correcting only
+            // the artist list order/case — the common Yandex duet representation.
+            paths.add(metadataStatusPath(rawTitle,reversedSentenceArtist,
+                rawAlbum,durationMs));
+        }
+        paths.add(metadataStatusPath(rawTitle,sentenceArtist,rawAlbum,durationMs));
+        paths.add(metadataStatusPath(sentenceTitle,rawArtist,rawAlbum,durationMs));
+        paths.add(metadataStatusPath(rawTitle,rawArtist,sentenceAlbum,durationMs));
+        paths.add(metadataStatusPath(rawTitle.toLowerCase(Locale.ROOT),
+            rawArtist.toLowerCase(Locale.ROOT),rawAlbum.toLowerCase(Locale.ROOT),durationMs));
+        if(reversedArtist!=null)
+            paths.add(metadataStatusPath(rawTitle.toLowerCase(Locale.ROOT),
+                reversedArtist.toLowerCase(Locale.ROOT),
+                rawAlbum.toLowerCase(Locale.ROOT),durationMs));
         return paths.toArray(new String[0]);
     }
 
@@ -292,6 +324,43 @@ final class NativeWindowSongPresence {
             }else {
                 if(pendingSpace){out.append(' ');pendingSpace=false;}
                 out.appendCodePoint(codePoint);
+            }
+        }
+        return out.toString();
+    }
+
+    /** Reorders a short comma/semicolon-separated artist list without altering names. */
+    private static String reverseArtistOrder(String value) {
+        String[] names=value.split("\\s*[,;]\\s*");
+        if(names.length<2||names.length>4)return null;
+        for(String name:names)if(name.trim().isEmpty())return null;
+        StringBuilder out=new StringBuilder(value.length());
+        for(int i=names.length-1;i>=0;i--) {
+            if(out.length()>0)out.append(", ");
+            out.append(names[i].trim());
+        }
+        return out.toString();
+    }
+
+    /**
+     * Lowercases the field, then restores sentence-style capitalization.
+     * For artist lists, each comma/semicolon-delimited performer is capitalized.
+     */
+    private static String sentenceCaseMetadataField(String value,boolean artistList) {
+        String normalized=canonicalMetadataField(value,Normalizer.Form.NFC)
+            .toLowerCase(Locale.ROOT);
+        StringBuilder out=new StringBuilder(normalized.length());
+        boolean capitalizeNext=true;
+        for(int offset=0;offset<normalized.length();) {
+            int codePoint=normalized.codePointAt(offset);
+            offset+=Character.charCount(codePoint);
+            if(Character.isLetter(codePoint)&&capitalizeNext) {
+                out.appendCodePoint(Character.toUpperCase(codePoint));
+                capitalizeNext=false;
+            }else {
+                out.appendCodePoint(codePoint);
+                if(artistList&&(codePoint==','||codePoint==';'))
+                    capitalizeNext=true;
             }
         }
         return out.toString();

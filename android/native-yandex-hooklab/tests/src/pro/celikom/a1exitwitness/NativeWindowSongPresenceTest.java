@@ -346,6 +346,50 @@ public final class NativeWindowSongPresenceTest {
         check(!numeric.matches("12346",109,2),
             "Closed numeric-song resolver rejects stale ownership");
 
+        // A known Yandex duet can carry the same performers in the opposite order
+        // and sentence-style casing in the catalogue. Matching stays exact on all
+        // four fields; the server must still return one unique catalogue ID.
+        String yandexTitle="Хлоп-Хлоп";
+        String yandexArtist="GUF, Птаха";
+        String yandexAlbum="Город дорог";
+        long yandexDuration=163000L;
+        String reversedSentencePath=NativeWindowSongPresence.metadataStatusPath(
+            "Хлоп-хлоп","Птаха, Guf",yandexAlbum,yandexDuration);
+        String[] yandexPaths=NativeWindowSongPresence.metadataStatusPaths(
+            yandexTitle,yandexArtist,yandexAlbum,yandexDuration);
+        check(yandexPaths[0].equals(NativeWindowSongPresence.metadataStatusPath(
+                yandexTitle,yandexArtist,yandexAlbum,yandexDuration)),
+            "Raw exact tuple must remain the first lookup");
+        check(java.util.Arrays.asList(yandexPaths).contains(reversedSentencePath),
+            "Bounded exact variants must cover artist-order and sentence-case differences");
+        final ArrayList<String> yandexRequests=new ArrayList<>();
+        final String[] yandexResult=new String[3];
+        NativeWindowSongPresence.resolveMetadata((path,reply)->{
+            yandexRequests.add(path);
+            if(path.equals(reversedSentencePath))reply.done("42498648","approved","");
+            else reply.done(null,"unknown","not_indexed");
+        },yandexTitle,yandexArtist,yandexAlbum,yandexDuration,
+            (id,status,error)->{yandexResult[0]=id;yandexResult[1]=status;yandexResult[2]=error;});
+        check("42498648".equals(yandexResult[0])&&"approved".equals(yandexResult[1])
+                &&"".equals(yandexResult[2]),
+            "Exact reordered/cased metadata must resolve the existing Yandex catalogue ID");
+        check(yandexRequests.size()<=12,
+            "Metadata fallback must stay bounded rather than fan out without limit");
+
+        final String reversedRawPath=NativeWindowSongPresence.metadataStatusPath(
+            yandexTitle,"Птаха, GUF",yandexAlbum,yandexDuration);
+        final String[] conflictingResult=new String[3];
+        NativeWindowSongPresence.resolveMetadata((path,reply)->{
+            if(path.equals(reversedRawPath))reply.done("42498648","approved","");
+            else if(path.equals(reversedSentencePath))reply.done("42498649","approved","");
+            else reply.done(null,"unknown","not_indexed");
+        },yandexTitle,yandexArtist,yandexAlbum,yandexDuration,
+            (id,status,error)->{conflictingResult[0]=id;conflictingResult[1]=status;
+                conflictingResult[2]=error;});
+        check(conflictingResult[0]==null&&"unknown".equals(conflictingResult[1])
+                &&"ambiguous".equals(conflictingResult[2]),
+            "Different exact variants resolving to different catalogue IDs must stay UNKNOWN");
+
         System.out.println("PASS: "+assertions+" publisher-only presence checks, "
             +"numeric display-ID metadata fallback, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
