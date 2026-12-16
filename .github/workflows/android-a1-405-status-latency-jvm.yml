@@ -1,5 +1,5 @@
 name: CELIKOM A1-405 current-song identity and trace regressions (test-only)
-# A1-405 status-only owner update: JVM/UI gates validated; current owner build is 24025558 (runtime pending HONOR 50).
+# A1-405 status-only recovery: resolver restored to 24025557 behavior; owner APK 24025559 pending HONOR 50.
 # Runtime audio and Android Passport remain unchanged; workflow never publishes a release.
 
 on:
