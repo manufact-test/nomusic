@@ -188,7 +188,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
         }
 
         // Real duplicate event: no duplicate network request.
-        Case last=cases.get(cases.size()-1);
+        Case last=cases.get(12); // Raw exact Unicode match: explicit refresh is exactly one GET.
         int before=api.requests.get();
         must(!presence.observe(last.id,null,seq-1,owner,last.signed,
             last.title,last.artist,last.album,last.duration),"duplicate must be inert");
