@@ -259,8 +259,8 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
-        check("Не удалось проверить версию песни CELIKOM".equals(fallback.view().label(true)),
-            "NOT_INDEXED must reuse the existing CELIKOM lookup-error label without claiming NONE");
+        check("Песня пока не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
+            "NOT_INDEXED must describe a catalogue miss, not a network error or verified NONE");
         check(!NativeWindowSongPresence.allowsSuggest(status(fallback),
                 fallback.view().refreshing,true,true,false,true,false,false),
             "NOT_INDEXED must not unlock Suggest without a verified catalogue ID");
@@ -312,6 +312,41 @@ public final class NativeWindowSongPresenceTest {
         fallback.close();
         check(!fallback.matches("metadata-no-session-identifier",107,2),
             "Closed status resolver does not own stale song");
+
+        // Both owner scenarios must be diagnosable in one runtime/export:
+        // a checked My Wave catalogue miss and «Хлоп-хлоп» mismatch.
+        check("METADATA_WITH_ALBUM".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,false,
+                    "Случайная песня","Исполнитель","Альбом",185000)),
+            "My Wave with complete metadata and no publisher ID follows metadata resolver");
+        check("METADATA_EMPTY_ALBUM".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,false,
+                    "Случайная песня","Исполнитель","",185000)),
+            "My Wave missing album must be distinguishable from a network failure");
+        check("METADATA_MISSING_TITLE".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,false,
+                    "","Исполнитель","Альбом",185000)),
+            "Missing title makes metadata lookup ineligible");
+        check("METADATA_MISSING_ARTIST".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,false,
+                    "Песня","","Альбом",185000)),
+            "Missing artist makes metadata lookup ineligible");
+        check("METADATA_INVALID_DURATION".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,false,
+                    "Песня","Исполнитель","Альбом",0L)),
+            "Invalid duration makes metadata lookup ineligible");
+        check("EXACT_PUBLISHER".equals(
+                NativeWindowSongPresence.statusInputAudit(true,true,true,
+                    "Песня","Исполнитель","",185000)),
+            "Exact Publisher status lookup must remain distinct from metadata-only");
+        check("SIGNED_OUT".equals(
+                NativeWindowSongPresence.statusInputAudit(false,true,false,
+                    "Песня","Исполнитель","",185000)),
+            "Signed-out My Wave cannot do status catalogue requests");
+        check("NO_VISIBLE_SONG".equals(
+                NativeWindowSongPresence.statusInputAudit(true,false,false,
+                    "","","",0L)),
+            "No visible track must not be interpreted as a missing CELIKOM version");
 
         // Numeric MediaSession IDs must stay display identities. The status
         // resolver returns a distinct CELIKOM catalogue ID for the exact
