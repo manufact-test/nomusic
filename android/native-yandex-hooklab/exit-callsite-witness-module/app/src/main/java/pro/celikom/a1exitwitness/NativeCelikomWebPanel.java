@@ -483,6 +483,16 @@ final class NativeCelikomWebPanel {
             +refreshing+"|"+canSuggest+"|"+canUpload;
         if(!statusTraceKey.equals(lastWindowStatusTraceKey)) {
             lastWindowStatusTraceKey=statusTraceKey;
+            // Second owner case: distinguish an unproven My Wave identity from
+            // a real HTTP error or a unique verified no-version result. No raw
+            // metadata/IDs leave the status-only diagnostic, no state changes.
+            ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                windowStatusTraceContext(publisherTrackIdForState(state)),
+                "WINDOW_IDENTITY_AUDIT","OBSERVED",song==null?0L:song.durationMs,
+                NativeWindowSongPresence.statusInputAudit(
+                    control.hasSession(),song!=null,publisherTrackIdForState(state)!=null,
+                    song==null?"":song.title,song==null?"":song.artist,
+                    song==null?"":song.album,song==null?0L:song.durationMs));
             ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
