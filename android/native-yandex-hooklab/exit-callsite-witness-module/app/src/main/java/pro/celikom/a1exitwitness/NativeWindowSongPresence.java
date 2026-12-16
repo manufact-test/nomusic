@@ -1,5 +1,7 @@
 package pro.celikom.a1exitwitness;
 
+// Recovery 24025559: exact owner-tested 24025557 status resolver behavior; audio hooks untouched.
+
 import java.text.Normalizer;
 import java.util.LinkedHashSet;
 import java.util.Objects;
