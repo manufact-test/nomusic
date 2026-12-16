@@ -257,6 +257,14 @@ final class NativeWindowSongPresence {
             java.nio.charset.StandardCharsets.UTF_8).replace("+","%20");
     }
 
+    /** Exact GET can carry pending track_requests separately from audio status. */
+    static String exactCatalogueStatus(String status,String requestStatus,String state) {
+        if("none".equals(status)
+                &&("pending".equals(requestStatus)||"requested".equals(state)))
+            return "pending";
+        return status;
+    }
+
     /** Single fail-closed CTA predicate used by the real Android status consumer. */
     static boolean allowsSuggest(String status,boolean refreshing,boolean hasVisibleSong,
             boolean signedIn,boolean suspended,boolean correctOwner,
