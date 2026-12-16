@@ -14,6 +14,8 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
@@ -123,6 +125,9 @@ jobs:
       - name: Run the actual embedded WebPanel renderer scenarios
         shell: bash
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+      - name: Exercise local HTTP -> Java Presence/CTA -> embedded JS status integration
+        shell: bash
+        run: python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
       - name: Run retained A1-392, A1-393, A1-396 and A1-397 regressions
         shell: bash
         run: |
