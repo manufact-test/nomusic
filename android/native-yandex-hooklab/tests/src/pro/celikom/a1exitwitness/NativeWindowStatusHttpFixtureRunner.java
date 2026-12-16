@@ -73,9 +73,10 @@ public final class NativeWindowStatusHttpFixtureRunner {
 
         @Override public void resolve(String title,String artist,String album,
                 long durationMs,NativeWindowSongPresence.MetadataReply reply) {
-            get(NativeWindowSongPresence.metadataStatusPath(
-                title,artist,album,durationMs),
-                (id,status,error,requestStatus,state)->reply.done(id,status,error));
+            NativeWindowSongPresence.resolveMetadata((path,callback)->
+                get(path,(id,status,error,requestStatus,state)->
+                    callback.done(id,status,error)),
+                title,artist,album,durationMs,reply);
         }
     }
 
