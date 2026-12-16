@@ -342,10 +342,6 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(numeric))
                 &&numeric.publisherForStatus("12346",109,2)==null,
             "Unindexed foreign song stays UNKNOWN and cannot acquire a catalogue/action ID");
-        numeric.close();
-        check(!numeric.matches("12346",109,2),
-            "Closed numeric-song resolver rejects stale ownership");
-
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
         // a status or a Publisher ID without the real server resolver.
@@ -375,6 +371,10 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(numeric))
                 &&numeric.publisherForStatus("12347",110,2)==null,
             "Reference audit must not synthesize catalogue presence or unlock actions");
+
+        numeric.close();
+        check(!numeric.matches("12347",110,2),
+            "Closed numeric-song resolver rejects stale ownership");
 
         System.out.println("PASS: "+assertions+" publisher-only presence checks, "
             +"numeric display-ID metadata fallback, original labels, A-B-A, My Wave "
