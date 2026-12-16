@@ -109,7 +109,7 @@ final class NativeCelikomWebPanel {
                         +"&album="+Uri.encode(album)
                         +"&duration_ms="+durationMs;
                     control.customerGet(path,(data,error)->{
-                        if(error!=null||data==null) {
+                        if((error!=null&&!error.isEmpty())||data==null) {
                             reply.done(null,null,error==null?"network_or_response_error":error);
                         }else {
                             String status=data.optString("status","");

@@ -375,13 +375,39 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertNotIn('path.startsWith("tracks/")', allowlist)
         self.assertIn('path.matches("tracks/version-status\\\\?service=yandex', allowlist)
 
+    def test_successful_metadata_status_reply_uses_empty_error_as_success(self):
+        # Regression 24025549: the customer API uses "" on success, never null.
+        # The window must consume the returned track_id/status instead of
+        # converting success into identity_pending (displayed as endless checking).
+        callback = PANEL[PANEL.index('control.customerGet(path,(data,error)->{'):
+                         PANEL.index('            },\n            ()->ui.post(', PANEL.index('control.customerGet(path,(data,error)->{'))]
+        self.assertIn('if((error!=null&&!error.isEmpty())||data==null)', callback)
+        self.assertNotIn('if(error!=null||data==null)', callback)
+        self.assertIn('String status=data.optString("status","")', callback)
+        self.assertIn('String id=data.optString("track_id","")', callback)
+        self.assertIn('reply.done(id,status,', callback)
+        self.assertIn('String error="";', OWNER)
+        self.assertIn('callback.done(safeData,safeError);', OWNER)
+
+    def test_unknown_status_cannot_masquerade_as_permanent_checking(self):
+        presence = (JAVA / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
+        label = presence[presence.index("String label(boolean signedIn)"):
+                         presence.index("\n    }\n\n    private final Provider", presence.index("String label(boolean signedIn)"))]
+        self.assertIn('if(refreshing||"checking".equals(status))', label)
+        self.assertNotIn('||"identity_pending".equals(error)', label)
+        self.assertIn('if("identity_pending".equals(error))', label)
+        self.assertIn("Статус песни CELIKOM пока не определён", label)
+        # Unknown must remain fail-closed and distinct from NONE.
+        self.assertIn('new View("unknown",false,"identity_pending")', presence)
+        self.assertIn('&&"none".equals(status)', PANEL)
+
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)
         self.assertIn("OUTPUT_NAME_405", HELPER)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
-        # The latest owner-tested APK is 24025548: build monotonic UPDATE_EXISTING only,
+        # The latest owner-installed APK is 24025549: build monotonic UPDATE_EXISTING only,
         # never repackage the installed owner version.
         configured = re.search(
             r"(?m)^\s+CELIKOM_A1_SOURCE_VERSION_CODE: '([0-9]+)'$",
@@ -390,9 +416,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025549)
+        self.assertEqual(int(configured.group(1)), 24025550)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
-        self.assertIn("int(version_code) > 24025548", WORKFLOW)
+        self.assertIn("int(version_code) > 24025549", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
 

@@ -29,7 +29,7 @@ final class NativeWindowSongPresence {
 
         String label(boolean signedIn) {
             if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
-            if(refreshing||"checking".equals(status)||"identity_pending".equals(error))
+            if(refreshing||"checking".equals(status))
                 return "Проверяем наличие версии CELIKOM…";
             if("approved".equals(status))
                 return "Версия песни CELIKOM доступна для подмены";
@@ -45,6 +45,8 @@ final class NativeWindowSongPresence {
                 return "Проверка версии временно ограничена. Повторите позже.";
             if("http_5xx".equals(error))
                 return "Сервер CELIKOM временно недоступен. Повторите проверку.";
+            if("identity_pending".equals(error))
+                return "Статус песни CELIKOM пока не определён";
             return "Не удалось проверить версию песни CELIKOM";
         }
     }
