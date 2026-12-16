@@ -11948,8 +11948,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     /**
-     * Resolve the exact MediaSession-pinned track's signed grant, then reprepare
-     * only while the same NativeCurrentSong ID+revision is still current.
+     * Resolve a signed grant for the exact publisher TrackID bound to the
+     * current original source setter. NativeCurrentSong ID+revision remains
+     * only the UI/session pin and must never be used as a publisher TrackID.
      */
     private void requestManualCurrentTrackStart(
             Activity activity,NativeOwnerControlPlane control,
