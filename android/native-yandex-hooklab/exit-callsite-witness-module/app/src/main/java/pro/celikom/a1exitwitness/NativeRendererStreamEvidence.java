@@ -1,5 +1,7 @@
 package pro.celikom.a1exitwitness;
 
+import pro.celikom.yandex.nativehooklab.NativeGrantContract;
+
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
