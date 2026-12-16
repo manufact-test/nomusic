@@ -1,3 +1,7 @@
+> **P0 OVERRIDE 16.12.2026:** status-only work is paused. Owner reports no CELIKOM audio substitution on APK 24025559. First execute [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md) and restore the frozen audio baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 with scoped changes. Do not start variant 3 or continue status refinements until audible substitution is owner-confirmed.
+>
+> **Correction:** 24025557's 7 DTO_PATCH events were not an owner-confirmed audio PASS; do not describe that APK as a working replacement build.
+>
 # CELIKOM A1-405 — актуальное состояние карты решений
 
 > **АКТУАЛЬНО ПОСЛЕ РЕГРЕССИИ APK 24025558:** сначала использовать recovery handoff [A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md](A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md). Статусный resolver возвращён к поведению 24025557; audio source не изменялся. Owner APK 24025559 ещё требует проверки на HONOR 50. Вариант 3 не начинать.
