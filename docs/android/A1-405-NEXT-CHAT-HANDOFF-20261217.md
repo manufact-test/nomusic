@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE UNIFIED OWNER 24025562 PREPARED; RUNTIME NOT ACCEPTED  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE OWNER 24025562 BUILD SUCCESS; HONOR50 RUNTIME NOT ACCEPTED  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
 **Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
@@ -96,6 +96,17 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 - Confirmed NONE requires an actual unique catalogue ID with no active version; it is not inferred from absence.
 - Suggest/Upload may use only the verified catalogue ID and server-approved action flags.
 - MediaSession song.id is a UI/stale-result identity only. Never pass it to the exact catalogue endpoint as service_track_id and never use it for Suggest/Upload unless a separate verified contract is established and explicitly authorized.
+
+### Owner build confirmation — one APK, two cases (17.12.2026)
+
+- **Build succeeded:** https://github.com/manufact-test/nomusic/actions/runs/49928917731 — one combined owner APK versionCode **24025562**.
+- **Artifact ID:** 17059866405, name `celikom-a1-405-honor50-apk`, direct link: https://github.com/manufact-test/nomusic/actions/runs/49928917731/artifacts/17059866405.
+- **Source commit:** `7d348f858ca01647d5db8d915b23162387a7ff73`.
+- **APK SHA-256:** `cb91366f7c166702c3983a264efdc5cf4e191284d978c7b0871b40009d95dca4`, APK size 72019948 bytes, artifact ZIP size 52152598 bytes.
+- **Package:** `pro.celikom.yandex.nativeclonelab`; **signer:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; **UPDATE_EXISTING** only. Signature/manifest/provenance checked in successful build. Native runtime remains untested by CI.
+- Status HTTP/JVM/JS workflow #49928129314 SUCCESS and full Android source compile #49927926372 SUCCESS. From 24025560 source baseline, no audio source changes: only `NativeWindowSongPresence`, `NativeCelikomWebPanel`, JVM regression tests, workflow version and docs.
+- **Do not install 24025561.** Owner uses only 24025562. One pass: approved CELIKOM song (audible audio) → «Хлоп-хлоп» → ordinary My Wave missing-version song → one TXT. Collect observed statuses. No promises that «Хлоп-хлоп» is fixed until actual mismatch is proven.
+- Changes after source commit above must be documentation-only. No release, no production DB/server changes, no original Yandex modification.
 
 ## 3B. Task C — «Моя волна» / missing CELIKOM version versus status error
 
