@@ -48,9 +48,11 @@ class Fixture(BaseHTTPRequestHandler):
         self.hits.append((parsed.path, q, parsed.query))
         if parsed.path == "/api/v1/tracks/version-status":
             must(q.get("service") == ["yandex"], "Wrong exact service")
-            must(q.get("track_id") == ["9900"], "Unverified exact publisher ID")
-            status = "approved"
-            result = {"status": status, "can_suggest": False, "can_upload": False}
+            must(q.get("track_id") in (["9900"], ["9901"]),
+                 "Unverified exact publisher ID")
+            status = "approved" if q["track_id"] == ["9900"] else "none"
+            result = {"status": status, "can_suggest": status == "none",
+                      "can_upload": status == "none"}
         else:
             must(parsed.path == "/api/v1/tracks/version-status-by-metadata",
                  "Unexpected API route")
@@ -131,7 +133,7 @@ def main():
                  f"http://127.0.0.1:{server.server_address[1]}"],
                 check=True, timeout=30, capture_output=True, text=True)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 15, f"Expected 15 status payloads, received {len(rows)}")
+            must(len(rows) == 16, f"Expected 16 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
@@ -140,6 +142,9 @@ def main():
                      for row in rows), "Real NONE never unlocked both allowed CTAs")
             must(any(row["versionStatus"] == "none" and not row["canSuggest"]
                      for row in rows), "Signed grant conflict did not fail closed")
+            must(any(row["versionStatus"] == "none" and row["canSuggest"]
+                     and not row["canUpload"] for row in rows),
+                 "Exact NONE with unknown duration must allow Suggest but not Upload")
             must(all(not row["canSuggest"] and not row["canUpload"]
                      for row in rows if row["versionStatus"] != "none"),
                  "Approved/pending/unknown incorrectly unlocked CTA")
@@ -160,7 +165,7 @@ def main():
             must("HTTP_INTEGRATION_RENDERER_PASS" in js.stdout,
                  "Actual embedded JS renderer did not consume HTTP-derived states")
             print("PASS A1-405: local HTTP/URL/allowlist/response -> real JVM Presence "
-                  "and shared CTA -> real embedded WebPanel JS; 15 states, "
+                  "and shared CTA -> real embedded WebPanel JS; 16 states, "
                   f"{len(Fixture.hits)} GETs, stale/owner fences")
             print(result.stderr.strip())
     finally:
