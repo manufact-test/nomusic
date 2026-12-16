@@ -36,6 +36,12 @@ public final class NativeWindowSongPresenceTest {
     }
 
     public static void main(String[] args) {
+        check("pending".equals(NativeWindowSongPresence.exactCatalogueStatus(
+                "none","pending","requested")),
+            "Metadata and exact-ID catalogue paths must preserve pending track_requests");
+        check("approved".equals(NativeWindowSongPresence.exactCatalogueStatus(
+                "approved","none","approved")),
+            "Pending request normalization must not overwrite approved audio status");
         FakeApi api=new FakeApi();
         int[] notifications={0};
         NativeWindowSongPresence c=new NativeWindowSongPresence(
