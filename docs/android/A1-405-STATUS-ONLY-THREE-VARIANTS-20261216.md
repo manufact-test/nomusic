@@ -8,7 +8,7 @@
 >
 # CELIKOM A1-405 — актуальное состояние карты решений
 
-> **АКТУАЛЬНО ПОСЛЕ РЕГРЕССИИ APK 24025558:** сначала использовать recovery handoff [A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md](A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md). Статусный resolver возвращён к поведению 24025557; audio source не изменялся. Owner APK 24025559 ещё требует проверки на HONOR 50. Вариант 3 не начинать.
+> **ИСТОРИЧЕСКИЙ СНИМОК 16.12.2026 ПОСЛЕ 24025558:** recovery 24025559 вернул status resolver к поведению 24025557, но аудиоподмену не восстановил. Текущие действия описаны только в handoff от 17.12.
 
 > **ИСТОРИЧЕСКОЕ СОСТОЯНИЕ ДО РЕГРЕССИИ:** текущая задача и обязательное ДЗ следующему чату — [A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md). Диагностика 24025557 уже получена: 4 APPROVED, 2 UNKNOWN/NOT_INDEXED; последняя проверка corr=106 — песня «Хлоп-Хлоп» по Yandex track ID 42498648. Вариант 2 продолжается. Вариант 3 не начинать. Музыку, подмену, FileInfo, Cipher, MediaSession, playback, Passport, Android Account, vendor XAPK, server/DB не трогать.
 
