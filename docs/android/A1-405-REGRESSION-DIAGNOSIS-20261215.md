@@ -273,3 +273,40 @@ On receiving the user's ONE new complete HONOR 50 TXT in the next chat, examine 
 3. Approved *own* song actual CELIKOM audible source versus original; negative no-version original playback; do not infer source handoff from status/grant counters. Treat Mode0 deferred/Mode1 observer outcomes as separate diagnostics.
 
 Preserve owner log privacy (never commit raw TXT/track titles/IDs/tokens), all exact identity/stale guards, and frozen audio. Fix the earliest real failing causal edge with positive and negative regression tests before contemplating one further justified APK. Canonical full handoff: `docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md`.
+
+
+---
+
+## Addendum — 24025559 owner audio FAIL and exact current runtime gates (16.12.2026)
+
+The owner reports that 24025559 restores the earlier status wording but CELIKOM audio substitution is absent. This confirms that the status-only recovery did not recover the audio behavior.
+
+### Diagnostic 24025559
+
+File CELIKOM-A1-Diagnostics-1797453109165.txt explicitly identifies V24025559 (the separate file CELIKOM-A1-Diagnostics-1797450053965.txt identifies V24025558).
+
+Observed counters:
+- 4 AUDIO_FCK_ORIGINAL_SOURCE_WITNESS / UNAVAILABLE.
+- 4 AUDIO_FCK_RESPONSE_TRACK / REQUEST_TRACKID_UNSEEN.
+- AUDIO_FCK_RESPONSE_JOIN: 2 RESPONSE_NOT_ELIGIBLE, 2 NO_CURRENT_SOURCE.
+- FILEINFO_BIND: 29 NO_UNIQUE_CURRENT_REVISION_CANDIDATE, 2 STRICT_JOIN_UNAVAILABLE, 7 STRICT_JOIN_STALE.
+- 2 AUDIO_FCK_REPLACEMENT / FILEINFO_DTO / PATCHED.
+- 8 AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE / ORIGINAL_NON_OF6_RETURN.
+- Mode0 DEFERRED_NOT_ELIGIBLE.
+- AUDIO_EXO_FIRST_OPEN_CURRENT_SOURCE_GATE / CURRENT_CHILD_PERIOD_FACTORY_NOT_ATTESTED.
+- AUDIO_EXO_FIRST_OPEN_ARM_GATE / CURRENT_SOURCE_NOT_ATTESTED.
+- AUDIO_STAGE_B_STATUS / CELIKOM_REPLACEMENT / NOT_CONNECTED.
+
+The two DTO patches and one correlation with Cipher/codec/AudioTrack activity are not proof of CELIKOM bytes reaching the exact selected current source. The response/request and current-source witnesses are still unavailable/stale, while the observed Mode1 route returns original non-OF6 and Mode0 does not arm.
+
+### 24025557 is not a proven audio-good rollback
+
+A prior recovery note incorrectly promoted the seven 24025557 DTO_PATCH events to an owner-confirmed working replacement. This is withdrawn. No explicit owner confirmation of audible CELIKOM replacement on 24025557 was found in the retrieved conversation context. The 24025557 diagnostic is not an audio acceptance test.
+
+### APK 24025557 vs 24025559
+
+Direct comparison of the two owner APK artifacts found 6587 outer ZIP entries each, with five outer entries differing. The embedded module APK ZIP binary differs, but all nine extracted module APK entries have identical SHA-256 contents, including classes.dex, classes2.dex, classes3.dex, manifest and resources. The rest of the outer APK payload (including embedded origin.apk and loader) is identical. Thus 24025559 did not introduce new extracted module class content compared with 24025557. This does not by itself explain the owner runtime discrepancy and must not be used to dismiss the reported failure.
+
+### Required action
+
+Restore audio-critical logic from frozen baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 using scoped changes. Do not revert the whole A1-405 branch: preserve status-only UI and completed Account/Passport P0. The authoritative execution plan is A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md.
