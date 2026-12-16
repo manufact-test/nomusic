@@ -127,25 +127,42 @@ final class NativeCelikomWebPanel {
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
-                    String path=NativeWindowSongPresence.metadataStatusPath(
-                        title,artist,album,durationMs);
                     NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(null);
                     long requestGeneration=windowPresence.generation();
-                    ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
-                        "METADATA_QUERY_STARTED","STARTED",0L,"DISPLAYED_METADATA");
-                    control.customerGet(path,(data,error)->{
-                        String status=data==null?null:data.optString("status","");
-                        String id=data==null?null:data.optString("track_id","");
-                        if((error!=null&&!error.isEmpty())||data==null) {
-                            reply.done(null,null,error==null||error.isEmpty()
-                                ?"network_or_response_error":error);
-                        }else {
-                            reply.done(id,status,
-                                "unknown".equals(status)?data.optString("reason","identity_pending"):"");
+                    final int[] attempts={0};
+                    NativeWindowSongPresence.resolveMetadata((path,response)->{
+                        if(windowPresence.generation()!=requestGeneration) {
+                            response.done(null,null,"stale_status_request");
+                            return;
                         }
-                        traceWindowReply(trace,requestGeneration,"METADATA_HTTP_RESULT",
+                        int attempt=attempts[0]++;
+                        String queryReason=attempt==0?"DISPLAYED_METADATA":"CANONICAL_RETRY";
+                        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                            "METADATA_QUERY_STARTED","STARTED",0L,queryReason);
+                        control.customerGet(path,(data,error)->{
+                            String status=data==null?null:data.optString("status","");
+                            String id=data==null?null:data.optString("track_id","");
+                            String lookupError;
+                            if((error!=null&&!error.isEmpty())||data==null) {
+                                lookupError=error==null||error.isEmpty()
+                                    ?"network_or_response_error":error;
+                            }else if("unknown".equals(status)) {
+                                lookupError=data.optString("reason","identity_pending");
+                                if(lookupError.isEmpty())lookupError="identity_pending";
+                            }else lookupError="";
+                            String outcome=(error!=null&&!error.isEmpty())||data==null
+                                ?"FAILED":status==null?"FAILED":
+                                    status.toUpperCase(java.util.Locale.ROOT);
+                            ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                                "METADATA_HTTP_RESULT",outcome,0L,
+                                lookupError.isEmpty()?"STATUS_ONLY":lookupError);
+                            response.done(id,status,lookupError);
+                        },trace);
+                    },title,artist,album,durationMs,(id,status,error)->{
+                        reply.done(id,status,error);
+                        traceWindowReply(trace,requestGeneration,"METADATA_RESOLUTION",
                             status,error,id);
-                    },trace);
+                    });
                 }
             },
             ()->ui.post(()->publishSongState(songState.state())));
@@ -162,10 +179,15 @@ final class NativeCelikomWebPanel {
 
     private void traceWindowReply(NativeCurrentSongStatusTrace.Context trace,
             long requestGeneration,String stage,String status,String error,String verifiedId) {
-        String outcome=error!=null&&!error.isEmpty()
+        boolean semanticUnknown="unknown".equals(status)&&(
+            "not_indexed".equals(error)||"ambiguous".equals(error)
+                ||"identity_pending".equals(error)||"invalid_catalogue_id".equals(error)
+                ||"invalid_status".equals(error));
+        String outcome=error!=null&&!error.isEmpty()&&!semanticUnknown
             ?"FAILED":status==null?"FAILED":status.toUpperCase(java.util.Locale.ROOT);
+        String traceReason=error==null||error.isEmpty()?"STATUS_ONLY":error;
         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,0L,
-            "STATUS_ONLY");
+            traceReason);
         NativeCurrentSong.State current=songState.state();
         boolean applied=windowPresence.generation()==requestGeneration
             &&current.ownerEpoch==trace.ownerEpoch&&current.revision==trace.revision
@@ -186,7 +208,7 @@ final class NativeCelikomWebPanel {
                 "WINDOW_MATCHED_ID","VERIFIED",0L,"CATALOGUE_STATUS_ONLY");
         }
         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
-            "WINDOW_STATUS_APPLY",applied?"APPLIED":"STALE_DROP",0L,"STATUS_ONLY");
+            "WINDOW_STATUS_APPLY",applied?"APPLIED":"STALE_DROP",0L,traceReason);
     }
 
     static boolean show(Activity activity,NativeOwnerControlPlane control,
