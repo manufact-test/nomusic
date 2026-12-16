@@ -1,5 +1,7 @@
 package pro.celikom.a1exitwitness;
 
+import java.text.Normalizer;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 
 /**
@@ -256,6 +258,113 @@ final class NativeWindowSongPresence {
     private static String encodeMetadataField(String value) {
         return java.net.URLEncoder.encode(value==null?"":value,
             java.nio.charset.StandardCharsets.UTF_8).replace("+","%20");
+    }
+
+    interface MetadataTransport {
+        void get(String path,MetadataReply reply);
+    }
+
+    /**
+     * Exact metadata lookup variants for canonical Unicode/whitespace only.
+     * Every request still goes through the same server-side exact four-field
+     * match and unique-candidate fence. No title-only or fuzzy matching.
+     */
+    static String[] metadataStatusPaths(String title,String artist,String album,long durationMs) {
+        LinkedHashSet<String> paths=new LinkedHashSet<>();
+        paths.add(metadataStatusPath(title,artist,album,durationMs));
+        paths.add(metadataStatusPath(
+            canonicalMetadataField(title,Normalizer.Form.NFC),
+            canonicalMetadataField(artist,Normalizer.Form.NFC),
+            canonicalMetadataField(album,Normalizer.Form.NFC),durationMs));
+        paths.add(metadataStatusPath(
+            canonicalMetadataField(title,Normalizer.Form.NFD),
+            canonicalMetadataField(artist,Normalizer.Form.NFD),
+            canonicalMetadataField(album,Normalizer.Form.NFD),durationMs));
+        return paths.toArray(new String[0]);
+    }
+
+    private static String canonicalMetadataField(String value,Normalizer.Form form) {
+        String normalized=Normalizer.normalize(value==null?"":value,form);
+        StringBuilder out=new StringBuilder(normalized.length());
+        boolean pendingSpace=false;
+        for(int offset=0;offset<normalized.length();) {
+            int codePoint=normalized.codePointAt(offset);
+            offset+=Character.charCount(codePoint);
+            if(Character.isWhitespace(codePoint)||Character.isSpaceChar(codePoint)) {
+                if(out.length()>0)pendingSpace=true;
+            }else {
+                if(pendingSpace){out.append(' ');pendingSpace=false;}
+                out.appendCodePoint(codePoint);
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Retry only after an exact raw miss, using canonically equivalent Unicode
+     * and whitespace forms. All normalized variants must agree on one catalogue
+     * ID and status; conflicting or ambiguous results stay UNKNOWN.
+     */
+    static void resolveMetadata(MetadataTransport transport,String title,String artist,
+            String album,long durationMs,MetadataReply reply) {
+        Objects.requireNonNull(transport);
+        Objects.requireNonNull(reply);
+        resolveMetadataPath(transport,
+            metadataStatusPaths(title,artist,album,durationMs),0,null,null,reply);
+    }
+
+    private static void resolveMetadataPath(MetadataTransport transport,String[] paths,
+            int index,String matchedId,String matchedStatus,MetadataReply reply) {
+        if(index>=paths.length) {
+            if(matchedId!=null)reply.done(matchedId,matchedStatus,"");
+            else reply.done(null,"unknown","not_indexed");
+            return;
+        }
+        try {
+            transport.get(paths[index],(publisherId,status,error)->{
+                String failure=error==null?"":error;
+                if("not_indexed".equals(failure)&&"unknown".equals(status)) {
+                    resolveMetadataPath(transport,paths,index+1,
+                        matchedId,matchedStatus,reply);
+                    return;
+                }
+                if(!failure.isEmpty()) {
+                    reply.done(null,"unknown".equals(status)?"unknown":null,failure);
+                    return;
+                }
+                if("unknown".equals(status)) {
+                    reply.done(null,"unknown","identity_pending");
+                    return;
+                }
+                if(!valid(status)) {
+                    reply.done(null,"unknown","invalid_status");
+                    return;
+                }
+                String candidate=NativeYandexTrackLink.trackId(publisherId);
+                if(candidate==null) {
+                    reply.done(null,"unknown","invalid_catalogue_id");
+                    return;
+                }
+                // A raw exact match is already authoritative. Only fallback
+                // variants need cross-checking against each other.
+                if(index==0) {
+                    reply.done(candidate,status,"");
+                    return;
+                }
+                if(matchedId==null) {
+                    resolveMetadataPath(transport,paths,index+1,candidate,status,reply);
+                    return;
+                }
+                if(!matchedId.equals(candidate)||!matchedStatus.equals(status)) {
+                    reply.done(null,"unknown","ambiguous");
+                    return;
+                }
+                resolveMetadataPath(transport,paths,index+1,
+                    matchedId,matchedStatus,reply);
+            });
+        }catch(RuntimeException failure) {
+            reply.done(null,null,"network_or_response_error");
+        }
     }
 
     /** Exact GET can carry pending track_requests separately from audio status. */
