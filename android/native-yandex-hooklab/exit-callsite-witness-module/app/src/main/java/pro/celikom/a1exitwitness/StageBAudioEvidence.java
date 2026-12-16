@@ -656,15 +656,17 @@ final class StageBAudioEvidence {
      * key is the pinned current MediaSession Track ID. Recent sibling and
      * queue-prefetch keys must never be substituted for the current song.
      */
-    synchronized int prefetchCurrentCreatorKey(String exactCurrentTrackId) {
+    // Accept only the publisher TrackID captured from the exact current source
+    // setter. Never pass NativeCurrentSong/MediaSession Snapshot.id here.
+    synchronized int prefetchCurrentCreatorKey(String exactPublisherTrackId) {
         AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
         if(prefetch==null) {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_CALLBACK_MISSING);
             return 0;
         }
-        if(exactCurrentTrackId==null
-                || !NativeGrantContract.isExactTrackId(exactCurrentTrackId)) {
+        if(exactPublisherTrackId==null
+                || !NativeGrantContract.isExactTrackId(exactPublisherTrackId)) {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAY_EMPTY);
             return 0;
@@ -681,7 +683,7 @@ final class StageBAudioEvidence {
                     || now<birth.bornElapsedMs
                     || now-birth.bornElapsedMs>120000L)continue;
             String key=birth.originalConstructorKey;
-            if(!isPinnedCurrentTrackKey(key,exactCurrentTrackId))continue;
+            if(!isPinnedCurrentTrackKey(key,exactPublisherTrackId))continue;
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAYED);
             prefetch.warm(key);
