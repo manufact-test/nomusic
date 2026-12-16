@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). This 16.12 audio-restore handoff is historical; its planned 24025560 recovery candidate was later built. Current owner runtime acceptance is not recorded. Verify the live branch HEAD before acting.
+
+---
+
 # CELIKOM Android A1-405 — обязательное восстановление аудиоподмены перед продолжением статусов
 
 **Дата:** 16.12.2026  
