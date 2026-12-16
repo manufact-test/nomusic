@@ -120,3 +120,10 @@ TXT 1797415978547: 11 metadata responses, 5 APPROVED, 6 UNKNOWN/NOT_INDEXED; в�
 **Владелец разрешил** читать существующий song.id из выбранной активной MediaSession для status/UI identity и stale fencing. Однако audit сохраняет важное различие: MediaSession ID не доказан как tracks.service_track_id. Поэтому один read-only production contract check обязателен до прямого exact-ID lookup. Не подставлять song.id в Publisher ID или Suggest/Upload без доказанного контракта; action использует только verified catalogue ID.
 
 Вариант 2 продолжается; не повторять широкий аудит, не пересобирать APK до полного integration gate. Вариант 3 (status-alias index) остаётся резервом, не начинать. Полный порядок — в [новом handoff](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Никаких audio/FileInfo/Cipher/MediaSession producer/Passport/server/DB изменений.
+
+
+## Production ID contract gate after owner FAIL 24025553 (16.12.2026)
+
+Read-only FlokiNET evidence confirms exact /tracks/version-status is keyed by tracks.service_track_id; metadata lookup returns that verified ID only for one exact title/artist/album + duration candidate. Missing/ambiguous candidates have no ID. Passing an arbitrary MediaSession song.id to exact status is unsafe: state() may return none/can_suggest=true/can_upload=true even when no catalogue row exists. The existing Android status layer already keeps song.id as UI identity and uses only verified catalogue IDs for status/actions.
+
+Owner diagnostic's six NOT_INDEXED results therefore cannot be safely converted to approved/pending/none within the current production contract. Resolving them requires an authorized MediaSession-ID → service_track_id mapping (variant 3 or a separate server contract change). Neither is authorized now. Variant 2 stops at this concrete blocker; do not make a cosmetic client change, build an APK, or start variant 3. Historical read-only acceptance: 49651014749 attempt 1 PASS; attempt 2 FLOKI_STALE_REQUEST_REFUSED, do not bypass.
