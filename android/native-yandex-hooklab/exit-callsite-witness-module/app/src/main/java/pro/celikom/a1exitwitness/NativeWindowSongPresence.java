@@ -47,8 +47,6 @@ final class NativeWindowSongPresence {
                 return "Проверка версии временно ограничена. Повторите позже.";
             if("http_5xx".equals(error))
                 return "Сервер CELIKOM временно недоступен. Повторите проверку.";
-            if("not_indexed".equals(error))
-                return "Версия песни CELIKOM ещё не загружена";
             return "Не удалось проверить версию песни CELIKOM";
         }
     }

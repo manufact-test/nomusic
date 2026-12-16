@@ -397,10 +397,12 @@ class A1405StatusTraceContractTests(unittest.TestCase):
                          presence.index("\n    }\n\n    private final Provider", presence.index("String label(boolean signedIn)"))]
         self.assertIn('if(refreshing||"checking".equals(status))', label)
         self.assertNotIn('||"identity_pending".equals(error)', label)
-        self.assertIn('if("not_indexed".equals(error))', label)
-        self.assertIn('return "Версия песни CELIKOM ещё не загружена";', label)
+        self.assertNotIn('"not_indexed".equals(error)', label)
+        self.assertIn('return "Не удалось проверить версию песни CELIKOM";', label)
+        self.assertNotIn("Статус песни CELIKOM пока не определён", label)
         extension = (ROOT / "extension/src/popup/version-status.ts").read_text(encoding="utf-8")
         self.assertIn('none: "Версия песни CELIKOM ещё не загружена"', extension)
+        self.assertIn('stableText(node, "Не удалось проверить версию песни CELIKOM")', extension)
         self.assertIn('return "Не удалось проверить версию песни CELIKOM";', label)
         self.assertNotIn("Статус песни CELIKOM пока не определён", label)
         # Unknown must remain fail-closed and distinct from NONE.
@@ -445,7 +447,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025556)
+        self.assertEqual(int(configured.group(1)), 24025557)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
         self.assertIn("int(version_code) > 24025550", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)

@@ -131,6 +131,18 @@ Read-only FlokiNET evidence confirms exact /tracks/version-status is keyed by tr
 Owner diagnostic's six NOT_INDEXED results therefore cannot be safely converted to approved/pending/none within the current production contract. Resolving them requires an authorized MediaSession-ID → service_track_id mapping (variant 3 or a separate server contract change). Neither is authorized now. Variant 2 stops at this concrete blocker; do not make a cosmetic client change, build an APK, or start variant 3. Historical read-only acceptance: 49651014749 attempt 1 PASS; attempt 2 FLOKI_STALE_REQUEST_REFUSED, do not bypass.
 
 
+## 17. Единые тексты статусов для Android / расширения (16.12.2026)
+
+Не придумывать новые пользовательские названия статусов. Android использует уже существующие тексты расширения:
+
+- APPROVED → «Версия песни CELIKOM доступна для подмены».
+- PENDING → «Версия песни CELIKOM на проверке».
+- Подтверждённый NONE → «Версия песни CELIKOM ещё не загружена».
+- Проверка в процессе → «Проверяем наличие версии CELIKOM…».
+- UNKNOWN / NOT_INDEXED / identity unresolved / ambiguous → «Не удалось проверить версию песни CELIKOM».
+
+Важно: NOT_INDEXED остаётся внутренним UNKNOWN без verified catalogue ID; его нельзя превращать в NONE, открывать Suggest/Upload или заявлять, что отсутствие версии доказано. Для UI используется существующая нейтральная строка ошибки расширения. Только подтверждённый NONE сохраняет семантику «ещё не загружена» и соответствующие CTA. Никаких новых строк вроде «Песня не найдена в каталоге CELIKOM» или «Статус песни CELIKOM пока не определён».
+
 ## 16. APK 24025554 — status-only correction, owner diagnostics pending (16.12.2026)
 
 После owner FAIL 24025553 удалён экспериментальный direct lookup, который передавал numeric MediaSession song.id в exact endpoint. Production contract (см. technical audit §15) подтверждает, что exact endpoint ожидает tracks.service_track_id. В 24025554 song.id остаётся только UI current-song identity/stale fence; при отсутствии Publisher ID используется существующий metadata resolver, который должен вернуть отдельный verified service_track_id для уникальной точной записи.

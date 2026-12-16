@@ -461,15 +461,15 @@ notIndexed.renderCurrentSong(payload({
   id: "media-session-not-indexed",
   versionStatus: "unknown",
   versionStatusRefreshing: false,
-  versionLabel: "Версия песни CELIKOM ещё не загружена",
+  versionLabel: "Не удалось проверить версию песни CELIKOM",
   canSuggest: false,
   canUpload: false,
   stateSequence: 2
 }));
 assert.equal(
   notIndexed.q("[data-version-status]").textContent,
-  "Версия песни CELIKOM ещё не загружена",
-  "NOT_INDEXED must reuse the existing CELIKOM no-version label"
+  "Не удалось проверить версию песни CELIKOM",
+  "NOT_INDEXED must reuse the existing CELIKOM lookup-error label"
 );
 assertButtons(true, true, "unknown", notIndexed);
 
