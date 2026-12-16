@@ -367,7 +367,7 @@ public final class NativeWindowSongPresenceTest {
         NativeWindowSongPresence.resolveMetadata((path,reply)->{
             yandexRequests.add(path);
             if(path.equals(reversedSentencePath))reply.done("42498648","approved","");
-            else reply.done(null,"unknown","not_indexed");
+            else reply.done(null,"unknown","NOT_INDEXED");
         },yandexTitle,yandexArtist,yandexAlbum,yandexDuration,
             (id,status,error)->{yandexResult[0]=id;yandexResult[1]=status;yandexResult[2]=error;});
         check("42498648".equals(yandexResult[0])&&"approved".equals(yandexResult[1])
