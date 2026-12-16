@@ -39,8 +39,36 @@ Consequently there is no proof that the incident's second range reached the
 browser, nor evidence attributing the stall to the Android status deployment.
 Windows behavior cannot be diagnosed from this extension-only export.
 
-Next minimal control: same song/version, start from the beginning with matched
-network conditions; compare one run without VPN and one with the usual VPN,
-export immediately after failure. If unresolved, instrument bounded range
-body progress/protocol and preserve the failed attempt before changing playback
-or server settings. Owner has not authorized a new package in this diagnosis.
+Owner comparison received: 111.txt = without VPN; 222.txt = with VPN.
+Both exports are cumulative snapshots of the same document. Old incidents
+appear in both; they must not be counted again as new VPN failures.
+
+- 111: five activations, 313–482 ms preparation; final replacement active,
+  no access disable/current replacement error. The same 132465315 MP3 starts
+  with source-ready 328 ms and no automatic catch-up seeks in its retained
+  incident context. Explicit owner seeks are separate.
+- 222: four additional activations; source-ready 897–2899 ms. Two new starts
+  of 132465315 join at 1.232/0.628 s. Both hit waiting/buffering around 1.5 s
+  of replacement audio. Generation 39 automatically seeks twice after the
+  underrun; generation 43 uses rate correction and then an automatic seek.
+  These stalls and corrections explain audible pauses/catch-up. No auth
+  denial or persisted Stop is present; final replacement is active.
+- New guard track-unknown releases are immediately followed by different
+  track IDs/resource revisions. They do not prove a false release while
+  the owner remains on the same song. Do not weaken track-binding protection
+  on this evidence or call every guard-release incident a crash.
+- Code inspection: pumpRemote appends a first 64 KiB, then waits for each
+  entire verified 512 KiB body before appending. The first chunk of this MP3
+  provides about 1.59 s. Activation checks decoder readiness/alignment but
+  has no explicit minimum forward-buffer reserve. Higher delivery latency
+  exposes the existing startup-buffer weakness; clock correction then
+  seeks/rate-adjusts after starvation. This is a concrete client behavior,
+  not proof that the VPN service is faulty or that Android changed playback.
+- Why delivery latency changed this evening is not established by these
+  files. Earlier same-day network timings were not supplied. Both server
+  routes previously tested still originated on the VPS, not the owner PC.
+- Next focused work: reproduce startup starvation/catch-up under delayed
+  range bodies; prepare a bounded startup buffer/alignment fix and partial
+  range-progress diagnostics without altering auth or track identity.
+  No additional owner comparison is needed to establish this symptom.
+  No runtime edit/new package has been made in this comparison.
