@@ -234,3 +234,26 @@ current song snapshot → status consumer → URL/allowlist → customerGet/HTTP
 - Предыдущая передача: docs/android/A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md.
 
 **Текущий выбор — продолжение варианта 2 с разрешённым status-only использованием существующего song.id как identity текущей песни. Вариант 3 (status-alias index) остаётся резервом и не начинается.**
+
+
+## Этап 1 — production ID contract gate и граница варианта 2 (16.12.2026)
+
+### Подтверждение фактического production-контракта (read-only)
+
+- Использовано уже существующее успешное read-only свидетельство FlokiNET: GitHub Actions run 49651014749, attempt 1, source commit 835f96f8f478af530f155dbdc0ea0cb5f8b80703. Job выполнил read-only DB transaction с ROLLBACK и зафиксировал: STATUS_REAL_CATALOGUE_ELIGIBLE=2308/2308, STATUS_REAL_CATALOGUE_MATCHES=250/250, STATUS_REAL_DB_READ_ONLY_PASS, HTTP 200/401/401, STATUS_FLOKI_OWNER_READONLY_ACCEPTANCE_PASS. Новая серверная операция не запускалась. Attempt 2 того же run завершился FLOKI_STALE_REQUEST_REFUSED; fence не обходить и не повторять.
+- В deployment request run 49650784524 фактические исходные production-файлы до вставки status-only маршрута были защищены точными blob SHA: Application.php 3002bb0cbccad05b53ebc79a15bbd2f861b92172 и TrackUploadStatusService.php 27b2c9172713c212c7f0f2660c8ab5b98593115d. В request script сохранены точные вставки production route и resolveMetadata(); после deployment выполнен успешный read-only acceptance attempt 1.
+- GET /api/v1/tracks/version-status вызывает TrackUploadStatusService.state(service, track_id). state() ищет replacement и track_requests через tracks.service_track_id / track_requests.service_track_id. Следовательно, контракт exact endpoint — каталожный service_track_id. Production-код не доказывает, что произвольный numeric MediaSession Snapshot.id равен этому ключу.
+- GET /api/v1/tracks/version-status-by-metadata выполняет exact title + artist + album и duration ±1500 ms; только при ровно одной записи возвращает её service_track_id. Ноль совпадений → unknown/not_indexed без ID; несколько → unknown/ambiguous без ID. Статус берётся с подтверждённого каталожного ID. Exact state() для произвольного несуществующего numeric ID может вернуть status=none, can_suggest=true, can_upload=true, поскольку отсутствие replacement/request само по себе не доказывает существование строки каталога. Поэтому подстановка MediaSession ID в exact endpoint опасна и способна создать ложный NONE с открытыми CTA.
+
+### Проверка уже существующего Android status-only слоя
+
+- NativeCelikomWebPanel.publishSongState() уже передаёт song.id отдельно как displayed current-song identity, а publisherTrackId — отдельным аргументом в NativeWindowSongPresence.observe().
+- NativeWindowSongPresence хранит songId/revision/ownerEpoch/generation; exact GET вызывается только с проверенным Publisher ID. Если его нет, используется metadata resolver. Ответ metadata принимается только вместе с валидным server-returned catalogue ID; publisherForStatus() не возвращает MediaSession ID.
+- publisherForAction(), canSuggestWindow() и native Suggest/Upload guards используют этот verified catalogue ID и повторно проверяют текущую песню/ревизию/ownerEpoch. Прямой song.id в action path не передаётся.
+- Test-only run 49767007211 (21 payload) и Android source compile 49766703318 завершились SUCCESS. Это подтверждает ранее собранный status-only код, но не заменяет новую owner acceptance. Текущий HEAD 374f4c36 относительно APK source commit 19402a2 содержит только документационные файлы; production status Java не менялся.
+
+### Единственный оставшийся блокер
+
+В owner TXT шесть UNKNOWN имеют серверную причину NOT_INDEXED. Для них metadata endpoint не вернул подтверждённый catalogue ID. Production exact endpoint не предоставляет безопасного преобразования MediaSession ID в service_track_id; прямой запрос по song.id может вернуть ложный NONE и открыть действия для отсутствующей/чужой каталожной записи. Существующий Android status-only код уже использует song.id как UI identity/stale fence, поэтому повторная косметическая правка клиента не устранит NOT_INDEXED.
+
+Без разрешённого production mapping/alias для Yandex MediaSession ID → service_track_id эти песни нельзя безопасно переводить в approved/pending/none или открывать CTA. Такой mapping относится к резервному варианту 3 либо к отдельному изменению серверного контракта; оба сейчас запрещены. **Остановиться здесь: не менять код, не запускать новую APK, не начинать вариант 3 и не обходить production fence.**
