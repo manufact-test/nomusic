@@ -85,6 +85,7 @@ jobs:
       # A1-405 owner audio identity repair: resolve the publisher TrackID from the exact current source setter, never MediaSession.id. Preserve Account/Passport and status UI.
       # One combined status 24025562 owner candidate after status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
       # Previous 24025561 was diagnostic-only and NOT for owner installation. Combined 24025562 includes My Wave and Хлоп-Хлоп checks; build only after fresh JVM/HTTP/JS and source compile gates. AUDIO SOURCE FROZEN.
+      # Unified two-case gates: status HTTP/JVM/JS #49928129314 SUCCESS; Android module source compile #49927926372 SUCCESS. Owner installation 24025562 only.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025562'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
