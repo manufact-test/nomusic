@@ -1,28 +1,29 @@
-АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025548 — ОЖИДАЕМ ДИАГНОСТИКУ
+АКТУАЛЬНО НА 16.12.2026: OWNER STATUS-ONLY 24025552 — КАНДИДАТ ПОСЛЕ CI GATES
 
-Это приоритетный блок. ВСЕ дальнейшие строки файла про 24025543, старые APK,
-«Redroid PASS», расследования Passport и прочее — ИСТОРИЯ, а не новые поручения.
+Это приоритетный блок. Все дальнейшие строки файла про 24025548 и более ранние APK,
+старые проверки Redroid и повторное расследование Passport — ИСТОРИЯ.
 
-ЕДИНСТВЕННАЯ сейчас выданная на проверку Android APK:
-CELIKOM-A1-405-HONOR50-24025548.apk
-versionCode 24025548; package pro.celikom.yandex.nativeclonelab
-SHA256 51bd03bd898dc4d32ca70b1f7e61aca421c3174ce66a703d86958277b86c7d16
+Следующая единственная Android APK-кандидат:
+CELIKOM-A1-405-HONOR50-20261214.apk
+versionCode 24025552; package pro.celikom.yandex.nativeclonelab
 Owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
-Build PASS https://github.com/manufact-test/nomusic/actions/runs/49651328248
-Artifact 16932728196, только UPDATE_EXISTING поверх установленной ранее 24025547.
-Redroid НЕ ТЕСТИРОВАЛ: сбой VM до установки APK. HONOR 50 — ждём отзыв владельца.
+Только UPDATE_EXISTING поверх установленной 24025551; не удалять приложение и данные.
+Build artifact / APK SHA256 будут проверены по BUILD-PROVENANCE после единственного owner-build.
+Test-only HTTP→Java Presence/CTA→embedded JS matrix 49765163096 — PASS.
+Android source compile 49764245606 — PASS для финального Java status-кода.
+HONOR 50 runtime пока НЕ ПРОВЕРЕН; Redroid не заменяет owner acceptance.
 
-Владелец именно сейчас проверяет СТАТУСЫ И ОБЕ КНОПКИ В ОБОИХ РЕЖИМАХ:
-«Наши песни» и «Моя волна»; музыка и подмена уже работали, НЕ ТРОГАТЬ!
-Единственный статусный API — действующий FlokiNET api.celikom.com;
-статусный metadata lookup развернут и тестирован серверно (250/250).
-НЕ ОТКРЫВАТЬ НОВЫЕ РАБОТЫ ДО ПОЛУЧЕНИЯ OWNER ДИАГНОСТИКИ.
+Проверяются СТАТУСЫ И ОБЕ КНОПКИ В ОБОИХ РЕЖИМАХ: «Наши песни» и «Моя волна».
+Работающая музыка/аудиоподмена, FileInfo, Cipher, MediaSession, playback, Passport,
+Android Account, vendor XAPK, сервер и БД не изменялись. Вариант 3 не начинался.
+Не удалять CELIKOM, не очищать данные, не менять аккаунты. Если Android требует
+удалить старую установку вместо UPDATE_EXISTING — остановиться.
 
 Полное актуальное ДЗ:
-docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md (раздел 16)
-Отдельный сохранённый план трёх решений:
+docs/android/A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261215.md (раздел 23)
+Отдельная карта трёх решений:
 docs/android/A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md
-Первое готовое сообщение:
+Актуальная передача:
 docs/android/A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md
 
 =============== ИСТОРИЧЕСКИЕ ИНСТРУКЦИИ НИЖЕ ===============
