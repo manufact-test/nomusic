@@ -1,6 +1,6 @@
 АКТУАЛЬНО НА 16.12.2026: APK 24025553 СОБРАНА И ПРОВЕРЕНА ПО SIGNATURE/PROVENANCE; OWNER STATUS ACCEPTANCE = FAIL
 
-Единственная APK для следующей проверки на HONOR 50:
+Последняя APK, уже проверенная владельцем на HONOR 50 (owner FAIL по статусам; не устанавливать повторно):
 CELIKOM-A1-405-HONOR50-24025553.apk
 versionCode 24025553; package pro.celikom.yandex.nativeclonelab
 Размер 72019948 байт; SHA-256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c
