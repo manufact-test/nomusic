@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). This long 15–16 Dec file is a historical implementation log, not the current task list. Use the 17 Dec handoff. Verify the live branch HEAD before acting.
+
+---
+
 > **LATEST P0 HANDOFF 16.12.2026:** the owner reports that APK 24025559 has no CELIKOM audio substitution. Stop status-only work and follow [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Restore the audio path from frozen baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 with scoped changes; preserve status-only and Account/Passport work. Do not use 24025557 as a proven audio-good version: its DTO_PATCH counters were not owner audio acceptance.
 >
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
