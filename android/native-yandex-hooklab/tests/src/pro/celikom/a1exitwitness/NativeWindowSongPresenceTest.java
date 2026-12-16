@@ -402,8 +402,8 @@ public final class NativeWindowSongPresenceTest {
                 &&songIdStatus.matches("12352",209,4),
             "A-B-A direct song.id replies are fenced by revision and generation");
 
-        System.out.println("PASS: "+assertions+" publisher-only presence checks, 
-            +"numeric MediaSession mismatch, original labels, A-B-A, My Wave "
-            +"16 switches, stale callback/owner/logout/close/refresh");
+        System.out.println("PASS: "+assertions+" status presence checks, "
+            +"Publisher and MediaSession song.id status-only paths, verified NONE/action identity, "
+            +"metadata fallback, A-B-A, My Wave 16 switches, stale callback/owner/logout/close/refresh");
     }
 }
