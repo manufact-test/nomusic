@@ -419,3 +419,12 @@ Artifact ID `16937401996`; ZIP содержит ровно одну APK. Изв�
 Перед выдачей кандидата 24025552 обнаружен ещё один status-only пробел: metadata GET читал только поле status, в отличие от exact-ID GET, который применяет exactCatalogueStatus(status, request_status, state). Поэтому production-shaped metadata response status=none + request_status=pending + state=requested мог ошибочно стать NONE и открыть Suggest/Upload. Кандидат 24025552 не выдавать и не устанавливать.
 
 Исправлено в NativeCelikomWebPanel: metadata resolver теперь использует общий exactCatalogueStatus(), сохраняя pending track_requests. Добавлены fixture case «Уже предложено» (server-shaped none + request_status pending + state requested), Java regression и JS renderer case. Матрица теперь 21 payload. Следующая единственная owner APK — 24025553, после повторного PASS test-only и Android source compile. Сервер/БД не менялись; вариант 3 не начинался.
+
+
+## 25. Вариант 2 — финальные gates после pending normalization (16.12.2026)
+
+- Metadata GET теперь применяет exactCatalogueStatus(status, request_status, state), как exact-ID GET. Regression fixture проверяет status=none, request_status=pending, state=requested → UI pending, обе CTA закрыты.
+- Полная test-only матрица [49767007211](https://github.com/manufact-test/nomusic/actions/runs/49767007211) SUCCESS: 21 HTTP→Java Presence/CTA→embedded JS payload; canonical NFC/NFD, NBSP, conflict fail-closed, pending metadata request, 401/429/5xx, ABA/ownerEpoch and retained regressions PASS.
+- Android source compile [49766615368](https://github.com/manufact-test/nomusic/actions/runs/49766615368) SUCCESS для финального Java-кода, без APK.
+- Build run [49766016399](https://github.com/manufact-test/nomusic/actions/runs/49766016399) создал кандидат 24025552, но он superseded: не выдавать/не устанавливать, поскольку собран до pending-normalization правки. Следующая и единственная выдаваемая APK — 24025553.
+- Финальный owner build 24025553 запускается только после этих gates. Сервер/БД и все запрещённые music/FileInfo/Cipher/MediaSession/playback/Passport/Android Account/vendor XAPK слои не менялись. Вариант 3 не начинался.
