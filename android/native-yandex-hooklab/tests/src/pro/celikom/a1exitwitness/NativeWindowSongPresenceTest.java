@@ -256,7 +256,7 @@ public final class NativeWindowSongPresenceTest {
         checking(fallback);
         metadataReplies.get(3).done(null,"unknown","not_indexed");
         check("unknown".equals(status(fallback))
-                &&fallback.publisherForStatus("5002",103,1)==null,
+                &&fallback.publisherForStatus("media-session-5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
         check(!fallback.view().refreshing
                 &&!fallback.view().label(true).contains("Проверяем"),
@@ -264,7 +264,7 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("media-session-5003",null,104,1,true,"Два издания","Артист","",185000);
         metadataReplies.get(4).done(null,"unknown","ambiguous");
         check("unknown".equals(status(fallback))
-                &&fallback.publisherForStatus("5003",104,1)==null,
+                &&fallback.publisherForStatus("media-session-5003",104,1)==null,
             "Ambiguous metadata cannot authorize arbitrary publisher key");
         fallback.observe("media-session-5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
         NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
@@ -273,16 +273,16 @@ public final class NativeWindowSongPresenceTest {
         checking(fallback);
         metadataReplies.get(6).done("9104","pending","");
         check("pending".equals(status(fallback))
-                &&fallback.publisherForStatus("5004",105,1)==null,
+                &&fallback.publisherForStatus("media-session-5004",105,1)==null,
             "Account generation must reject prior user metadata replies");
-        fallback.markPending("5004",105,2);
+        fallback.markPending("media-session-5004",105,2);
         check("pending".equals(status(fallback)),"Successful metadata-bound submit locks CTA");
         fallback.observe("media-session-5004",null,105,2,true,
             "Кандидат другой","Артист","Альбом",185000);
         checking(fallback);
         metadataReplies.get(7).done("9105","none","");
         check("none".equals(status(fallback))
-                &&fallback.matchesPublisher("5004","9105",105,2),
+                &&fallback.matchesPublisher("media-session-5004","9105",105,2),
             "revised metadata in same displayed revision must clear old pending");
         // Unknown/failed lookups must terminate checking and never return NONE.
         fallback.observe("unicode-&&-О'Коннор",null,106,2,true,
