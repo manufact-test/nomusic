@@ -23,6 +23,8 @@ jobs:
           coverage: none
       - run: php website/tests/CommercialPrelaunchDraftTest.php
       - run: php website/tests/CommercialDraftMergeTest.php
+      - run: php -l website/public/admin/index.php
+      - run: php website/tests/CommercialLegalPreviewTest.php
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -30,6 +32,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
       - run: python website/tests/CommercialPrelaunchBrowserTest.py
+      - run: python website/tests/CommercialLegalPreviewBrowserTest.py
   cms-rehearsal:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
