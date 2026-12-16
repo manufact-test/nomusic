@@ -1,6 +1,6 @@
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
 
-> **ТЕКУЩЕЕ ОБНОВЛЕНИЕ: РАЗДЕЛ 19 — owner FAIL 24025549; status-only fix 24025550, проверка APK.** Предыдущий раздел 16 и ниже сохраняют историю.
+> **ТЕКУЩЕЕ ОБНОВЛЕНИЕ: РАЗДЕЛ 20 — APK 24025550 собрана/передана, owner-проверка ожидается.** Предыдущий раздел 16 и ниже сохраняют историю.
 
 > **ИСТОРИЧЕСКАЯ ПЕРЕДАЧА 16.12.2026 — ПРИОРИТЕТ ПЕРЕД СТАРЫМИ РАЗДЕЛАМИ 0–15.** Владелец получил новую APK `24025548` и ушёл проверять на HONOR 50; **результат ещё НЕ известен, следующему чату ЖДАТЬ ДИАГНОСТИКИ, никаких новых действий до неё.** Реальный FlokiNET status-only endpoint развернут и проверен, музыка/подмена в обоих режимах уже работали до этой попытки, Passport не трогать. Отдельная карта **ВСЕХ ТРЁХ** вариантов: [A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md](A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md), готовое **первое сообщение и полное ДЗ**: [A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md](A1-405-NEXT-CHAT-FIRST-MESSAGE-20261216.md). Разделы ниже — хронология, в том числе старые ещё не обновлённые статусы сборки/серверного деплоя; применяй финальный раздел 16, а не утверждения, что endpoint 404 или APK не собрана.
 
@@ -334,3 +334,13 @@ Artifact ID `16937401996`; ZIP содержит ровно одну APK. Изв�
 **CI:** предварительный Java-test на коммите `3f9a4dd` упал только на старом ожидании постоянного «Проверяем»; тест исправлен. Повторный [status-only CI 49741751061](https://github.com/manufact-test/nomusic/actions/runs/49741751061) **SUCCESS**, включая Java `NativeWindowSongPresenceTest`, JS WebPanel, PHP status metadata, Python status contract. Android source compile [49741647070](https://github.com/manufact-test/nomusic/actions/runs/49741647070) на момент записи ещё не завершён.
 
 Следующий шаг: **одна** owner-signed build-only APK `24025550` тем же package/signature, `UPDATE_EXISTING` поверх `24025549`. После SUCCESS проверить SHA, signer, package, выдать прямую `.apk` (не только Actions/ZIP). Runtime на HONOR50 ещё неизвестен! Проверить обе категории, approved/pending/none/unknown, Suggest/Upload, A→B→A, сохранность музыки. Никаких audio, FileInfo, Cipher, renderer, Passport, vendor XAPK, server, БД изменений. Вариант 2 продолжается; вариант 3 остаётся резервом.
+
+## 20. ОДНА APK 24025550 УСПЕШНО СОБРАНА И ПЕРЕДАНА; ЖДЁМ OWNER-ПРОВЕРКУ (16.12.2026)
+
+**Результат сборки:** [GitHub Actions run 49741964133](https://github.com/manufact-test/nomusic/actions/runs/49741964133) — SUCCESS, job build-and-deliver SUCCESS. Artifact ID `16972363493`; ZIP содержит ровно одну APK. Извлечена в прямой файл `CELIKOM-A1-405-HONOR50-24025550.apk` и передана пользователю (не только Actions/ZIP).
+
+**Проверенные метаданные APK:** `72015852` байт; SHA-256 `be324d6b49230a1b1e4525e2126c226e75e0832d673ec6174a479db39613ae6f` (реально рассчитан по извлечённому файлу и совпадает с `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`); package `pro.celikom.yandex.nativeclonelab`; versionCode `24025550` (выше установленной `24025549`); signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; owner_signer_verified true; `UPDATE_EXISTING`; source commit `372c19fad5ba2e80feb86b17c93706f7328c25f9`. Нельзя удалять установленную версию и данные.
+
+**Кодовые/CI проверки:** [status regression 49741751061](https://github.com/manufact-test/nomusic/actions/runs/49741751061) SUCCESS: Java, JS, PHP metadata status and Python contracts. Исправление строго второго варианта: пустая строка ошибки успешного запроса теперь не отбрасывает ответ, `unknown` отделён от `checking`. Вся работа зафиксирована в разделе 19. Не пересобирать без новых оснований.
+
+**Runtime на HONOR 50 ещё не проверен для 24025550.** Следующее действие: получить наблюдения и TXT владельца; проверить статусы и Suggest/Upload во всех режимах, A→B→A, отсутствие регрессии музыки. Если подтверждённая песня отображает `approved`, `pending` или `none` по реальному статусу API и CTA корректны — ждать подтверждения владельца и сохранить результат. Если всё ещё неправильно — доказать конкретную ошибку только status/UI/HTTP второго варианта. `unknown` не считать `none`; вариант 3 резервный, без отдельного согласования не запускать. Никаких audio, FileInfo, Cipher, renderer, Passport, vendor XAPK, DB/server изменений.
