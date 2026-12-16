@@ -12,7 +12,7 @@ declare(strict_types=1);
 $dir="/srv/celikom/app/staging-20261122";
 require $dir."/bootstrap.php";
 $config=require $dir."/config/app.php";
-$pdo=Celikom\\Database\\Connection::open($config);
+$pdo=Celikom\Database\Connection::open($config);
 $pdo->exec("SET TRANSACTION READ ONLY");
 $pdo->beginTransaction();
 try {
@@ -36,7 +36,7 @@ try {
     $similarRows=$similarQuery->fetchAll(PDO::FETCH_ASSOC);
     echo "A1_RO_RELATED_ROWS=",json_encode($similarRows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),PHP_EOL;
 
-    $service=new Celikom\\Application\\TrackUploadStatusService($pdo);
+    $service=new Celikom\Application\TrackUploadStatusService($pdo);
     if(count($targetRows)===1){
         $row=$targetRows[0];
         $self=$service->resolveMetadata("yandex",(string)$row["title"],
