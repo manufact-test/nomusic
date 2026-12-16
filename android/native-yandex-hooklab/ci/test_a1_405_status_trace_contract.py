@@ -401,8 +401,8 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn('return "Версия песни CELIKOM ещё не загружена";', label)
         extension = (ROOT / "extension/src/popup/version-status.ts").read_text(encoding="utf-8")
         self.assertIn('none: "Версия песни CELIKOM ещё не загружена"', extension)
-        self.assertIn('if("identity_pending".equals(error)||"ambiguous".equals(error)', label)
-        self.assertIn("Статус песни CELIKOM пока не определён", label)
+        self.assertIn('return "Не удалось проверить версию песни CELIKOM";', label)
+        self.assertNotIn("Статус песни CELIKOM пока не определён", label)
         # Unknown must remain fail-closed and distinct from NONE.
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
         self.assertIn('&&"none".equals(status)', presence)

@@ -58,8 +58,8 @@ public final class NativeWindowSongPresenceTest {
         c.observe("100",null,1,1,true);
         check("unknown".equals(status(c))&&api.count()==0,
             "No exact Publisher ID: NEVER query MediaSession ID and claim NONE");
-        check(c.view().label(true).equals("Статус песни CELIKOM пока не определён"),
-            "Unknown identity must not masquerade as an endless status check");
+        check(c.view().label(true).equals("Не удалось проверить версию песни CELIKOM"),
+            "Unknown identity must use the existing CELIKOM lookup-error label");
         c.refresh();
         check(api.count()==0&&"unknown".equals(status(c)),
             "Manual refresh cannot invent an authoritative Publisher ID");
@@ -272,6 +272,8 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("5003",104,1)==null,
             "Ambiguous metadata cannot authorize arbitrary publisher key");
+        check("Не удалось проверить версию песни CELIKOM".equals(fallback.view().label(true)),
+            "Ambiguous metadata must reuse the existing CELIKOM lookup-error label");
         fallback.observe("5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
         NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
         fallback.observe("5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
