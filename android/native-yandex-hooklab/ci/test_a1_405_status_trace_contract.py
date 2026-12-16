@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+# 24025559 recovery gate: status resolver restored to owner-tested 24025557 behavior; audio sources remain untouched.
 import re
 import unittest
 from pathlib import Path
