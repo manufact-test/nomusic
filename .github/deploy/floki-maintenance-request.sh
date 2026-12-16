@@ -1,7 +1,7 @@
 #!/bin/bash
 set -Eeuo pipefail
 umask 077
-set -- b792aea3807b554af894bbb6375e7f86b3a73feb
+set -- c101a1dd05df2f151d9b0f41d8c9af49408a630b
 # Operator-only, read-only preflight. Run through an authorized maintenance window.
 # No Git fetch, service restart, production data copy, or CMS write.
 [[ "$(id -u)" == 0 && "$#" == 1 && "$1" =~ ^[0-9a-f]{40}$ ]] || { echo WEBSITE_PREFLIGHT_USAGE_PINNED_COMMIT; exit 2; }
@@ -48,5 +48,5 @@ find "$tmp" -type d -exec chmod 0700 {} +
 find "$tmp" -type f -exec chmod 0600 {} +
 chown -R -- "$uid:$gid" "$tmp"
 # Isolated environment: use only the already-installed protected CMS bootstrap.
-runuser -u "$actor" -- env -i PATH=/usr/bin:/bin php -d display_errors=0 -d log_errors=0 "$tmp/website/tools/stage-commercial-draft.php" --plan "$app" "$public"
+runuser -u "$actor" -- env -i PATH=/usr/bin:/bin php -d display_errors=0 -d log_errors=0 "$tmp/website/tools/stage-commercial-draft.php" --plan-preserve "$app" "$public"
 echo WEBSITE_READONLY_PREFLIGHT_COMPLETE
