@@ -11,7 +11,7 @@ docs/android/A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md
 
 - Repo: manufact-test/nomusic
 - Branch: experiment/android-a1-405-combined-owner-honor50-20261214
-- Documentation HEAD: 051091f14d6f055144878759c131d942d073d6f5
+- Last non-documentation source commit: a7b0fcac690fa427666ff9b01c20a82f75c87082. Subsequent commits for this handoff are documentation-only; verify live branch HEAD before starting.
 - Last owner APK: 24025559, source a7b0fcac690fa427666ff9b01c20a82f75c87082, artifact 17042794846, SHA256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33.
 - Owner result: status wording returned, but CELIKOM audio substitution is absent. AUDIO FAIL / NOT ACCEPTED.
 - Frozen audio source baseline: 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261. Restore audio-critical behavior from this baseline with scoped changes; do NOT reset the entire branch.
