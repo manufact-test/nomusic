@@ -501,6 +501,11 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("provider.queryCurrentSong(yandexTrackId,", presence)
         self.assertIn("applyMediaSessionId(request,status,error)", presence)
         self.assertIn('mediaSessionDirectStatus="none"', presence)
+        direct_status = presence[presence.index("private void applyMediaSessionId("):
+                                  presence.index("private void applyExact(")]
+        self.assertIn('else if("approved".equals(status)||"pending".equals(status))', direct_status)
+        self.assertIn("if(resolveNone)resolve(request,t,a,al,duration)", direct_status)
+        self.assertNotIn("metadataPublisherId=", direct_status)
         self.assertIn("mediaSessionLookupId.equals(candidate)", presence)
         self.assertIn("metadataQuery=id!=null&&signedIn&&exact==null", presence)
         self.assertIn("provider.resolve(title,artist,album,duration,", presence)
