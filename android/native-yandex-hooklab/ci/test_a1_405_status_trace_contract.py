@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-# 24025561 evidence-only status update: preserve owner-accepted 24025560 audio and exact source-setter ID; MediaSession IDs remain UI pins.
+# 24025562 unified status checkpoint: preserve owner-accepted 24025560 audio; observe My Wave and Хлоп-Хлоп in one test; MediaSession IDs remain UI pins.
 # Owner build-only trigger; this comment does not change runtime code.
 import re
 import unittest
@@ -461,7 +461,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025561)
+        self.assertEqual(int(configured.group(1)), 24025562)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
         self.assertIn("int(version_code) > 24025550", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
