@@ -440,7 +440,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025552)
+        self.assertEqual(int(configured.group(1)), 24025553)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
         self.assertIn("int(version_code) > 24025550", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
