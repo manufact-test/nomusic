@@ -402,6 +402,25 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn('new View("unknown",false,"identity_pending")', presence)
         self.assertIn('&&"none".equals(status)', presence)
 
+    def test_metadata_lookup_retries_only_canonical_forms_and_traces_real_reason(self):
+        presence = (JAVA / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
+        runner = (ROOT / "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java").read_text(encoding="utf-8")
+        self.assertIn("Normalizer.Form.NFC", presence)
+        self.assertIn("Normalizer.Form.NFD", presence)
+        self.assertIn("Character.isSpaceChar(codePoint)", presence)
+        self.assertIn("metadataStatusPaths(title,artist,album,durationMs)", presence)
+        self.assertIn('if("not_indexed".equals(failure)&&"unknown".equals(status))', presence)
+        self.assertIn('!matchedId.equals(candidate)||!matchedStatus.equals(status)', presence)
+        self.assertIn('reply.done(null,"unknown","ambiguous")', presence)
+        self.assertIn("NativeWindowSongPresence.resolveMetadata(", runner)
+        self.assertIn('new Case("canonical-nfc"', runner)
+        self.assertIn('new Case("canonical-whitespace"', runner)
+        self.assertIn('new Case("canonical-conflict"', runner)
+        self.assertIn('"METADATA_RESOLUTION"', PANEL)
+        self.assertIn('"CANONICAL_RETRY"', PANEL)
+        self.assertIn('lookupError=data.optString("reason","identity_pending")', PANEL)
+        self.assertIn('traceReason=error==null||error.isEmpty()?"STATUS_ONLY":error', PANEL)
+
     def test_build_version_is_monotonic_and_update_existing(self):
         self.assertIn('VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")', PACKER)
         self.assertIn("int(VERSION)<24025542", PACKER)
