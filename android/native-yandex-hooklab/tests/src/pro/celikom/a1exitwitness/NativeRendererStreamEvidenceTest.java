@@ -5814,6 +5814,8 @@ public final class NativeRendererStreamEvidenceTest {
         check("NO_EXACT_SOURCE_TRACK_ID_PENDING".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
             "OWNER_PENDING_TRACK_ID_DISTINCT_FROM_NO_CANDIDATE");
+        check(e.currentExactPublisherTrackIdForSource()==null,
+            "OWNER_PENDING_TRACK_ID_MUST_NOT_BE_GUESSED");
         lateTrackId[0]="123456";
         check("LATE_EXACT_TRACK_ID_CAPTURED".equals(
             e.refreshLatePublisherTrackIdEvidence()),
@@ -5821,6 +5823,8 @@ public final class NativeRendererStreamEvidenceTest {
         check("SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
             "OWNER_LATE_TRACK_ID_MATCHES_CURRENT_MEDIASESSION");
+        check("123456".equals(e.currentExactPublisherTrackIdForSource()),
+            "OWNER_EXACT_PUBLISHER_ID_EXPOSED_FROM_CURRENT_SOURCE_ONLY");
         check("SOURCE_TRACK_ID_MISMATCH".equals(
             e.ownerCurrentOriginalSourceLink("654321")),
             "OWNER_LATE_TRACK_ID_MISMATCH_REJECTED");
