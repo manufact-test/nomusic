@@ -428,3 +428,12 @@ Artifact ID `16937401996`; ZIP содержит ровно одну APK. Изв�
 - Android source compile [49766615368](https://github.com/manufact-test/nomusic/actions/runs/49766615368) SUCCESS для финального Java-кода, без APK.
 - Build run [49766016399](https://github.com/manufact-test/nomusic/actions/runs/49766016399) создал кандидат 24025552, но он superseded: не выдавать/не устанавливать, поскольку собран до pending-normalization правки. Следующая и единственная выдаваемая APK — 24025553.
 - Финальный owner build 24025553 запускается только после этих gates. Сервер/БД и все запрещённые music/FileInfo/Cipher/MediaSession/playback/Passport/Android Account/vendor XAPK слои не менялись. Вариант 3 не начинался.
+
+
+## 26. Финальная owner APK 24025553 собрана и проверена (16.12.2026)
+
+- Build-and-deliver [49767499609](https://github.com/manufact-test/nomusic/actions/runs/49767499609) SUCCESS; artifact ID 16984856042, ровно одна APK.
+- Файл CELIKOM-A1-405-HONOR50-24025553.apk; package pro.celikom.yandex.nativeclonelab; versionCode 24025553; UPDATE_EXISTING поверх 24025551; размер 72,019,948 байт; SHA-256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c; owner signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- BUILD-PROVENANCE SHA совпал с извлечённой APK; workflow выполнил apksigner verify (1 signer) и aapt package/version assertions. Test-only [49767007211](https://github.com/manufact-test/nomusic/actions/runs/49767007211) PASS, 21 payload; source compile [49766703318](https://github.com/manufact-test/nomusic/actions/runs/49766703318) PASS.
+- APK 24025552 — superseded, не использовать. 24025553 ещё НЕ проверена владельцем на HONOR 50; это package-only build, не runtime PASS и не релиз.
+- Запрещённые audio/FileInfo/Cipher/MediaSession/playback/Passport/Android Account/vendor XAPK/server/DB слои не изменялись. Вариант 3 не начинался.
