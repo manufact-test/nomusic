@@ -4,7 +4,7 @@
 **Статус:** AUDIO 24025560 OWNER RUNTIME PENDING; STATUS PROBLEM #2 OPEN  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
-**Последний проверенный HEAD:** 167e17cdcb20733646a058f15686eac5a43fce28.
+ **Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
 
 > Сначала прочитать этот документ и A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md. Старые handoff-документы ниже — только история. Не выполнять их прежние инструкции без сверки с этим ДЗ.
 
