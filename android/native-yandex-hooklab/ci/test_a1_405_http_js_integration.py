@@ -84,6 +84,10 @@ class Fixture(BaseHTTPRequestHandler):
                 ("Предложено", "Артист", ""): ("9102", "pending"),
                 ("Обычная & O'Connor", "Сложный & Исполнитель", ""): ("9103", "none"),
                 ("Unicode Ё & '", "O'Брайен", ""): ("9104", "none"),
+                ("Café déjà", "Unicode", ""): ("9105", "approved"),
+                ("Трек с NBSP", "Whitespace", ""): ("9106", "pending"),
+                ("Café é", "Conflict", ""): ("9107", "approved"),
+                ("Cafe\u0301 e\u0301", "Conflict", ""): ("9108", "none"),
             }
             if title == "Два издания":
                 result = {"status": "unknown", "reason": "ambiguous"}
@@ -138,7 +142,7 @@ def main():
             must(result.returncode == 0,
                  "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 17, f"Expected 17 status payloads, received {len(rows)}")
+            must(len(rows) == 20, f"Expected 20 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
