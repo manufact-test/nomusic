@@ -82,8 +82,8 @@ jobs:
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       # Owner-authorized A1-405 MAINLINE-1 audio regression recovery after source fixes 4837020/886b36b and current test/source-compile PASS.
       # Update over existing installation only; no release or unattended rollout.
-      # A1-405 status-only reuse canonical CELIKOM lookup-error label 24025557; preserve music, Passport, vendor and server. Owner build candidate. [build-only-a1-405]
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025557'
+      # A1-405 status-only reuse canonical CELIKOM lookup-error label 24025558; preserve music, Passport, vendor and server. Owner build candidate. [build-only-a1-405]
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025558'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -360,7 +360,7 @@ jobs:
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025557"
+            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025558"
             echo "Status-only lookup на api.celikom.com; исходная музыка и Passport НЕ менялись."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО (ошибка запуска самого эмулятора до установки APK)."
             echo "HONOR 50: НЕ ПРОВЕРЕНО; APK только обновлением поверх установленной 24025554."
@@ -404,7 +404,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025557 and int(version_code) > 24025550
+          assert int(version_code) == 24025558 and int(version_code) > 24025550
 
           receipt = {
               "schema": 1,
