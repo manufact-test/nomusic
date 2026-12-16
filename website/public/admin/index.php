@@ -82,6 +82,28 @@ try {
     echo 'Панель временно недоступна.';
     exit;
 }
+// Legal/contact documents are editorial drafts, available ONLY within authenticated staging.
+if (($_GET['view'] ?? '') === 'legal') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' || $admin === null || (!$dev && (!$stagingApproved || $productionApproved))) {
+        http_response_code(404);
+        echo 'Страница не найдена.';
+        exit;
+    }
+    $id=$_GET['doc']??null;
+    if (!\Celikom\Website\CommercialLegalPreview::allowed($id)) {
+        http_response_code(404);
+        echo 'Страница не найдена.';
+        exit;
+    }
+    try {
+        echo \Celikom\Website\CommercialLegalPreview::page($id);
+    } catch (\Throwable $e) {
+        error_log('CELIKOM CMS: legal preview unavailable');
+        http_response_code(503);
+        echo 'Документ временно недоступен.';
+    }
+    exit;
+}
 $error = null;
 $notice = null;
 $action = $_POST['action'] ?? null;
@@ -351,28 +373,6 @@ if ($admin !== null && $_SERVER['REQUEST_METHOD'] === 'GET' &&
         error_log('CELIKOM CMS: private media preview unavailable');
         http_response_code(503);
         echo 'Изображение временно недоступно.';
-    }
-    exit;
-}
-// Legal/contact documents are editorial drafts, available ONLY within authenticated staging.
-if (($_GET['view'] ?? '') === 'legal') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'GET' || $admin === null || (!$dev && (!$stagingApproved || $productionApproved))) {
-        http_response_code(404);
-        echo 'Страница не найдена.';
-        exit;
-    }
-    $id=$_GET['doc']??null;
-    if (!\Celikom\Website\CommercialLegalPreview::allowed($id)) {
-        http_response_code(404);
-        echo 'Страница не найдена.';
-        exit;
-    }
-    try {
-        echo \Celikom\Website\CommercialLegalPreview::page($id);
-    } catch (\Throwable $e) {
-        error_log('CELIKOM CMS: legal preview unavailable');
-        http_response_code(503);
-        echo 'Документ временно недоступен.';
     }
     exit;
 }

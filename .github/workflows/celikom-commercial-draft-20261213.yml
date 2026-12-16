@@ -69,6 +69,7 @@ jobs:
       - run: bash -n website/tools/floki-commercial-readonly-preflight.sh
       - run: php -l website/tools/stage-commercial-draft.php
       - run: php website/tests/CommercialDraftStageMysqlTest.php
+      - run: python3 website/tests/CommercialLegalPreviewHttpTest.py
   live-anonymous-read-only:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
