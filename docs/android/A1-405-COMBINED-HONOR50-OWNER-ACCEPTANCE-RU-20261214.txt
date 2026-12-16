@@ -1,19 +1,19 @@
-АКТУАЛЬНО НА 16.12.2026 — RECOVERY APK 24025559 СОБРАНА; OWNER ACCEPTANCE ОЖИДАЕТСЯ
+АКТУАЛЬНО НА 17.12.2026 — OWNER APK 24025560 СОБРАНА; HONOR 50 RUNTIME ACCEPTANCE НЕ ЗАФИКСИРОВАНА
 
-Это восстановительная сборка после регрессии 24025558. Статусный resolver возвращён к точному коду 24025557. Встроенный CELIKOM-модуль byte-for-byte совпадает с модулем 24025557. Музыкальные исходники, FileInfo, Cipher, MediaSession и playback не менялись.
+Последний owner candidate: versionCode 24025560.
+Build: https://github.com/manufact-test/nomusic/actions/runs/49910527115 — SUCCESS.
+Artifact: celikom-a1-405-honor50-apk, ID 17049009862.
+Package: pro.celikom.yandex.nativeclonelab.
+Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+Install mode: UPDATE_EXISTING.
+Build provenance explicitly records native_runtime_tested=false. Не считать эту сборку owner PASS и не утверждать, что аудиоподмена восстановлена, пока владелец не подтвердит реальный звук на HONOR 50.
 
-Build SUCCESS: https://github.com/manufact-test/nomusic/actions/runs/49894245825
-Artifact: celikom-a1-405-honor50-apk, ID 17042794846
-APK: CELIKOM-A1-405-HONOR50-20261214.apk; versionCode 24025559; package pro.celikom.yandex.nativeclonelab
-Размер 72019948 байт; SHA-256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33
-Owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
-UPDATE_EXISTING поверх установленной 24025558. Не удалять CELIKOM, не очищать данные. Если Android требует uninstall — остановиться.
+24025560 содержит audio identity repair: Publisher TrackID берётся из lineage точного текущего original source setter; grant prefetch и owner reselect используют этот ID, а не MediaSession.id. Source commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc. Native renderer observer JVM run 49910380970 — SUCCESS. Это не заменяет проверку на телефоне.
 
-Test-only 49894340461 PASS; Android source compile 49893672631 PASS; owner build 49894245825 SUCCESS. HONOR 50 runtime и фактическая аудиоподмена этой APK ещё НЕ ПРОВЕРЕНЫ. BUILD-PROVENANCE: audio_tested=false, native_runtime_tested=false. Это owner test APK, не release.
+Текущее ДЗ: docs/android/A1-405-NEXT-CHAT-HANDOFF-20261217.md
+История задач и регрессий: docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md
 
-Важное: статус «Хлоп-Хлоп» остаётся открытым. Read-only каталог содержит track_id 42498648 в approved: title «Хлоп-Хлоп», artist «GUF, Птаха», album «Город дорог», duration_ms=163360. Android ранее возвращал NOT_INDEXED. Следующий status-only шаг — сравнить точный MediaSession title/artist/album/duration с этой строкой. Не менять музыку.
+Статусная проблема «Хлоп-Хлоп» / Yandex track 42498648 остаётся отдельной status-only задачей. Album уже передаётся в observer с commit 4eef95a5. Нужно доказать точное расхождение runtime title/artist/album/duration с известной каталожной строкой; не угадывать и не менять аудио.
 
-Полное актуальное ДЗ: docs/android/A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md
-
-=============== ПРЕДЫДУЩИЕ ВЕРСИИ ИСТОРИЯ НИЖЕ ===============
-
+=============== ИСТОРИЯ ПРЕДЫДУЩЕЙ СБОРКИ 24025559 ===============
+Build 49894245825, artifact 17042794846, versionCode 24025559, SHA-256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33, owner signer тот же. Владелец сообщил, что аудиоподмена отсутствует. Эта сборка не является рабочим audio rollback.
