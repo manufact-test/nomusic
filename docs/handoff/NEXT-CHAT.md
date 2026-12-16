@@ -1,3 +1,13 @@
+Latest extension checkpoint: **0.4.102**, 16 December 2026.
+Owner explicitly authorized retained crash/playback evidence, automatic connection
+recovery and forward audio buffering, plus private delivery. Implementation,
+553 tests and actual Chromium decoded-media regression pass. Trusted owner ZIP:
+https://celikom.com/downloads/extension/celikom-extension-0.4.102.zip
+Read `CELIKOM-EXTENSION-102-PLAYBACK-RECOVERY-20261216.md` for exact behavior,
+source/build/hash/receipt and pending real listening acceptance. The old 14 December
+pause has been superseded. No Android/Windows/server/auth/customer/Store changes.
+The shared evening-latency root cause (including the Nginx candidate) is unproven.
+
 # CURRENT HANDOFF — CELIKOM Chromium Extension 0.4.101 — 14 Dec 2026
 
 **Current task:** verify long manual pause → VPN/network change → return to Yandex Music → Play, with CELIKOM recovering substitution without pressing Start again.

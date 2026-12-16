@@ -64,5 +64,29 @@ and a timed-out bridge snapshot request could leave a track blocked indefinitely
 - No Android, Windows, server/auth, production configuration or Store changes.
 - Work does not provide an accepted real Yandex listening run. Automated tests
   establish these recovery behaviors, not acceptance of the owner's VPN route.
-- Owner delivery identity/independent package verification to be recorded below
-  after the exact isolated build and trusted owner-channel HTTPS checks.
+- Owner delivery identity and independent package verification are recorded below.
+
+## Verified private owner delivery
+
+- Source: `3399130600eb2c69ba27963b7211828249ec57ab`.
+- Standard isolated Floki extension build `49899271535`, job `153781306038`:
+  SUCCESS; 553 tests, build, manifest, security, checksum/private spool and the
+  actual Chromium decoded-media regression all passed. No Chrome repair was made.
+- Independent trusted spool verification: `49899532809` / `153782298964`,
+  SUCCESS before approval.
+- Owner-channel approval: `6367a877490be0f2b3cf8f14651c314dcf15296f`.
+- Trusted delivery: `49899709164` / `153782938139`, SUCCESS. Receipt is
+  `owner-only / https_verified=true`; versioned/latest anonymous 401 and
+  authorized 200 downloads checked with full size and SHA. Work independently
+  also observed anonymous 401 for the versioned URL.
+- ZIP: 2,515,404 bytes; SHA256
+  `8129a89a6ac52b8fadcf29c3470bb9b101963d44e9043042cae9098ef80041ee`.
+- Owner download:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.102.zip
+- Separate generic CI `49899269774` failed at container initialization, before
+  application checks. It is not a successful repository-wide test run; the
+  complete extension artifact checks above passed independently.
+- `public_stable` remains null. No Store submission or customer promotion.
+- Replace files in the existing unpacked-extension folder, reload the installed
+  extension, then reload Yandex once. Preserve the installation/local session.
+  Owner real listening and VPN-route acceptance remain pending.
