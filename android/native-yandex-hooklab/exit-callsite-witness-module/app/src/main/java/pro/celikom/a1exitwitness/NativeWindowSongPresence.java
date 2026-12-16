@@ -243,6 +243,29 @@ final class NativeWindowSongPresence {
         if(notify)changed.run();
     }
 
+    /** Status-only URL, shared verbatim by Android and the JVM HTTP-fixture tests. */
+    static String metadataStatusPath(String title,String artist,String album,long durationMs) {
+        return "tracks/version-status-by-metadata?service=yandex"
+            +"&title="+encodeMetadataField(title)
+            +"&artist="+encodeMetadataField(artist)
+            +"&album="+encodeMetadataField(album)
+            +"&duration_ms="+durationMs;
+    }
+
+    private static String encodeMetadataField(String value) {
+        return java.net.URLEncoder.encode(value==null?"":value,
+            java.nio.charset.StandardCharsets.UTF_8).replace("+","%20");
+    }
+
+    /** Single fail-closed CTA predicate used by the real Android status consumer. */
+    static boolean allowsSuggest(String status,boolean refreshing,boolean hasVisibleSong,
+            boolean signedIn,boolean suspended,boolean correctOwner,
+            boolean verifiedPublisher,boolean conflictingGrant) {
+        return hasVisibleSong&&signedIn&&!suspended&&correctOwner
+            &&verifiedPublisher&&!conflictingGrant&&!refreshing
+            &&"none".equals(status);
+    }
+
     private static boolean valid(String status) {
         return "approved".equals(status)||"pending".equals(status)
             ||"none".equals(status);
