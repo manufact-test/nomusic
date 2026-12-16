@@ -99,8 +99,12 @@ final class NativeCelikomWebPanel {
         try {
             android.content.pm.PackageInfo info=activity.getPackageManager()
                 .getPackageInfo(activity.getPackageName(),0);
+            long versionCode=info.getLongVersionCode();
             android.util.Log.i("CELIKOM_STATUS_UI",
-                "versionCode="+info.getLongVersionCode()+";scope=STATUS_ONLY");
+                "versionCode="+versionCode+";scope=STATUS_ONLY");
+            ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                windowStatusTraceContext(null),"WINDOW_BUILD_VERSION","CAPTURED",
+                0L,"V"+versionCode);
         }catch(Exception ignored) { }
         this.windowPresence=new NativeWindowSongPresence(
             new NativeWindowSongPresence.Provider() {
