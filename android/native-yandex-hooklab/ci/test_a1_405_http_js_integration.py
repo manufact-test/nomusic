@@ -134,7 +134,9 @@ def main():
                 ["java", "-cp", str(out),
                  "pro.celikom.a1exitwitness.NativeWindowStatusHttpFixtureRunner",
                  f"http://127.0.0.1:{server.server_address[1]}"],
-                check=True, timeout=30, capture_output=True, text=True)
+                check=False, timeout=30, capture_output=True, text=True)
+            must(result.returncode == 0,
+                 "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
             must(len(rows) == 17, f"Expected 17 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
@@ -163,8 +165,10 @@ def main():
             datafile = out / "presence-http-payloads.json"
             datafile.write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
             env = dict(os.environ, A1_405_HTTP_JVM_PAYLOADS=str(datafile))
-            js = subprocess.run(["node", str(JS_TEST)], env=env, check=True,
+            js = subprocess.run(["node", str(JS_TEST)], env=env, check=False,
                                 capture_output=True, text=True, timeout=30)
+            must(js.returncode == 0,
+                 "Actual embedded JS integration failed:\n" + js.stderr + "\n" + js.stdout)
             must("HTTP_INTEGRATION_RENDERER_PASS" in js.stdout,
                  "Actual embedded JS renderer did not consume HTTP-derived states")
             print("PASS A1-405: local HTTP/URL/allowlist/response -> real JVM Presence "
