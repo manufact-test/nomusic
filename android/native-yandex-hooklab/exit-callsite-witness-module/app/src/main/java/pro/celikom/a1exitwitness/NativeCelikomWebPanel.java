@@ -73,6 +73,7 @@ final class NativeCelikomWebPanel {
     private boolean uploadBusy;
     private boolean suggestionBusy;
     private boolean pageReady;
+    private String lastWindowStatusTraceKey;
     private boolean initialHydrationInProgress;
     private boolean initialActionDispatchAllowed;
     private boolean initialActionSent;
@@ -95,11 +96,26 @@ final class NativeCelikomWebPanel {
         this.songState=songState;
         this.commands=commands;
         this.initialAction=initialAction;
+        try {
+            android.content.pm.PackageInfo info=activity.getPackageManager()
+                .getPackageInfo(activity.getPackageName(),0);
+            android.util.Log.i("CELIKOM_STATUS_UI",
+                "versionCode="+info.getLongVersionCode()+";scope=STATUS_ONLY");
+        }catch(Exception ignored) { }
         this.windowPresence=new NativeWindowSongPresence(
             new NativeWindowSongPresence.Provider() {
                 @Override public void query(String trackId,NativeWindowSongPresence.Reply reply) {
+                    NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(trackId);
+                    long requestGeneration=windowPresence.generation();
+                    ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                        "WINDOW_EXACT_QUERY","STARTED",0L,"CATALOGUE_STATUS");
                     control.customerGet("tracks/version-status?service=yandex&track_id="+trackId,
-                        (data,error)->reply.done(data==null?null:data.optString("status",""),error));
+                        (data,error)->{
+                            String status=data==null?null:data.optString("status","");
+                            reply.done(status,error);
+                            traceWindowReply(trace,requestGeneration,"WINDOW_EXACT_RESULT",
+                                status,error,trackId);
+                        },trace);
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
@@ -108,19 +124,58 @@ final class NativeCelikomWebPanel {
                         +"&artist="+Uri.encode(artist)
                         +"&album="+Uri.encode(album)
                         +"&duration_ms="+durationMs;
+                    NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(null);
+                    long requestGeneration=windowPresence.generation();
+                    ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                        "METADATA_QUERY_STARTED","STARTED",0L,"DISPLAYED_METADATA");
                     control.customerGet(path,(data,error)->{
+                        String status=data==null?null:data.optString("status","");
+                        String id=data==null?null:data.optString("track_id","");
                         if((error!=null&&!error.isEmpty())||data==null) {
-                            reply.done(null,null,error==null?"network_or_response_error":error);
+                            reply.done(null,null,error==null||error.isEmpty()
+                                ?"network_or_response_error":error);
                         }else {
-                            String status=data.optString("status","");
-                            String id=data.optString("track_id","");
                             reply.done(id,status,
                                 "unknown".equals(status)?data.optString("reason","identity_pending"):"");
                         }
-                    });
+                        traceWindowReply(trace,requestGeneration,"METADATA_HTTP_RESULT",
+                            status,error,id);
+                    },trace);
                 }
             },
             ()->ui.post(()->publishSongState(songState.state())));
+    }
+
+    /** Status-only trace; no audio or identity hook is altered. */
+    private NativeCurrentSongStatusTrace.Context windowStatusTraceContext(String publisherId) {
+        NativeCurrentSong.State current=songState.state();
+        return ExitCallsiteWitness.customerSongStatusTraceContext(
+            current.stateSequence,current.song,current.ownerEpoch,current.stateSequence,
+            null,0L,0L,0L,publisherId,false,
+            android.os.SystemClock.elapsedRealtime());
+    }
+
+    private void traceWindowReply(NativeCurrentSongStatusTrace.Context trace,
+            long requestGeneration,String stage,String status,String error,String verifiedId) {
+        String outcome=error!=null&&!error.isEmpty()
+            ?"FAILED":status==null?"FAILED":status.toUpperCase(java.util.Locale.ROOT);
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,0L,
+            "STATUS_ONLY");
+        NativeCurrentSong.State current=songState.state();
+        boolean applied=windowPresence.generation()==requestGeneration
+            &&current.ownerEpoch==trace.ownerEpoch&&current.revision==trace.revision
+            &&windowPresence.matches(current.song==null?null:current.song.id,
+                trace.revision,trace.ownerEpoch);
+        if(applied&&verifiedId!=null&&!verifiedId.isEmpty()) {
+            NativeCurrentSongStatusTrace.Context matched=
+                ExitCallsiteWitness.customerSongStatusTraceContext(
+                    trace.correlationId,current.song,trace.ownerEpoch,current.stateSequence,
+                    null,0L,0L,0L,verifiedId,false,trace.startedAtElapsedMs);
+            ExitCallsiteWitness.emitCustomerSongStatusTrace(matched,
+                "WINDOW_MATCHED_ID","VERIFIED",0L,"CATALOGUE_STATUS_ONLY");
+        }
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+            "WINDOW_STATUS_APPLY",applied?"APPLIED":"STALE_DROP",0L,"STATUS_ONLY");
     }
 
     static boolean show(Activity activity,NativeOwnerControlPlane control,
@@ -372,11 +427,18 @@ final class NativeCelikomWebPanel {
                 song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
-        boolean refreshing=(presence.refreshing
-            ||(state.versionStatusRefreshing&&publisherTrackIdForState(state)!=null))
-            &&!"approved".equals(displayedStatus);
+        boolean refreshing=presence.refreshing;
         boolean canSuggest=canSuggestWindow(state,displayedStatus,refreshing);
         boolean canUpload=canSuggest&&song!=null&&song.canUpload();
+        String statusTraceKey=state.ownerEpoch+"|"+state.revision+"|"
+            +windowPresence.generation()+"|"+displayedStatus+"|"
+            +refreshing+"|"+canSuggest+"|"+canUpload;
+        if(!statusTraceKey.equals(lastWindowStatusTraceKey)) {
+            lastWindowStatusTraceKey=statusTraceKey;
+            ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
+                "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
+                0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
+        }
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,
@@ -391,11 +453,7 @@ final class NativeCelikomWebPanel {
             "signed",control.hasSession(),
             "versionStatus",displayedStatus,
             "versionStatusRefreshing",refreshing,
-            "versionLabel","approved".equals(displayedStatus)
-                ?"Версия песни CELIKOM доступна для подмены"
-                :"checking".equals(displayedStatus)
-                    ?"Проверяем наличие версии CELIKOM…"
-                    :presence.label(control.hasSession()),
+            "versionLabel",presence.label(control.hasSession()),
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
@@ -407,32 +465,27 @@ final class NativeCelikomWebPanel {
     private void refreshWindowSongStatus() {
         NativeCurrentSong.State state=songState.state();
         if(state.ownerEpoch!=control.ownerEpoch())return;
-        windowPresence.observe(state.song==null?null:state.song.id,
+        boolean observed=windowPresence.observe(state.song==null?null:state.song.id,
             publisherTrackIdForState(state),state.revision,state.ownerEpoch,
             control.hasSession(),state.song==null?"":state.song.title,
-            state.song==null?"":state.song.artist,state.song==null?"":state.song.album,
-            state.song==null?0L:state.song.durationMs);
-        windowPresence.refresh();
+            state.song==null?"":state.song.artist,state.song==null?0L:state.song.durationMs);
+        if(!observed)windowPresence.refresh();
     }
 
     private String windowVersionStatus(NativeCurrentSong.State state,
             NativeWindowSongPresence.View presence) {
-        if(state.song!=null&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch))
-            return "approved"; // Existing exact-revision proof; no grant-cache reads.
-        // Another existing presence consumer may be verifying this same song.
-        // Do not expose its older NONE (or enable CTA) while that check is in flight.
-        if(state.song!=null&&state.versionStatusRefreshing
-                &&publisherTrackIdForState(state)!=null
-                &&"none".equals(presence.status))
-            return "checking";
+        // The catalogue observer alone owns the visible status. Signed audio
+        // grants are safety signals, not an alternative approved source.
         return presence.status;
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
         return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
-            &&(!state.versionStatusRefreshing||publisherTrackIdForState(state)==null)
             &&publisherForAction(state.song)!=null
+            &&!control.hasFreshFileInfoGrant(publisherForAction(state.song),state.revision)
+            &&!control.hasVerifiedCurrentTrackReplacement(publisherForAction(state.song))
+            &&!songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
             &&windowPresence.matchesPublisher(state.song.id,
                 publisherForAction(state.song),state.revision,state.ownerEpoch)
             &&state.ownerEpoch==control.ownerEpoch()
@@ -629,7 +682,7 @@ final class NativeCelikomWebPanel {
                             ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                             ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch()))) {
                     control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
-                    songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
+                    // Grant blocks the action; catalogue status must be refreshed, not overwritten with NONE.
                     send("notice",json("message",
                         "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                     return;
@@ -661,7 +714,7 @@ final class NativeCelikomWebPanel {
                                 ||control.hasVerifiedCurrentTrackReplacement(suggestionPublisherId)
                                 ||songState.hasSignedGrantApproval(suggested,control.ownerEpoch())) {
                             control.markCurrentCustomerSongVersionApproved(suggestionPublisherId,suggested.revision);
-                            songState.setVersionStatusFromPresence(suggested,"none",control.ownerEpoch());
+                            // Grant blocks the action; catalogue status must be refreshed, not overwritten with NONE.
                             send("notice",json("message",
                                 "Версия этой песни уже есть в CELIKOM. Повторное предложение не нужно."));
                         } else {
@@ -708,7 +761,7 @@ final class NativeCelikomWebPanel {
                         ||songState.hasSignedGrantApproval(pinned,control.ownerEpoch()));
                 if(existingGrant) {
                     control.markCurrentCustomerSongVersionApproved(pickerPublisherId,pinned.revision);
-                    songState.setVersionStatusFromPresence(pinned,"none",control.ownerEpoch());
+                    // No synthetic NONE: the guarded native action rechecks catalogue status.
                 }
                 if(pinned==null||!songState.same(pinned,true)||existingGrant
                         ||!matchesPublisherForAction(pinned,pickerPublisherId)
@@ -731,7 +784,7 @@ final class NativeCelikomWebPanel {
                             ||songState.hasSignedGrantApproval(pinned,control.ownerEpoch()));
                         if(grantArrived) {
                             control.markCurrentCustomerSongVersionApproved(pickerPublisherId,pinned.revision);
-                            songState.setVersionStatusFromPresence(pinned,"none",control.ownerEpoch());
+                            // No synthetic NONE: the guarded native action rechecks catalogue status.
                         }
                         if(grantArrived||!songState.same(pinned,true)
                                 ||!matchesPublisherForAction(pinned,pickerPublisherId)
@@ -774,7 +827,7 @@ final class NativeCelikomWebPanel {
                     ||songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch()));
                 if(existingUploadGrant) {
                     control.markCurrentCustomerSongVersionApproved(uploadPublisherId,pinnedUpload.revision);
-                    songState.setVersionStatusFromPresence(pinnedUpload,"none",control.ownerEpoch());
+                    // No synthetic NONE: the guarded native action rechecks catalogue status.
                 }
                 if(!exactUploadIdentity||existingUploadGrant
                         ||!songState.same(pinnedUpload,true)
@@ -817,7 +870,7 @@ final class NativeCelikomWebPanel {
                             ||control.hasVerifiedCurrentTrackReplacement(uploadPublisherId)
                             ||songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch())) {
                         control.markCurrentCustomerSongVersionApproved(uploadPublisherId,pinnedUpload.revision);
-                        songState.setVersionStatusFromPresence(pinnedUpload,"none",control.ownerEpoch());
+                        // No synthetic NONE: the guarded native action rechecks catalogue status.
                     }
                     else if("pending".equals(status)) {
                         songState.setVersionStatus(pinnedUpload,"pending");
