@@ -171,15 +171,15 @@ public final class NativeWindowStatusHttpFixtureRunner {
                 "unknown",null,true,false,false),
             new Case("metadata-request-pending","Уже предложено","Artist","",188000,
                 "pending","9109",true,false,false),
-            new Case("direct-song-approved","Direct approved","Artist","Album",189000,
+            new Case("10001","Direct approved","Artist","Album",189000,
                 "approved",null,true,false,false),
-            new Case("direct-song-pending","Direct pending","Artist","Album",190000,
+            new Case("10002","Direct pending","Artist","Album",190000,
                 "pending",null,true,false,false),
-            new Case("direct-song-none-confirmed","Direct none","Artist","Album",191000,
+            new Case("10003","Direct none","Artist","Album",191000,
                 "none","10003",true,false,true),
-            new Case("direct-song-not-indexed","Direct not indexed","Artist","Album",192000,
+            new Case("10004","Direct not indexed","Artist","Album",192000,
                 "unknown",null,true,false,false),
-            new Case("direct-song-id-mismatch","Direct ID mismatch","Artist","Album",193000,
+            new Case("10005","Direct ID mismatch","Artist","Album",193000,
                 "unknown",null,true,false,false)
         ));
         int seq=1;
