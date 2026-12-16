@@ -81,3 +81,8 @@ Read-only re-run Floki на старом main SHA отклонён штатны�
 ## Последний gate перед owner APK 24025553
 
 Metadata GET теперь применяет shared exactCatalogueStatus(status, request_status, state); pending track_requests остаётся pending, а не none. Test-only 49767007211 PASS (21 HTTP→Java→JS payloads); Android source compile 49766615368 PASS для финального Java status-кода. Ранее собранный 24025552 (run 49766016399) superseded, не передавать владельцу и не устанавливать. Следующая и единственная owner APK для телефона — 24025553 после final build-and-deliver SUCCESS. Вариант 3 не начинался, server/DB и защищённые слои не менялись.
+
+
+## Финальная передача owner APK 24025553
+
+APK собрана: build 49767499609 SUCCESS, artifact 16984856042, ровно один APK. versionCode 24025553, package pro.celikom.yandex.nativeclonelab, UPDATE_EXISTING поверх 24025551, размер 72,019,948 байт, SHA256 26e8d2669d48f23fe9c0000cdaa1b184ee2013611bde112fcdb4bdc7e6c6361c, owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf. Provenance SHA совпал; apksigner/aapt gates PASS. Test-only 49767007211 PASS, source compile 49766703318 PASS. Runtime на HONOR 50 не подтверждён; владелец должен проверить оба режима. 24025552 superseded, не устанавливать. Защищённые слои, server/DB не менялись; вариант 3 не начинался.
