@@ -140,7 +140,10 @@ final class NativeCelikomWebPanel {
                         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
                             "METADATA_QUERY_STARTED","STARTED",0L,queryReason);
                         control.customerGet(path,(data,error)->{
-                            String status=data==null?null:data.optString("status","");
+                            String status=data==null?null:NativeWindowSongPresence.exactCatalogueStatus(
+                                data.optString("status",""),
+                                data.optString("request_status",""),
+                                data.optString("state",""));
                             String id=data==null?null:data.optString("track_id","");
                             String lookupError;
                             if((error!=null&&!error.isEmpty())||data==null) {
