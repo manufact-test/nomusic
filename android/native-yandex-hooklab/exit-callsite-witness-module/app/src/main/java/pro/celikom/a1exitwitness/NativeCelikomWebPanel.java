@@ -119,11 +119,8 @@ final class NativeCelikomWebPanel {
                 }
                 @Override public void resolve(String title,String artist,String album,
                         long durationMs,NativeWindowSongPresence.MetadataReply reply) {
-                    String path="tracks/version-status-by-metadata?service=yandex"
-                        +"&title="+Uri.encode(title)
-                        +"&artist="+Uri.encode(artist)
-                        +"&album="+Uri.encode(album)
-                        +"&duration_ms="+durationMs;
+                    String path=NativeWindowSongPresence.metadataStatusPath(
+                        title,artist,album,durationMs);
                     NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(null);
                     long requestGeneration=windowPresence.generation();
                     ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
@@ -487,15 +484,17 @@ final class NativeCelikomWebPanel {
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
             boolean refreshing) {
-        return state.song!=null&&state.song.canSuggest()&&!state.sessionSuspended
-            &&publisherForAction(state.song)!=null
-            &&!control.hasFreshFileInfoGrant(publisherForAction(state.song),state.revision)
-            &&!control.hasVerifiedCurrentTrackReplacement(publisherForAction(state.song))
-            &&!songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
-            &&windowPresence.matchesPublisher(state.song.id,
-                publisherForAction(state.song),state.revision,state.ownerEpoch)
-            &&state.ownerEpoch==control.ownerEpoch()
-            &&control.hasSession()&&!refreshing&&"none".equals(status);
+        if(state.song==null)return false;
+        String publisherId=publisherForAction(state.song);
+        boolean matched=publisherId!=null&&windowPresence.matchesPublisher(
+            state.song.id,publisherId,state.revision,state.ownerEpoch);
+        boolean grant=matched&&(control.hasFreshFileInfoGrant(
+            publisherId,state.revision)
+            ||control.hasVerifiedCurrentTrackReplacement(publisherId)
+            ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
+        return NativeWindowSongPresence.allowsSuggest(status,refreshing,
+            state.song.canSuggest(),control.hasSession(),state.sessionSuspended,
+            state.ownerEpoch==control.ownerEpoch(),matched,grant);
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.Snapshot pinned) {
