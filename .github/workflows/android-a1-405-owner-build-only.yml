@@ -68,6 +68,7 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
 
+      # A1-405 once-only owner delivery after integrated HTTP/Java/JS and source gates.
   build-and-deliver:
     if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-405]') }}
     runs-on: ubuntu-24.04-arm
