@@ -2,7 +2,7 @@
 >
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
 
-> **АКТУАЛЬНО: OWNER FAIL APK 24025553.** Новое обязательное первое сообщение и полное ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Вариант 2 продолжается; владелец разрешил читать уже существующий song.id из активной MediaSession для status-only identity, но нельзя подставлять его как service_track_id без read-only подтверждения production contract. Музыку, FileInfo, Cipher, MediaSession producer, Passport, сервер и БД не менять. Вариант 3 не начинать.
+> **HISTORICAL / SUPERSEDED:** этот документ сохраняет прежнюю status-only задачу и не является текущим ДЗ. Текущая P0-задача — восстановление аудио по [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Не выполнять ниже старые запреты на scoped audio restoration; не продолжать status-only работу до owner audio PASS.
 
 > **ИСТОРИЧЕСКАЯ ЗАПИСЬ.** Указания ждать диагностику APK 24025548 и применять раздел 21 устарели. Все последующие разделы сохраняют хронологию. После owner FAIL APK 24025553 единственная актуальная передача и порядок работы находятся в [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md); следуй ему и последней секции 27.
 
