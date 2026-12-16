@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). This 24025557 owner-fail handoff is historical. Its corr=106 evidence is retained in the 17 Dec ledger; current work starts from 24025560 owner-result verification. Verify the live branch HEAD before acting.
+
+---
+
 > **SUPERSEDED 16.12.2026:** latest owner report is audio replacement FAIL after APK 24025559. Follow [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md) first.  
 >
 > **Correction to historical wording:** 24025557 was not confirmed by the owner as audible working audio. Its 7 FileInfo DTO_PATCH events are diagnostic counters only. Do not use 24025557/24025559 as a known-good audio rollback. Frozen audio source baseline remains 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
