@@ -1,3 +1,7 @@
+> **SUPERSEDED 16.12.2026:** latest owner report is audio replacement FAIL after APK 24025559. Follow [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md) first.  
+>
+> **Correction to historical wording:** 24025557 was not confirmed by the owner as audible working audio. Its 7 FileInfo DTO_PATCH events are diagnostic counters only. Do not use 24025557/24025559 as a known-good audio rollback. Frozen audio source baseline remains 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261.
+>
 # CELIKOM Android A1-405 — передача после owner FAIL APK 24025557
 
 > **Единственное актуальное ДЗ следующему чату.** APK 24025557 проверена владельцем на HONOR 50 и НЕ решила задачу. Не начинать с нуля, не просить старые диагностики, скриншоты или повторное описание. Новая диагностика 24025557 уже приложена в текущем разговоре: CELIKOM-A1-Diagnostics-1797433281114.txt. Приватный TXT не коммитить в GitHub.
