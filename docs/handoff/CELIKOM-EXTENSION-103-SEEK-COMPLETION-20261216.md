@@ -60,5 +60,34 @@ is frozen, change native currentTime, or claim to fix a Yandex/network outage.
 558 extension tests pass locally, including packaged MAIN/isolated integration
 with actual token release/reacquisition and retained decoder. Four selected
 regressions fail on 0.4.102 and pass here. Build, manifest and security pass.
-Real owner listening/seek acceptance remains pending. Private delivery checks
-and identity will be appended after trusted verification.
+Real owner listening/seek acceptance remains pending. Private delivery evidence and its native-test limitation are recorded below.
+
+## Verified private owner delivery
+
+- Source `2a1a7d9bec668bc217c561634cc2f5ee8460f02c`.
+- Floki build `49903256907`, job `153795949575`: all 558 tests, build,
+  manifest, security, checksum/origin and private spool steps PASS.
+- The separate actual Chromium gate did NOT pass: RPC timeout at
+  `Runtime.evaluate / actual media` before the new seek/controller fixtures.
+  The actual-media gain fixture and ReplacementPlayer source are unchanged from
+  0.4.102. This is not a successful native listening test, nor proof that the
+  new seek fix failed. No Chrome/runner repair or repeated CI loop was attempted.
+- Four selected old-runtime regressions fail on 0.4.102; all pass in 0.4.103.
+- Independent trusted spool verification `49903521505`, job
+  `153796942191`: SUCCESS before owner approval.
+- Owner-channel approval `859b9485eff01b87297747ad041ca1ad1a90f7ec`.
+- Trusted delivery `49903900183`, job `153798254057`: SUCCESS; receipt
+  `owner-only / https_verified=true`. Versioned/latest anonymous 401 and
+  authorized 200 with full bytes/SHA checked; independent Work request also 401.
+- Delivery receipt timestamp 16 December 21:02 UTC (17 December 00:02 Moscow).
+- ZIP 2,516,172 bytes; SHA256
+  `0c9744d316143095e2d6c756205303615b007c3f12a7f0f6f785e369cf6492c9`.
+- Owner download:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.103.zip
+- Separate generic CI `49903256960`, job `153795948879` failed at container
+  initialization, before application checks. Do not report repository-wide CI
+  or native-browser success from the passing extension unit/build steps.
+- The owner authorized private delivery; no customer promotion or Store
+  submission. `public_stable` remains null. Old private ZIPs remain available.
+- Replace files in the existing unpacked-extension folder, reload extension
+  and Yandex tab once. Real listening and seek/VPN acceptance remain pending.

@@ -1,3 +1,13 @@
+Latest extension checkpoint: **0.4.103** (owner correction requested 16 December;
+verified private delivery at 17 December 00:02 Moscow).
+Owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.103.zip
+Read `CELIKOM-EXTENSION-103-SEEK-COMPLETION-20261216.md` first. Seek completion
+deduplication, early initial preparation and retained-decoder native-wait recovery
+implemented; 558 tests/build/manifest/security and trusted HTTPS delivery pass.
+The native Chromium run timed out at unchanged actual-media fixture; do not claim
+native acceptance. No Chrome repair loop. Owner real listening remains pending.
+No Android/Windows/server/auth/customer/Store changes.
+
 Latest extension checkpoint: **0.4.102**, 16 December 2026.
 Owner explicitly authorized retained crash/playback evidence, automatic connection
 recovery and forward audio buffering, plus private delivery. Implementation,
