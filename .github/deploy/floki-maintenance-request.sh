@@ -3,52 +3,28 @@ set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 [[ "$(id -u)" == 0 ]] || exit 64
-python3 <<'PY_FILES'
+python3 <<'PY'
+import subprocess,json,re,datetime
 from pathlib import Path
-import hashlib,json,datetime,subprocess
-root=Path('/srv/celikom/app/staging-20261122')
-expected={'bootstrap.php': '6c681e4a8dfdaf531ace2a2d4cf6498bf1ab6d80', 'config/app.php': '9afb39c0862af8f362964e9892e015c4a2249dbe', 'public/index.php': '6dd7e61191cb3f7ea624bbf0a204239c7907165e', 'src/Admin/AdminAuth.php': '7288815f5c3c62300690e1b5cb9e35ef97377d8c', 'src/Admin/AdminPanel.php': '2f87e400af56c41799857a33811a5f07b15fdf63', 'src/Admin/AudioGainService.php': '52f1da309e52514ffe2dc078f4d81cdeda740fa4', 'src/Admin/BulkModerationService.php': '38d86932018c028af620cb0411914f4591870310', 'src/Admin/BulkModerationView.php': 'ba8c67ffb3bfa65e005b430f6613e62a967fb8ee', 'src/Admin/MetadataService.php': '937bec967e83614efece4acb750536bae4590880', 'src/Admin/ModerationService.php': '0fbb7ef23162bb5f906ecae2568d1f111dba2d2d', 'src/Admin/ReportService.php': 'e4927c61654f5eef8669c529c19a1e5464ea38c9', 'src/Analytics/AnalyticsEventService.php': 'bd42e82dfcf3c996d22e115e4d5375fa00f06e91', 'src/Analytics/AnalyticsQueryService.php': '74afa23e886dbcda80e071d9a852b6eddbc10125', 'src/Analytics/EventRepository.php': 'cc4694edfbde6eb2d241913ac4607615008c9631', 'src/Analytics/PdoEventRepository.php': 'c74c0bba2e43392240c4c7563b6b3b8f1e5ab042', 'src/Application.php': '3002bb0cbccad05b53ebc79a15bbd2f861b92172', 'src/Application/AudioFingerprintService.php': '3198e8f96832be27bbe8bf0818af81895c01fdf8', 'src/Application/AudioTokenService.php': 'cb9b828eda21fbc7b2659b80ce34720af91eabe9', 'src/Application/DeferredFingerprintService.php': 'f14068a387f53cde06aa43319736f107f843fd6b', 'src/Application/LibraryManagementService.php': '513ca2b54087e4d523c5576abce90f0f602c92fd', 'src/Application/M4aInspector.php': 'e12d1e83dbcf70a87edf789e1118e40235e99f79', 'src/Application/M4aNormalizer.php': '7c258b1ec43f5e1efaea0fee8fa874286764dad4', 'src/Application/Mp3DecodeValidator.php': 'c659bb77909c2922b78802d534f25acea1ed6b44', 'src/Application/Mp3Inspector.php': '077d7eb3e27e6d81a27809c2e2c35bf667917be1', 'src/Application/Mp3Metadata.php': '936d2487d539cae0c65090c8118a325d1ff76b42', 'src/Application/Mp3Normalizer.php': '91eb25edaa81941e62f995f42aee721585ea2813', 'src/Application/ResolveCachePolicy.php': '428c963cc5d3f08f869f3cc5c30d2a0bffcb6e4b', 'src/Application/ResolveService.php': '968576217807c6a27d76ee27e30cdc79e52f859e', 'src/Application/TestAudioImporter.php': '8770fee62b5e469327eff056466003a1e05b7d63', 'src/Application/TrackRequestProgress.php': 'c5f216b5437f3dd5ac7521ae11f5a95a57669399', 'src/Application/TrackRequestService.php': 'b76801e14255f732f55c37709849816ec85a987b', 'src/Application/TrackUploadStatusService.php': '27b2c9172713c212c7f0f2660c8ab5b98593115d', 'src/Application/UploadRateLimiter.php': 'fa1083cfa73f1c4fab6cf492d70686b2143b64df', 'src/Application/UploadRatePolicy.php': '2f164ab99f53e4072b6c6388b1dbc4f93993c33e', 'src/Application/UploadService.php': '145b91b00ee1a94c46989c5057f86124aa6decca', 'src/Application/WindowsGainVariant.php': '59ae4b4f7629d087190a173b7ba30b78d7fea7b9', 'src/Auth/AuthController.php': '311cfb988d150b5d12346f3fb839ab0f2f9a912c', 'src/Auth/AuthService.php': '67f485729c31a05e7c0bc0f49ab899262df34a41', 'src/Auth/BearerAuthenticator.php': '3abaac193db02a88b0ecef988d4e11937650e384', 'src/Auth/BrevoMailer.php': 'e29fb1bdef46ed9f7c66b443149abf672325d162', 'src/Auth/EmailFlow.php': '648552ee1c74851763a017f95673a22a2d8538e8', 'src/Auth/SmtpMailer.php': 'd9c70288b7fe7141d51908ed4649734c60beb93d', 'src/Auth/UserMetrics.php': '21bc0f61b07844e730cf269c71ec1e3e4126a40d', 'src/Billing/BillingAdapter.php': 'a30ea2d4ec99de4a7e4de9597346c09abcb213c6', 'src/Billing/BillingEvent.php': '4fb3f39f4cdf8d0c9aaaeacaabd21dbbc2f867a0', 'src/Billing/BillingMetrics.php': 'e57d9608df9ca966e8e6c1f8859a7afd6552e47d', 'src/Billing/BillingPlan.php': 'f9e1d8d7d5decaaccbca4bea1520d1ffa5965296', 'src/Billing/CheckoutSession.php': '0cfddb582ca964e18234ece6af1381fc2b8032f3', 'src/Billing/PaidAccessService.php': 'b2950a836bead74641c87503549b891452098e60', 'src/Billing/SubscriptionService.php': 'a2b567745d16776253167bb8cd304099d9610ec1', 'src/Billing/SubscriptionView.php': '7152c1bd2c7912745772308ab7741156103b3bfd', 'src/Billing/WebhookService.php': 'd39b240eff5741754f6aa99397e556522f6e2694', 'src/Database/Connection.php': '6424c8b86217b6d1c3d0d8297155f41bcbc7be9c', 'src/Database/MigrationRunner.php': '66f1957d6c9c75820a24a88d1a707436a88a2268', 'src/Entitlement/AudioAccessService.php': 'a64a9bd387bbc182686334e3cee064ce9ef5cf13', 'src/Entitlement/AudioAuthorization.php': '85d49fd331cb2c66956fc76903db67ae5628efbb', 'src/Entitlement/EntitlementLedger.php': '3cd778a032c83e56f5105bc15375e85845e996cf', 'src/Entitlement/EntitlementRepository.php': '68f498a46b62159bc46619e8aa521668d2776035', 'src/Entitlement/EntitlementResult.php': 'e82fe76ed21b3f36047b4b00f05886fd9669a6f8', 'src/Entitlement/EntitlementService.php': '0fed44975cd92551c1273e66cb27d1ee5358779a', 'src/Entitlement/TrialService.php': 'e07f485b9fb21ecd6c2d1ea74ef2212d3dd574b7', 'src/Http/AudioController.php': 'd49a69e556635b29e179f261508be567ec3f2eb6', 'src/Http/ByteRange.php': 'bfdc05ba8adb0ca20177523c73aad324ecfa9b3b', 'src/Http/Response.php': '6757ef9500a44d0ad89f480b5d4dbbae9271fa99', 'src/Incident/IncidentAdminView.php': 'ea9a6b7c57c4bdef58ee074727a8e4da8d866419', 'src/Incident/IncidentService.php': 'ff834d5079b0398ab184f19940a96eb7eb04103f', 'src/Promo/PromoAccessService.php': '4c0af8215a8d6ceace2321d1ff5a0c9666bfbb7b', 'src/Promo/PromoAdminView.php': 'ad8b0990f42d0288f911f27bbdba19e52095a0aa', 'src/Promo/PromoAttemptLimiter.php': 'b9ffde14637bb9fcd8a9c7bd2250d6cb53a717e3', 'src/Promo/PromoService.php': '2254d954c7773e40394687ca293d9ade014307d1', 'src/Referral/ReferralService.php': 'a4ff103a2356822e023e5c2b78ccad97a3a32141', 'src/Repositories/CatalogRepository.php': '89a63b4896db0c0e1e206b0a7e29cbfb1484d6a0', 'src/Repositories/PdoCatalogRepository.php': '86b953f973ccfc4d04455d0861c400a799a678d7', 'src/Reward/AutomaticRewardService.php': '0772f566b402747213875bf837aba10a09c572e2', 'src/Reward/RewardAdminView.php': 'd0b26554bf67ae0f8098295c3da5c8fef241627f', 'src/Reward/RewardDecisionService.php': '330f99b8a35577724999b77139784e6c6c20b231', 'src/Reward/RewardPolicyService.php': 'dc6811b62f4c07967e0a63640dac9fbbd3c69340', 'src/Reward/RewardService.php': 'cd315389c11d92b505ca37a9b407fc2b6702ce91', 'src/Storage/LocalStorageAdapter.php': '0888ea8a76a428fa124f33bd3b1e0fef37c2ef80', 'src/Storage/StorageAdapter.php': '0a4e1618a807417841ed282ab404f0899899193f', 'src/Support/MoscowTime.php': '26a6d10e7ea07891790cdbbed584d34cac56d398', 'src/Support/SongReport.php': '3e6fdeae21929ef95777068d971626e39a89331a', 'src/Support/SupportAdminView.php': 'dc43e139168763a2269082ccb3faaa0b04646428', 'src/Support/SupportService.php': 'a2ec932bde95b3d121172b39ac77134dc255a152', 'src/Support/WindowsSupportDiagnostics.php': '72bf570802c31539c6f8a29f1e35f3ab21ae717f', 'src/Update/UpdateDeliveryAdminView.php': '631a9238f022aa29d47b9aff8a5cb56775c4c189', 'src/Update/UpdateDeliveryService.php': '34896aa3385ee2f677d26da80e88b9771d21d314'}
-missing=[];diff=[];match=0
-for rel,want in expected.items():
- p=root/rel
- if not p.is_file() or p.is_symlink():missing.append(rel);continue
- b=p.read_bytes();actual=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
- if actual==want:match+=1
- else:diff.append({'file':rel,'git_blob':actual,'modified_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat()})
-print(json.dumps({'check':'full_live_php_compare','baseline':'e36b87fefb94d84b33ef83beda47abf7568c3f47','matched':match,'missing':missing,'different':diff}))
-for rel in ['.env','config/app.php','bootstrap.php','public/index.php']:
- p=root/rel
- if p.is_file():print(json.dumps({'check':'config_file_time','file':rel,'modified_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat()}))
-for p in [Path('/etc/nginx/nginx.conf'),Path('/etc/nginx/sites-enabled/celikom-api-staging'),Path('/etc/php/8.3/fpm/php.ini'),Path('/etc/php/8.3/fpm/pool.d/www.conf')]:
- if p.is_file():print(json.dumps({'check':'host_config_time','file':str(p),'modified_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat()}))
-for unit in ['nginx.service','php8.3-fpm.service']:
- r=subprocess.run(['systemctl','show',unit,'--property=ActiveEnterTimestamp,ExecMainStartTimestamp'],capture_output=True,text=True,timeout=10)
- print(json.dumps({'check':'service_start_time','unit':unit,'timestamps':r.stdout.strip().splitlines()}))
-PY_FILES
-runuser -u www-data -- php <<'PHP_DATA'
-<?php
-declare(strict_types=1);
-require '/srv/celikom/app/staging-20261122/bootstrap.php';
-$config=require '/srv/celikom/app/staging-20261122/config/app.php';
-$keys=['api_enabled','auth_enabled','entitlement_enabled','paid_entitlement_enabled','audio_token_ttl','resolve_cache_ttl_seconds','negative_cache_ttl_seconds','minimum_extension_version'];
-$safe=[];foreach($keys as $k)$safe[$k]=$config[$k]??null;
-echo json_encode(['check'=>'current_public_access_settings','values'=>$safe],JSON_UNESCAPED_SLASHES),PHP_EOL;
-$pdo=Celikom\Database\Connection::open($config);
-$pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();
-try {
- $ids=['132465315','48592437','106618982','130735482','25785337','48591944','42498653'];
- $q=$pdo->prepare("SELECT t.service_track_id,t.updated_at AS metadata_updated_at,r.id AS replacement_id,r.status,r.is_active,r.version,r.gain_db,r.approved_at,r.disabled_at,r.created_at AS replacement_created_at,a.created_at AS audio_created_at,a.size_bytes,a.duration_ms
- FROM tracks t JOIN track_replacements r ON r.track_id=t.id JOIN audio_assets a ON a.id=r.audio_asset_id
- WHERE t.service='yandex' AND t.service_track_id IN (?,?,?,?,?,?,?) ORDER BY t.service_track_id,r.id DESC LIMIT 60");
- $q->execute($ids);echo json_encode(['check'=>'affected_song_versions','rows'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_SLASHES),PHP_EOL;
- // Moscow calendar date, all DB timestamps are UTC.
- $begin='2026-12-15 21:00:00';$end='2026-12-16 21:00:00';
- $q=$pdo->prepare('SELECT action,entity_type,COUNT(*) AS records,MIN(created_at) AS first_utc,MAX(created_at) AS last_utc FROM audit_log WHERE created_at>=? AND created_at<? GROUP BY action,entity_type');
- $q->execute([$begin,$end]);echo json_encode(['check'=>'today_moderation_actions','rows'=>$q->fetchAll(PDO::FETCH_ASSOC)]),PHP_EOL;
- $q=$pdo->prepare("SELECT l.action,l.entity_type,l.entity_id,l.created_at,l.before_json,l.after_json FROM audit_log l JOIN track_replacements r ON l.entity_id=r.id AND l.entity_type='replacement' JOIN tracks t ON t.id=r.track_id WHERE l.created_at>=? AND l.created_at<? AND t.service='yandex' AND t.service_track_id IN (?,?,?,?,?,?,?) ORDER BY l.id DESC LIMIT 80");
- $q->execute(array_merge([$begin,$end],$ids));$rows=[];
- foreach($q->fetchAll(PDO::FETCH_ASSOC) as $row){foreach(['before_json','after_json'] as $field){$v=json_decode($row[$field]??'{}',true);$row[$field]=is_array($v)?array_intersect_key($v,array_flip(['status','is_active','version','gain_db','audio_asset_id','disabled_at'])):null;}$rows[]=$row;}
- echo json_encode(['check'=>'affected_song_actions_today','rows'=>$rows]),PHP_EOL;
- echo 'EXTENSION_1612_TODAY_READONLY_AUDIT_COMPLETE',PHP_EOL;
-}finally{if($pdo->inTransaction())$pdo->rollBack();}
-PHP_DATA
+r=subprocess.run(['journalctl','-u','nginx.service','--since','2026-12-15 21:00:00 UTC','--until','2026-12-16 21:00:00 UTC','--no-pager','-o','json','-n','100'],capture_output=True,text=True,timeout=20)
+rows=[]
+for line in r.stdout.splitlines():
+ try:x=json.loads(line)
+ except ValueError:continue
+ msg=x.get('MESSAGE','');kind=next((k for k in ['Main process exited','Failed','Starting','Started','Stopping','Stopped','Reloading','Reloaded','Deactivated'] if k.lower() in msg.lower()),'other')
+ if kind=='other':continue
+ rows.append({'utc':datetime.datetime.fromtimestamp(int(x.get('__REALTIME_TIMESTAMP','0'))/1000000,datetime.timezone.utc).isoformat(),'kind':kind,'result':re.findall(r'(?:status|code|result)=[A-Za-z0-9_/-]+',msg)})
+print(json.dumps({'check':'nginx_today_lifecycle','journal_exit':r.returncode,'events':rows}))
+for p in [Path('/var/log/dpkg.log'),Path('/var/log/dpkg.log.1')]:
+ if not p.is_file():continue
+ matches=[]
+ with p.open('r',errors='replace') as f:
+  for line in f:
+   if line.startswith('2026-12-16 ') and re.search(r' (?:upgrade|install|remove|configure|status installed) (?:nginx|libnginx|openssl|libssl|php8\.3|linux-image)',line):matches.append(line.strip())
+ print(json.dumps({'check':'today_web_package_events','file':p.name,'events':matches[:80]}))
+for p in [Path('/usr/sbin/nginx'),Path('/usr/sbin/php-fpm8.3')]:
+ if p.is_file():print(json.dumps({'check':'server_binary_time','binary':p.name,'modified_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat()}))
+r=subprocess.run(['nginx','-v'],capture_output=True,text=True,timeout=10)
+print(json.dumps({'check':'nginx_version','version':(r.stdout+r.stderr).strip()[:100]}))
+print('EXTENSION_1612_SYSTEM_HISTORY_READONLY_COMPLETE')
+PY
