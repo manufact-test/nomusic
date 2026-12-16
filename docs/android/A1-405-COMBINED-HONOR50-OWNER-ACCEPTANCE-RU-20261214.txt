@@ -1,19 +1,38 @@
-АКТУАЛЬНО НА 17.12.2026 — OWNER APK 24025560 СОБРАНА; HONOR 50 RUNTIME ACCEPTANCE НЕ ЗАФИКСИРОВАНА
+АКТУАЛЬНО НА 17.12.2026 — ПЛАН ОДНОЙ КОНТРОЛИРУЕМОЙ APK 24025561 ДЛЯ СБОРА ДОКАЗАТЕЛЬСТВА ПО СТАТУСУ «ХЛОП-ХЛОП»
+(пока сборка не завершена успешно в GitHub Actions, не считать APK существующей)
 
-Последний owner candidate: versionCode 24025560.
-Build: https://github.com/manufact-test/nomusic/actions/runs/49910527115 — SUCCESS.
-Artifact: celikom-a1-405-honor50-apk, ID 17049009862.
+ПРЕДЫДУЩАЯ APK 24025560: на HONOR 50 владелец подтвердил возврат слышимой CELIKOM-аудиоподмены.
+Аудиотракт 24025560 полностью заморожен. Full audio acceptance matrix пока не документирована.
+Build 24025560: https://github.com/manufact-test/nomusic/actions/runs/49910527115 (SUCCESS), artifact 17049009862.
+Будущая APK 24025561: source-only изменение в status consumer и metadata presence, без изменений FileInfo, Cipher, renderer, source setter, audio, Account/Passport, A1-404, server, production DB.
 Package: pro.celikom.yandex.nativeclonelab.
-Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-Install mode: UPDATE_EXISTING.
-Build provenance explicitly records native_runtime_tested=false. Не считать эту сборку owner PASS и не утверждать, что аудиоподмена восстановлена, пока владелец не подтвердит реальный звук на HONOR 50.
+Signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+Установка только UPDATE_EXISTING, поверх текущей версии; НЕ удалять приложение/данные/аккаунт/оригинальный Яндекс.
 
-24025560 содержит audio identity repair: Publisher TrackID берётся из lineage точного текущего original source setter; grant prefetch и owner reselect используют этот ID, а не MediaSession.id. Source commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc. Native renderer observer JVM run 49910380970 — SUCCESS. Это не заменяет проверку на телефоне.
+ЗАДАЧА 24025561 — только EVIDENCE, не утверждать, что статус «Хлоп-хлоп» уже исправлен.
+При первом ответе metadata NOT_INDEXED сохранится дополнительное диагностическое событие
+CELIKOM_SONG_STATUS_TRACE;stage=METADATA_FIELD_AUDIT;outcome=OBSERVED
+с reason=K42498648_T*_A*_L*_D*_E* и duration_ms фактического Android.
+Это сравнение ровно с ранее сохранённой read-only строкой каталога 42498648:
+title=Хлоп-Хлоп, artist=GUF, Птаха, album=Город дорог, duration_ms=163360.
+T — exact title, A — exact artist, L — exact album, D — duration ±1500 мс, E — album empty.
+1=да, 0=нет; отсутствие совпадений НЕ создаёт успешный статус, catalogue ID или разрешение кнопок.
+Поля title/artist/album, токены, пароли и raw HTTP в Git и TXT не добавляются.
+Трассировка относится к уже отобранному активному MediaSession snapshot, не к аудиопотоку.
+
+ОДИН ПРОГОН ВЛАДЕЛЬЦА НА HONOR 50:
+1) Установить APK 24025561 только после подтверждения GitHub Actions; не удалять предыдущую.
+2) Прослушать одну одобренную CELIKOM-песню и одну оригинальную, подтвердить сохранение звука.
+3) Включить «Хлоп-Хлоп» — GUF, Птаха, дождаться ответа статуса.
+4) Нажать «Скопировать диагностику» один раз и отправить TXT/текст в чат с наблюдением, найден ли трек.
+5) При unexpected системном Account/Passport prompt не подтверждать и зафиксировать, не повторять установку.
+
+Не запускать fuzzy matching, reverse artist, изменение регистра, Variant 3 или подмену MediaSession ID.
+После получения точных полевых различий выполнить один строгий status-only фикс с регрессионным тестом.
+CI SUCCESS и собранная APK сами по себе не доказывают реальную работу на телефоне.
 
 Текущее ДЗ: docs/android/A1-405-NEXT-CHAT-HANDOFF-20261217.md
-История задач и регрессий: docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md
-
-Статусная проблема «Хлоп-Хлоп» / Yandex track 42498648 остаётся отдельной status-only задачей. Album уже передаётся в observer с commit 4eef95a5. Нужно доказать точное расхождение runtime title/artist/album/duration с известной каталожной строкой; не угадывать и не менять аудио.
+Ledger: docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md
 
 =============== ИСТОРИЯ ПРЕДЫДУЩЕЙ СБОРКИ 24025559 ===============
 Build 49894245825, artifact 17042794846, versionCode 24025559, SHA-256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33, owner signer тот же. Владелец сообщил, что аудиоподмена отсутствует. Эта сборка не является рабочим audio rollback.
