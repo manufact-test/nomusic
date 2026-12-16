@@ -1,3 +1,7 @@
+> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). This 24025559 rollback record is historical; it restored status resolver behavior but did not restore audio. Current work starts from 24025560 owner-result verification. Verify the live branch HEAD before acting.
+
+---
+
 > **SUPERSEDED 16.12.2026:** после owner FAIL APK 24025559 актуальное ДЗ — [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Эта попытка вернула только status resolver к поведению 24025557; аудиоподмену она не восстановила. Не продолжать статусную работу до восстановления frozen audio baseline.  
 >
 > **CORRECTION:** прежнее утверждение ниже, что 24025557 была owner-confirmed working audio, отозвано. Семь DTO_PATCH — не подтверждение слышимой подмены. Нет найденного owner PASS по фактическому звуку 24025557.
