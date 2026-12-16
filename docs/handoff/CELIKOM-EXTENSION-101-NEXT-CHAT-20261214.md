@@ -1,3 +1,8 @@
+Latest owner-directed diagnosis: 16 December 2026. Read
+`CELIKOM-EXTENSION-101-AUDIO-STALL-AUDIT-20261216.md` for the supplied 0.4.101
+mid-song body stall, unchanged live audio code, successful read-only signed
+range checks and limits. No new runtime or package; next work needs owner direction.
+
 # CELIKOM Extension 0.4.101 — handoff and task specification for next chat
 
 **Date:** 14 December 2026  
