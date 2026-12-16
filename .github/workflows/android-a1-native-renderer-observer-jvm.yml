@@ -1,7 +1,9 @@
 name: CELIKOM A1 exact native renderer observer JVM regressions
 on:
   push:
-    branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+      - experiment/android-a1-405-combined-owner-honor50-20261214
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
@@ -59,7 +61,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
+          case "$GITHUB_REF_NAME" in
+            experiment/android-a1-metrica-init-state-observer-arm13-20261112|experiment/android-a1-405-combined-owner-honor50-20261214) ;;
+            *) echo "Unexpected branch: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           mkdir -p "$RUNNER_TEMP/a1-native-renderer-observer"
           javac -encoding UTF-8 --release 17 -d "$RUNNER_TEMP/a1-native-renderer-observer" \
