@@ -388,7 +388,7 @@ final class NativeWindowSongPresence {
         }
         try {
             transport.get(paths[index],(publisherId,status,error)->{
-                String failure=error==null?"":error;
+                String failure=error==null?"":error.trim().toLowerCase(Locale.ROOT);
                 if("not_indexed".equals(failure)&&"unknown".equals(status)) {
                     resolveMetadataPath(transport,paths,index+1,
                         matchedId,matchedStatus,reply);
