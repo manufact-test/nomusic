@@ -161,7 +161,13 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("noncanonical-l","Моя песня","Исполнитель","Альбом",0,
                 "unknown",null,true,false,false),
             new Case("noncanonical-m","Unicode Ё & '","O'Брайен","",184000,
-                "none","9104",true,false,true)
+                "none","9104",true,false,true),
+            new Case("canonical-nfc","Cafe\u0301 déjà","Unicode","",185000,
+                "approved","9105",true,false,false),
+            new Case("canonical-whitespace","Трек\u00A0с\u00A0NBSP","Whitespace","",186000,
+                "pending","9106",true,false,false),
+            new Case("canonical-conflict","Café e\u0301","Conflict","",187000,
+                "unknown",null,true,false,false)
         ));
         int seq=1;
         final long owner=5;
