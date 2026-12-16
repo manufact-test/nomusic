@@ -1,0 +1,341 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "source": "Work external proxy route, not owner ISP/VPN",
+  "track_id": "132465315",
+  "asset_bytes": 7124158,
+  "media_not_saved": true,
+  "audio_transfers": [
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h1",
+      "offset": 0,
+      "expected_bytes": 65536,
+      "received_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "content_range_ok": false,
+      "etag_ok": false,
+      "body_progress_from_first_seen_ms": [],
+      "body_sha256_verified": false,
+      "verified": false,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h1",
+      "case": 1,
+      "status": 206,
+      "http_version": "1.1",
+      "new_connections": 1,
+      "ttfb_s": 3.991603,
+      "total_s": 4.150323,
+      "curl_bytes": 524288,
+      "ssl_verify": 0,
+      "offset": 65536,
+      "expected_bytes": 524288,
+      "received_bytes": 524288,
+      "sha256": "cd224b7dee23fda3f6ae1d45a2291826d505a3b6142ce853b8cd81ef5485289f",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 40960,
+          "ms": 0
+        },
+        {
+          "bytes": 143360,
+          "ms": 50.3
+        },
+        {
+          "bytes": 323584,
+          "ms": 100.5
+        },
+        {
+          "bytes": 524288,
+          "ms": 150.7
+        }
+      ],
+      "max_observed_body_gap_ms": 50.3,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h1",
+      "case": 2,
+      "status": 206,
+      "http_version": "1.1",
+      "new_connections": 0,
+      "ttfb_s": 0.107405,
+      "total_s": 0.189106,
+      "curl_bytes": 524288,
+      "ssl_verify": 0,
+      "offset": 589824,
+      "expected_bytes": 524288,
+      "received_bytes": 524288,
+      "sha256": "35b8729e353f8298b04f8fe86fbbb564d573a3d1cf7e4b774d41d907de969b6b",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 335872,
+          "ms": 0
+        },
+        {
+          "bytes": 487424,
+          "ms": 50.4
+        },
+        {
+          "bytes": 524288,
+          "ms": 100.6
+        }
+      ],
+      "max_observed_body_gap_ms": 50.4,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h1",
+      "case": 3,
+      "status": 206,
+      "http_version": "1.1",
+      "new_connections": 0,
+      "ttfb_s": 0.0982,
+      "total_s": 0.356014,
+      "curl_bytes": 7124158,
+      "ssl_verify": 0,
+      "offset": 0,
+      "expected_bytes": 7124158,
+      "received_bytes": 7124158,
+      "sha256": "8283322760ed2a02ba9b36b8e4e8fda7d78189f1e22866384f5b904399eac7fc",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 548864,
+          "ms": 0
+        },
+        {
+          "bytes": 1941504,
+          "ms": 50.2
+        },
+        {
+          "bytes": 3395584,
+          "ms": 100.4
+        },
+        {
+          "bytes": 5697536,
+          "ms": 150.6
+        },
+        {
+          "bytes": 7061504,
+          "ms": 200.9
+        }
+      ],
+      "max_observed_body_gap_ms": 50.3,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h2",
+      "case": 0,
+      "status": 206,
+      "http_version": "2",
+      "new_connections": 1,
+      "ttfb_s": 3.174033,
+      "total_s": 3.260792,
+      "curl_bytes": 65536,
+      "ssl_verify": 0,
+      "offset": 0,
+      "expected_bytes": 65536,
+      "received_bytes": 65536,
+      "sha256": "c94e3662fd4378aa53423bee14826c8d8a11cca1883ad84170cb1a52983e4360",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 4096,
+          "ms": 0
+        },
+        {
+          "bytes": 65536,
+          "ms": 50.2
+        }
+      ],
+      "max_observed_body_gap_ms": 50.2,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h2",
+      "case": 1,
+      "status": 206,
+      "http_version": "2",
+      "new_connections": 0,
+      "ttfb_s": 0.137661,
+      "total_s": 0.221759,
+      "curl_bytes": 524288,
+      "ssl_verify": 0,
+      "offset": 65536,
+      "expected_bytes": 524288,
+      "received_bytes": 524288,
+      "sha256": "cd224b7dee23fda3f6ae1d45a2291826d505a3b6142ce853b8cd81ef5485289f",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 208896,
+          "ms": 0
+        },
+        {
+          "bytes": 483328,
+          "ms": 50.2
+        },
+        {
+          "bytes": 524288,
+          "ms": 100.4
+        }
+      ],
+      "max_observed_body_gap_ms": 50.2,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h2",
+      "case": 2,
+      "status": 206,
+      "http_version": "2",
+      "new_connections": 0,
+      "ttfb_s": 0.101048,
+      "total_s": 0.155838,
+      "curl_bytes": 524288,
+      "ssl_verify": 0,
+      "offset": 589824,
+      "expected_bytes": 524288,
+      "received_bytes": 524288,
+      "sha256": "35b8729e353f8298b04f8fe86fbbb564d573a3d1cf7e4b774d41d907de969b6b",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 507904,
+          "ms": 0
+        },
+        {
+          "bytes": 524288,
+          "ms": 50.3
+        }
+      ],
+      "max_observed_body_gap_ms": 50.3,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    },
+    {
+      "check": "external_audio_transfer",
+      "requested_protocol": "h2",
+      "case": 3,
+      "status": 206,
+      "http_version": "2",
+      "new_connections": 0,
+      "ttfb_s": 0.099341,
+      "total_s": 0.273645,
+      "curl_bytes": 7124158,
+      "ssl_verify": 0,
+      "offset": 0,
+      "expected_bytes": 7124158,
+      "received_bytes": 7124158,
+      "sha256": "8283322760ed2a02ba9b36b8e4e8fda7d78189f1e22866384f5b904399eac7fc",
+      "content_range_ok": true,
+      "etag_ok": true,
+      "body_progress_from_first_seen_ms": [
+        {
+          "bytes": 1044480,
+          "ms": 0
+        },
+        {
+          "bytes": 3371008,
+          "ms": 50.2
+        },
+        {
+          "bytes": 3743744,
+          "ms": 100.5
+        }
+      ],
+      "max_observed_body_gap_ms": 50.3,
+      "body_sha256_verified": true,
+      "verified": true,
+      "curl_batch_exit": 0
+    }
+  ],
+  "fresh_public_config_connections": [
+    {
+      "requested": "h1",
+      "exit": 0,
+      "status": 200,
+      "http_version": "1.1",
+      "http_connect": 200,
+      "connect_s": 0.000508,
+      "tls_s": 2.909317,
+      "ttfb_s": 3.268359,
+      "total_s": 3.268451,
+      "error_codes": [],
+      "error_tags": []
+    },
+    {
+      "requested": "h2",
+      "exit": 0,
+      "status": 200,
+      "http_version": "2",
+      "http_connect": 200,
+      "connect_s": 0.000349,
+      "tls_s": 2.90866,
+      "ttfb_s": 3.047931,
+      "total_s": 3.048008,
+      "error_codes": [],
+      "error_tags": []
+    },
+    {
+      "requested": "h1",
+      "exit": 0,
+      "status": 200,
+      "http_version": "1.1",
+      "http_connect": 200,
+      "connect_s": 0.000461,
+      "tls_s": 2.044003,
+      "ttfb_s": 2.182317,
+      "total_s": 2.182374,
+      "error_codes": [],
+      "error_tags": []
+    },
+    {
+      "requested": "h2",
+      "exit": 0,
+      "status": 200,
+      "http_version": "2",
+      "http_connect": 200,
+      "connect_s": 0.000178,
+      "tls_s": 3.281116,
+      "ttfb_s": 3.419614,
+      "total_s": 3.419696,
+      "error_codes": [],
+      "error_tags": []
+    }
+  ],
+  "notes": [
+    "Signed audio URLs encrypted to one-use local key; no access/refresh tokens copied; no normal session/account writes.",
+    "First H1 audio case has zero bytes and missing parsed metrics; initial connect budget was 4s and original per-transfer error was not retained. Do not call all eight checks successful or attribute this incomplete case to Nginx.",
+    "Curl batch exit status describes final transfer only.",
+    "Four independent fresh public config checks with 8s connect budget succeeded.",
+    "HTTP versions are client-negotiated on Work proxy route; upstream protocol through proxy not independently established."
+  ]
+}
