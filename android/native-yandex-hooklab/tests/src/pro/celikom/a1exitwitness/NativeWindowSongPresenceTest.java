@@ -177,8 +177,12 @@ public final class NativeWindowSongPresenceTest {
 
         // Validate account change and old callback dropping.
         c.observe("not-a-yandex-track","999",27,1,true);
-        check("unknown".equals(status(c))&&!c.view().refreshing,
-            "Missing displayed canonical ID is not a valid status target");
+        checking(c);
+        check("999".equals(api.last().publisherId),
+            "An exact Publisher ID is valid despite a noncanonical displayed UI ID");
+        api.last().done("approved");
+        check("approved".equals(status(c)),
+            "A noncanonical UI ID must not mask proved catalogue approval");
         c.observe("800","1000",28,1,true);
         Pending oldOwner=api.last();
         c.observe("800","1000",28,2,true);
@@ -215,28 +219,34 @@ public final class NativeWindowSongPresenceTest {
             };
         NativeWindowSongPresence fallback=new NativeWindowSongPresence(
             metadataResolveApi,()->{});
-        fallback.observe("5000",null,100,1,true,"Трек","Артист","Альбом",185000);
+        fallback.observe("media-session-5000",null,100,1,true,
+            "Трек","Артист","Альбом",185000);
         checking(fallback);
         check(metadataQueries.size()==1&&metadataQueries.get(0)
                 .equals("Трек|Артист|Альбом|185000"),
             "Missing Publisher ID triggers only status-side metadata resolver");
         metadataReplies.get(0).done("9100","approved","");
         check("approved".equals(status(fallback))
-                &&fallback.matchesPublisher("5000","9100",100,1),
+                &&fallback.matchesPublisher("media-session-5000","9100",100,1),
             "Unique catalogue metadata may display approved on this exact revision");
-        fallback.observe("5001",null,101,1,true,"Другая","Артист","Альбом",185000);
+        fallback.observe("other-media-session",null,101,1,true,
+            "Другая","Артист","Альбом",185000);
         checking(fallback);
         NativeWindowSongPresence.MetadataReply oldMetadata=metadataReplies.get(1);
-        fallback.observe("5000",null,102,1,true,"Трек","Артист","Альбом",185000);
+        fallback.observe("media-session-5000",null,102,1,true,
+            "Трек","Артист","Альбом",185000);
         checking(fallback);
         oldMetadata.done("9101","none","");
         checking(fallback);
-        check(fallback.publisherForStatus("5000",102,1)==null,
+        check(fallback.publisherForStatus("media-session-5000",102,1)==null,
             "A-B-A cannot inherit metadata resolver result from prior revision");
         metadataReplies.get(2).done("9100","none","");
         check("none".equals(status(fallback))&&fallback.matchesPublisher(
-            "5000","9100",102,1),
+            "media-session-5000","9100",102,1),
             "Fresh current metadata catalogue NONE gives current checked ID");
+        check(!fallback.observe("media-session-5000",null,102,1,true,
+                "Трек","Артист","Альбом",185000),
+            "Repeated same displayed snapshot cannot launch duplicate metadata HTTP");
         fallback.observe("5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
         checking(fallback);
         metadataReplies.get(3).done(null,"unknown","not_indexed");
@@ -269,8 +279,25 @@ public final class NativeWindowSongPresenceTest {
         check("none".equals(status(fallback))
                 &&fallback.matchesPublisher("5004","9105",105,2),
             "revised metadata in same displayed revision must clear old pending");
+        // Unknown/failed lookups must terminate checking and never return NONE.
+        fallback.observe("unicode-&&-О'Коннор",null,106,2,true,
+            "Июль & Дождь","O'Connor","",198000);
+        checking(fallback);
+        check(metadataQueries.get(metadataQueries.size()-1).equals(
+                "Июль & Дождь|O'Connor||198000"),
+            "Unicode and empty album stay intact as displayed metadata");
+        metadataReplies.get(metadataReplies.size()-1).done(null,null,"http_5xx");
+        check("unknown".equals(status(fallback))&&!fallback.view().refreshing,
+            "5xx is a bounded fail-closed UNKNOWN, never NONE or endless CHECKING");
+        fallback.observe("metadata-no-session-identifier",null,107,2,true,
+            "Июль & Дождь","O'Connor","",198000);
+        checking(fallback);
+        metadataReplies.get(metadataReplies.size()-1).done("9108","pending","");
+        check("pending".equals(status(fallback))
+                &&fallback.matchesPublisher("metadata-no-session-identifier","9108",107,2),
+            "Pending works without a canonical displayed ID");
         fallback.close();
-        check(!fallback.matches("5004",105,2),
+        check(!fallback.matches("metadata-no-session-identifier",107,2),
             "Closed status resolver does not own stale song");
         
         System.out.println("PASS: "+assertions+" publisher-only presence checks, "
