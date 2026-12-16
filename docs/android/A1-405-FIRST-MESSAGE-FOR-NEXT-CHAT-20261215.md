@@ -1,3 +1,5 @@
+> **LATEST P0 HANDOFF 16.12.2026:** the owner reports that APK 24025559 has no CELIKOM audio substitution. Stop status-only work and follow [A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md](A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md). Restore the audio path from frozen baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261 with scoped changes; preserve status-only and Account/Passport work. Do not use 24025557 as a proven audio-good version: its DTO_PATCH counters were not owner audio acceptance.
+>
 # CELIKOM Android A1-405 — ЕДИНСТВЕННОЕ АКТУАЛЬНОЕ ДЗ / ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ
 
 > **АКТУАЛЬНО: OWNER FAIL APK 24025553.** Новое обязательное первое сообщение и полное ДЗ: [A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md](A1-405-NEXT-CHAT-HANDOFF-24025553-SONG-ID-STATUS-20261216.md). Вариант 2 продолжается; владелец разрешил читать уже существующий song.id из активной MediaSession для status-only identity, но нельзя подставлять его как service_track_id без read-only подтверждения production contract. Музыку, FileInfo, Cipher, MediaSession producer, Passport, сервер и БД не менять. Вариант 3 не начинать.
