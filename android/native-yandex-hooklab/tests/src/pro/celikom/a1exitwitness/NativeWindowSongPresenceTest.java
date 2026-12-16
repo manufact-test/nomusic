@@ -52,8 +52,8 @@ public final class NativeWindowSongPresenceTest {
         c.observe("100",null,1,1,true);
         check("unknown".equals(status(c))&&api.count()==0,
             "No exact Publisher ID: NEVER query MediaSession ID and claim NONE");
-        check(c.view().label(true).equals("Проверяем наличие версии CELIKOM…"),
-            "Missing proof uses the shared non-committal label");
+        check(c.view().label(true).equals("Статус песни CELIKOM пока не определён"),
+            "Unknown identity must not masquerade as an endless status check");
         c.refresh();
         check(api.count()==0&&"unknown".equals(status(c)),
             "Manual refresh cannot invent an authoritative Publisher ID");
@@ -243,6 +243,9 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
+        check(!fallback.view().refreshing
+                &&!fallback.view().label(true).contains("Проверяем"),
+            "Unknown metadata match must not display endless checking");
         fallback.observe("5003",null,104,1,true,"Два издания","Артист","",185000);
         metadataReplies.get(4).done(null,"unknown","ambiguous");
         check("unknown".equals(status(fallback))
