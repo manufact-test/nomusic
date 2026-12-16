@@ -1,0 +1,128 @@
+# CELIKOM Android A1-405 — текущее ДЗ следующему чату
+
+**Дата:** 17.12.2026  
+**Статус:** AUDIO 24025560 OWNER RUNTIME PENDING; STATUS PROBLEM #2 OPEN  
+**Repo:** manufact-test/nomusic  
+**Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
+**Последний проверенный HEAD:** 167e17cdcb20733646a058f15686eac5a43fce28.
+
+> Сначала прочитать этот документ и A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md. Старые handoff-документы ниже — только история. Не выполнять их прежние инструкции без сверки с этим ДЗ.
+
+## 0. Первое правило
+
+Не начинай с изменений кода. Сначала установи фактическое состояние последней APK 24025560 и зафиксируй, проверял ли владелец её на единственном HONOR 50. В доступной истории есть build SUCCESS, но нет owner runtime PASS/FAIL. Не додумывай результат и не объявляй сборку рабочей.
+
+Не проси повторно объяснять историю «Хлоп-Хлоп», заново присылать скриншоты или тестировать несколько промежуточных APK. Вся известная история и точные ограничения записаны в HISTORY ledger.
+
+## 1. Точка старта и текущий candidate
+
+- Branch HEAD: 167e17cdcb20733646a058f15686eac5a43fce28.
+- Последний owner APK candidate: versionCode 24025560.
+- Build run: https://github.com/manufact-test/nomusic/actions/runs/49910527115 — SUCCESS.
+- Artifact ID: 17049009862, name celikom-a1-405-honor50-apk.
+- Package: pro.celikom.yandex.nativeclonelab.
+- Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- Install mode: UPDATE_EXISTING; no uninstall, data clear, logout or reinstall.
+- Build workflow marks native_runtime_tested=false. APK 24025560 is NOT owner-accepted until the owner reports actual HONOR 50 behavior.
+- Exact APK SHA-256 was not present in the retrieved build metadata. Do not invent it; if needed, verify the artifact before presenting a hash.
+
+### What changed in 24025560
+
+This is not just another status-only build. It contains an audio identity repair:
+- exact Publisher TrackID is read from the current original source setter lineage;
+- creator grant prefetch uses that exact source-bound ID;
+- owner stop/reselect and fresh source reload use the same exact Publisher ID;
+- MediaSession.id is explicitly not used as a substitute.
+
+Relevant commits: 160d0a9f349d, b32cf275ac08, 140cc3f3ac46, f7c04bee9cc, build marker 167e17cdcb20. The final native renderer observer JVM run 49910380970 passed. The owner build 49910527115 passed. Neither proves audible replacement on the phone.
+
+## 2. Task A — establish 24025560 owner result
+
+1. Check current conversation/files for an already supplied owner result or diagnostic after 24025560. Do not ask for information already present.
+2. If the owner has installed and tested it, record exactly:
+   - approved CELIKOM song in «Наши песни»: CELIKOM audio or original;
+   - approved CELIKOM song in «Моя волна»: CELIKOM audio or original;
+   - song without CELIKOM version: original playback preserved;
+   - switching / A→B→A, pause/resume and seek: any wrong-source or stale-audio behavior.
+3. If no owner result exists, ask one concise question about the outcome of the already-built 24025560. Do not build another APK first.
+4. If audio PASS: freeze audio-related files and do not touch them during the status task.
+5. If audio FAIL: do not immediately patch or roll back. Compare only the 24025560 audio changes against the last explicit owner audio PASS on 24025546 and the frozen source baseline 3be79daffb46944b3a8fa7dd3f6cc72e7b61e261. Identify the earliest failing causal edge. Do not reset the branch or use 24025557/24025559 as known-good audio versions. Propose one scoped correction with positive and negative tests; do not package a new APK until the owner evidence and test gates justify it.
+
+## 3. Task B — status problem #2: «Хлоп-Хлоп» / NOT_INDEXED
+
+This task resumes only after audio behavior is confirmed and frozen. It is status-only.
+
+### Known facts
+
+Control track:
+- Yandex URL: https://music.yandex.ru/album/62048/track/42498648
+- Yandex album ID: 62048.
+- Yandex track ID / known CELIKOM catalogue service_track_id: 42498648.
+- Known read-only catalogue row: title «Хлоп-Хлоп», artist GUF, Птаха, album «Город дорог», duration_ms 163360, status approved.
+
+Owner diagnostic 24025557 tied corr=106 to this track and reported UNKNOWN / NOT_INDEXED. HTTP JSON, callback and status apply succeeded. The diagnostic keeps metadata digests, not the raw title/artist/album/duration tuple. Therefore the exact mismatching field has not yet been proven.
+
+### Critical correction: album is already passed
+
+Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to NativeWindowSongPresence.observe(). The metadata resolver already receives title, artist, album and durationMs. Do not repeat this change and do not assume the field is populated correctly at runtime merely because it is passed.
+
+### Exact work order
+
+1. Read the current source, not historical line numbers:
+   - NativeCurrentSong.java — how the already-selected song snapshot obtains title, artist, album and duration;
+   - NativeCelikomWebPanel.java — publishSongState() and refreshWindowSongStatus();
+   - NativeWindowSongPresence.java — observe(), metadataStatusPath(s), request generation and response fencing;
+   - server TrackUploadStatusService.resolveMetadata() only to understand the existing exact contract; no server changes.
+2. Trace the exact four values from the selected active MediaSession snapshot into the actual encoded metadata request. Confirm whether album is null/empty, stale, differently sourced or correctly populated. Verify URL encoding and duration units (milliseconds).
+3. Compare those actual Android values, field by field, with the known catalogue row for service_track_id 42498648. Also inspect corr=60 / other NOT_INDEXED examples only if existing diagnostics let you distinguish them; do not generalize from one song.
+4. First reuse existing owner TXT/source evidence. If it does not expose the exact tuple, do not guess from the digest. Design the smallest privacy-safe status-only diagnostic that can prove which field differs (for example per-field length/digest with the same deterministic normalization on both sides). No raw tokens, no private account data, no production writes. Keep the actual song detector and playback path untouched.
+5. Only if a concrete status-side mismatch is proven, make one minimal change in the status-only consumer/metadata adapter and add a regression using the real known tuple. Keep all four-field and unique-candidate constraints. A local fixture must not hardcode a fake success for a variant that production has not confirmed.
+6. Re-run the real HTTP → Java Presence → CTA → embedded JS integration matrix, stale A→B→A / ownerEpoch tests, and Android source compile. Inspect the protected diff before any owner build.
+7. One owner APK only, strictly after the complete gate and only if a source change is genuinely required. No diagnostic APK series.
+
+### Status semantics that must not change
+
+- Exactly one metadata row: use only the verified service_track_id returned by the server.
+- No row: UNKNOWN / NOT_INDEXED, never NONE.
+- More than one row: UNKNOWN / AMBIGUOUS, never guess.
+- Pending suggestion/replacement: PENDING; both actions remain closed.
+- Confirmed NONE requires an actual unique catalogue ID with no active version; it is not inferred from absence.
+- Suggest/Upload may use only the verified catalogue ID and server-approved action flags.
+- MediaSession song.id is a UI/stale-result identity only. Never pass it to the exact catalogue endpoint as service_track_id and never use it for Suggest/Upload unless a separate verified contract is established and explicitly authorized.
+
+## 4. What must not be repeated
+
+- Do not add album to the observer again: 4eef95a already does that.
+- Do not restore the synthetic «Хлоп-Хлоп» fixture that faked a response for reversed artist order/casing.
+- Do not broaden to title-only, fuzzy, accent-insensitive or artist-order guessing.
+- Do not drop album or duration from the four-field server match.
+- Do not change audio, FileInfo, Cipher, source setter, renderer, MediaSession producer, audio grant cache or playback to obtain a status ID.
+- Do not equate MediaSession ID with Publisher/service_track_id.
+- Do not start variant 3 (status-alias index).
+- Do not change production server/DB, deploy, run migrations or SQL writes.
+- Do not touch A1-404 current-song UI/buttons, Account/Passport P0, Windows, Chrome extension, payments, vendor XAPK, original Yandex app, package or signer.
+- No new branch, PR, merge, rebase, cherry-pick or whole-branch rollback.
+- No uninstall, clear data, logout or fresh install.
+- Raw owner diagnostics must stay out of Git.
+
+## 5. Acceptance criteria
+
+A1-405 is not complete until:
+1. 24025560 (or a single justified successor) has an explicit owner result on HONOR 50 proving CELIKOM audio substitution and preserved original playback.
+2. Audio code is then frozen during status-only work.
+3. The exact cause of the «Хлоп-Хлоп» NOT_INDEXED result is proven from the real Android metadata tuple versus the catalogue row, or the precise missing-evidence blocker is documented.
+4. APPROVED / PENDING / confirmed NONE / UNKNOWN and both CTAs obey the strict catalogue identity contract.
+5. Full integration tests and Android source compile pass; protected diff is clean.
+6. Owner confirms the final result on HONOR 50.
+
+**Until then: A1-405 IN PROGRESS / NOT ACCEPTED.** A green build is not owner acceptance.
+
+## 6. Historical references — read only when needed
+
+- A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md — canonical chronology and corrections.
+- A1-405-NEXT-CHAT-HANDOFF-AUDIO-RESTORE-20261216.md — historical audio regression diagnosis; its old next action is superseded by this document and 24025560.
+- A1-405-REGRESSION-DIAGNOSIS-20261215.md — historical source/runtime investigation.
+- A1-405-IMPLEMENTATION-CHECKPOINT-20261215.md — source-change chronology.
+- A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md — historical decision tree; variant 3 remains unauthorized.
+- A1-405-NEXT-CHAT-HANDOFF-24025557-OWNER-FAIL-20261216.md — historical owner evidence for corr=106 and the «Хлоп-Хлоп» case.
+- A1-405-RECOVERY-24025559-ROLLBACK-STATUS-ONLY-20261216.md — historical rollback/build record; it did not restore audio.
