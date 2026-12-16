@@ -5822,7 +5822,7 @@ public final class NativeRendererStreamEvidenceTest {
             "OWNER_LATE_EXACT_TRACK_ID_CAPTURED_FROM_SAME_SETTER");
         check("SAME_TRACK_SETTER_LATE_ID_STRUCTURAL_ONLY".equals(
             e.ownerCurrentOriginalSourceLink("123456")),
-            "OWNER_LATE_TRACK_ID_MATCHES_CURRENT_MEDIASESSION");
+            "OWNER_LATE_TRACK_ID_MATCHES_CURRENT_SOURCE");
         check("123456".equals(e.currentExactPublisherTrackIdForSource()),
             "OWNER_EXACT_PUBLISHER_ID_EXPOSED_FROM_CURRENT_SOURCE_ONLY");
         check("SOURCE_TRACK_ID_MISMATCH".equals(
