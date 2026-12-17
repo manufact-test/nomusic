@@ -9165,6 +9165,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object result=alternateLength!=null
                                     ?alternateLength
                                     :chain.proceed(); // exactly one publisher original open
+                                // Read the URL's host only after a successful
+                                // publisher DataSource.open; never store the
+                                // URL/token or claim actual PCM handoff.
+                                if(alternateLength==null && result instanceof Long)
+                                    try { NATIVE_RENDERER_EVIDENCE
+                                        .recordOwnerOpenedFileInfoDataSource(
+                                            chain.getThisObject(),chain.getArg(0)); }
+                                    catch(Throwable ignored) { }
                                 try {
                                     MAINLINE_AUDIT.stageBOpened();
                                      STAGE_B_AUDIO.onExoOpen();
