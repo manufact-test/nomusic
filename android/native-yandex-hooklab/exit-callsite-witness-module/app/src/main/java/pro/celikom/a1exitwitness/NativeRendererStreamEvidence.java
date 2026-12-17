@@ -841,7 +841,8 @@ final class NativeRendererStreamEvidence {
         final WeakReference<Object> player, engine, source, previousHolder;
         final long positionMs;
         boolean dispatched, alternateReadOnNewSelectedPeriod;
-        int targetedReadProbes;
+        boolean originalReadOnNewSelectedPeriod;
+        int targetedReadProbes,originalReadProbes;
         OwnerReprepareTicket(String id,long gen,Object p,Object e,Object s,
                 Object h,long position) {
             trackId=id; sourceGeneration=gen;
@@ -925,7 +926,9 @@ final class NativeRendererStreamEvidence {
             if(!"MATCH".equals(ownerSelectedPeriodStatus(engine,selected,source)))
                 return "WAITING_EXACT_NEW_SELECTED_PERIOD";
             if(!requireAlternateRead)
-                return "NEW_ORIGINAL_PERIOD_SELECTED_BYTES_UNVERIFIED";
+                return ticket.originalReadOnNewSelectedPeriod
+                    ?"NEW_ORIGINAL_PERIOD_SELECTED_WITH_ORIGINAL_READ"
+                    :"NEW_ORIGINAL_PERIOD_SELECTED_WAITING_ORIGINAL_READ";
             return ticket.alternateReadOnNewSelectedPeriod
                 ?"NEW_CELIKOM_PERIOD_SELECTED_WITH_ALTERNATE_READ"
                 :"NEW_CELIKOM_PERIOD_SELECTED_WAITING_ALTERNATE_READ";
@@ -3594,6 +3597,53 @@ final class NativeRendererStreamEvidence {
                 b99ProbeUnavailable=inc(b99ProbeUnavailable);
             }
         }
+    }
+
+    /**
+     * A1-408: positive bytes returned by the ORIGINAL read() delegate, not
+     * the CELIKOM alternate route, on the newly selected current Period.
+     * This observes source selection; it does not claim decoded PCM.
+     */
+    synchronized void onOwnerPositiveOriginalRead(Object dataSource) {
+        OwnerReprepareTicket ticket=pendingOwnerReprepareTicket;
+        if(ticket==null||!ticket.dispatched||ticket.originalReadOnNewSelectedPeriod
+                ||ticket.originalReadProbes++>=32||dataSource==null
+                ||poisoned||b99ExactSourceInstance==null)return;
+        Object engine=ticket.engine.get(),source=ticket.source.get();
+        Object prior=ticket.previousHolder.get();
+        if(engine==null||source==null||prior==null
+                ||engineQueueField==null||queueSlotBField==null)return;
+        try {
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(holder==null||holder==prior
+                    ||!"MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source)))
+                return;
+            Object nested=holderWrapperField.get(holder);
+            Object period=nested;
+            if(exactWrapperClass!=null&&exactWrapperClass.isInstance(nested))
+                period=wrapperPeriodField==null?null:wrapperPeriodField.get(nested);
+            if(period==null||!exactPeriodClass.isInstance(period)
+                    ||otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                    ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1
+                    ||!holderStillHasExactPeriod(holder,period,source))return;
+            Object wrapper=null;int matches=0;
+            for(PlayerSourceLink link:playerSources) {
+                if(link.source.get()!=source)continue;
+                Object w=link.wrapper.get();
+                if(link.conflicted||w==null){matches=2;break;}
+                wrapper=w;matches++;
+            }
+            if(matches!=1)return;
+            Object linked=b99ExactSourceInstance.exact(wrapper,source);
+            if(linked!=dataSource)return;
+            if(!"MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source))
+                    ||!holderStillHasExactPeriod(holder,period,source)
+                    ||otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                    ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1)
+                return;
+            ticket.originalReadOnNewSelectedPeriod=true;
+        }catch(Throwable ignored){ }
     }
 
     // BETA98 exact -3 read-only route status: no audio-sample promotion.
