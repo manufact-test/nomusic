@@ -1,3 +1,5 @@
+> **SUPERSEDED BY REAL OWNER TEST 17.12.2026:** APK 24025572 is **REJECTED (P0 AUDIO FAIL)**. New TXT `CELIKOM-A1-Diagnostics-1797538759564.txt` was read in full and not committed; both STOP and START report current FileInfo DTO unavailable, source replay causes codec flush without verified correct audio. [Authoritative owner diagnostic](A1-410-24025572-OWNER-DIAGNOSTIC-FAIL-20261217.md). Original instructions below describe the **prior pending state** only; do not assume owner test is still pending. No new APK produced.
+
 # CELIKOM Android — A1-410 / 24025572 — P0 Start/Stop, ожидание диагностики HONOR 50
 
 **Состояние на 17.12.2026: код изменён, CI/сборка/подпись PASS; акустический тест на HONOR 50 НЕ получен. P0 ОТКРЫТА.** Это самая свежая передача по кнопкам. Старые A1-408/406/407 инструкции «создай ветку», «собери 24025569/71», «ищи новый движок» — исторические и не должны выполняться. Владелец передаст диагностику в следующий чат. **До получения новой диагностики: только ознакомление, никаких правок, APK, переключений архитектуры или повторного расследования по старому TXT.**
