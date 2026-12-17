@@ -64,3 +64,17 @@ The owner correctly challenged the assumption that a new song-identity source wa
 - Direct APK SHA-256: `101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3`; size 72,019,948 bytes.
 - Package `pro.celikom.yandex.nativeclonelab`; versionCode 24025563; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; UPDATE_EXISTING over 24025562.
 - Build provenance explicitly says `audio_tested=false`, `native_runtime_tested=false`, `product_release=false`. Redroid guest APEX/infra failure occurred before install; owner phone test is still required.
+
+
+## Owner result after the 24025563 candidate (17.12.2026)
+
+The owner reports that after receiving the 24025563 candidate:
+1. An ordinary song with no CELIKOM version in «Моя волна» correctly shows NONE and enables Suggest/Upload.
+2. An already-approved CELIKOM song found in «Моя волна» / «Наши песни» is correctly recognized and keeps both actions disabled.
+3. «Хлоп-Хлоп — Птаха, GUF» still shows «Версия песни CELIKOM ещё не загружена» with both Suggest and Upload enabled. The supplied screenshot shows the incorrect NONE state. The screenshot has no visible build marker; by conversation sequence this is the owner result after delivery of 24025563. No new diagnostic TXT from this candidate is attached yet.
+
+This is the exact false-positive risk introduced by using `NativeYandexTrackLink.trackId(songId)` as the status/action fallback after metadata `NOT_INDEXED`: the fallback is enough for the owner's ordinary missing My Wave song, but on «Хлоп-Хлоп» the strict metadata resolver misses the known approved row because of the artist-order mismatch already proven above. The screenshot's NONE/active-CTA state is consistent with the fallback result; exact request/response is not trace-confirmed without a new diagnostic.
+
+**Do not press Suggest or Upload for «Хлоп-Хлоп» in the current candidate.** The fallback ID is passed to the existing action path and could create an incorrect/duplicate request or upload association.
+
+Next fix is narrowly scoped to the existing status metadata resolver: after raw + NFC/NFD exact variants return NOT_INDEXED, try one additional exact query with only the order of exactly two non-empty comma-separated artist components reversed (`Птаха, GUF` → `GUF, Птаха`). Preserve exact title, album, duration and case. The server still enforces exact four-field match and one unique catalogue row. If it returns approved `42498648`, use the verified server ID and close both CTAs; if it returns NOT_INDEXED, keep the current ID fallback so the missing My Wave scenario continues to work. Ambiguous, conflicting, stale and network-error results remain fail-closed. No production server/DB change, no broad permutations, no synthetic success fixture, no audio changes.
