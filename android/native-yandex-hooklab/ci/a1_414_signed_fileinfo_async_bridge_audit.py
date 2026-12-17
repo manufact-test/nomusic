@@ -231,8 +231,88 @@ def inspect(splits):
                 sum("MediaSession;" in x[2] for x in ctor_calls),
             "direct_upstream_caller_tokens":[base.token(x) for x in sorted(reverse.get(method,()))[:MAX_CTOR_SITES]],
         })
+    # Two discovered concrete coroutine/owner candidates carry original
+    # TrackWrapper + current MediaItem + source-shaped fields. Compare exact
+    # field references and direct register receivers before any hook design.
+    focus={"d95ba9e2c0c79179","954e24276250dbd0"}
+    focused=[]
+    for method,(dex,flags,code) in definitions.items():
+        marker=base.token(method)
+        if marker not in focus:continue
+        regs=dex.u16(code)
+        incoming=dex.u16(code+2)
+        this_reg=None if flags&0x8 else regs-incoming
+        ins=list(audit.instructions(dex,code))
+        important={"SIGNED_TRACK_WRAPPER","SIGNED_MEDIA_ITEM","EXOPLAYER_SOURCE"}
+        reads=[];field_types=Counter()
+        for ordinal,(pc,op,words) in enumerate(ins):
+            if op not in (0x54,0x52,0x62,0x60):
+                continue
+            if len(words)<2:continue
+            field=audit.field_id(dex,words[1])
+            role=category_descriptor(field[2])
+            if role not in important:continue
+            receiver=(words[0]>>12)&0x0f if op in (0x54,0x52) else None
+            if op in (0x54,0x52):
+                dest=(words[0]>>8)&0x0f
+            else:
+                dest=(words[0]>>8)&0xff
+            field_types[role]+=1
+            reads.append({
+                "pc":pc,
+                "role":role,
+                "field_token":base.token(field),
+                "field_owner_is_method_owner":field[0]==method[0],
+                "receiver_is_exact_this":receiver is not None and receiver==this_reg,
+                "register_destination":dest,
+                "receiver_register":receiver,
+                "related_typed_calls_in_next_8_instructions":[
+                    {"callee_token":base.token(dex.method(nwords[1])),
+                     "type":category_descriptor(dex.method(nwords[1])[2].split(")")[-1])}
+                    for _,nop,nwords in ins[ordinal+1:ordinal+9]
+                    if nop in audit.INVOKES and
+                        any(typ in dex.method(nwords[1])[2]
+                            for typ in ("LtCa;","LOf6;","LSl6;","LiLb;"))
+                ][:4],
+            })
+        invokes=[]
+        for _pc,op,words in ins:
+            if op not in audit.INVOKES:continue
+            callee=dex.method(words[1])
+            params=audit.parse_types(callee[2])
+            roles=[category_descriptor(p) for p in params]
+            if any(r in important for r in roles) or category_descriptor(callee[2].split(")")[-1]) in important:
+                invokes.append({
+                    "callee_token":base.token(callee),
+                    "owner_role":category_descriptor(callee[0]),
+                    "parameter_roles":roles,
+                    "return_role":category_descriptor(callee[2].split(")")[-1]),
+                    "is_source_factory_constructor":callee[0]=="LiLb;" and callee[1]=="<init>",
+                    "is_source_selector":callee==base.SIGNED_SELECTOR,
+                    "is_original_player_setter":callee==base.SOURCE_SETTER,
+                })
+        focused.append({
+            "token":marker,
+            "instance_field_receivers_from_same_this":{
+                role:sum(1 for x in reads if x["role"]==role and x["receiver_is_exact_this"])
+                for role in sorted(important)},
+            "typed_field_reads":reads[:40],
+            "typed_direct_invokes":invokes[:40],
+            "bounded_all_selected_fields":len(reads)<=40,
+            "bounded_all_selected_invokes":len(invokes)<=40,
+        })
+    if len(focused)!=2:
+        raise ValueError("A1414_ASYNC_FOCUSED_OWNER_SIGNATURE_DRIFT")
+    shared_fields={}
+    for role in ("SIGNED_TRACK_WRAPPER","SIGNED_MEDIA_ITEM","EXOPLAYER_SOURCE"):
+        sets=[{x["field_token"] for x in target["typed_field_reads"] if x["role"]==role}
+              for target in focused]
+        shared_fields[role]=len(sets[0].intersection(sets[1]))
     return {
         "verdict":"A1414_REAL_FILEINFO_ASYNC_ENTRY_PROVENANCE_CATEGORIES_ONLY",
+        "focused_owner_field_and_call_signatures":focused,
+        "shared_exact_field_reference_counts":shared_fields,
+        "same_selected_player_period_and_continuous_audio_proven":False,
         "dex_count":count,
         "true_fileinfo_direct_caller_count":len(fileinfo_callers),
         "async_upstream_node_count":len(rows),
