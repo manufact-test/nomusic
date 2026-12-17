@@ -487,10 +487,10 @@ final class NativeCelikomWebPanel {
             // a real HTTP error or a unique verified no-version result. No raw
             // metadata/IDs leave the status-only diagnostic, no state changes.
             ExitCallsiteWitness.emitCustomerSongStatusTrace(
-                windowStatusTraceContext(publisherTrackIdForState(state)),
+                windowStatusTraceContext(publisherTrackId),
                 "WINDOW_IDENTITY_AUDIT","OBSERVED",song==null?0L:song.durationMs,
                 NativeWindowSongPresence.statusInputAudit(
-                    control.hasSession(),song!=null,publisherTrackIdForState(state)!=null,
+                    control.hasSession(),song!=null,publisherTrackId!=null,
                     song==null?"":song.title,song==null?"":song.artist,
                     song==null?"":song.album,song==null?0L:song.durationMs));
             ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
