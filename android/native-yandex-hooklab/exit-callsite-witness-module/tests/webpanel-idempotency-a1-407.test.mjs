@@ -79,6 +79,7 @@ ui.renderCurrentSong({...base,id:"session-2",revision:4,stateSequence:4,
 assert.equal(ui.element("[data-track]").textContent,trackBefore);
 assert.equal(ui.element("[data-action=add]").disabled,true);
 ui.applySnapshot({signed:true,enabled:false,mode:"STOPPED_STREAM_UNVERIFIED",modeSerial:6});
-assert.doesNotMatch(java,/data-stream-warning|\.stream-warning|Новые подмены отключены/,\n  "Stop must not inject an orange warning banner into the customer panel");
+assert.doesNotMatch(java,/data-stream-warning|\.stream-warning|Новые подмены отключены/,
+  "Stop must not inject an orange warning banner into the customer panel");
 assert.equal(ui.element("[data-status]").textContent,"Остановлено");
 console.log("A1-407 live embedded JS idempotent-UI and safe-checking checks PASS");
