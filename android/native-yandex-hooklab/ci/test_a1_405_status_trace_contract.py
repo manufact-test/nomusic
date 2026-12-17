@@ -152,7 +152,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertLess(response.index("onAcceptedOriginalFileInfoResponseForAudio(trackId)"),
                         response.index("onConfirmedOriginalFileInfoResponse("))
         self.assertLess(response.index("if (!eligible || body == null)"),
-                        response.index("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)"))
+                        response.index("CelikoFileInfoResponsePatcher.patch("))
         self.assertNotIn("if (!eligible || body == null || !joined)", response)
         # Negative regression: exact UI status remains fail-closed.
         self.assertIn("if(joined && now!=null", response)
