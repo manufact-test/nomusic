@@ -141,7 +141,12 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     /** Persist only explicit mobile intent; never a token, account or audio ID. */
     private void setMobileManualStop(Context context,boolean stopped) {
-        ownerManualStopped=stopped;
+        // Serialize the actual mode change against the only mutable original
+        // FileInfo -> CELIKOM DTO boundary. A completed original response
+        // must never be patched AFTER explicit Stop wins this lock.
+        synchronized(ownerRestoreLock) {
+            ownerManualStopped=stopped;
+        }
         context.getApplicationContext().getSharedPreferences(
             OWNER_MOBILE_INTENT_PREFS,Context.MODE_PRIVATE).edit()
             .putBoolean(OWNER_MOBILE_STOP_KEY,stopped).apply();
@@ -5612,8 +5617,26 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Mark only after the correlated DTO and signed CELIKOM grant are present.
         if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
 
-        CelikoFileInfoResponsePatcher.Result patch =
-            CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
+        // A1-408 owner Stop deliberately reproduces ONLY the benign half of
+        // A1-405/24025545: deny alternate FileInfo admission, leave the signed
+        // original publisher DTO untouched. This is NOT a permanent rollback
+        // of the accepted request/grant pipeline and is never based on UI
+        // MediaItem/album/status joins. Start releases this explicit gate.
+        // Stop cannot rewrite an ALREADY COMMITTED DataSource: a separate
+        // same-song source reopen must be proven, not inferred from this gate.
+        CelikoFileInfoResponsePatcher.Result patch=null;
+        boolean stoppedBeforePatch;
+        synchronized(ownerRestoreLock) {
+            stoppedBeforePatch=ownerManualStopped;
+            if(!stoppedBeforePatch)
+                patch=CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
+        }
+        if(stoppedBeforePatch) {
+            emitFileInfoCorrelation(trackId,"DTO_PATCH","EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
+            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
+                "EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
+            return;
+        }
         if (patch.applied) {
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
