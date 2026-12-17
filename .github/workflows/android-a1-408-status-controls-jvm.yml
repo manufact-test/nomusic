@@ -45,6 +45,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-408-status-controls-jvm.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_408_in_place_source_switch.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
@@ -129,6 +130,9 @@ jobs:
           java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$build" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
+      - name: A1-408 source/period/position + revision churn contracts
+        shell: bash
+        run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_408_in_place_source_switch.py -v
       - name: Test A1-407 singleton, notification parity and stale Start safety contracts
         shell: bash
         run: |
