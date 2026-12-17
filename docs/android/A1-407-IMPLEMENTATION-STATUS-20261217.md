@@ -38,3 +38,15 @@ See `A1-407-HONOR50-OWNER-TEST-20261217.txt`. Verify C→notification and notifi
 - Private build preflight/owner signer/version gates: [run 50063951272](https://github.com/manufact-test/nomusic/actions/runs/50063951272) **PASS** for validate job; signed build previously skipped.
 - `compare_commits` from `ba160644` confirms only owned UI/notification/command coordination, tests, workflows, and docs; no frozen audio, FileInfo/Cipher, decoder, Account/Passport, server, or Chrome files.
 - Trigger exactly one `[build-only-a1-407]` candidate, versionCode 24025567, signed UPDATE_EXISTING only. This is **build verification, not acoustic acceptance**. The build workflow rejects missing signer/incorrect cert and exports no APK on failure.
+
+## Final private signed APK build outcome — 17 December 2026
+
+**ONE signed test APK produced:** [GitHub Actions run 50064999059](https://github.com/manufact-test/nomusic/actions/runs/50064999059) **SUCCESS**, Android build commit `0c853dac6f24f18ee9aded19f1fdd73a87f9db08`.
+
+- Artifact: `celikom-a1-407-start-stop-honor50-apk` (GitHub artifact ID `17121388971`, ZIP upload succeeded; one APK only).
+- APK filename: `CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk`.
+- `versionCode=24025567` checked as > rejected installed `24025566`; package `pro.celikom.yandex.nativeclonelab`.
+- `apksigner verify --verbose` PASS: one signer; checked certificate matches persistent installed signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Strict update-existing, no data clearing, no fresh install; no product publication.
+- Inside the private ZIP: one signed APK, `README-A1-407-RU.txt`, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`; single-file and SHA256 provenance checks PASS. Upload retention 14 days.
+- Verdict **OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED**; no Android Redroid / HONOR 50 playback test. **The P0 Start/Stop audible source switch remains OPEN**. Do not equate signed CI success with acoustic acceptance.
