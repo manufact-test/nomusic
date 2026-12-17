@@ -543,6 +543,101 @@ public final class NativeWindowSongPresenceTest {
         check(conflictHits[0]==2&&"unknown".equals(status(conflict))
                 &&conflict.publisherForStatus("300",122,2)==null,
             "Conflicting artist-order matches must fail closed");
+        // 24025564 production evidence: the display may carry a featured
+        // artist suffix while the active catalogue stores the same artist
+        // separately. The suffix is removable ONLY when artist credits prove it.
+        final String[] featuredPaths=NativeWindowSongPresence.metadataStatusPaths(
+            "Сверху видно всё (feat. TanDem Foundation)",
+            "GUF, Tandem Foundation","Дома",233090);
+        check(java.util.Arrays.asList(featuredPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Сверху видно всё","GUF, Tandem Foundation","Дома",233090)),
+            "Verified featured artist must resolve to the approved catalogue title");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Сверху видно всё (feat. Другой артист)",
+            "GUF, Tandem Foundation","Дома",233090)).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Сверху видно всё","GUF, Tandem Foundation","Дома",233090)),
+            "Uncredited featured artist is NOT a safe alias");
+
+        // Real SQL has a year-qualified title with two adjacent spaces and no
+        // album; current Yandex display adds a remaster suffix and album.
+        // Querying exact legacy bytes remains bounded and duration/artist-pinned.
+        final String[] remasterPaths=NativeWindowSongPresence.metadataStatusPaths(
+            "Кокаин 2025 (Remastered)","Не будите спящих","Олд клаб",226920);
+        check(java.util.Arrays.asList(remasterPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Кокаин  2025","Не будите спящих","",226920)),
+            "Year-qualified remaster candidate must preserve the production catalogue spelling");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Кокаин 2025 (Live)","Не будите спящих","Олд клаб",226920)).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Кокаин  2025","Не будите спящих","",226920)),
+            "Live edition must never be treated as a remaster");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Кокаин (Remastered)","Не будите спящих","Олд клаб",226920)).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Кокаин","Не будите спящих","",226920)),
+            "Edition qualifier without year must not lose album certainty");
+
+        final int[] ownerAliasedFallback={0};
+        NativeWindowSongPresence.Provider ownerAliases=new NativeWindowSongPresence.Provider() {
+            @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                ownerAliasedFallback[0]++;
+                throw new AssertionError("Owner active APPROVED metadata must preempt numeric NONE");
+            }
+            @Override public void resolve(String t,String a,String al,long d,
+                    NativeWindowSongPresence.MetadataReply reply) {
+                NativeWindowSongPresence.resolveMetadata((path,response)->{
+                    if(path.equals(NativeWindowSongPresence.metadataStatusPath(
+                            "Сверху видно всё","GUF, Tandem Foundation","Дома",233090))) {
+                        response.done("27323568","approved","");
+                    } else if(path.equals(NativeWindowSongPresence.metadataStatusPath(
+                            "Кокаин  2025","Не будите спящих","",226920))) {
+                        response.done("148475008","approved","");
+                    } else response.done(null,"unknown","not_indexed");
+                },t,a,al,d,reply);
+            }
+        };
+        NativeWindowSongPresence ownerResolved=new NativeWindowSongPresence(ownerAliases,()->{});
+        ownerResolved.observe("80001",null,301,7,true,
+            "Сверху видно всё (feat. TanDem Foundation)",
+            "GUF, Tandem Foundation","Дома",233090);
+        check("approved".equals(status(ownerResolved))
+                &&"27323568".equals(ownerResolved.publisherForStatus("80001",301,7))
+                &&ownerAliasedFallback[0]==0,
+            "Featured title must bind canonical catalogue ID and close both buttons");
+        check(!NativeWindowSongPresence.allowsSuggest(status(ownerResolved),
+                ownerResolved.view().refreshing,true,true,false,true,true,false),
+            "Featured existing song must not offer duplicate upload");
+
+        ownerResolved.observe("80002",null,302,7,true,
+            "Кокаин 2025 (Remastered)","Не будите спящих","Олд клаб",226920);
+        check("approved".equals(status(ownerResolved))
+                &&"148475008".equals(ownerResolved.publisherForStatus("80002",302,7))
+                &&ownerAliasedFallback[0]==0,
+            "Year-remaster catalogue match must bind exact unique active service ID");
+        check(!NativeWindowSongPresence.allowsSuggest(status(ownerResolved),
+                ownerResolved.view().refreshing,true,true,false,true,true,false),
+            "Approved remaster must keep both CTA buttons disabled");
+
+        // Refresh must NOT reuse an unproven numeric fallback as if it were the
+        // canonical publisher ID. New catalogue evidence can appear meanwhile.
+        int numericMetadataBefore=numericReplies.size();
+        int numericExactBefore=numericQueries.size();
+        numeric.refresh();
+        check(numericReplies.size()==numericMetadataBefore+1
+                &&numericQueries.size()==numericExactBefore,
+            "Fallback refresh must re-run metadata first, not query numeric ID directly");
+        numericReplies.get(numericReplies.size()-1).done(null,"unknown","not_indexed");
+        check(numericQueries.size()==numericExactBefore+1
+                &&"12347".equals(numericQueries.get(numericQueries.size()-1).publisherId),
+            "Fallback after refreshed metadata must stay bound to the same song");
+        numericQueries.get(numericQueries.size()-1).done("none");
+        check("none".equals(status(numeric)),
+            "Truly missing My Wave retains actionable NONE after refreshed lookup");
+
+        ownerResolved.close();
         credits.close();
         missing.close();
         conflict.close();
