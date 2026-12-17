@@ -303,6 +303,34 @@ def inspect(splits):
         })
     if len(focused)!=2:
         raise ValueError("A1414_ASYNC_FOCUSED_OWNER_SIGNATURE_DRIFT")
+    # Trace the concrete signed downstream calls from the source-backed
+    # coroutine, rather than assuming a FileInfo/API or source setter.
+    downstream_tokens={
+        "d95ba9e2c0c79179",
+        "954e24276250dbd0",
+        "ffd7144f322f2583",
+        "9ef7c74bde2c482e",
+        "1b9d42c7d3bffbdb",
+        "81f447cbe9ccc367",
+        "b341fb149caf24c4",
+        "e82ee2d2649ba15b",
+        "76a3d37849903c04",
+    }
+    # Reuse actual signed method bodies already collected in this pass.
+    import a1_414_signed_item_fileinfo_reachability_audit as reach
+    forward_definitions={m:(dex,code) for m,(dex,flags,code) in definitions.items()}
+    forwarded=[]
+    for m in definitions:
+        tk=base.token(m)
+        if tk not in downstream_tokens:continue
+        report=reach.bounded_forward(
+            m,forward_definitions,depth=6,limit=1200)
+        forwarded.append({
+            "token":tk,
+            "source_or_fileinfo_boundaries":report,
+        })
+    if len(forwarded)!=len(downstream_tokens):
+        raise ValueError("A1414_DOWNSTREAM_TARGET_REFERENCE_NOT_UNIQUE_OR_ABSENT")
     shared_fields={}
     for role in ("SIGNED_TRACK_WRAPPER","SIGNED_MEDIA_ITEM","EXOPLAYER_SOURCE"):
         sets=[{x["field_token"] for x in target["typed_field_reads"] if x["role"]==role}
@@ -311,6 +339,7 @@ def inspect(splits):
     return {
         "verdict":"A1414_REAL_FILEINFO_ASYNC_ENTRY_PROVENANCE_CATEGORIES_ONLY",
         "focused_owner_field_and_call_signatures":focused,
+        "source_coroutine_downstream_callgraph":forwarded,
         "shared_exact_field_reference_counts":shared_fields,
         "same_selected_player_period_and_continuous_audio_proven":False,
         "dex_count":count,
