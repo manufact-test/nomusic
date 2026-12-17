@@ -3576,6 +3576,12 @@ final class NativeRendererStreamEvidence {
                 ticket.targetedReadProbes++;
                 ownerTargeted=true;
             }
+            OwnerFreshAudioTicket fresh=ownerFreshAudioTicket;
+            if(fresh!=null&&!fresh.selectedAlternateRead
+                    &&fresh.alternateProbeCount<32) {
+                fresh.alternateProbeCount++;
+                ownerTargeted=true;
+            }
         }
         if(!regular&&!ownerTargeted)return;
         synchronized(this) {
@@ -3656,6 +3662,10 @@ final class NativeRendererStreamEvidence {
                             &&"MATCH".equals(ownerSelectedPeriodStatus(
                                 engine,holder,source)))
                         ticket.alternateReadOnNewSelectedPeriod=true;
+                    OwnerFreshAudioTicket fresh=ownerFreshAudioTicket;
+                    if(exactFreshOwnerSourceAtPositiveRead(
+                            fresh,engine,holder,source))
+                        fresh.selectedAlternateRead=true;
                 } else b99DifferentCurrentDataSource=inc(b99DifferentCurrentDataSource);
             } catch(Throwable ignored) {
                 b99ProbeUnavailable=inc(b99ProbeUnavailable);
@@ -3669,6 +3679,7 @@ final class NativeRendererStreamEvidence {
      * This observes source selection; it does not claim decoded PCM.
      */
     synchronized void onOwnerPositiveOriginalRead(Object dataSource) {
+        recordFreshOwnerPositiveOriginalRead(dataSource);
         OwnerReprepareTicket ticket=pendingOwnerReprepareTicket;
         if(ticket==null||!ticket.dispatched||ticket.originalReadOnNewSelectedPeriod
                 ||ticket.originalReadProbes++>=32||dataSource==null
@@ -3707,6 +3718,55 @@ final class NativeRendererStreamEvidence {
                     ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1)
                 return;
             ticket.originalReadOnNewSelectedPeriod=true;
+        }catch(Throwable ignored){ }
+    }
+
+    /** Read-only original-byte check on a truly NEW current selected Source.
+     * Same-source reprepare does not qualify, even if a different period opens.
+     */
+    private void recordFreshOwnerPositiveOriginalRead(Object dataSource) {
+        OwnerFreshAudioTicket ticket=ownerFreshAudioTicket;
+        if(ticket==null||ticket.selectedOriginalRead||dataSource==null
+                ||ticket.originalProbeCount++>=32
+                ||poisoned||b99ExactSourceInstance==null
+                ||engineQueueField==null||queueSlotBField==null
+                ||holderWrapperField==null||periodSourceField==null
+                ||exactPeriodClass==null)return;
+        OriginalPlayerEngineLink player=originalPlayerEngineLink;
+        if(player==null)return;
+        Object engine=player.engine.get(),source=player.source.get();
+        if(engine==null||source==null)return;
+        try {
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(!exactFreshOwnerSourceAtPositiveRead(ticket,engine,holder,source))
+                return;
+            Object nested=holderWrapperField.get(holder);
+            Object period=nested;
+            if(exactWrapperClass!=null&&exactWrapperClass.isInstance(nested))
+                period=wrapperPeriodField==null?null:wrapperPeriodField.get(nested);
+            if(period==null||!exactPeriodClass.isInstance(period)
+                    ||!holderStillHasExactPeriod(holder,period,source)
+                    ||otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                    ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1)
+                return;
+            Object wrapper=null;int matches=0;
+            for(PlayerSourceLink link:playerSources) {
+                if(link.source.get()!=source)continue;
+                Object w=link.wrapper.get();
+                if(link.conflicted||w==null){matches=2;break;}
+                wrapper=w;matches++;
+            }
+            if(matches!=1)return;
+            Object linked=b99ExactSourceInstance.exact(wrapper,source);
+            if(linked!=dataSource
+                    ||!exactFreshOwnerSourceAtPositiveRead(
+                        ticket,engine,holder,source)
+                    ||!holderStillHasExactPeriod(holder,period,source)
+                    ||otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                    ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1)
+                return;
+            ticket.selectedOriginalRead=true;
         }catch(Throwable ignored){ }
     }
 
