@@ -97,10 +97,10 @@ jobs:
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_BUILD_BRANCH: 'experiment/android-a1-408-start-stop-audio-20261217'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-408 signed owner-test candidate updating installed 24025567, frozen audio and account behavior.
+      # A1-408 signed owner-test candidate updating installed 24025568, frozen audio and account behavior.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025568'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025569'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -128,7 +128,7 @@ jobs:
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           test "$GITHUB_REF_NAME" = experiment/android-a1-408-start-stop-audio-20261217
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 408
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025568
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025569
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -390,7 +390,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_408_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -400,15 +400,15 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk"
+          apk="$bundle/CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk"
           test -s "$apk"
           cp docs/android/A1-408-HONOR50-ONE-PASS-TEST-20261217.txt "$bundle/README-A1-408-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "ПРОВЕРОЧНАЯ APK A1-408: versionCode 24025568 (установлена 24025567)."
-            echo "Новый Source штатного Яндекса, тот же ExoPlayer, та же позиция; звук Start/Stop НЕ ПРОВЕРЕН на HONOR 50."
+            echo "ПРОВЕРОЧНАЯ APK A1-408: versionCode 24025569 (установлена 24025568)."
+            echo "Убрана зависимость от старого Source и неверифицированного A14 getter; новый Source через исходный Яндекс, тот же ExoPlayer и позиция. Звук НЕ ПРОВЕРЕН на HONOR 50."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО; HONOR 50 runtime пока НЕ ПРОВЕРЕНО."
-            echo "Только UPDATE_EXISTING поверх 24025567. НЕ удалять приложение и не очищать данные."
+            echo "Только UPDATE_EXISTING поверх 24025568. НЕ удалять приложение и не очищать данные."
             echo "Если Android требует удаления — прервать установку."
             echo
             cat "$bundle/README-A1-408-RU.txt"
@@ -420,7 +420,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk"
+          apk = bundle / "CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -448,7 +448,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025568 and int(version_code) > 24025567
+          assert int(version_code) == 24025569 and int(version_code) > 24025568
 
           receipt = {
               "schema": 1,
@@ -499,12 +499,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk"
+          test -s "$bundle/CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk"], apks
+          assert apks == ["CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk"], apks
           for name in ("README-A1-408-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -514,9 +514,9 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-408-live-source-switch-honor50-apk
+          name: celikom-a1-408-24025569-source-replay-honor50-apk
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-408 version 24025568, signer and UPDATE_EXISTING guarded; owner runtime pending.
+# A1-408 version 24025569, signer and UPDATE_EXISTING guarded; owner runtime pending.
