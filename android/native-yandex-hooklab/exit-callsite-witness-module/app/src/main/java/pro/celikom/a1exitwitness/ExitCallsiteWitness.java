@@ -12656,16 +12656,37 @@ public final class ExitCallsiteWitness extends XposedModule {
                 launchOwnerFreshSourceReplay(activity,control,manual,
                     exactPublisherTrackId,true,intentGeneration);
             else {
-                emit("A1_411_DTO_TOGGLE_BLOCKER","START",
-                    signed==null?"SIGNED_CURRENT_GRANT_UNAVAILABLE":
-                        CelikoFileInfoResponsePatcher
-                            .currentTrackToggleFailureReason(exactPublisherTrackId,true));
-                // Source reselect cannot repair an unchanged FileInfo. Fail
-                // closed for this click; keep ordinary grant/next-track path.
-                clearManualStartIfCurrent(manual,intentGeneration);
-                ownerAutoStartStatus="ОШИБКА";
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                    "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
+                // A1-413: Stop is persisted across process restarts but the
+                // patched Retrofit DTO is deliberately IN-MEMORY ONLY. Once
+                // Yandex opens an original track in the stopped process, that
+                // DTO may never have existed in this process. Do NOT report
+                // permanent Start failure just because there is nothing to
+                // reapply. A signed owner activation has already succeeded;
+                // normal future FileInfo admission is enabled again.
+                String reason=signed==null?"SIGNED_CURRENT_GRANT_UNAVAILABLE":
+                    CelikoFileInfoResponsePatcher
+                        .currentTrackToggleFailureReason(exactPublisherTrackId,true);
+                emit("A1_411_DTO_TOGGLE_BLOCKER","START",reason);
+                boolean noPriorDto="NO_RETAINED_PATCHED_DTO".equals(reason)
+                    ||"NO_SNAPSHOT_FOR_CURRENT_SIGNED_TRACK".equals(reason);
+                if(noPriorDto && signed!=null && !ownerManualStopped
+                        &&control.enabled()
+                        &&ownerControlIntentGeneration==intentGeneration) {
+                    clearManualStartIfCurrent(manual,intentGeneration);
+                    ownerVerifiedStartedSong=null;
+                    // Mode is ARMED, not a claim that current audio changed.
+                    ownerAutoStartStatus="ВКЛ";
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                        "SIGNED_OWNER_ARMED_NEXT_FILEINFO_CURRENT_STREAM_UNCHANGED");
+                    syncCustomerSongState();
+                } else {
+                    // A missing grant or changed DTO must not cause a blind
+                    // Source replay, an invented success or stale restoration.
+                    clearManualStartIfCurrent(manual,intentGeneration);
+                    ownerAutoStartStatus="ОШИБКА";
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                        "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
+                }
                 if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             }
