@@ -935,6 +935,70 @@ final class NativeRendererStreamEvidence {
         }catch(Throwable ignored){return "OWNER_REPREPARE_PROOF_UNAVAILABLE";}
     }
 
+    /**
+     * A1-408: an owner-initiated switch only earns an audio verdict after a
+     * NEW original setter generation, a DIFFERENT selected Source instance,
+     * and a positive read from that current Source's exact DataSource.
+     * This is a read-only ticket; it never creates or mutates a MediaSource.
+     */
+    static final class OwnerFreshAudioTicket {
+        final FreshPublisherSourceTicket before;
+        boolean selectedOriginalRead, selectedAlternateRead;
+        int originalProbeCount, alternateProbeCount;
+        OwnerFreshAudioTicket(FreshPublisherSourceTicket before) {
+            this.before=before;
+        }
+    }
+    private OwnerFreshAudioTicket ownerFreshAudioTicket;
+
+    synchronized OwnerFreshAudioTicket armOwnerFreshAudioTicket(String trackId) {
+        FreshPublisherSourceTicket before=armFreshPublisherSourceReload(trackId);
+        if(before==null)return null;
+        OwnerFreshAudioTicket ticket=new OwnerFreshAudioTicket(before);
+        ownerFreshAudioTicket=ticket;
+        return ticket;
+    }
+
+    synchronized void abandonOwnerFreshAudioTicket(OwnerFreshAudioTicket ticket) {
+        if(ownerFreshAudioTicket==ticket)ownerFreshAudioTicket=null;
+    }
+
+    /** Hot-path-only proof. Never infer current audio from the old Source. */
+    private boolean exactFreshOwnerSourceAtPositiveRead(
+            OwnerFreshAudioTicket ticket,Object engine,Object holder,Object source) {
+        if(ticket==null||ownerFreshAudioTicket!=ticket||poisoned
+                ||earlySourceInFlight!=null||engine==null||holder==null||source==null
+                ||source==ticket.before.previousSource
+                ||earlySourceGeneration<=ticket.before.previousGeneration)return false;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink player=originalPlayerEngineLink;
+        if(setter==null||player==null
+                ||setter.generation!=earlySourceGeneration
+                ||player.setterGeneration!=setter.generation
+                ||setter.source.get()!=source||player.source.get()!=source
+                ||player.engine.get()!=engine
+                ||!isExactCurrentSourceTrackIdentity(
+                    ownerCurrentOriginalSourceLink(ticket.before.trackId)))return false;
+        return "MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source));
+    }
+
+    synchronized String verifyOwnerFreshAudioRead(
+            OwnerFreshAudioTicket ticket,boolean requireAlternate,long minAfterResponse) {
+        if(ticket==null||ticket!=ownerFreshAudioTicket)
+            return "OWNER_FRESH_AUDIO_TICKET_SUPERSEDED";
+        String fresh=verifyFreshPublisherSourceReload(
+            ticket.before,minAfterResponse);
+        if(!"FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(fresh))
+            return fresh;
+        if(requireAlternate)
+            return ticket.selectedAlternateRead
+                ?"FRESH_CELIKOM_SOURCE_AND_POSITIVE_ALT_READ"
+                :"FRESH_SOURCE_WAITING_SELECTED_ALT_READ";
+        return ticket.selectedOriginalRead
+            ?"FRESH_ORIGINAL_SOURCE_AND_POSITIVE_ORIGINAL_READ"
+            :"FRESH_SOURCE_WAITING_SELECTED_ORIGINAL_READ";
+    }
+
     synchronized FreshPublisherSourceTicket armFreshPublisherSourceReload(
             String currentTrackId) {
         if(poisoned||earlySourceInFlight!=null
