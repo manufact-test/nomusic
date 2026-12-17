@@ -11611,8 +11611,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public String modeStatus() {
-                    if(ownerManualStopped)return ownerStoppedCurrentSong==null
-                        ?"STOPPED":"STOPPED_STREAM_UNVERIFIED";
+                    if(ownerManualStopped) {
+                        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+                        return ownerStoppedCurrentSong!=null&&current!=null
+                            &&sameCustomerSongSnapshot(ownerStoppedCurrentSong,current)
+                            ?"STOPPED_STREAM_UNVERIFIED":"STOPPED";
+                    }
                     if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null)
                         return "STARTING";
                     if(ownerAutoStartInFlight
