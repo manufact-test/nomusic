@@ -99,3 +99,14 @@ This inspection resolves the **production-access blocker**; no further owner cre
 **Test-only CI**: [GitHub Actions #50025030926](https://github.com/manufact-test/nomusic/actions/runs/50025030926) SUCCESS: Java source state/metadata, actual local HTTP fixture with both verified records → Presence/CTA → embedded JS, retained A1-392/393/396/397, privacy/static gates. Java fixtures explicitly verify `APPROVED/CTA_S0_U0` for both owner examples and `NONE/CTA_S1_U1` for a genuine missing My Wave, plus negative tests for uncredited feature, Live vs Remastered, and non-year remaster. **Fixtures are not owner HONOR 50 runtime proof**.
 
 **Build gate:** wait for Android source compile-only PASS at same source revision, then protected diff check. Do not create a signed owner APK until all gates pass. Even a compiled APK cannot be considered product-accepted until owner verifies both new tracks, My Wave missing, earlier approved and sound on HONOR 50.
+
+
+## 7. Owner test artifact 24025565 — signed, not product accepted
+
+- **GitHub source commit at build:** `00ed460a2947b1a2dfea2f762ad296c141f5dc09`; same A1-405 working branch.
+- **Test-only status contract:** [CI #50040524592](https://github.com/manufact-test/nomusic/actions/runs/50040524592) PASS after fixing both obsolete `24025564` test constants.
+- **Android source compile-only:** [CI #50025030874](https://github.com/manufact-test/nomusic/actions/runs/50025030874) PASS with no APK. Code changes from pre-fix baseline were status-only (`NativeWindowSongPresence`) and test fixture contracts; audio code unchanged.
+- **Only signed candidate for owner:** [GitHub Actions #50040694419](https://github.com/manufact-test/nomusic/actions/runs/50040694419), PASS, artifact `celikom-a1-405-honor50-apk`, APK versionCode `24025565`, package `pro.celikom.yandex.nativeclonelab`, signer verified, `UPDATE_EXISTING`, product release false, no server DB mutation.
+- **APK SHA256:** `4743415e80f99dec682c56ff8e6493e282beda8e738ddafef12dd7d0fcde7bf6`; 72,019,948 bytes. Build provenance, archive integrity and SHA256SUMS cross-checked before delivery.
+- No intermediate diagnostic APK produced. Prior failed build attempts had **no artifacts** and arose solely from stale build version assertions; resolved before the successful release candidate.
+- **HONOR 50 owner acceptance still PENDING.** Owner must check two catalogue-approved false-NONE cases, true missing My Wave `NONE/CTA_S1_U1`, pending, «Хлоп-Хлоп», «Как в 2010», audio substitution without regression, and no Passport/A1-404 change. Do not mark issue closed based on test-only build alone.
