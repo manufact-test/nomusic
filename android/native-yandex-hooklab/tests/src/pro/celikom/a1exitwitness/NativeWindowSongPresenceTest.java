@@ -2,7 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.util.ArrayList;
 
-/** Contract regression: MediaSession ID alone must NEVER authorize a NONE. */
+/** Contract regression: metadata match first; canonical current-song ID only after NOT_INDEXED. */
 public final class NativeWindowSongPresenceTest {
     private static int assertions;
     private static void check(boolean value,String message) {
@@ -253,11 +253,11 @@ public final class NativeWindowSongPresenceTest {
         check(!fallback.observe("media-session-5000",null,102,1,true,
                 "Трек","Артист","Альбом",185000),
             "Repeated same displayed snapshot cannot launch duplicate metadata HTTP");
-        fallback.observe("5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
+        fallback.observe("media-session-5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
         checking(fallback);
         metadataReplies.get(3).done(null,"unknown","not_indexed");
         check("unknown".equals(status(fallback))
-                &&fallback.publisherForStatus("5002",103,1)==null,
+                &&fallback.publisherForStatus("media-session-5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
         check("Песня пока не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
             "NOT_INDEXED must describe a catalogue miss, not a network error or verified NONE");
@@ -267,30 +267,30 @@ public final class NativeWindowSongPresenceTest {
         check(!fallback.view().refreshing
                 &&!fallback.view().label(true).contains("Проверяем"),
             "Unknown metadata match must not display endless checking");
-        fallback.observe("5003",null,104,1,true,"Два издания","Артист","",185000);
+        fallback.observe("media-session-5003",null,104,1,true,"Два издания","Артист","",185000);
         metadataReplies.get(4).done(null,"unknown","ambiguous");
         check("unknown".equals(status(fallback))
-                &&fallback.publisherForStatus("5003",104,1)==null,
+                &&fallback.publisherForStatus("media-session-5003",104,1)==null,
             "Ambiguous metadata cannot authorize arbitrary publisher key");
         check("Не удалось проверить версию песни CELIKOM".equals(fallback.view().label(true)),
             "Ambiguous metadata must reuse the existing CELIKOM lookup-error label");
-        fallback.observe("5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
+        fallback.observe("media-session-5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
         NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
-        fallback.observe("5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
+        fallback.observe("media-session-5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
         switchedOwner.done("9104","none","");
         checking(fallback);
         metadataReplies.get(6).done("9104","pending","");
         check("pending".equals(status(fallback))
-                &&fallback.publisherForStatus("5004",105,1)==null,
+                &&fallback.publisherForStatus("media-session-5004",105,1)==null,
             "Account generation must reject prior user metadata replies");
-        fallback.markPending("5004",105,2);
+        fallback.markPending("media-session-5004",105,2);
         check("pending".equals(status(fallback)),"Successful metadata-bound submit locks CTA");
         fallback.observe("5004",null,105,2,true,
             "Кандидат другой","Артист","Альбом",185000);
         checking(fallback);
         metadataReplies.get(7).done("9105","none","");
         check("none".equals(status(fallback))
-                &&fallback.matchesPublisher("5004","9105",105,2),
+                &&fallback.matchesPublisher("media-session-5004","9105",105,2),
             "revised metadata in same displayed revision must clear old pending");
         // Unknown/failed lookups must terminate checking and never return NONE.
         fallback.observe("unicode-&&-О'Коннор",null,106,2,true,
@@ -335,7 +335,7 @@ public final class NativeWindowSongPresenceTest {
                 NativeWindowSongPresence.statusInputAudit(true,true,false,
                     "Песня","Исполнитель","Альбом",0L)),
             "Invalid duration makes metadata lookup ineligible");
-        check("EXACT_PUBLISHER".equals(
+        check("EXACT_TRACK_ID".equals(
                 NativeWindowSongPresence.statusInputAudit(true,true,true,
                     "Песня","Исполнитель","",185000)),
             "Exact Publisher status lookup must remain distinct from metadata-only");
@@ -348,14 +348,16 @@ public final class NativeWindowSongPresenceTest {
                     "","","",0L)),
             "No visible track must not be interpreted as a missing CELIKOM version");
 
-        // Numeric MediaSession IDs must stay display identities. The status
-        // resolver returns a distinct CELIKOM catalogue ID for the exact
-        // displayed metadata; comparing those two ID namespaces is invalid.
+        // The metadata resolver remains first: an existing catalogue row can
+        // map this displayed song to its canonical service_track_id (9109).
+        // If the server definitively says NOT_INDEXED, fall back to the exact
+        // canonical Yandex track ID already carried by this current-song snapshot.
         final ArrayList<NativeWindowSongPresence.MetadataReply> numericReplies
             =new ArrayList<>();
+        final ArrayList<Pending> numericQueries=new ArrayList<>();
         NativeWindowSongPresence.Provider numericApi=new NativeWindowSongPresence.Provider() {
             @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
-                throw new AssertionError("Numeric MediaSession song.id must never be used as a catalogue ID");
+                numericQueries.add(new Pending(id,reply));
             }
             @Override public void resolve(String title,String artist,String album,long duration,
                     NativeWindowSongPresence.MetadataReply reply) {
@@ -365,21 +367,27 @@ public final class NativeWindowSongPresenceTest {
         NativeWindowSongPresence numeric=new NativeWindowSongPresence(numericApi,()->{});
         numeric.observe("12345",null,108,2,true,"Числовой ID","Артист","Альбом",185000);
         checking(numeric);
-        check(numericReplies.size()==1,
-            "Numeric displayed song.id must launch the status-only metadata resolver");
+        check(numericReplies.size()==1&&numericQueries.isEmpty(),
+            "Canonical song still checks existing catalogue metadata first");
         numericReplies.get(0).done("9109","approved","");
         check("approved".equals(status(numeric))
                 &&numeric.matchesPublisher("12345","9109",108,2),
-            "A distinct verified CELIKOM catalogue ID must be accepted for the current numeric song");
+            "Unique catalogue metadata keeps its canonical service_track_id and APPROVED status");
+
         numeric.observe("12346",null,109,2,true,"Чужая песня","Артист","Альбом",185000);
         checking(numeric);
         numericReplies.get(1).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(numeric))
-                &&numeric.publisherForStatus("12346",109,2)==null,
-            "Unindexed foreign song stays UNKNOWN and cannot acquire a catalogue/action ID");
+        checking(numeric);
+        check(numericQueries.size()==1&&"12346".equals(numericQueries.get(0).publisherId),
+            "NOT_INDEXED falls back to the already-present canonical current-song ID");
+        numericQueries.get(0).done("none");
+        check("none".equals(status(numeric))
+                &&"12346".equals(numeric.publisherForStatus("12346",109,2)),
+            "A confirmed no-version result enables actions using that same current-song ID");
+
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
-        // a status or a Publisher ID without the real server resolver.
+        // status or ID by itself; the actual metadata resolver still runs first.
         check("K42498648_T1_A1_L1_D1_E0".equals(
                 NativeWindowSongPresence.known42498648MetadataAudit(
                     "Хлоп-Хлоп","GUF, Птаха","Город дорог",163360)),
@@ -387,7 +395,7 @@ public final class NativeWindowSongPresenceTest {
         check("K42498648_T1_A0_L1_D1_E0".equals(
                 NativeWindowSongPresence.known42498648MetadataAudit(
                     "Хлоп-Хлоп","Птаха, Guf","Город дорог",163360)),
-            "Artist reordering/casing must be reported as a mismatch, NEVER guessed");
+            "Artist reordering/casing is recorded as a mismatch, not guessed");
         check("K42498648_T1_A1_L0_D1_E1".equals(
                 NativeWindowSongPresence.known42498648MetadataAudit(
                     "Хлоп-Хлоп","GUF, Птаха","",163360)),
@@ -400,19 +408,34 @@ public final class NativeWindowSongPresenceTest {
                 NativeWindowSongPresence.known42498648MetadataAudit(
                     " Хлоп-Хлоп "," GUF, Птаха "," Город дорог ",163360)),
             "Diagnostic trims fields exactly like the real observer");
-        numeric.observe("12347",null,110,2,true,
-            "Хлоп-Хлоп","GUF, Птаха","Город дорог",163360);
+        numeric.observe("42498648",null,110,2,true,
+            "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
         numericReplies.get(2).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(numeric))
-                &&numeric.publisherForStatus("12347",110,2)==null,
-            "Reference audit must not synthesize catalogue presence or unlock actions");
+        checking(numeric);
+        check("42498648".equals(numericQueries.get(1).publisherId),
+            "The existing Yandex ID resolves «Хлоп-хлоп» after strict metadata miss");
+        numericQueries.get(1).done("approved");
+        check("approved".equals(status(numeric))
+                &&numeric.matchesPublisher("42498648","42498648",110,2),
+            "An already-catalogued song stays APPROVED despite artist display order");
+
+        numeric.observe("12347",null,111,2,true,
+            "Другая песня","Артист","Альбом",163360);
+        numericReplies.get(3).done(null,"unknown","not_indexed");
+        checking(numeric);
+        check("12347".equals(numericQueries.get(2).publisherId),
+            "A second NOT_INDEXED song uses its own current-song ID, not a prior song ID");
+        numericQueries.get(2).done("none");
+        check("none".equals(status(numeric))
+                &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
+            "Fallback status identity is revision-bound to the exact current song");
 
         numeric.close();
-        check(!numeric.matches("12347",110,2),
+        check(!numeric.matches("12347",111,2),
             "Closed numeric-song resolver rejects stale ownership");
 
-        System.out.println("PASS: "+assertions+" publisher-only presence checks, "
-            +"numeric display-ID metadata fallback, original labels, A-B-A, My Wave "
+        System.out.println("PASS: "+assertions+" metadata-first status checks, "
+            +"canonical current-song fallback, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
     }
 }
