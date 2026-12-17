@@ -107,7 +107,36 @@ public final class NativePublisherFreshSourceReplayTest {
         replay.leave(newCall);
     }
 
+    private static void prefetchSnapshotDoesNotDisplacePlayingSelection()
+            throws Exception {
+        NativePublisherFreshSourceReplay replay=new NativePublisherFreshSourceReplay();
+        Object player=new Object(),old=new Object(),token=new Object();
+        NativePublisherFreshSourceReplay.Selection playing=selection(player,new Object());
+        NativePublisherFreshSourceReplay.Selection prefetched=selection(player,new Object());
+        install(replay,prefetched);
+        Field f=NativePublisherFreshSourceReplay.class.getDeclaredField("recentSelections");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        java.util.ArrayDeque<NativePublisherFreshSourceReplay.Selection> candidates=
+            (java.util.ArrayDeque<NativePublisherFreshSourceReplay.Selection>)f.get(replay);
+        candidates.addFirst(prefetched);
+        candidates.addLast(playing);
+        check(replay.candidatesNewestFirst().size()==2,"must retain selected and prefetch");
+        check(replay.candidatesNewestFirst().get(1)==playing,
+            "current signed selection must survive subsequent prefetch");
+        NativePublisherFreshSourceReplay.Dispatch call=
+            replay.enter(playing,19000L,old,token);
+        check(call!=null,"exact currently selected (not latest) may dispatch");
+        check(replay.shouldAdjust(call,player,new Object()),"new Source may dispatch");
+        check(replay.dispatchedExactlyOnce(call),"one new Source");
+        replay.leave(call);
+        candidates.removeLast();
+        check(replay.enter(playing,19000L,old,token)==null,
+            "evicted source snapshot cannot re-enter");
+    }
+
     public static void main(String[] args) throws Exception {
+        prefetchSnapshotDoesNotDisplacePlayingSelection();
         normalFreshThenRevoke();
         negativeIdentityAndPosition();
         replacementAndThreadFencing();
