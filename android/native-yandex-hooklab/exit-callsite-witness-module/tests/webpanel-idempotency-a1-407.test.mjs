@@ -66,7 +66,7 @@ const trackBefore=ui.element("[data-track]").textContent;
 ui.applySnapshot({signed:true,enabled:true,mode:"ARMED",modeSerial:5});
 assert.equal(ui.element("[data-track]").textContent,trackBefore,
   "Mode update must preserve current-song display");
-assert.equal(ui.element("[data-status]").textContent,"Готов для новых треков");
+assert.equal(ui.element("[data-status]").textContent,"Режим включён");
 
 ui.renderCurrentSong({...base,stateSequence:3,versionStatus:"checking",
  versionStatusRefreshing:true,canSuggest:false,canUpload:false});
@@ -80,5 +80,5 @@ assert.equal(ui.element("[data-track]").textContent,trackBefore);
 assert.equal(ui.element("[data-action=add]").disabled,true);
 ui.applySnapshot({signed:true,enabled:false,mode:"STOPPED_STREAM_UNVERIFIED",modeSerial:6});
 assert.equal(ui.element("[data-stream-warning]").hidden,false);
-assert.equal(ui.element("[data-status]").textContent,"Подмены выключены");
+assert.equal(ui.element("[data-status]").textContent,"Остановлено");
 console.log("A1-407 live embedded JS idempotent-UI and safe-checking checks PASS");
