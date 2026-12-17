@@ -53,7 +53,8 @@ from ci.a1_405_clone_manifest_version import (
 )
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
-BRANCH="experiment/android-a1-405-combined-owner-honor50-20261214"
+BRANCH=os.getenv("CELIKOM_A1_BUILD_BRANCH",
+    "experiment/android-a1-405-combined-owner-honor50-20261214")
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
