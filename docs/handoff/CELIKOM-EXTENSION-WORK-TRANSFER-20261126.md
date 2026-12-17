@@ -1,3 +1,8 @@
+Current authorized extension correction: **0.4.106**, 17 December 2026.
+Read `CELIKOM-EXTENSION-106-ORIGINAL-BUTTON-20261217.md` for the small Original
+button eligibility/stale-click fix. Preserve accepted 0.4.105 playback logic.
+Private owner delivery only; button acceptance pending.
+
 Current authorized extension correction: **0.4.105**, 17 December 2026.
 Read `CELIKOM-EXTENSION-105-EARLY-ADMISSION-RELAY-20261217.md` for the missed
 preparation/admission relay and pre-audible position alignment. No new delays

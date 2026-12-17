@@ -1,7 +1,7 @@
 import { trackState } from "../upload/track-state.js";
 import { startAccessMessage } from "../auth/start-access.js";
 import { initDiagnosticsButton } from "./diagnostics-button.js";
-import { playbackPresentation } from "./playback-presentation.js";
+import { playbackPresentation, canRestoreOriginal } from "./playback-presentation.js";
 import { withDeadline } from "../shared/request-deadline.js";
 import { inspectM4a } from "../upload/m4a.js";
 import { inspectMp3, durationNotice } from "../upload/mp3-duration.js";
@@ -65,6 +65,7 @@ function render(state: ExtensionState): void {
   if (starting) startButton.disabled = true;
   startButton.textContent = presentation.startLabel;
   stopButton.disabled = !state.enabled && !starting;
+  if (restoreButton) restoreButton.disabled = restoringOriginal || starting || incidentStatus.active() || !canRestoreOriginal(state);
   if (track) {
     const title = state.track?.metadata?.title?.trim();
     const artist = state.track?.metadata?.artist?.trim();
@@ -89,7 +90,7 @@ async function send<T>(message: object): Promise<T> {
   return withDeadline(() => chrome.runtime.sendMessage(message) as Promise<T>, startingPlayback ? 60000 : 30000);
 }
 
-let starting = false, startGeneration = 0;
+let starting = false, startGeneration = 0, restoringOriginal = false;
 startButton?.addEventListener("click", async () => {
   if (starting || incidentStatus.active()) return;
   const generation = ++startGeneration;
@@ -836,8 +837,18 @@ stopButton?.addEventListener("click", async () => {
 });
 
 restoreButton?.addEventListener("click", async () => {
-  await send({ type: COMMANDS.restoreOriginal });
-  if (status) status.textContent = "Оригинал восстановлен";
+  if (restoringOriginal || starting || incidentStatus.active() || !canRestoreOriginal(lastState)) return;
+  restoringOriginal = true;
+  restoreButton.disabled = true;
+  try {
+    await send({ type: COMMANDS.restoreOriginal });
+    render(await send<ExtensionState>({ type: COMMANDS.getStatus }));
+  } catch (_) {
+    if (status) status.textContent = "Нет связи. Откройте панель снова.";
+  } finally {
+    restoringOriginal = false;
+    restoreButton.disabled = starting || incidentStatus.active() || !canRestoreOriginal(lastState);
+  }
 });
 
 initDiagnosticsButton(send);

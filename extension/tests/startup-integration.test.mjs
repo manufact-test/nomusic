@@ -744,3 +744,32 @@ test('already preparing asset joins a later native admission within the unchange
   assert.deepEqual(f.errors.map(e=>e.message),[]);
  }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
 });
+
+test('Restore Original on an unavailable replacement is a no-op and cannot turn Start into Retry',async()=>{
+ const f=browserFixture(),main=f.worlds.get('MAIN'),isolated=f.worlds.get('ISOLATED');
+ const wait=()=>new Promise(resolve=>setTimeout(resolve,10));await createControllerBootstrap(f.api,{wait}).ensure(42);
+ try{
+  vm.runInContext('globalThis.original=new HTMLMediaElement();original.play()',main);await wait();await wait();
+  const before=await f.api.tabs.sendMessage(42,{type:'CELIKOM_CONTROLLER_STATUS_GET'});
+  assert.equal(before.status.manualBypass,null);assert.equal(before.status.phase,'READY');
+  const reply=await f.api.tabs.sendMessage(42,{type:'CELIKOM_RESTORE_ORIGINAL'});await wait();
+  const after=await f.api.tabs.sendMessage(42,{type:'CELIKOM_CONTROLLER_STATUS_GET'});
+  assert.equal(after.status.manualBypass,null);assert.equal(reply.restored,false);assert.equal(after.status.phase,before.status.phase);
+  assert.equal(after.status.lastEvent,before.status.lastEvent);assert.equal(vm.runInContext('original.paused',main),false);
+  assert.equal(f.runtimeMessages.some(message=>message.type==='CELIKOM_API_EVENT'&&message.name==='manual_original'),false);
+ }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
+});
+test('Restore Original still releases an active replacement once and ignores a duplicated stale click',async()=>{
+ const f=browserFixture(),main=f.worlds.get('MAIN'),isolated=f.worlds.get('ISOLATED');
+ const wait=()=>new Promise(resolve=>setTimeout(resolve,10));await createControllerBootstrap(f.api,{wait}).ensure(42);
+ try{
+  vm.runInContext('globalThis.original=new HTMLMediaElement();original.play()',main);await wait();
+  f.changeStorage({testTrackId:{newValue:'1944599'}});await wait();await wait();assert.equal(f.elements.size,1);
+  const reply=await f.api.tabs.sendMessage(42,{type:'CELIKOM_RESTORE_ORIGINAL'});
+  const duplicate=await f.api.tabs.sendMessage(42,{type:'CELIKOM_RESTORE_ORIGINAL'});await wait();
+  assert.equal(f.runtimeMessages.filter(message=>message.type==='CELIKOM_API_EVENT'&&message.name==='manual_original').length,1);
+  assert.equal(reply.restored,true);assert.equal(duplicate.restored,false);assert.equal(f.elements.size,0);
+  assert.equal(vm.runInContext('original.physicalMuted',main),false);
+  assert.equal(f.runtimeMessages.filter(message=>message.type==='CELIKOM_API_EVENT'&&message.name==='manual_original').length,1);
+ }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
+});

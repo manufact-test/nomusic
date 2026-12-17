@@ -9,3 +9,8 @@ export function playbackPresentation(state: ExtensionState) {
     :state.phase==="READY"?"Включён · играет оригинал":null;
   return {label,retry,startDisabled:state.enabled&&!retry,startLabel:retry?"Повторить":"Старт"};
 }
+
+export function canRestoreOriginal(state: ExtensionState | null) {
+  return Boolean(state?.enabled && state.phase === "REPLACEMENT_ACTIVE"
+    && !state.suspended && !state.manualBypass);
+}

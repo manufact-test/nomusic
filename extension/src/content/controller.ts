@@ -199,11 +199,16 @@
         return false;
       }
       if (type === COMMANDS.restoreOriginal) {
+        // A stale popup click must not create manual bypass for a song which
+        // is already playing as original, or cancel its preparation.
+        if (!this.enabled || this.engine.suspended || this.engine.phase !== "REPLACEMENT_ACTIVE" || !this.engine.operation) {
+          sendResponse({ ok: true, restored: false }); return false;
+        }
         this.lastEvent = "ORIGINAL_RESTORED";
         this.engine.manualRestore();
         this.bridge.post("RELEASE_NOW", { reason: "manual-original" });
         this.event("manual_original");
-        sendResponse({ ok: true, stage: 3 });
+        sendResponse({ ok: true, stage: 3, restored: true });
         return false;
       }
       if (type === "CELIKOM_ADD_TRACK_OPENED") { this.event("add_track_opened"); sendResponse({ ok: true }); return false; }
