@@ -1,3 +1,17 @@
+Latest extension checkpoint: **0.4.108**, 17 December 2026.
+Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.108.zip
+Read `CELIKOM-EXTENSION-108-VPN-BUFFER-RECOVERY-20261217.md` first. Owner explicitly
+authorized fixes after the VPN export: adaptive verified ranges, whole-current-file
+prefetch, retained-decoder underrun recovery using existing native-wait path,
+worker/window/SPA rediscovery, and safe retained connection/lifecycle causes.
+574 tests/build/manifest/security PASS; independent spool and private HTTPS PASS.
+At delivery Chromium environment setup was still running in build 50153412557;
+native decoder test had NOT run. Check its eventual status, do not claim PASS.
+The last unexplained Retry while Yandex was open is NOT proved fixed. Owner
+listening pending. No new fixed startup wait, auth/other-platform changes or
+customer/Store promotion. Prior 0.4.105 listening acceptance remains a baseline,
+not acceptance of 0.4.108. Preserve source/controls; avoid speculative rewrites.
+
 Latest extension checkpoint: **0.4.107**, 17 December 2026.
 Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.107.zip
 Read `CELIKOM-EXTENSION-107-DISABLED-BUTTON-CONTRAST-20261217.md` first. CSS-only

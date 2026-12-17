@@ -62,3 +62,36 @@ Existing intro/start/seek/guard/auth/upload tests remain passing. Native Chromiu
 build check and independent private-delivery proof will be recorded below.
 Actual listening on the owner's VPN and elimination of Retry are NOT confirmed.
 No customer release or Chrome Store submission.
+
+## Verified private owner delivery
+
+- Exact source `bc24aeca44e82c97ee3ac06679bceee0fc67f814`.
+- Standard Floki build `50153412557`, job `154656811674`: test/build,
+  security, checksum/origin and private spool steps PASS. At owner delivery,
+  Chrome/FFmpeg environment preparation was still running; actual Chromium
+  decoder step had NOT started. Do not claim native-browser/full workflow PASS.
+  No browser/runner repair was attempted. Check this run's eventual result
+  before interpreting it in a later chat; it can finish after this checkpoint.
+- Independent trusted spool verification commit
+  `c604bd3d318f027bea149cbb5ac9fb282411874d`,
+  run `50153725199`, job `154657911335`: SUCCESS.
+  Shared maintenance was used only after W218 operation `50153520129`
+  completed successfully; its deployed monitor was not changed by this task.
+- Owner-channel approval/delivery commit
+  `b02f5fc69ce800288ec75e336e153d93633d571b`.
+- Trusted delivery `50153936558`, job `154658663468`: SUCCESS.
+  Receipt 17 December 20:47:54 UTC / 23:47:54 Moscow, owner-only /
+  https_verified=true. Trusted consumer verifies versioned/latest anonymous
+  401 and authorized 200 including full size/SHA256. Independent Work
+  anonymous versioned request also returned 401.
+- ZIP 2,517,676 bytes; SHA256
+  `aa776dc04ecd9d3da5ad2c14270fedb03c2b17c06157e61f94aa8b9a8e4f8aec`.
+- Owner download:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.108.zip
+- Three targeted new regressions do not pass against 0.4.107 runtime: retained
+  underrun and worker/window recovery assertions fail; prefetch test reaches its
+  test timeout because old runtime pauses past 120 seconds. All 574 pass here.
+- `public_stable` remains null. Candidate for owner testing only. No customer
+  or Store publication. Owner VPN listening and final Retry cause remain pending.
+- Replace files in the same unpacked-extension folder, reload extension and
+  Yandex tab once. Keep the installation/session.
