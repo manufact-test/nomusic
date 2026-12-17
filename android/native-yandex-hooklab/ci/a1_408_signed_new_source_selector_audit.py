@@ -24,6 +24,7 @@ SELECTOR = ("LcA9;", "extends",
 SETTER = ("Landroidx/media3/exoplayer/d;", "e", "(LSl6;J)V")
 MAX_TARGET_EDGES = 240
 MAX_FIRST_HOP_EDGES = 3200
+MAX_SECOND_HOP_EDGES = 6400
 
 
 def inspect(splits):
@@ -90,14 +91,48 @@ def inspect(splits):
     child_edges = 0
     child_source_returns = 0
     child_native_setters = 0
+    second_hop_refs = set()
     for where in first_hop.values():
         edges = calls(where)
+        second_hop_refs.update(edges)
         child_edges += len(edges)
         if child_edges > MAX_FIRST_HOP_EDGES:
             raise ValueError("A1408_FIRST_HOP_EDGE_LIMIT")
         child_source_returns += sum(
             m[2].endswith(")LSl6;") for m in edges)
         child_native_setters += sum(m == SETTER for m in edges)
+
+    # A third source-setting edge cannot be inferred merely from a method
+    # name. Inspect only the next exact original definitions and their direct
+    # invocation references, bound by MAX_SECOND_HOP_EDGES.
+    second_hop_refs.difference_update(unique)
+    second_hop_definitions = {}
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(archive.read(entry.filename))
+                for method, _flags, code in audit.method_definitions_with_flags(dex):
+                    if code and method in second_hop_refs:
+                        if method in second_hop_definitions:
+                            raise ValueError("A1408_SECOND_HOP_DEFINITION_CONFLICT")
+                        second_hop_definitions[method] = (apk, entry.filename, code)
+
+    second_invokes = 0
+    second_native_setters = 0
+    second_source_returns = 0
+    second_source_arguments = 0
+    for where in second_hop_definitions.values():
+        edges = calls(where)
+        second_invokes += len(edges)
+        if second_invokes > MAX_SECOND_HOP_EDGES:
+            raise ValueError("A1408_SECOND_HOP_EDGE_LIMIT")
+        second_native_setters += sum(target == SETTER for target in edges)
+        second_source_returns += sum(
+            m[2].endswith(")LSl6;") for m in edges)
+        second_source_arguments += sum(
+            "LSl6;" in m[2].split(")", 1)[0] for m in edges)
 
     return {
         "verdict": "A1_408_SOURCE_SELECTOR_READONLY_AUDIT",
@@ -111,6 +146,10 @@ def inspect(splits):
         "direct_child_definitions": len(first_hop),
         "direct_child_native_setter_invokes": child_native_setters,
         "direct_child_source_returns": child_source_returns,
+        "second_hop_definition_count": len(second_hop_definitions),
+        "second_hop_native_setter_invokes": second_native_setters,
+        "second_hop_source_return_invokes": second_source_returns,
+        "second_hop_source_argument_invokes": second_source_arguments,
         "selector_position_semantics_proven": False,
         "active_media_session_binding_proven": False,
         "safe_to_reinvoke_original_selector": False,
