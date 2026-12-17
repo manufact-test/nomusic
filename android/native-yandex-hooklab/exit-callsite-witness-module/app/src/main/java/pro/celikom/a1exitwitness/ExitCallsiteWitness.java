@@ -12105,8 +12105,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if(restored>0)
                             launchOwnerFreshSourceReplay(activity,control,current,
                                 currentPublisher,false,ownerControlIntentGeneration);
-                        else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
-                            "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
+                        else {
+                            emit("A1_411_DTO_TOGGLE_BLOCKER","STOP",
+                                CelikoFileInfoResponsePatcher
+                                    .currentTrackToggleFailureReason(currentPublisher,false));
+                            emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
+                                "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
+                        }
                     }
                     else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
                         "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
@@ -12651,6 +12656,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 launchOwnerFreshSourceReplay(activity,control,manual,
                     exactPublisherTrackId,true,intentGeneration);
             else {
+                emit("A1_411_DTO_TOGGLE_BLOCKER","START",
+                    signed==null?"SIGNED_CURRENT_GRANT_UNAVAILABLE":
+                        CelikoFileInfoResponsePatcher
+                            .currentTrackToggleFailureReason(exactPublisherTrackId,true));
                 // Source reselect cannot repair an unchanged FileInfo. Fail
                 // closed for this click; keep ordinary grant/next-track path.
                 clearManualStartIfCurrent(manual,intentGeneration);
