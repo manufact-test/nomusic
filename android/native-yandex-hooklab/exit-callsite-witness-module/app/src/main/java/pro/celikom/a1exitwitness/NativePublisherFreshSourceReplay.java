@@ -42,13 +42,16 @@ final class NativePublisherFreshSourceReplay {
         final Selection selected;
         final long positionMs;
         final Object previousSource;
+        final Object ownerAttemptToken;
         int adjustedCalls;
         boolean invalid;
         Object freshSource;
-        Dispatch(Selection selected,long positionMs,Object previousSource) {
+        Dispatch(Selection selected,long positionMs,Object previousSource,
+                Object ownerAttemptToken) {
             this.selected=selected;
             this.positionMs=positionMs;
             this.previousSource=previousSource;
+            this.ownerAttemptToken=ownerAttemptToken;
         }
     }
 
@@ -89,11 +92,14 @@ final class NativePublisherFreshSourceReplay {
     Selection latest() {return latest;}
 
     /** Exact scope of one reflective replay. Never store a reusable Chain. */
-    Dispatch enter(Selection selected,long positionMs,Object previousSource) {
+    Dispatch enter(Selection selected,long positionMs,Object previousSource,
+            Object ownerAttemptToken) {
         if(selected==null||selected!=latest||currentDispatch.get()!=null
-                ||previousSource==null||positionMs<0L||positionMs>86400000L)
+                ||previousSource==null||ownerAttemptToken==null
+                ||positionMs<0L||positionMs>86400000L)
             return null;
-        Dispatch dispatch=new Dispatch(selected,positionMs,previousSource);
+        Dispatch dispatch=new Dispatch(
+            selected,positionMs,previousSource,ownerAttemptToken);
         currentDispatch.set(dispatch);
         return dispatch;
     }
