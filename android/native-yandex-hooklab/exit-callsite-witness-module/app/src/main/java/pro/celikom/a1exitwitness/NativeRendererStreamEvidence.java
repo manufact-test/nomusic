@@ -3843,7 +3843,15 @@ final class NativeRendererStreamEvidence {
                 probeB100UnattachedOwnerSlotAtAlternateRead(justReadDataSource);
                 return;
             }
-            if(!originalPeriodIdStillCurrent(engine,holder)) {
+            // Retain the old reference-strict B99 read-only proof for
+            // ordinary CELIKOM playback. Only a live owner fresh-source
+            // ticket may use the issuer-signed UID equals() comparison.
+            // Source/TrackID/Player/selected Period and actual DataSource
+            // must still pass exactFreshOwnerSourceAtPositiveRead below.
+            boolean ordinaryPeriod=originalPeriodIdStillCurrent(engine,holder);
+            boolean ownerPeriod=!ordinaryPeriod&&ownerFreshAudioTicket!=null
+                &&ownerSignedPeriodIdStillCurrent(engine,holder);
+            if(!ordinaryPeriod&&!ownerPeriod) {
                 b99PeriodMissing=inc(b99PeriodMissing);
                 return;
             }
@@ -3880,7 +3888,10 @@ final class NativeRendererStreamEvidence {
                 // Discard positive AND negative assertions after Next/seek,
                 // renderer reattach or callback-induced period/source mutation.
                 if(liveQueueSlotMatches(engine,holder)!=1
-                        || !originalPeriodIdStillCurrent(engine,holder)
+                        || !(ordinaryPeriod
+                            ?originalPeriodIdStillCurrent(engine,holder)
+                            :ownerFreshAudioTicket!=null
+                                &&ownerSignedPeriodIdStillCurrent(engine,holder))
                         || !holderStillHasExactPeriod(holder,period,source)
                         || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
                         || otherReferenceRelation(otherAttachedLinks,holder,period)!=1) {

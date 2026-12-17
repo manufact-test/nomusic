@@ -3096,6 +3096,84 @@ public final class NativeRendererStreamEvidenceTest {
             "B99_GEOMETRIC_LIMITED_READ_SAMPLING");
     }
 
+    private static void testB99OwnerFreshAlternateReadWithSignedUidEquality() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        Object renderer=new Object(),stream=new Object(),dataSource=new Object();
+        String selectedUid=new String("selected-exoplayer-uid");
+        String holderUid=new String("selected-exoplayer-uid");
+        check(selectedUid!=holderUid && selectedUid.equals(holderUid),
+            "OWNER_ALT_UID_VALUE_EQUAL_NOT_JAVA_IDENTITY");
+        FakeSource oldSource=new FakeSource(),newSource=new FakeSource();
+        Nav41Id selectedId=new Nav41Id(selectedUid,-1,5);
+        Nav41Id holderId=new Nav41Id(holderUid,-1,5);
+        Nav41Holder holder=new Nav41Holder(holderId,stream);
+        holder.nested=new FakePeriod(oldSource);
+        Nav41Engine engine=new Nav41Engine(holder,selectedId);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        }catch(ReflectiveOperationException rejected) {
+            throw new AssertionError(rejected);
+        }
+        e.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        e.setExactPublisherTrackIdEvidence((w,t,a)->
+            w==wrapper&&t==track&&a==album?"123456":null);
+        NativeRendererStreamEvidence.TrackPlayerScope initial=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
+                e.beginEarlyOriginalSourceSet(oldSource);
+            check(f!=null,"OWNER_ALT_OLD_SETTER");
+            e.onNativePlayerSourceSetter(oldSource);
+            e.finishEarlyOriginalSourceSet(f,true);
+        }finally {e.exitTrackPlayerSource(initial);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,oldSource),
+            "OWNER_ALT_ORIGINAL_PLAYER_LINKED");
+        NativeRendererStreamEvidence.OwnerFreshAudioTicket ticket=
+            e.armOwnerFreshAudioTicket("123456");
+        check(ticket!=null,"OWNER_ALT_TICKET_ARMED");
+        NativeRendererStreamEvidence.TrackPlayerScope replay=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
+                e.beginEarlyOriginalSourceSet(newSource);
+            check(f!=null,"OWNER_ALT_FRESH_SETTER");
+            e.onNativePlayerSourceSetter(newSource);
+            e.finishEarlyOriginalSourceSet(f,true);
+        }finally {e.exitTrackPlayerSource(replay);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,newSource),
+            "OWNER_ALT_SAME_EXOPLAYER_NEW_SOURCE_LINKED");
+        holder.nested=new FakePeriod(newSource);
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        e.setB99ExactSourceInstance((w,s)->
+            w==wrapper && s==newSource?dataSource:null);
+        nav41Attach(e,engine,holder,renderer,stream);
+        check(!ticket.selectedAlternateRead,
+            "OWNER_ALT_NO_FALSE_BYTE_PROOF_BEFORE_READ");
+        e.onB99PositiveAlternateRead(new Object());
+        check(!ticket.selectedAlternateRead,
+            "OWNER_ALT_WRONG_BYTES_NEVER_PROVE_NEW_SOURCE");
+        e.onB99PositiveAlternateRead(dataSource);
+        check(ticket.selectedAlternateRead,
+            "OWNER_ALT_NEW_SELECTED_DATASOURCE_POSITIVE_BYTES");
+        check("FRESH_CELIKOM_SOURCE_AND_POSITIVE_ALT_READ".equals(
+            e.verifyOwnerFreshAudioRead(ticket,true,
+                ticket.before.previousGeneration)),
+            "OWNER_ALT_SIGNED_UID_POSITIVE_READ_VERIFIED");
+        holder.nested=new FakePeriod(oldSource);
+        ticket.selectedAlternateRead=false; // JVM fixture checks stale read
+        e.onB99PositiveAlternateRead(dataSource);
+        check(!ticket.selectedAlternateRead,
+            "OWNER_ALT_STALE_SELECTED_SOURCE_REJECTED");
+    }
+
     private static void testB99ReadBeforeRendererAttachDoesNotGuess() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -6249,6 +6327,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();
         testB99PositiveAltReadCurrentSourceBeforeClose();
+        testB99OwnerFreshAlternateReadWithSignedUidEquality();
         testB99ReadBeforeRendererAttachDoesNotGuess();
         testB100OwnerSlotNoAttachedRendererIsReadOnly();
         testB101AltOwnerSlotThenNewSourceSameTrackReadOnly();
