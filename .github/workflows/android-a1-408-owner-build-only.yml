@@ -522,6 +522,8 @@ jobs:
           retention-days: 14
 
 # A1-408 24025571 owner-candidate only; signer/UPDATE_EXISTING verified in CI, physical audio untested.
+# New owner candidate: exact signed UID equality protects both replay admission
+# and positive ALT-byte proof; build only after all isolated gates pass.
 # Owner-only build trigger: signed UID equality mismatch repaired in A1-408,
 # bounded JVM negatives green; build job independently compiles and signs only
 # after every regression/signature/version gate succeeds. NOT a public release.
