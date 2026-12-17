@@ -50,3 +50,13 @@ See `A1-407-HONOR50-OWNER-TEST-20261217.txt`. Verify C→notification and notifi
 - Strict update-existing, no data clearing, no fresh install; no product publication.
 - Inside the private ZIP: one signed APK, `README-A1-407-RU.txt`, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`; single-file and SHA256 provenance checks PASS. Upload retention 14 days.
 - Verdict **OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED**; no Android Redroid / HONOR 50 playback test. **The P0 Start/Stop audible source switch remains OPEN**. Do not equate signed CI success with acoustic acceptance.
+
+## AFTER OWNER TEST — 17.12.2026: 24025567 частично принят, P0 НЕ выполнен
+
+**Хронологически новее всех предыдущих разделов документа.** Владелец установил `24025567` на HONOR 50 и подтвердил **P1 PASS**: одно окно C/уведомление, отсутствие прыгающего интерфейса, две CTA в уведомлении. **P0 Start/Stop OWNER FAIL**: Stop выключает только новые grants, CELIKOM продолжает звучать; Start застревает «Включаем…», источник не переключается. Это НЕ статус «готово».
+
+Новая владелец-диагностика `CELIKOM-A1-Diagnostics-1797517396501.txt`: стр. 456 Stop `CELIKOM_GRANTS_REVOKED_YANDEX_PLAYBACK_UNCHANGED`; стр. 601 `GRANT_READY`; 605–607 `REPREPARE_REQUESTED / PLAY_FROM_MEDIA_ID / WAITING_FOR_APPROVED_FRESH_SOURCE`; 628–632 `revision=1→2` в той же по owner наблюдению композиции. `ExitCallsiteWitness.java` около 10700 может молча инвалидировать `ownerPublisherStartAttempt` при revision change без terminal cleanup: отдельная причина бессрочного «Включаем…», требующая проверки и исправления. Внутренний audio source/position после Start не доказан.
+
+**Только в источниках после owner test:** восстановлены строки прежних UI статусов `Режим включён` и `Остановлено` вместо самовольных `Источник подтверждён`/`Готов для новых треков`. Удалены из `NativeCelikomWebPanel.java` HTML `data-stream-warning`, CSS `.stream-warning`, JS-показ оранжевой плашки; тесты синхронизированы. Внутренний технический `STOPPED_STREAM_UNVERIFIED` оставлен для telemetry. **APK после этих source-only изменений не собиралась**, старая установленная `24025567` всё ещё показывает баннер.
+
+**Следующая задача:** [A1-408 Start/Stop P0 — полное ТЗ](A1-408-START-STOP-SOURCE-SWITCH-HANDOFF-SPEC-20261217.md), [первое сообщение нового чата](A1-408-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md). Приоритет: исправить silent revision-cancel и обеспечить настоящий source rebind/reopen оригинала/CELIKOM у текущего проигрывателя, сохранив P1. **Никаких косметических APK** и ложных заявлений об аудио-успехе.
