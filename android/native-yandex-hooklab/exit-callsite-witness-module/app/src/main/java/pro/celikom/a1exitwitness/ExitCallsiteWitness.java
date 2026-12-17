@@ -7692,13 +7692,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                 .armOwnerFreshAudioTicket(exactPublisherTrackId);
         Object playerLooper=NATIVE_RENDERER_EVIDENCE
             .currentOwnerPlayerApplicationLooper();
-        NativePublisherFreshSourceReplay.Selection selection=
-            ownerFreshSourceReplay.latest();
-        Object publisherPlayer=selection==null?null:selection.exactPublisherPlayer();
-        boolean exactTarget=fresh!=null&&selection!=null
-            &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
-                exactPublisherTrackId,selection.trackWrapper(),publisherPlayer,
-                fresh.before);
+        // A later Yandex NEXT/PREFETCH selection must not shadow the
+        // current selected Source. Replay ONLY a signed snapshot whose exact
+        // TrackWrapper, player, generation and selected SLOT_B still match.
+        NativePublisherFreshSourceReplay.Selection matched=null;
+        if(fresh!=null)for(NativePublisherFreshSourceReplay.Selection candidate:
+                ownerFreshSourceReplay.candidatesNewestFirst()) {
+            Object publisherPlayer=candidate.exactPublisherPlayer();
+            if(publisherPlayer!=null
+                    &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
+                        exactPublisherTrackId,candidate.trackWrapper(),
+                        publisherPlayer,fresh.before)) {
+                matched=candidate;
+                break;
+            }
+        }
+        final NativePublisherFreshSourceReplay.Selection selection=matched;
+        boolean exactTarget=selection!=null;
         if(ticket==null||fresh==null||!(playerLooper instanceof Looper)
                 ||session==null||position<0L||!nav29FreshSourcePositionHooked
                 ||!exactTarget) {
