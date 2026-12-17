@@ -10815,7 +10815,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void ensureCustomerNotification(Context context) {
         if(customerNotification!=null||context==null)return;
         try {
-            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG);
+            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG,ownerControl(context));
         }catch(Throwable ignored) {
             emit("CUSTOMER_NOTIFICATION","INIT","UNAVAILABLE");
         }
@@ -11278,6 +11278,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             if("upload".equals(action)) {
                 syncCustomerSongState();
+                if(customerNotification==null
+                        ||!customerNotification.canSuggestFor(pinned)
+                        ||!pinned.canUpload()) {
+                    Toast.makeText(activity,"Статус версии изменился. Откройте CELIKOM.",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
                 if(!CURRENT_CUSTOMER_SONG.state().signedIn) {
                     Toast.makeText(activity,"Войдите в CELIKOM для загрузки версии.",
                         Toast.LENGTH_LONG).show();
@@ -11290,41 +11297,71 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void handleCustomerNotificationSuggest(Activity activity,
             NativeCurrentSong.Snapshot pinned) {
-        if(customerSuggestionInFlight)return;
-        refreshCustomerSongStatus(true,status->{
-            if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                    ||!"none".equals(status)||!CURRENT_CUSTOMER_SONG.state().canSuggest()) {
-                if(activity!=null)Toast.makeText(activity,
-                    "Предложение недоступно: версия уже есть или песня изменилась.",
-                    Toast.LENGTH_LONG).show();
-                return;
-            }
-            NativeOwnerControlPlane control=nativeOwnerControl;
-            if(control==null||!control.hasSession())return;
-            customerSuggestionInFlight=true;
-            control.requestTrack(pinned.id,pinned.artist,pinned.title,
-                ()->sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                        &&CURRENT_CUSTOMER_SONG.state().canSuggest()
-                        &&!control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(pinned.id),result->{
+        if(customerSuggestionInFlight||pinned==null||customerNotification==null)return;
+        // Notification presence may have resolved a verified catalogue ID from
+        // displayed metadata. Never submit the unrelated MediaSession ID.
+        final NativeOwnerControlPlane control=nativeOwnerControl;
+        final String publisherId=customerNotification.publisherForNotification(pinned);
+        if(control==null||publisherId==null||!control.hasSession()
+                ||!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
+            Toast.makeText(activity,"Подтвердите текущую песню в CELIKOM.",
+                Toast.LENGTH_LONG).show();
+            return;
+        }
+        final long epoch=control.ownerEpoch();
+        customerSuggestionInFlight=true;
+        // A notification tap rechecks this exact status-only publisher ID.
+        // Old notifications and stale catalogue results cannot submit a song.
+        control.customerGet("tracks/version-status?service=yandex&track_id="+publisherId,
+            (data,error)->{
+                String status=data==null?null:NativeWindowSongPresence.exactCatalogueStatus(
+                    data.optString("status",""),data.optString("request_status",""),
+                    data.optString("state",""));
+                boolean stillCurrent=control.ownerEpoch()==epoch
+                    &&sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                    &&customerNotification!=null
+                    &&publisherId.equals(customerNotification.publisherForNotification(pinned));
+                if(!stillCurrent||error!=null&&!error.isEmpty()
+                        ||!"none".equals(status)) {
                     customerSuggestionInFlight=false;
-                    if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
-                        refreshCustomerSongStatus(true);
-                        return;
-                    }
-                    if("track_request_submitted".equals(result)) {
-                        CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
-                        if(activity!=null)Toast.makeText(activity,
-                            "Предложение отправлено на проверку CELIKOM.",
+                    refreshCustomerSongStatus(true);
+                    if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                        Toast.makeText(activity,
+                            "Предложение недоступно: статус или песня изменились.",
                             Toast.LENGTH_LONG).show();
-                    } else {
-                        refreshCustomerSongStatus(true);
-                        if(activity!=null)Toast.makeText(activity,
-                            "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
-                            Toast.LENGTH_LONG).show();
-                    }
-                });
-        });
+                    return;
+                }
+                control.requestTrack(publisherId,pinned.artist,pinned.title,
+                    ()->control.ownerEpoch()==epoch
+                        &&sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                        &&customerNotification!=null
+                        &&publisherId.equals(customerNotification.publisherForNotification(pinned))
+                        &&!control.hasFreshFileInfoGrant(publisherId,pinned.revision)
+                        &&!control.hasVerifiedCurrentTrackReplacement(publisherId),
+                    result->{
+                        customerSuggestionInFlight=false;
+                        if(control.ownerEpoch()!=epoch
+                                ||!sameCustomerSongSnapshot(pinned,
+                                    CURRENT_CUSTOMER_SONG.snapshot())) {
+                            refreshCustomerSongStatus(true);
+                            return;
+                        }
+                        if("track_request_submitted".equals(result)) {
+                            CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
+                            if(customerNotification!=null)customerNotification.markPending(pinned);
+                            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                                Toast.makeText(activity,
+                                    "Предложение отправлено на проверку CELIKOM.",
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            refreshCustomerSongStatus(true);
+                            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                                Toast.makeText(activity,
+                                    "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+            });
     }
 
     private void attachDiagnosticExportButton(Activity activity) {
