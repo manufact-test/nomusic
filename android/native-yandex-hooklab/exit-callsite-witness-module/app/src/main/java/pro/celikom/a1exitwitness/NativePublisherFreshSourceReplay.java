@@ -2,6 +2,9 @@ package pro.celikom.a1exitwitness;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -55,7 +58,12 @@ final class NativePublisherFreshSourceReplay {
         }
     }
 
+    // The last signed selection can belong to Yandex's NEXT/PREFETCH track,
+    // not to the current SLOT_B. Retain a bounded set of candidate calls;
+    // the caller MUST still prove exact current Source/Period/Player identity.
+    private static final int RECENT_SELECTION_LIMIT=12;
     private volatile Selection latest;
+    private final ArrayDeque<Selection> recentSelections=new ArrayDeque<>();
     private final ThreadLocal<Dispatch> currentDispatch=new ThreadLocal<>();
 
     static boolean signedSelectionShape(Method method,List<Object> args) {
@@ -84,18 +92,29 @@ final class NativePublisherFreshSourceReplay {
     }
 
     /** Called only after the real signed publisher selector returns normally. */
-    void recordOriginalSelection(Method method,List<Object> args) {
+    synchronized void recordOriginalSelection(Method method,List<Object> args) {
         if(currentDispatch.get()!=null || !signedSelectionShape(method,args))
             return;
-        latest=new Selection(method,args.toArray(new Object[0]));
+        Selection selection=new Selection(method,args.toArray(new Object[0]));
+        recentSelections.addFirst(selection);
+        while(recentSelections.size()>RECENT_SELECTION_LIMIT)
+            recentSelections.removeLast();
+        latest=selection;
     }
 
     Selection latest() {return latest;}
 
+    synchronized List<Selection> candidatesNewestFirst() {
+        if(recentSelections.isEmpty())
+            return latest==null?Collections.emptyList():Collections.singletonList(latest);
+        return new ArrayList<>(recentSelections);
+    }
+
     /** Exact scope of one reflective replay. Never store a reusable Chain. */
     Dispatch enter(Selection selected,long positionMs,Object previousSource,
             Object ownerAttemptToken) {
-        if(selected==null||selected!=latest||currentDispatch.get()!=null
+        if(selected==null||(selected!=latest&&!recentSelections.contains(selected))
+                ||currentDispatch.get()!=null
                 ||previousSource==null||ownerAttemptToken==null
                 ||positionMs<0L||positionMs>86400000L)
             return null;
