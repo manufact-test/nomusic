@@ -29,6 +29,14 @@
 
 **Next code action:** locate the exact signed publisher-owned **new Source producer** and its current-track/position semantics; then wire a one-shot owner request with same-song/MediaSession/Player/epoch guards, while preserving all new fresh-source positive-byte checks. No forced stop, guessed source cloning, DTO revert, extra player, unbounded waits, or UI status substitutions.
 
+## Owner-requested historical-failure toggle — 17.12.2026
+
+Compared all known relevant **broken Android audio architectures/owner incidents** and chose the most localized source-admission failure from owner-rejected `24025545`, **not** album status matching, 24025559 unexplained audio result or the old secondary-player seek/fade regressions. Detailed variant matrix: [A1-408-BROKEN-AUDIO-VERSIONS-AND-BUTTON-GATE-20261217.md](A1-408-BROKEN-AUDIO-VERSIONS-AND-BUTTON-GATE-20261217.md).
+
+- Manual Stop now atomically closes the real original FileInfo DTO mutation boundary through `ownerManualStopped` and `ownerRestoreLock`. It reproduces only **the harmless, reversible original-DTO path for new FileInfo**, leaving original bytes untouched. Manual Start clears that explicit gate and uses the exact audio-grant/source admission path already recovered on `24025546/24025560`. It does NOT globally add the old A1-405 UI-status join to audio and does not touch account/server/media UI.
+- New test contracts assert this special audio bypass is button-only, cannot be tripped by album or UI metadata, and does NOT force an already committed ALT cursor to fall into uninitialized publisher `read()`. Previously opened ALT bytes stay under their original lifetime — the project intentionally forbids unsafe live cursor cancellation.
+- **Honest P0 limit:** this makes Stop/Start deterministic for any **new** FileInfo response / subsequent source admission, not for current already opened CELIKOM bytes. Current A1-408 same-Source reprepare remains a provisional attempt with strict new Source proof, which is not yet a safe guaranteed current-track switch. Do not call ready, do not release an APK or silently weaken the proof.
+
 ## Owner acceptance (still OPEN)
 
 On HONOR 50: existing CELIKOM bytes audible → Stop and original bytes audible without pause/seek → Start and CELIKOM bytes audible without pause/seek; repeated quick presses and song changes; old P1 UI/notification/account/presence PASS. Private direct APK only after passing source/CI/signer/version and review; no public publication.
