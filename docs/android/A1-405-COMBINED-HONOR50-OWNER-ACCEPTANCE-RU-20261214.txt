@@ -1,5 +1,5 @@
-АКТУАЛЬНО НА 17.12.2026 — ЕДИНАЯ OWNER APK 24025562 ДЛЯ ДВУХ ЗАДАЧ СТАТУСОВ
-BUILD 24025562 — SUCCESS, владелец ещё НЕ ПРОВЕРИЛ НА HONOR 50; НЕ УСТАНАВЛИВАТЬ ПРОМЕЖУТОЧНУЮ 24025561.
+ИСТОРИЧЕСКАЯ OWNER APK 24025562 — ПРОВЕРЕНА 17.12.2026; СЛЕДУЮЩАЯ STATUS-ONLY КОРРЕКЦИЯ В РАЗРАБОТКЕ.
+24025562 — SUCCESS и owner test получен; этот файл сохраняет её исходные инструкции. НЕ УСТАНАВЛИВАТЬ 24025561.
 GitHub Actions: https://github.com/manufact-test/nomusic/actions/runs/49928917731
 Artifact ID: 17059866405 — celikom-a1-405-honor50-apk
 Прямая страница: https://github.com/manufact-test/nomusic/actions/runs/49928917731/artifacts/17059866405
@@ -57,3 +57,35 @@ Ledger: docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md
 
 =============== ИСТОРИЯ ПРЕДЫДУЩЕЙ СБОРКИ 24025559 ===============
 Build 49894245825, artifact 17042794846, versionCode 24025559, SHA-256 5b2a2225b84c02c0a8573e4862de08a6c836068ee4ad47de8b2271925b358a33, owner signer тот же. Владелец сообщил, что аудиоподмена отсутствует. Эта сборка не является рабочим audio rollback.
+
+
+=============== OWNER CORRECTION — STATUS-ONLY FALLBACK 17.12.2026 ===============
+
+Владелец справедливо указал, что правильная текущая песня уже приходит в CELIKOM.
+Никакой новый детектор/источник не нужен:
+- ExitCallsiteWitness.currentSongMetadata() читает ID/URI, title, artist, album и duration
+  из выбранной активной Yandex MediaSession.
+- NativeCurrentSong.Metadata.from() проверяет ID/URI через NativeYandexTrackLink.trackId();
+  именно этот Snapshot уже отображается в панели CELIKOM.
+- NativeCelikomWebPanel.publishSongState() передаёт те же поля в существующее окно.
+
+В 24025562 статусный consumer игнорировал этот уже имеющийся ID, если отсутствовал
+отдельный Publisher ID, и останавливался на NOT_INDEXED. Исправление узкое и metadata-first:
+1. Сначала точный source-bound Publisher ID, если есть.
+2. Иначе существующий строгий metadata resolver. Уникальный match сохраняет свой
+   catalogue ID/status — это не ломает APPROVED для «Как в 2010».
+3. Только при окончательном NOT_INDEXED — exact status GET по canonical current-song ID,
+   уже имеющемуся в этом же MediaSession snapshot.
+4. Кнопки открываются только после exact NONE. APPROVED/PENDING/errors/ambiguous
+   остаются закрыты. Revision/owner/generation fences сохранены.
+5. Этот fallback действует только в status/action path; audio grants, FileInfo prefetch,
+   source setter, renderer, reselect и playback не трогаются.
+
+Source commit: 98fc50ef8b533cddca74d1d71cc0a5b39c618c28.
+Test-only workflow 50002427774: SUCCESS (HTTP → Java Presence/CTA → embedded JS,
+Java state, WebPanel, retained A1-392/393/396/397 and privacy/artifact contracts).
+Android source compile workflow 50002197569 was still running when this note was added.
+Следующая owner APK НЕ собрана и НЕ выдавалась. Не просить владельца тестировать промежуточные
+версии; сначала дождаться source compile PASS, затем один build-only APK и один прогон.
+Аудиокод остаётся замороженным.
+
