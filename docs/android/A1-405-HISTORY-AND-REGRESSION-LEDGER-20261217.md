@@ -253,3 +253,19 @@ The 24025562 owner diagnostic already proves why the metadata path misses «Хл
 Do NOT restore the old broad artist permutation/case experiment or its fake fixture. Do not remove the fallback wholesale, because the owner confirms the My Wave missing-song case now works. Test both outcomes in one suite. No audio, FileInfo, Cipher, source setter, renderer, reselect, playback, Account/Passport, A1-404 or production data changes.
 
 **Safety:** until corrected, do not click Suggest/Upload for «Хлоп-Хлоп» in the current candidate; the false NONE can pass the fallback ID into the action path.
+
+## 13. 24025564 status-only candidate — build/provenance (17.12.2026)
+## Final owner APK 24025564 — one status-only update (17.12.2026)
+
+- Build source commit: `833aa35583d81e4e4e683382c74763c2ca451594` (build trigger only after CI and Android source compile passed).
+- Actions workflow [50013456404](https://github.com/manufact-test/nomusic/actions/runs/50013456404) — **SUCCESS**.
+- Exactly one APK in Actions artifact `celikom-a1-405-honor50-apk` (ID `17095639272`).
+- VersionCode `24025564`, package `pro.celikom.yandex.nativeclonelab`.
+- SHA-256 APK `43f4fb4df581b41d3643d7136466f8aeb1a55d37442164104650b42dfe3414ef`; 72,019,948 bytes.
+- Persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` verified against installed signer.
+- `UPDATE_EXISTING` over 24025563, no clearing, uninstall, sign-out, or new package.
+- Build, signing, source tests, A1-405 status integration, A1-392/393/396/397 and privacy gates all passed.
+- Actual HONOR 50 owner runtime pass **PENDING**. Not proof of audible audio acceptance for 24025564; owner-confirmed audio remains last at 24025560.
+- The owner should check one batch: «Как в 2010» APPROVED; My Wave absent NONE; «Хлоп-Хлоп» APPROVED; known own song in My Wave APPROVED. One diagnostic only if the result differs.
+- Generalized matching covers safely reversible comma-separated two/three artist credit order, not arbitrary renamed title/artist aliases; do not claim universal coverage until owner/catalogue evidence supports it.
+- No production API/DB, audio, FileInfo, Cipher, source setter, renderer, MediaSession producer, JS UI, Account/Passport, payment/release changes.
