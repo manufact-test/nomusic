@@ -53,6 +53,6 @@ The owner correctly challenged the assumption that a new song-identity source wa
 
 - Source implementation commit: `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
 - Test/contract commit: `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`.
-- Test-only workflow [50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774): **SUCCESS** — PHP status contract, Java state tests, WebPanel renderer, HTTP→Java Presence/CTA→embedded JS integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts.
-- Android source compile workflow [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) was still running when this evidence addendum was written. **No APK has been built or issued for this correction.**
+- Test-only workflow [50003000516](https://github.com/manufact-test/nomusic/actions/runs/50003000516): **SUCCESS** — PHP status contract, Java state tests, WebPanel renderer, HTTP→Java Presence/CTA→embedded JS integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts.
+- Android source compile workflow [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569): **SUCCESS**. **Next owner APK 24025563 has not yet been built or issued.**
 - No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
