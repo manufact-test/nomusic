@@ -17,7 +17,8 @@ const script = literal("NATIVE_JS");
 
 assert.match(html, /data-action="start"/);
 assert.match(html, /data-action="stop"/);
-assert.doesNotMatch(html, /data-action="restore"|Вернуть оригинал/);\nassert.doesNotMatch(html, /data-stream-warning|Новые подмены отключены/);
+assert.doesNotMatch(html, /data-action="restore"|Вернуть оригинал/);
+assert.doesNotMatch(html, /data-stream-warning|Новые подмены отключены/);
 assert.doesNotMatch(script, /\["start","stop","restore"\]/);
 assert.doesNotMatch(java, /ui\.postDelayed\(this::snapshot,1300L\)/);
 
