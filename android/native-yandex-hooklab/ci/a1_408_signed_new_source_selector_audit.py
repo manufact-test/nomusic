@@ -80,6 +80,57 @@ def inspect(splits):
                     if dex.descriptor(dex.u32(off))=="LA14;":
                         wrapper_owner_flags.append(dex.u32(off+4))
 
+    # The selector invokes LA14.e. Prove that e has executable code even
+    # if LA14 itself is an abstract class, and inspect its one-hop forwarding
+    # to the signed ExoPlayer contract. Do not assume hooking abstract stubs
+    # reaches an implementation.
+    wrapper_forwarding=[]
+    for apk,entry,flags,code in wrapper_definitions:
+        if not code:continue
+        with zipfile.ZipFile(apk) as archive:
+            wdex=audit.Dex(archive.read(entry))
+        setter_words=wdex.u16(code)
+        setter_ins=wdex.u16(code+2)
+        formal_position_reg=setter_words-setter_ins+2
+        for pc,op,words in audit.instructions(wdex,code):
+            if op not in audit.INVOKES:continue
+            callee=wdex.method(words[1])
+            if callee[2]=="(LSl6;J)V":
+                regs=audit.invoke_registers(op,words)
+                wrapper_forwarding.append({
+                    "signed_exoplayer_target":callee[0].startswith(
+                        ("Landroidx/media3/exoplayer/","Landroidx/media3/common/")),
+                    "callee_is_exoplayer":callee[0] in (
+                        "Landroidx/media3/exoplayer/ExoPlayer;",
+                        "Landroidx/media3/exoplayer/d;"),
+                    "position_source_reg_matches_formal":(
+                        len(regs)==4 and regs[2]==formal_position_reg),
+                    "call_opcode":op,
+                })
+    if len(wrapper_forwarding)>12:
+        raise ValueError("A1408_WRAPPER_FORWARDING_LIMIT")
+    # Count direct subclasses declaring their own e(LSl6;J): a concrete
+    # override would bypass a hook installed on the abstract parent's e.
+    subclasses=set()
+    override_count=0
+    wrapper_descriptor="LA14;"
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
+                    continue
+                dex=audit.Dex(archive.read(entry.filename))
+                for i in range(dex.class_count):
+                    off=dex.class_offset+i*32
+                    owner=dex.descriptor(dex.u32(off))
+                    super_index=dex.u32(off+8)
+                    if owner!=wrapper_descriptor and super_index!=0xffffffff:
+                        if dex.descriptor(super_index)==wrapper_descriptor:
+                            subclasses.add(owner)
+                for method,flags,code in audit.method_definitions_with_flags(dex):
+                    if method[0] in subclasses and method[1:]==PLAYER_WRAPPER_SETTER[1:]:
+                        override_count+=1
+
     # Position semantics must be checked at the actual wrapper Source
     # setter, not guessed from Long/long names. Expose register indices and
     # opcode categories only: no signed payload or any runtime user data.
@@ -217,6 +268,9 @@ def inspect(splits):
         "wrapper_source_setter_has_concrete_body":any(
             code!=0 and not flags&0x400
             for _apk,_entry,flags,code in wrapper_definitions),
+        "wrapper_forward_source_setter_invokes":wrapper_forwarding,
+        "direct_subclasses_of_wrapper":len(subclasses),
+        "direct_subclass_e_override_definitions":override_count,
         "original_selector_direct_native_setter_count": direct_setter,
         "original_selector_direct_source_return_count": direct_source_returns,
         "original_selector_direct_source_argument_count": direct_source_arguments,
