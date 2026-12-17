@@ -1,3 +1,8 @@
+Current authorized extension correction: **0.4.105**, 17 December 2026.
+Read `CELIKOM-EXTENSION-105-EARLY-ADMISSION-RELAY-20261217.md` for the missed
+preparation/admission relay and pre-audible position alignment. No new delays
+or longer timers. Private owner delivery only; listening acceptance pending.
+
 Current authorized extension correction: **0.4.104**, 17 December 2026.
 Read `CELIKOM-EXTENSION-104-INTRO-RESERVE-20261217.md` for current owner evidence,
 coherent fresh-resource intro deadlines and preserved reserve on native seek.

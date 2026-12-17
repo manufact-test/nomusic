@@ -721,3 +721,26 @@ test('packaged seek recovery releases old MAIN lease, preserves decoder and safe
   assert.deepEqual(f.errors.map(e=>e.message),[]);
  }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
 });
+
+test('already preparing asset joins a later native admission within the unchanged intro deadline',async()=>{
+ const f=browserFixture(),main=f.worlds.get('MAIN'),isolated=f.worlds.get('ISOLATED');
+ const wait=()=>new Promise(resolve=>setTimeout(resolve,10));await createControllerBootstrap(f.api,{wait}).ensure(42);
+ try{
+  vm.runInContext(`{const engine=__CELIKOM_CONTENT_CONTROLLER_V2__.engine,create=engine.createPlayer;engine.warmedAsset=null;
+   engine.resolveAsset=async()=>({found:true,demoLoop:true,url:'https://fixture.test/audio'});
+   engine.createPlayer=fatal=>{const p=create(fatal),prepare=p.prepare.bind(p);p.prepare=async asset=>{await new Promise(r=>globalThis.finishEarlyPreparation=r);await prepare(asset);};return p};}`,isolated);
+  vm.runInContext('globalThis.original=new HTMLMediaElement();original.currentTime=.1;original.readyState=1;original.seeking=true;original.load()',main);
+  await wait();await wait();assert.equal(f.elements.size,0);
+  assert.equal(vm.runInContext('typeof finishEarlyPreparation',isolated),'function','authorized preparation predates native play');
+  vm.runInContext('original.readyState=4;original.seeking=false;original.play().catch(()=>{})',main);await wait();
+  await new Promise(resolve=>setTimeout(resolve,470));
+  assert.equal(vm.runInContext('original.paused',main),true,'confirmed early preparation must not expose original at the generic 400ms timeout');
+  assert.equal(vm.runInContext('original.physicalMuted',main),true);
+  vm.runInContext('finishEarlyPreparation()',isolated);await wait();await wait();
+  assert.equal(vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.engine.phase',isolated),'REPLACEMENT_ACTIVE');
+  const player=[...f.elements][0];assert(player);assert.equal(player.paused,false);
+  assert(Math.abs(player.currentTime-.1)<1e-6,'replacement is positioned before either decoder starts sounding');
+  assert.equal(vm.runInContext('original.paused',main),false);assert.equal(vm.runInContext('original.physicalMuted',main),true);
+  assert.deepEqual(f.errors.map(e=>e.message),[]);
+ }finally{vm.runInContext('__CELIKOM_CONTENT_CONTROLLER_V2__.destroy()',isolated);vm.runInContext('__CELIKOM_MAIN_BRIDGE_V1__.destroy()',main);}
+});

@@ -188,11 +188,30 @@
         .then(asset => ({asset}), error => ({error}));
     }
     current(operation) { return !this.destroyed && this.operation === operation && this.generation === operation.generation; }
+    relayPreparation(operation) {
+      if (operation.introRelay) return operation.introRelay;
+      if (!this.current(operation) || this.phase!=="PREPARING" || !operation.asset?.found
+          || operation.completeJoin || !this.snapshot?.guard?.transitioning || !this.eligible()) return null;
+      const key=this.snapshot.guard.token || `${operation.mediaId}:${operation.resourceRevision}`;
+      if (operation.introRelayKey===key) return null;
+      operation.introRelayKey=key;
+      const token=operation.token;
+      const pending=Promise.resolve().then(()=>this.bridge.request("GUARD_ENGAGE",{
+        token,trackId:operation.trackId,mediaId:operation.mediaId,preparing:true
+      })).then(()=>{
+        if (!this.current(operation) || operation.token!==token) this.bridge.post("RELEASE_NOW",{token});
+      }).catch(error=>{
+        if (this.current(operation) && operation.token===token) this.abort(error.message,true);
+      }).finally(()=>{if(operation.introRelay===pending)operation.introRelay=null;});
+      operation.introRelay=pending;
+      return pending;
+    }
     releaseIntroWait(token) {
       const operation = this.operation;
       if (this.phase !== "PREPARING" || !operation || !this.current(operation) || operation.token !== token) return false;
       operation.generation = ++this.generation;
       operation.token = `${this.bridge.sessionId}:${operation.generation}`;
+      operation.introRelayKey=null;
       return true;
     }
     event(name, properties) {
@@ -252,6 +271,9 @@
         operation.joinAligned=false;operation.reserveReady=false;operation.nativeSeekSince=null;operation.loadedAt=Date.now();
         this.recordPlayback("master-seek-ready");
       }
+      // Positive resolve may precede native admission. Relay when admission
+      // appears, without another download or a new/extended timer.
+      if (this.phase==="PREPARING" && !operation.activating) void this.relayPreparation(operation);
       if (this.phase === "PREPARING" && operation.loaded && !operation.activating && this.eligible()) {
         void this.activate(operation);
       }
@@ -350,10 +372,9 @@
           this.update(await this.bridge.getSnapshot());
           if(!this.current(operation))return;
         }
-        if (!operation.completeJoin && this.snapshot?.guard?.transitioning && this.eligible()) {
-          await this.bridge.request("GUARD_ENGAGE", {token:operation.token,trackId:operation.trackId,mediaId:operation.mediaId,preparing:true});
-          if (!this.current(operation)) { this.bridge.post("RELEASE_NOW", {token:operation.token}); return; }
-        }
+        const introRelay=this.relayPreparation(operation);
+        if(introRelay)await introRelay;
+        if (!this.current(operation)) return;
         operation.resolvedAt = Date.now();
         operation.stage="loading";
         operation.player = this.createPlayer((reason, detail) => { if (this.current(operation)) this.abort(reason, true, detail); });
@@ -372,6 +393,9 @@
       if (!this.current(operation) || operation.activating || operation.awaitingMasterSeek || this.snapshot?.player?.seeking || !this.eligible()) return;
       operation.activating = true;
       try {
+        const introRelay=this.relayPreparation(operation);
+        if(introRelay)await introRelay;
+        if (!this.current(operation)) return;
         this.update(await this.bridge.getSnapshot());
         if (!this.current(operation) || !this.eligible()) return;
         if (!operation.reserveReady && typeof operation.player.waitForPlaybackBuffer === "function") {
@@ -421,7 +445,7 @@
           operation.joinAligned=true;
         }
         if (!operation.completeJoin && operation.initialMasterTime<=0.25
-            && this.snapshot.player.currentTime>0.25 && this.snapshot.player.currentTime<=5
+            && this.snapshot.player.currentTime>=0 && this.snapshot.player.currentTime<=5
             && !operation.userSought && !operation.joinAligned
             && typeof operation.player.prepareIntroPosition === "function") {
           operation.stage="aligning-start";

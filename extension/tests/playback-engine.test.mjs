@@ -1132,3 +1132,35 @@ test('seek during buffer reserve retains one operation and waits for current rea
  assert.equal(f.engine.operation,operation);assert.equal(f.players.length,1);assert.equal(f.engine.activationCount,1);
  f.engine.destroy();
 });
+
+test('positive preparation preceding native admission is relayed later once without another load',async()=>{
+ const gate=deferred(),f=fixture({loadGate:gate});
+ const loading=snapshot();Object.assign(loading.player,{currentTime:.1,paused:true,seeking:true,readyState:1});
+ f.update(loading);await settle();const operation=f.engine.operation;
+ assert.equal(f.players.length,1);assert.equal(f.requests.some(row=>row.preparing),false);
+ const admitted=snapshot('2',{guard:{transitioning:true,token:'session-123:admission:1'}});
+ Object.assign(admitted.player,{currentTime:.1,paused:true});f.update(admitted);await settle();
+ assert.equal(f.requests.filter(row=>row.preparing).length,1);
+ for(let i=0;i<5;i++){f.update(admitted);f.engine.tick();}await settle();
+ assert.equal(f.requests.filter(row=>row.preparing).length,1,'generic snapshots do not repeat or renew reservation');
+ gate.resolve();await settle();assert.equal(f.players.length,1);assert.equal(f.engine.operation,operation);
+ assert.equal(f.engine.activationCount,1);f.engine.destroy();
+});
+test('late admission relay cannot resurrect Stop, manual Original or denied access',async()=>{
+ for(const control of ['stop','original','denied']){
+  const gate=deferred(),f=fixture({loadGate:gate});const loading=snapshot();
+  Object.assign(loading.player,{currentTime:.1,paused:true,seeking:true,readyState:1});f.update(loading);await settle();
+  if(control==='stop')f.engine.configure(false,'2');
+  if(control==='original')f.engine.manualRestore();
+  if(control==='denied')f.engine.suspendAccess(true,'api_forbidden');
+  const admitted=snapshot('2',{guard:{transitioning:true,token:'late-admission'}});Object.assign(admitted.player,{currentTime:.1,paused:true});
+  f.update(admitted);gate.resolve();await settle();assert.equal(f.requests.some(row=>row.preparing),false);
+  assert.equal(f.engine.activationCount,0);f.engine.destroy();
+ }
+});
+test('paused beginning is positioned before final mute instead of seeking the newly sounding decoder',async()=>{
+ const gate=deferred(),f=fixture({loadGate:gate});const initial=snapshot();Object.assign(initial.player,{currentTime:.1,paused:true});
+ f.update(initial);await settle();let aligned=false;
+ f.players[0].prepareIntroPosition=async()=>{assert.equal(f.requests.some(row=>row.type==='GUARD_ENGAGE'&&!row.preparing),false);aligned=true;return true};
+ gate.resolve();await settle();assert.equal(aligned,true);assert.equal(f.engine.activationCount,1);f.engine.destroy();
+});
