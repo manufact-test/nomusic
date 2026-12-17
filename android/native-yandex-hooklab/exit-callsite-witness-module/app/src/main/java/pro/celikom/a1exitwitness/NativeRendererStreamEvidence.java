@@ -741,6 +741,44 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable unavailable) {return false;}
     }
 
+    /**
+     * A1-408: the original cA9 selector may only be replayed for the exact
+     * TrackWrapper that created the CURRENT selected original Source on this
+     * exact original ExoPlayer. No MediaSession ID, sibling prefetch or
+     * historical source can authorize a new source setter.
+     */
+    synchronized boolean exactCurrentPublisherSelectionTarget(
+            String trackId,Object originalTrackWrapper,Object publisherPlayer,
+            FreshPublisherSourceTicket before) {
+        if(before==null||originalTrackWrapper==null||publisherPlayer==null
+                ||poisoned||earlySourceInFlight!=null
+                ||!before.trackId.equals(trackId)
+                ||!isExactCurrentSourceTrackIdentity(
+                    ownerCurrentOriginalSourceLink(trackId)))return false;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(setter==null||owner==null
+                ||setter.wrapper.get()!=originalTrackWrapper
+                ||setter.generation!=before.previousGeneration
+                ||setter.source.get()!=before.previousSource
+                ||owner.source.get()!=before.previousSource
+                ||owner.setterGeneration!=setter.generation
+                ||owner.player.get()!=publisherPlayer
+                ||originalPlayerEngineField==null||engineQueueField==null
+                ||queueSlotBField==null||liveQueueSlotHook<=0)return false;
+        Object engine=owner.engine.get();
+        if(engine==null)return false;
+        try {
+            if(originalPlayerEngineField.get(publisherPlayer)!=engine)return false;
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            return "MATCH".equals(ownerSelectedPeriodStatus(
+                    engine,holder,before.previousSource))
+                &&exactOriginalSetterLineage==setter
+                &&originalPlayerEngineLink==owner;
+        }catch(Throwable ignored){return false;}
+    }
+
     synchronized Object currentOwnerPlayerApplicationLooper() {
         OriginalPlayerEngineLink owner=originalPlayerEngineLink;
         Object player=owner==null?null:owner.player.get();
