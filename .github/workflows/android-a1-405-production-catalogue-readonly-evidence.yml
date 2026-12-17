@@ -74,6 +74,23 @@ jobs:
                       (SELECT 1 FROM track_replacements r WHERE r.track_id=t.id AND r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL)) AS active_approved,
                   (SELECT COUNT(*) FROM track_replacements r WHERE r.status='pending' AND r.disabled_at IS NULL) AS pending_count")->fetch(PDO::FETCH_ASSOC);
               echo "A1_405_ACTIVE_APPROVED=", (int)$counts['active_approved'], ";PENDING=", (int)$counts['pending_count'], "\n";
+              // Candidate ambiguity is checked against ALL track rows, not
+              // only the two names or their approved replacements.
+              $neighbors = $pdo->query("SELECT t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                   COALESCE(MAX(CASE WHEN r.status='approved' AND r.is_active=1
+                                      AND r.disabled_at IS NULL THEN 1 ELSE 0 END),0) AS active
+                 FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
+                 WHERE t.service='yandex' AND (
+                    (t.artist='Не будите спящих' AND ABS(CAST(t.duration_ms AS SIGNED)-226920)<=1500)
+                    OR (t.artist='GUF, Tandem Foundation' AND ABS(CAST(t.duration_ms AS SIGNED)-233090)<=1500)
+                    )
+                 GROUP BY t.id,t.service_track_id,t.title,t.artist,t.album,t.duration_ms
+                 ORDER BY t.artist,t.service_track_id LIMIT 40")->fetchAll(PDO::FETCH_ASSOC);
+              echo "A1_405_SAME_ARTIST_DURATION_ROWS=", count($neighbors), "\n";
+              foreach ($neighbors as $candidate) {
+                  echo "A1_405_NEIGHBOR ",json_encode($candidate,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),"\n";
+              }
+
               echo "A1_405_SELECT_ONLY_COMPLETE\n";
           } catch (Throwable $e) {
               fwrite(STDERR, "A1_405_READ_ONLY_CHECK_FAILED (details withheld)\n");
