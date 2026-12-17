@@ -7889,10 +7889,18 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Requiring a setter AFTER the HTTP response was a backwards
             // condition that could never pass. Stop still requires a genuine
             // unpatched FileInfo response after dispatch and before verdict.
+            // The original DTO had already been patched in the active track.
+            // A1-410 can reverse its ORIGINAL signed response fields in memory
+            // before a new source is selected, avoiding a gratuitous network
+            // FileInfo request. The positive DataSource read still MUST be
+            // observed from the exact selected current new Source with a
+            // non-CELIKOM HTTPS URI.
             boolean provenance=attempt.start
                 ||attempt.originalFileInfoSeen
                     &&attempt.originalFileInfoSourceGeneration
-                        >=attempt.freshSourceTicket.previousGeneration;
+                        >=attempt.freshSourceTicket.previousGeneration
+                ||CelikoFileInfoResponsePatcher.currentOriginalDtoRestored(
+                    attempt.exactPublisherTrackId);
             if(selected&&position&&provenance) {
                 finishOwnerSourceSwitch(activity,attempt,true,proof);
                 return;
