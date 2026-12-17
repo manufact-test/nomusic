@@ -64,6 +64,22 @@ def inspect(splits):
                 edges.append(dex.method(words[1]))
         return edges
 
+    wrapper_definitions=[]
+    wrapper_owner_flags=[]
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
+                    continue
+                dex=audit.Dex(archive.read(entry.filename))
+                for method,flags,code in audit.method_definitions_with_flags(dex):
+                    if method==PLAYER_WRAPPER_SETTER:
+                        wrapper_definitions.append((apk,entry.filename,flags,code))
+                for i in range(dex.class_count):
+                    off=dex.class_offset+i*32
+                    if dex.descriptor(dex.u32(off))=="LA14;":
+                        wrapper_owner_flags.append(dex.u32(off+4))
+
     # Position semantics must be checked at the actual wrapper Source
     # setter, not guessed from Long/long names. Expose register indices and
     # opcode categories only: no signed payload or any runtime user data.
@@ -89,8 +105,17 @@ def inspect(splits):
         if callee==PLAYER_WRAPPER_SETTER:
             regs=audit.invoke_registers(op,words)
             if len(regs)!=4:raise ValueError("A1408_WRAPPER_SETTER_ARGS_NOT_FOUR")
+            before=instructions[max(0,ordinal-32):ordinal]
+            literal_writes=[]
+            for old_pc,old_op,old_words in before:
+                if old_op==0x18 and old_words[0]>>8==regs[2]:
+                    literal_writes.append({
+                        "distance_from_setter":pc-old_pc,
+                        "is_signed_literal_zero":not any(old_words[1:5]),
+                    })
             source_calls.append({
                 "position_sink_reg":regs[2],
+                "const_wide_position_writes":literal_writes,
                 "source_object_reg":regs[1],
                 "native_player_reg":regs[0],
                 "position_wide_matches_original_arg_4":regs[2]==incoming_start+4,
@@ -185,6 +210,13 @@ def inspect(splits):
         "exact_signed_source_holder_constructor_invokes":source_constructs,
         "signed_selector_formal_registers":formal_map,
         "signed_position_callsite":source_calls[0],
+        "wrapper_owner_declaration_count":len(wrapper_owner_flags),
+        "wrapper_is_abstract_or_interface":(
+            any(flags&0x600 for flags in wrapper_owner_flags)),
+        "wrapper_source_setter_declarations":len(wrapper_definitions),
+        "wrapper_source_setter_has_concrete_body":any(
+            code!=0 and not flags&0x400
+            for _apk,_entry,flags,code in wrapper_definitions),
         "original_selector_direct_native_setter_count": direct_setter,
         "original_selector_direct_source_return_count": direct_source_returns,
         "original_selector_direct_source_argument_count": direct_source_arguments,
