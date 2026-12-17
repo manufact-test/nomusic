@@ -200,9 +200,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             ||songState.hasSignedGrantApproval(pinned,current.ownerEpoch));
         return NativeWindowSongPresence.allowsSuggest(view.status,view.refreshing,
             pinned.canSuggest(),control.hasSession(),current.sessionSuspended,
-            current.ownerEpoch==control.ownerEpoch(),matched,grant)
-            &&!"approved".equals(current.versionStatus)
-            &&!"pending".equals(current.versionStatus);
+            current.ownerEpoch==control.ownerEpoch(),matched,grant);
     }
 
     void markPending(NativeCurrentSong.Snapshot pinned) {
