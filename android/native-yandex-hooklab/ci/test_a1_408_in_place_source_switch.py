@@ -1,0 +1,72 @@
+"""A1-408 source-contract checks. They do NOT substitute for HONOR 50 audio acceptance."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+EXIT = (APP / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
+RENDER = (APP / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
+PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+
+
+class InPlaceOwnerSwitch(unittest.TestCase):
+    def test_revision_churn_does_not_orphan_pending_start(self):
+        publish = EXIT.split("private void publishCurrentCustomerMediaSession(", 1)[1].split(
+            "private static String customer", 1)[0] if "private static String customer" in EXIT.split(
+            "private void publishCurrentCustomerMediaSession(", 1)[1] else EXIT.split(
+            "private void publishCurrentCustomerMediaSession(", 1)[1][:9500]
+        self.assertIn("sameCustomerSongIdentity(", publish)
+        self.assertIn("session!=ownerPublisherStartAttempt.selectedSession", publish)
+        self.assertIn("finishPublisherStartAttempt(null,cancelledPublisherStart,false,", publish)
+        self.assertNotIn("ownerPublisherStartAttempt=null;", publish)
+        self.assertIn("left.id.equals(right.id)", EXIT.split(
+            "private static boolean sameCustomerSongIdentity(", 1)[1][:260])
+
+    def test_exact_publisher_source_reprepare_on_both_buttons(self):
+        start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
+            "private void showCelikomMenu(", 1)[0]
+        stop = EXIT.split("@Override public void stop() {", 1)[1].split(
+            "@Override public String modeStatus()", 1)[0]
+        switch = EXIT.split("private void launchOwnerSameSourceReprepare(", 1)[1].split(
+            "private void schedulePublisherStartVerification(", 1)[0]
+        self.assertIn("whenCurrentTrackAudioReady(exactPublisherTrackId,", start)
+        self.assertIn("launchOwnerSameSourceReprepare(activity,control,manual,", start)
+        self.assertNotIn("reloadTicket.dispatchOnce();", start)
+        self.assertIn("control.stop();", stop)
+        self.assertIn("launchOwnerSameSourceReprepare(activity,control,current,", stop)
+        self.assertNotIn("NativePublisherTransport.stop(", stop)
+        self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
+        self.assertIn(".reprepareCurrentOriginalSource(", switch)
+        self.assertIn("currentOwnerPlayerApplicationLooper()", switch)
+        self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", switch)
+        self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", switch)
+        self.assertIn("selectedPublisherMediaSession()!=attempt.session", switch)
+        self.assertIn("sameCustomerSongIdentity(", switch)
+
+    def test_selected_new_period_and_actual_bytes_required(self):
+        self.assertIn("armOwnerSameSourceReprepare(", RENDER)
+        self.assertIn("verifyOwnerSameSourceReprepare(", RENDER)
+        self.assertIn("selected==prior", RENDER)
+        self.assertIn("ownerSelectedPeriodStatus(engine,selected,source)", RENDER)
+        self.assertIn("NEW_ORIGINAL_PERIOD_SELECTED_WITH_ORIGINAL_READ", RENDER)
+        self.assertIn("NEW_CELIKOM_PERIOD_SELECTED_WITH_ALTERNATE_READ", RENDER)
+        self.assertIn("onOwnerPositiveOriginalRead(chain.getThisObject())", EXIT)
+        self.assertIn("onB99PositiveAlternateRead(chain.getThisObject())", EXIT)
+        self.assertIn("alternate==null && result instanceof Integer", EXIT)
+        self.assertIn("ticket.originalReadOnNewSelectedPeriod=true;", RENDER)
+        self.assertIn("ticket.alternateReadOnNewSelectedPeriod=true;", RENDER)
+        self.assertIn("NativePublisherTransport.currentPositionMs(", EXIT)
+        self.assertIn("NativeCurrentSong.positionMatches(actual,expected,2500L)", EXIT)
+        self.assertNotIn("seekToOriginalPosition()", EXIT.split(
+            "private void launchOwnerSameSourceReprepare(", 1)[1].split(
+            "private void schedulePublisherStartVerification(", 1)[0])
+
+    def test_old_warning_not_resurrected(self):
+        self.assertNotIn("data-stream-warning", PANEL)
+        self.assertNotIn(".stream-warning", PANEL)
+        self.assertIn("ownerSourceSwitchAttempt=null;", EXIT)
+        self.assertIn("abandonOwnerSameSourceTicket(", EXIT)
+
+
+if __name__ == "__main__":
+    unittest.main()
