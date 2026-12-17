@@ -5697,7 +5697,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         synchronized(ownerRestoreLock) {
             stoppedBeforePatch=ownerManualStopped;
             if(!stoppedBeforePatch)
-                patch=CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
+                patch=CelikoFileInfoResponsePatcher.patch(
+                    body,grant.audioUrl,trackId);
         }
         if(stoppedBeforePatch) {
             emitFileInfoCorrelation(trackId,"DTO_PATCH","EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
@@ -12073,9 +12074,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                     String currentPublisher=NATIVE_RENDERER_EVIDENCE
                         .currentExactPublisherTrackIdForSource();
                     NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-                    if(current!=null&&currentPublisher!=null)
+                    if(current!=null&&currentPublisher!=null) {
+                        // Undo only the accepted CELIKOM mutation on the exact
+                        // current publisher FileInfo DTO, not global Yandex
+                        // metadata. The vendor owns the subsequent Source reset.
+                        int restored=CelikoFileInfoResponsePatcher
+                            .restoreOriginalForCurrentTrack(currentPublisher);
+                        emit("A1_410_OWNER_DTO_SWITCH","STOP",
+                            restored>0?"CURRENT_ORIGINAL_DTO_RESTORED"
+                                :"CURRENT_PATCHED_DTO_NOT_AVAILABLE");
                         launchOwnerFreshSourceReplay(activity,control,current,
                             currentPublisher,false,ownerControlIntentGeneration);
+                    }
                     else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
                         "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
@@ -12604,6 +12614,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
+            // The grant is already verified for this owner epoch and signed
+            // TrackID. Reapply only to the same in-memory FileInfo DTO that
+            // CELIKOM previously patched; never construct or guess a URL.
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant signed=
+                control.grantForFileInfoResponse(exactPublisherTrackId);
+            int reapplied=signed==null?0:CelikoFileInfoResponsePatcher
+                .reapplyAlternateForCurrentTrack(
+                    exactPublisherTrackId,signed.audioUrl);
+            emit("A1_410_OWNER_DTO_SWITCH","START",
+                reapplied>0?"CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED"
+                    :"CURRENT_DTO_NOT_AVAILABLE_FOR_REAPPLY");
             launchOwnerFreshSourceReplay(activity,control,manual,
                 exactPublisherTrackId,true,intentGeneration);
         });
