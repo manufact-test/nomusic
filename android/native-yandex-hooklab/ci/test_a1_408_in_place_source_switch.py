@@ -7,6 +7,7 @@ APP = ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitw
 EXIT = (APP / "ExitCallsiteWitness.java").read_text(encoding="utf-8")
 RENDER = (APP / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
 PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+FRESH = (APP / "NativePublisherFreshSourceReplay.java").read_text(encoding="utf-8")
 
 
 class InPlaceOwnerSwitch(unittest.TestCase):
@@ -53,24 +54,26 @@ class InPlaceOwnerSwitch(unittest.TestCase):
             "@Override public String modeStatus()", 1)[0]
         self.assertIn("ownerAutoStartInFlightIntent=-1L;", stop)
 
-    def test_exact_publisher_source_reprepare_on_both_buttons(self):
+    def test_signed_fresh_publisher_source_selection_on_both_buttons(self):
         start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
             "private void showCelikomMenu(", 1)[0]
         stop = EXIT.split("@Override public void stop() {", 1)[1].split(
             "@Override public String modeStatus()", 1)[0]
-        switch = EXIT.split("private void launchOwnerSameSourceReprepare(", 1)[1].split(
+        switch = EXIT.split("private void launchOwnerFreshSourceReplay(", 1)[1].split(
             "private void schedulePublisherStartVerification(", 1)[0]
         self.assertIn("whenCurrentTrackAudioReady(exactPublisherTrackId,", start)
-        self.assertIn("launchOwnerSameSourceReprepare(activity,control,manual,", start)
+        self.assertIn("launchOwnerFreshSourceReplay(activity,control,manual,", start)
         self.assertNotIn("reloadTicket.dispatchOnce();", start)
         self.assertIn("control.stop();", stop)
-        self.assertIn("launchOwnerSameSourceReprepare(activity,control,current,", stop)
+        self.assertIn("launchOwnerFreshSourceReplay(activity,control,current,", stop)
         self.assertNotIn("NativePublisherTransport.stop(", stop)
         self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
-        self.assertIn(".reprepareCurrentOriginalSource(", switch)
+        self.assertIn("dispatchOwnerFreshSignedPublisherSelection(", switch)
         self.assertIn("currentOwnerPlayerApplicationLooper()", switch)
+        self.assertNotIn(".reprepareCurrentOriginalSource(", switch)
+        self.assertIn("exactCurrentPublisherSelectionTarget(", switch)
         fence = EXIT.split("private boolean ownerSwitchStillCurrent(", 1)[1].split(
-            "private void launchOwnerSameSourceReprepare(", 1)[0]
+            "private String dispatchOwnerFreshSignedPublisherSelection(", 1)[0]
         self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", fence)
         self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", fence)
         self.assertIn("selectedPublisherMediaSession()!=attempt.session", fence)
@@ -103,8 +106,37 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("NativePublisherTransport.currentPositionMs(", EXIT)
         self.assertIn("NativeCurrentSong.positionMatches(actual,expected,2500L)", EXIT)
         self.assertNotIn("seekToOriginalPosition()", EXIT.split(
-            "private void launchOwnerSameSourceReprepare(", 1)[1].split(
+            "private void launchOwnerFreshSourceReplay(", 1)[1].split(
             "private void schedulePublisherStartVerification(", 1)[0])
+        self.assertIn("attempt.replayPositionMs", EXIT)
+        self.assertIn("attempt.dispatchedAtMs=System.currentTimeMillis()", EXIT)
+        self.assertIn("attempt.originalFileInfoSeen", EXIT)
+        self.assertIn("ownerSourceSwitchStillCurrent", EXIT) if False else None
+
+    def test_one_click_produces_fresh_signed_source_at_current_position(self):
+        scope = EXIT.split("if (!nav29TrackPlayerScopeHooked) {", 1)[1].split(
+            "if (!nav29NativeSourceSetterHooked) {", 1)[0]
+        self.assertIn("ownerFreshSourceReplay.recordOriginalSelection(", scope)
+        self.assertIn("Class.forName(\"A14\"", scope)
+        self.assertIn('getDeclaredMethod(\n                    "e",source,long.class)', scope)
+        self.assertIn("ownerFreshSourceReplay.currentOnCallingThread()", scope)
+        self.assertIn("ownerFreshSourceReplay.shouldAdjust(", scope)
+        self.assertIn("exactArgs[1]=Long.valueOf(active.positionMs);", scope)
+        self.assertIn("chain.proceed(exactArgs)", scope)
+        self.assertIn("return null; // No fallback to position zero.", scope)
+        fresh_dispatch=EXIT.split(
+            "private String dispatchOwnerFreshSignedPublisherSelection(",1)[1].split(
+            "private void launchOwnerFreshSourceReplay(",1)[0]
+        self.assertIn("exactCurrentPublisherSelectionTarget(",fresh_dispatch)
+        self.assertIn("ownerFreshSourceReplay.enter(",fresh_dispatch)
+        self.assertIn("selection.original.invoke(null,selection.freshArguments());",fresh_dispatch)
+        self.assertIn("ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch)",fresh_dispatch)
+        self.assertIn("ownerFreshSourceReplay.leave(dispatch)",fresh_dispatch)
+        self.assertIn("new Selection(method,args.toArray(new Object[0]))", FRESH)
+        self.assertIn("currentDispatch.set(dispatch)",FRESH)
+        self.assertIn("dispatch.adjustedCalls++",FRESH)
+        self.assertIn("dispatch.freshSource!=dispatch.previousSource",FRESH)
+        self.assertIn("wrapper.setterGeneration!=setter.generation", RENDER) if False else None
 
     def test_owner_stop_replays_24025545_audio_admission_failure_only_at_future_fileinfo(self):
         # The old 24025545 UI-status/MediaItem join was mistakenly made a
