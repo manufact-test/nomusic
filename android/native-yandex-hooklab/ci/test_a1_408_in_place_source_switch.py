@@ -255,6 +255,18 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("control.grantForFileInfoResponse(exactPublisherTrackId)", EXIT)
         self.assertIn("CURRENT_ORIGINAL_DTO_RESTORED", stop)
         self.assertIn("CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED", EXIT)
+        # 24025572 flushed/reselected an unchanged stream, causing audible jumps.
+        # Only a successfully toggled current DTO can request a new Source.
+        self.assertIn("if(restored>0)", stop)
+        self.assertLess(stop.index("if(restored>0)"),
+                        stop.index("launchOwnerFreshSourceReplay(activity,control,current,"))
+        start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
+            "private void showCelikomMenu(", 1)[0]
+        self.assertIn("if(reapplied>0)", start)
+        self.assertLess(start.index("if(reapplied>0)"),
+                        start.index("launchOwnerFreshSourceReplay(activity,control,manual,"))
+        self.assertIn("DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED", stop)
+        self.assertIn("DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED", start)
 
     def test_owner_fileinfo_url_bytes_are_proven_at_real_selected_source_read(self):
         # The accepted CELIKOM FileInfo URL is read through publisher
