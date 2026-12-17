@@ -48,7 +48,7 @@ class Fixture(BaseHTTPRequestHandler):
         self.hits.append((parsed.path, q, parsed.query))
         if parsed.path == "/api/v1/tracks/version-status":
             must(q.get("service") == ["yandex"], "Wrong exact service")
-            must(q.get("track_id") in (["9900"], ["9901"], ["9902"]),
+            must(q.get("track_id") in (["9900"], ["9901"], ["9902"], ["32100"]),
                  "Unverified exact publisher ID")
             status = "approved" if q["track_id"] == ["9900"] else "none"
             result = {"status": "none" if q["track_id"] == ["9902"] else status,
@@ -88,6 +88,9 @@ class Fixture(BaseHTTPRequestHandler):
                 ("Трек с NBSP", "Whitespace", ""): ("9106", "pending"),
                 ("Café é", "Conflict", ""): ("9107", "approved"),
                 ("Cafe\u0301 e\u0301", "Conflict", ""): ("9108", "none"),
+                # Test-only mock of a pre-existing catalogue row; never proof of live DB.
+                ("Хлоп-Хлоп", "GUF, Птаха", "Город дорог"): ("42498648", "approved"),
+                ("Ансамбль", "А, Б, В", "Альбом"): ("9201", "approved"),
             }
             if title == "Два издания":
                 result = {"status": "unknown", "reason": "ambiguous"}
@@ -146,7 +149,7 @@ def main():
             must(result.returncode == 0,
                  "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 21, f"Expected 21 status payloads, received {len(rows)}")
+            must(len(rows) == 24, f"Expected 24 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
@@ -161,6 +164,15 @@ def main():
             must(all(not row["canSuggest"] and not row["canUpload"]
                      for row in rows if row["versionStatus"] != "none"),
                  "Approved/pending/unknown incorrectly unlocked CTA")
+            must(any(path.endswith("by-metadata") and q.get("artist") == ["GUF, Птаха"]
+                     for path,q,_raw in Fixture.hits),
+                 "Two-artist reordered metadata never reached the existing exact endpoint")
+            must(any(path.endswith("by-metadata") and q.get("artist") == ["А, Б, В"]
+                     for path,q,_raw in Fixture.hits),
+                 "Three-artist reordered metadata never reached the existing exact endpoint")
+            must(not any(path.endswith("/version-status") and
+                         q.get("track_id") == ["42498648"] for path,q,_raw in Fixture.hits),
+                 "Approved artist-order match improperly fell through to current-ID lookup")
             paths = [raw for _path,_q,raw in Fixture.hits]
             must(any("%26" in raw and "%27" in raw for raw in paths),
                  "Ampersand/apostrophe not URL encoded in real request")
@@ -180,7 +192,7 @@ def main():
             must("HTTP_INTEGRATION_RENDERER_PASS" in js.stdout,
                  "Actual embedded JS renderer did not consume HTTP-derived states")
             print("PASS A1-405: local HTTP/URL/allowlist/response -> real JVM Presence "
-                  "and shared CTA -> real embedded WebPanel JS; 17 states, "
+                  "and shared CTA -> real embedded WebPanel JS; 20 states, "
                   f"{len(Fixture.hits)} GETs, stale/owner fences")
             print(result.stderr.strip())
     finally:

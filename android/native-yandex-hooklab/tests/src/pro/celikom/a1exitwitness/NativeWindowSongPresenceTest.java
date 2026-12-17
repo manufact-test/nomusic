@@ -430,6 +430,123 @@ public final class NativeWindowSongPresenceTest {
                 &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
             "Fallback status identity is revision-bound to the exact current song");
 
+
+        // A1-405: resolve any two-credit order using only the already-shown
+        // metadata and the catalogue's unique-row response, not MediaSession ID.
+        final ArrayList<String> artistPaths=new ArrayList<>();
+        final int[] unsafeIdFallback={0};
+        NativeWindowSongPresence.Provider creditsApi=new NativeWindowSongPresence.Provider() {
+            @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                unsafeIdFallback[0]++;
+                throw new AssertionError("A known catalogue row must preempt numeric fallback");
+            }
+            @Override public void resolve(String t,String a,String al,long duration,
+                    NativeWindowSongPresence.MetadataReply reply) {
+                NativeWindowSongPresence.resolveMetadata((path,response)->{
+                    artistPaths.add(path);
+                    if(path.equals(NativeWindowSongPresence.metadataStatusPath(
+                            "Хлоп-Хлоп","GUF, Птаха","Город дорог",163360))) {
+                        response.done("42498648","approved","");
+                    } else {
+                        response.done(null,"unknown","not_indexed");
+                    }
+                },t,a,al,duration,reply);
+            }
+        };
+        NativeWindowSongPresence credits=new NativeWindowSongPresence(creditsApi,()->{});
+        credits.observe("280",null,120,2,true,
+            "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
+        check("approved".equals(status(credits))
+                &&"42498648".equals(credits.publisherForStatus("280",120,2))
+                &&unsafeIdFallback[0]==0,
+            "Two-credit reordered catalogue match must use its returned ID, never UI alias");
+        check(!NativeWindowSongPresence.allowsSuggest(status(credits),
+                credits.view().refreshing,true,true,false,true,true,false),
+            "Approved reorder must keep CTA closed");
+        check(artistPaths.size()>=2
+                &&artistPaths.get(0).equals(NativeWindowSongPresence.metadataStatusPath(
+                    "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360)),
+            "Raw exact query must be first and reversed credits follow serially");
+
+        // Three-credit rotation works by the same rule, not by a track fixture
+        // or hardcoded artist names. No 4+ factorial expansion.
+        final String[] three=NativeWindowSongPresence.metadataStatusPaths(
+            "Общий трек","Первый, Второй, Третий","Альбом",190000);
+        check(java.util.Arrays.asList(three).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Общий трек","Третий, Первый, Второй","Альбом",190000)),
+            "Any of three comma-separated artists may arrive in another order");
+        check(NativeWindowSongPresence.metadataStatusPaths(
+                "Трек","Первый, Второй, Третий, Четвёртый","Альбом",190000).length<=3,
+            "Four or more artists must not fan out into unbounded requests");
+        for(String invalid:new String[]{"Первый, "," , Второй","Первый,,Второй",
+                "Первый, Первый"}) {
+            check(NativeWindowSongPresence.metadataStatusPaths(
+                    "Трек",invalid,"Альбом",190000).length<=3,
+                "Empty/duplicate artist credits must not be permuted");
+        }
+
+        // If a song is absent after every valid artist order, preserve the
+        // already-working My Wave exact-ID NONE result and actionable CTA.
+        final int[] missingMetadataRequests={0};
+        final ArrayList<String> missingExactIds=new ArrayList<>();
+        NativeWindowSongPresence missing=new NativeWindowSongPresence(
+            new NativeWindowSongPresence.Provider() {
+                @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                    missingExactIds.add(id);
+                    reply.done("none","");
+                }
+                @Override public void resolve(String t,String a,String al,long d,
+                        NativeWindowSongPresence.MetadataReply reply) {
+                    NativeWindowSongPresence.resolveMetadata((path,response)->{
+                        missingMetadataRequests[0]++;
+                        response.done(null,"unknown","not_indexed");
+                    },t,a,al,d,reply);
+                }
+            },()->{});
+        missing.observe("32100",null,121,2,true,
+            "Новая песня","Второй, Первый","Новый альбом",210000);
+        check(missingMetadataRequests[0]>=2&&missingExactIds.size()==1
+                &&"32100".equals(missingExactIds.get(0))
+                &&"none".equals(status(missing)),
+            "My Wave missing song must retain its exact fallback after all ordered misses");
+        check(NativeWindowSongPresence.allowsSuggest(status(missing),
+                missing.view().refreshing,true,true,false,true,true,false),
+            "Verified My Wave NONE keeps Suggest/Upload gate available");
+
+        // Conflicting unique catalogue rows or transport errors are UNKNOWN;
+        // never downgrade a known song to an actionable NONE.
+        final int[] conflictHits={0};
+        NativeWindowSongPresence conflict=new NativeWindowSongPresence(
+            new NativeWindowSongPresence.Provider() {
+                @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                    throw new AssertionError("Conflicting metadata must not use numeric fallback");
+                }
+                @Override public void resolve(String t,String a,String al,long d,
+                        NativeWindowSongPresence.MetadataReply reply) {
+                    NativeWindowSongPresence.resolveMetadata((path,response)->{
+                        if(path.equals(NativeWindowSongPresence.metadataStatusPath(
+                                t,"Б, А, В",al,d))) {
+                            conflictHits[0]++;
+                            response.done("8500","approved","");
+                        } else if(path.equals(NativeWindowSongPresence.metadataStatusPath(
+                                t,"В, А, Б",al,d))) {
+                            conflictHits[0]++;
+                            response.done("8501","none","");
+                        } else {
+                            response.done(null,"unknown","not_indexed");
+                        }
+                    },t,a,al,d,reply);
+                }
+            },()->{});
+        conflict.observe("300",null,122,2,true,"Песня","А, Б, В","Альбом",180000);
+        check(conflictHits[0]==2&&"unknown".equals(status(conflict))
+                &&conflict.publisherForStatus("300",122,2)==null,
+            "Conflicting artist-order matches must fail closed");
+        credits.close();
+        missing.close();
+        conflict.close();
+
         numeric.close();
         check(!numeric.matches("12347",111,2),
             "Closed numeric-song resolver rejects stale ownership");

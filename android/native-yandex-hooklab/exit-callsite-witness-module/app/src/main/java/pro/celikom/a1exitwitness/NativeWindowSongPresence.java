@@ -289,12 +289,27 @@ final class NativeWindowSongPresence {
     }
 
     /**
-     * Exact metadata lookup variants for canonical Unicode/whitespace only.
-     * Every request still goes through the same server-side exact four-field
-     * match and unique-candidate fence. No title-only or fuzzy matching.
+     * Status-only lookup for already-displayed metadata. Keep raw/NFC/NFD first.
+     * Comma-separated artist credits are unordered display data: after a miss,
+     * try other orders of two or three distinct, nonempty components. This is
+     * general catalogue matching, not a special case for one known track.
+     * Title, album, duration and the spelling/case of artist names are pinned.
+     * Four-plus credits are not permuted (24+ HTTP calls would be excessive).
+     * Each candidate still uses the existing exact four-field server lookup.
      */
     static String[] metadataStatusPaths(String title,String artist,String album,long durationMs) {
         LinkedHashSet<String> paths=new LinkedHashSet<>();
+        addExactMetadataVariants(paths,title,artist,album,durationMs);
+        String[] parts=separateArtistCredits(artist);
+        if(parts!=null) {
+            addArtistCreditOrders(paths,title,album,durationMs,parts,
+                new String[parts.length],new boolean[parts.length],0);
+        }
+        return paths.toArray(new String[0]);
+    }
+
+    private static void addExactMetadataVariants(LinkedHashSet<String> paths,
+            String title,String artist,String album,long durationMs) {
         paths.add(metadataStatusPath(title,artist,album,durationMs));
         paths.add(metadataStatusPath(
             canonicalMetadataField(title,Normalizer.Form.NFC),
@@ -304,7 +319,37 @@ final class NativeWindowSongPresence {
             canonicalMetadataField(title,Normalizer.Form.NFD),
             canonicalMetadataField(artist,Normalizer.Form.NFD),
             canonicalMetadataField(album,Normalizer.Form.NFD),durationMs));
-        return paths.toArray(new String[0]);
+    }
+
+    private static String[] separateArtistCredits(String artist) {
+        if(artist==null)return null;
+        String[] parts=artist.split(",",-1);
+        if(parts.length<2||parts.length>3)return null;
+        for(int i=0;i<parts.length;i++) {
+            parts[i]=parts[i].trim();
+            if(parts[i].isEmpty())return null;
+            // Do not generate duplicate artist permutations or infer a new credit.
+            for(int j=0;j<i;j++)if(parts[j].equals(parts[i]))return null;
+        }
+        return parts;
+    }
+
+    private static void addArtistCreditOrders(LinkedHashSet<String> paths,
+            String title,String album,long durationMs,String[] parts,
+            String[] order,boolean[] used,int depth) {
+        if(depth==order.length) {
+            addExactMetadataVariants(paths,title,String.join(", ",order),
+                album,durationMs);
+            return;
+        }
+        for(int i=0;i<parts.length;i++) {
+            if(used[i])continue;
+            used[i]=true;
+            order[depth]=parts[i];
+            addArtistCreditOrders(paths,title,album,durationMs,parts,
+                order,used,depth+1);
+            used[i]=false;
+        }
     }
 
     private static String canonicalMetadataField(String value,Normalizer.Form form) {
@@ -325,8 +370,8 @@ final class NativeWindowSongPresence {
     }
 
     /**
-     * Retry only after an exact raw miss, using canonically equivalent Unicode
-     * and whitespace forms. All normalized variants must agree on one catalogue
+     * Retry after an exact raw miss with Unicode/whitespace forms and bounded
+     * reordered artist credits. All normalized variants must agree on one catalogue
      * ID and status; conflicting or ambiguous results stay UNKNOWN.
      */
     static void resolveMetadata(MetadataTransport transport,String title,String artist,

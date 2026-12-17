@@ -1,5 +1,19 @@
 # CELIKOM Android A1-405 — актуальное ДЗ следующему чату
 
+> **Owner override (17.12.2026, current chat):** A1-405 is ONE general status-only task,
+> not a one-song patch and not an audio/identity-collector project. Existing UI
+> already has the displayed song. The immediate implementation broadens the
+> existing exact metadata resolver for generic comma-separated artist-credit
+> order (two/three unique nonempty credits) with strictly pinned title/album/
+> duration, NFC/NFD and sequential unique-server-row validation. All existing
+> My Wave fallback, stale and error gates remain. No guarantee for arbitrary
+> renamed titles or four-plus artists without new authoritative catalogue data:
+> these cases must not be misrepresented as solved. No audio/FileInfo/Cipher/
+> source setter/renderer/MediaSession producer, JS UI, production API/DB changes.
+> Older instructions below calling for *exactly one two-artist reverse* are
+> superseded by this bounded generalized rule. No new APK before green test
+> and Android source compile, and owner pass remains one batch.
+
 **Дата:** 17.12.2026  
 **Статус:** аудиоподмена ранее подтверждена владельцем на 24025560 и заморожена. APK 24025563 собрана; владелец сообщает, что сценарий отсутствующей песни в «Моей волне» и известная собственная песня работают правильно, но «Хлоп-Хлоп» ошибочно получает NONE и активные кнопки. Следующая работа — только status-only correction.  
 **Repo:** https://github.com/manufact-test/nomusic  

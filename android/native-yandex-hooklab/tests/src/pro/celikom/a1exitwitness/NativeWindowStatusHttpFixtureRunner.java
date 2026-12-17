@@ -170,7 +170,13 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("canonical-conflict","Café e\u0301","Conflict","",187000,
                 "unknown",null,true,false,false),
             new Case("metadata-request-pending","Уже предложено","Artist","",188000,
-                "pending","9109",true,false,false)
+                "pending","9109",true,false,false),
+            new Case("numeric-two-artists","Хлоп-Хлоп","Птаха, GUF","Город дорог",163360,
+                "approved","42498648",true,false,false),
+            new Case("numeric-three-artists","Ансамбль","В, А, Б","Альбом",185000,
+                "approved","9201",true,false,false),
+            new Case("32100","Новая песня","Второй, Первый","Новый альбом",210000,
+                "none","32100",true,false,true)
         ));
         int seq=1;
         final long owner=5;
