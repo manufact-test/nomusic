@@ -18,13 +18,13 @@ php -l "$backup/YandexUpdateAdminStatus.php"
 finished=0
 rollback(){
  if [[ "$finished" != 1 ]]; then
-  cp -p "$backup/monitor.py.old" /usr/local/lib/celikom-yandex-monitor/monitor.py
+  cp -p "$backup/windows-yandex-monitor.py.old" /usr/local/lib/celikom-yandex-monitor/monitor.py
   cp -p "$backup/YandexUpdateAdminStatus.php.old" /srv/celikom/app/staging-20261122/src/Update/YandexUpdateAdminStatus.php
   echo W218_COMPACT_MONITOR_ROLLED_BACK
  fi
 }
 trap rollback EXIT
-install -m 0644 "$backup/monitor.py" /usr/local/lib/celikom-yandex-monitor/monitor.py
+install -m 0644 "$backup/windows-yandex-monitor.py" /usr/local/lib/celikom-yandex-monitor/monitor.py
 install -m 0644 "$backup/YandexUpdateAdminStatus.php" /srv/celikom/app/staging-20261122/src/Update/YandexUpdateAdminStatus.php
 systemctl start celikom-yandex-monitor.service
 php <<'W218_VERIFY'
