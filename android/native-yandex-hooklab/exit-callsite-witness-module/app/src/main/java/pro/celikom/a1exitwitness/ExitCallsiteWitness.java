@@ -7510,6 +7510,151 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private boolean ownerSwitchStillCurrent(PublisherOwnerSourceSwitch attempt) {
+        if(attempt==null||ownerControlIntentGeneration!=attempt.intentGeneration
+                ||ownerManualStopped==attempt.start
+                ||attempt.ownerEpoch!=attempt.control.ownerEpoch()
+                ||attempt.control.enabled()!=attempt.start
+                ||selectedPublisherMediaSession()!=attempt.session
+                ||!sameCustomerSongIdentity(
+                    attempt.pinned,CURRENT_CUSTOMER_SONG.snapshot()))return false;
+        String currentPublisher=NATIVE_RENDERER_EVIDENCE
+            .currentExactPublisherTrackIdForSource();
+        return attempt.exactPublisherTrackId.equals(currentPublisher);
+    }
+
+    /**
+     * Re-open the exact current source by asking the signed publisher's
+     * existing ExoPlayer to reprepare. No MediaSession playFromMediaId,
+     * Player.stop(), pause, second player, or synthetic seek.
+     */
+    private void launchOwnerSameSourceReprepare(Activity activity,
+            NativeOwnerControlPlane control,NativeCurrentSong.Snapshot pinned,
+            String exactPublisherTrackId,boolean start,long intentGeneration) {
+        String operation=start?"START":"STOP";
+        android.media.session.MediaSession session=selectedPublisherMediaSession();
+        long position=NativePublisherTransport.currentPositionMs(session,pinned);
+        NativeRendererStreamEvidence.OwnerReprepareTicket ticket=
+            exactPublisherTrackId==null?null:NATIVE_RENDERER_EVIDENCE
+                .armOwnerSameSourceReprepare(exactPublisherTrackId,position);
+        Object playerLooper=NATIVE_RENDERER_EVIDENCE
+            .currentOwnerPlayerApplicationLooper();
+        if(ticket==null||!(playerLooper instanceof Looper)
+                ||session==null||position<0L) {
+            if(ticket!=null)NATIVE_RENDERER_EVIDENCE
+                .abandonOwnerSameSourceTicket(ticket);
+            if(start) {
+                ownerManualStartSong=null;
+                ownerAutoStartStatus="ОШИБКА";
+            } else ownerAutoStartStatus="ВЫКЛ";
+            emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
+                "EXACT_ACTIVE_SOURCE_OR_POSITION_UNAVAILABLE");
+            syncCustomerSongState();
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            return;
+        }
+        PublisherOwnerSourceSwitch attempt=new PublisherOwnerSourceSwitch(
+            start,pinned,exactPublisherTrackId,session,control,ticket,
+            intentGeneration,position);
+        synchronized(ownerRestoreLock) {
+            if(ownerSourceSwitchAttempt!=null)NATIVE_RENDERER_EVIDENCE
+                .abandonOwnerSameSourceTicket(ownerSourceSwitchAttempt.ticket);
+            ownerSourceSwitchAttempt=attempt;
+            ownerPublisherStartAttempt=null;
+            if(start)ownerManualStartSong=null;
+        }
+        if(start)ownerAutoStartStatus="ЗАПУСК";
+        emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
+            "EXACT_OWNER_SOURCE_REPREPARE_ARMED");
+        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+        android.os.Handler main=new android.os.Handler(Looper.getMainLooper());
+        boolean posted=new android.os.Handler((Looper)playerLooper).post(()->{
+            String result;
+            if(!ownerSwitchStillCurrent(attempt))
+                result="OWNER_INTENT_OR_TRACK_CHANGED_BEFORE_DISPATCH";
+            else
+                result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
+                    exactPublisherTrackId,position);
+            NATIVE_RENDERER_EVIDENCE.completeOwnerSameSourceDispatch(ticket,result);
+            String dispatchResult=result;
+            main.post(()->{
+                synchronized(ownerRestoreLock) {
+                    if(ownerSourceSwitchAttempt!=attempt)return;
+                }
+                if(!"EXACT_SOURCE_REPREPARE_REQUESTED".equals(dispatchResult)) {
+                    finishOwnerSourceSwitch(activity,attempt,false,dispatchResult);
+                    return;
+                }
+                attempt.dispatchedAtMs=System.currentTimeMillis();
+                emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
+                    "EXACT_SOURCE_REPREPARE_REQUESTED_WAITING_SELECTED_PERIOD");
+                scheduleOwnerSourceSwitchVerification(activity,attempt,20);
+            });
+        });
+        if(!posted)
+            finishOwnerSourceSwitch(activity,attempt,false,
+                "PLAYER_APPLICATION_LOOPER_POST_FAILED");
+    }
+
+    private void finishOwnerSourceSwitch(Activity activity,
+            PublisherOwnerSourceSwitch attempt,boolean success,String reason) {
+        synchronized(ownerRestoreLock) {
+            if(ownerSourceSwitchAttempt!=attempt)return;
+            ownerSourceSwitchAttempt=null;
+        }
+        NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(attempt.ticket);
+        if(attempt.start) {
+            ownerManualStartSong=null;
+            ownerVerifiedStartedSong=success?CURRENT_CUSTOMER_SONG.snapshot():null;
+            ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
+        } else {
+            // The grant is revoked even if the original route was unverified.
+            // Never report a source/audio success in that situation.
+            ownerAutoStartStatus="ВЫКЛ";
+        }
+        emit("CUSTOMER_PUBLISHER_TRANSPORT",attempt.start?"START":"STOP",
+            success?"NEW_SELECTED_AUDIO_ROUTE_AND_POSITION_VERIFIED":reason);
+        syncCustomerSongState();
+        if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+    }
+
+    private void scheduleOwnerSourceSwitchVerification(Activity activity,
+            PublisherOwnerSourceSwitch attempt,int remaining) {
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
+            synchronized(ownerRestoreLock) {
+                if(ownerSourceSwitchAttempt!=attempt)return;
+            }
+            if(!ownerSwitchStillCurrent(attempt)) {
+                finishOwnerSourceSwitch(activity,attempt,false,
+                    "OWNER_INTENT_SESSION_OR_SOURCE_CHANGED");
+                return;
+            }
+            String proof=NATIVE_RENDERER_EVIDENCE.verifyOwnerSameSourceReprepare(
+                attempt.ticket,attempt.start);
+            attempt.lastProof=proof;
+            boolean selected=attempt.start
+                ?"NEW_CELIKOM_PERIOD_SELECTED_WITH_ALTERNATE_READ".equals(proof)
+                :"NEW_ORIGINAL_PERIOD_SELECTED_WITH_ORIGINAL_READ".equals(proof);
+            long actual=NativePublisherTransport.currentPositionMs(
+                attempt.session,attempt.pinned);
+            long expected=NativeCurrentSong.expectedPositionMs(
+                attempt.positionMs,attempt.dispatchedAtMs,System.currentTimeMillis(),true);
+            boolean position=NativeCurrentSong.positionMatches(actual,expected,2500L);
+            if(selected&&position) {
+                finishOwnerSourceSwitch(activity,attempt,true,proof);
+                return;
+            }
+            if(remaining>1) {
+                scheduleOwnerSourceSwitchVerification(activity,attempt,remaining-1);
+                return;
+            }
+            finishOwnerSourceSwitch(activity,attempt,false,
+                "NEW_SOURCE_NOT_VERIFIED_"+proof
+                +(position?"":"_POSITION_NOT_RESTORED"));
+        },250L);
+    }
+
     private void schedulePublisherStartVerification(
             Activity activity,PublisherStartAttempt attempt,int remaining) {
         new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
