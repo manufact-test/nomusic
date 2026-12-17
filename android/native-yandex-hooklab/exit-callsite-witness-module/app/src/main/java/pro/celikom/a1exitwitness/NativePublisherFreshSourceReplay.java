@@ -24,6 +24,18 @@ final class NativePublisherFreshSourceReplay {
         Object playerWrapper() {return arguments[1];}
         Object trackWrapper() {return arguments[2];}
         Object[] freshArguments() {return arguments.clone();}
+        Object exactPublisherPlayer() {
+            try {
+                Class<?> wrapperType=original.getParameterTypes()[1];
+                Method getter=wrapperType.getDeclaredMethod("v0");
+                if(getter.getParameterCount()!=0
+                        ||!getter.getReturnType().getName()
+                            .equals("androidx.media3.exoplayer.ExoPlayer"))
+                    return null;
+                getter.setAccessible(true);
+                return getter.invoke(playerWrapper());
+            }catch(Throwable ignored){return null;}
+        }
     }
 
     static final class Dispatch {
