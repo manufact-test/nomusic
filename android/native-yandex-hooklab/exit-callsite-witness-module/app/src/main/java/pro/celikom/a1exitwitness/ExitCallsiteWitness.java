@@ -7156,6 +7156,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         final long ownerEpoch,intentGeneration,positionMs;
         volatile long dispatchedAtMs;
         volatile long replayPositionMs;
+        volatile boolean freshSelectorDispatchSucceeded;
         boolean originalFileInfoSeen;
         boolean originalFileInfoRequestAfterReplay;
         long originalFileInfoSourceGeneration=-1L;
@@ -7627,7 +7628,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     attempt.pinned,CURRENT_CUSTOMER_SONG.snapshot()))return false;
         String currentPublisher=NATIVE_RENDERER_EVIDENCE
             .currentExactPublisherTrackIdForSource();
-        return attempt.exactPublisherTrackId.equals(currentPublisher);
+        // New source generation may temporarily have no late issuer ID.
+        // Do not mistake pending evidence for a new song. A different
+        // CONFIRMED issuer ID still cancels immediately, and the final
+        // positive-byte proof never accepts an unknown ID.
+        return attempt.exactPublisherTrackId.equals(currentPublisher)
+            ||currentPublisher==null&&attempt.freshSelectorDispatchSucceeded;
     }
 
     /**
@@ -7660,7 +7666,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         attempt.dispatchedAtMs=System.currentTimeMillis();
         try {
             selection.original.invoke(null,selection.freshArguments());
-            return ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch)
+            boolean exactlyOne=ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch);
+            attempt.freshSelectorDispatchSucceeded=exactlyOne;
+            return exactlyOne
                 ?"FRESH_PUBLISHER_SOURCE_SELECTION_REQUESTED"
                 :"FRESH_SOURCE_SETTER_NOT_DISPATCHED";
         }catch(Throwable ignored) {
