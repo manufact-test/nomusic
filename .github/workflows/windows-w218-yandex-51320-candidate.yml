@@ -48,10 +48,22 @@ jobs:
         # Load the existing reviewed data-only feed inside the test process.
         # The product deliberately embeds historic pins and refreshes newer ones.
         env:
-          CELIKOM_W213_AUTOMATIC: '1'
           CELIKOM_W213_CANDIDATE_CATALOG: ${{ github.workspace }}/windows-companion/w24/compatibility/official-yandex-builds-v3.json
         shell: pwsh
         run: |
+          # Proposed pin exists ONLY in disposable native-test input until this gate passes.
+          $testCatalog=Get-Content windows-companion/w24/compatibility/official-yandex-builds-v3.json -Raw | ConvertFrom-Json
+          if (-not @($testCatalog.builds | Where-Object version -eq '5.132.0.r22696840').Count) {
+            $testCatalog.builds += [pscustomobject]@{
+              version='5.132.0.r22696840'; status='verified'
+              exeSha256='477070880b8ec2284ae21baef8b77494839b08aa4cee0970900f389f311c1100'
+              asarSha256='3cb523da13a26f83d349ecfb9eb9c7ee75111cf464fac09b7c126831a4df7881'
+              proof="https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            }
+          }
+          $testCatalogPath=Join-Path $env:RUNNER_TEMP 'w218-native-test-catalog.json'
+          [IO.File]::WriteAllText($testCatalogPath,($testCatalog | ConvertTo-Json -Depth 8))
+          $env:CELIKOM_W213_CANDIDATE_CATALOG=$testCatalogPath
           $report = Join-Path $env:RUNNER_TEMP 'w174-yandex-51320-candidate.json'
           ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ForceVersion '5.132.0' -ValidateCandidate -RetainAsarPath (Join-Path $env:RUNNER_TEMP 'yandex-51320-app.asar') -ReportPath $report
           if ($LASTEXITCODE -notin @(0,$null)) { throw 'W174_YANDEX_51320_CANDIDATE_FAILED' }
