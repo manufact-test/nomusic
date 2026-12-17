@@ -117,11 +117,20 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const baselineSources=asarSources(baselineBytes),candidateSources=asarSources(candidateBytes);
   const before=fingerprintSources(baselineSources);
   const after=fingerprintSources(candidateSources);
-  const referenceHook=inspectVendorHookContract(baselineSources);
-  const candidateHook=inspectVendorHookContract(candidateSources);
+  let referenceHook,candidateHook;
+  try {
+    referenceHook=inspectVendorHookContract(baselineSources);
+    candidateHook=inspectVendorHookContract(candidateSources);
+  } catch (error) {
+    fs.writeFileSync(output,JSON.stringify({schema:1,compatible:false,
+      reasonCode:'PLAYER_LAYOUT_CHANGED',baselineArchiveSha256:hash(baselineBytes),
+      candidateArchiveSha256:hash(candidateBytes)},null,2)+'\n');
+    throw error;
+  }
   const hookContractEqual=referenceHook.digest===candidateHook.digest;
   const hookSmokePassed=await smokeVendorHook(referenceHook)&&await smokeVendorHook(candidateHook);
   const result={schema:1, compatible:hookContractEqual&&hookSmokePassed,
+    reasonCode:hookContractEqual&&hookSmokePassed?'':!hookContractEqual?'RUNTIME_CONTRACT_CHANGED':'VENDOR_SMOKE_FAILED',
     identicalJavaScript:before.digest===after.digest,hookContractEqual,hookSmokePassed,
     hookBaselineSha256:referenceHook.digest,hookCandidateSha256:candidateHook.digest,
     baselineArchiveSha256:hash(baselineBytes),candidateArchiveSha256:hash(candidateBytes),

@@ -12,7 +12,7 @@ const makeGrant = (id="123") => ({
   expiresAt:expiry*1000
 });
 function createRenderer({
-  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date
+  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date,moduleId=7123
 }={}) {
   const logs=[],handlers={},intervals=[];
   const downloadInfo = (id,batch=false) => {
@@ -93,9 +93,9 @@ function createRenderer({
     }
   }
   const requireFn=id=>id==="native-resource"?{Resource}:
-    id===7123 && withPlayer?{VE:NativeYandexPlayer}:null;
+    id===moduleId && withPlayer?{VE:NativeYandexPlayer}:null;
   requireFn.m={"native-resource":function resourceFactory(){return '"get-file-info"';}};
-  if(withPlayer)requireFn.m[7123]=function actualYandexPlaybackFactory(){};
+  if(withPlayer)requireFn.m[moduleId]=function actualYandexPlaybackFactory(){};
   const chunks=[];
   chunks.push=packet=>{packet[2](requireFn);return 1;};
   chunks.pop=()=>null;
@@ -1444,3 +1444,11 @@ for(const status of ['playing','paused']){
   r.handlers.beforeunload();
  });
 }
+
+test("W218 official 5.132 address attaches actual live provider instead of endpoint fallback",async()=>{
+ const r=createRenderer({withPlayer:true,moduleId:27277}),p=new r.NativeYandexPlayer();
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});void p.state;
+ r.runIntervals();await tick();
+ assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="RESOURCE_HOOK_LIVE_MEDIA_PROVIDER_ATTACHED"));
+ r.handlers.beforeunload();
+});

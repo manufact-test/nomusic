@@ -1,3 +1,4 @@
+import {vendorPlayerModuleId} from "./vendor-player-module.mjs";
 import {guardMediaSource, entityTrackId} from "./source-ownership-guard.mjs";
 export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
   let playerPrototype = null, originalState = null, observedState = null;
@@ -19,10 +20,10 @@ export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
   function attach(webpackRequire) {
     if (disposed) return false;
     if (playerPrototype) return true;
-    if (typeof webpackRequire !== "function" || typeof webpackRequire.m !== "object" ||
-        typeof webpackRequire.m[7123] !== "function") return false;
+    const moduleId = vendorPlayerModuleId(webpackRequire);
+    if (moduleId === null) return false;
     let Player;
-    try { Player = webpackRequire(7123)?.VE; } catch { return false; }
+    try { Player = webpackRequire(moduleId)?.VE; } catch { return false; }
     if (typeof Player !== "function" || !Player.prototype ||
         typeof Player.prototype.reloadEntity !== "function") return false;
     const descriptor = Object.getOwnPropertyDescriptor(Player.prototype, "state");

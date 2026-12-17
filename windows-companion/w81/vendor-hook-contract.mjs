@@ -1,3 +1,4 @@
+import {VENDOR_PLAYER_MODULE_IDS} from "../w23/vendor-player-module.mjs";
 import {createRequire} from 'node:module';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
@@ -73,11 +74,11 @@ export function inspectVendorHookContract(sources) {
      if(!['ClassDeclaration','ClassExpression'].includes(n.type))return;
      const methods=n.body.body.filter(x=>x.type==='MethodDefinition');
      const get=name=>methods.find(m=>methodName(m)===name);
-     if(id==='7123'&&n.id?.name===exportedPlayer&&get('state')?.kind==='get'&&get('reloadEntity')) {
+     if(VENDOR_PLAYER_MODULE_IDS.includes(Number(id))&&n.id?.name===exportedPlayer&&get('state')?.kind==='get'&&get('reloadEntity')) {
       const state=get('state'),reload=get('reloadEntity');
       const fields=new Set();walk(n,x=>{if(x.type==='MemberExpression'&&x.object?.type==='ThisExpression')fields.add(x.property?.name);});
       if(!['playbackState','mediaController'].every(x=>fields.has(x)))throw Error('PLAYER_DISCOVERY_FIELDS_CHANGED');
-      players.push({digest:hash([normalized(state,imports),normalized(reload,imports)]),
+      players.push({moduleId:Number(id),digest:hash([normalized(state,imports),normalized(reload,imports)]),
        state:source.slice(state.start,state.end),reload:source.slice(reload.start,reload.end)});
      }
      if(get('getFileInfo')&&get('getMediaSource')&&get('getFileInfoBatchRequest')) {
@@ -110,7 +111,8 @@ export async function smokeVendorHook(contract) {
  const player=new Player();
  player.mediaController={currentMediaPlayer:current};
  player.playbackState={queueState:{},playerState:{}};
- const req=id=>id===7123?{VE:Player}:null;req.m={7123(){}};
+ const moduleId=contract.player.moduleId ?? 7123;
+ const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId](){}};
  const hook=createLiveMediaProviderHook();
  try {
   assert.equal(hook.attach(req),true);
@@ -160,7 +162,8 @@ export async function smokeVendorSourceOwnership(contract, {
  Object.defineProperty(Player.prototype,'state',Object.getOwnPropertyDescriptor(product,'state'));
  const player=new Player();player.mediaController={currentMediaPlayer:{value:{mediaProvider:{getFileInfoProvider:provider,getMediaSource(){}}}}};
  player.playbackState={queueState:{currentEntity:{value:{entity:{data:{meta:{id:'999'}}}}}},playerState:{status:{value:'playing'}}};
- const req=id=>id===7123?{VE:Player}:null;req.m={7123(){}};
+ const moduleId=contract.player.moduleId ?? 7123;
+ const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId](){}};
  const replies=new Map(),events=[];
  const origin='https://api.celikom.example',expires=Math.floor(Date.now()/1000)*1000+120000;
  const grant=id=>({trackId:id,approved:true,entitled:true,mimeType:'audio/mpeg',expiresAt:expires,

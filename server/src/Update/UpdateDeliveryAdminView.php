@@ -37,13 +37,13 @@ final class UpdateDeliveryAdminView
                     AND r.kind=? AND r.identity_hash=?";
             array_push($args,$goal['kind'],$goal['target_version'],$goal['identity_hash'],$goal['kind'],$goal['kind'],$goal['identity_hash']);
         }
-        if(!$parts)return '<h2>Обновления по компьютерам</h2><p>Отчётов пока нет. Они появятся после запуска версии с контролем обновлений.</p>';
+        if(!$parts)return YandexUpdateAdminStatus::render().'<h2>Обновления по компьютерам</h2><p>Отчётов пока нет. Они появятся после запуска версии с контролем обновлений.</p>';
         $source='('.implode(' UNION ALL ',$parts).')';
         $where='1=1';
         $q=$this->pdo->prepare("SELECT d.stage,COUNT(*) AS total FROM $source d WHERE $where GROUP BY d.stage");$q->execute($args);
         $counts=['success'=>0,'pending'=>0,'error'=>0];
         foreach($q->fetchAll(\PDO::FETCH_ASSOC) as $r){$key=$r['stage']==='success'?'success':(in_array($r['stage'],['failed','blocked'],true)?'error':'pending');$counts[$key]+=(int)$r['total'];}
-        $html='<h2>Обновления по компьютерам</h2><p>Установилось: '.$counts['success'].' · Ожидают: '.$counts['pending'].' · Ошибки: '.$counts['error'].'</p>';
+        $html=YandexUpdateAdminStatus::render().'<h2>Обновления по компьютерам</h2><p>Установилось: '.$counts['success'].' · Ожидают: '.$counts['pending'].' · Ошибки: '.$counts['error'].'</p>';
         $html.='<form method="get"><input type="hidden" name="tab" value="updates"><label>Обновление <select name="update_kind"><option value="">Все</option>';
         foreach(['celikom'=>'CELIKOM','yandex'=>'Яндекс Музыка'] as $k=>$label)$html.='<option value="'.$k.'"'.(($query['update_kind']??'')===$k?' selected':'').'>'.$label.'</option>';
         $html.='</select></label> <label>Целевая версия <input name="target" value="'.$e($query['target']??'').'"></label> <button>Показать</button></form>';

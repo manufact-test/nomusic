@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createCurrentSourceRefresh} from "./current-source-refresh.mjs";
 
-function harness({status="playing",trackId="123",hasModule=true}={}) {
+function harness({status="playing",trackId="123",hasModule=true,moduleId=7123}={}) {
   class NativeYandexPlayback {
     constructor() {
       this.calls=[];
@@ -19,8 +19,8 @@ function harness({status="playing",trackId="123",hasModule=true}={}) {
     seek() {return "OFFICIAL_YANDEX_SEEK"}
   }
   const getter=Object.getOwnPropertyDescriptor(NativeYandexPlayback.prototype,"state").get;
-  function webpackRequire(id) {return id===7123 && hasModule ? {VE:NativeYandexPlayback}:null}
-  webpackRequire.m=hasModule?{7123:function actualPlayerFactory(){}}:{};
+  function webpackRequire(id) {return id===moduleId && hasModule ? {VE:NativeYandexPlayback}:null}
+  webpackRequire.m=hasModule?{[moduleId]:function actualPlayerFactory(){}}:{};
   return {NativeYandexPlayback,webpackRequire,getter};
 }
 
@@ -242,4 +242,11 @@ test('W216 actual CURRENT audio source overrides a matching cached entity, witho
  cross.isCrossing.value=true;assert.equal(r.sourceOwnership(identify),null,'native crossfade is not corrected');
  cross.isCrossing.value=false;audio.src=audio.currentSrc='original';assert.equal(r.sourceOwnership(identify),null,'original playback is not replaced based on stale cached data');
  r.dispose();
+});
+
+test("W218 signed 5.132 module address preserves paused source-only reload",async()=>{
+ const h=harness({moduleId:27277,status:"paused"}),r=createCurrentSourceRefresh();
+ assert.equal(r.attach(h.webpackRequire),true);const p=new h.NativeYandexPlayback();void p.state;
+ assert.equal(await r.request(),true);assert.deepEqual(p.calls,["QUALITY_CHANGE"]);
+ assert.equal(p.snapshot.playerState.status.value,"paused");assert.equal(p.snapshot.playerState.progress.value.position,73.42);r.dispose();
 });

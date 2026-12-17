@@ -11,6 +11,7 @@ on:
       - windows-companion/w81/**
       - .github/scripts/windows-yandex-*.mjs
       - .github/scripts/tests/windows-yandex-*.mjs
+      - windows-companion/w24/compatibility/official-yandex-builds-v3.json
 
 permissions:
   contents: read
@@ -40,7 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -ReportPath "$env:RUNNER_TEMP/yandex-watch.json"
+          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ReportPath "$env:RUNNER_TEMP/yandex-watch.json"
           $r=Get-Content "$env:RUNNER_TEMP/yandex-watch.json" -Raw | ConvertFrom-Json
           if ($r.status -notin @('already_supported','new_release_detected') -or
               $r.vendorVersion -notmatch '^5\.[0-9]{1,4}\.[0-9]{1,3}$') { throw 'YANDEX_WATCH_UNEXPECTED_STATE' }
@@ -94,14 +95,14 @@ jobs:
       - name: Verify approved reference and new signed vendor build in isolation
         shell: pwsh
         run: |
-          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -ForceVersion '5.129.0' -ValidateCandidate -StageOnly -RetainAsarPath "$env:RUNNER_TEMP/reference.asar" -ReportPath "$env:RUNNER_TEMP/reference.json"
+          ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ForceVersion '5.132.0' -ValidateCandidate -StageOnly -RetainAsarPath "$env:RUNNER_TEMP/reference.asar" -ReportPath "$env:RUNNER_TEMP/reference.json"
           $baseline=Get-Content "$env:RUNNER_TEMP/reference.json" -Raw | ConvertFrom-Json
-          $catalog=Get-Content windows-companion/w24/compatibility/official-yandex-builds-v2.json -Raw | ConvertFrom-Json
+          $catalog=Get-Content windows-companion/w24/compatibility/official-yandex-builds-v3.json -Raw | ConvertFrom-Json
           $pin=@($catalog.builds | Where-Object version -eq $baseline.exeVersion)
           if ($pin.Count -ne 1 -or $pin[0].exeSha256 -ne $baseline.exeSha256 -or $pin[0].asarSha256 -ne $baseline.asarSha256) { throw 'REFERENCE_PIN_MISMATCH' }
           $env:CELIKOM_W213_AUTOMATIC='1'
           try {
-            ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -ForceVersion $env:VENDOR_VERSION -ValidateCandidate -RetainAsarPath "$env:RUNNER_TEMP/candidate.asar" -ReportPath "$env:RUNNER_TEMP/candidate.json"
+            ./windows-companion/w81/Watch-YandexWindowsRelease.ps1 -CatalogPath windows-companion/w24/compatibility/official-yandex-builds-v3.json -ForceVersion $env:VENDOR_VERSION -ValidateCandidate -RetainAsarPath "$env:RUNNER_TEMP/candidate.asar" -ReportPath "$env:RUNNER_TEMP/candidate.json"
           } finally { Remove-Item Env:CELIKOM_W213_AUTOMATIC -ErrorAction SilentlyContinue }
       - name: Require matching vendor hook contract and actual method smoke
         id: contract
@@ -135,6 +136,7 @@ jobs:
           if (Test-Path "$env:RUNNER_TEMP/contract.json") {
             $contract=Get-Content "$env:RUNNER_TEMP/contract.json" -Raw | ConvertFrom-Json
             if ($contract.compatible -eq $false) { $reason='RUNTIME_CONTRACT_CHANGED' }
+            if ($contract.reasonCode -in @('PLAYER_LAYOUT_CHANGED','RUNTIME_CONTRACT_CHANGED','VENDOR_SMOKE_FAILED')) { $reason=$contract.reasonCode }
           }
           node .github/scripts/windows-yandex-status.mjs failed $env:VENDOR_VERSION $reason
           if ($LASTEXITCODE -ne 0) { throw 'W213_FAILURE_STATUS_PUBLISH_FAILED' }

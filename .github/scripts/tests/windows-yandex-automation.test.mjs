@@ -45,7 +45,7 @@ test('passing automatic checks append only catalog with exact tested parent and 
  const result=publish();assert.equal(result.status,0,result.stderr);
  const tree=result.calls.find(x=>x.path==='git/trees');
  assert.equal(tree.body.tree.length,1);
- assert.equal(tree.body.tree[0].path,'windows-companion/w24/compatibility/official-yandex-builds-v2.json');
+ assert.equal(tree.body.tree[0].path,'windows-companion/w24/compatibility/official-yandex-builds-v3.json');
  const catalog=JSON.parse(tree.body.tree[0].content);
  assert.equal(catalog.builds[0].exeSha256,exe);
  const commit=result.calls.find(x=>x.path==='git/commits');assert.deepEqual(commit.body.parents,[source]);

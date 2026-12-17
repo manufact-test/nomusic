@@ -605,7 +605,7 @@ final class AdminPanel
             'updates' => (new \Celikom\Update\UpdateDeliveryAdminView($this->pdo))->render($query),
             'support' => (new \Celikom\Support\SupportAdminView($this->pdo))->render($admin['csrf'],$this->positiveInt($query['ticket']??null) ?: 0,$this->positiveInt($query['page']??null) ?: 1,$this->positiveInt($query['message_page']??null) ?: 1,$this->positiveInt($query['account']??null) ?: 0,is_string($query['support_kind']??null)?$query['support_kind']:'all'),
             'promos' => (new \Celikom\Promo\PromoAdminView($this->pdo))->render($admin['csrf'],$this->positiveInt($query['page']??null) ?: 1,($query['create']??null)==='1',($query['activations']??null)==='1'),
-            'incidents' => (new \Celikom\Incident\IncidentAdminView($this->pdo))->render($admin['csrf']),
+            'incidents' => \Celikom\Update\YandexUpdateAdminStatus::render().(new \Celikom\Incident\IncidentAdminView($this->pdo))->render($admin['csrf']),
             'requests' => $this->requests($admin, $csrf, $query),
             'reports' => $this->reports($admin, $csrf, $query),
             'audit' => $this->auditLog($query),

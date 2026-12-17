@@ -849,8 +849,13 @@ public sealed partial class MainWindow
         var actionProblem = !playback.Enabled && !_resumeAfterNetworkFailure &&
             !_compactStarting && IsCompactActionError(_compactStartupText);
         var awaitingYandexUpdate = _hostReport?.Status == YandexHostStatus.UnsupportedVersion;
+        var waitingYandexClose = !playback.Enabled && !_integrationBusy &&
+            (_nativeInstallState == NativeInstallState.VerifiedVendorUpdate ||
+             _nativeInstallState == NativeInstallState.Active && !_installedModule.MatchesApplication) &&
+            TryGetYandexProcessRunning() == true;
         var problemText = awaitingYandexUpdate
-            ? "Яндекс Музыка обновилась. Состояние — в разделе «Обновление»."
+            ? "Яндекс Музыка обновилась. Состояние в разделе «Обновление»."
+            : waitingYandexClose ? "Для установки обновления закройте Яндекс Музыку на компьютере."
             : hostProblem ? hostHealth.Message :
             trackProblem ? trackHealth.Message :
             actionProblem ? _compactStartupText : "";
@@ -899,7 +904,7 @@ public sealed partial class MainWindow
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy
         // before/after VPN recovery and Next. Only exact decoder proof is green.
-        _compactVersionStatus.ForeColor = problemText.Length > 0 ? (awaitingYandexUpdate ? Secondary : Danger) :
+        _compactVersionStatus.ForeColor = problemText.Length > 0 ? Danger :
             _compactHoldingTrackTransition ? _compactVersionStatus.ForeColor :
             CompactPlaybackPresentation.StatusIsGreen(
                 versionStatusText, playback.Enabled, heartbeatFresh,

@@ -1,3 +1,4 @@
+import {vendorPlayerModuleId} from "../w23/vendor-player-module.mjs";
 /**
  * W60: version-pinned signed original Yandex in-place source refresh.
  * Observe the official 5.126.1 player class's existing state getter only.
@@ -9,7 +10,6 @@
  */
 const ALLOWED_STATUS = new Set(["playing", "paused"]);
 const CURRENT_STATUS = new Set(["playing", "paused", "stopped"]);
-const MODULE_ID = 7123;
 const MODULE_EXPORT = "VE";
 const KNOWN_RELOAD_REASON = "QUALITY_CHANGE";
 const EXACT_ID = /^[1-9][0-9]{0,23}$/;
@@ -41,11 +41,10 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
   function attach(webpackRequire) {
     if (disposed) return false;
     if (prototype) return true;
-    if (typeof webpackRequire !== "function" ||
-        typeof webpackRequire.m !== "object" ||
-        typeof webpackRequire.m[MODULE_ID] !== "function") return false;
+    const moduleId = vendorPlayerModuleId(webpackRequire);
+    if (moduleId === null) return false;
     let klass;
-    try { klass = webpackRequire(MODULE_ID)?.[MODULE_EXPORT]; }
+    try { klass = webpackRequire(moduleId)?.[MODULE_EXPORT]; }
     catch { return false; }
     if (typeof klass !== "function" || !klass.prototype ||
         typeof klass.prototype.reloadEntity !== "function") return false;

@@ -10,7 +10,7 @@ if (contract.schema!==1 || !contract.compatible || !contract.hookContractEqual |
  ![contract.baseline.modules,contract.candidate.modules,contract.baseline.roots,contract.candidate.roots].every(x=>Number.isSafeInteger(x)&&x>0) ||
  !required.every(x=>report.checks.includes(x)) || !/^5\.\d{1,4}\.\d{1,3}\.(?:r\d{5,12}|[0-9a-f]{20,64})$/.test(report.exeVersion) ||
  ![report.exeSha256,report.asarSha256].every(x=>/^[a-f0-9]{64}$/.test(x))) throw Error('AUTO_COMPATIBILITY_NOT_PROVEN');
-const path='windows-companion/w24/compatibility/official-yandex-builds-v2.json';
+const path='windows-companion/w24/compatibility/official-yandex-builds-v3.json';
 const repo=process.env.GITHUB_REPOSITORY;
 async function api(endpoint,method='GET',body) {
  const response=await fetch(`https://api.github.com/repos/${repo}/${endpoint}`,{
