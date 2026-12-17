@@ -128,12 +128,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
     // UI intent generation: callbacks from an older Start never overwrite Stop.
-    private long ownerControlIntentGeneration;
+    private volatile long ownerControlIntentGeneration;
     private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
     private NativeCurrentSong.Snapshot ownerVerifiedStartedSong;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
-    private boolean ownerManualStopped;
+    private volatile boolean ownerManualStopped;
     private boolean ownerManualStopPreferenceLoaded;
     private static final String OWNER_MOBILE_INTENT_PREFS="celikom_a1_mobile_controls";
     private static final String OWNER_MOBILE_STOP_KEY="manual_stop";
@@ -6988,6 +6988,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         return left!=null&&right!=null&&left.revision==right.revision
             &&left.id.equals(right.id);
     }
+    // A media metadata revision is not a new selected song.
+    private static boolean sameCustomerSongIdentity(NativeCurrentSong.Snapshot left,
+            NativeCurrentSong.Snapshot right) {
+        return left!=null&&right!=null&&left.id.equals(right.id);
+    }
 
     private static boolean ownerPlayerStopDispatched(String result) {
         return "EXACT_ACTIVE_PLAYER_STOP_DISPATCHED".equals(result)
@@ -7494,9 +7499,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-            if(current!=null&&!sameCustomerSongSnapshot(attempt.pinned,current)) {
+            if(!sameCustomerSongIdentity(attempt.pinned,current)
+                    ||selectedPublisherMediaSession()!=attempt.selectedSession
+                    ||!attempt.exactPublisherTrackId.equals(
+                        NATIVE_RENDERER_EVIDENCE.currentExactPublisherTrackIdForSource())) {
                 finishPublisherStartAttempt(activity,attempt,false,
-                    "CURRENT_TRACK_REVISION_CHANGED_DURING_START");
+                    "CURRENT_TRACK_SESSION_OR_SOURCE_CHANGED_DURING_START");
                 return;
             }
             NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
@@ -7510,7 +7518,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ||attempt.control.hasVerifiedCurrentTrackReplacement(
                     attempt.exactPublisherTrackId);
             if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
-                    &&approved&&sameCustomerSongSnapshot(attempt.pinned,current)) {
+                    &&approved&&sameCustomerSongIdentity(attempt.pinned,current)) {
                 if(!attempt.positionSeekRequested) {
                     String seek=attempt.reloadTicket.seekToOriginalPosition();
                     if(!"ORIGINAL_POSITION_SEEK_REQUESTED".equals(seek)) {
@@ -10694,11 +10702,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean rebound=!preserveStoppedTrack&&metadata!=null
             &&bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId);
         if(rebound)after=CURRENT_CUSTOMER_SONG.snapshot();
+        PublisherStartAttempt cancelledPublisherStart=null;
         if(after!=null) {
             synchronized(ownerRestoreLock) {
                 if(ownerPublisherStartAttempt!=null
-                        &&!sameCustomerSongSnapshot(after,ownerPublisherStartAttempt.pinned))
-                    ownerPublisherStartAttempt=null;
+                        &&(!sameCustomerSongIdentity(
+                            after,ownerPublisherStartAttempt.pinned)
+                            ||session!=ownerPublisherStartAttempt.selectedSession))
+                    cancelledPublisherStart=ownerPublisherStartAttempt;
                 if(ownerRestoreAttempt!=null
                         &&!sameCustomerSongSnapshot(after,ownerRestoreAttempt.pinned)) {
                     ownerRestoreAttempt.finished=true;
@@ -10729,6 +10740,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
             }
         }
+        if(cancelledPublisherStart!=null)
+            finishPublisherStartAttempt(null,cancelledPublisherStart,false,
+                "CURRENT_TRACK_OR_SESSION_CHANGED");
         if(session!=null&&previousSession==session&&before!=null&&after!=null
                 &&before.revision==after.revision) {
             CustomerMediaSessionIdentity selectedIdentity=
