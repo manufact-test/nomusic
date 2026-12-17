@@ -54,5 +54,13 @@ The owner correctly challenged the assumption that a new song-identity source wa
 - Source implementation commit: `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
 - Test/contract commit: `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`.
 - Test-only workflow [50003000516](https://github.com/manufact-test/nomusic/actions/runs/50003000516): **SUCCESS** — PHP status contract, Java state tests, WebPanel renderer, HTTP→Java Presence/CTA→embedded JS integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts.
-- Android source compile workflow [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569): **SUCCESS**. **Next owner APK 24025563 has not yet been built or issued.**
+- Android source compile workflow [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569): **SUCCESS**. **Owner APK 24025563 was built successfully** in workflow [50003206896](https://github.com/manufact-test/nomusic/actions/runs/50003206896), artifact 17092189410; HONOR 50 runtime acceptance remains pending.
 - No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
+
+
+## Owner APK 24025563 build record
+
+- Workflow [50003206896](https://github.com/manufact-test/nomusic/actions/runs/50003206896): SUCCESS; exactly one APK in artifact `17092189410`.
+- Direct APK SHA-256: `101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3`; size 72,019,948 bytes.
+- Package `pro.celikom.yandex.nativeclonelab`; versionCode 24025563; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; UPDATE_EXISTING over 24025562.
+- Build provenance explicitly says `audio_tested=false`, `native_runtime_tested=false`, `product_release=false`. Redroid guest APEX/infra failure occurred before install; owner phone test is still required.
