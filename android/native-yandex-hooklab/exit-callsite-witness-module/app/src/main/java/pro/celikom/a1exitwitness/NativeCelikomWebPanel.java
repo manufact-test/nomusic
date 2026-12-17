@@ -82,7 +82,8 @@ final class NativeCelikomWebPanel {
         send("state",modeSnapshot());
     }
     private final NativeWindowSongPresence windowPresence;
-    private final String initialAction;
+    // Notification actions are delivered into the already open WebView.
+    private String pendingInitialAction;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private Dialog dialog;
     private WebView web;
@@ -115,7 +116,7 @@ final class NativeCelikomWebPanel {
         this.control=control;
         this.songState=songState;
         this.commands=commands;
-        this.initialAction=initialAction;
+        this.pendingInitialAction=initialAction;
         try {
             android.content.pm.PackageInfo info=activity.getPackageManager()
                 .getPackageInfo(activity.getPackageName(),0);
@@ -250,15 +251,46 @@ final class NativeCelikomWebPanel {
             NativeCurrentSong songState,Commands commands,String initialAction) {
         if(activity==null||activity.isFinishing()||activity.isDestroyed()
                 ||control==null||songState==null||commands==null)return false;
+        // Dialog/WebView lifecycle is main-thread confined. Both launcher C and
+        // notification are routed here; neither may stack a second native window.
+        if(Looper.myLooper()!=Looper.getMainLooper())return false;
+        NativeCelikomWebPanel existing=activePanel==null?null:activePanel.get();
+        if(existing!=null&&existing.dialog!=null&&existing.web!=null) {
+            if(existing.activity==activity&&!existing.activity.isFinishing()
+                    &&!existing.activity.isDestroyed()) {
+                existing.activate(initialAction);
+                return true;
+            }
+            // A Dialog belongs to its Activity. On an Activity replacement we
+            // must close the old window before attaching a new one.
+            existing.dialog.dismiss();
+        }
         try {
             NativeCelikomWebPanel panel=new NativeCelikomWebPanel(
                 activity,control,songState,commands,initialAction);
-            panel.open();
             activePanel=new java.lang.ref.WeakReference<>(panel);
+            panel.open();
             return true;
         }catch(Throwable failed) {
+            NativeCelikomWebPanel active=activePanel==null?null:activePanel.get();
+            if(active!=null&&active.web==null)activePanel=null;
             return false; // Preserve original app if WebView provider is unavailable.
         }
+    }
+
+    /** Existing live panel: keep its WebView, forms and pending upload intact. */
+    private void activate(String action) {
+        if(dialog==null||web==null)return;
+        if("upload".equals(action)||"suggest".equals(action)) {
+            if(pageReady&&dialog.isShowing()&&!initialHydrationInProgress) {
+                send("notification-action",json("action",action));
+            }else {
+                pendingInitialAction=action;
+                initialActionSent=false;
+            }
+        }
+        if(dialog.isShowing()&&dialog.getWindow()!=null)
+            dialog.getWindow().getDecorView().requestFocus();
     }
 
     private void open() {
@@ -303,10 +335,12 @@ final class NativeCelikomWebPanel {
                             ||activity.isDestroyed()||!initialHydrationInProgress)return;
                     songState.addObserver(songObserver);
                     publishSongState(songState.state(),()->snapshot(()->{
-                        if(initialAction!=null&&!initialActionSent) {
+                        if(pendingInitialAction!=null&&!initialActionSent) {
+                            String action=pendingInitialAction;
+                            pendingInitialAction=null;
                             initialActionSent=true;
                             initialActionDispatchAllowed=true;
-                            send("notification-action",json("action",initialAction),
+                            send("notification-action",json("action",action),
                                 NativeCelikomWebPanel.this::revealInitialPanel);
                         } else {
                             revealInitialPanel();
@@ -332,6 +366,7 @@ final class NativeCelikomWebPanel {
         }
         dialog.setOnDismissListener(ignored->{
             if(activePanel!=null&&activePanel.get()==this)activePanel=null;
+            pendingInitialAction=null;
             pageReady=false;
             initialHydrationInProgress=false;
             initialActionDispatchAllowed=false;
