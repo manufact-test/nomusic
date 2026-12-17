@@ -78,8 +78,9 @@ final class NativePublisherFreshSourceReplay {
                     ||args.get(i)!=null&&!params[i].isInstance(args.get(i)))
                 return false;
         }
-        return args.get(0)!=null&&args.get(1)!=null&&args.get(2)!=null
-            &&args.get(7)!=null&&args.get(8)!=null;
+        // Optional publisher policy/context parameters may legitimately be
+        // null in the original call. Replay their ORIGINAL values unchanged.
+        return args.get(0)!=null&&args.get(1)!=null&&args.get(2)!=null;
     }
 
     /** Called only after the real signed publisher selector returns normally. */
