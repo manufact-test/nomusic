@@ -40,6 +40,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     private final NotificationManager manager;
     private final Icon smallIcon;
     private volatile boolean active;
+    private volatile boolean closed;
 
     NativeCelikomNotification(Context app,NativeCurrentSong songState,
             NativeOwnerControlPlane control) {
@@ -87,6 +88,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     /** Never open a system permission prompt automatically; publish only if already granted. */
     void refreshIfPermissionGranted() {
+        if(closed)return;
         active=true;
         if(targetContext==null||manager==null)return;
         if(Build.VERSION.SDK_INT>=33
@@ -115,6 +117,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     private void update(NativeCurrentSong.State state) {
+        if(closed)return;
         if(state==null||targetContext==null||manager==null)return;
         // Keep the exact selected Yandex song visible even when CELIKOM is
         // disabled, so the owner can distinguish "Отключено" from "Пауза".
@@ -256,6 +259,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     void close() {
+        closed=true;
+        active=false;
         presence.close();
         if(songState!=null)songState.removeObserver(this);
         if(manager!=null)try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
