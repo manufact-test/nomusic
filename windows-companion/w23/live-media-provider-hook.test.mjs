@@ -38,7 +38,7 @@ test("W188 follows the official 5.129 VE -> MediaController -> MediaPlayer -> ge
     reloadEntity() {}
   }
   const requireFn = id => id === 7123 ? { VE: Player } : null;
-  requireFn.m = { 7123() {} };
+  requireFn.m = { 7123() {/* signed player: reloadEntity playbackState mediaController */} };
   const events = [];
   const adapter = {
     attach(proto) {

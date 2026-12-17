@@ -53,7 +53,7 @@ function harness() {
    }
  }
  const req=id=>id===7123?{VE:Player}:null;
- req.m={7123:function player(){}};
+ req.m={7123:function player(){/* signed player: reloadEntity playbackState mediaController */}};
  const chunks=[];chunks.push=p=>{p[2](req);return 1;};chunks.pop=()=>null;
  const window={location:{protocol:"musicapplication:",hostname:"desktop",origin:"null"},
     webpackChunk_N_E:chunks,addEventListener:(name,fn)=>{handlers[name]=fn;}};

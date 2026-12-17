@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - .github/workflows/windows-w215-yandex-51320-candidate.yml
+      - .github/workflows/windows-w218-yandex-51320-candidate.yml
       - windows-companion/w15/Celikom.Companion/**
       - windows-companion/w15/Celikom.Companion.Tests/**
       - windows-companion/w22/**

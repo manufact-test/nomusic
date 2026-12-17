@@ -1,4 +1,4 @@
-import {vendorPlayerModuleId} from "./vendor-player-module.mjs";
+import {hasVendorPlayerModule} from "./vendor-player-module.mjs";
 import { createNativeResourceAdapter } from "../w22/native-resource-adapter.mjs";
 import { createCurrentSourceRefresh } from "../w60/current-source-refresh.mjs";
 import { createLiveMediaProviderHook } from "./live-media-provider-hook.mjs";
@@ -917,7 +917,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     } catch {}
     // Wait for the current player/mediaProvider instance. Do not bind the
     // unrelated endpoint wrapper while the pinned player class is present.
-    if (vendorPlayerModuleId(webpackRequire) !== null) return false;
+    if (hasVendorPlayerModule(webpackRequire)) return false;
     return attachEndpointFallback(webpackRequire);
   }
 
@@ -935,7 +935,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
           window.webpackChunk_N_E.push([[tag], {}, r => { webpackRequire = r; }]);
           window.webpackChunk_N_E.pop();
         } catch {}
-        if (webpackRequire?.m && vendorPlayerModuleId(webpackRequire) === null)
+        if (webpackRequire?.m && !hasVendorPlayerModule(webpackRequire))
           attachEndpointFallback(webpackRequire);
       }
       if (!attached) { report("RESOURCE_HOOK_MISSING"); clearInterval(finder); }

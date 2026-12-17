@@ -20,7 +20,7 @@ function harness({status="playing",trackId="123",hasModule=true,moduleId=7123}={
   }
   const getter=Object.getOwnPropertyDescriptor(NativeYandexPlayback.prototype,"state").get;
   function webpackRequire(id) {return id===moduleId && hasModule ? {VE:NativeYandexPlayback}:null}
-  webpackRequire.m=hasModule?{[moduleId]:function actualPlayerFactory(){}}:{};
+  webpackRequire.m=hasModule?{[moduleId]:function actualPlayerFactory(){/* signed player: reloadEntity playbackState mediaController */}}:{};
   return {NativeYandexPlayback,webpackRequire,getter};
 }
 

@@ -47,3 +47,18 @@ Local:262 native/vendor JS checks PASS; real signed5.132 source ownership smoke
 PASS, self-contract+actual getter/method smoke PASS. Monitor fixtures check
 global failure, stale scheduling, new vendor vs old ready, malformed inputs.
 Pending: final source CI, actual backend deployment, signed .91 validation/OTA.
+
+Backend deployed50153520129 SUCCESS: PHP syntax, real admin rendering over a
+read-only DB transaction and fresh monitor snapshot passed. Independent systemd
+poll every60sec installed; global failure is visible on Updates/Incidents.
+
+Real5.132 archive also contains a REUSED unrelated7123 lazy factory. Selector
+now inspects only the two exact factory texts for player vocabulary before any
+execution, rejects unknown/ambiguous factories, and renderer refuses endpoint
+fallback while any genuine player factory is present. Both real signed .129
+and .132 source ownership smokes pass using REAL module factory declarations
+(compiled, never executed) rather than an empty fake factory.
+New .132 CI first attempt failed because proposed native-test pin also enabled
+production status publication without a token. Fixed by creating only the
+disposable test catalog; candidate gate retains contents:read permission.
+No failed build/pin was promoted. New candidate gate path trigger corrected.

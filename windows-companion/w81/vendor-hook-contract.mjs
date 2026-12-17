@@ -78,7 +78,7 @@ export function inspectVendorHookContract(sources) {
       const state=get('state'),reload=get('reloadEntity');
       const fields=new Set();walk(n,x=>{if(x.type==='MemberExpression'&&x.object?.type==='ThisExpression')fields.add(x.property?.name);});
       if(!['playbackState','mediaController'].every(x=>fields.has(x)))throw Error('PLAYER_DISCOVERY_FIELDS_CHANGED');
-      players.push({moduleId:Number(id),digest:hash([normalized(state,imports),normalized(reload,imports)]),
+      players.push({moduleId:Number(id),factory:source.slice(fn.start,fn.end),digest:hash([normalized(state,imports),normalized(reload,imports)]),
        state:source.slice(state.start,state.end),reload:source.slice(reload.start,reload.end)});
      }
      if(get('getFileInfo')&&get('getMediaSource')&&get('getFileInfoBatchRequest')) {
@@ -112,7 +112,7 @@ export async function smokeVendorHook(contract) {
  player.mediaController={currentMediaPlayer:current};
  player.playbackState={queueState:{},playerState:{}};
  const moduleId=contract.player.moduleId ?? 7123;
- const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId](){}};
+ const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId]:vm.runInContext('('+contract.player.factory+')',context,{timeout:100})};
  const hook=createLiveMediaProviderHook();
  try {
   assert.equal(hook.attach(req),true);
@@ -163,7 +163,7 @@ export async function smokeVendorSourceOwnership(contract, {
  const player=new Player();player.mediaController={currentMediaPlayer:{value:{mediaProvider:{getFileInfoProvider:provider,getMediaSource(){}}}}};
  player.playbackState={queueState:{currentEntity:{value:{entity:{data:{meta:{id:'999'}}}}}},playerState:{status:{value:'playing'}}};
  const moduleId=contract.player.moduleId ?? 7123;
- const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId](){}};
+ const req=id=>id===moduleId?{VE:Player}:null;req.m={[moduleId]:vm.runInContext('('+contract.player.factory+')',context,{timeout:100})};
  const replies=new Map(),events=[];
  const origin='https://api.celikom.example',expires=Math.floor(Date.now()/1000)*1000+120000;
  const grant=id=>({trackId:id,approved:true,entitled:true,mimeType:'audio/mpeg',expiresAt:expires,

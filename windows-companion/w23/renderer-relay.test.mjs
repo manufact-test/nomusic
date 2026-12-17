@@ -95,7 +95,7 @@ function createRenderer({
   const requireFn=id=>id==="native-resource"?{Resource}:
     id===moduleId && withPlayer?{VE:NativeYandexPlayer}:null;
   requireFn.m={"native-resource":function resourceFactory(){return '"get-file-info"';}};
-  if(withPlayer)requireFn.m[moduleId]=function actualYandexPlaybackFactory(){};
+  if(withPlayer)requireFn.m[moduleId]=function actualYandexPlaybackFactory(){/* signed player: reloadEntity playbackState mediaController */};
   const chunks=[];
   chunks.push=packet=>{packet[2](requireFn);return 1;};
   chunks.pop=()=>null;
