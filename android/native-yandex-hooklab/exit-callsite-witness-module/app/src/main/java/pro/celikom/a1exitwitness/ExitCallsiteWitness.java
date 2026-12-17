@@ -127,6 +127,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile Context diagnosticContext;
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
+    private long ownerAutoStartInFlightIntent=-1L;
     // UI intent generation: callbacks from an older Start never overwrite Stop.
     private volatile long ownerControlIntentGeneration;
     private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
@@ -11836,6 +11837,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerManualStartSong=null;
                     ownerManualStartMediaSession=null;
                     ownerAutoStartInFlight=false;
+                    ownerAutoStartInFlightIntent=-1L;
                     ownerAutoStartRetryAfterMs=0L;
                     synchronized(ownerRestoreLock) {
                         ownerPublisherStartAttempt=null;
@@ -12175,6 +12177,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         if(!control.hasSession()) {
+            clearManualStartIfCurrent(ownerManualStartSong,ownerControlIntentGeneration);
             ownerAutoStartStatus="НЕТ СЕССИИ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","NO_SESSION");
@@ -12182,17 +12185,31 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         long now=System.currentTimeMillis();
         if(ownerAutoStartInFlight || now<ownerAutoStartRetryAfterMs) {
+            if(!ownerAutoStartInFlight)
+                clearManualStartIfCurrent(ownerManualStartSong,ownerControlIntentGeneration);
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
         ownerAutoStartInFlight=true;
         final long intentGeneration=ownerControlIntentGeneration;
+        ownerAutoStartInFlightIntent=intentGeneration;
         ownerAutoStartStatus="ПРОВЕРКА";
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
-            if(ownerManualStopped||ownerControlIntentGeneration!=intentGeneration)
-                return; // A newer Stop/Start owns the mode and pending song.
+            if(ownerManualStopped||ownerControlIntentGeneration!=intentGeneration) {
+                // Older responses must not finish the newer command; release
+                // only the slot owned by this callback, then retry latest Start.
+                synchronized(ExitCallsiteWitness.this) {
+                    if(ownerAutoStartInFlightIntent==intentGeneration) {
+                        ownerAutoStartInFlight=false;
+                        ownerAutoStartInFlightIntent=-1L;
+                    }
+                }
+                if(!ownerManualStopped)
+                    autoStartOwnerIfSession(activity);
+                return;
+            }
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
                 :"not_entitled".equals(code)?"НЕТ ДОСТУПА"
@@ -12203,6 +12220,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"ОШИБКА";
             synchronized(ExitCallsiteWitness.this) {
                 ownerAutoStartInFlight=false;
+                ownerAutoStartInFlightIntent=-1L;
                 // A failed refresh may already have rotated the token on the
                 // server. Never automatically replay it from an activity resume.
                 ownerStartRequiresLogin="login_required".equals(code)
@@ -12259,7 +12277,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 }
                 if(manual!=null)requestManualCurrentTrackStart(activity,control,manual);
             } else {
-                ownerManualStartSong=null;
+                clearManualStartIfCurrent(ownerManualStartSong,intentGeneration);
             }
             updateDiagnosticButtonStatus(activity,status);
             String event="enabled".equals(code)?"ENABLED"
@@ -12278,16 +12296,21 @@ public final class ExitCallsiteWitness extends XposedModule {
      * current original source setter. NativeCurrentSong ID+revision remains
      * only the UI/session pin and must never be used as a publisher TrackID.
      */
+    private void clearManualStartIfCurrent(
+            NativeCurrentSong.Snapshot pinned,long intentGeneration) {
+        if(ownerControlIntentGeneration!=intentGeneration
+                ||!sameCustomerSongIdentity(ownerManualStartSong,pinned))return;
+        ownerManualStartSong=null;
+        ownerManualStartMediaSession=null;
+    }
+
     private void requestManualCurrentTrackStart(
             Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
         final long intentGeneration=ownerControlIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
-            if(sameCustomerSongIdentity(ownerManualStartSong,manual)) {
-                ownerManualStartSong=null;
-                ownerManualStartMediaSession=null;
-            }
+            clearManualStartIfCurrent(manual,intentGeneration);
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_GRANT_WAIT");
             return;
         }
@@ -12331,8 +12354,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         control.whenCurrentTrackAudioReady(exactPublisherTrackId,ready->{
             if(ownerManualStopped||!control.enabled()
                     ||ownerControlIntentGeneration!=intentGeneration) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
+                clearManualStartIfCurrent(manual,intentGeneration);
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_RESELECT");
                 return;
             }
@@ -12348,14 +12370,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ||ownerManualStartMediaSession!=null
                                 &&ownerManualStartMediaSession!=selectedPublisherMediaSession()))
                     ||(live==null&&!savedPinStillMatches)) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
+                clearManualStartIfCurrent(manual,intentGeneration);
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START",currentSnapshotMismatch(manual));
                 return;
             }
             if(!"grant_ready".equals(ready)) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
+                clearManualStartIfCurrent(manual,intentGeneration);
                 ownerAutoStartStatus="ОШИБКА";
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","CURRENT_GRANT_NOT_READY");
                 if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
@@ -12366,8 +12386,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             String callbackPublisherTrackId=NATIVE_RENDERER_EVIDENCE
                 .currentExactPublisherTrackIdForSource();
             if(!exactPublisherTrackId.equals(callbackPublisherTrackId)) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
+                clearManualStartIfCurrent(manual,intentGeneration);
                 ownerAutoStartStatus="ОШИБКА";
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
                     "CURRENT_PUBLISHER_TRACK_ID_CHANGED");
