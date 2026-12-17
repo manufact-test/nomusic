@@ -33,6 +33,36 @@ CONTINUATIONS=("Lkotlin/coroutines/Continuation;",
  "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
  "Lkotlin/coroutines/jvm/internal/BaseContinuationImpl;")
 
+def field_read_cfg_alias(cfg,source_pc,target_pc,required_reg):
+    """Prove one concrete no-overwrite path between exact signed field reads.
+
+    Existence is NOT all-path dominance or a proof of selected runtime Source.
+    Return both a clean and an overwritten path flag, fail closed on ambiguity.
+    """
+    if source_pc not in cfg["by_pc"] or target_pc not in cfg["by_pc"]:
+        return {"clean_path_exists":False,"overwritten_path_exists":False,
+                "same_dex_method":False}
+    stack=[(next_pc,False) for next_pc in cfg["successors"][source_pc]]
+    seen=set()
+    clean=False
+    dirty=False
+    while stack:
+        pc,was_written=stack.pop()
+        if (pc,was_written) in seen:continue
+        seen.add((pc,was_written))
+        if len(seen)>40000:raise ValueError("A1414_ALIAS_CFG_BOUND")
+        if pc==target_pc:
+            if was_written:dirty=True
+            else:clean=True
+            continue
+        op,words=cfg["by_pc"][pc]
+        now=was_written or audit.written_register(op,words)==required_reg
+        for successor in cfg["successors"].get(pc,()):
+            stack.append((successor,now))
+    return {"clean_path_exists":clean,"overwritten_path_exists":dirty,
+            "same_dex_method":True}
+
+
 def category_descriptor(desc):
     if desc in CONTINUATIONS or "Continuation;" in desc:
         return "CONTINUATION"
@@ -275,6 +305,22 @@ def inspect(splits):
                             for typ in ("LtCa;","LOf6;","LSl6;","LiLb;"))
                 ][:4],
             })
+        field_flow={}
+        if marker=="d95ba9e2c0c79179":
+            cfg=audit.build_dex_control_flow(dex,code)
+            source_to_item=field_read_cfg_alias(cfg,11,82,8)
+            item_to_track=field_read_cfg_alias(cfg,82,122,2)
+            item_to_async_track=field_read_cfg_alias(cfg,82,229,2)
+            field_by_pc={x["pc"]:x for x in reads}
+            field_flow={
+                "captured_source_to_item":source_to_item,
+                "item_to_track_wrapper":item_to_track,
+                "item_to_async_track_wrapper":item_to_async_track,
+                "source_field_reread_is_same_field_reference":
+                    field_by_pc.get(11,{}).get("field_token")==
+                    field_by_pc.get(403,{}).get("field_token"),
+                "source_item_track_are_single_runtime_selected_objects_proven":False,
+            }
         invokes=[]
         for _pc,op,words in ins:
             if op not in audit.INVOKES:continue
@@ -297,6 +343,7 @@ def inspect(splits):
                 role:sum(1 for x in reads if x["role"]==role and x["receiver_is_exact_this"])
                 for role in sorted(important)},
             "typed_field_reads":reads[:40],
+            "source_item_track_cfg_alias_evidence":field_flow,
             "typed_direct_invokes":invokes[:40],
             "bounded_all_selected_fields":len(reads)<=40,
             "bounded_all_selected_invokes":len(invokes)<=40,
