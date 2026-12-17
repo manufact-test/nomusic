@@ -20,6 +20,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Provision Android signature tools (read-only original verification)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
       - name: Fetch pinned original 2025 signed publisher binary to ephemeral runner
         shell: bash
         env:
