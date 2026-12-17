@@ -76,6 +76,49 @@ public final class CelikoFileInfoResponsePatcherTest {
         check(!rejected.applied,"FOREIGN_HOST_REJECTED");
         check("aac".equals(untouched.downloadInfo.codec),"REJECTED_BODY_UNCHANGED");
 
-        System.out.println("CELIKOM_FILEINFO_RESPONSE_REPLACEMENT_PASS");
+        // A1-410: exact signed publisher TrackID is the ONLY owner toggle key.
+        // Show that a Stop can reverse the previous in-place mutation without
+        // ever guessing a new original URL, and Start can reapply a NEW grant.
+        String exactId="123456789012345678901234";
+        GetFileInfoDto playing=new GetFileInfoDto();
+        check(CelikoFileInfoResponsePatcher.patch(
+            playing,replacement,exactId).applied,"OWNER_SNAPSHOT_PATCHED");
+        check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
+            "999999999") == 0,"WRONG_TRACK_CANNOT_RESTORE");
+        check(replacement.equals(playing.downloadInfo.url),
+            "WRONG_TRACK_DID_NOT_MUTATE");
+        check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
+            exactId)==1,"OWNER_STOP_ORIGINAL_RESTORED");
+        check("https://storage.yandex.net/original-a".equals(playing.downloadInfo.url)
+                &&playing.downloadInfo.urls.size()==2
+                &&"aac".equals(playing.downloadInfo.codec)
+                &&"0123456789abcdef0123456789abcdef".equals(playing.downloadInfo.key)
+                &&Integer.valueOf(192).equals(playing.downloadInfo.bitrate),
+            "ALL_ORIGINAL_FIELDS_RESTORED");
+        check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
+            exactId)==0,"REPEATED_STOP_IS_IDEMPOTENT");
+        String newer="https://api.celikom.com/api/v1/audio/123456?token=def&expires=1900000001&sid=8";
+        check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
+            exactId,"https://other.invalid/file.mp3")==0,
+            "UNSIGNED_URL_CANNOT_REAPPLY");
+        check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
+            exactId,newer)==1,"OWNER_START_REPATCHED");
+        check(newer.equals(playing.downloadInfo.url)
+                &&newer.equals(playing.downloadInfo.urls.get(0))
+                &&"mp3".equals(playing.downloadInfo.codec)
+                &&CelikoCipherPassthrough.markerKey().equals(playing.downloadInfo.key),
+            "START_APPLIES_CURRENT_SIGNED_URL");
+        check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
+            exactId,newer)==0,"REPEATED_START_IDEMPOTENT");
+        check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
+            exactId)==1,"SECOND_STOP_STILL_REVERSIBLE");
+        playing.downloadInfo.codec="opus"; // Publisher mutation must veto, never clobber.
+        check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
+            exactId,newer)==0,"MUTATED_PUBLISHER_DTO_REJECTED");
+        check("opus".equals(playing.downloadInfo.codec)
+                &&"https://storage.yandex.net/original-a"
+                    .equals(playing.downloadInfo.url),
+            "FAILED_REAPPLY_HAS_NO_PARTIAL_WRITES");
+                System.out.println("CELIKOM_FILEINFO_RESPONSE_REPLACEMENT_PASS");
     }
 }
