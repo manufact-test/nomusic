@@ -20,9 +20,9 @@ assert.equal(startup.includes('send("refresh-song")'), false,
   "WebPanel startup must hydrate the current snapshot without a presence request");
 assert.equal(script.includes('send("refresh-song-force")'), false,
   "opening Suggest/Upload panels must not force a repeat presence request");
-const start = script.indexOf("function renderCurrentSong(data) {");
+const start = script.indexOf("function renderMode() {");
 const end = script.indexOf("\nfunction accountView(screen) {", start);
-assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
+assert.ok(start >= 0 && end > start, "Could not isolate the embedded mode and current-song renderer functions");
 const rendererSource = script.slice(start, end);
 
 const buildRenderer = new Function([
@@ -48,7 +48,7 @@ const buildRenderer = new Function([
   "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\",",
   "  canSuggest: false, canUpload: false",
   "};",
-  "let signed = false, enabled = false, uploading = false, chosen = false;",
+  "let signed = false, enabled = false, mode = \"STOPPED\", uploading = false, chosen = false;",
   rendererSource,
   "return { renderCurrentSong, q, get state() { return currentSongState; } };"
 ].join("\n"));
