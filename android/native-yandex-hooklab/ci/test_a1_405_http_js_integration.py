@@ -91,6 +91,12 @@ class Fixture(BaseHTTPRequestHandler):
                 # Test-only mock of a pre-existing catalogue row; never proof of live DB.
                 ("Хлоп-Хлоп", "GUF, Птаха", "Город дорог"): ("42498648", "approved"),
                 ("Ансамбль", "А, Б, В", "Альбом"): ("9201", "approved"),
+                # Production-confirmed SQL rows, represented as local HTTP fixtures.
+                # These are tests of the general resolver, not runtime hardcoded IDs.
+                ("Сверху видно всё", "GUF, Tandem Foundation", "Дома"):
+                    ("27323568", "approved"),
+                ("Кокаин  2025", "Не будите спящих", ""):
+                    ("148475008", "approved"),
             }
             if title == "Два издания":
                 result = {"status": "unknown", "reason": "ambiguous"}
@@ -149,7 +155,7 @@ def main():
             must(result.returncode == 0,
                  "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 24, f"Expected 24 status payloads, received {len(rows)}")
+            must(len(rows) == 26, f"Expected 26 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
@@ -170,6 +176,20 @@ def main():
             must(any(path.endswith("by-metadata") and q.get("artist") == ["А, Б, В"]
                      for path,q,_raw in Fixture.hits),
                  "Three-artist reordered metadata never reached the existing exact endpoint")
+            must(any(path.endswith("by-metadata") and
+                         q.get("title") == ["Сверху видно всё"] and
+                         q.get("artist") == ["GUF, Tandem Foundation"] and
+                         q.get("album") == ["Дома"] and
+                         q.get("duration_ms") == ["233090"]
+                     for path,q,_raw in Fixture.hits),
+                 "Owner feat suffix did not reach a verified exact catalogue tuple")
+            must(any(path.endswith("by-metadata") and
+                         q.get("title") == ["Кокаин  2025"] and
+                         q.get("artist") == ["Не будите спящих"] and
+                         q.get("album") == [""] and
+                         q.get("duration_ms") == ["226920"]
+                     for path,q,_raw in Fixture.hits),
+                 "Owner remaster did not reach the verified legacy exact tuple")
             must(not any(path.endswith("/version-status") and
                          q.get("track_id") == ["42498648"] for path,q,_raw in Fixture.hits),
                  "Approved artist-order match improperly fell through to current-ID lookup")
