@@ -82,9 +82,9 @@ Build 49894245825, artifact 17042794846, versionCode 24025559, SHA-256 5b2a2225b
    source setter, renderer, reselect и playback не трогаются.
 
 Source commit: 98fc50ef8b533cddca74d1d71cc0a5b39c618c28.
-Test-only workflow 50002427774: SUCCESS (HTTP → Java Presence/CTA → embedded JS,
+Test-only workflow 50003000516: SUCCESS (HTTP → Java Presence/CTA → embedded JS,
 Java state, WebPanel, retained A1-392/393/396/397 and privacy/artifact contracts).
-Android source compile workflow 50002197569 was still running when this note was added.
+Android source compile workflow 50002197569: SUCCESS.
 Следующая owner APK НЕ собрана и НЕ выдавалась. Не просить владельца тестировать промежуточные
 версии; сначала дождаться source compile PASS, затем один build-only APK и один прогон.
 Аудиокод остаётся замороженным.
