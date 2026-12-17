@@ -3,7 +3,6 @@ package pro.celikom.a1exitwitness;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.net.URI;
-import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -59,13 +58,16 @@ final class CelikoFileInfoResponsePatcher {
     // The original publisher DTO is modified IN PLACE by the accepted patch.
     // Preserve its exact pre-patch fields for the explicit current-track
     // Stop/Start switch. Never persist URLs or touch another TrackID.
+    // Keep only a SMALL bounded strong in-memory pin: a Retrofit DTO can be
+    // collected immediately after the initial patch while its URL still plays.
+    // A weak reference made every later owner Stop/Start unable to restore it.
     private static final long SNAPSHOT_TTL_MS=15L*60L*1000L;
     private static final int SNAPSHOT_LIMIT=16;
     private static final ArrayDeque<OwnerSnapshot> ownerSnapshots=new ArrayDeque<>();
 
     private static final class OwnerSnapshot {
         final String trackId;
-        final WeakReference<Object> owner;
+        final Object owner;
         final Field[] fields;
         final Object[] original;
         final Object[] patched;
@@ -74,7 +76,7 @@ final class CelikoFileInfoResponsePatcher {
         OwnerSnapshot(String trackId,Object info,List<Change> changes)
                 throws IllegalAccessException {
             this.trackId=trackId;
-            owner=new WeakReference<>(info);
+            owner=info;
             fields=new Field[changes.size()];
             original=new Object[changes.size()];
             patched=new Object[changes.size()];
@@ -87,8 +89,7 @@ final class CelikoFileInfoResponsePatcher {
             createdAt=System.currentTimeMillis();
         }
         boolean valid(long now) {
-            return now>=createdAt&&now-createdAt<=SNAPSHOT_TTL_MS
-                &&owner.get()!=null;
+            return now>=createdAt&&now-createdAt<=SNAPSHOT_TTL_MS;
         }
     }
 
@@ -103,7 +104,7 @@ final class CelikoFileInfoResponsePatcher {
         try {
             prune(System.currentTimeMillis());
             for(OwnerSnapshot s:ownerSnapshots)
-                if(s.owner.get()==info)return; // Never replace an ORIGINAL snapshot.
+                if(s.owner==info)return; // Never replace an ORIGINAL snapshot.
             ownerSnapshots.addLast(new OwnerSnapshot(exactTrackId,info,changes));
             prune(System.currentTimeMillis());
         }catch(Throwable ignored) { /* Bookkeeping never blocks the audio patch. */ }
@@ -134,7 +135,7 @@ final class CelikoFileInfoResponsePatcher {
     // Only overwrite fields when EVERY field still has the state CELIKOM
     // last installed. A publisher mutation vetoes the entire transition.
     private static boolean toggle(OwnerSnapshot s,boolean alternate,String url) {
-        Object info=s.owner.get();
+        Object info=s.owner;
         if(info==null||s.active==alternate)return false;
         Object[] expected=alternate?s.original:s.patched;
         if(!matches(s,info,expected))return false;
@@ -183,7 +184,7 @@ final class CelikoFileInfoResponsePatcher {
         if(exactTrackId==null)return false;
         prune(System.currentTimeMillis());
         for(OwnerSnapshot s:ownerSnapshots) {
-            Object info=s.owner.get();
+            Object info=s.owner;
             if(exactTrackId.equals(s.trackId)&&!s.active&&info!=null
                     &&matches(s,info,s.original))
                 return true;
