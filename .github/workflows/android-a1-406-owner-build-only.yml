@@ -27,6 +27,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_406_owner_build_gates.py'
       - 'docs/android/A1-406-*'
       - '.github/workflows/android-a1-406-status-controls-jvm.yml'
       - '.github/workflows/android-a1-406-owner-build-only.yml'
@@ -103,6 +104,17 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+
+      - name: Fail-closed A1-406 version, signature and UPDATE_EXISTING gates BEFORE heavy build
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_owner_build_gates.py -v
+          test "$GITHUB_REPOSITORY" = manufact-test/nomusic
+          test "$GITHUB_REF_NAME" = experiment/android-a1-406-start-stop-owner-20261217
+          test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 406
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025566
+          test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
         with:
@@ -376,8 +388,8 @@ jobs:
             echo "Если Android требует удаления — прервать установку."
             echo
             cat "$bundle/README-A1-406-RU.txt"
-          } > "$bundle/README-A1-405-RU.tmp"
-          mv "$bundle/README-A1-405-RU.tmp" "$bundle/README-A1-406-RU.txt"
+          } > "$bundle/README-A1-406-RU.tmp"
+          mv "$bundle/README-A1-406-RU.tmp" "$bundle/README-A1-406-RU.txt"
           python3 - "$RUNNER_TEMP/a1-406-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
           sys.path.insert(0, "android/native-yandex-hooklab/ci")
