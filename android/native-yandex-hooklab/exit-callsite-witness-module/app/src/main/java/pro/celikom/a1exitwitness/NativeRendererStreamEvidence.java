@@ -828,6 +828,110 @@ final class NativeRendererStreamEvidence {
         }
     }
 
+    /**
+     * A1-408: an owner-initiated same-source setter is NOT a fresh-source
+     * generation. Pin the exact live player/engine/source and old selected
+     * holder, then require a DIFFERENT selected period after the publisher
+     * setter call. This is separate from fresh-source MediaSession verification.
+     * Alternate bytes are proved only by a new selected-period ALT read.
+     */
+    static final class OwnerReprepareTicket {
+        final String trackId;
+        final long sourceGeneration;
+        final WeakReference<Object> player, engine, source, previousHolder;
+        final long positionMs;
+        boolean dispatched, alternateReadOnNewSelectedPeriod;
+        int targetedReadProbes;
+        OwnerReprepareTicket(String id,long gen,Object p,Object e,Object s,
+                Object h,long position) {
+            trackId=id; sourceGeneration=gen;
+            player=new WeakReference<>(p); engine=new WeakReference<>(e);
+            source=new WeakReference<>(s); previousHolder=new WeakReference<>(h);
+            positionMs=position;
+        }
+    }
+    private OwnerReprepareTicket pendingOwnerReprepareTicket;
+
+    synchronized OwnerReprepareTicket armOwnerSameSourceReprepare(
+            String trackId,long positionMs) {
+        if(positionMs<0L||positionMs>86400000L
+                ||poisoned||earlySourceInFlight!=null
+                ||!isExactCurrentSourceTrackIdentity(
+                    ownerCurrentOriginalSourceLink(trackId)))return null;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(setter==null||owner==null||sourceSetterUnavailableForOwner(owner,setter))
+            return null;
+        Object p=owner.player.get(),e=owner.engine.get(),s=owner.source.get();
+        if(p==null||e==null||s==null||engineQueueField==null
+                ||queueSlotBField==null||liveQueueSlotHook<=0)return null;
+        try {
+            if(originalPlayerEngineField.get(p)!=e)return null;
+            Object queue=engineQueueField.get(e);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(!"MATCH".equals(ownerSelectedPeriodStatus(e,holder,s)))return null;
+            OwnerReprepareTicket ticket=new OwnerReprepareTicket(
+                trackId,setter.generation,p,e,s,holder,positionMs);
+            pendingOwnerReprepareTicket=ticket;
+            return ticket;
+        }catch(Throwable ignored){return null;}
+    }
+
+    private boolean sourceSetterUnavailableForOwner(
+            OriginalPlayerEngineLink owner,OriginalSetterLineage setter) {
+        return ownerOriginalSourceSetter==null||ownerPlayerApplicationLooper==null
+            ||originalPlayerEngineField==null
+            ||owner.setterGeneration!=earlySourceGeneration
+            ||setter.generation!=earlySourceGeneration
+            ||owner.source.get()!=setter.source.get();
+    }
+
+    synchronized void completeOwnerSameSourceDispatch(
+            OwnerReprepareTicket ticket,String result) {
+        if(ticket==null||pendingOwnerReprepareTicket!=ticket)return;
+        if("EXACT_SOURCE_REPREPARE_REQUESTED".equals(result))ticket.dispatched=true;
+        else pendingOwnerReprepareTicket=null;
+    }
+
+    synchronized void abandonOwnerSameSourceTicket(OwnerReprepareTicket ticket) {
+        if(pendingOwnerReprepareTicket==ticket)pendingOwnerReprepareTicket=null;
+    }
+
+    synchronized String verifyOwnerSameSourceReprepare(
+            OwnerReprepareTicket ticket,boolean requireAlternateRead) {
+        if(ticket==null||pendingOwnerReprepareTicket!=ticket)
+            return "OWNER_REPREPARE_TICKET_SUPERSEDED";
+        if(!ticket.dispatched)return "WAITING_OWNER_SOURCE_SETTER_DISPATCH";
+        if(poisoned||earlySourceInFlight!=null
+                ||earlySourceGeneration!=ticket.sourceGeneration)
+            return "SOURCE_SETTER_EPOCH_CHANGED";
+        if(!isExactCurrentSourceTrackIdentity(
+                ownerCurrentOriginalSourceLink(ticket.trackId)))
+            return "CURRENT_PUBLISHER_TRACK_CHANGED";
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Object player=ticket.player.get(),engine=ticket.engine.get();
+        Object source=ticket.source.get(),prior=ticket.previousHolder.get();
+        if(owner==null||player==null||engine==null||source==null||prior==null
+                ||owner.player.get()!=player||owner.engine.get()!=engine
+                ||owner.source.get()!=source||originalPlayerEngineField==null)
+            return "OWNER_PLAYER_SOURCE_CHANGED";
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return "OWNER_ENGINE_CHANGED";
+            Object queue=engineQueueField.get(engine);
+            Object selected=queue==null?null:queueSlotBField.get(queue);
+            if(selected==null||selected==prior)
+                return "WAITING_NEW_SELECTED_PERIOD";
+            if(!"MATCH".equals(ownerSelectedPeriodStatus(engine,selected,source)))
+                return "WAITING_EXACT_NEW_SELECTED_PERIOD";
+            if(!requireAlternateRead)
+                return "NEW_ORIGINAL_PERIOD_SELECTED_BYTES_UNVERIFIED";
+            return ticket.alternateReadOnNewSelectedPeriod
+                ?"NEW_CELIKOM_PERIOD_SELECTED_WITH_ALTERNATE_READ"
+                :"NEW_CELIKOM_PERIOD_SELECTED_WAITING_ALTERNATE_READ";
+        }catch(Throwable ignored){return "OWNER_REPREPARE_PROOF_UNAVAILABLE";}
+    }
+
     synchronized FreshPublisherSourceTicket armFreshPublisherSourceReload(
             String currentTrackId) {
         if(poisoned||earlySourceInFlight!=null
@@ -954,6 +1058,8 @@ final class NativeRendererStreamEvidence {
             return "PLAYER_SOURCE_WEAK_LOST";
         try {
             Method originalMethod=ownerOriginalSourceSetter;
+            if(!onExactPlayerApplicationLooper(player))
+                return "PLAYER_APPLICATION_LOOPER_MISMATCH";
             if(!originalMethod.getDeclaringClass().isInstance(player)
                     || !originalMethod.getParameterTypes()[0].isInstance(source)
                     || originalPlayerEngineField==null
@@ -3393,7 +3499,18 @@ final class NativeRendererStreamEvidence {
      */
     void onB99PositiveAlternateRead(Object justReadDataSource) {
         int n=b99ReadsSeen.incrementAndGet();
-        if(n<=0 || n>16384 || (n&(n-1))!=0)return;
+        boolean regular=n>0&&n<=16384&&(n&(n-1))==0;
+        boolean ownerTargeted=false;
+        synchronized(this) {
+            OwnerReprepareTicket ticket=pendingOwnerReprepareTicket;
+            if(ticket!=null&&ticket.dispatched
+                    &&!ticket.alternateReadOnNewSelectedPeriod
+                    &&ticket.targetedReadProbes<32) {
+                ticket.targetedReadProbes++;
+                ownerTargeted=true;
+            }
+        }
+        if(!regular&&!ownerTargeted)return;
         synchronized(this) {
             b99ProbeSamples=inc(b99ProbeSamples);
             if(poisoned || justReadDataSource==null || liveQueueSlotHook<=0
@@ -3462,9 +3579,17 @@ final class NativeRendererStreamEvidence {
                     return;
                 }
                 if(linked==null)b99DataSourceUnresolved=inc(b99DataSourceUnresolved);
-                else if(linked==justReadDataSource)
+                else if(linked==justReadDataSource) {
                     b99SameCurrentDataSource=inc(b99SameCurrentDataSource);
-                else b99DifferentCurrentDataSource=inc(b99DifferentCurrentDataSource);
+                    OwnerReprepareTicket ticket=pendingOwnerReprepareTicket;
+                    if(ticket!=null&&ticket.dispatched
+                            &&ticket.engine.get()==engine
+                            &&ticket.source.get()==source
+                            &&ticket.previousHolder.get()!=holder
+                            &&"MATCH".equals(ownerSelectedPeriodStatus(
+                                engine,holder,source)))
+                        ticket.alternateReadOnNewSelectedPeriod=true;
+                } else b99DifferentCurrentDataSource=inc(b99DifferentCurrentDataSource);
             } catch(Throwable ignored) {
                 b99ProbeUnavailable=inc(b99ProbeUnavailable);
             }
