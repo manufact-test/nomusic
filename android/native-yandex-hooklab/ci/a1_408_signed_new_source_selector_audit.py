@@ -22,6 +22,11 @@ import lft2_class_inspection as trusted
 SELECTOR = ("LcA9;", "extends",
             "(LcA9;LA14;LtCa;Ljava/lang/Long;JJZLn26;Lnk0;Ljava/lang/String;)V")
 SETTER = ("Landroidx/media3/exoplayer/d;", "e", "(LSl6;J)V")
+# The signed selector forwards through its LA14 Player wrapper, not directly
+# to the concrete d.e method. Exact 2025 signed ABI, already separately audited.
+PLAYER_WRAPPER_SETTER = ("LA14;", "e", "(LSl6;J)V")
+MEDIA_SOURCE_HOLDER_CTOR = ("LiLb;", "<init>",
+    "(LdA9;LgA9;LJI7;LOf6;LFq1;LHy9$a;LPAa;)V")
 MAX_TARGET_EDGES = 240
 MAX_FIRST_HOP_EDGES = 3200
 MAX_SECOND_HOP_EDGES = 6400
@@ -58,6 +63,43 @@ def inspect(splits):
             if op in audit.INVOKES:
                 edges.append(dex.method(words[1]))
         return edges
+
+    # Position semantics must be checked at the actual wrapper Source
+    # setter, not guessed from Long/long names. Expose register indices and
+    # opcode categories only: no signed payload or any runtime user data.
+    apk,entry,code=selector
+    with zipfile.ZipFile(apk) as archive:
+        dex=audit.Dex(archive.read(entry))
+    instructions=list(audit.instructions(dex,code))
+    source_calls=[]
+    source_constructs=0
+    total_registers=dex.u16(code)
+    incoming_words=dex.u16(code+2)
+    incoming_start=total_registers-incoming_words
+    formals=audit.expand_invoke_register_types(
+        SELECTOR[0],audit.parse_types(SELECTOR[2]),True)
+    formal_map={}
+    for word_index,typ in enumerate(formals):
+        if typ is not None:
+            formal_map[f"formal_{word_index}_{'wide' if typ=='J' else 'object' if typ.startswith('L') else 'primitive'}"]=incoming_start+word_index
+    for ordinal,(pc,op,words) in enumerate(instructions):
+        if op not in audit.INVOKES:continue
+        callee=dex.method(words[1])
+        if callee==MEDIA_SOURCE_HOLDER_CTOR:source_constructs+=1
+        if callee==PLAYER_WRAPPER_SETTER:
+            regs=audit.invoke_registers(op,words)
+            if len(regs)!=4:raise ValueError("A1408_WRAPPER_SETTER_ARGS_NOT_FOUR")
+            source_calls.append({
+                "position_sink_reg":regs[2],
+                "source_object_reg":regs[1],
+                "native_player_reg":regs[0],
+                "position_wide_matches_original_arg_4":regs[2]==incoming_start+4,
+                "position_wide_matches_original_arg_5":regs[2]==incoming_start+6,
+                "local_prior_opcodes_no_data":[x[1] for x in instructions[max(0,ordinal-24):ordinal]],
+                "local_prior_pc_distances":[pc-x[0] for x in instructions[max(0,ordinal-12):ordinal]]
+            })
+    if len(source_calls)!=1 or source_constructs!=1:
+        raise ValueError("A1408_SIGNED_SOURCE_CREATOR_DISPATCH_NOT_UNIQUE")
 
     direct = calls(selector)
     if len(direct) > MAX_TARGET_EDGES:
@@ -139,6 +181,10 @@ def inspect(splits):
         "target_definition_unique": True,
         "signed_dex_count": dex_count,
         "original_selector_direct_invoke_count": len(direct),
+        "exact_signed_wrapper_setter_invokes":len(source_calls),
+        "exact_signed_source_holder_constructor_invokes":source_constructs,
+        "signed_selector_formal_registers":formal_map,
+        "signed_position_callsite":source_calls[0],
         "original_selector_direct_native_setter_count": direct_setter,
         "original_selector_direct_source_return_count": direct_source_returns,
         "original_selector_direct_source_argument_count": direct_source_arguments,
