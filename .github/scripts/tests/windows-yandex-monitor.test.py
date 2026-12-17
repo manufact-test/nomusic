@@ -12,7 +12,10 @@ class MonitorTest(unittest.TestCase):
  def test_new_vendor_cannot_inherit_old_ready(self):
   self.p.update(state='ready',vendorVersion='5.131.0');s=m.snapshot('5.132.0',self.p,self.c,self.now);self.assertEqual(s['pipelineState'],'discovered')
  def test_verified_exact_version_is_ready(self):
-  self.c['builds'].append({**self.c['builds'][0],'version':'5.132.0.r22696840'});s=m.snapshot('5.132.0',self.p,self.c,self.now);self.assertEqual(s['pipelineState'],'ready');self.assertFalse(s['schedulerLate'])
+  self.c['builds'].append({**self.c['builds'][0],'version':'5.132.0.r22696840'});s=m.snapshot('5.132.0',self.p,self.c,self.now,'0.24.91');self.assertEqual(s['pipelineState'],'ready');self.assertEqual(s['reasonCode'],'');self.assertFalse(s['schedulerLate'])
+ def test_compatibility_is_not_published_before_required_companion(self):
+  self.c['builds'].append({**self.c['builds'][0],'version':'5.132.0.r22696840'})
+  s=m.snapshot('5.132.0',self.p,self.c,self.now,'0.24.90');self.assertEqual(s['pipelineState'],'waiting_celikom');self.assertEqual(s['reasonCode'],'')
  def test_malformed_and_future_remote_data_rejected(self):
   for k,v in [('updatedAt',(self.now+timedelta(days=1)).isoformat()),('reasonCode','<script>')]:
    p={**self.p,k:v}

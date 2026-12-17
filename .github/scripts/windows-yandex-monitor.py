@@ -4,9 +4,9 @@ import json, os, re, tempfile, urllib.request
 from pathlib import Path
 from datetime import datetime, timezone
 ROOT='https://raw.githubusercontent.com/manufact-test/nomusic/'
-URLS={'pipeline':ROOT+'windows-yandex-status/status.json','catalog':ROOT+'main/windows-companion/w24/compatibility/official-yandex-builds-v3.json','vendor':'https://music-desktop-application.s3.yandex.net/stable/latest.yml'}
+URLS={'pipeline':ROOT+'windows-yandex-status/status.json','catalog':ROOT+'main/windows-companion/w24/compatibility/official-yandex-builds-v3.json','vendor':'https://music-desktop-application.s3.yandex.net/stable/latest.yml','celikom':'https://celikom.com/CELIKOM/Windows/Updates/stable/latest.json'}
 VERSION=re.compile(r'5\.[0-9]{1,4}\.[0-9]{1,3}\Z')
-def snapshot(vendor, pipeline, catalog, now):
+def snapshot(vendor, pipeline, catalog, now, celikom_version=None):
     if not VERSION.fullmatch(vendor):raise ValueError('OFFICIAL_VERSION_INVALID')
     if pipeline.get('schema')!=1 or pipeline.get('state') not in ('discovered','downloading','checking','publishing','ready','failed'):raise ValueError('PIPELINE_INVALID')
     if not VERSION.fullmatch(str(pipeline.get('vendorVersion',''))):raise ValueError('PIPELINE_VERSION_INVALID')
@@ -17,9 +17,13 @@ def snapshot(vendor, pipeline, catalog, now):
     builds=[b for b in catalog.get('builds',[]) if b.get('status')=='verified' and re.fullmatch(r'5\.\d{1,4}\.\d{1,3}\.(?:r\d{5,12}|[a-f0-9]{20,64})',str(b.get('version',''))) and all(re.fullmatch(r'[a-f0-9]{64}',str(b.get(k,''))) for k in ('exeSha256','asarSha256'))]
     latest=max(builds,key=lambda b:tuple(map(int,b['version'].split('.')[:3])),default=None)
     ready=any(b['version'].startswith(vendor+'.') for b in builds)
+    minimum=catalog.get('minimumCompanionVersion','')
+    if minimum and not re.fullmatch(r'0\.\d{1,4}\.\d{1,4}',str(minimum)):raise ValueError('MINIMUM_VERSION_INVALID')
+    if celikom_version is not None and not re.fullmatch(r'0\.\d{1,4}\.\d{1,4}',str(celikom_version)):raise ValueError('CELIKOM_VERSION_INVALID')
+    app_ready=not minimum or celikom_version is not None and tuple(map(int,celikom_version.split('.')))>=tuple(map(int,minimum.split('.')))
     same=pipeline['vendorVersion']==vendor
-    state='ready' if ready else pipeline['state'] if same and pipeline['state']!='ready' else 'discovered'
-    return {'schema':1,'observedAt':now.isoformat(),'lastSuccessfulPollAt':now.isoformat(),'officialVersion':vendor,'lastReadyVersion':latest['version'] if latest else None,'pipelineState':state,'pipelineUpdatedAt':pipeline['updatedAt'],'reasonCode':pipeline.get('reasonCode','') if same else '', 'schedulerLate':not ready and (now-updated).total_seconds()>900,'minimumCompanionVersion':catalog.get('minimumCompanionVersion',''),'fetchError':False}
+    state=('ready' if app_ready else 'waiting_celikom') if ready else pipeline['state'] if same and pipeline['state']!='ready' else 'discovered'
+    return {'schema':1,'observedAt':now.isoformat(),'lastSuccessfulPollAt':now.isoformat(),'officialVersion':vendor,'lastReadyVersion':latest['version'] if latest else None,'pipelineState':state,'pipelineUpdatedAt':pipeline['updatedAt'],'reasonCode':pipeline.get('reasonCode','') if same and not ready else '', 'schedulerLate':not ready and (now-updated).total_seconds()>900,'minimumCompanionVersion':minimum,'publishedCompanionVersion':celikom_version,'fetchError':False}
 
 def fetch(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'CELIKOM-update-monitor/1'}),timeout=10) as r:
@@ -33,7 +37,7 @@ def main():
     try:
         raw=fetch(URLS['vendor']).decode('utf8');m=re.search(r'^version:\s*(5\.\d{1,4}\.\d{1,3})[ \t]*\r?$',raw,re.M)
         if not m:raise ValueError('OFFICIAL_VERSION_INVALID')
-        result=snapshot(m[1],json.loads(fetch(URLS['pipeline'])),json.loads(fetch(URLS['catalog'])),now)
+        result=snapshot(m[1],json.loads(fetch(URLS['pipeline'])),json.loads(fetch(URLS['catalog'])),now,json.loads(fetch(URLS['celikom'])).get('version'))
     except Exception:
         try:result=json.loads(target.read_text())
         except Exception:result={'schema':1,'lastSuccessfulPollAt':None}

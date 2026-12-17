@@ -62,3 +62,20 @@ New .132 CI first attempt failed because proposed native-test pin also enabled
 production status publication without a token. Fixed by creating only the
 disposable test catalog; candidate gate retains contents:read permission.
 No failed build/pin was promoted. New candidate gate path trigger corrected.
+
+Signed official5.132 gate50154045448 SUCCESS from6c7dfa04; includes Windows
+signatures/inner hashes/native image install+exact restore, actual selected
+27277 factory/provider method smoke and wrong-source ownership regression.
+.12950154045739,.13050154045438,general50154045489,x6450154045529
+SUCCESS. v3 now adds ONLY the exact tested5.132 pin with this successful proof.
+Old v2 remains unchanged and cannot approve5.132 to .90.
+
+Owner rejected verbose admin block. Final admin: smaller h3, two short semantic
+versions (no r-build IDs), one status line, red failure. No technical codes,
+paragraphs, timestamps, version requirements or extra links. Monitoring retains
+those fields privately for diagnosis. Missing/stale data still yields one
+honest red line. Final collector also distinguishes compatibility ready from
+required .91 publication still pending, and clears old error code after ready.
+
+Prepare fresh signed .91/38 revision1 from this final-source push; all final
+source checks required. No manual replacement of .90 customer stable record.
