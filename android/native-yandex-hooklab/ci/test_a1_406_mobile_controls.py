@@ -38,7 +38,7 @@ class MobileControls406(unittest.TestCase):
     def test_stop_does_not_stop_yandex_and_invalidates_pending_start(self):
         stop = EXIT.split('@Override public void stop() {', 1)[1].split(
             '@Override public String modeStatus()', 1)[0]
-        self.assertIn('ownerManualStopped=true;', stop)
+        self.assertIn('setMobileManualStop(activity,true);', stop)
         self.assertIn('ownerPublisherStartAttempt=null;', stop)
         self.assertIn('ownerAutoStartInFlight=false;', stop)
         self.assertIn('ownerManualRestartTicket=null;', stop)
@@ -81,6 +81,10 @@ class MobileControls406(unittest.TestCase):
             'private synchronized void autoStartOwnerIfSession(', 1)[1][:450])
         self.assertIn('if(!commands.userStopped())commands.start();', PANEL)
         self.assertIn('if(epoch.get()==generation)callback.done(code);', OWNER)
+        self.assertIn('setMobileManualStop(activity,false);', start)
+        self.assertIn('OWNER_MOBILE_STOP_KEY', EXIT)
+        self.assertIn('.getBoolean(OWNER_MOBILE_STOP_KEY,false);', EXIT)
+        self.assertIn('// Login/verify must not override a persisted explicit mobile Stop.', EXIT)
         self.assertIn('ownerPublisherStartAttempt!=attempt', EXIT)
 
     def test_ui_state_is_native_generation_scoped_and_never_audio_claim(self):
