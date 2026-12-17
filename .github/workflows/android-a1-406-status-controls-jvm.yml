@@ -45,6 +45,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-406-status-controls-jvm.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_406_owner_build_gates.py'
+      - '.github/workflows/android-a1-406-owner-build-only.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs'
   workflow_dispatch:
 
@@ -143,6 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_owner_build_gates.py -v
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
       - name: Run A1-405 status, privacy and owner-artifact contracts
         shell: bash
