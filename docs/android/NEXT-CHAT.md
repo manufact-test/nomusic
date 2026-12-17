@@ -1,6 +1,9 @@
 # CELIKOM Android — NEXT CHAT (current: A1-407)
 
-**Статус на 17.12.2026: owner HONOR 50 ОТКЛОНИЛ Android APK `24025566` (A1-406).** CI #50051562417 PASS и подпись подтверждены, **но пользовательское качество FAIL**: реальный Start/Stop, уведомление без CTA, два наложенных окна, мигающие действия/диагностика. Не повторять ошибочный вывод «CI PASS = всё исправлено». **Здесь завершён только документальный разбор новых owner evidence; никаких новых runtime правок/APK.**
+**A1-407 DEVELOPMENT IN PROGRESS (not accepted):** separate branch `experiment/android-a1-407-owner-remediation-20261217`. See [A1-407 implementation/status](A1-407-IMPLEMENTATION-STATUS-20261217.md) for singleton Dialog, stable UI, notification parity and safe Start/Stop intent status edits. Branch CI includes actual JS tests, source compilation and exact renderer tests. **A1-406 owner FAIL remains binding; audio Start/Stop P0 remains OPEN.** A1-407 source/binary tests do **not** substitute for acoustic proof on HONOR 50. Private signed `24025567` candidate may be produced **only after all latest gates pass** with `[build-only-a1-407]` and must remain owner unverified. No publication/uninstall/data clear.
+
+
+**Статус на 17.12.2026: owner HONOR 50 ОТКЛОНИЛ Android APK `24025566` (A1-406).** CI #50051562417 PASS и подпись подтверждены, **но пользовательское качество FAIL**: реальный Start/Stop, уведомление без CTA, два наложенных окна, мигающие действия/диагностика. Не повторять ошибочный вывод «CI PASS = всё исправлено». **Историческое состояние документационной ветки A1-406: только документальный разбор; в отдельной ветке A1-407 уже начата реализация — см. выше.**
 
 ## ДВА ОБЯЗАТЕЛЬНЫХ ФАЙЛА ДЛЯ НОВОГО ЧАТА
 
