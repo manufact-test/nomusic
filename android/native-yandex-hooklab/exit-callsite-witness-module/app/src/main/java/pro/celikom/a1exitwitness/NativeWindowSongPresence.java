@@ -352,7 +352,7 @@ final class NativeWindowSongPresence {
     private static String verifiedFeaturedBaseTitle(String title,String artist) {
         if(title==null||artist==null)return null;
         java.util.regex.Matcher suffix=java.util.regex.Pattern.compile(
-            "^(.*?)\\\\s+\\\\((?i:feat\\\\.?|featuring)\\\\s+([^()]+)\\\\)$")
+            "^(.*?)\\s+\\((?i:feat\\.?|featuring)\\s+([^()]+)\\)$")
             .matcher(title.trim());
         if(!suffix.matches())return null;
         String base=suffix.group(1).trim();
@@ -367,7 +367,7 @@ final class NativeWindowSongPresence {
     private static String yearQualifiedRemasterBaseTitle(String title) {
         if(title==null)return null;
         java.util.regex.Matcher suffix=java.util.regex.Pattern.compile(
-            "^(.*?)\\\\s+\\\\((?i:remastered)\\\\)$")
+            "^(.*?)\\s+\\((?i:remastered)\\)$")
             .matcher(title.trim());
         if(!suffix.matches())return null;
         String base=suffix.group(1).trim();
