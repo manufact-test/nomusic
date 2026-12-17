@@ -1,5 +1,7 @@
 # CELIKOM Android — A1-408, handoff after signed 24025568 and owner diagnostics (17.12.2026)
 
+> **HISTORICAL DOCUMENT — NOT CURRENT NEXT-CHAT HANDOFF.** This file records 24025568 and the preparation of 24025569. **24025569 was subsequently tested by the owner and FAILED**: 2 STOP + 2 START vetoes `SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD`. Current verified root class, raw log and complete implementation TЗ are in [A1-408-24025569-OWNER-DIAGNOSTIC-HANDOFF-20261217.md](A1-408-24025569-OWNER-DIAGNOSTIC-HANDOFF-20261217.md). Do not ask for old diagnostic; do not treat 24025569 as pending owner test. P0 OPEN.
+
 **Priority P0, state: APK 24025568 OWNER AUDIO FAIL, pre-dispatch cause confirmed.** The current uploaded diagnostic `CELIKOM-A1-Diagnostics-1797526687249(1).txt` **HAS BEEN READ IN FULL**: 3,370 lines and five local pre-dispatch Start/Stop failures. See the latest dated evidence section at the END of this handoff. Do not ask for a re-upload or confuse it with rejected 24025567 `CELIKOM-A1-Diagnostics-1797517396501.txt`. The exact individual failed predicate was not logged in 24025568; branch-source instrumentation now distinguishes it.
 
 ## Owner's required behaviour
