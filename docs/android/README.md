@@ -1,4 +1,4 @@
-> **CURRENT ENTRYPOINT — 17.12.2026:** do not follow the historical instructions below as current work orders. The authoritative handoff is [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md); the consolidated task/regression history is [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). Source candidate 24025560 was built, but owner runtime acceptance is not recorded. Verify the live branch HEAD before acting.
+> **CURRENT ENTRYPOINT — 17.12.2026:** active work is the status-only «Хлоп-Хлоп» false-NONE correction after owner tested candidate 24025563. My Wave missing-song flow and known approved-song flow now work; «Хлоп-Хлоп» still incorrectly shows NONE/active CTAs because the metadata tuple reverses the two artists. Read [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md), [A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md), and [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md). Do not touch audio; verify live branch HEAD before acting.
 
 ---
 
