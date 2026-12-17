@@ -177,12 +177,12 @@ def inspect(splits):
                         if token(method) in typed_profiles:
                             raise ValueError("A1414_TYPED_DEFINITION_NOT_UNIQUE")
                         params=audit.parse_types(method[2])
-                        calls=[]
+                        candidate_calls=[]
                         if code_off:
                             for _at,op,words in audit.instructions(dex,code_off):
                                 if op in audit.INVOKES:
-                                    calls.append(dex.method(words[1]))
-                                if len(calls)>MAX_CALLS_PER_METHOD:
+                                    candidate_calls.append(dex.method(words[1]))
+                                if len(candidate_calls)>MAX_CALLS_PER_METHOD:
                                     raise ValueError("A1414_TYPED_METHOD_INVOKE_LIMIT")
                         typed_profiles[token(method)]={
                             "owner_role":owner_category(method[0]),
@@ -190,21 +190,21 @@ def inspect(splits):
                             "method_is_constructor":method[1]=="<init>",
                             "is_static":bool(flags & audit.ACC_STATIC),
                             "returns_void":method[2].endswith(")V"),
-                            "method_body_invokes":len(calls),
-                            "direct_fileinfo_calls":sum(m[0]==FILEINFO for m in calls),
-                            "direct_signed_source_selector_calls":sum(m==SIGNED_SELECTOR for m in calls),
-                            "direct_native_source_setter_calls":sum(m==SOURCE_SETTER for m in calls),
-                            "direct_source_holder_constructs":sum(m[0]=="LiLb;" and m[1]=="<init>" for m in calls),
-                            "direct_session_transport_calls":sum(m[1] in ("playFromMediaId","prepareFromMediaId") for m in calls),
-                            "direct_player_prepare_calls":sum(role(m)=="PREPARE" for m in calls),
-                            "direct_player_stop_calls":sum(role(m) in ("STOP_NOARG","STOP_WITH_ARGS") for m in calls),
-                            "direct_player_seek_calls":sum(role(m)=="SEEK_TO" for m in calls),
-                            "direct_media_item_typed_calls":sum(typed_item_abi(m) for m in calls),
+                            "method_body_invokes":len(candidate_calls),
+                            "direct_fileinfo_calls":sum(m[0]==FILEINFO for m in candidate_calls),
+                            "direct_signed_source_selector_calls":sum(m==SIGNED_SELECTOR for m in candidate_calls),
+                            "direct_native_source_setter_calls":sum(m==SOURCE_SETTER for m in candidate_calls),
+                            "direct_source_holder_constructs":sum(m[0]=="LiLb;" and m[1]=="<init>" for m in candidate_calls),
+                            "direct_session_transport_calls":sum(m[1] in ("playFromMediaId","prepareFromMediaId") for m in candidate_calls),
+                            "direct_player_prepare_calls":sum(role(m)=="PREPARE" for m in candidate_calls),
+                            "direct_player_stop_calls":sum(role(m) in ("STOP_NOARG","STOP_WITH_ARGS") for m in candidate_calls),
+                            "direct_player_seek_calls":sum(role(m)=="SEEK_TO" for m in candidate_calls),
+                            "direct_media_item_typed_calls":sum(typed_item_abi(m) for m in candidate_calls),
                             "direct_collection_mutation_calls":sum(m[0] in
                                 ("Ljava/util/List;","Ljava/util/Collection;",
                                  "Ljava/util/ArrayList;") and m[1] in
                                  ("add","set","remove","clear","addAll","removeAll")
-                                 for m in calls),
+                                 for m in candidate_calls),
                         }
                     if method[0] in PLAYER_ROOTS and category:
                         definitions[category].append((method, flags, bool(code_off)))
