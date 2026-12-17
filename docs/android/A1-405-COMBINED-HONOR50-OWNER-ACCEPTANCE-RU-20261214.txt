@@ -1,21 +1,17 @@
-АКТУАЛЬНО 17.12.2026 — OWNER APK 24025563 СОБРАНА, RUNTIME ACCEPTANCE PENDING
+АКТУАЛЬНО 17.12.2026 — OWNER RESULT AFTER 24025563; ОДИН STATUS BUG ОСТАЛСЯ
 
-Build: https://github.com/manufact-test/nomusic/actions/runs/50003206896
-Artifact: 17092189410 (exactly one APK)
-versionCode: 24025563
-Package: pro.celikom.yandex.nativeclonelab
-APK SHA-256: 101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3
-Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
-Install only as UPDATE_EXISTING over installed 24025562. Do not uninstall, clear data/cache, sign out, or remove original Yandex Music.
+Результат владельца:
+- Обычная отсутствующая песня в «Моей волне»: NONE, Suggest/Upload доступны — PASS.
+- Известная собственная песня CELIKOM в «Моей волне» / «Наши песни»: APPROVED, обе кнопки закрыты — PASS.
+- «Хлоп-Хлоп — Птаха, GUF»: ошибочный NONE, обе кнопки доступны — FAIL. В каталоге есть approved-запись service_track_id 42498648.
 
-ЧТО ПРОВЕРИТЬ — ОДИН ПРОГОН:
-1. «Как в 2010» — APPROVED, кнопки Suggest/Upload disabled.
-2. «Хлоп-Хлоп» — APPROVED, кнопки Suggest/Upload disabled.
-3. «На берегу неба» — Дима Билан в «Моей волне»: NONE, обе кнопки Suggest/Upload enabled.
-Ничего не отправлять и не загружать — сейчас проверяем только доступность кнопок.
-Если хотя бы один результат отличается, сохранить одну диагностику именно с 24025563 и прислать видимые статусы/состояние кнопок.
+Скриншот текущего результата не показывает build marker; по контексту это проверка выданной 24025563. Нового diagnostic TXT от 24025563 пока нет.
 
-Аудиокод не менялся и в этой APK не тестировался повторно. Redroid не прошёл инфраструктурный запуск до установки APK; owner runtime check остаётся обязательным. Это не релиз.
+НЕ НАЖИМАТЬ Suggest/Upload на «Хлоп-Хлоп»: fallback ID может уйти в action path и создать неверную/дублирующую заявку или загрузку.
+
+Следующая работа — только status-only: добавить один последовательный exact metadata lookup с обратным порядком ровно двух artist components (`Птаха, GUF` → `GUF, Птаха`) после исходных/NFC/NFD запросов и до current-ID fallback. Сохранить exact title/album/duration, server unique-row check, existing fallback для отсутствующей My Wave песни. Никаких generic permutations, case folding, fuzzy, title-only, album removal, duration relaxation, server/DB writes или аудиоправок.
+
+Аудиокод заморожен. Последний явно подтверждённый владельцем слышимый audio PASS — 24025560; 24025563 отдельно по звуку не принималась. Следующую APK не собирать до полного status HTTP/Java/JS + Android source compile + protected-diff PASS. После этого — одна UPDATE_EXISTING APK и один owner pass.
 
 ---
 
