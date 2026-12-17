@@ -224,3 +224,12 @@ Implementation:
 - No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
 
 This owner correction supersedes the earlier blanket rule in sections 2 and 8 that MediaSession ID must never be used by status/action logic. The historical reason for not using it as an unconditional first-choice remains valid; the new narrow NOT_INDEXED-only fallback is the explicit exception.
+
+
+## 11. Owner APK 24025563 — build complete (17.12.2026)
+
+- Workflow [50003206896](https://github.com/manufact-test/nomusic/actions/runs/50003206896) SUCCESS; artifact 17092189410 contains exactly one APK.
+- APK SHA-256 `101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3`, size 72,019,948 bytes; package `pro.celikom.yandex.nativeclonelab`; versionCode 24025563; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- UPDATE_EXISTING over 24025562. Direct APK extracted in current conversation at `/mnt/data/CELIKOM-A1-405-HONOR50-24025563.apk`.
+- Test-only [50003000516](https://github.com/manufact-test/nomusic/actions/runs/50003000516) PASS; source compile [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) PASS. Build workflow SUCCESS. Redroid failed before install due guest APEX/infra; owner runtime status acceptance pending. Audio not retested; no audio source changes.
+- Owner check: «Как в 2010» remains APPROVED/CTAs disabled; «Хлоп-Хлоп» resolves approved/CTAs disabled; Dima Bilan My Wave resolves NONE/CTAs enabled. One pass, one diagnostic only if a result differs.
