@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; STATUS-ONLY METADATA-FIRST CURRENT-ID FALLBACK IMPLEMENTED; TEST-ONLY #50003000516 PASS; ANDROID SOURCE COMPILE #50002197569 PASS; NEXT OWNER APK 24025563 NOT YET BUILT  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; STATUS-ONLY METADATA-FIRST CURRENT-ID FALLBACK IMPLEMENTED; TEST-ONLY #50003000516 PASS; ANDROID SOURCE COMPILE #50002197569 PASS; OWNER APK 24025563 BUILT; HONOR 50 RUNTIME ACCEPTANCE PENDING  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
 **Status source commit:** `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`. **Latest status contract test commit:** `1040df192d90030b2d333e5535ab4f074e8ceebd`. Test-only #50003000516 PASS; source compile #50002197569 PASS. Проверять live HEAD перед дальнейшей работой.
@@ -32,6 +32,20 @@ This section supersedes the earlier conclusion below that the current MediaSessi
 5. The current-song ID is used only by the status/action path. Do not feed it into audio grants, FileInfo prefetch, source setter, renderer, reselect or playback.
 
 **Validation:** test-only HTTP → Java Presence/CTA → embedded JS workflow [#50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774) PASS, including Java state tests, WebPanel renderer, HTTP integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts. Android source compile #50002197569 was still running when this handoff update was written. No APK has been built or issued for this correction. Audio code remains untouched.
+
+## OWNER APK 24025563 — built and verified, runtime pending (17.12.2026)
+
+- Build workflow [50003206896](https://github.com/manufact-test/nomusic/actions/runs/50003206896): **SUCCESS**. Build mode `PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`; Redroid failed before app install due guest APEX/infra, not an APK failure.
+- Artifact ID: `17092189410`, name `celikom-a1-405-honor50-apk`. Archive contained exactly one APK.
+- Direct APK extracted and verified at `/mnt/data/CELIKOM-A1-405-HONOR50-24025563.apk`; SHA-256 `101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3`; size `72,019,948` bytes.
+- Provenance: package `pro.celikom.yandex.nativeclonelab`; versionCode `24025563`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`; product release=false; audio_tested=false; native_runtime_tested=false.
+- Install only as UPDATE_EXISTING over installed 24025562. Do not uninstall, clear app data/cache, sign out, or remove original Yandex Music.
+- One owner status pass:
+  1. «Как в 2010» — must remain APPROVED; buttons disabled.
+  2. «Хлоп-Хлоп» — must resolve to its existing approved version; buttons disabled.
+  3. «На берегу неба» / Дима Билан in «Моя волна» — must resolve to NONE; Suggest and Upload buttons enabled. Do not submit a request or upload a file during this availability check.
+- If any one of these differs, save one diagnostic from this APK and report the three visible statuses/button states. No extra diagnostic-only APKs.
+- No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
 
 ## CRITICAL OWNER RESULT — 24025562 tested on HONOR 50, 17.12.2026
 
