@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "vendorVersion": "5.132.0",
-  "state": "failed",
-  "updatedAt": "2026-12-17T19:05:35.097Z",
-  "startedAt": "2026-12-17T19:02:33.7988445+00:00",
-  "retryAt": "2026-12-17T19:10:35.097Z",
-  "reasonCode": "AUTOMATIC_CHECK_FAILED"
+  "state": "discovered",
+  "updatedAt": "2026-12-17T20:42:15.373Z",
+  "startedAt": "2026-12-17T20:42:15.373Z",
+  "retryAt": "2026-12-17T20:47:15.373Z",
+  "reasonCode": ""
 }
