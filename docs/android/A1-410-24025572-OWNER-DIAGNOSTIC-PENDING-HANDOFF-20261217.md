@@ -10,7 +10,7 @@
 ## Репозиторий / сохранённая версия
 - GitHub: `manufact-test/nomusic`.
 - **Рабочая ветка (не создавать заново):** `experiment/android-a1-408-start-stop-audio-20261217`.
-- **HEAD на момент передачи:** `3c78fcca663005364df1be538b8c80f6b74ec9d1`.
+- **Исходный коммит, из которого собрана APK:** `3c78fcca663005364df1be538b8c80f6b74ec9d1`. HEAD ветки после сохранения документации новее; проверяй его напрямую в GitHub, не путай коммит документации с исходниками APK.
 - Исходные изменения A1-410: `c4b0c481` (снимки исходного FileInfo), `5b5510f8` (кнопки), `96fb8113` (JVM тест), `19105204` / `98af45c0` (контракты), `53fcfd64` / `ca6e5645` (факт URL при DataSource open), `41590de7` / `17b00fb6` (факт восстановленного FileInfo), `d31da237` (регрессионный контракт). `3c78fcca` — приватная сборка 24025572.
 - **APK:** `CELIKOM-A1-410-24025572-REVERSIBLE-FILEINFO-HONOR50-20261217.apk`, versionCode `24025572`, package `pro.celikom.yandex.nativeclonelab`; сборка/подпись/UPDATE_EXISTING в [Actions #50145775375](https://github.com/manufact-test/nomusic/actions/runs/50145775375), **SUCCESS**; приватный Actions artifact `17160600199` (`celikom-a1-410-24025572-reversible-fileinfo-honor50-apk`). Владелец получил ссылку на отдельную APK, **но установки/работы кнопок ещё не подтвердил**.
 - Подпись сертификата SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. **Только UPDATE_EXISTING**, никогда не удалять приложение, не чистить данные, не выпускать в Store/production.
