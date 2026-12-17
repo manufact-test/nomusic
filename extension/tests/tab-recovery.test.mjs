@@ -33,8 +33,8 @@ test('navigation clears previous page failure, ordinary metadata updates do not 
  const f=fixture();await f.emit('onUpdated',1,{status:'loading'},f.tabs.get(1));
  await f.emit('onUpdated',1,{url:'https://music.yandex.ru/album/1'},f.tabs.get(1));
  await f.emit('onUpdated',1,{title:'Song'},f.tabs.get(1));
- assert.deepEqual(f.forgot,[1,1]);assert.deepEqual(f.calls,[]);
- await f.emit('onUpdated',1,{status:'complete'},f.tabs.get(1));assert.deepEqual(f.calls,[1]);
+ assert.deepEqual(f.forgot,[1,1]);assert.deepEqual(f.calls,[1]);
+ await f.emit('onUpdated',1,{status:'complete'},f.tabs.get(1));assert.deepEqual(f.calls,[1,1]);
 });
 test('Stop during tab lookup wins over automatic recovery',async()=>{
  const listeners={};let finish,enabled=true,calls=0;
@@ -64,4 +64,21 @@ test('Stop, closure and navigation cancel queued recovery without resurrecting o
   if(kind==='navigate')await f.emit('onUpdated',1,{status:'loading'},f.tabs.get(1));
   await f.runNext();assert.equal(f.calls.length,1,kind);
  }
+});
+
+
+test('worker wake and returning to a browser window rediscover music without a popup; Stop wins',async()=>{
+ let focus,enabled=true;const calls=[],records=[];
+ const api={tabs:{query:async()=>[{id:1}],get:async()=>({id:1,url:'https://music.yandex.ru/',status:'complete'})},windows:{onFocusChanged:{addListener:fn=>focus=fn}}};
+ registerTabRecovery(api,{ensure:async id=>{calls.push(id);return {error:'bridge-connect-timeout'};},forget(){}},async()=>enabled,
+  {schedule:()=>0,cancel(){},record:(entry,id)=>records.push({...entry,tabId:id})});
+ await new Promise(setImmediate);assert.deepEqual(calls,[1]);
+ assert.equal(records[0].reason,'bridge-connect-timeout');
+ enabled=false;focus(1);await new Promise(setImmediate);assert.deepEqual(calls,[1]);
+ // A new worker has no pending timers from the old worker.
+ const healthy=[];enabled=true;
+ registerTabRecovery(api,{ensure:async id=>{healthy.push(id);return {error:null};},forget(){}},async()=>enabled);
+ await new Promise(setImmediate);assert.deepEqual(healthy,[1]);
+ focus(-1);await new Promise(setImmediate);assert.deepEqual(healthy,[1]);
+ focus(2);await new Promise(setImmediate);assert.deepEqual(healthy,[1,1]);
 });

@@ -129,7 +129,7 @@ async function readEnabled(): Promise<boolean> {
   return normalizeEnabled(stored.enabled);
 }
 
-registerTabRecovery(chrome, bootstrap, readEnabled);
+registerTabRecovery(chrome, bootstrap, readEnabled, {record:playbackJournal.record});
 
 async function readControllerStatus(retry = false) {
   return musicTabs.connection(retry);
@@ -157,7 +157,7 @@ async function readState(retry = false, full = false): Promise<ExtensionState> {
   };
   actionIcon.showFor(connection.tabId,enabled && !connection.error && state.bridge?.healthy===true && !state.startupError && !state.replacementError && !state.suspended && !["ERROR","CONNECTING"].includes(state.phase));
   if (full) {
-    if (!controller || connection.error) void playbackJournal.record({event:"controller-missing", enabled}, connection.tabId);
+    if (!controller || connection.error) void playbackJournal.record({event:"controller-missing", enabled, reason:connection.error}, connection.tabId);
     state["accessHistory"] = await userAuth.accessDiagnostics?.() || [];
     state["playbackJournal"] = await playbackJournal.snapshot();
   }

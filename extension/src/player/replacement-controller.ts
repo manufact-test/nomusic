@@ -269,7 +269,7 @@
         operation.awaitingMasterSeek=false;
         operation.initialMasterTime=this.snapshot.player.currentTime;
         operation.joinAligned=false;operation.reserveReady=false;operation.nativeSeekSince=null;operation.loadedAt=Date.now();
-        this.recordPlayback("master-seek-ready");
+        this.recordPlayback(operation.resumeReason==="replacement-buffer-starved" ? "buffer-resume-ready" : "master-seek-ready");
       }
       // Positive resolve may precede native admission. Relay when admission
       // appears, without another download or a new/extended timer.
@@ -287,12 +287,12 @@
           if (!operation.bufferingSince) this.recordPlayback("buffer-starved", true);
           operation.bufferingSince ||= Date.now();
           if (Date.now()-operation.bufferingSince>=1000) {
-            this.abort("replacement-buffer-starved", true, {...operation.player.streamState}); return;
+            this.recoverBuffer(operation); return;
           }
         } else if (operation.bufferingSince) {
           // Do not conceal a prolonged underrun with a sudden catch-up seek.
           if (!master.paused && !master.seeking && Date.now()-operation.bufferingSince>=1000) {
-            this.abort("replacement-buffer-starved", true, {...operation.player.streamState}); return;
+            this.recoverBuffer(operation); return;
           }
           operation.bufferingSince=null;
         }
@@ -304,19 +304,28 @@
         catch (error) { this.abort(error.message, true); }
       }
     }
-    waitForMasterSeek(operation) {
+    recoverBuffer(operation) {
+      // Reuse the existing release/reserve/alignment path. Keeping the same
+      // decoder preserves verified bytes and the in-flight range. No catch-up
+      // seek while starved, second player, new clock or longer wait budget.
+      if (!operation.asset.demoLoop && typeof operation.player.waitForPlaybackBuffer === "function")
+        this.waitForMasterSeek(operation, "replacement-buffer-starved");
+      else this.abort("replacement-buffer-starved", true, {...operation.player.streamState});
+    }
+    waitForMasterSeek(operation, reason="master-seek-wait") {
       if (!this.current(operation) || operation.awaitingMasterSeek) return;
       operation.player.pause();
-      this.recordPlayback("master-seek-wait", true);
+      this.recordPlayback(reason==="replacement-buffer-starved" ? "buffer-resume-wait" : "master-seek-wait", true);
       // Release our mute after bounded waiting, retaining already verified audio.
       // Never advance a replacement independently of Yandex's authoritative clock.
       const token=operation.token;
       operation.generation=++this.generation;
       operation.token=`${this.bridge.sessionId}:${operation.generation}`;
       operation.awaitingMasterSeek=true;operation.seekReleasePending=true;
+      operation.resumeReason=reason;operation.bufferingSince=null;
       operation.stage="waiting-native-seek";operation.resumeStartedAt=Date.now();this.phase="PREPARING";
-      Promise.resolve().then(()=>this.bridge.request("GUARD_RELEASE",{token,reason:"master-seek-wait"}))
-        .catch(()=>this.bridge.post("RELEASE_NOW",{token,reason:"master-seek-wait"}))
+      Promise.resolve().then(()=>this.bridge.request("GUARD_RELEASE",{token,reason}))
+        .catch(()=>this.bridge.post("RELEASE_NOW",{token,reason}))
         .finally(()=>{
           if (!this.current(operation)) return;
           operation.seekReleasePending=false;
@@ -458,6 +467,7 @@
           if(!this.current(operation)||!this.eligible()||!aligned)return;
           operation.joinAligned=true;
         }
+        if (!operation.asset.demoLoop && operation.asset.expiresAt<=Date.now()) throw new Error("audio-token-expired");
         operation.stage="guarding";
         const guard = await this.bridge.request("GUARD_ENGAGE", { token: operation.token, trackId: operation.trackId, mediaId: operation.mediaId });
         if (!this.current(operation)) { this.bridge.post("RELEASE_NOW", { token: operation.token }); return; }

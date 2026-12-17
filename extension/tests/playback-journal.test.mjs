@@ -31,3 +31,14 @@ test('diagnostic storage failure cannot reject playback callbacks',async()=>{
  const j=createPlaybackJournal({get:async()=>{throw Error('offline')},set:async()=>{throw Error('quota')}});
  await j.record({event:'prepare'},2);assert.deepEqual(await j.snapshot(),{recent:[],incidents:[]});
 });
+
+
+test('safe connection causes and tab lifecycle survive noisy transfer samples without storing page URLs',async()=>{
+ const s=storage(),j=createPlaybackJournal(s);
+ for(const [event,reason] of [['tab-lifecycle','tab-navigated'],['controller-missing','no-music-tab'],['buffer-resume-wait',null]])
+  await j.record({event,reason,url:'https://private.invalid/SECRET'},7);
+ for(let i=0;i<120;i++)await j.record({event:'sample',stream:{phase:'body',partialBytes:i}},7);
+ const data=await j.snapshot();assert.equal(data.incidents.length,3);
+ assert.equal(data.incidents[0].reason,'tab-navigated');assert.equal(data.incidents[1].reason,'no-music-tab');
+ assert.doesNotMatch(JSON.stringify(data),/SECRET|private.invalid/);
+});

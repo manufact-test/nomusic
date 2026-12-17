@@ -61,7 +61,7 @@ function createGainChain(context, audio, db) {
     }
     async pumpRemote(asset) {
       // Page media-src permits blob: but rejects the private HTTPS origin.
-      /* Feed the decoder an initial 64 KiB, then verified 512 KiB ranges. */
+      /* Commit complete verified ranges; shorten them on slow routes. */
       const source = this.mediaSource;
       const abort = this.fetchAbort;
       const waitForSourceOpen = async () => {
@@ -107,21 +107,14 @@ function createGainChain(context, audio, db) {
       let total = null;
       let offset = 0;
       const chunkSize = 512 * 1024;
+      let nextRequestSize = chunkSize;
       const maxSize = 30 * 1024 * 1024;
       while (!this.destroyed && !abort.signal.aborted && (total === null || offset < total)) {
-        if (buffer.buffered?.length
-            && buffer.buffered.end(buffer.buffered.length - 1) - this.audio.currentTime > 120) {
-          await new Promise((resolve) => {
-            const timer = this.environment.setTimeout(resolve, 500);
-            abort.signal.addEventListener("abort", () => { this.environment.clearTimeout(timer); resolve(); }, { once: true });
-          });
-          continue;
-        }
         const rangeTimer=this.environment.setTimeout(()=>{this.streamState.phase="timeout";abort.abort();},15000);
         try {
         /* A short first range reduces startup transfer without shrinking steady buffering.
            Large metadata headers continue through the same contiguous range loop. */
-        const requestSize = offset === 0 ? 64 * 1024 : chunkSize;
+        const requestSize = offset === 0 ? 64 * 1024 : nextRequestSize;
         const lastRequested = total === null
           ? offset + requestSize - 1 : Math.min(total - 1, offset + requestSize - 1);
         let bytes, nextOffset;
@@ -195,6 +188,12 @@ function createGainChain(context, audio, db) {
               throw new Error("remote-stream-range");
             }
             nextOffset = last + 1;
+            // Aim for roughly one second of transfer per commit. Include header
+            // latency, keep fast routes at 512 KiB and bound request overhead
+            // at 64 KiB. No new playback delay, partial append or deadline.
+            const elapsed = Math.max(1, Date.now() - this.streamState.requestAt);
+            nextRequestSize = Math.max(64 * 1024, Math.min(chunkSize,
+              Math.floor(bytes.byteLength * 1000 / elapsed / 16384) * 16384));
             break;
           } catch (error) {
             if (this.destroyed || (abort.signal.aborted && this.streamState.phase!=="timeout")) return;

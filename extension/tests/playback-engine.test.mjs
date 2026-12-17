@@ -1164,3 +1164,34 @@ test('paused beginning is positioned before final mute instead of seeking the ne
  f.players[0].prepareIntroPosition=async()=>{assert.equal(f.requests.some(row=>row.type==='GUARD_ENGAGE'&&!row.preparing),false);aligned=true;return true};
  gate.resolve();await settle();assert.equal(aligned,true);assert.equal(f.engine.activationCount,1);f.engine.destroy();
 });
+
+
+test('audio underrun retains verified data, releases original and rejoins only after reserve; Stop and skip win',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:1000000});
+ for(const action of ['resume','stop','original','skip','expiry']){
+  let reserve=Promise.resolve(true),waits=0;
+  const f=fixture({resolveAsset:async()=>({found:true,url:'https://fixture.invalid/audio',mimeType:'audio/mpeg',durationMs:200000,expiresAt:2000000}),bufferWait:()=>{waits++;return reserve;}});
+  f.engine.configure(true,'');f.update(snapshot());await settle();
+  const player=f.players[0],operation=f.engine.operation,token=operation.token,before=player.audio.currentTime;
+  let ready;reserve=new Promise(resolve=>ready=resolve);player.audio.readyState=2;
+  f.update(snapshot());t.mock.timers.tick(1001);f.update(snapshot());await settle();
+  assert.equal(f.engine.phase,'PREPARING');assert.equal(f.engine.operation,operation);
+  assert.equal(player.destroyed,false);assert.equal(player.audio.paused,true);assert.equal(player.audio.currentTime,before);
+  assert.equal(f.players.length,1);assert.equal(waits,2);assert.equal(f.engine.lastError,null);
+  assert(f.requests.some(r=>r.type==='GUARD_RELEASE'&&r.token===token&&r.reason==='replacement-buffer-starved'));
+  assert.notEqual(operation.token,token);
+  if(action==='stop')f.engine.configure(false,'');
+  if(action==='original')f.engine.manualRestore();
+  if(action==='skip')f.update(snapshot('3'));
+  if(action==='expiry')operation.asset.expiresAt=Date.now()-1;
+  player.audio.readyState=4;ready(true);await settle();
+  if(action==='resume'){
+   assert.equal(f.engine.phase,'REPLACEMENT_ACTIVE');assert.equal(f.engine.operation,operation);
+   assert.equal(f.engine.activationCount,2);assert.equal(f.players.length,1);assert.equal(player.destroyed,false);
+  }else if(action==='expiry'){
+   assert.equal(f.engine.lastError,'audio-token-expired');assert.equal(player.destroyed,true);
+   assert.equal(f.requests.filter(r=>r.type==='GUARD_ENGAGE').length,1);
+  }else{assert.equal(player.destroyed,true);assert.notEqual(f.engine.operation,operation);}
+  f.engine.destroy();
+ }
+});

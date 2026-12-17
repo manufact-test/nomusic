@@ -68,3 +68,34 @@ test('native seek during forward reserve yields without discarding the decoder o
  f.setEnd(30);current={observedAt:Date.now(),player:{currentTime:15,paused:true,readyState:4,seeking:false,duration:200}};
  assert.equal(await f.p.waitForPlaybackBuffer(current,async()=>current),true);f.p.destroy();
 });
+
+
+test('slow transfer commits small validated ranges and continues beyond two minutes of buffered audio',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:1000000});
+ const requests=[],appends=[];const total=400000;
+ const audio=new EventTarget();Object.assign(audio,{dataset:{},currentTime:0,duration:200,readyState:4,pause(){},load(){},remove(){},removeAttribute(){}});
+ class Buffer extends EventTarget{
+  constructor(){super();this.buffered={length:1,start:()=>0,end:()=>180};}
+  appendBuffer(bytes){appends.push(new Uint8Array(bytes));queueMicrotask(()=>this.dispatchEvent(new Event('updateend')));}
+ }
+ const source={readyState:'open',addSourceBuffer:()=>new Buffer(),endOfStream(){this.readyState='ended'}};
+ const environment={document:{createElement:()=>audio},setTimeout,clearTimeout,AbortController,
+  fetch:async(_url,options)=>{
+   const [,a,b]=/bytes=(\d+)-(\d+)/.exec(options.headers.Range),start=Number(a),end=Math.min(total-1,Number(b));
+   requests.push({start,end});
+   await new Promise(resolve=>setTimeout(resolve,1500));
+   return new Response(new Uint8Array(end-start+1).fill(start%251),{status:206,headers:{'content-type':'audio/mpeg','content-range':`bytes ${start}-${end}/${total}`,'etag':'stable'}});
+  }};
+ const p=new ReplacementPlayer(environment,()=>{});p.mediaSource=source;p.fetchAbort=new AbortController();
+ const task=p.pumpRemote({url:'https://fixture.invalid/audio',durationMs:200000});await flush();
+ for(let i=0;i<12&&p.streamState.phase!=='complete';i++){t.mock.timers.tick(1500);await flush();}
+ await task;
+ assert.equal(p.streamState.phase,'complete');assert.equal(p.streamState.receivedBytes,total);
+ assert(requests.length>2,'slow routes must not wait for one large remaining response');
+ let offset=0;
+ for(let i=0;i<requests.length;i++){
+  const request=requests[i];assert.equal(request.start,offset);assert(request.end-request.start+1<=65536);
+  assert.equal(appends[i].length,request.end-request.start+1);assert(appends[i].every(v=>v===offset%251));offset=request.end+1;
+ }
+ assert.equal(offset,total);p.destroy();
+});
