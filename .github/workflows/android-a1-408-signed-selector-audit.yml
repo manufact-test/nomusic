@@ -10,6 +10,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_414_signed_current_mediaitem_reload_audit.py'
       - 'android/native-yandex-hooklab/ci/a1_414_signed_item_fileinfo_reachability_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_414_signed_item_fileinfo_reachability_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_414_signed_mediasession_reload_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_414_signed_mediasession_reload_audit.py'
       - '.github/workflows/android-a1-408-signed-selector-audit.yml'
   workflow_dispatch:
 permissions:
@@ -77,6 +79,15 @@ jobs:
           python3 -B -m py_compile "$ci/a1_414_signed_item_fileinfo_reachability_audit.py" "$ci/test_a1_414_signed_item_fileinfo_reachability_audit.py"
           python3 -B -m unittest discover -s "$ci" -p test_a1_414_signed_item_fileinfo_reachability_audit.py -v
           python3 -B "$ci/a1_414_signed_item_fileinfo_reachability_audit.py" \
+            --xapk "$RUNNER_TEMP/a1-408-issuer/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: A1-414 inspect signed MediaSession current-ID reload callbacks and FileInfo/position edges
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          python3 -B -m py_compile "$ci/a1_414_signed_mediasession_reload_audit.py" "$ci/test_a1_414_signed_mediasession_reload_audit.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_414_signed_mediasession_reload_audit.py -v
+          python3 -B "$ci/a1_414_signed_mediasession_reload_audit.py" \
             --xapk "$RUNNER_TEMP/a1-408-issuer/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Remove original binary
         if: always()
