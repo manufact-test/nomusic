@@ -256,6 +256,25 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("CURRENT_ORIGINAL_DTO_RESTORED", stop)
         self.assertIn("CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED", EXIT)
 
+    def test_owner_fileinfo_url_bytes_are_proven_at_real_selected_source_read(self):
+        # The accepted CELIKOM FileInfo URL is read through publisher
+        # chain.proceed(), not the old separate owner alternate cursor.
+        renderer = (APP / "NativeRendererStreamEvidence.java").read_text(
+            encoding="utf-8")
+        patcher = (APP / "CelikoFileInfoResponsePatcher.java").read_text(
+            encoding="utf-8")
+        self.assertIn("recordOwnerOpenedFileInfoDataSource(", EXIT)
+        self.assertIn("recordOwnerOpenedFileInfoDataSource(", renderer)
+        self.assertIn("currentOpenedFileInfoOrigin(dataSource)", renderer)
+        self.assertIn("recordFreshOwnerPositiveFileInfoRead(dataSource,fileInfoAlt)", renderer)
+        self.assertIn("if(alternate)ticket.selectedAlternateRead=true", renderer)
+        self.assertIn("else ticket.selectedOriginalRead=true", renderer)
+        self.assertIn('!"UC2".equals(spec.getClass().getName())', renderer)
+        self.assertIn("uri.getRawUserInfo()!=null", renderer)
+        self.assertIn("currentOriginalDtoRestored(", patcher)
+        self.assertIn("CelikoFileInfoResponsePatcher.currentOriginalDtoRestored(", EXIT)
+        self.assertIn("exactFreshOwnerSourceAtPositiveRead(ticket,engine,holder,source)", renderer)
+
     def test_committed_alt_cannot_turn_into_original_by_cancelling_read(self):
         # Code-level invariant: a committed ALT loader must never drop into
         # chain.proceed() without original open and codec/extractor rebinding.
