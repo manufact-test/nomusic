@@ -69,6 +69,18 @@ def role(method):
     return None
 
 
+def typed_item_abi(method):
+    """Report a typed candidate without claiming it is a safe setter."""
+    owner, _name, signature=method
+    if owner not in PLAYER_ROOTS:
+        return False
+    try:
+        args=audit.parse_types(signature)
+    except ValueError:
+        return False
+    return MEDIA_ITEM in args
+
+
 def owner_category(owner):
     if owner in PLAYER_ROOTS:
         return "EXACT_PLAYER"
@@ -117,6 +129,10 @@ def inspect(splits):
     issuer_methods=0
     fileinfo_defs=[]
     media_item_methods=Counter()
+    fileinfo_method_refs=set()
+    exact_player_item_typed_declarations=Counter()
+    exact_player_item_typed_references=set()
+    exact_player_item_typed_caller_sites=Counter()
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -126,11 +142,20 @@ def inspect(splits):
                     raise ValueError("A1414_DEX_TOO_LARGE")
                 dex_count+=1
                 dex=audit.Dex(archive.read(entry.filename))
+                for index in range(dex.method_count):
+                    referenced=dex.method(index)
+                    if referenced[0]==FILEINFO:
+                        fileinfo_method_refs.add(referenced)
+                    if typed_item_abi(referenced):
+                        exact_player_item_typed_references.add(referenced)
                 # Declared player methods and all concrete direct invoke sites:
                 # only already-named public API ABI edges are exported.
                 for method, flags, code_off in audit.method_definitions_with_flags(dex):
                     issuer_methods+=1
                     category=role(method)
+                    if typed_item_abi(method):
+                        exact_player_item_typed_declarations[
+                            "WITH_EXECUTABLE_BODY" if code_off else "ABSTRACT"]+=1
                     if method[0] in PLAYER_ROOTS and category:
                         definitions[category].append((method, flags, bool(code_off)))
                     if method[0]==FILEINFO:
@@ -144,6 +169,8 @@ def inspect(splits):
                             continue
                         callee=dex.method(words[1])
                         callee_role=role(callee)
+                        if typed_item_abi(callee):
+                            exact_player_item_typed_caller_sites[owner_category(method[0])]+=1
                         if callee_role in ("SET_ITEM", "SET_ITEMS", "REPLACE_ITEM",
                                            "SET_SOURCE", "SET_SOURCES",
                                            "PREPARE", "STOP_NOARG",
@@ -217,8 +244,15 @@ def inspect(splits):
         "verdict":"A1414_SIGNED_MEDIAITEM_UPPER_REFRESH_ABI_READONLY",
         "dex_count":dex_count,
         "issuer_defined_concrete_methods":issuer_methods,
-        "fileinfo_interface_definition_count":len(fileinfo_defs),
+        "fileinfo_interface_concrete_definitions":len(fileinfo_defs),
+        "fileinfo_interface_method_references":len(fileinfo_method_refs),
         "exact_player_method_declarations":decls,
+        "exact_player_item_typed_method_references":
+            len(exact_player_item_typed_references),
+        "exact_player_item_typed_declarations":
+            dict(sorted(exact_player_item_typed_declarations.items())),
+        "exact_player_item_typed_callers":
+            dict(sorted(exact_player_item_typed_caller_sites.items())),
         "caller_proximity_not_causality":summary,
         "same_item_resubmission_refetch_proven":False,
         "current_song_session_source_identity_proven":False,
