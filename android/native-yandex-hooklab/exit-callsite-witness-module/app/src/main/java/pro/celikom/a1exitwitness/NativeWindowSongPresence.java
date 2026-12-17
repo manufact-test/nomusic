@@ -60,7 +60,7 @@ final class NativeWindowSongPresence {
 
     private final Provider provider;
     private final Runnable changed;
-    private String songId,exactTrackId,metadataTrackId;
+    private String songId,exactTrackId,metadataTrackId,currentTrackFallbackId;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
@@ -108,7 +108,10 @@ final class NativeWindowSongPresence {
             this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
             this.durationMs=durationMs;this.revision=revision;
             this.ownerEpoch=ownerEpoch;this.signedIn=signedIn;
-            if(!sameSong||!sameKey)localPending=false;
+            if(!sameSong||!sameKey) {
+                localPending=false;
+                currentTrackFallbackId=null;
+            }
             request=++generation;
             exactQuery=id!=null&&signedIn&&exact!=null;
             metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata();
@@ -134,7 +137,7 @@ final class NativeWindowSongPresence {
         synchronized(this) {
             if(closed)return;
             request=++generation;
-            publisherId=exactTrackId;
+            publisherId=exactTrackId!=null?exactTrackId:currentTrackFallbackId;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
             metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
@@ -165,10 +168,11 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** Current-song or metadata-resolved catalogue ID for this status revision; never audio. */
+    /** Exact Publisher, metadata-resolved, or NOT_INDEXED current-song ID for status/actions; never audio. */
     synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
         if(!matches(displayedId,revision,ownerEpoch))return null;
-        return exactTrackId!=null?exactTrackId:metadataTrackId;
+        return exactTrackId!=null?exactTrackId:
+            metadataTrackId!=null?metadataTrackId:currentTrackFallbackId;
     }
 
     synchronized boolean matchesPublisher(String displayedId,String publisherId,
@@ -235,7 +239,8 @@ final class NativeWindowSongPresence {
         boolean notify;
         String currentTrackFallback=null;
         synchronized(this) {
-            if(closed||!signedIn||request!=generation||exactTrackId!=null)return;
+            if(closed||!signedIn||request!=generation||exactTrackId!=null
+                    ||currentTrackFallbackId!=null)return;
             String candidate=NativeYandexTrackLink.trackId(publisherId);
             if(candidate==null&&"not_indexed".equalsIgnoreCase(error)) {
                 // Metadata is already the first choice: preserve a unique
@@ -245,7 +250,7 @@ final class NativeWindowSongPresence {
                 currentTrackFallback=NativeYandexTrackLink.trackId(songId);
             }
             if(currentTrackFallback!=null) {
-                exactTrackId=currentTrackFallback;
+                currentTrackFallbackId=currentTrackFallback;
                 metadataTrackId=null;
                 view=new View("checking",true,"");
             }else if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
