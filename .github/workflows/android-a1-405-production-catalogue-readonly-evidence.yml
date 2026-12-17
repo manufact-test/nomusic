@@ -69,9 +69,21 @@ jobs:
               foreach ($rows as $row) {
                   echo json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
               }
+              $counts = $pdo->query("SELECT
+                  (SELECT COUNT(*) FROM tracks t WHERE t.service='yandex' AND EXISTS
+                      (SELECT 1 FROM track_replacements r WHERE r.track_id=t.id AND r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL)) AS active_approved,
+                  (SELECT COUNT(*) FROM track_replacements r WHERE r.status='pending' AND r.disabled_at IS NULL) AS pending_count")->fetch(PDO::FETCH_ASSOC);
+              echo "A1_405_ACTIVE_APPROVED=", (int)$counts['active_approved'], ";PENDING=", (int)$counts['pending_count'], "\n";
               echo "A1_405_SELECT_ONLY_COMPLETE\n";
           } catch (Throwable $e) {
               fwrite(STDERR, "A1_405_READ_ONLY_CHECK_FAILED (details withheld)\n");
               exit(1);
           }
           PHP
+      - name: Confirm existing authenticated catalogue API route without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}'             --connect-timeout 8 --max-time 18 --max-redirs 0             'https://api.celikom.com/api/v1/replacement-catalog')"
+          echo "A1_405_REPLACEMENT_CATALOG_UNAUTH_HTTP=$code"
+          test "$code" = 401
