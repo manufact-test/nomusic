@@ -5,7 +5,7 @@
 
 Репозиторий: manufact-test/nomusic  
 Рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214  
-Последний source/build commit до документационной консолидации: 167e17cdcb20733646a058f15686eac5a43fce28. Последующие commits этого пакета — только документация.
+Аудиоконтрольная source/build точка для owner-positive 24025560: `167e17cdcb20733646a058f15686eac5a43fce28`. Status-only source commit для последующего 24025563: `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`. Сравнение этих точек показывает только status-related Java (`NativeWindowSongPresence`, `NativeCelikomWebPanel`), status tests/workflow и docs; audio source paths не менялись. После `98fc50e` дальнейшие изменения кода были только в status tests/workflow; остальные commits — docs. Перед работой проверить live HEAD.
 
 ## 1. Разделение задач — не смешивать
 
