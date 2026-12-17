@@ -91,6 +91,27 @@ jobs:
                   echo "A1_405_NEIGHBOR ",json_encode($candidate,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),"\n";
               }
 
+              // Owner diagnostic 24025565 has three anonymized NONE fallbacks.
+              // Duration-only matches are CANDIDATES, never identity proof.
+              foreach ([175650,200830,100460] as $duration) {
+                  $stmt = $pdo->prepare("SELECT t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                     COALESCE(MAX(CASE WHEN r.status='approved' AND r.is_active=1
+                             AND r.disabled_at IS NULL THEN 1 ELSE 0 END),0) AS active
+                    FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
+                    WHERE t.service='yandex' AND t.duration_ms IS NOT NULL
+                      AND ABS(CAST(t.duration_ms AS SIGNED)-:duration)<=1500
+                    GROUP BY t.id,t.service_track_id,t.title,t.artist,t.album,t.duration_ms
+                    ORDER BY active DESC,ABS(CAST(t.duration_ms AS SIGNED)-:sort_duration),t.id
+                    LIMIT 25");
+                  $stmt->execute(['duration'=>$duration,'sort_duration'=>$duration]);
+                  $candidates=$stmt->fetchAll(PDO::FETCH_ASSOC);
+                  echo "A1_405_OWNER_NONE_DURATION=", $duration,
+                       ";CATALOGUE_NEARBY_ROWS=", count($candidates), "\\n";
+                  foreach ($candidates as $candidate) {
+                      echo "A1_405_OWNER_NONE_DURATION_CANDIDATE ",
+                           json_encode($candidate,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),"\\n";
+                  }
+              }
               echo "A1_405_SELECT_ONLY_COMPLETE\n";
           } catch (Throwable $e) {
               fwrite(STDERR, "A1_405_READ_ONLY_CHECK_FAILED (details withheld)\n");
