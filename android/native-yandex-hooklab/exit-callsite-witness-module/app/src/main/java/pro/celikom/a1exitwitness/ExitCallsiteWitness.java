@@ -696,6 +696,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean rendererSecondaryCallerHooked;
     private boolean rendererEngineHolderScopeHooked;
     private boolean nav29TrackPlayerScopeHooked;
+    private volatile boolean nav29FreshSourcePositionHooked;
+    private final NativePublisherFreshSourceReplay ownerFreshSourceReplay=
+        new NativePublisherFreshSourceReplay();
     private boolean nav29NativeSourceSetterHooked;
     private boolean a1OriginalPeriodPrepareHookAttempted;
     private boolean nav29PeriodFieldsReady;
@@ -3777,7 +3780,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                         } catch(Throwable ignored) { }
                         try { frame=NATIVE_RENDERER_EVIDENCE.enterTrackPlayerSource(
                             chain.getArg(2)); } catch(Throwable ignored) { }
-                        try { return chain.proceed(); }
+                        try {
+                            Object originalResult=chain.proceed();
+                            // Only the signed publisher's successful selection
+                            // is replayable. No source/DTO/queue value is copied
+                            // or changed during normal Yandex playback.
+                            ownerFreshSourceReplay.recordOriginalSelection(
+                                selection,chain.getArgs());
+                            return originalResult;
+                        }
                         finally {
                             try {
                                 if(frame!=null)NATIVE_RENDERER_EVIDENCE.exitTrackPlayerSource(frame);
@@ -3793,6 +3804,60 @@ public final class ExitCallsiteWitness extends XposedModule {
             } catch(Throwable ignored) {
                 NATIVE_RENDERER_EVIDENCE.onHookRegistration("TRACK_PLAYER_SOURCE_SCOPE",false);
                 emit("AUDIO_NATIVE_RENDERER_HOOK","TRACK_PLAYER_SOURCE_SCOPE","NO_HOOK");
+            }
+        }
+        // Signed cA9 selector always allocates a NEW LiLb and calls the
+        // publisher's LA14.e(LSl6,J). During ONLY one explicit CELIKOM
+        // Start/Stop replay, replace the position at that call boundary.
+        // Ordinary Yandex calls always proceed with original arguments.
+        if (!nav29FreshSourcePositionHooked) {
+            try {
+                Class<?> wrapper=Class.forName("A14",false,loader);
+                Class<?> source=Class.forName("Sl6",false,loader);
+                Method setNewSource=wrapper.getDeclaredMethod(
+                    "e",source,long.class);
+                if(setNewSource.getReturnType()!=void.class
+                        ||java.lang.reflect.Modifier.isStatic(
+                            setNewSource.getModifiers()))
+                    throw new NoSuchMethodException("SIGNED_SOURCE_POSITION_ABI");
+                setNewSource.setAccessible(true);
+                hook(setNewSource)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        NativePublisherFreshSourceReplay.Dispatch active=
+                            ownerFreshSourceReplay.currentOnCallingThread();
+                        if(active==null)return chain.proceed();
+                        PublisherOwnerSourceSwitch attempt=
+                            (PublisherOwnerSourceSwitch)active.ownerAttemptToken;
+                        if(ownerSourceSwitchAttempt!=attempt
+                                ||!ownerSwitchStillCurrent(attempt)
+                                ||!ownerFreshSourceReplay.shouldAdjust(
+                                    active,chain.getThisObject(),chain.getArg(0))) {
+                            active.invalid=true;
+                            // Never replay the signed selector at its original
+                            // start-from-zero position after validation fails.
+                            return null;
+                        }
+                        try {
+                            Object[] exactArgs=chain.getArgs().toArray(new Object[0]);
+                            if(exactArgs.length!=2) {
+                                active.invalid=true;
+                                return null;
+                            }
+                            exactArgs[1]=Long.valueOf(active.positionMs);
+                            return chain.proceed(exactArgs);
+                        } catch(Throwable rejected) {
+                            active.invalid=true;
+                            return null; // No fallback to position zero.
+                        }
+                    });
+                nav29FreshSourcePositionHooked=true;
+                emit("AUDIO_NATIVE_FRESH_SOURCE_POSITION_HOOK",
+                    "EXACT_LA14_SOURCE_SETTER","REGISTERED");
+            }catch(Throwable ignored) {
+                nav29FreshSourcePositionHooked=false;
+                emit("AUDIO_NATIVE_FRESH_SOURCE_POSITION_HOOK",
+                    "EXACT_LA14_SOURCE_SETTER","UNAVAILABLE");
             }
         }
         if (!nav29NativeSourceSetterHooked) {
@@ -7104,7 +7169,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             this.positionMs=positionMs;
         }
     }
-    private PublisherOwnerSourceSwitch ownerSourceSwitchAttempt;
+    private volatile PublisherOwnerSourceSwitch ownerSourceSwitchAttempt;
     private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
     private Object ownerManualRestartSession;
     private String ownerManualRestartTrackId;
