@@ -204,3 +204,23 @@ Frozen source baseline: **3be79daffb46944b3a8fa7dd3f6cc72e7b61e261**. Не де�
 - «Как в 2010» revision 4, corr 30 returns `APPROVED`, `WINDOW_MATCHED_ID VERIFIED`, `CTA_S0_U0` — status pipeline is working for uniquely catalogued metadata.
 - My Wave «На берегу неба», Dima Bilan (screenshot): `NOT_INDEXED`, CTA buttons disabled. Unindexed song cannot produce a verified `service_track_id` from strict catalogue-only metadata search; `UNKNOWN` cannot be rebranded as `NONE` or actionable. A status-only authoritative publisher ID is needed like in extension; MediaSession UI ID and detached FileInfo prefetch are not sufficient. Raw title logs do not tie exact rev 2 vs rev 3 to the screenshot, so do not claim that mapping.
 - 24025562 status UX changed the text but did not solve the action ID problem. Freeze audio. No owner APK/test series until an independently proven safe ID channel is designed. No prod DB/server changes.
+
+
+## 10. Owner correction — reuse the already displayed current-song data (17.12.2026)
+
+The owner challenged the previous direction to search for another identity source. Source inspection confirms the CELIKOM panel already receives the correct song from the selected active Yandex MediaSession:
+
+- `ExitCallsiteWitness.currentSongMetadata()` reads the existing `MEDIA_ID` / `MEDIA_URI`, title, artist, album and duration.
+- `NativeCurrentSong.Metadata.from()` validates the ID/URI through `NativeYandexTrackLink.trackId()`; the resulting snapshot ID and metadata are what the panel already displays.
+- `NativeCelikomWebPanel.publishSongState()` sends those same values to the UI. No new song detector, additional metadata reader or identity acquisition chain is required.
+
+The previous status/button gate ignored that already-present ID when no exact Publisher ID was bound, then relied on strict metadata resolution. Corrected behavior is deliberately **metadata-first** to preserve known catalogue matches such as «Как в 2010» APPROVED: exact source-bound Publisher ID first; otherwise exact four-field metadata resolver; only on definitive `NOT_INDEXED` use the canonical current-song ID from the same snapshot for the existing exact status endpoint. Only an exact `NONE` enables Suggest/Upload. Ambiguous/network failures and stale callbacks stay closed. The fallback is status/action-only and must never be used in audio grants, FileInfo prefetch, source setter, renderer, reselect or playback.
+
+Implementation:
+- Source commit `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
+- Regression/contract commit `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`.
+- Test-only HTTP → Java Presence/CTA → embedded JS workflow [50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774) **SUCCESS**; all Java, renderer, integration and retained A1-392/393/396/397 checks passed.
+- Android source compile [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) was still running when this entry was added. No APK has been built or issued for this correction.
+- No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
+
+This owner correction supersedes the earlier blanket rule in sections 2 and 8 that MediaSession ID must never be used by status/action logic. The historical reason for not using it as an unconditional first-choice remains valid; the new narrow NOT_INDEXED-only fallback is the explicit exception.
