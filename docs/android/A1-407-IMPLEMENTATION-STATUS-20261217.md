@@ -1,0 +1,31 @@
+# CELIKOM Android A1-407 — implementation / open owner acceptance
+
+**Branch:** `experiment/android-a1-407-owner-remediation-20261217` (forked from docs HEAD `ba160644431eff9e81c14851cbc78da5bb16c03d`).
+**Input:** HONOR 50 owner **FAIL** A1-406 APK `24025566`; last earlier accepted `24025565`; audio frozen baseline `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
+**Authority:** `A1-407-24025566-HONOR50-OWNER-REJECTION-REMEDIATION-SPEC-20261217.md`.
+**Caution:** static / compiler PASS is not owner / acoustic PASS. Do **not** release.
+
+## Changes committed on A1-407 branch
+
+1. **One panel.** `NativeCelikomWebPanel.show()` recognizes the active Dialog/WebView, reuses it for C and notification entry, queues an Upload/Suggest action if first hydration is underway, otherwise dispatches into the existing page. An Activity replacement closes the old window before creating a new one. OnDismiss clears observer/window state.
+2. **UI stability.** Native `publishSongState()` coalesces identical payloads; actual embedded JS avoids writing unchanged `textContent`, `hidden` and action states. `renderCurrentSong()` uses a semantic presentation key excluding diagnostic sequence while preserving the newest stale-result guard. `applySnapshot()` no longer redraws the entire song on a mode-only event or re-fetches account benefits without sign-in change. No polling/delay.
+3. **Notification actions.** `NativeCelikomNotification` owns its status-only `NativeWindowSongPresence` resolver, shares the panel's exact presence/owner/grant eligibility rules; offers compact Upload + Suggest only after confirmed `none`. Duration rule preserved. Notice action validates exact MediaSession pin/revision, then Suggest resolves **exact verified catalogue Publisher TrackID** and rechecks status, owner, grant before submission; never uses unrelated UI MediaSession ID. Late callbacks after notification close are ignored.
+4. **Start/Stop: guard intent/status, no unsafe source rewrite.** `ExitCallsiteWitness` adds manual intent generation to fence stale callbacks, distinguishes `ARMED` from `ENABLED` (fresh source evidence), displays `FAILED` for a failed reselect, and `STOPPED_STREAM_UNVERIFIED` only for the same current song after Stop. UI explicitly warns when current audio might continue. `NativeOwnerControlPlane.stop()` retains original grant revoke and fail-open audio semantics; `NativePublisherTransport` and `NativeRendererStreamEvidence` audio logic is unchanged.
+
+## Acoustic P0 remains OPEN
+
+- **Stop:** revoke future grants does **not** revert already bound CELIKOM bytes. No demonstrated exact mid-stream original-switch technique without violating no-stop/no-seek/no-decoder-interference constraints. Current UI explicitly does not claim instant original.
+- **Start:** grant `GRANT_READY`, `playFromMediaId` / `REPREPARE_REQUESTED` show only a transport request; owner evidence had `FRESH_CELIKOM_SOURCE_NOT_VERIFIED_WAITING_NEW_SOURCE_SETTER`. A successful command is *not* renderer or acoustic proof. The existing bounded source verification and fail-closed error remain. **No unsupported MediaSession-ID ↔ Publisher-ID equivalence** was introduced.
+- A1-407 is a **partial remediation**, not Start/Stop completed. Owner HONOR 50 manual playback proof is mandatory.
+
+## Tests / build
+
+- Test-only GitHub Actions `android-a1-407-status-controls-jvm.yml` includes the old A1-405 HTTP/status/JS, A1-406 controls, Java identities, and new panel/notification/intent tests and *actual embedded JS DOM-idempotency* Node runner.
+- `android-a1-407-renderer-reload-jvm.yml` retains strict exact source/renderer Java regression.
+- `android-a1-407-source-compile-only.yml` compiles Android module with pinned original XAPK-derived targets, no APK.
+- `android-a1-407-owner-build-only.yml` **does not automatically build**; only a deliberate `[build-only-a1-407]` push marker or manual dispatch starts a one-off private, signer-checked UPDATE_EXISTING build. Version `24025567`, same installed certificate `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No release/publishing, uninstall, clear-data, or fresh-install.
+- CI status as of this note: earlier A1-407 Java/JS test + renderer jobs PASS; newer tests/compile run on latest code must be checked before invoking build. An A1-406 historical exporter assertion initially failed when adding A1-407, and was narrowed to the prior 405/406 branch contract without changing output behavior. **Do not call APK complete until workflow artifact verified.**
+
+## Owner acceptance (not yet run)
+
+See `A1-407-HONOR50-OWNER-TEST-20261217.txt`. Verify C→notification and notification→C, close, status geometry, notification compact two actions for confirmed none, old notification fencing, original My Wave and approved/pending, Start/Stop hearing/position and diagnostics. **Do not delete the installed app or clear data.**
