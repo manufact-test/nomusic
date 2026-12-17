@@ -130,6 +130,17 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
+    private boolean ownerManualStopPreferenceLoaded;
+    private static final String OWNER_MOBILE_INTENT_PREFS="celikom_a1_mobile_controls";
+    private static final String OWNER_MOBILE_STOP_KEY="manual_stop";
+
+    /** Persist only explicit mobile intent; never a token, account or audio ID. */
+    private void setMobileManualStop(Context context,boolean stopped) {
+        ownerManualStopped=stopped;
+        context.getApplicationContext().getSharedPreferences(
+            OWNER_MOBILE_INTENT_PREFS,Context.MODE_PRIVATE).edit()
+            .putBoolean(OWNER_MOBILE_STOP_KEY,stopped).apply();
+    }
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
 
@@ -11514,7 +11525,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                     }
                     // Start also enables future tracks when no song is selected.
-                    ownerManualStopped=false;
+                    setMobileManualStop(activity,false);
                     ownerManualStartSong=pinned;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
@@ -11523,7 +11534,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 @Override public void stop() {
                     // A1-406: STOP is a CELIKOM grant revoke, never Yandex Player.stop.
                     // An already opened source is allowed to finish naturally.
-                    ownerManualStopped=true;
+                    setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
                     ownerAutoStartInFlight=false;
                     ownerAutoStartRetryAfterMs=0L;
@@ -11798,6 +11809,12 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     /** Explicit owner-only activation in the CELIKOM clone, not stock Yandex. */
     private synchronized NativeOwnerControlPlane ownerControl(Context context) {
+        if(!ownerManualStopPreferenceLoaded) {
+            ownerManualStopped=context.getApplicationContext().getSharedPreferences(
+                OWNER_MOBILE_INTENT_PREFS,Context.MODE_PRIVATE)
+                .getBoolean(OWNER_MOBILE_STOP_KEY,false);
+            ownerManualStopPreferenceLoaded=true;
+        }
         if(nativeOwnerControl==null) {
             nativeOwnerControl=new NativeOwnerControlPlane(context,NATIVE_EARLY_ADMISSION,
                 this::recentFileInfoRequestSongRevision);
@@ -12377,7 +12394,12 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void activateOwnerAudio(Activity activity,
             NativeOwnerControlPlane control,TextView button) {
-        ownerManualStopped=false;
+        // Login/verify must not override a persisted explicit mobile Stop.
+        if(ownerManualStopped) {
+            ownerAutoStartStatus="ВЫКЛ";
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            return;
+        }
         ownerStartRequiresLogin=false;
         ownerAutoStartRetryAfterMs=0L;
         autoStartOwnerIfSession(activity);
