@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const here=dirname(fileURLToPath(import.meta.url));
 const java=readFileSync(resolve(here,
   "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java"),"utf8");
-const literal=java.match(/private static final String NATIVE_JS = ("(?:\\\\.|[^"\\\\])*");/s);
+const literal=java.match(/private static final String NATIVE_JS = ("(?:\\.|[^"\\])*");/s);
 assert.ok(literal,"Actual Java-embedded JS must be extracted");
 const script=JSON.parse(literal[1]);
 const helpers=script.slice(script.indexOf("const q="),script.indexOf("let signed="));
@@ -43,7 +43,6 @@ const build=new Function(`
    canSuggest:false,canUpload:false};
  function maybeOpenNotificationUpload(){}
  function maybeOpenNotificationSuggest(){}
- function notice(){}
  ${render}
  return {renderCurrentSong,applySnapshot,element,writes:()=>writes,
    get state(){return currentSongState;}};
