@@ -132,6 +132,9 @@ class InPlaceOwnerSwitch(unittest.TestCase):
             "private void launchOwnerFreshSourceReplay(",1)[0]
         self.assertIn("exactCurrentPublisherSelectionTarget(",fresh_dispatch)
         self.assertIn("ownerFreshSourceReplay.enter(",fresh_dispatch)
+        self.assertIn("ownerFreshSourceReplay.candidatesNewestFirst()", EXIT)
+        self.assertIn("recentSelections.addFirst(selection)", FRESH)
+        self.assertIn("selected!=latest&&!recentSelections.contains(selected)", FRESH)
         self.assertIn("selection.original.invoke(null,selection.freshArguments());",fresh_dispatch)
         self.assertIn("ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch)",fresh_dispatch)
         self.assertIn("ownerFreshSourceReplay.leave(dispatch)",fresh_dispatch)
