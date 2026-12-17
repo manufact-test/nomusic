@@ -12099,8 +12099,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emit("A1_410_OWNER_DTO_SWITCH","STOP",
                             restored>0?"CURRENT_ORIGINAL_DTO_RESTORED"
                                 :"CURRENT_PATCHED_DTO_NOT_AVAILABLE");
-                        launchOwnerFreshSourceReplay(activity,control,current,
-                            currentPublisher,false,ownerControlIntentGeneration);
+                        // Never flush the playing Exo stream when no original
+                        // FileInfo was actually restored. Such a replay only
+                        // caused the owner's audible jump in 24025572.
+                        if(restored>0)
+                            launchOwnerFreshSourceReplay(activity,control,current,
+                                currentPublisher,false,ownerControlIntentGeneration);
+                        else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
+                            "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
                     }
                     else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
                         "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
@@ -12641,8 +12647,19 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("A1_410_OWNER_DTO_SWITCH","START",
                 reapplied>0?"CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED"
                     :"CURRENT_DTO_NOT_AVAILABLE_FOR_REAPPLY");
-            launchOwnerFreshSourceReplay(activity,control,manual,
-                exactPublisherTrackId,true,intentGeneration);
+            if(reapplied>0)
+                launchOwnerFreshSourceReplay(activity,control,manual,
+                    exactPublisherTrackId,true,intentGeneration);
+            else {
+                // Source reselect cannot repair an unchanged FileInfo. Fail
+                // closed for this click; keep ordinary grant/next-track path.
+                clearManualStartIfCurrent(manual,intentGeneration);
+                ownerAutoStartStatus="ОШИБКА";
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            }
         });
     }
 
