@@ -179,6 +179,18 @@ final class CelikoFileInfoResponsePatcher {
         return count;
     }
 
+    static synchronized boolean currentOriginalDtoRestored(String exactTrackId) {
+        if(exactTrackId==null)return false;
+        prune(System.currentTimeMillis());
+        for(OwnerSnapshot s:ownerSnapshots) {
+            Object info=s.owner.get();
+            if(exactTrackId.equals(s.trackId)&&!s.active&&info!=null
+                    &&matches(s,info,s.original))
+                return true;
+        }
+        return false;
+    }
+
     private CelikoFileInfoResponsePatcher() {}
 
     static boolean hasFileInfoCandidate(Object body) {
