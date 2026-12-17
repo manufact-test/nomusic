@@ -7151,7 +7151,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         final NativeRendererStreamEvidence.FreshPublisherSourceTicket freshSourceTicket;
         final NativeRendererStreamEvidence.OwnerFreshAudioTicket freshAudioTicket;
         final long ownerEpoch,intentGeneration,positionMs;
-        long dispatchedAtMs;
+        volatile long dispatchedAtMs;
+        volatile long replayPositionMs;
         boolean originalFileInfoSeen;
         long originalFileInfoSourceGeneration=-1L;
         String lastProof="WAITING_OWNER_SOURCE_SETTER";
@@ -7167,6 +7168,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             this.freshSourceTicket=freshAudioTicket.before;
             this.ownerEpoch=control.ownerEpoch();this.intentGeneration=intentGeneration;
             this.positionMs=positionMs;
+            this.replayPositionMs=positionMs;
         }
     }
     private volatile PublisherOwnerSourceSwitch ownerSourceSwitchAttempt;
@@ -7625,11 +7627,46 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     /**
-     * Re-open the exact current source by asking the signed publisher's
-     * existing ExoPlayer to reprepare. No MediaSession playFromMediaId,
-     * Player.stop(), pause, second player, or synthetic seek.
+     * Re-enter the signed publisher's own cA9 selector for the SAME current
+     * TrackWrapper/ExoPlayer. It allocates a fresh LiLb source; the synchronous
+     * LA14.e hook changes ONLY this owner-scoped invocation's source-position
+     * argument to the live MediaSession position. All normal Yandex calls are
+     * unchanged. No second player or synthetic seek.
      */
-    private void launchOwnerSameSourceReprepare(Activity activity,
+    private String dispatchOwnerFreshSignedPublisherSelection(
+            PublisherOwnerSourceSwitch attempt,
+            NativePublisherFreshSourceReplay.Selection selection) {
+        if(!nav29FreshSourcePositionHooked||selection==null)
+            return "FRESH_SIGNED_SELECTOR_OR_POSITION_HOOK_UNAVAILABLE";
+        if(!ownerSwitchStillCurrent(attempt))
+            return "OWNER_INTENT_OR_TRACK_CHANGED_BEFORE_DISPATCH";
+        long live=NativePublisherTransport.currentPositionMs(
+            attempt.session,attempt.pinned);
+        if(live<0L)return "CURRENT_PUBLISHER_POSITION_UNAVAILABLE";
+        Object exactPublisherPlayer=selection.exactPublisherPlayer();
+        if(!NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
+                attempt.exactPublisherTrackId,selection.trackWrapper(),
+                exactPublisherPlayer,attempt.freshSourceTicket))
+            return "SIGNED_SELECTOR_NOT_EXACT_CURRENT_TRACK_PLAYER_PERIOD";
+        NativePublisherFreshSourceReplay.Dispatch dispatch=
+            ownerFreshSourceReplay.enter(
+                selection,live,attempt.freshSourceTicket.previousSource,attempt);
+        if(dispatch==null)return "SIGNED_SELECTOR_SNAPSHOT_SUPERSEDED";
+        attempt.replayPositionMs=live;
+        attempt.dispatchedAtMs=System.currentTimeMillis();
+        try {
+            selection.original.invoke(null,selection.freshArguments());
+            return ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch)
+                ?"FRESH_PUBLISHER_SOURCE_SELECTION_REQUESTED"
+                :"FRESH_SOURCE_SETTER_NOT_DISPATCHED";
+        }catch(Throwable ignored) {
+            return "SIGNED_FRESH_SOURCE_SELECTOR_REJECTED";
+        }finally {
+            ownerFreshSourceReplay.leave(dispatch);
+        }
+    }
+
+    private void launchOwnerFreshSourceReplay(Activity activity,
             NativeOwnerControlPlane control,NativeCurrentSong.Snapshot pinned,
             String exactPublisherTrackId,boolean start,long intentGeneration) {
         String operation=start?"START":"STOP";
@@ -7643,8 +7680,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                 .armOwnerFreshAudioTicket(exactPublisherTrackId);
         Object playerLooper=NATIVE_RENDERER_EVIDENCE
             .currentOwnerPlayerApplicationLooper();
+        NativePublisherFreshSourceReplay.Selection selection=
+            ownerFreshSourceReplay.latest();
+        Object publisherPlayer=selection==null?null:selection.exactPublisherPlayer();
+        boolean exactTarget=fresh!=null&&selection!=null
+            &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
+                exactPublisherTrackId,selection.trackWrapper(),publisherPlayer,
+                fresh.before);
         if(ticket==null||fresh==null||!(playerLooper instanceof Looper)
-                ||session==null||position<0L) {
+                ||session==null||position<0L||!nav29FreshSourcePositionHooked
+                ||!exactTarget) {
             if(ticket!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerSameSourceTicket(ticket);
             if(fresh!=null)NATIVE_RENDERER_EVIDENCE
@@ -7654,7 +7699,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerAutoStartStatus="ОШИБКА";
             } else ownerAutoStartStatus="ВЫКЛ";
             emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
-                "EXACT_ACTIVE_SOURCE_OR_POSITION_UNAVAILABLE");
+                "EXACT_ACTIVE_SOURCE_SELECTOR_OR_POSITION_UNAVAILABLE");
             syncCustomerSongState();
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
@@ -7678,29 +7723,24 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         if(start)ownerAutoStartStatus="ЗАПУСК";
         emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
-            "EXACT_OWNER_SOURCE_REPREPARE_ARMED");
+            "EXACT_OWNER_FRESH_SOURCE_SELECTOR_ARMED");
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         android.os.Handler main=new android.os.Handler(Looper.getMainLooper());
         boolean posted=new android.os.Handler((Looper)playerLooper).post(()->{
-            String result;
-            if(!ownerSwitchStillCurrent(attempt))
-                result="OWNER_INTENT_OR_TRACK_CHANGED_BEFORE_DISPATCH";
-            else
-                result=NATIVE_RENDERER_EVIDENCE.reprepareCurrentOriginalSource(
-                    exactPublisherTrackId,position);
-            NATIVE_RENDERER_EVIDENCE.completeOwnerSameSourceDispatch(ticket,result);
-            String dispatchResult=result;
+            // The signed selector, not old-Source e(source,position), creates
+            // the new publisher-owned LiLb and invokes LA14.e at current time.
+            String dispatchResult=dispatchOwnerFreshSignedPublisherSelection(
+                attempt,selection);
             main.post(()->{
                 synchronized(ownerRestoreLock) {
                     if(ownerSourceSwitchAttempt!=attempt)return;
                 }
-                if(!"EXACT_SOURCE_REPREPARE_REQUESTED".equals(dispatchResult)) {
+                if(!"FRESH_PUBLISHER_SOURCE_SELECTION_REQUESTED".equals(dispatchResult)) {
                     finishOwnerSourceSwitch(activity,attempt,false,dispatchResult);
                     return;
                 }
-                attempt.dispatchedAtMs=System.currentTimeMillis();
                 emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
-                    "EXACT_SOURCE_REPREPARE_REQUESTED_WAITING_SELECTED_PERIOD");
+                    "FRESH_PUBLISHER_SOURCE_REQUESTED_WAITING_SELECTED_PERIOD");
                 scheduleOwnerSourceSwitchVerification(activity,attempt,20);
             });
         });
@@ -7770,9 +7810,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             // different-Source and new-DataSource positive read evidence.
             long minimum=attempt.start
                 ?attempt.freshSourceTicket.previousGeneration
-                :attempt.originalFileInfoSourceGeneration>=0L
-                    ?attempt.originalFileInfoSourceGeneration
-                    :attempt.freshSourceTicket.previousGeneration;
+                :attempt.freshSourceTicket.previousGeneration;
             String proof=NATIVE_RENDERER_EVIDENCE.verifyOwnerFreshAudioRead(
                 attempt.freshAudioTicket,attempt.start,minimum);
             attempt.lastProof=proof;
@@ -7782,9 +7820,16 @@ public final class ExitCallsiteWitness extends XposedModule {
             long actual=NativePublisherTransport.currentPositionMs(
                 attempt.session,attempt.pinned);
             long expected=NativeCurrentSong.expectedPositionMs(
-                attempt.positionMs,attempt.dispatchedAtMs,System.currentTimeMillis(),true);
+                attempt.replayPositionMs,attempt.dispatchedAtMs,System.currentTimeMillis(),true);
             boolean position=NativeCurrentSong.positionMatches(actual,expected,2500L);
-            boolean provenance=attempt.start||attempt.originalFileInfoSeen;
+            // A real source setter occurs BEFORE FileInfo may complete.
+            // Requiring a setter AFTER the HTTP response was a backwards
+            // condition that could never pass. Stop still requires a genuine
+            // unpatched FileInfo response after dispatch and before verdict.
+            boolean provenance=attempt.start
+                ||attempt.originalFileInfoSeen
+                    &&attempt.originalFileInfoSourceGeneration
+                        >=attempt.freshSourceTicket.previousGeneration;
             if(selected&&position&&provenance) {
                 finishOwnerSourceSwitch(activity,attempt,true,proof);
                 return;
@@ -11971,7 +12016,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         .currentExactPublisherTrackIdForSource();
                     NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
                     if(current!=null&&currentPublisher!=null)
-                        launchOwnerSameSourceReprepare(activity,control,current,
+                        launchOwnerFreshSourceReplay(activity,control,current,
                             currentPublisher,false,ownerControlIntentGeneration);
                     else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
                         "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
@@ -12501,7 +12546,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
-            launchOwnerSameSourceReprepare(activity,control,manual,
+            launchOwnerFreshSourceReplay(activity,control,manual,
                 exactPublisherTrackId,true,intentGeneration);
         });
     }
