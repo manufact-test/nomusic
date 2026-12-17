@@ -1,3 +1,12 @@
+Latest extension checkpoint: **0.4.107**, 17 December 2026.
+Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.107.zip
+Read `CELIKOM-EXTENSION-107-DISABLED-BUTTON-CONTRAST-20261217.md` first. CSS-only
+visibility correction for disabled Original button, plus version metadata.
+0.4.106 functionality and audio remain unchanged. Owner reports 0.4.106 functions
+well. 570 tests, Chromium regression and trusted owner HTTPS delivery PASS.
+Appearance acceptance pending; no customer/Store promotion. Do not change working
+audio or controls without a new concrete owner request/evidence.
+
 Latest extension checkpoint: **0.4.106**, 17 December 2026.
 Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.106.zip
 Read `CELIKOM-EXTENSION-106-ORIGINAL-BUTTON-20261217.md` first. Small popup/control
