@@ -1,10 +1,10 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE OWNER 24025562 ON HONOR50: APPROVED CONTROL, TWO NOT_INDEXED; ACTION ID BLOCKER OPEN  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; STATUS-ONLY METADATA-FIRST CURRENT-ID FALLBACK IMPLEMENTED; TEST-ONLY #50002427774 PASS; ANDROID SOURCE COMPILE #50002197569 RUNNING; NO NEW APK BUILT  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
-**Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
+**Status source commit:** `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`. **Latest test/docs commit:** `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`. Проверять live HEAD перед дальнейшей работой.
 
 > Сначала прочитать этот документ и A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md. Старые handoff-документы ниже — только история. Не выполнять их прежние инструкции без сверки с этим ДЗ.
 
@@ -14,6 +14,25 @@
 
 Не проси повторно объяснять историю «Хлоп-Хлоп», заново присылать скриншоты или тестировать несколько промежуточных APK. Вся известная история и точные ограничения записаны в HISTORY ledger.
 
+## OWNER CORRECTION — use the current-song data already on the CELIKOM screen (17.12.2026)
+
+This section supersedes the earlier conclusion below that the current MediaSession ID cannot be used anywhere in status/actions. The owner explicitly pointed out that CELIKOM already receives and displays the correct current song; do not build another song detector or identity acquisition path.
+
+**Verified existing source path:**
+- `ExitCallsiteWitness.currentSongMetadata()` reads `METADATA_KEY_MEDIA_ID`, `METADATA_KEY_MEDIA_URI`, title, artist, album and duration from the selected active Yandex MediaSession.
+- `NativeCurrentSong.Metadata.from()` validates the ID/URI with `NativeYandexTrackLink.trackId()`; the resulting `Snapshot.id` and metadata are already the current song used by the CELIKOM panel.
+- `NativeCelikomWebPanel.publishSongState()` sends that same `id/title/artist/album/duration` to the existing UI.
+- The previous status/button gate ignored that already-present ID when Publisher Track ID was absent, and tried only the strict metadata lookup. That was the unnecessary split.
+
+**Implemented status-only behavior (no audio/source-setter changes):**
+1. Prefer the exact source-bound Publisher Track ID when present.
+2. Otherwise run the existing exact metadata resolver first. A unique match keeps its returned catalogue ID/status, preserving cases such as «Как в 2010» APPROVED.
+3. Only after a definitive `NOT_INDEXED` result, fall back to the canonical current-song ID already carried by this MediaSession snapshot and query the existing exact status endpoint.
+4. Only the resulting exact `NONE` enables Suggest/Upload; APPROVED/PENDING/errors remain closed. The fallback is bound to the same song revision, owner epoch and request generation. Ambiguous/network failures do not fall back.
+5. The current-song ID is used only by the status/action path. Do not feed it into audio grants, FileInfo prefetch, source setter, renderer, reselect or playback.
+
+**Validation:** test-only HTTP → Java Presence/CTA → embedded JS workflow [#50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774) PASS, including Java state tests, WebPanel renderer, HTTP integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts. Android source compile #50002197569 was still running when this handoff update was written. No APK has been built or issued for this correction. Audio code remains untouched.
+
 ## CRITICAL OWNER RESULT — 24025562 tested on HONOR 50, 17.12.2026
 
 **Read the new canonical evidence file first:** `docs/android/A1-405-OWNER-24025562-TWO-CASE-EVIDENCE-20261217.md`.
@@ -22,7 +41,7 @@
 - «Хлоп-хлоп», **rev 5/corr 36**: diagnostic `K42498648_T1_A0_L1_D1_E0`, actual 163360 ms. **Only artist differs**: Android displays `Птаха, GUF`, historical approved catalog record `GUF, Птаха`. Title/album/duration match. Server returns `UNKNOWN/NOT_INDEXED`, CTA S0/U0. **Exact root cause identified.** Do not add generic artist permutation or synthetic known-track success.
 - «Как в 2010», **rev 4/corr 30**: `APPROVED`, `WINDOW_MATCHED_ID VERIFIED`, `CTA_S0_U0` — correct.
 - Ordinary My Wave / «На берегу неба» by Дима Билан screenshot: `NOT_INDEXED`, both CTAs closed, undesired UX. The log shows unrelated unmatched metadata requests **rev 2/corr 17 (242980 ms)** and **rev 3/corr 24 (208690 ms)**; raw labels are intentionally not logged, so don't assert which specific revision is Bilan. Both are `HTTP JSON RESPONSE` with `UNKNOWN/NOT_INDEXED`; not a network error. `METADATA_FIELD_AUDIT` on these unrelated songs compares against the known «Хлоп-хлоп» reference and is NOT their per-song diagnostic.
-- Architectural blocker: server metadata lookup matches only **existing catalogue rows** on exact 4 fields. A genuinely nonindexed song yields UNKNOWN without a catalogue Publisher Track ID; Android cannot lawfully return NONE or enable Suggest/Upload. Extension uses authoritative Yandex track ID, which allows exact `state(service,id)` to return NONE. We need reliable *current-song-attested Publisher identity*, not different UI text or guessed MediaSession ID. Audio and existing exact source-setter, FileInfo, Cipher etc remain frozen. No production DB/server changes, no variant 3.
+- Previous blocker conclusion is superseded by the owner correction above. The exact metadata resolver still runs first and preserves unique catalogue matches; after definitive `NOT_INDEXED`, the status-only consumer now queries the exact canonical current-song ID already present in the selected MediaSession snapshot. This lets a genuinely absent song resolve to `NONE` and use the existing Suggest/Upload APIs without inventing another identity source. No production DB/server changes, no variant 3.
 - **Do not request another owner diagnostic APK now.** Evidence is sufficient to define both blockers. Research only status-side safe attestation/ID plumbing (and/or discuss authorized catalog metadata correction without changing production automatically); use JVM/HTTP/JS tests, stale A→B→A, and protected-diff gates. No new APK before a defensible source-only fix.
 
 ## 1. Точка старта и текущий candidate
@@ -106,7 +125,7 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 - Pending suggestion/replacement: PENDING; both actions remain closed.
 - Confirmed NONE requires an actual unique catalogue ID with no active version; it is not inferred from absence.
 - Suggest/Upload may use only the verified catalogue ID and server-approved action flags.
-- MediaSession song.id is a UI/stale-result identity only. Never pass it to the exact catalogue endpoint as service_track_id and never use it for Suggest/Upload unless a separate verified contract is established and explicitly authorized.
+- For status/actions only: prefer exact source-bound Publisher ID, then a unique metadata-resolved catalogue ID; only after definitive NOT_INDEXED may the already-canonical current-song ID from this snapshot be used for exact status and Suggest/Upload. Keep revision/owner/generation fences. Never use this fallback ID in audio grants, FileInfo/source-setter/reselect/renderer/playback paths.
 
 ### Owner build confirmation — one APK, two cases (17.12.2026)
 
@@ -123,7 +142,7 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 
 - Владелец уточнил 17.12.2026: нужна **ОДНА** owner APK для обоих случаев, «Хлоп-хлоп» и «Моя волна» с обычной песней без CELIKOM-версии. Не выпускать отдельно диагностическую APK для одного трека.
 - Сообщение «Не удалось проверить версию песни CELIKOM» на успешный metadata lookup `UNKNOWN/NOT_INDEXED` путает неиндексированную песню с HTTP error. При этом `NOT_INDEXED` нельзя юридически/технически объявлять подтверждённым `NONE` (возможна несовпадающая запись каталога).
-- В статусном `NativeWindowSongPresence.View.label()` введён безопасный текст для `NOT_INDEXED`: **«Песня пока не найдена в каталоге CELIKOM»**. Состояние остаётся UNKNOWN; CTA строго закрыты. Для `http_5xx`, `http_429`, авторизации прежние ошибки сохраняются. Подтверждённое `NONE` по verified service_track_id по-прежнему выводит «Версия песни CELIKOM ещё не загружена».
+- В статусном `NativeWindowSongPresence.View.label()` введён честный текст для `NOT_INDEXED`. Теперь это промежуточный ответ metadata-first поиска: он запускает точный status GET по уже имеющемуся canonical current-song ID. Сам `NOT_INDEXED` не становится `NONE`; кнопки открываются только после ответа `NONE` от exact status endpoint. Для `http_5xx`, `http_429`, авторизации прежние ошибки сохраняются.
 - `WINDOW_IDENTITY_AUDIT` со статусным trace context сообщает enum-класс: `EXACT_PUBLISHER`, `METADATA_WITH_ALBUM`, `METADATA_EMPTY_ALBUM`, `METADATA_MISSING_TITLE`, `METADATA_MISSING_ARTIST`, `METADATA_INVALID_DURATION`, `SIGNED_OUT`, `NO_VISIBLE_SONG`. Никаких raw title/artist, ID, токенов, аудио. Сопоставлять с уже существующим `METADATA_HTTP_RESULT` / `WINDOW_STATUS_APPLY` по revision/corr. Если точного Publisher ID нет и сервер возвращает NOT_INDEXED, не утверждать автоматически, что запись отсутствует у Яндекса или в каталоге.
 - Java regression tests проверяют каждую identity-категорию, safe NOT_INDEXED text и отсутствие превращения UNKNOWN в NONE. Full HTTP/Java/JS workflow #49927952945 SUCCESS; after workflow-version adjustment workflow #49928129314 SUCCESS. Source compile for the latest Java source commit `5c6169d` must be checked before owner build.
 - Ранее отдельно собранный 24025561 был только «Хлоп-хлоп» evidence и **не должен устанавливаться**. Утверждённая цель — единая 24025562 после зелёных тестов и source compile, с одним owner-проходом: approved CELIKOM песня → «Хлоп-хлоп» → обычная «Моя волна» → один диагностический TXT. Не создавать дополнительные APK.
@@ -135,7 +154,7 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 - Do not broaden to title-only, fuzzy, accent-insensitive or artist-order guessing.
 - Do not drop album or duration from the four-field server match.
 - Do not change audio, FileInfo, Cipher, source setter, renderer, MediaSession producer, audio grant cache or playback to obtain a status ID.
-- Do not equate MediaSession ID with Publisher/service_track_id.
+- Do not use MediaSession ID as the first-choice replacement for an exact Publisher ID or unique metadata match; use it only as the status/action fallback after NOT_INDEXED, never in the audio path.
 - Do not start variant 3 (status-alias index).
 - Do not change production server/DB, deploy, run migrations or SQL writes.
 - Do not touch A1-404 current-song UI/buttons, Account/Passport P0, Windows, Chrome extension, payments, vendor XAPK, original Yandex app, package or signer.
