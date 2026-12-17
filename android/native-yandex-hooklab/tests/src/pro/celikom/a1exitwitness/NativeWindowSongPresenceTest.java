@@ -285,7 +285,7 @@ public final class NativeWindowSongPresenceTest {
             "Account generation must reject prior user metadata replies");
         fallback.markPending("media-session-5004",105,2);
         check("pending".equals(status(fallback)),"Successful metadata-bound submit locks CTA");
-        fallback.observe("5004",null,105,2,true,
+        fallback.observe("media-session-5004",null,105,2,true,
             "Кандидат другой","Артист","Альбом",185000);
         checking(fallback);
         metadataReplies.get(7).done("9105","none","");
