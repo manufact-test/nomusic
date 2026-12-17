@@ -146,6 +146,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             .putBoolean(OWNER_MOBILE_STOP_KEY,stopped).apply();
     }
     private NativeCurrentSong.Snapshot ownerManualStartSong;
+    // The session at the manual Start click; revision-only UI refreshes cannot
+    // change this binding. A different session cannot inherit the Start.
+    private Object ownerManualStartMediaSession;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
 
     static void markCurrentCustomerSongVersionApproved(NativeOwnerControlPlane control,
@@ -7570,7 +7573,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 .abandonOwnerSameSourceTicket(ownerSourceSwitchAttempt.ticket);
             ownerSourceSwitchAttempt=attempt;
             ownerPublisherStartAttempt=null;
-            if(start)ownerManualStartSong=null;
+            if(start) {
+                ownerManualStartSong=null;
+                ownerManualStartMediaSession=null;
+            }
         }
         if(start)ownerAutoStartStatus="ЗАПУСК";
         emit("CUSTOMER_PUBLISHER_TRANSPORT",operation,
@@ -10883,7 +10889,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             preserveStoppedTrack=metadata==null&&before!=null
                 &&(ownerManualStopped||ownerManualStartSong!=null
                     ||ownerManualRestartSong!=null
-                    ||ownerPublisherStartAttempt!=null||ownerRestoreAttempt!=null);
+                    ||ownerPublisherStartAttempt!=null||ownerRestoreAttempt!=null
+                    ||ownerSourceSwitchAttempt!=null);
             String selection=customerPlaybackSelectionStatus(playbackState);
             if("playing".equals(selection)||"buffering".equals(selection))
                 ownerManualStopVerified=false;
@@ -10926,8 +10933,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerRestoreAttempt=null;
                 }
                 if(ownerManualStartSong!=null
-                        &&!sameCustomerSongSnapshot(after,ownerManualStartSong))
+                        &&(!sameCustomerSongIdentity(after,ownerManualStartSong)
+                            ||ownerManualStartMediaSession!=null
+                                &&ownerManualStartMediaSession!=session)) {
                     ownerManualStartSong=null;
+                    ownerManualStartMediaSession=null;
+                    // Revisions of the same selected song must NOT fall here.
+                    if(ownerPublisherStartAttempt==null&&ownerSourceSwitchAttempt==null
+                            &&!ownerManualStopped)
+                        ownerAutoStartStatus="ОШИБКА";
+                }
                 if((ownerManualRestartTrackId!=null
                         &&!after.id.equals(ownerManualRestartTrackId))
                         ||(ownerManualRestartSong!=null
@@ -11806,6 +11821,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     setMobileManualStop(activity,false);
                     ownerManualStartSong=pinned;
+                    ownerManualStartMediaSession=selectedPublisherMediaSession();
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
@@ -11818,6 +11834,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerVerifiedStartedSong=null;
                     setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
+                    ownerManualStartMediaSession=null;
                     ownerAutoStartInFlight=false;
                     ownerAutoStartRetryAfterMs=0L;
                     synchronized(ownerRestoreLock) {
@@ -12267,8 +12284,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(manual==null)return;
         final long intentGeneration=ownerControlIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
-            if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
+            if(sameCustomerSongIdentity(ownerManualStartSong,manual)) {
                 ownerManualStartSong=null;
+                ownerManualStartMediaSession=null;
+            }
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_GRANT_WAIT");
             return;
         }
@@ -12280,7 +12299,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ||sameCustomerSongSnapshot(manual,ownerManualRestartSong);
             }
         }
-        if((livePin!=null&&!sameCustomerSongSnapshot(manual,livePin))
+        if((livePin!=null&&(!sameCustomerSongIdentity(manual,livePin)
+                        ||ownerManualStartMediaSession!=null
+                            &&ownerManualStartMediaSession!=selectedPublisherMediaSession()))
                 ||(livePin==null&&!savedPinMatches)) {
             if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                 ownerManualStartSong=null;
@@ -12323,7 +12344,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ||sameCustomerSongSnapshot(manual,ownerManualRestartSong);
                 }
             }
-            if((live!=null&&!sameCustomerSongSnapshot(manual,live))
+            if((live!=null&&(!sameCustomerSongIdentity(manual,live)
+                            ||ownerManualStartMediaSession!=null
+                                &&ownerManualStartMediaSession!=selectedPublisherMediaSession()))
                     ||(live==null&&!savedPinStillMatches)) {
                 if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                     ownerManualStartSong=null;
