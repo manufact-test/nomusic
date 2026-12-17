@@ -79,7 +79,7 @@ class A1407Contracts(unittest.TestCase):
         self.assertIn('"FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)', EXIT)
         self.assertIn('"STOPPED_STREAM_UNVERIFIED"', EXIT)
         self.assertIn('"ARMED"', EXIT)
-        self.assertIn('"Источник подтверждён"', embedded("NATIVE_JS"))
+        self.assertIn('"Режим включён"', embedded("NATIVE_JS"))
         self.assertIn("Новые подмены отключены", embedded("ORIGINAL_HTML"))
         self.assertIn("epoch.incrementAndGet();", OWNER)
         self.assertIn("Current native decoder/source is not rewritten mid-song.", OWNER)
