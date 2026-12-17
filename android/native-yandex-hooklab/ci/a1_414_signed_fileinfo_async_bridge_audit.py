@@ -115,6 +115,73 @@ def owner_method_role(method):
         return "FILEINFO_API_CALL"
     return "OBFUSCATED_OR_OTHER"
 
+def concrete_class_relations(dex):
+    parents={}
+    for i in range(dex.class_count):
+        baseoff=dex.class_offset+i*32
+        owner=dex.descriptor(dex.u32(baseoff))
+        edges=[]
+        sup=dex.u32(baseoff+8)
+        if sup!=0xffffffff:
+            edges.append(dex.descriptor(sup))
+        interfaces_off=dex.u32(baseoff+12)
+        if interfaces_off:
+            size=dex.u32(interfaces_off)
+            if size>128:raise ValueError("A1414_INTERFACE_PARENT_LIMIT")
+            for j in range(size):
+                edges.append(dex.descriptor(dex.u16(interfaces_off+4+j*2)))
+        parents[owner]=edges
+    return parents
+
+
+def signed_is_subtype(owner, target, relations):
+    if owner==target:return True
+    seen=set()
+    todo=[owner]
+    while todo:
+        current=todo.pop()
+        if current in seen:continue
+        seen.add(current)
+        if len(seen)>256:
+            raise ValueError("A1414_CLASS_ANCESTRY_LIMIT")
+        for parent in relations.get(current,()):
+            if parent==target:return True
+            if parent not in seen:todo.append(parent)
+    return False
+
+
+def previous_cfg_register_writers(cfg,target_pc,reg):
+    """Enumerate all reaching DEX register definitions, not nearest by text."""
+    predecessors=defaultdict(set)
+    for source,targets in cfg["successors"].items():
+        for dest in targets:
+            predecessors[dest].add(source)
+    pending=list(predecessors.get(target_pc,()))
+    visited=set()
+    writers=[]
+    while pending:
+        pc=pending.pop()
+        if pc in visited:continue
+        visited.add(pc)
+        if len(visited)>20000:raise ValueError("A1414_CFG_DEF_USE_BOUND")
+        op,words=cfg["by_pc"][pc]
+        if audit.written_register(op,words)==reg:
+            entry={"pc":pc,"opcode_family":"FIELD_READ" if
+                   op in (0x52,0x54,0x60,0x62) else
+                   "MOVE_OR_CONST" if op in (0x01,0x02,0x03,0x07,0x08,0x09,0x12,0x13,0x14) else
+                   "OTHER_ASSIGNMENT"}
+            if op in (0x52,0x54,0x60,0x62) and len(words)>1:
+                field=audit.field_id(cfg["dex"],words[1])
+                entry["field_role"]=category_descriptor(field[2])
+                entry["field_token"]=base.token(field)
+            writers.append(entry)
+            if len(writers)>60:raise ValueError("A1414_CFG_WRITER_COUNT_BOUND")
+        else:
+            pending.extend(predecessors.get(pc,()))
+    return {"writer_count":len(writers),
+            "writers":sorted(writers,key=lambda x:x["pc"])}
+
+
 def field_reads_writes(dex,code):
     reads=Counter();writes=Counter()
     for _pc,op,words in audit.instructions(dex,code):
@@ -139,6 +206,7 @@ def inspect(splits):
     ctor_invokers=defaultdict(set)
     fileinfo_callers=set()
     owner_super={}
+    relations={}
     count=0;edges=0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
@@ -147,6 +215,7 @@ def inspect(splits):
                 count+=1
                 dex=audit.Dex(archive.read(ent.filename))
                 owner_super.update(class_parents(dex))
+                relations.update(concrete_class_relations(dex))
                 for method,flags,code in audit.method_definitions_with_flags(dex):
                     definitions[method]=(dex,flags,code)
                     invokes=0
@@ -308,6 +377,7 @@ def inspect(splits):
         field_flow={}
         if marker=="d95ba9e2c0c79179":
             cfg=audit.build_dex_control_flow(dex,code)
+            cfg["dex"]=dex
             source_to_item=field_read_cfg_alias(cfg,11,82,8)
             item_to_track=field_read_cfg_alias(cfg,82,122,2)
             item_to_async_track=field_read_cfg_alias(cfg,82,229,2)
@@ -316,6 +386,10 @@ def inspect(splits):
                 "captured_source_to_item":source_to_item,
                 "item_to_track_wrapper":item_to_track,
                 "item_to_async_track_wrapper":item_to_async_track,
+                "item_register_writers_at_first_track_read":
+                    previous_cfg_register_writers(cfg,122,2),
+                "item_register_writers_at_async_track_read":
+                    previous_cfg_register_writers(cfg,229,2),
                 "source_field_reread_is_same_field_reference":
                     field_by_pc.get(11,{}).get("field_token")==
                     field_by_pc.get(403,{}).get("field_token"),
@@ -378,6 +452,38 @@ def inspect(splits):
         })
     missing_downstream_tokens=sorted(
         downstream_tokens-{r["token"] for r in forwarded})
+    dynamic_dispatch_candidates=[]
+    d95=next((m for m in definitions if base.token(m)=="d95ba9e2c0c79179"),None)
+    if d95 is None:raise ValueError("A1414_SOURCE_COROUTINE_GONE")
+    dex,flags,code=definitions[d95]
+    for _pc,op,words in audit.instructions(dex,code):
+        if op not in audit.INVOKES:continue
+        ref=dex.method(words[1])
+        if base.token(ref) not in missing_downstream_tokens:continue
+        implementors=[
+            method for method in definitions
+            if method[1:]==ref[1:] and method[0]!=ref[0]
+            and signed_is_subtype(method[0],ref[0],relations)
+        ]
+        if len(implementors)>48:
+            raise ValueError("A1414_FILEINFO_INTERFACE_IMPL_BOUND")
+        profiles=[]
+        for impl in implementors:
+            report=reach.bounded_forward(
+                impl,forward_definitions,depth=7,limit=1800)
+            profiles.append({
+                "token":base.token(impl),
+                "forward_boundaries":report,
+                "same_signature_virtual_candidate_not_runtime_dispatch":True,
+            })
+        dynamic_dispatch_candidates.append({
+            "interface_call_token":base.token(ref),
+            "exact_parameter_roles":[category_descriptor(x)
+                for x in audit.parse_types(ref[2])],
+            "interface_declaring_owner_class_defined":ref[0] in relations,
+            "implementation_count":len(profiles),
+            "implementations":profiles,
+        })
     # Missing bodies are often interface/virtual references. Do not equate
     # their absence with a negative call path. The next audit resolves them
     # through signed class ancestry and dispatch overrides.
@@ -391,6 +497,7 @@ def inspect(splits):
         "focused_owner_field_and_call_signatures":focused,
         "source_coroutine_downstream_callgraph":forwarded,
         "typed_downstream_missing_direct_bodies":missing_downstream_tokens,
+        "exact_signed_interface_dispatch_candidates":dynamic_dispatch_candidates,
         "shared_exact_field_reference_counts":shared_fields,
         "same_selected_player_period_and_continuous_audio_proven":False,
         "dex_count":count,
