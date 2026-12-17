@@ -779,6 +779,25 @@ final class NativeRendererStreamEvidence {
         }catch(Throwable ignored){return false;}
     }
 
+    /**
+     * Resolve the live original ExoPlayer from the SAME successful signed
+     * source-setter lineage as the current TrackWrapper. Do not reflect a
+     * guessed A14.v0() getter: its runtime ABI was never proven, and a null
+     * there rejects every owner click before the real source selector runs.
+     *
+     * Reuse the complete original player/engine/Source/current-SLOT_B proof
+     * below; this only returns an already verified player, never creates one.
+     */
+    synchronized Object currentExactPublisherSelectionPlayer(
+            String trackId,Object originalTrackWrapper,
+            FreshPublisherSourceTicket before) {
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        Object publisherPlayer=owner==null?null:owner.player.get();
+        return exactCurrentPublisherSelectionTarget(
+            trackId,originalTrackWrapper,publisherPlayer,before)
+                ?publisherPlayer:null;
+    }
+
     synchronized Object currentOwnerPlayerApplicationLooper() {
         OriginalPlayerEngineLink owner=originalPlayerEngineLink;
         Object player=owner==null?null:owner.player.get();
