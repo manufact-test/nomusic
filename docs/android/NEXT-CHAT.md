@@ -1,29 +1,29 @@
-# CELIKOM Android A1 — NEXT CHAT (current)
+# CELIKOM Android — NEXT CHAT (current: A1-407)
 
-**Актуальная задача: A1-406, мобильный Android «Старт» / «Стоп»; убрать кнопку «Вернуть оригинал» с Android.**
+**Статус на 17.12.2026: owner HONOR 50 ОТКЛОНИЛ Android APK `24025566` (A1-406).** CI #50051562417 PASS и подпись подтверждены, **но пользовательское качество FAIL**: реальный Start/Stop, уведомление без CTA, два наложенных окна, мигающие действия/диагностика. Не повторять ошибочный вывод «CI PASS = всё исправлено». **Здесь завершён только документальный разбор новых owner evidence; никаких новых runtime правок/APK.**
 
-1. **Готовое первое сообщение для следующего чата:** [A1-406-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md](A1-406-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md).
-2. **Единственное действующее ТЗ на эту задачу:** [A1-406-MOBILE-START-STOP-IMPLEMENTATION-SPEC-20261217.md](A1-406-MOBILE-START-STOP-IMPLEMENTATION-SPEC-20261217.md).
+## ДВА ОБЯЗАТЕЛЬНЫХ ФАЙЛА ДЛЯ НОВОГО ЧАТА
 
-**Репозиторий:** `manufact-test/nomusic`.  
-**Рабочая ветка исключительно A1-406:** `experiment/android-a1-406-start-stop-owner-20261217`, создана от `5ea054478b7e5c360002f9853a290a8d5a584afd`; после создания на момент этого handoff изменены только документы. **Перед разработкой проверять live HEAD**.  
-**Проверенная владельцем установленная APK:** `24025565`, signed [GitHub Actions #50040694419](https://github.com/manufact-test/nomusic/actions/runs/50040694419), package/signature/UPDATE_EXISTING preserved. Успешная ручная проверка воспроизведения и статусов, [диагностика](A1-405-24025565-HONOR50-OWNER-DIAGNOSTIC-20261217.md) не доказывает идеальную работу для каждой песни. **Не трогать базовый код, signer, аудиомеханизм или исходную ветку**.
+1. **[Готовое первое сообщение A1-407](A1-407-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md)** — можно полностью скопировать в новый чат.
+2. **[Полное доказательное ТЗ A1-407](A1-407-24025566-HONOR50-OWNER-REJECTION-REMEDIATION-SPEC-20261217.md)** — приоритеты, диагностика 24025566 с номерами строк, точные Java/JS узлы, тесты, safety boundaries и acceptance.
 
-**Точное решение владельца:** ручную кнопку «Вернуть оригинал» удалить **только с мобильного Android UI**; Chrome-расширение и automatic original fail-open оставить. Реализовать только «Старт» / «Стоп» как управление CELIKOM, не Yandex playback. Не использовать Stop→Yandex Player.stop() как якобы успешное выключение подмены. Не выдавать server-enabled за доказанно переключённое аудио. В отсутствие безопасного перехода текущего source — никаких принудительных reselect, не ломать играющую песню.
+**Репозиторий:** `manufact-test/nomusic`. Документы добавлены в `experiment/android-a1-406-start-stop-owner-20261217` поверх уже собранного commit `be10fb04cb34b9a1d2ddef3569c7960f886e1a81`. Перед изменениями приложения нужно сверить live HEAD, сделать отдельную ветку A1-407 от актуального docs HEAD и защитить A1-405.
 
-**Технические ориентиры без повторного расследования:**
-- `NativeCelikomWebPanel.java`: mobile HTML+JS, command dispatch, `applySnapshot`.
-- `ExitCallsiteWitness.java`: `openBrandedCelikomPanel` / commands 11500–11728, `autoStartOwnerIfSession`, `requestManualCurrentTrackStart`, `schedulePublisherStartVerification`, `dispatchExactOwnerPlayerStop`.
-- `NativeOwnerControlPlane.java`: `start(Status)`, `stop()`, `whenCurrentTrackAudioReady`.
-- `NativePublisherTransport.java`, `NativeRendererStreamEvidence.java`: strict active source/transport checks. Не удалять целиком при удалении одной кнопки.
-- User-facing song IDs/canonical catalogue IDs и exact original source-bound Publisher Track ID — **разные по доказательству сущности**. В Start completion есть suspect проверка `attempt.pinned.id` вместо verified exact Publisher ID.
-- CI A1-405 завязан на старую ветку. Для A1-406 обеспечить отдельные актуальные JVM/JS/Android compile gates. APK build only после CI; versionCode строго >24025565 и полный version gate audit до начала тяжёлой сборки.
+**Owner diagnostic:** `CELIKOM-A1-Diagnostics-1797511392345.txt` (3162 строк / 436869 байт). Выжимка всех решающих фактов **уже записана в spec**, включая обрезанный tail `982` событий, `STOP=GRANTS_REVOKED`, `START=GRANT_READY,RESELECT_DISPATCHED`, `FRESH_SOURCE_NOT_VERIFIED`, `68` повторных WebView UI dispatch и `WINDOW_STATUS_PAYLOAD CTA_S0_U0`. Поскольку в capture состояние окна APPROVED, он сам по себе **не доказывает**, почему исчезли CTA у конкретной отсутствующей песни; нужен side-by-side state of confirmed `none`.
 
-**Никакой Android-code edit, APK, серверный deploy, доступы или side effects при подготовке этого handoff не выполнялись.**
+**Приоритеты:** сначала singleton панели (C + notification используют одно окно), затем idempotent render без прыжков, затем унификация подтверждённого `none` CTA для Android notification (один ряд), затем реальное Start/Stop, exact publisher source evidence и честные состояния. **Stop revoke != уже слышимый оригинал.** Нельзя ломать звук ради иллюзии переключения. Новая private signed APK только после актуальных branch CI и защиты 24025565, `versionCode >24025566`. Не публиковать, не удалять приложение/данные.
 
-### Архив предыдущей задачи A1-405 (только контекст, НЕ актуальное ТЗ)
+## Protected versions
 
-- [Прежнее первое сообщение A1-405](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md).
-- [Прежний handoff A1-405](A1-405-NEXT-CHAT-HANDOFF-20261217.md).
-- [История A1-405 и регрессий](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md).
-- [Подтверждённая status-only работа 24025565](A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md).
+- **Более ранняя owner-accepted APK:** `24025565` / Android baseline commit `5ea054478b7e5c360002f9853a290a8d5a584afd`; signed build [#50040694419](https://github.com/manufact-test/nomusic/actions/runs/50040694419).
+- **Последняя owner-rejected:** `24025566` / `be10fb04cb34b9a1d2ddef3569c7960f886e1a81`, signed [#50051562417](https://github.com/manufact-test/nomusic/actions/runs/50051562417).
+- **Frozen audio baseline:** `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`. Подпись, Android Account/Passport, FileInfo/Cipher и сервер вне scope.
+
+## Архив завершённых или отвергнутых заданий — НЕ действующее ТЗ
+
+- [A1-406 исходный Start/Stop spec](A1-406-MOBILE-START-STOP-IMPLEMENTATION-SPEC-20261217.md) — **реализовано в 24025566, но owner REJECTED**.
+- [A1-406 прежнее первое сообщение](A1-406-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md) — архивная передача до разработки 24025566.
+- [A1-406 owner-test checklist](A1-406-HONOR50-OWNER-TEST-20261217.txt) — выполнена владельцем с ошибками.
+- [A1-405 первое сообщение](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md).
+- [A1-405 история/регрессии](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md).
+- [A1-362 / notification UX](A1-362-ANDROID-NOW-PLAYING-NOTIFICATION-AND-ONE-TAP-SONG-ACTIONS-20261210.md), [A1-370 owner rejection](A1-370-OWNER-REJECTED-A1-369-AUDIO-IDENTITY-PAUSE-NOTIFICATION-20261211.md).
