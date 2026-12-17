@@ -9,23 +9,21 @@
 **Полная история решений и регрессий:**  
 [A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md)
 
-## Текущее состояние
+## Текущее состояние — 17.12.2026
 
 - Repo: manufact-test/nomusic
-- Единственная рабочая ветка: experiment/android-a1-405-combined-owner-honor50-20261214
-- Последний source/build commit: 167e17cdcb20733646a058f15686eac5a43fce28.
-- После него документационная консолидация добавляет только docs; проверь live HEAD и commits перед работой.
-- Последний owner candidate: APK 24025560.
-- Build #49910527115: SUCCESS; artifact 17049009862.
-- Package: pro.celikom.yandex.nativeclonelab; UPDATE_EXISTING; owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-- Build provenance: native_runtime_tested=false. Owner PASS/FAIL на HONOR 50 в доступных документах не зафиксирован.
-- Status problem #2 остаётся открытой: «Хлоп-Хлоп» / Yandex track 42498648 получал NOT_INDEXED. Album уже передаётся в status observer с commit 4eef95a5; фактическое значение runtime metadata ещё нужно сравнить с каталогом.
-- Последний явно записанный owner audio PASS — 24025546; 24025559 получил owner audio FAIL. 24025560 — новая audio identity repair candidate, ещё без зафиксированного owner runtime result.
+- Единственная рабочая ветка: `experiment/android-a1-405-combined-owner-honor50-20261214`
+- Последний проверенный HEAD до обновления этих документов: `fd209de4e1c58af5db53aceb4415c612124c8c4a`; обязательно проверить live HEAD.
+- Последний status source commit: `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
+- Status contract tests: `1040df192d90030b2d333e5535ab4f074e8ceebd`.
+- APK 24025563 собрана успешно: workflow [#50003206896](https://github.com/manufact-test/nomusic/actions/runs/50003206896), artifact 17092189410.
+- Owner сообщает: отсутствующая песня в «Моей волне» — NONE/кнопки доступны (PASS); известная approved-песня CELIKOM — APPROVED/кнопки закрыты (PASS); «Хлоп-Хлоп — Птаха, GUF» — ложный NONE/кнопки доступны (FAIL).
+- Для «Хлоп-Хлоп» diagnostic 24025562 доказал: Android artist `Птаха, GUF`, catalog artist `GUF, Птаха`; title/album/duration совпадают. Следующая работа — один exact lookup с обратным порядком ровно двух артистов до текущего ID fallback.
+- Не удалять current-ID fallback целиком: он нужен для рабочего My Wave missing-song сценария. Не возвращать старый широкий permutation/case experiment и fake fixture.
+- Последний явно подтверждённый владельцем слышимый audio PASS — 24025560. Аудиокод заморожен; 24025563 не проходила отдельное owner audio acceptance.
 
-## Документы
+## Главные ограничения
 
-- Текущее ДЗ и порядок действий: A1-405-NEXT-CHAT-HANDOFF-20261217.md.
-- История по задачам, версиям, неудачным попыткам и запретам: A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md.
-- Старые handoff, technical audit и variant map оставлены для истории; не выполнять их старые next steps без сверки с текущим handoff.
+Не менять audio/FileInfo/Cipher/source setter/renderer/MediaSession producer/grant cache/reselect/playback; A1-404 UI/buttons; Account/Passport P0; Windows/Chrome; original Yandex; production server/DB; payments/release. Не делать whole-branch rollback, новые ветки/PR, очистку данных или серию промежуточных APK. Raw owner TXT не коммитить.
 
-**Главное:** сначала установить результат уже собранной 24025560. Не делать новую APK и не менять код до выяснения этого результата. Status problem #2 решать отдельно и только в status-only слое. Музыку, FileInfo/Cipher, renderer/source setter, Account/Passport и A1-404 не трогать ради статуса. Raw owner TXT в Git не коммитить.
+**Главное:** исправить только точное сопоставление двух артистов в status-only metadata resolver, сохранив My Wave и все уже работающие сценарии. Не начинать новую диагностику и не собирать APK до полного тестового и compile gate.
