@@ -106,6 +106,45 @@ class InPlaceOwnerSwitch(unittest.TestCase):
             "private void launchOwnerSameSourceReprepare(", 1)[1].split(
             "private void schedulePublisherStartVerification(", 1)[0])
 
+    def test_owner_stop_replays_24025545_audio_admission_failure_only_at_future_fileinfo(self):
+        # The old 24025545 UI-status/MediaItem join was mistakenly made a
+        # prerequisite for audio; do NOT restore that dependency globally.
+        # Deny only future original FileInfo patch while explicit Stop is set.
+        response = EXIT.split("private void processFckFileInfoResponse(", 1)[1].split(
+            "private synchronized boolean markFckRawResponseProcessed(", 1)[0]
+        self.assertIn("STAGE_B_AUDIO.onAcceptedOriginalFileInfoResponseForAudio(trackId)", response)
+        self.assertIn("if (!eligible || body == null)", response)
+        self.assertIn("owner.grantForFileInfoResponse(trackId)", response)
+        self.assertIn("stoppedBeforePatch=ownerManualStopped;", response)
+        self.assertIn("if(!stoppedBeforePatch)", response)
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)", response)
+        self.assertLess(response.index("if(!stoppedBeforePatch)"),
+                        response.index("CelikoFileInfoResponsePatcher.patch"))
+        self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED", response)
+        self.assertNotIn("if (!eligible || body == null || !joined)", response)
+        stop_state = EXIT.split("private void setMobileManualStop(", 1)[1].split(
+            "private NativeCurrentSong.Snapshot ownerManualStartSong;", 1)[0]
+        self.assertIn("synchronized(ownerRestoreLock)", stop_state)
+        self.assertIn("ownerManualStopped=stopped;", stop_state)
+        start = EXIT.split("@Override public void start() {", 1)[1].split(
+            "@Override public void stop()", 1)[0]
+        stop = EXIT.split("@Override public void stop() {", 1)[1].split(
+            "@Override public String modeStatus()", 1)[0]
+        self.assertIn("setMobileManualStop(activity,false)", start)
+        self.assertIn("setMobileManualStop(activity,true)", stop)
+        self.assertNotIn("NativePublisherTransport.stop(", stop)
+        self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
+
+    def test_committed_alt_cannot_turn_into_original_by_cancelling_read(self):
+        # Code-level invariant: a committed ALT loader must never drop into
+        # chain.proceed() without original open and codec/extractor rebinding.
+        route = (APP / "NativeExoAlternateByteRoute.java").read_text(
+            encoding="utf-8")
+        self.assertIn("They can never fall back to publisher bytes", route)
+        self.assertIn('throw new IOException("stale_alternate_source")', route)
+        self.assertIn('throw new IOException("stale_alternate_read")', route)
+        self.assertIn("if(everCommitted)retire(source)", route)
+
     def test_old_warning_not_resurrected(self):
         self.assertNotIn("data-stream-warning", PANEL)
         self.assertNotIn(".stream-warning", PANEL)
