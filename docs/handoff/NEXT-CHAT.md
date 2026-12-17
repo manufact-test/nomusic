@@ -1,3 +1,12 @@
+Latest extension checkpoint: **0.4.106**, 17 December 2026.
+Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.106.zip
+Read `CELIKOM-EXTENSION-106-ORIGINAL-BUTTON-20261217.md` first. Small popup/control
+fix only: Restore Original is inactive when already original, stale/duplicate
+restore is a no-op. Preserve accepted 0.4.105 playback implementation; no timing,
+buffering or synchronization changes. 570 tests, Chromium regression and trusted
+owner HTTPS delivery PASS. Owner button verification pending; no customer/Store
+promotion. Further runtime changes require a concrete owner request/evidence.
+
 Latest extension checkpoint: **0.4.105**, 17 December 2026.
 Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.105.zip
 Read `CELIKOM-EXTENSION-105-EARLY-ADMISSION-RELAY-20261217.md` first. Corrected
