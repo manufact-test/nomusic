@@ -219,8 +219,8 @@ The previous status/button gate ignored that already-present ID when no exact Pu
 Implementation:
 - Source commit `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
 - Regression/contract commit `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`.
-- Test-only HTTP → Java Presence/CTA → embedded JS workflow [50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774) **SUCCESS**; all Java, renderer, integration and retained A1-392/393/396/397 checks passed.
-- Android source compile [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) was still running when this entry was added. No APK has been built or issued for this correction.
+- Test-only HTTP → Java Presence/CTA → embedded JS workflow [50003000516](https://github.com/manufact-test/nomusic/actions/runs/50003000516) **SUCCESS**; all Java, renderer, integration and retained A1-392/393/396/397 checks passed.
+- Android source compile [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) **SUCCESS**. Next owner APK 24025563 is not yet built.
 - No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
 
 This owner correction supersedes the earlier blanket rule in sections 2 and 8 that MediaSession ID must never be used by status/action logic. The historical reason for not using it as an unconditional first-choice remains valid; the new narrow NOT_INDEXED-only fallback is the explicit exception.
