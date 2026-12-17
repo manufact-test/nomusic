@@ -41,9 +41,11 @@
 
 ### Неудачная попытка с порядком исполнителей
 
-В одном из промежуточных экспериментов metadata resolver расширяли перестановкой порядка исполнителей и изменением регистра/формы записи. Для «Хлоп-Хлоп» добавили локальный fixture, который искусственно возвращал ID 42498648 для варианта «Птаха, Guf».
+В одном из промежуточных экспериментов metadata resolver расширяли несколькими перестановками исполнителей и изменениями регистра/формы записи. Для «Хлоп-Хлоп» добавили локальный fixture, который искусственно возвращал ID 42498648 для варианта «Птаха, Guf».
 
-В коммите **c549351a34fd** эту расширенную нормализацию и синтетический fixture удалили. Это было правильное исправление доказательной базы: локальный fake response не подтверждает, что production-каталог действительно содержит такую альтернативную строку. Не возвращать эту логику без фактического сравнения записи каталога и Android metadata tuple.
+В коммите **c549351a34fd** широкую нормализацию и синтетический fixture удалили. Это было правильно: fake response не доказывает наличие строки в production-каталоге. Старый эксперимент целиком не возвращать.
+
+**Новое owner evidence от 17.12.2026 уточнило конкретный runtime tuple:** Android `Птаха, GUF`, каталог `GUF, Птаха`; title/album/duration совпадают (`T1_A0_L1_D1_E0`). Это теперь позволяет рассматривать отдельный, узкий вариант: один дополнительный exact lookup с обратным порядком ровно двух comma-separated artist components. Это не разрешение на прежние permutations/case folding/fuzzy matching и не основание для синтетического PASS.
 
 ## 3. Что доказали owner diagnostics по статусу
 
@@ -233,3 +235,21 @@ This owner correction supersedes the earlier blanket rule in sections 2 and 8 th
 - UPDATE_EXISTING over 24025562. Direct APK extracted in current conversation at `/mnt/data/CELIKOM-A1-405-HONOR50-24025563.apk`.
 - Test-only [50003000516](https://github.com/manufact-test/nomusic/actions/runs/50003000516) PASS; source compile [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) PASS. Build workflow SUCCESS. Redroid failed before install due guest APEX/infra; owner runtime status acceptance pending. Audio not retested; no audio source changes.
 - Owner check: «Как в 2010» remains APPROVED/CTAs disabled; «Хлоп-Хлоп» resolves approved/CTAs disabled; Dima Bilan My Wave resolves NONE/CTAs enabled. One pass, one diagnostic only if a result differs.
+
+
+## 12. Owner test after APK 24025563 — one false NONE remains (17.12.2026)
+
+Owner's follow-up screenshot/report after the 24025563 candidate:
+- An ordinary song absent from CELIKOM in «Моя волна» now correctly shows NONE and enables Suggest/Upload.
+- An already-approved CELIKOM song found through «Моя волна» / «Наши песни» remains recognized; buttons stay disabled.
+- «Хлоп-Хлоп — Птаха, GUF» incorrectly shows «Версия песни CELIKOM ещё не загружена» and both buttons are enabled, despite the known approved catalogue row. Screenshot does not display a build marker; by conversation sequence it follows delivery of 24025563. No fresh 24025563 diagnostic TXT has been uploaded.
+
+This outcome is consistent with the new 24025563 fallback in `NativeWindowSongPresence.applyMetadata()`: after strict metadata `NOT_INDEXED`, it calls `NativeYandexTrackLink.trackId(songId)` and performs an exact status GET; `publisherForStatus()` then exposes that fallback ID to the CTA/action path. This preserves the My Wave missing-song scenario but can return NONE for a song whose approved catalogue row was missed by metadata matching. The screenshot confirms the incorrect UI state; without a new diagnostic, the exact fallback HTTP response is not independently trace-confirmed.
+
+The 24025562 owner diagnostic already proves why the metadata path misses «Хлоп-Хлоп»: `K42498648_T1_A0_L1_D1_E0` — title, album and duration match; only artist order differs (`Птаха, GUF` vs `GUF, Птаха`). Catalogue reference: service_track_id `42498648`, historical status approved.
+
+**Next narrow fix:** before the existing current-ID fallback, add one sequential exact metadata candidate that reverses exactly two non-empty comma-separated artist components. Keep title, album and duration unchanged; preserve case/punctuation; keep the server's exact four-field and unique-row contract. If it returns unique `42498648 / approved`, keep CTAs closed. If it returns NOT_INDEXED, retain the current fallback so ordinary My Wave missing songs keep working. Ambiguous/conflicting IDs, HTTP failures and stale callbacks stay fail-closed. No server/DB changes.
+
+Do NOT restore the old broad artist permutation/case experiment or its fake fixture. Do not remove the fallback wholesale, because the owner confirms the My Wave missing-song case now works. Test both outcomes in one suite. No audio, FileInfo, Cipher, source setter, renderer, reselect, playback, Account/Passport, A1-404 or production data changes.
+
+**Safety:** until corrected, do not click Suggest/Upload for «Хлоп-Хлоп» in the current candidate; the false NONE can pass the fallback ID into the action path.
