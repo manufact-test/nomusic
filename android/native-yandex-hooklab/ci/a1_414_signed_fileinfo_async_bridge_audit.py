@@ -418,10 +418,10 @@ def inspect(splits):
                             ((current_ins[0][2][0]>>8)&0xff)==2
                             if current_ins else False,
                         }
-                    ))([
+                    ))(next((
                         (ins[i],ins[i-1])
                         for i in range(1,len(ins)) if ins[i][0]==95
-                    ]),
+                    ),None)),
                 "item_register_writers_at_async_track_read":
                     previous_cfg_register_writers(cfg,229,2),
                 "source_field_reread_is_same_field_reference":
