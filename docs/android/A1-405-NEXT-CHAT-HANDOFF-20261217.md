@@ -129,3 +129,18 @@ Owner diagnostic APK 24025562, revision 5 / corr 36:
 - Build 24025563 не проходил owner audio acceptance заново; не объявлять его новым audio PASS. Redroid runtime gate упал до установки из-за guest APEX/infra, APK build/provenance прошли.
 
 **Главная мысль:** уже работающие сценарии сохранить. Исправить только один пропущенный вариант metadata matching — точный reverse порядка двух исполнителей — до существующего fallback, без нового детектора песни и без касания музыки.
+
+## Implementation checkpoint — safe status-only catalogue matching (17.12.2026)
+
+- Source commit: `30a3137857cbcb17109be1b22dea8d2d99dee6e0`.
+- Integration-test expectation fix: `1cb263405498d104fd8a7f14851cbb38d4ca6277`.
+- Generic, sequential exact resolver covers two or three distinct comma-separated
+  artist credits in any order, with raw/NFC/NFD/whitespace variants. It preserves
+  title, album, duration and original artist spelling/case; server remains
+  authoritative and conflicts fail closed. No hardcoded track ID in production.
+- Validated status/HTTP/Java/CTA/embedded-JS and retained regressions:
+  [GitHub Actions 50012631402](https://github.com/manufact-test/nomusic/actions/runs/50012631402), SUCCESS.
+- **Limit:** This is not a proof of universal matching for arbitrary renamed
+  titles, aliases or artist strings without unambiguous exact catalogue evidence.
+  Do not claim that all existing catalogue songs are covered; protect false NONE.
+- Android source compile and single owner APK proceed only after green gating.

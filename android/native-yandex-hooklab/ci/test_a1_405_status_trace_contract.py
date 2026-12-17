@@ -453,7 +453,7 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '405'", WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WORKFLOW)
         # Owner-tested APK 24025562 exposed the remaining NOT_INDEXED CTA gate;
-        # next candidate must be a monotonic UPDATE_EXISTING 24025563.
+        # next candidate must be a monotonic UPDATE_EXISTING 24025564.
         configured = re.search(
             r"(?m)^\s+CELIKOM_A1_SOURCE_VERSION_CODE: '([0-9]+)'$",
             WORKFLOW,
@@ -461,8 +461,9 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIsNotNone(configured)
         self.assertGreater(int(configured.group(1)), 24025542)
         self.assertGreater(int(configured.group(1)), 24025546)
-        self.assertEqual(int(configured.group(1)), 24025563)
+        self.assertEqual(int(configured.group(1)), 24025564)
         self.assertIn("int(version_code) > 24025542", WORKFLOW)
+        self.assertIn("int(version_code) > 24025563", WORKFLOW)
         self.assertIn("int(version_code) > 24025550", WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"', WORKFLOW)
         self.assertIn('"source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"]', WORKFLOW)
