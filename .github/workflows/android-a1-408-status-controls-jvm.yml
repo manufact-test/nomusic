@@ -1,0 +1,175 @@
+name: CELIKOM A1-408 mobile controls and status regressions (test-only)
+# A1-405 status-only recovery: resolver restored to 24025557 behavior; owner APK 24025559 pending HONOR 50.
+# Runtime audio and Android Passport remain unchanged; workflow never publishes a release.
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-408-start-stop-audio-20261217
+    paths:
+      - 'server/src/Application.php'
+      - 'server/src/Application/TrackUploadStatusService.php'
+      - 'server/tests/status-metadata.php'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FckOkHttpCallContract.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FileInfoCallResponseCorrelation.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoCallResponseCorrelationTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FckOkHttpCallContractTest.java'
+      - 'android/native-yandex-hooklab/tests/src/retrofit2/Call.java'
+      - 'android/native-yandex-hooklab/tests/src/retrofit2/Callback.java'
+      - 'android/native-yandex-hooklab/tests/src/okhttp3/Call.java'
+      - 'android/native-yandex-hooklab/tests/src/okhttp3/Callback.java'
+      - 'android/native-yandex-hooklab/tests/src/okhttp3/Request.java'
+      - 'android/native-yandex-hooklab/tests/src/okhttp3/OkHttpClient.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongStatusTraceTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
+      - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
+      - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
+      - '.github/workflows/android-a1-408-status-controls-jvm.yml'
+      - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_406_owner_build_gates.py'
+      - '.github/workflows/android-a1-406-owner-build-only.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a1-405-status-latency-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run metadata-only PHP status contract (no deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l server/src/Application.php
+          php -l server/src/Application/TrackUploadStatusService.php
+          php -l server/tests/status-metadata.php
+          php server/tests/status-metadata.php
+      - name: Compile A1-405 Java models and regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/a1-405-status-latency-tests"
+          mkdir -p "$build"
+          javac --release 17 -encoding UTF-8 -d "$build" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongStatusTraceTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeDiagnosticAccess.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDiagnosticAccessTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/MediaItemProducerWitnessRegistry.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FileInfoCallResponseCorrelation.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/FckOkHttpCallContract.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoinTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FileInfoCallResponseCorrelationTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/FckOkHttpCallContractTest.java \
+            android/native-yandex-hooklab/tests/src/retrofit2/Call.java \
+            android/native-yandex-hooklab/tests/src/retrofit2/Callback.java \
+            android/native-yandex-hooklab/tests/src/retrofit2/Response.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/Call.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/Callback.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/Request.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/OkHttpClient.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/Response.java \
+            android/native-yandex-hooklab/tests/src/okhttp3/ResponseBody.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherTrackIdProxyContract.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyLookupTest.java
+      - name: Run Java state, correlation, privacy and 12-transition diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/a1-405-status-latency-tests"
+          java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongTest
+          java -cp "$build" pro.celikom.a1exitwitness.PublisherFileInfoRevisionJoinTest
+          java -cp "$build" pro.celikom.a1exitwitness.FileInfoCallResponseCorrelationTest
+          java -cp "$build" pro.celikom.a1exitwitness.FckOkHttpCallContractTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongStatusTraceTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeDiagnosticAccessTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
+      - name: Test A1-407 singleton, notification parity and stale Start safety contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_ui_parity_and_start_races.py -v
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs
+      - name: Run the actual embedded WebPanel renderer scenarios
+        shell: bash
+        run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+      - name: Exercise local HTTP -> Java Presence/CTA -> embedded JS status integration
+        shell: bash
+        run: python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+      - name: Run retained A1-392, A1-393, A1-396 and A1-397 regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
+      - name: A1-406 native Android buttons, old callback races and exact source ID checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_owner_build_gates.py -v
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
+      - name: Run A1-405 status, privacy and owner-artifact contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile \
+            android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py \
+            android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py \
+            android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py \
+            android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py \
+            android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_clone_manifest_version.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_build_only_artifact.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_persistent_owner_signer.py -v
+# A1-405 live-head test-only revalidation trigger; no runtime behavior change.
+# Re-run after the combined owner audit checkpoint; tests checkout this exact branch HEAD.
