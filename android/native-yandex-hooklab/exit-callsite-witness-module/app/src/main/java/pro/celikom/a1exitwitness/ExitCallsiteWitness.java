@@ -7150,7 +7150,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         final String exactPublisherTrackId;
         final android.media.session.MediaSession session;
         final NativeOwnerControlPlane control;
-        final NativeRendererStreamEvidence.OwnerReprepareTicket ticket;
         final NativeRendererStreamEvidence.FreshPublisherSourceTicket freshSourceTicket;
         final NativeRendererStreamEvidence.OwnerFreshAudioTicket freshAudioTicket;
         final long ownerEpoch,intentGeneration,positionMs;
@@ -7164,11 +7163,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         PublisherOwnerSourceSwitch(boolean start,NativeCurrentSong.Snapshot pinned,
                 String id,android.media.session.MediaSession session,
                 NativeOwnerControlPlane control,
-                NativeRendererStreamEvidence.OwnerReprepareTicket ticket,
                 NativeRendererStreamEvidence.OwnerFreshAudioTicket freshAudioTicket,
                 long intentGeneration,long positionMs) {
             this.start=start;this.pinned=pinned;this.exactPublisherTrackId=id;
-            this.session=session;this.control=control;this.ticket=ticket;
+            this.session=session;this.control=control;
             this.freshAudioTicket=freshAudioTicket;
             this.freshSourceTicket=freshAudioTicket.before;
             this.ownerEpoch=control.ownerEpoch();this.intentGeneration=intentGeneration;
@@ -7653,7 +7651,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         long live=NativePublisherTransport.currentPositionMs(
             attempt.session,attempt.pinned);
         if(live<0L)return "CURRENT_PUBLISHER_POSITION_UNAVAILABLE";
-        Object exactPublisherPlayer=selection.exactPublisherPlayer();
+        Object exactPublisherPlayer=NATIVE_RENDERER_EVIDENCE
+            .currentExactPublisherSelectionPlayer(
+                attempt.exactPublisherTrackId,selection.trackWrapper(),
+                attempt.freshSourceTicket);
         if(!NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
                 attempt.exactPublisherTrackId,selection.trackWrapper(),
                 exactPublisherPlayer,attempt.freshSourceTicket))
@@ -7684,9 +7685,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         String operation=start?"START":"STOP";
         android.media.session.MediaSession session=selectedPublisherMediaSession();
         long position=NativePublisherTransport.currentPositionMs(session,pinned);
-        NativeRendererStreamEvidence.OwnerReprepareTicket ticket=
-            exactPublisherTrackId==null?null:NATIVE_RENDERER_EVIDENCE
-                .armOwnerSameSourceReprepare(exactPublisherTrackId,position);
         NativeRendererStreamEvidence.OwnerFreshAudioTicket fresh=
             exactPublisherTrackId==null?null:NATIVE_RENDERER_EVIDENCE
                 .armOwnerFreshAudioTicket(exactPublisherTrackId);
@@ -7697,12 +7695,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         // TrackWrapper, player, generation and selected SLOT_B still match.
         NativePublisherFreshSourceReplay.Selection matched=null;
         int signedCandidates=0;
-        int exactPlayerGetters=0;
         if(fresh!=null)for(NativePublisherFreshSourceReplay.Selection candidate:
                 ownerFreshSourceReplay.candidatesNewestFirst()) {
             signedCandidates++;
-            Object publisherPlayer=candidate.exactPublisherPlayer();
-            if(publisherPlayer!=null)exactPlayerGetters++;
+            Object publisherPlayer=NATIVE_RENDERER_EVIDENCE
+                .currentExactPublisherSelectionPlayer(
+                    exactPublisherTrackId,candidate.trackWrapper(),fresh.before);
             if(publisherPlayer!=null
                     &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
                         exactPublisherTrackId,candidate.trackWrapper(),
@@ -7713,15 +7711,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         final NativePublisherFreshSourceReplay.Selection selection=matched;
         boolean exactTarget=selection!=null;
-        if(ticket==null||fresh==null||!(playerLooper instanceof Looper)
+        if(fresh==null||!(playerLooper instanceof Looper)
                 ||session==null||position<0L||!nav29FreshSourcePositionHooked
                 ||!exactTarget) {
             // Diagnostics only: 24025568 owner Start/Stop both failed this
             // combined guard five times, with no replay dispatch. Never
             // guess which prerequisite failed or change the fail-closed gate.
             // Fixed codes contain no user data, identifiers or positions.
-            if(ticket==null)emit("A1_408_SWITCH_BLOCKER",operation,
-                "ORIGINAL_REPREPARE_TICKET_MISSING");
             if(fresh==null)emit("A1_408_SWITCH_BLOCKER",operation,
                 "FRESH_SOURCE_TICKET_MISSING");
             if(!(playerLooper instanceof Looper))
@@ -7737,10 +7733,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(!exactTarget)emit("A1_408_SWITCH_BLOCKER",operation,
                 fresh==null?"EXACT_SELECTOR_CHECK_NOT_ARMED"
                 :signedCandidates==0?"NO_CAPTURED_SIGNED_SELECTOR"
-                :exactPlayerGetters==0?"SIGNED_SELECTOR_PLAYER_GETTER_UNAVAILABLE"
                 :"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD");
-            if(ticket!=null)NATIVE_RENDERER_EVIDENCE
-                .abandonOwnerSameSourceTicket(ticket);
             if(fresh!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerFreshAudioTicket(fresh);
             if(start) {
@@ -7754,12 +7747,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         PublisherOwnerSourceSwitch attempt=new PublisherOwnerSourceSwitch(
-            start,pinned,exactPublisherTrackId,session,control,ticket,
+            start,pinned,exactPublisherTrackId,session,control,
             fresh,intentGeneration,position);
         synchronized(ownerRestoreLock) {
             if(ownerSourceSwitchAttempt!=null) {
-                NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(
-                    ownerSourceSwitchAttempt.ticket);
                 NATIVE_RENDERER_EVIDENCE.abandonOwnerFreshAudioTicket(
                     ownerSourceSwitchAttempt.freshAudioTicket);
             }
@@ -7843,7 +7834,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(ownerSourceSwitchAttempt!=attempt)return;
             ownerSourceSwitchAttempt=null;
         }
-        NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(attempt.ticket);
         NATIVE_RENDERER_EVIDENCE.abandonOwnerFreshAudioTicket(
             attempt.freshAudioTicket);
         if(attempt.start) {
@@ -12031,8 +12021,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // must never complete this newer user intent.
                         ownerPublisherStartAttempt=null;
                         if(ownerSourceSwitchAttempt!=null) {
-                            NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(
-                                ownerSourceSwitchAttempt.ticket);
                             NATIVE_RENDERER_EVIDENCE.abandonOwnerFreshAudioTicket(
                                 ownerSourceSwitchAttempt.freshAudioTicket);
                             ownerSourceSwitchAttempt=null;
@@ -12060,8 +12048,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     synchronized(ownerRestoreLock) {
                         ownerPublisherStartAttempt=null;
                         if(ownerSourceSwitchAttempt!=null) {
-                            NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(
-                                ownerSourceSwitchAttempt.ticket);
                             NATIVE_RENDERER_EVIDENCE.abandonOwnerFreshAudioTicket(
                                 ownerSourceSwitchAttempt.freshAudioTicket);
                             ownerSourceSwitchAttempt=null;
