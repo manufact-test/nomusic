@@ -73,6 +73,8 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_407_ui_parity_and_start_races.py -v
 
       # A1-407: only the explicit [build-only-a1-407] marker triggers the heavy signed build.
   build-and-deliver:
