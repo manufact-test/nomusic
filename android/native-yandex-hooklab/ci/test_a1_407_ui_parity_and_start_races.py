@@ -42,8 +42,9 @@ class A1407Contracts(unittest.TestCase):
         self.assertIn("NativeWindowSongPresence.resolveMetadata(", NOTIF)
         self.assertIn("NativeWindowSongPresence.allowsSuggest(", NOTIF)
         self.assertIn('"none".equals(status)', PRESENCE)
-        self.assertIn('!"approved".equals(current.versionStatus)', NOTIF)
-        self.assertIn('!"pending".equals(current.versionStatus)', NOTIF)
+        self.assertIn("allowsSuggest(view.status,view.refreshing,", NOTIF)
+        self.assertNotIn('current.versionStatus)', NOTIF.split(
+            "boolean canSuggestFor(", 1)[1].split("void markPending(", 1)[0])
         self.assertIn("pinned.canUpload()", EXIT)
         self.assertIn("publisherId.equals(customerNotification.publisherForNotification(pinned))", EXIT)
         self.assertIn("control.requestTrack(publisherId,", EXIT)
