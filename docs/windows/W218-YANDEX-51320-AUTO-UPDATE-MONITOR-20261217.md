@@ -79,3 +79,28 @@ required .91 publication still pending, and clears old error code after ready.
 
 Prepare fresh signed .91/38 revision1 from this final-source push; all final
 source checks required. No manual replacement of .90 customer stable record.
+
+Final source7de02f1ff9e3c1a116eb31ff87fc3544371892b3; signed owner
+50155070468 SUCCESS, .91/38 rev1. Transfer17163975340, artifactSHA256
+f44da575bfa0b1dffc1c7f6d1ab38339d289910453ebe1b59c27ba4b81e774d6.
+Installer85,152,989 bytes, SHA256
+78e294b76006b5c61e3ce1743bda94c72f0efd27cceb1a14973028c5ce903b38.
+Independent downloaded validation PASS: exact six-file transfer, fixed public
+key pin, manifest/latest P256 signatures, package digest/size, real PE
+0.24.91.0/Product0.24.91 and exact source host+renderer bundle hashes.
+Padded Inno version strings normalized only for trailing NUL/space; fixed
+numeric PE version independently matched. No re-sign or rebuild for promotion.
+
+Compact admin deployment50155070339 failed before replacing files due staging
+filename mismatch; corrected operation50155362922 SUCCESS. Actual compact
+render/short versions verified, technical detail gone, error line red.
+General50155070101,.12950155070364,.13050155070341,.13250155070629,
+x6450155070146 SUCCESS; Windows integration50155070248 still running at
+dispatch preparation. One-shot dispatcher waits for every exact required gate.
+Automatic watcher50155070137 SUCCESS after v3 migration.
+
+Protected dispatch verifies source is an ancestor, the ENTIRE windows-companion
+tree and critical signing/release files are byte-identical to frozen7de02f1,
+plus exact owner/artifact/run status. This allows unrelated extension work and
+completed admin deployment fixes on main without hiding Windows source drift.
+Keep existing windows-stable-production review. No protection bypass.
