@@ -29,3 +29,12 @@
 ## Owner acceptance (not yet run)
 
 See `A1-407-HONOR50-OWNER-TEST-20261217.txt`. Verify C→notification and notification→C, close, status geometry, notification compact two actions for confirmed none, old notification fencing, original My Wave and approved/pending, Start/Stop hearing/position and diagnostics. **Do not delete the installed app or clear data.**
+
+## Final preflight for one private signed candidate
+
+- Latest Android source compile including the notification parity code: [run 50063925763](https://github.com/manufact-test/nomusic/actions/runs/50063925763) **PASS**.
+- Latest current-song/status/JS/owner gates: [run 50063951091](https://github.com/manufact-test/nomusic/actions/runs/50063951091) **PASS**.
+- Exact renderer model regression: [run 50062834871](https://github.com/manufact-test/nomusic/actions/runs/50062834871) **PASS**, audio files unchanged since the tested commit.
+- Private build preflight/owner signer/version gates: [run 50063951272](https://github.com/manufact-test/nomusic/actions/runs/50063951272) **PASS** for validate job; signed build previously skipped.
+- `compare_commits` from `ba160644` confirms only owned UI/notification/command coordination, tests, workflows, and docs; no frozen audio, FileInfo/Cipher, decoder, Account/Passport, server, or Chrome files.
+- Trigger exactly one `[build-only-a1-407]` candidate, versionCode 24025567, signed UPDATE_EXISTING only. This is **build verification, not acoustic acceptance**. The build workflow rejects missing signer/incorrect cert and exports no APK on failure.
