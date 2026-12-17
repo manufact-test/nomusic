@@ -1,3 +1,11 @@
+Latest extension checkpoint: **0.4.105**, 17 December 2026.
+Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.105.zip
+Read `CELIKOM-EXTENSION-105-EARLY-ADMISSION-RELAY-20261217.md` first. Corrected
+the remaining preparation-before-admission relay and positioned the intro before
+audible playback. No new/longer timers, sleeps or buffering thresholds. 567 tests,
+Chromium decoded-media regression and trusted owner HTTPS delivery PASS. Actual
+owner listening acceptance pending; no customer/Store promotion.
+
 Latest extension checkpoint: **0.4.104**, 17 December 2026.
 Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.104.zip
 Read `CELIKOM-EXTENSION-104-INTRO-RESERVE-20261217.md` first. Corrected fresh-song
