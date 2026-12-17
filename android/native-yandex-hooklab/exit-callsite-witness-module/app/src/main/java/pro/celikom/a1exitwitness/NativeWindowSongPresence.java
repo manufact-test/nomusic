@@ -137,7 +137,11 @@ final class NativeWindowSongPresence {
         synchronized(this) {
             if(closed)return;
             request=++generation;
-            publisherId=exactTrackId!=null?exactTrackId:currentTrackFallbackId;
+            // A previous numeric fallback proves only status for that numeric ID,
+            // not that it still names the current edition. Always retry metadata
+            // first on refresh so newly catalogued aliases can replace it.
+            publisherId=exactTrackId;
+            currentTrackFallbackId=null;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
             metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
@@ -299,13 +303,79 @@ final class NativeWindowSongPresence {
      */
     static String[] metadataStatusPaths(String title,String artist,String album,long durationMs) {
         LinkedHashSet<String> paths=new LinkedHashSet<>();
+        addMetadataForArtistOrders(paths,title,artist,album,durationMs);
+
+        // A Yandex display suffix "(feat. Artist)" is a separate version credit
+        // only if that artist is ALSO explicitly in the displayed artist credits.
+        // Never remove an arbitrary parenthetical title fragment.
+        String featuredBase=verifiedFeaturedBaseTitle(title,artist);
+        if(featuredBase!=null)
+            addMetadataForArtistOrders(paths,featuredBase,artist,album,durationMs);
+
+        // A remaster label can be a display edition suffix. Preserve its year
+        // and all other title characters. The album can be omitted in a legacy
+        // catalogue row, but only for a year-qualified remaster candidate and
+        // only after raw exact/album-bound probes. Server still checks the exact
+        // 4 fields, unique record and duration ±1500 ms for every candidate.
+        String remasterBase=yearQualifiedRemasterBaseTitle(title);
+        if(remasterBase!=null) {
+            addMetadataForArtistOrders(paths,remasterBase,artist,album,durationMs);
+            if(album!=null&&!album.trim().isEmpty())
+                addMetadataForArtistOrders(paths,remasterBase,artist,"",durationMs);
+            // Legacy catalogue titles may contain additional internal spaces
+            // while Android collapses them. Try one additional boundary at a
+            // time, never an unbounded spelling or edition search.
+            int spaceCandidates=0;
+            for(int i=1;i<remasterBase.length()-1&&spaceCandidates<3;i++) {
+                if(remasterBase.charAt(i)!=' '||remasterBase.charAt(i-1)==' '
+                        ||remasterBase.charAt(i+1)==' ')continue;
+                String spaced=remasterBase.substring(0,i)+"  "+remasterBase.substring(i+1);
+                addMetadataForArtistOrders(paths,spaced,artist,album,durationMs);
+                if(album!=null&&!album.trim().isEmpty())
+                    addMetadataForArtistOrders(paths,spaced,artist,"",durationMs);
+                spaceCandidates++;
+            }
+        }
+        return paths.toArray(new String[0]);
+    }
+
+    private static void addMetadataForArtistOrders(LinkedHashSet<String> paths,
+            String title,String artist,String album,long durationMs) {
         addExactMetadataVariants(paths,title,artist,album,durationMs);
         String[] parts=separateArtistCredits(artist);
         if(parts!=null) {
             addArtistCreditOrders(paths,title,album,durationMs,parts,
                 new String[parts.length],new boolean[parts.length],0);
         }
-        return paths.toArray(new String[0]);
+    }
+
+    private static String verifiedFeaturedBaseTitle(String title,String artist) {
+        if(title==null||artist==null)return null;
+        java.util.regex.Matcher suffix=java.util.regex.Pattern.compile(
+            "^(.*?)\\\\s+\\\\((?i:feat\\\\.?|featuring)\\\\s+([^()]+)\\\\)$")
+            .matcher(title.trim());
+        if(!suffix.matches())return null;
+        String base=suffix.group(1).trim();
+        String credited=suffix.group(2).trim();
+        if(base.isEmpty()||credited.isEmpty())return null;
+        for(String part:artist.split(",",-1)) {
+            if(part.trim().equalsIgnoreCase(credited))return base;
+        }
+        return null;
+    }
+
+    private static String yearQualifiedRemasterBaseTitle(String title) {
+        if(title==null)return null;
+        java.util.regex.Matcher suffix=java.util.regex.Pattern.compile(
+            "^(.*?)\\\\s+\\\\((?i:remastered)\\\\)$")
+            .matcher(title.trim());
+        if(!suffix.matches())return null;
+        String base=suffix.group(1).trim();
+        // An explicitly preserved release year is an edition identity anchor,
+        // not permission to fold unrelated remasters into studio recordings.
+        return java.util.regex.Pattern.compile(
+            "(?<![0-9])(?:19|20)[0-9]{2}(?![0-9])").matcher(base).find()
+            ?base:null;
     }
 
     private static void addExactMetadataVariants(LinkedHashSet<String> paths,
