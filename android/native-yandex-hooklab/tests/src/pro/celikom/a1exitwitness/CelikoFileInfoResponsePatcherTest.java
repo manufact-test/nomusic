@@ -3,6 +3,7 @@ package pro.celikom.a1exitwitness;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.lang.ref.WeakReference;
 
 public final class CelikoFileInfoResponsePatcherTest {
     private static void check(boolean value,String label) {
@@ -75,6 +76,22 @@ public final class CelikoFileInfoResponsePatcherTest {
                 "https://example.invalid/audio/123?token=bad");
         check(!rejected.applied,"FOREIGN_HOST_REJECTED");
         check("aac".equals(untouched.downloadInfo.codec),"REJECTED_BODY_UNCHANGED");
+
+        // A1-411: the original DTO must stay reachable after the Retrofit
+        // callback returns. The bounded owner snapshot is responsible for it.
+        String gcId="123456789012345678901233";
+        GetFileInfoDto onlyTemporary=new GetFileInfoDto();
+        WeakReference<GetFileInfoDto> weak=new WeakReference<>(onlyTemporary);
+        check(CelikoFileInfoResponsePatcher.patch(
+            onlyTemporary,replacement,gcId).applied,"TEMPORARY_DTO_PATCHED");
+        onlyTemporary=null;
+        System.gc();
+        System.runFinalization();
+        check(weak.get()!=null,"BOUNDED_CURRENT_DTO_STRONGLY_RETAINED");
+        check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
+            gcId)==1,"GARBAGE_COLLECTABLE_RETROFIT_DTO_RESTORABLE");
+        check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
+            gcId,replacement)==1,"GARBAGE_COLLECTABLE_RETROFIT_DTO_REAPPLIED");
 
         // A1-410: exact signed publisher TrackID is the ONLY owner toggle key.
         // Show that a Stop can reverse the previous in-place mutation without
