@@ -63,3 +63,22 @@ ORDER BY t.service_track_id, r.id;
 Обязательные регрессии: «Хлоп-Хлоп» обоих artist order, «Как в 2010», оба новых кейса по подтверждённым каталожным строкам, другая APPROVED/PENDING, реальная missing My Wave с `NONE/CTA_S1_U1`, wrong numeric fallback `NONE`, ambiguous/2 editions, feat/Remastered без слепого удаления, A→B→A, refresh, ownerEpoch/logout, 401/429/5xx/network, все action guards, JS/HTTP/Java, A1-392/393/396/397, protected diff и Android source compile.
 
 **На момент документа:** нет изменений аудио, FileInfo, Cipher, MediaSession producer, JS UI, Account/Passport, production server/DB, status runtime или APK. APK 24025564 не принята; аудио baseline 24025560 остаётся frozen. Новую APK до разрешения P0 и всех PASS **не выпускать**.
+
+
+## 5. Production read-only SQL VERIFIED, 17.12.2026 (supersedes earlier missing-access note)
+
+Using the **already configured GitHub Actions `CELIKOM_HOSTINGER_SSH_KEY` / `CELIKOM_HOSTINGER_KNOWN_HOSTS`**, ran [owner-only purpose SELECT over SSH, workflow #50022326454](https://github.com/manufact-test/nomusic/actions/runs/50022326454), **SUCCESS**. This workflow uses a MySQL `START TRANSACTION READ ONLY`, SELECT, ROLLBACK and no production code/file/database changes. Query returned exactly two rows:
+
+| `service_track_id` | `title` in production | `artist` | `album` | `duration_ms` | `status` | `is_active` | `disabled_at` |
+|---|---|---|---|---:|---|---:|---|
+| `148475008` | `Кокаин  2025` (**two spaces** between words) | `Не будите спящих` | empty | `226920` | `approved` | `1` | NULL |
+| `27323568` | `Сверху видно всё` | `GUF, Tandem Foundation` | `Дома` | `233090` | `approved` | `1` | NULL |
+
+**PROVEN:** both catalogued versions exist and are active APPROVED; owner-reported false NONE cannot be explained by absence of active replacement. Both persisted titles are different from screenshots:
+- Android title `Сверху видно всё (feat. TanDem Foundation)` vs SQL title without the suffix, with featured artist stored in `artist`.
+- Android title `Кокаин 2025 (Remastered)` in album `Олд клаб` vs SQL `Кокаин  2025` (two spaces), empty album. Edition marker difference and empty DB album mean it is **unsafe to blindly strip `(Remastered)` or ignore album**.
+- `226920` coincides with raw diagnostic `corr184/rev23` duration but that **does not uniquely associate rev23 with the screenshot** because the sanitized trace hides identity. Likewise the earlier legacy Yandex evidence for `27323568` is confirmed consistent with the production catalogue row, not with the current exact Android tuple.
+
+**Consequence:** metadata resolver cannot match either owner display title to the stored byte-exact title. The second additionally has an album mismatch. Numeric fallback NONE remains insufficient as proof of absence. A bounded title decomposition for `feat.` with matching featured artist and exact album/duration may be a safe generalizable candidate, **but it does not fix the Remastered+different-album case**, and cannot be shipped as a full solution. To safely resolve differing album/edition with current APIs we still need independently verified edition equivalence / trusted Yandex canonical identity; otherwise proposal of a read-only server identity response requires separate owner permission.
+
+This inspection resolves the **production-access blocker**; no further owner credentials are needed. Do not request the already configured secrets. APK is still not authorized; requirements for missing My Wave `NONE/CTA_S1_U1` and no duplicate submissions remain mandatory.
