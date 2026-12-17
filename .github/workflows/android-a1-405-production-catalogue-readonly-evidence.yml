@@ -1,0 +1,77 @@
+name: CELIKOM A1-405 production catalogue evidence (READ ONLY)
+on:
+  push:
+    branches:
+      - experiment/android-a1-405-combined-owner-honor50-20261214
+    paths:
+      - .github/workflows/android-a1-405-production-catalogue-readonly-evidence.yml
+permissions:
+  contents: read
+jobs:
+  read-only-catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Query two owner tracks through existing protected Hostinger SSH (SELECT only)
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/experiment/android-a1-405-combined-owner-honor50-20261214"
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+          chmod 600 "$dir/key" "$dir/known_hosts"
+          ssh -T -p 65002 -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts"             -o ConnectTimeout=15 u235811320@92.113.19.189             '/opt/alt/php83/usr/bin/php' <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors', '0');
+          try {
+              $root = '/home/u235811320/domains/darkred-camel-588676.hostingersite.com';
+              $app = $root . '/celikom';
+              $release = realpath($app . '/current');
+              if (!is_string($release) || !str_starts_with($release, $app . '/releases/')
+                  || !is_file($release . '/bootstrap.php')
+                  || !is_file($release . '/config/app.php')) {
+                  throw new RuntimeException('unexpected_release');
+              }
+              require $release . '/bootstrap.php';
+              $config = require $release . '/config/app.php';
+              if (($config['environment'] ?? null) !== 'production'
+                  || !($config['api_enabled'] ?? false)) {
+                  throw new RuntimeException('wrong_environment');
+              }
+              $pdo = Celikom\Database\Connection::open($config);
+              // Transaction-level READ ONLY, with no writes, files, or deployments.
+              $pdo->exec('START TRANSACTION READ ONLY');
+              $sql = "SELECT t.service_track_id, t.title, t.artist, t.album,
+                             t.duration_ms, r.status, r.is_active, r.disabled_at
+                      FROM tracks AS t
+                      LEFT JOIN track_replacements AS r ON r.track_id = t.id
+                      WHERE t.service = 'yandex'
+                        AND (
+                          (t.title LIKE '%Сверху видно%'
+                            AND (t.artist LIKE '%GUF%' OR t.artist LIKE '%Tandem%'))
+                          OR t.service_track_id = '27323568'
+                          OR (t.artist LIKE '%Не будите спящих%'
+                            AND (t.title LIKE '%Кокаин%' OR t.album LIKE '%Олд клаб%'))
+                        )
+                      ORDER BY t.service_track_id, r.id LIMIT 100";
+              $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+              $pdo->exec('ROLLBACK');
+              echo "A1_405_READ_ONLY_CATALOGUE_ROWS=", count($rows), "\n";
+              foreach ($rows as $row) {
+                  echo json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+              }
+              echo "A1_405_SELECT_ONLY_COMPLETE\n";
+          } catch (Throwable $e) {
+              fwrite(STDERR, "A1_405_READ_ONLY_CHECK_FAILED (details withheld)\n");
+              exit(1);
+          }
+          PHP
