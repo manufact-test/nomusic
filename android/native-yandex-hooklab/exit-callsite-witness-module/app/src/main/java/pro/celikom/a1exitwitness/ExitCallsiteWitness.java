@@ -7758,7 +7758,8 @@ public final class ExitCallsiteWitness extends XposedModule {
      * does not depend on the unreliable UI MediaItem/status revision join.
      */
     private void recordOwnerFreshOriginalFileInfoRequest(String trackId) {
-        if(!NativeGrantContract.isExactTrackId(trackId))return;
+        if(!pro.celikom.yandex.nativehooklab.NativeGrantContract
+                .isExactTrackId(trackId))return;
         synchronized(ownerRestoreLock) {
             PublisherOwnerSourceSwitch attempt=ownerSourceSwitchAttempt;
             if(attempt!=null&&!attempt.start&&ownerManualStopped
