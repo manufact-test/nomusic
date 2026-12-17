@@ -92,7 +92,7 @@ class MobileControls406(unittest.TestCase):
         self.assertIn('modeSerial', script)
         self.assertIn('if(incoming&&incoming<modeSerial)return;', script)
         self.assertIn('mode==="STARTING"', script)
-        self.assertIn('mode==="ENABLED"?"Источник подтверждён"', script)
+        self.assertIn('mode==="ENABLED"?"Режим включён"', script)
         self.assertIn('mode==="ARMED"?"Готов для новых треков"', script)
         self.assertIn('STOPPED_STREAM_UNVERIFIED', script)
         self.assertNotIn('text("[data-status]",enabled?"Работает"', script)
