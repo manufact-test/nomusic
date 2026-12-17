@@ -111,7 +111,6 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("attempt.replayPositionMs", EXIT)
         self.assertIn("attempt.dispatchedAtMs=System.currentTimeMillis()", EXIT)
         self.assertIn("attempt.originalFileInfoSeen", EXIT)
-        self.assertIn("ownerSourceSwitchStillCurrent", EXIT) if False else None
 
     def test_one_click_produces_fresh_signed_source_at_current_position(self):
         scope = EXIT.split("if (!nav29TrackPlayerScopeHooked) {", 1)[1].split(
@@ -136,7 +135,6 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("currentDispatch.set(dispatch)",FRESH)
         self.assertIn("dispatch.adjustedCalls++",FRESH)
         self.assertIn("dispatch.freshSource!=dispatch.previousSource",FRESH)
-        self.assertIn("wrapper.setterGeneration!=setter.generation", RENDER) if False else None
 
     def test_owner_stop_replays_24025545_audio_admission_failure_only_at_future_fileinfo(self):
         # The old 24025545 UI-status/MediaItem join was mistakenly made a
