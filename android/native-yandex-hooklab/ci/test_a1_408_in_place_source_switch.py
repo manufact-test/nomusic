@@ -135,6 +135,28 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("return new PublisherSelectionCheck(player,\"READY\",17)", inspect)
         self.assertNotIn("original.invoke(", inspect)
 
+    def test_owner_period_id_matches_publisher_signed_uid_semantics_only(self):
+        # The verified 2025 engine e.break invokes Object.equals on exact
+        # playback-versus-holder UID; Java object identity is too strict.
+        # Keep the existing stricter check for normal playback untouched.
+        original = RENDER.split(
+            "private boolean originalPeriodIdStillCurrent(", 1
+        )[1].split("private boolean ownerSignedPeriodIdStillCurrent(", 1)[0]
+        self.assertIn("uid!=currentPeriodUidField.get(b)", original)
+        owner = RENDER.split("private boolean ownerSignedPeriodIdStillCurrent(", 1)[1].split(
+            "private boolean holderStillHasOriginalSource(", 1
+        )[0]
+        self.assertIn("playerUid.equals(holderUid)", owner)
+        self.assertIn("first!=currentPeriodFirstIntField.getInt(selectedId)", owner)
+        self.assertIn("second!=currentPeriodSecondIntField.getInt(selectedId)", owner)
+        self.assertIn("liveQueueSlotMatches(engine,holder)==1", owner)
+        admit = RENDER.split("synchronized String ownerSelectedPeriodStatus(", 1)[1].split(
+            "synchronized void setOriginalPlayerEngineField(", 1
+        )[0]
+        self.assertIn("ownerSignedPeriodIdStillCurrent(engine,holder)", admit)
+        self.assertIn("holderStillHasOriginalSource(holder,source)", admit)
+        self.assertIn("liveQueueSlotMatches(engine,holder)", admit)
+
     def test_selected_new_period_and_actual_bytes_required(self):
         self.assertIn("armOwnerSameSourceReprepare(", RENDER)
         self.assertIn("verifyOwnerSameSourceReprepare(", RENDER)

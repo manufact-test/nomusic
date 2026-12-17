@@ -22,11 +22,11 @@ class BuildGate(unittest.TestCase):
         self.assertIn("[build-only-a1-408]",WORKFLOW)
         self.assertIn("github.event_name == 'workflow_dispatch'",WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '408'",WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025569'",WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025570'",WORKFLOW)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",WORKFLOW)
         self.assertIn("048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf",WORKFLOW)
         self.assertIn('test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0',WORKFLOW)
-        self.assertIn("int(version_code) == 24025569 and int(version_code) > 24025568",WORKFLOW)
+        self.assertIn("int(version_code) == 24025570 and int(version_code) > 24025569",WORKFLOW)
         self.assertIn("owner_apk_install_mode",WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"',WORKFLOW)
         self.assertIn("audio_tested\": False",WORKFLOW)
@@ -34,7 +34,7 @@ class BuildGate(unittest.TestCase):
         self.assertNotIn("gh release create",WORKFLOW)
         self.assertNotIn("publish-stable",WORKFLOW)
         self.assertIn("OUTPUT_NAME_408",EXPORT)
-        self.assertIn("CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk",EXPORT)
+        self.assertIn("CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk",EXPORT)
         self.assertIn('output_version in ("405","406","407","408")',EXPORT)
 
     def test_fresh_source_one_exact_existing_yandex_player(self):
