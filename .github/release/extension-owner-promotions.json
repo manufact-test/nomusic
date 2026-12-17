@@ -118,6 +118,15 @@
       "name": "celikom-extension-0.4.103.zip",
       "size": 2516172,
       "sha256": "0c9744d316143095e2d6c756205303615b007c3f12a7f0f6f785e369cf6492c9"
+    },
+    {
+      "version": "0.4.104",
+      "source_commit": "d30505ac246736cea094acfee0f8d5273a7d1939",
+      "run_id": "49906043376",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.104.zip",
+      "size": 2516422,
+      "sha256": "9a06138c5863990b12f275f80f52e85a605fb2a4f505694b295ca8c63a54d806"
     }
   ],
   "public_stable": null
