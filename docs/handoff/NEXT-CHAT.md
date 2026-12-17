@@ -1,3 +1,11 @@
+Latest extension checkpoint: **0.4.104**, 17 December 2026.
+Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.104.zip
+Read `CELIKOM-EXTENSION-104-INTRO-RESERVE-20261217.md` first. Corrected fresh-song
+intro deadline agreement and false reserve timeout on native seeks, retaining
+forward buffering and existing auth/resource fencing. All 563 tests, Chromium
+decoded-media regression and trusted owner HTTPS delivery PASS. Real owner
+listening acceptance remains pending; no customer/Store promotion.
+
 Latest extension checkpoint: **0.4.103** (owner correction requested 16 December;
 verified private delivery at 17 December 00:02 Moscow).
 Owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.103.zip

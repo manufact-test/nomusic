@@ -51,3 +51,27 @@ listening remains pending. Private source/build/HTTPS evidence follows below.
 A separate near-end `Replacement ended before original` record for 105929447
 is retained as a follow-up observation; it is not the reported beginning-of-song
 handoff and was not silently folded into this two-fix release.
+
+## Verified private owner delivery
+
+- Exact source `d30505ac246736cea094acfee0f8d5273a7d1939`.
+- Floki build `49906043376`, job `153805985632`: SUCCESS. All 563 tests,
+  build/manifest/security, checksum/origin/private spool and actual Chromium
+  decoded-media regression passed. No Chrome/runner repair was made.
+- Old-runtime regressions: four failed and one was cancelled as noncompleting
+  against 0.4.103; all targeted cases pass here.
+- Independent trusted private-spool verification `49906341102`, job
+  `153807058693`: SUCCESS before owner approval.
+- Owner-channel approval `825d085c153125f7168178a8ad9964c84e2f35ce`.
+- Trusted delivery `50008424170`, job `154151599478`: SUCCESS.
+  Receipt `owner-only / https_verified=true`; versioned/latest anonymous 401
+  and authorized 200 downloads verified with full bytes/SHA256.
+- Delivery receipt: 17 December 2026 08:16:58 UTC / 11:16:58 Moscow.
+- ZIP 2,516,422 bytes; SHA256
+  `9a06138c5863990b12f275f80f52e85a605fb2a4f505694b295ca8c63a54d806`.
+- Owner download:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.104.zip
+- This is a private owner candidate. `public_stable` remains null; no customer
+  or Chrome Web Store publication. Owner real Yandex/VPN listening is pending.
+- Replace files in the existing unpacked-extension folder, reload extension
+  and Yandex tab once; preserve the installation/local session.
