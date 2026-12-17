@@ -7056,6 +7056,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         final android.media.session.MediaSession session;
         final NativeOwnerControlPlane control;
         final NativeRendererStreamEvidence.OwnerReprepareTicket ticket;
+        final NativeRendererStreamEvidence.FreshPublisherSourceTicket freshSourceTicket;
         final long ownerEpoch,intentGeneration,positionMs;
         long dispatchedAtMs;
         boolean originalFileInfoSeen;
@@ -7064,9 +7065,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 String id,android.media.session.MediaSession session,
                 NativeOwnerControlPlane control,
                 NativeRendererStreamEvidence.OwnerReprepareTicket ticket,
+                NativeRendererStreamEvidence.FreshPublisherSourceTicket freshSourceTicket,
                 long intentGeneration,long positionMs) {
             this.start=start;this.pinned=pinned;this.exactPublisherTrackId=id;
             this.session=session;this.control=control;this.ticket=ticket;
+            this.freshSourceTicket=freshSourceTicket;
             this.ownerEpoch=control.ownerEpoch();this.intentGeneration=intentGeneration;
             this.positionMs=positionMs;
         }
@@ -7540,9 +7543,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeRendererStreamEvidence.OwnerReprepareTicket ticket=
             exactPublisherTrackId==null?null:NATIVE_RENDERER_EVIDENCE
                 .armOwnerSameSourceReprepare(exactPublisherTrackId,position);
+        NativeRendererStreamEvidence.FreshPublisherSourceTicket fresh=
+            exactPublisherTrackId==null?null:NATIVE_RENDERER_EVIDENCE
+                .armFreshPublisherSourceReload(exactPublisherTrackId);
         Object playerLooper=NATIVE_RENDERER_EVIDENCE
             .currentOwnerPlayerApplicationLooper();
-        if(ticket==null||!(playerLooper instanceof Looper)
+        if(ticket==null||fresh==null||!(playerLooper instanceof Looper)
                 ||session==null||position<0L) {
             if(ticket!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerSameSourceTicket(ticket);
@@ -7558,7 +7564,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         PublisherOwnerSourceSwitch attempt=new PublisherOwnerSourceSwitch(
             start,pinned,exactPublisherTrackId,session,control,ticket,
-            intentGeneration,position);
+            fresh,intentGeneration,position);
         synchronized(ownerRestoreLock) {
             if(ownerSourceSwitchAttempt!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerSameSourceTicket(ownerSourceSwitchAttempt.ticket);
@@ -7649,9 +7655,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     "OWNER_INTENT_SESSION_OR_SOURCE_CHANGED");
                 return;
             }
+            String freshProof=NATIVE_RENDERER_EVIDENCE
+                .verifyFreshPublisherSourceReload(attempt.freshSourceTicket);
+            // Old Source/period reuse was already tried in A1-368. Even a
+            // different holder reading positive bytes from that old Source
+            // CANNOT prove fresh ORIGINAL or current CELIKOM bytes. P0 requires
+            // a new successful setter generation AND a different Source.
             String proof=NATIVE_RENDERER_EVIDENCE.verifyOwnerSameSourceReprepare(
                 attempt.ticket,attempt.start);
-            attempt.lastProof=proof;
+            attempt.lastProof=freshProof+"_"+proof;
             boolean selected=attempt.start
                 ?"NEW_CELIKOM_PERIOD_SELECTED_WITH_ALTERNATE_READ".equals(proof)
                 :"NEW_ORIGINAL_PERIOD_SELECTED_WITH_ORIGINAL_READ".equals(proof);
@@ -7661,7 +7673,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 attempt.positionMs,attempt.dispatchedAtMs,System.currentTimeMillis(),true);
             boolean position=NativeCurrentSong.positionMatches(actual,expected,2500L);
             boolean provenance=attempt.start||attempt.originalFileInfoSeen;
-            if(selected&&position&&provenance) {
+            boolean freshSelected=
+                "FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(freshProof);
+            if(freshSelected&&selected&&position&&provenance) {
                 finishOwnerSourceSwitch(activity,attempt,true,proof);
                 return;
             }
@@ -7670,7 +7684,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             finishOwnerSourceSwitch(activity,attempt,false,
-                "NEW_SOURCE_NOT_VERIFIED_"+proof
+                "NEW_SOURCE_NOT_VERIFIED_"+freshProof+"_"+proof
                 +(provenance?"":"_UNPATCHED_ORIGINAL_FILEINFO_NOT_VERIFIED")
                 +(position?"":"_POSITION_NOT_RESTORED"));
         },250L);
