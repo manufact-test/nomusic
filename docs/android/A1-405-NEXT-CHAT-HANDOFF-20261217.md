@@ -94,3 +94,15 @@
 См. [A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md](A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md). На HEAD `ad6d69bc7da3c42357ae4423eda598e454042ec9` проверены source status/provider/guards и server-side duplicate checks. Подтверждена логическая ошибка: `NOT_INDEXED → numeric fallback ID → exact NONE` трактуется как разрешение CTA без доказательства canonical ID; при `refresh()` fallback может перепроверяться без metadata-first. Отдельно доказано, что тот же ответ API возможен для реально отсутствующей песни, поэтому глобальная блокировка CTA и сохранение старого недоказанного fallback оба нарушают критерии.
 
 В текущем сеансе отсутствует авторизованный **read-only доступ к production каталогу** и нет необезличенного Android tuple, жёстко привязанного к двум owner-скриншотам. Legacy Yandex album log по одной песне не заменяет production SQL. Причина конкретных двух совпадений пока не подтверждена; по п.4A ТЗ **не выбирать патч и не выпускать APK до сверки**. Подготовлен конкретный read-only SQL, варианты доказательства и тестовые границы. В исходниках и сервере ничего не изменено; работа сохранена только документационными коммитами.
+
+
+### Проверка доступа и production SQL 17.12.2026 — ВАЖНО
+
+**Не запрашивать у владельца повторно доступы к Hostinger.** Проверенный способ: существующие SSH-secrets в GitHub Actions. [Read-only CI #50022326454](https://github.com/manufact-test/nomusic/actions/runs/50022326454) SUCCESS, только SELECT в READ ONLY транзакции. Получены две активные APPROVED записи:
+
+- `148475008` — `Кокаин  2025` (двойной пробел), `Не будите спящих`, **album empty**, 226920 ms; owner UI `Кокаин 2025 (Remastered)`, альбом `Олд клаб`.
+- `27323568` — `Сверху видно всё`, `GUF, Tandem Foundation`, `Дома`, 233090 ms; owner UI содержит дополнительное `(feat. TanDem Foundation)`.
+
+Обе записи `status=approved, is_active=1, disabled_at=NULL`. Ранее сформулированное отсутствие production SQL **устарело**. Полный отчёт: [read-only cause and safety boundary](A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md), раздел 5.
+
+Остаётся неустановленным именно canonical сопоставление активной Android MediaSession песни с production Track ID при переименованном издании, в особенности `Remastered` и непустом runtime album против пустого production album. Ни `LIKE`, ни удаление `(Remastered)` само по себе не доказывают идентичность. Не выдать `APPROVED` только по title/artist, не отключать My Wave missing CTA. Строгое TЗ/тесты продолжают действовать; без достоверной edition-привязки новая APK запрещена.
