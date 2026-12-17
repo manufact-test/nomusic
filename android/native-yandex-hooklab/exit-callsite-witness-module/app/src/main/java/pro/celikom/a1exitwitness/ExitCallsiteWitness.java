@@ -7696,9 +7696,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         // current selected Source. Replay ONLY a signed snapshot whose exact
         // TrackWrapper, player, generation and selected SLOT_B still match.
         NativePublisherFreshSourceReplay.Selection matched=null;
+        int signedCandidates=0;
+        int exactPlayerGetters=0;
         if(fresh!=null)for(NativePublisherFreshSourceReplay.Selection candidate:
                 ownerFreshSourceReplay.candidatesNewestFirst()) {
+            signedCandidates++;
             Object publisherPlayer=candidate.exactPublisherPlayer();
+            if(publisherPlayer!=null)exactPlayerGetters++;
             if(publisherPlayer!=null
                     &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
                         exactPublisherTrackId,candidate.trackWrapper(),
@@ -7712,6 +7716,29 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(ticket==null||fresh==null||!(playerLooper instanceof Looper)
                 ||session==null||position<0L||!nav29FreshSourcePositionHooked
                 ||!exactTarget) {
+            // Diagnostics only: 24025568 owner Start/Stop both failed this
+            // combined guard five times, with no replay dispatch. Never
+            // guess which prerequisite failed or change the fail-closed gate.
+            // Fixed codes contain no user data, identifiers or positions.
+            if(ticket==null)emit("A1_408_SWITCH_BLOCKER",operation,
+                "ORIGINAL_REPREPARE_TICKET_MISSING");
+            if(fresh==null)emit("A1_408_SWITCH_BLOCKER",operation,
+                "FRESH_SOURCE_TICKET_MISSING");
+            if(!(playerLooper instanceof Looper))
+                emit("A1_408_SWITCH_BLOCKER",operation,
+                    "PLAYER_APPLICATION_LOOPER_MISSING");
+            if(session==null)emit("A1_408_SWITCH_BLOCKER",operation,
+                "CURRENT_MEDIASESSION_MISSING");
+            if(position<0L)emit("A1_408_SWITCH_BLOCKER",operation,
+                "CURRENT_PUBLISHER_POSITION_UNAVAILABLE");
+            if(!nav29FreshSourcePositionHooked)
+                emit("A1_408_SWITCH_BLOCKER",operation,
+                    "SIGNED_POSITION_SETTER_HOOK_UNAVAILABLE");
+            if(!exactTarget)emit("A1_408_SWITCH_BLOCKER",operation,
+                fresh==null?"EXACT_SELECTOR_CHECK_NOT_ARMED"
+                :signedCandidates==0?"NO_CAPTURED_SIGNED_SELECTOR"
+                :exactPlayerGetters==0?"SIGNED_SELECTOR_PLAYER_GETTER_UNAVAILABLE"
+                :"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD");
             if(ticket!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerSameSourceTicket(ticket);
             if(fresh!=null)NATIVE_RENDERER_EVIDENCE
