@@ -38,3 +38,21 @@ Owner provided one raw diagnostic TXT and three original screenshots to the conv
 - Do not ask the owner to repeat the three-song experiment or install another diagnostic-only APK: the needed evidence is here. Audit options against existing source and integration tests before any single next APK.
 
 **Owner requested:** two status problems together, one testing pass, no audio regression.
+
+
+## Owner correction and status-only implementation (17.12.2026)
+
+The owner correctly challenged the assumption that a new song-identity source was needed. Source inspection established that the existing CELIKOM screen already receives the current song from the selected active Yandex MediaSession:
+
+- `ExitCallsiteWitness.currentSongMetadata()` reads `METADATA_KEY_MEDIA_ID`, `METADATA_KEY_MEDIA_URI`, `TITLE`, `ARTIST`, `ALBUM`, and `DURATION`.
+- `NativeCurrentSong.Metadata.from()` validates the ID/URI through `NativeYandexTrackLink.trackId()`; the resulting `Snapshot.id` and the metadata are the exact current-song data already displayed by the CELIKOM panel.
+- `NativeCelikomWebPanel.publishSongState()` sends those existing values to the same UI. No second detector or new data source is required.
+- The previous status gate used a separate exact Publisher ID or strict metadata-resolved catalogue ID and did not use the already-present current-song ID when metadata lookup returned NOT_INDEXED. That was the unnecessary split the owner identified.
+
+**Status-only correction:** keep the existing precedence and known-good behavior: (1) exact source-bound Publisher ID, if present; otherwise (2) strict four-field metadata resolver. A unique metadata result keeps its verified catalogue ID and status, so «Как в 2010» APPROVED is not bypassed. Only a definitive `NOT_INDEXED` result triggers a status GET using the canonical current-song ID already in the active snapshot. Only an exact `NONE` response enables the existing Suggest/Upload CTAs. Ambiguous metadata, HTTP errors, stale revisions, account changes and older callbacks remain fail-closed. The fallback is status/action-only; it is not used for audio grants, FileInfo prefetch, source setter, renderer, reselect or playback.
+
+- Source implementation commit: `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`.
+- Test/contract commit: `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`.
+- Test-only workflow [50002427774](https://github.com/manufact-test/nomusic/actions/runs/50002427774): **SUCCESS** — PHP status contract, Java state tests, WebPanel renderer, HTTP→Java Presence/CTA→embedded JS integration, retained A1-392/393/396/397 and privacy/owner-artifact contracts.
+- Android source compile workflow [50002197569](https://github.com/manufact-test/nomusic/actions/runs/50002197569) was still running when this evidence addendum was written. **No APK has been built or issued for this correction.**
+- No audio/source-setter/FileInfo/Cipher/renderer/Account/Passport/production server/DB changes.
