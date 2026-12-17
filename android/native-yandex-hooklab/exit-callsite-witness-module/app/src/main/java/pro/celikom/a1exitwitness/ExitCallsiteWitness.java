@@ -5592,6 +5592,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
+            recordOwnerSourceOriginalFileInfoResponse(
+                trackId,eligible,recent,responseCode);
             if(joined)recordPublisherOriginalFileInfoResponse(
                 trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
@@ -7056,6 +7058,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         final NativeRendererStreamEvidence.OwnerReprepareTicket ticket;
         final long ownerEpoch,intentGeneration,positionMs;
         long dispatchedAtMs;
+        boolean originalFileInfoSeen;
         String lastProof="WAITING_OWNER_SOURCE_SETTER";
         PublisherOwnerSourceSwitch(boolean start,NativeCurrentSong.Snapshot pinned,
                 String id,android.media.session.MediaSession session,
@@ -7596,6 +7599,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                 "PLAYER_APPLICATION_LOOPER_POST_FAILED");
     }
 
+    /** A fresh unpatched ORIGINAL FileInfo response is needed before
+     * an original positive read can be called original audio. A reused
+     * source object could otherwise still contain a previously patched URL. */
+    private void recordOwnerSourceOriginalFileInfoResponse(
+            String trackId,boolean eligible,boolean recent,int responseCode) {
+        if(trackId==null||!eligible||!recent
+                ||responseCode<200||responseCode>=300)return;
+        synchronized(ownerRestoreLock) {
+            PublisherOwnerSourceSwitch attempt=ownerSourceSwitchAttempt;
+            if(attempt!=null&&!attempt.start&&attempt.dispatchedAtMs>0L
+                    &&ownerManualStopped
+                    &&attempt.exactPublisherTrackId.equals(trackId))
+                attempt.originalFileInfoSeen=true;
+        }
+    }
+
     private void finishOwnerSourceSwitch(Activity activity,
             PublisherOwnerSourceSwitch attempt,boolean success,String reason) {
         synchronized(ownerRestoreLock) {
@@ -7641,7 +7660,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             long expected=NativeCurrentSong.expectedPositionMs(
                 attempt.positionMs,attempt.dispatchedAtMs,System.currentTimeMillis(),true);
             boolean position=NativeCurrentSong.positionMatches(actual,expected,2500L);
-            if(selected&&position) {
+            boolean provenance=attempt.start||attempt.originalFileInfoSeen;
+            if(selected&&position&&provenance) {
                 finishOwnerSourceSwitch(activity,attempt,true,proof);
                 return;
             }
@@ -7651,6 +7671,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             finishOwnerSourceSwitch(activity,attempt,false,
                 "NEW_SOURCE_NOT_VERIFIED_"+proof
+                +(provenance?"":"_UNPATCHED_ORIGINAL_FILEINFO_NOT_VERIFIED")
                 +(position?"":"_POSITION_NOT_RESTORED"));
         },250L);
     }
