@@ -72,6 +72,13 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("currentOwnerPlayerApplicationLooper()", switch)
         self.assertNotIn(".reprepareCurrentOriginalSource(", switch)
         self.assertIn("exactCurrentPublisherSelectionTarget(", switch)
+        self.assertIn('"A1_408_SWITCH_BLOCKER"', switch)
+        self.assertIn('"ORIGINAL_REPREPARE_TICKET_MISSING"', switch)
+        self.assertIn('"FRESH_SOURCE_TICKET_MISSING"', switch)
+        self.assertIn('"PLAYER_APPLICATION_LOOPER_MISSING"', switch)
+        self.assertIn('"CURRENT_PUBLISHER_POSITION_UNAVAILABLE"', switch)
+        self.assertIn('"SIGNED_SELECTOR_PLAYER_GETTER_UNAVAILABLE"', switch)
+        self.assertIn('"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD"', switch)
         fence = EXIT.split("private boolean ownerSwitchStillCurrent(", 1)[1].split(
             "private String dispatchOwnerFreshSignedPublisherSelection(", 1)[0]
         self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", fence)
