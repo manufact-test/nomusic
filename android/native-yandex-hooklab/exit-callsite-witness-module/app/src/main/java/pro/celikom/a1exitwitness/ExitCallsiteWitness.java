@@ -4866,6 +4866,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             // A missing producer frame must not prevent sound.
                                             boolean trackIdRecorded=
                                                 rememberPlaybackFileInfoRequestTrackId(signedTrackId);
+                                            if(trackIdRecorded)
+                                                recordOwnerFreshOriginalFileInfoRequest(
+                                                    String.valueOf(signedTrackId));
                                             if(trackIdRecorded) {
                                                 NativeTrackIdBetaPolicy.mark(
                                                     NativeTrackIdBetaPolicy.Step.FILEINFO_REQUEST_PREFETCH_CALL);
@@ -7154,6 +7157,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         volatile long dispatchedAtMs;
         volatile long replayPositionMs;
         boolean originalFileInfoSeen;
+        boolean originalFileInfoRequestAfterReplay;
         long originalFileInfoSourceGeneration=-1L;
         String lastProof="WAITING_OWNER_SOURCE_SETTER";
         PublisherOwnerSourceSwitch(boolean start,NativeCurrentSong.Snapshot pinned,
@@ -7749,23 +7753,41 @@ public final class ExitCallsiteWitness extends XposedModule {
                 "PLAYER_APPLICATION_LOOPER_POST_FAILED");
     }
 
+    /** Only an original issuer FileInfo API call made AFTER the owner
+     * fresh-source dispatch may qualify a later unmodified response. This
+     * does not depend on the unreliable UI MediaItem/status revision join.
+     */
+    private void recordOwnerFreshOriginalFileInfoRequest(String trackId) {
+        if(!NativeGrantContract.isExactTrackId(trackId))return;
+        synchronized(ownerRestoreLock) {
+            PublisherOwnerSourceSwitch attempt=ownerSourceSwitchAttempt;
+            if(attempt!=null&&!attempt.start&&ownerManualStopped
+                    &&attempt.dispatchedAtMs>0L
+                    &&attempt.exactPublisherTrackId.equals(trackId))
+                attempt.originalFileInfoRequestAfterReplay=true;
+        }
+    }
+
     /** A fresh unpatched ORIGINAL FileInfo response is needed before
      * an original positive read can be called original audio. A reused
      * source object could otherwise still contain a previously patched URL. */
     private void recordOwnerSourceOriginalFileInfoResponse(
             String trackId,boolean eligible,boolean recent,int responseCode) {
-        if(trackId==null||!eligible||!recent
+        if(trackId==null||!eligible
                 ||responseCode<200||responseCode>=300)return;
         synchronized(ownerRestoreLock) {
             PublisherOwnerSourceSwitch attempt=ownerSourceSwitchAttempt;
             if(attempt!=null&&!attempt.start&&attempt.dispatchedAtMs>0L
                     &&ownerManualStopped
-                    &&attempt.exactPublisherTrackId.equals(trackId))
-                {
+                    &&attempt.originalFileInfoRequestAfterReplay
+                    &&attempt.exactPublisherTrackId.equals(trackId)) {
+                long generation=NATIVE_RENDERER_EVIDENCE
+                    .currentOriginalSourceGeneration();
+                if(generation>attempt.freshSourceTicket.previousGeneration) {
                     attempt.originalFileInfoSeen=true;
-                    attempt.originalFileInfoSourceGeneration=
-                        NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
+                    attempt.originalFileInfoSourceGeneration=generation;
                 }
+            }
         }
     }
 
