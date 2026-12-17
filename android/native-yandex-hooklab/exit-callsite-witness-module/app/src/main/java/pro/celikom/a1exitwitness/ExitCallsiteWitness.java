@@ -127,6 +127,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile Context diagnosticContext;
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
+    // UI intent generation: callbacks from an older Start never overwrite Stop.
+    private long ownerControlIntentGeneration;
+    private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
+    private NativeCurrentSong.Snapshot ownerVerifiedStartedSong;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
@@ -7465,6 +7469,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualStartSong=null;
         }
         ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
+        ownerVerifiedStartedSong=success?attempt.pinned:null;
         syncCustomerSongState();
         emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
             success?"FRESH_CELIKOM_SOURCE_AND_POSITION_VERIFIED":reason);
@@ -11562,6 +11567,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                     }
                     // Start also enables future tracks when no song is selected.
+                    ownerControlIntentGeneration++;
+                    ownerStoppedCurrentSong=null;
+                    ownerVerifiedStartedSong=null;
+                    synchronized(ownerRestoreLock) {
+                        // A previous verification may still be queued. Its result
+                        // must never complete this newer user intent.
+                        ownerPublisherStartAttempt=null;
+                    }
                     setMobileManualStop(activity,false);
                     ownerManualStartSong=pinned;
                     ownerStartRequiresLogin=false;
@@ -11571,6 +11584,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 @Override public void stop() {
                     // A1-406: STOP is a CELIKOM grant revoke, never Yandex Player.stop.
                     // An already opened source is allowed to finish naturally.
+                    ownerControlIntentGeneration++;
+                    ownerStoppedCurrentSong=CURRENT_CUSTOMER_SONG.snapshot();
+                    ownerVerifiedStartedSong=null;
                     setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
                     ownerAutoStartInFlight=false;
@@ -11595,7 +11611,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public String modeStatus() {
-                    if(ownerManualStopped)return "STOPPED";
+                    if(ownerManualStopped)return ownerStoppedCurrentSong==null
+                        ?"STOPPED":"STOPPED_STREAM_UNVERIFIED";
+                    if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null)
+                        return "STARTING";
                     if(ownerAutoStartInFlight
                             ||"ПРОВЕРКА".equals(ownerAutoStartStatus)
                             ||"ЗАПУСК".equals(ownerAutoStartStatus))return "STARTING";
@@ -11608,7 +11627,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ||"СБОЙ СЕССИИ".equals(ownerAutoStartStatus)
                             ||"СБОЙ АКТИВАЦИИ".equals(ownerAutoStartStatus))
                         return "FAILED";
-                    if(control.enabled())return "ENABLED";
+                    if(control.enabled()) {
+                        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+                        return ownerVerifiedStartedSong!=null&&current!=null
+                            &&sameCustomerSongSnapshot(ownerVerifiedStartedSong,current)
+                            ?"ENABLED":"ARMED";
+                    }
                     return "STOPPED";
                 }
                 @Override public boolean userStopped() {
@@ -11898,10 +11922,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         ownerAutoStartInFlight=true;
+        final long intentGeneration=ownerControlIntentGeneration;
         ownerAutoStartStatus="ПРОВЕРКА";
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
+            if(ownerManualStopped||ownerControlIntentGeneration!=intentGeneration)
+                return; // A newer Stop/Start owns the mode and pending song.
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
                 :"not_entitled".equals(code)?"НЕТ ДОСТУПА"
@@ -11991,6 +12018,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
+        final long intentGeneration=ownerControlIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
             if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                 ownerManualStartSong=null;
@@ -12033,7 +12061,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         emit("AUDIO_FCK_CREATOR_PREFETCH","MANUAL_START_EXACT_SOURCE",
             prefetched>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
         control.whenCurrentTrackAudioReady(exactPublisherTrackId,ready->{
-            if(ownerManualStopped||!control.enabled()) {
+            if(ownerManualStopped||!control.enabled()
+                    ||ownerControlIntentGeneration!=intentGeneration) {
                 if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                     ownerManualStartSong=null;
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_RESELECT");
