@@ -3,6 +3,8 @@ package pro.celikom.a1exitwitness;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.net.URI;
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -54,6 +56,129 @@ final class CelikoFileInfoResponsePatcher {
         }
     }
 
+    // The original publisher DTO is modified IN PLACE by the accepted patch.
+    // Preserve its exact pre-patch fields for the explicit current-track
+    // Stop/Start switch. Never persist URLs or touch another TrackID.
+    private static final long SNAPSHOT_TTL_MS=15L*60L*1000L;
+    private static final int SNAPSHOT_LIMIT=16;
+    private static final ArrayDeque<OwnerSnapshot> ownerSnapshots=new ArrayDeque<>();
+
+    private static final class OwnerSnapshot {
+        final String trackId;
+        final WeakReference<Object> owner;
+        final Field[] fields;
+        final Object[] original;
+        final Object[] patched;
+        final long createdAt;
+        boolean active=true;
+        OwnerSnapshot(String trackId,Object info,List<Change> changes)
+                throws IllegalAccessException {
+            this.trackId=trackId;
+            owner=new WeakReference<>(info);
+            fields=new Field[changes.size()];
+            original=new Object[changes.size()];
+            patched=new Object[changes.size()];
+            for(int i=0;i<changes.size();i++) {
+                Change c=changes.get(i);
+                fields[i]=c.field;
+                original[i]=c.before;
+                patched[i]=c.field.get(info);
+            }
+            createdAt=System.currentTimeMillis();
+        }
+        boolean valid(long now) {
+            return now>=createdAt&&now-createdAt<=SNAPSHOT_TTL_MS
+                &&owner.get()!=null;
+        }
+    }
+
+    private static void prune(long now) {
+        ownerSnapshots.removeIf(s->!s.valid(now));
+        while(ownerSnapshots.size()>SNAPSHOT_LIMIT)ownerSnapshots.removeFirst();
+    }
+
+    private static void remember(String exactTrackId,Object info,List<Change> changes) {
+        if(exactTrackId==null||!exactTrackId.matches("[0-9]{1,24}")
+                ||changes.isEmpty())return;
+        try {
+            prune(System.currentTimeMillis());
+            for(OwnerSnapshot s:ownerSnapshots)
+                if(s.owner.get()==info)return; // Never replace an ORIGINAL snapshot.
+            ownerSnapshots.addLast(new OwnerSnapshot(exactTrackId,info,changes));
+            prune(System.currentTimeMillis());
+        }catch(Throwable ignored) { /* Bookkeeping never blocks the audio patch. */ }
+    }
+
+    private static boolean matches(OwnerSnapshot s,Object info,Object[] expected) {
+        try {
+            for(int i=0;i<s.fields.length;i++)
+                if(!java.util.Objects.equals(s.fields[i].get(info),expected[i]))
+                    return false;
+            return true;
+        }catch(Throwable ignored) {return false;}
+    }
+
+    private static Object alternateValue(Object original,String url) {
+        if(original instanceof List<?>)
+            return new ArrayList<String>(Collections.singletonList(url));
+        if(original instanceof String) {
+            String text=(String)original;
+            if(text.startsWith("http"))return url;
+            if(CODECS.contains(text))return "mp3";
+            return CelikoCipherPassthrough.markerKey();
+        }
+        if(original instanceof Integer)return Integer.valueOf(320);
+        throw new IllegalStateException("UNEXPECTED_PATCHED_FIELD_TYPE");
+    }
+
+    // Only overwrite fields when EVERY field still has the state CELIKOM
+    // last installed. A publisher mutation vetoes the entire transition.
+    private static boolean toggle(OwnerSnapshot s,boolean alternate,String url) {
+        Object info=s.owner.get();
+        if(info==null||s.active==alternate)return false;
+        Object[] expected=alternate?s.original:s.patched;
+        if(!matches(s,info,expected))return false;
+        Object[] next=new Object[s.fields.length];
+        try {
+            for(int i=0;i<next.length;i++)
+                next[i]=alternate?alternateValue(s.original[i],url):s.original[i];
+            int applied=0;
+            try {
+                for(int i=0;i<next.length;i++) {
+                    s.fields[i].set(info,next[i]);
+                    applied++;
+                }
+            }catch(Throwable writeError) {
+                for(int i=applied-1;i>=0;i--)
+                    try{s.fields[i].set(info,expected[i]);}
+                    catch(Throwable ignored){}
+                return false;
+            }
+            if(alternate)System.arraycopy(next,0,s.patched,0,next.length);
+            s.active=alternate;
+            return true;
+        }catch(Throwable ignored) {return false;}
+    }
+
+    static synchronized int restoreOriginalForCurrentTrack(String signedTrackId) {
+        if(signedTrackId==null)return 0;
+        prune(System.currentTimeMillis());
+        int count=0;
+        for(OwnerSnapshot s:ownerSnapshots)
+            if(signedTrackId.equals(s.trackId)&&toggle(s,false,null))count++;
+        return count;
+    }
+
+    static synchronized int reapplyAlternateForCurrentTrack(
+            String signedTrackId,String signedUrl) {
+        if(signedTrackId==null||!isCelikoAudioUrl(signedUrl))return 0;
+        prune(System.currentTimeMillis());
+        int count=0;
+        for(OwnerSnapshot s:ownerSnapshots)
+            if(signedTrackId.equals(s.trackId)&&toggle(s,true,signedUrl))count++;
+        return count;
+    }
+
     private CelikoFileInfoResponsePatcher() {}
 
     static boolean hasFileInfoCandidate(Object body) {
@@ -64,12 +189,17 @@ final class CelikoFileInfoResponsePatcher {
     }
 
     static Result patch(Object body,String replacementUrl) {
+        return patch(body,replacementUrl,null);
+    }
+
+    static synchronized Result patch(
+            Object body,String replacementUrl,String signedTrackId) {
         if(body==null || !isCelikoAudioUrl(replacementUrl))return Result.none();
         List<Object> candidates=new ArrayList<>();
         find(body,0,candidates,new IdentityHashMap<Object,Boolean>());
         int objects=0,urlLists=0,urlFields=0,codecs=0,keys=0,bitrates=0;
         for(Object info:candidates) {
-            Result one=rewrite(info,replacementUrl);
+            Result one=rewrite(info,replacementUrl,signedTrackId);
             if(!one.applied)continue;
             objects+=one.objects; urlLists+=one.urlLists;
             urlFields+=one.urlFields; codecs+=one.codecFields;
@@ -130,7 +260,8 @@ final class CelikoFileInfoResponsePatcher {
         return urls && codec;
     }
 
-    private static Result rewrite(Object info,String replacementUrl) {
+    private static Result rewrite(Object info,String replacementUrl,
+            String signedTrackId) {
         List<Field> urlLists=new ArrayList<>();
         List<Field> urlFields=new ArrayList<>();
         List<Field> codecFields=new ArrayList<>();
@@ -190,6 +321,7 @@ final class CelikoFileInfoResponsePatcher {
             }
             return Result.none();
         }
+        if(signedTrackId!=null)remember(signedTrackId,info,changed);
         return new Result(true,1,urlLists.size(),urlFields.size(),
             codecFields.size(),keyFields.size(),bitrateFields.size());
     }
