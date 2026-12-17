@@ -5781,6 +5781,90 @@ public final class NativeRendererStreamEvidenceTest {
             "OWNER_SELECTED_PERIOD_QUEUE_SLOT_CHANGE_EXPLICIT");
     }
 
+    private static void testOwnerSignedPeriodUidEqualityKeepsSourceAndSlotFences() {
+        // The original signed e.break uses Object.equals() on selected UID;
+        // two different allocations of the same UID must not be vetoed on
+        // reference inequality alone. Same selected Source/Period/ints remain
+        // strict and adjacent tracks must never qualify.
+        NativeRendererStreamEvidence evidence=new NativeRendererStreamEvidence();
+        nav47Setup(evidence);
+        String playerUid=new String("same-signed-uid");
+        String holderUid=new String("same-signed-uid");
+        check(playerUid!=holderUid && playerUid.equals(holderUid),
+            "SIGNED_UID_REFERENCE_DIFFERENT_BUT_VALUE_EQUAL");
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        Nav41Id holderId=new Nav41Id(holderUid,-1,5);
+        Nav41Id playbackId=new Nav41Id(playerUid,-1,5);
+        Nav41Holder holder=new Nav41Holder(holderId,new Object());
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,playbackId);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            evidence.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        }catch(ReflectiveOperationException rejected) {
+            throw new AssertionError(rejected);
+        }
+        evidence.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        evidence.setExactPublisherTrackIdEvidence((w,t,a)->
+            w==wrapper&&t==track&&a==album?"123456":null);
+        NativeRendererStreamEvidence.TrackPlayerScope scope=
+            evidence.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                evidence.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"SIGNED_UID_SOURCE_SETTER_FRAME");
+            evidence.finishEarlyOriginalSourceSet(frame,true);
+        }finally {evidence.exitTrackPlayerSource(scope);}
+        check(evidence.observeOriginalPlayerEngineAfterSetter(player,source),
+            "SIGNED_UID_EXACT_PLAYER_ENGINE_LINK");
+        NativeRendererStreamEvidence.FreshPublisherSourceTicket before=
+            evidence.armFreshPublisherSourceReload("123456");
+        check(before!=null,"SIGNED_UID_FRESH_TICKET");
+        check("MATCH".equals(evidence.ownerSelectedPeriodStatus(engine,holder,source)),
+            "SIGNED_UID_SEMANTIC_EQUALITY_ADMITS_EXACT_SELECTED_SLOT");
+        NativeRendererStreamEvidence.PublisherSelectionCheck checked=
+            evidence.inspectExactCurrentPublisherSelection("123456",wrapper,before);
+        check(checked.ready()&&checked.player==player,
+            "SIGNED_UID_EXACT_OWNER_PLAYER_NOW_ADMITTED");
+        check("SELECTOR_TRACK_WRAPPER_DIFFERENT".equals(
+            evidence.inspectExactCurrentPublisherSelection(
+                "123456",new Object(),before).reason),
+            "SIGNED_UID_CANNOT_ACCEPT_SIBLING_TCA_WRAPPER");
+        check("TICKET_TRACK_ID_MISMATCH".equals(
+            evidence.inspectExactCurrentPublisherSelection(
+                "654321",wrapper,before).reason),
+            "SIGNED_UID_CANNOT_ACCEPT_OTHER_TRACK_ID");
+        engine.playback.currentId=new Nav41Id(playerUid,-1,6);
+        check(!evidence.inspectExactCurrentPublisherSelection(
+            "123456",wrapper,before).ready(),
+            "SIGNED_UID_CANNOT_ACCEPT_OTHER_PERIOD_SEQUENCE");
+        engine.playback.currentId=playbackId;
+        period.source=new FakeSource();
+        check(!evidence.inspectExactCurrentPublisherSelection(
+            "123456",wrapper,before).ready(),
+            "SIGNED_UID_CANNOT_ACCEPT_OTHER_HOLDER_SOURCE");
+        period.source=source;
+        Nav41Holder other=new Nav41Holder(holderId,new Object());
+        other.nested=new FakePeriod(new FakeSource());
+        engine.queue.slotB=other;
+        check(!evidence.inspectExactCurrentPublisherSelection(
+            "123456",wrapper,before).ready(),
+            "SIGNED_UID_CANNOT_ACCEPT_OTHER_SELECTED_HOLDER_WITHOUT_SOURCE");
+        engine.queue.slotB=holder;
+        check(evidence.inspectExactCurrentPublisherSelection(
+            "123456",wrapper,before).ready(),
+            "SIGNED_UID_ADMITTED_AFTER_RESTORED_SELECTED_HOLDER");
+        player.internal=new Nav41Engine(holder,playbackId);
+        check("ORIGINAL_PLAYER_ENGINE_DIFFERENT".equals(
+            evidence.inspectExactCurrentPublisherSelection(
+                "123456",wrapper,before).reason),
+            "SIGNED_UID_CANNOT_ACCEPT_CHANGED_ORIGINAL_ENGINE");
+    }
+
     private static void testOwnerSourceTrackIdPendingIsExplicit() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -6152,6 +6236,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testOwnerSelectedPeriodReasonCodes();
+        testOwnerSignedPeriodUidEqualityKeepsSourceAndSlotFences();
         testOwnerSourceTrackIdPendingIsExplicit();
         testExactOwnerStopTargetsOnlyCurrentPlayerAndPeriod();
         testFreshPublisherSourceReloadRequiresNewSameTrackSelectedSource();

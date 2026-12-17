@@ -787,7 +787,7 @@ final class NativeRendererStreamEvidence {
             Object holderUid=currentPeriodUidField.get(b);
             if(uid==null||holderUid==null)
                 return "SELECTED_PERIOD_UID_MISSING";
-            if(uid!=holderUid)return "SELECTED_PERIOD_UID_DIFFERENT";
+            if(!uid.equals(holderUid))return "SELECTED_PERIOD_UID_DIFFERENT";
             if(currentPeriodFirstIntField.getInt(a)
                     !=currentPeriodFirstIntField.getInt(b)
                     ||currentPeriodSecondIntField.getInt(a)
@@ -1460,7 +1460,11 @@ final class NativeRendererStreamEvidence {
         if(source==null)return "SOURCE_UNAVAILABLE";
         int slot=liveQueueSlotMatches(engine,holder);
         if(slot!=1)return slot<0?"SLOT_DIFFERENT":"SLOT_UNAVAILABLE";
-        if(!originalPeriodIdStillCurrent(engine,holder))return "PERIOD_ID_UNPROVEN";
+        // The signed 2025 engine e.break compares the playback and current
+        // holder UID with Object.equals, not UID reference identity. The
+        // A1-408 owner-only gate must honor that exact issuer contract while
+        // retaining the SAME slot, TrackID, Source, Player and both ID ints.
+        if(!ownerSignedPeriodIdStillCurrent(engine,holder))return "PERIOD_ID_UNPROVEN";
         if(!holderStillHasOriginalSource(holder,source))return "SOURCE_UNPROVEN";
         return "MATCH";
     }
@@ -2246,6 +2250,54 @@ final class NativeRendererStreamEvidence {
                 && currentPeriodSecondIntField.getInt(b)==second
                 && liveQueueSlotMatches(engine,holder)==1;
         } catch(Throwable ignored) { return false; }
+    }
+
+    /**
+     * A1-408 owner buttons ONLY. Signed 2025 e.break PC1272 invokes
+     * Object.equals(player UID, selected holder UID); using reference equality
+     * here rejects a legitimately recreated, value-equal platform Pair UID.
+     * This DOES NOT grant same-track/Source/current-period ownership on its
+     * own: ownerSelectedPeriodStatus additionally requires exact SLOT_B and
+     * original Source; caller requires exact signed TrackWrapper/Player/epoch.
+     *
+     * Ordinary CELIKOM read/admission retains its historical stricter
+     * originalPeriodIdStillCurrent() policy.
+     */
+    private boolean ownerSignedPeriodIdStillCurrent(Object engine,Object holder) {
+        if(engine==null||holder==null||currentEnginePlaybackInfoField==null
+                ||currentPlaybackIdField==null||currentHolderInfoField==null
+                ||currentHolderIdField==null||currentPeriodUidField==null
+                ||currentPeriodFirstIntField==null
+                ||currentPeriodSecondIntField==null)return false;
+        try {
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object holderInfo=currentHolderInfoField.get(holder);
+            if(info==null||holderInfo==null)return false;
+            Object playbackId=currentPlaybackIdField.get(info);
+            Object selectedId=currentHolderIdField.get(holderInfo);
+            if(playbackId==null||selectedId==null)return false;
+            Object playerUid=currentPeriodUidField.get(playbackId);
+            Object holderUid=currentPeriodUidField.get(selectedId);
+            if(playerUid==null||holderUid==null
+                    ||!playerUid.equals(holderUid))return false;
+            int first=currentPeriodFirstIntField.getInt(playbackId);
+            int second=currentPeriodSecondIntField.getInt(playbackId);
+            if(first!=currentPeriodFirstIntField.getInt(selectedId)
+                    ||second!=currentPeriodSecondIntField.getInt(selectedId))
+                return false;
+            // Do not accept an equal UID from a stale/other queue epoch.
+            return currentEnginePlaybackInfoField.get(engine)==info
+                && currentHolderInfoField.get(holder)==holderInfo
+                && currentPlaybackIdField.get(info)==playbackId
+                && currentHolderIdField.get(holderInfo)==selectedId
+                && currentPeriodUidField.get(playbackId)==playerUid
+                && currentPeriodUidField.get(selectedId)==holderUid
+                && currentPeriodFirstIntField.getInt(playbackId)==first
+                && currentPeriodFirstIntField.getInt(selectedId)==first
+                && currentPeriodSecondIntField.getInt(playbackId)==second
+                && currentPeriodSecondIntField.getInt(selectedId)==second
+                && liveQueueSlotMatches(engine,holder)==1;
+        }catch(Throwable ignored) {return false;}
     }
 
     private boolean holderStillHasOriginalSource(Object holder,Object expectedSource) {
