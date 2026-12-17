@@ -1,6 +1,6 @@
 # CELIKOM Android — A1-408, handoff after signed 24025568 and owner diagnostics (17.12.2026)
 
-**Priority P0, state: AUDIO ACCEPTANCE UNVERIFIED.** This is the current handoff for the next chat. **Read the NEW owner diagnostic uploaded in THAT chat FIRST**. The user explicitly said the diagnostic is **already attached to the next chat**. It is not present/analysed in the source chat. Do not invent its findings, do not ask for a re-upload if the attachment is accessible, and do not confuse it with the older `CELIKOM-A1-Diagnostics-1797517396501.txt` from rejected 24025567.
+**Priority P0, state: APK 24025568 OWNER AUDIO FAIL, pre-dispatch cause confirmed.** The current uploaded diagnostic `CELIKOM-A1-Diagnostics-1797526687249(1).txt` **HAS BEEN READ IN FULL**: 3,370 lines and five local pre-dispatch Start/Stop failures. See the latest dated evidence section at the END of this handoff. Do not ask for a re-upload or confuse it with rejected 24025567 `CELIKOM-A1-Diagnostics-1797517396501.txt`. The exact individual failed predicate was not logged in 24025568; branch-source instrumentation now distinguishes it.
 
 ## Owner's required behaviour
 
@@ -12,7 +12,7 @@
 
 ## Exact repository state
 
-- Private repo `manufact-test/nomusic`.
+- Repository `manufact-test/nomusic` (visibility must be checked separately; do not assume private).
 - **Continue existing branch** `experiment/android-a1-408-start-stop-audio-20261217` (forked from A1-407 `ecfd55ba08dd5496d0bcc580c540270433104a66`). **Do not create a new A1-408 branch or restart from A1-407/main.** Verify live branch HEAD and inspect changes before any edit.
 - Protected installed earlier version `24025567` had acceptable UI/substitution but confirmed owner audio Start/Stop FAIL. The next owner's actual installed build must be read from the NEW diagnostic, not assumed.
 - **New candidate built**: private `CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk`, Android `versionCode 24025568`, 72,036,332 bytes, SHA-256 `0b0aef1efe8c03a7acf9df5237180d097152a9c477c2a8eacafc33ab5e60e9cc`.
