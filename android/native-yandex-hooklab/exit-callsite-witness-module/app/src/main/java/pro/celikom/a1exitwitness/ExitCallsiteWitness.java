@@ -8984,6 +8984,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object result=alternate!=null
                                     ?alternate
                                     :chain.proceed(); // original read unless alt active
+                                if(alternate==null && result instanceof Integer
+                                        &&((Integer)result)>0) {
+                                    try { NATIVE_RENDERER_EVIDENCE
+                                        .onOwnerPositiveOriginalRead(chain.getThisObject()); }
+                                    catch(Throwable ignored) { }
+                                }
                                 try {
                                     int bytes = result instanceof Integer
                                         ? (Integer) result : Integer.MIN_VALUE;
@@ -11757,6 +11763,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // A previous verification may still be queued. Its result
                         // must never complete this newer user intent.
                         ownerPublisherStartAttempt=null;
+                        if(ownerSourceSwitchAttempt!=null) {
+                            NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(
+                                ownerSourceSwitchAttempt.ticket);
+                            ownerSourceSwitchAttempt=null;
+                        }
                     }
                     setMobileManualStop(activity,false);
                     ownerManualStartSong=pinned;
@@ -11776,6 +11787,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     ownerAutoStartRetryAfterMs=0L;
                     synchronized(ownerRestoreLock) {
                         ownerPublisherStartAttempt=null;
+                        if(ownerSourceSwitchAttempt!=null) {
+                            NATIVE_RENDERER_EVIDENCE.abandonOwnerSameSourceTicket(
+                                ownerSourceSwitchAttempt.ticket);
+                            ownerSourceSwitchAttempt=null;
+                        }
                         if(ownerRestoreAttempt!=null) {
                             ownerRestoreAttempt.finished=true;
                             ownerRestoreAttempt=null;
@@ -11789,8 +11805,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     control.stop(); // Invalidate epoch, grants and pending Start.
                     ownerAutoStartStatus="ВЫКЛ";
-                    emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
-                        "CELIKOM_GRANTS_REVOKED_YANDEX_PLAYBACK_UNCHANGED");
+                    NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                    String currentPublisher=NATIVE_RENDERER_EVIDENCE
+                        .currentExactPublisherTrackIdForSource();
+                    NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+                    if(current!=null&&currentPublisher!=null)
+                        launchOwnerSameSourceReprepare(activity,control,current,
+                            currentPublisher,false,ownerControlIntentGeneration);
+                    else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
+                        "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public String modeStatus() {
@@ -11800,7 +11823,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                             &&sameCustomerSongSnapshot(ownerStoppedCurrentSong,current)
                             ?"STOPPED_STREAM_UNVERIFIED":"STOPPED";
                     }
-                    if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null)
+                    if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null
+                            ||ownerSourceSwitchAttempt!=null
+                                &&ownerSourceSwitchAttempt.start)
                         return "STARTING";
                     if(ownerAutoStartInFlight
                             ||"ПРОВЕРКА".equals(ownerAutoStartStatus)
@@ -12292,75 +12317,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
-            NativePublisherTransport.ReloadTicket reloadTicket=null;
-            Object reloadSession=null;
-            NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket=null;
-            synchronized(ownerRestoreLock) {
-                if(sameCustomerSongSnapshot(manual,ownerManualRestartSong)) {
-                    reloadTicket=ownerManualRestartTicket;
-                    reloadSession=ownerManualRestartSession;
-                    sourceTicket=ownerManualRestartSourceTicket;
-                }
-            }
-            if(sourceTicket!=null&&!exactPublisherTrackId.equals(sourceTicket.trackId))
-                sourceTicket=null;
-            if(sourceTicket==null)
-                sourceTicket=NATIVE_RENDERER_EVIDENCE
-                    .armFreshPublisherSourceReload(exactPublisherTrackId);
-            if(reloadSession==null)reloadSession=selectedPublisherMediaSession();
-            if(reloadTicket==null||!reloadTicket.canDispatch())
-                reloadTicket=NativePublisherTransport.prepareRestore(
-                    (android.media.session.MediaSession)reloadSession,manual);
-            if(!reloadTicket.available()||!reloadTicket.canDispatch()
-                    ||reloadTicket.callbackName()==null
-                    ||!hasPublisherCallbackForSession(
-                        reloadSession,reloadTicket.callbackName())
-                    ||sourceTicket==null) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
-                String unavailable=reloadTicket.unavailableReason();
-                emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",
-                    "EXACT_RESELECT_UNAVAILABLE_"+unavailable);
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                    "EXACT_RESELECT_UNAVAILABLE_"+unavailable);
-                ownerAutoStartStatus="ОШИБКА";
-                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                return;
-            }
-            String requested=reloadTicket.dispatchOnce();
-            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
-            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
-                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
-            if(!dispatched) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                    "EXACT_RESELECT_FAILED_"+requested);
-                ownerAutoStartStatus="ОШИБКА";
-                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                return;
-            }
-            PublisherStartAttempt attempt=new PublisherStartAttempt(
-                manual,sourceTicket,control,
-                (android.media.session.MediaSession)reloadSession,reloadTicket);
-            synchronized(ownerRestoreLock) {
-                ownerManualStartSong=null;
-                ownerManualRestartTicket=null;
-                ownerManualRestartSession=null;
-                ownerManualRestartTrackId=null;
-                ownerManualRestartSong=null;
-                ownerManualRestartSourceTicket=null;
-                ownerManualStopVerified=false;
-                ownerPublisherStartAttempt=attempt;
-            }
-            ownerAutoStartStatus="ЗАПУСК";
-            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                "RESELECT_DISPATCHED_WAITING_FOR_APPROVED_FRESH_SOURCE");
-            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-            schedulePublisherStartVerification(activity,attempt,20);
+            launchOwnerSameSourceReprepare(activity,control,manual,
+                exactPublisherTrackId,true,intentGeneration);
         });
     }
 
