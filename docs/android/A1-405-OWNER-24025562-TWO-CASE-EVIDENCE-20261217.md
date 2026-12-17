@@ -1,0 +1,39 @@
+# CELIKOM A1-405 — owner evidence for unified 24025562 (HONOR 50, 17.12.2026)
+
+**Status:** STATUS CASES OBSERVED; NOT ACCEPTED. **Audio runtime:** not asserted audible by this screenshot+TXT report. **Code scope:** evidence record only, no source changes.
+
+## Source and retention
+
+Owner provided one raw diagnostic TXT and three original screenshots to the conversation. The raw TXT **must remain outside Git**, because it may contain account/device telemetry. These sources are retained as conversation attachments; this document preserves the bounded, privacy-safe findings for handoff.
+
+- Raw filename: `CELIKOM-A1-Diagnostics-1797491768867.txt`
+- Raw SHA-256: `6d724acbd9034f3ef5cebc045f5197c5454c6dfb864890902da676c3790c917a`; length 350895 bytes, 3143 lines. SHA identifies the owner's source file but is not a storage location.
+- Original screenshots: `Screenshot_20261217_101530.webp` (Dima Bilan My Wave), `Screenshot_20261217_101550.webp` (approved «Как в 2010»), `Screenshot_20261217_101606.webp` («Хлоп-хлоп»). All provided in same owner turn. Do not copy them into Git.
+- The diagnostic includes `WINDOW_BUILD_VERSION` reason `V24025562` (e.g. lines 554, 760, 953, 1095), establishing version.
+- Diagnostics were generated with bounded prefix/tail capture; session reported `TAIL_DROPPED_EVENTS_0` and `TRUNCATED_EVENTS_0` (file line 1157).
+
+## Owner-visible outcomes, screenshot-verified
+
+1. **«На берегу неба» — Дима Билан («Моя волна»)**: “Песня пока не найдена в каталоге CELIKOM”. Both **Загрузить версию** and **Предложить песню** disabled. Owner expects the extension-style “version absent -> upload/suggest enabled” experience, but current result cannot prove Yandex Publisher Track ID, so no honest `NONE` or actionable ID is available.
+2. **«Как в 2010» — Татем, Ямыч Восточный Округ**: “Версия песни CELIKOM доступна для подмены”, both CTAs correctly disabled. No explicit owner auditory confirmation in this new message.
+3. **«Хлоп-Хлоп» — Птаха, GUF**: “Песня пока не найдена в каталоге CELIKOM”, both CTAs disabled even though the catalog previously recorded approved Yandex service_track_id `42498648` with title `Хлоп-Хлоп`, artist `GUF, Птаха`, album `Город дорог`, duration `163360` ms.
+
+## Exact diagnostic results (no guessing)
+
+- Owner's latest displayed «Хлоп-хлоп» corresponds to **revision 5, corr=36**, `WINDOW_IDENTITY_AUDIT=METADATA_WITH_ALBUM`, actual `duration_ms=163360`.
+- Its `METADATA_FIELD_AUDIT` result is `K42498648_T1_A0_L1_D1_E0` (file line 1117). Thus the Android title, album and duration match the saved known-catalog reference, **artist does not**. Screenshot displays `Птаха, GUF`; saved catalog artist is `GUF, Птаха`. This is a proved artist-order mismatch, **not** absence of album. `METADATA_HTTP_RESULT=UNKNOWN`, `reason=NOT_INDEXED` (line 1118); `WINDOW_STATUS_APPLY=APPLIED`; `CTA_S0_U0` (line 1122).
+- The approved control «Как в 2010» corresponds to **revision 4, corr=30**, `duration_ms=177240`, `METADATA_HTTP_RESULT=APPROVED`, `WINDOW_MATCHED_ID=VERIFIED`, `WINDOW_STATUS_APPLY=APPLIED`, `CTA_S0_U0` (file lines 953–980). This confirms the metadata resolution path can return a trusted catalogue ID. It does NOT prove the audio is audible from status alone.
+- Earlier unmatched songs in this log are **rev 2 / corr=17 / duration_ms=242980** (twice) and **rev 3 / corr=24 / duration_ms=208690**, both `METADATA_WITH_ALBUM` → `HTTP JSON RESPONSE` → `UNKNOWN/NOT_INDEXED` → `APPLIED` → `CTA_S0_U0` (lines 604–661 and 765–787). The TXT intentionally does **not** expose raw titles, so exact mapping of rev 2 vs rev 3 to visible Bilan screenshot must not be asserted.
+- `METADATA_FIELD_AUDIT=K42498648_T0_A0_L0_D0_E0` on these earlier unrelated songs is **not** their own mismatch diagnosis: the same historical «Хлоп-хлоп» reference is used as a comparator on every NOT_INDEXED metadata response.
+- Owner's complaint is correct: My Wave track with no CELIKOM version is currently indistinguishable from an unindexed metadata mismatch; `NOT_INDEXED` is an unverified **UNKNOWN**, not a true **NONE**. UI text changed in 24025562, but CTA behavior remains blocked by the required verified ID contract.
+
+## Architecture cause and guardrails
+
+- Android `NativeWindowSongPresence` currently gets the chosen MediaSession metadata, then `server/src/Application/TrackUploadStatusService.php::resolveMetadata` matches `HEX(title)`, `HEX(artist)`, `HEX(album)`, and duration within ±1500ms, only against **already indexed tracks**. Missing row returns `UNKNOWN/NOT_INDEXED`.
+- `state(service,trackId)` can return `NONE` if a **verified publisher service_track_id** exists but no active replacement; the extension uses an authoritative Yandex track ID. Android metadata fallback has no such ID for a truly absent catalogue row.
+- For «Хлоп-хлоп» server's saved artist order disagrees with the MediaSession artist order; the exact four-field lookup cannot match.
+- No local/variant-3 alias index, no reverse-order or lowercasing artist guess, no fake known-track shortcut, no MediaSession song.id as Publisher ID; NEVER convert `NOT_INDEXED` to `NONE` or unlock CTA without a verified catalogue ID. Do not change audio/source setter/renderer/FileInfo/Cipher/Account/Passport/A1-404/production server/DB/payment/original Yandex.
+- Next technical decision requires proof of a **status-only authoritative current-publisher ID** (same strength as extension's verified ID) or an explicitly approved separate catalog metadata normalization process. Existing FileInfo request's publisher ID cannot be assumed to belong to the MediaSession revision: diagnostic repeatedly shows `FILEINFO_BIND ... STRICT_JOIN_STALE` / `NO_UNIQUE_CURRENT_REVISION_CANDIDATE`.
+- Do not ask the owner to repeat the three-song experiment or install another diagnostic-only APK: the needed evidence is here. Audit options against existing source and integration tests before any single next APK.
+
+**Owner requested:** two status problems together, one testing pass, no audio regression.
