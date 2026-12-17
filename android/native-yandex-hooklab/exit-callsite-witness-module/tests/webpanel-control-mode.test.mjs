@@ -55,7 +55,7 @@ assert.equal(ui.q("[data-action=stop]").disabled,false);
 
 ui.applySnapshot(state("ENABLED",11));
 assert.equal(ui.mode,"ENABLED");
-assert.equal(ui.q("[data-status]").textContent,"Источник подтверждён");
+assert.equal(ui.q("[data-status]").textContent,"Режим включён");
 assert.notEqual(ui.q("[data-status]").textContent,"Работает");
 
 ui.applySnapshot(state("FAILED",12,true,true));
@@ -67,7 +67,7 @@ ui.applySnapshot(state("STOPPED",10));
 assert.equal(ui.mode,"FAILED","Late snapshot cannot undo newest failed Start");
 ui.applySnapshot(state("STOPPED",13));
 assert.equal(ui.mode,"STOPPED");
-assert.equal(ui.q("[data-status]").textContent,"Подмены выключены");
+assert.equal(ui.q("[data-status]").textContent,"Остановлено");
 assert.equal(ui.q("[data-action=start]").disabled,false);
 assert.equal(ui.q("[data-action=stop]").disabled,true);
 
