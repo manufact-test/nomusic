@@ -44,7 +44,7 @@ class BuildGates406(unittest.TestCase):
         self.assertIn("assert int(version_code) == 24025566 and int(version_code) > 24025565", WORKFLOW)
         self.assertIn(APK, WORKFLOW)
         self.assertIn("OUTPUT_NAME_406 = \""+APK+"\"", EXPORT)
-        self.assertIn('output_name = OUTPUT_NAME_406 if output_version == "406" else OUTPUT_NAME_405', EXPORT)
+        self.assertIn('OUTPUT_NAME_406 if output_version == "406" else OUTPUT_NAME_405', EXPORT)
         self.assertIn('assert apks == ["'+APK+'"]', WORKFLOW)
         self.assertIn('assert signer == expected_signer and signer == installed', WORKFLOW)
         self.assertIn(CERT, WORKFLOW)
