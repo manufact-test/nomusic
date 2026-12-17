@@ -1,0 +1,55 @@
+# CELIKOM Android — A1-408, handoff after signed 24025568 and owner diagnostics (17.12.2026)
+
+**Priority P0, state: AUDIO ACCEPTANCE UNVERIFIED.** This is the current handoff for the next chat. **Read the NEW owner diagnostic uploaded in THAT chat FIRST**. The user explicitly said the diagnostic is **already attached to the next chat**. It is not present/analysed in the source chat. Do not invent its findings, do not ask for a re-upload if the attachment is accessible, and do not confuse it with the older `CELIKOM-A1-Diagnostics-1797517396501.txt` from rejected 24025567.
+
+## Owner's required behaviour
+
+- While the SAME song is playing as CELIKOM, pressing **«Стоп»** must **immediately** make the ORIGINAL audio audible, at the same advancing timestamp, without silent pause, rewind, seek, skip or second player.
+- Pressing **«Старт»** must immediately resume CELIKOM's version of the SAME song at the current timestamp, without any interruption. It should work repeatedly, not only on subsequent tracks.
+- Status changes, grant revocation, queued reselect, source setter dispatch and passing CI **DO NOT COUNT** as acoustic success. Verify actual positive source bytes and real owner listening.
+- No orange warnings, extra user-facing technical overlays, new modes, ghost panels, toast storms, endless «Включаем…», or bringing back «Вернуть оригинал» on mobile.
+- Preserve all owner-accepted P1: existing CELIKOM substitution, singleton UI opened from C or Android notification, notification actions «Загрузить» / «Предложить», stable layout, account/auth/subscription/status, My Wave and no false upload suggestions.
+
+## Exact repository state
+
+- Private repo `manufact-test/nomusic`.
+- **Continue existing branch** `experiment/android-a1-408-start-stop-audio-20261217` (forked from A1-407 `ecfd55ba08dd5496d0bcc580c540270433104a66`). **Do not create a new A1-408 branch or restart from A1-407/main.** Verify live branch HEAD and inspect changes before any edit.
+- Protected installed earlier version `24025567` had acceptable UI/substitution but confirmed owner audio Start/Stop FAIL. The next owner's actual installed build must be read from the NEW diagnostic, not assumed.
+- **New candidate built**: private `CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk`, Android `versionCode 24025568`, 72,036,332 bytes, SHA-256 `0b0aef1efe8c03a7acf9df5237180d097152a9c477c2a8eacafc33ab5e60e9cc`.
+- Artifact: `celikom-a1-408-live-source-switch-honor50-apk`, GitHub Actions build [#50094062774](https://github.com/manufact-test/nomusic/actions/runs/50094062774), artifact ID `17134473504`, created 2026-12-17, expires 2026-12-31, bundle includes owner README and provenance. **Built from exact source commit `ea71b4def5a35711b99a92587e32a0579e187df7`**. Subsequent commits were documentation-only (verify live HEAD).
+- Package `pro.celikom.yandex.nativeclonelab`; private certified UPDATE_EXISTING only; signing cert SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `apksigner verify`, package/signer/build and one-artifact audit PASS. **No publication, no automatic install, no confirmed on-device audio PASS.** Never require uninstall, reset account or clear app data.
+- Corresponding source+CI artifacts under `android/native-yandex-hooklab/`. New signed workflow `.github/workflows/android-a1-408-owner-build-only.yml` requires explicit manual action or commit marker `[build-only-a1-408]`; ordinary commits will NOT sign a new APK. If another owner build is necessary, strictly increment versionCode, validate signer, update explicit artifact filenames/build gates, preserve update-only.
+
+## What was implemented for 24025568
+
+**A1-408 now uses a fresh publisher-created Source in the active Start/Stop pipeline**, replacing the previous *SAME old Source* `d.e(Sl6,J)` attempt (which could not restore original bytes once its FileInfo had already been patched).
+
+1. `ExitCallsiteWitness.java`: original signed publisher selector `cA9.extends(cA9,A14,tCa,Long,long,long,boolean,n26,nk0,String)` is observed, with successful original call arguments captured; manual Stop/Start require same customer song ID (metadata revision updates ignored), exact current original publisher TrackID/MediaSession, exact original `tCa` wrapper and current ExoPlayer/engine/SLOT_B period. STOP closes only FUTURE CELIKOM FileInfo patch and invokes selector with original rights; START waits for exact grant and invokes selector with CELIKOM right. Owner intent epoch, stale callbacks, Start→Start, Stop cancellation are guarded.
+2. `NativePublisherFreshSourceReplay.java`: one-shot selection snapshot, owner intent token and `ThreadLocal` dispatch. Real signed selector constructs NEW `LiLb` MediaSource. Hooking `A14.e(Sl6,long)` **only during that owner dispatch** passes original signed call through with current `NativePublisherTransport.currentPositionMs` substituted for the selector's default start position. Normal Yandex source selection is untouched. No separate player, artificial player.stop, pause or synthetic seek.
+3. `NativeRendererStreamEvidence.java`: `exactCurrentPublisherSelectionTarget`, `OwnerFreshAudioTicket`, `verifyOwnerFreshAudioRead`: source generation must change; actual Source object must differ, selected holder/period and publisher TrackID must match, **same exact player and engine** and positive original/ALT audio read required. Stop also tracks new post-click FileInfo API request and fresh unpatched response. Dispatch/status by itself cannot yield verified success.
+4. Signed XAPK read-only audit `ci/a1_408_signed_new_source_selector_audit.py`: a genuine `cA9` selection constructs **one `LiLb`**, invokes `A14.e` once; its concrete implementation forwards position to `androidx.media3.exoplayer.d.e(Sl6,J)`. Two direct `A14` subclasses have zero direct `e` overrides. [Audit PASS #50092110182](https://github.com/manufact-test/nomusic/actions/runs/50092110182). **Audit is structural, not proof replay works at runtime.**
+5. Tests: `ci/test_a1_408_in_place_source_switch.py`, `ci/test_a1_408_owner_build_gates.py`, Java `tests/src/pro/celikom/a1exitwitness/NativePublisherFreshSourceReplayTest.java`. Status/notification/DOM/UI suite [#50093112837](https://github.com/manufact-test/nomusic/actions/runs/50093112837) PASS, renderer [#50093112808](https://github.com/manufact-test/nomusic/actions/runs/50093112808) PASS, Android module **source-only compilation** [#50093112836](https://github.com/manufact-test/nomusic/actions/runs/50093112836) PASS; signed APK build #50094062774 SUCCESS. Green CI does **not** prove original playback bytes audible after Stop.
+
+**Read also:** [A1-408 implementation status](A1-408-IMPLEMENTATION-STATUS-20261217.md) for all historical attempts, [A1-408 original rejected-24025567 diagnostic/spec](A1-408-START-STOP-SOURCE-SWITCH-HANDOFF-SPEC-20261217.md), [owner single-pass checklist](A1-408-HONOR50-ONE-PASS-TEST-20261217.txt), [A1-407 accepted UI baseline](A1-407-IMPLEMENTATION-STATUS-20261217.md). Earlier A1-408 sections saying \"no APK\" or \"same Source is current\" are **historical** and superseded by this checkpoint.
+
+## NEXT CHAT — exact task, in order (do not skip step 1)
+
+**1. Open and analyze the diagnostic ATTACHED THERE.** Use Files/attachment access as needed. Verify it actually comes from `24025568` (diagnostic may report a different build/version), exact chronologic clicks START and STOP, title/song/MediaSession/revision, owner enabled/stopped, current TrackID, grant, selected publisher source setter generation, changed Source/Period/SLOT_B, current position, positive ALT and ORIGINAL read after selector dispatch. Check for race, warnings, exceptions, failure codes and whether the file is truncated; correlate same-song transitions and report a **short evidence-backed diagnosis**. **Do not silently treat an earlier 24025567 diagnostic as 24025568.** Do not commit raw diagnostics, track titles/ids, tokens, file URLs or private source bytes to git.
+
+**2. Check exact new pipeline checkpoints in order:**
+- Did `ownerFreshSourceReplay.recordOriginalSelection(...)` capture a signed original cA9 selector for the current song, or did an intervening track/prefetch overwrite it?
+- On each click, does `dispatchOwnerFreshSignedPublisherSelection` satisfy `exactCurrentPublisherSelectionTarget` and `Selection.exactPublisherPlayer()`? Any mismatch in `A14.v0` getter ABI, runtime wrapper vs active concrete ExoPlayer, or application Looper?
+- Does the `ThreadLocal` override observe exactly one actual `A14.e` on the same thread? Does it really reach concrete `d.e(Sl6,J)` with **new Source** and exact position, rather than a Kotlin/direct/async bypass?
+- Does `OwnerFreshAudioTicket` prove a NEW setter generation, SAME player+engine, selected source/period, exact TrackID and positive bytes? Check any stale old-same-Source proof/early admission/hot read hooks that may now filter valid fresh-source reads.
+- For STOP, does publisher request a FRESH original FileInfo after switch, and does an unmodified response appear? Could source reuse/cached FileInfo or timing `dispatchedAtMs` mean the proof can never pass? For START, check grant readiness on the new FileInfo request, not just `control.enabled()`.
+- Do not infer success solely from `FRESH_PUBLISHER_SOURCE_SELECTION_REQUESTED`, `ownerAutoStartStatus` or any green status. If code says complete but owner hears old audio, suspect provenance/actual selected buffered bytes before changing UI.
+
+**3. If diagnostic shows a failure, implement exactly the minimal root-cause fix in the existing A1-408 branch.** Protect existing audio, singleton WebView, notifications, status matching, My Wave and account/Passport. No speculative reinstall, globally disabling ALT, forced `AudioTrack` stop, arbitrary waiting, fake banners, wrong-Player seek, old Source recycling or blind `playFromMediaId`. Don't invent success from code or tooling. Add targeted JVM/static tests plus relevant original A1-405/406/407 regressions and Android compile. Rebuild a **new** private signed UPDATE_EXISTING APK only once fixes and gates pass; use strictly higher versionCode than the owner's actually installed build.
+
+**4. Outcome report:** in short Russian say (a) diagnostic facts, (b) root cause vs uncertainty, (c) exact code changes, (d) tests, (e) new APK if justified; **P0 stays OPEN until user actually hears both toggles, same song+position.** User expects an implemented fix rather than repetitive plans, cosmetic fixes or long diagnostic dumps.
+
+## Non-negotiable protections
+
+Never touch CELIKOM website/Chrome/online payment/server/auth/Passport/other app/release/main as part of this button fix. Never restore orange warning badge or `Вернуть оригинал` on mobile; never alter notification menu, two action buttons or single-screen behavior without a proven isolated need. No APK published or installed without owner consent. Preserve pinned package/signature and UPDATE_EXISTING; never tell user to uninstall.
+
+**Current authoritative objective: inspect the just-submitted 24025568 owner diagnostic, not to re-implement selector discovery.**
