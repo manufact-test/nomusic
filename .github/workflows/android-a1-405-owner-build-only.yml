@@ -82,7 +82,8 @@ jobs:
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       # Owner-authorized A1-405 MAINLINE-1 audio regression recovery after source fixes 4837020/886b36b and current test/source-compile PASS.
       # Update over existing installation only; no release or unattended rollout.
-      # A1-405 owner audio identity repair: resolve the publisher TrackID from the exact current source setter, never MediaSession.id. Preserve Account/Passport and status UI.
+      # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
+      # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # One combined status 24025563 owner candidate after fresh status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
       # Previous 24025561 was diagnostic-only; 24025562 was owner-tested and exposed the remaining CTA gate. 24025563 applies the metadata-first current-song fallback. AUDIO SOURCE FROZEN.
       # Fresh gates: status HTTP/JVM/JS #50002427774 PASS; Android source compile #50002197569 PASS. Next owner install is 24025563 only.
