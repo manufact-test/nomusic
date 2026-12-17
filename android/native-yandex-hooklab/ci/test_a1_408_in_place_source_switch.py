@@ -38,10 +38,12 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
         self.assertIn(".reprepareCurrentOriginalSource(", switch)
         self.assertIn("currentOwnerPlayerApplicationLooper()", switch)
-        self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", switch)
-        self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", switch)
-        self.assertIn("selectedPublisherMediaSession()!=attempt.session", switch)
-        self.assertIn("sameCustomerSongIdentity(", switch)
+        fence = EXIT.split("private boolean ownerSwitchStillCurrent(", 1)[1].split(
+            "private void launchOwnerSameSourceReprepare(", 1)[0]
+        self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", fence)
+        self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", fence)
+        self.assertIn("selectedPublisherMediaSession()!=attempt.session", fence)
+        self.assertIn("sameCustomerSongIdentity(", fence)
 
     def test_selected_new_period_and_actual_bytes_required(self):
         self.assertIn("armOwnerSameSourceReprepare(", RENDER)
