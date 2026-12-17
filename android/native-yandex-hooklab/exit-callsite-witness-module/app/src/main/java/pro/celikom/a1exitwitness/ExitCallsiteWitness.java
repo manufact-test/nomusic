@@ -7045,6 +7045,30 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final Object ownerRestoreLock=new Object();
     private PublisherRestoreAttempt ownerRestoreAttempt;
     private PublisherStartAttempt ownerPublisherStartAttempt;
+
+    /** A1-408: an in-place source reprepare, not a second media player. */
+    private static final class PublisherOwnerSourceSwitch {
+        final boolean start;
+        final NativeCurrentSong.Snapshot pinned;
+        final String exactPublisherTrackId;
+        final android.media.session.MediaSession session;
+        final NativeOwnerControlPlane control;
+        final NativeRendererStreamEvidence.OwnerReprepareTicket ticket;
+        final long ownerEpoch,intentGeneration,positionMs;
+        long dispatchedAtMs;
+        String lastProof="WAITING_OWNER_SOURCE_SETTER";
+        PublisherOwnerSourceSwitch(boolean start,NativeCurrentSong.Snapshot pinned,
+                String id,android.media.session.MediaSession session,
+                NativeOwnerControlPlane control,
+                NativeRendererStreamEvidence.OwnerReprepareTicket ticket,
+                long intentGeneration,long positionMs) {
+            this.start=start;this.pinned=pinned;this.exactPublisherTrackId=id;
+            this.session=session;this.control=control;this.ticket=ticket;
+            this.ownerEpoch=control.ownerEpoch();this.intentGeneration=intentGeneration;
+            this.positionMs=positionMs;
+        }
+    }
+    private PublisherOwnerSourceSwitch ownerSourceSwitchAttempt;
     private NativePublisherTransport.ReloadTicket ownerManualRestartTicket;
     private Object ownerManualRestartSession;
     private String ownerManualRestartTrackId;
