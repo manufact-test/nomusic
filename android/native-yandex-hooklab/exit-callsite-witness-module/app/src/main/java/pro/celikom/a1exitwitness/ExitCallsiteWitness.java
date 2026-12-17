@@ -11562,7 +11562,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     if(ownerAutoStartInFlight
                             ||"ПРОВЕРКА".equals(ownerAutoStartStatus)
                             ||"ЗАПУСК".equals(ownerAutoStartStatus))return "STARTING";
-                    if(control.enabled())return "ENABLED";
+                    // A grant/reselect failure remains visible even though future
+                    // CELIKOM grants may still be enabled for the next track.
                     if("ОШИБКА".equals(ownerAutoStartStatus)
                             ||"НЕТ ДОСТУПА".equals(ownerAutoStartStatus)
                             ||"СЕРВЕР".equals(ownerAutoStartStatus)
@@ -11570,6 +11571,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ||"СБОЙ СЕССИИ".equals(ownerAutoStartStatus)
                             ||"СБОЙ АКТИВАЦИИ".equals(ownerAutoStartStatus))
                         return "FAILED";
+                    if(control.enabled())return "ENABLED";
                     return "STOPPED";
                 }
                 @Override public boolean userStopped() {
