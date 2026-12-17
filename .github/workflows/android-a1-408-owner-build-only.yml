@@ -412,8 +412,8 @@ jobs:
             echo "Если Android требует удаления — прервать установку."
             echo
             cat "$bundle/README-A1-408-RU.txt"
-          } > "$bundle/README-A1-407-RU.tmp"
-          mv "$bundle/README-A1-407-RU.tmp" "$bundle/README-A1-408-RU.txt"
+          } > "$bundle/README-A1-408-RU.tmp"
+          mv "$bundle/README-A1-408-RU.tmp" "$bundle/README-A1-408-RU.txt"
           python3 - "$RUNNER_TEMP/a1-408-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
           sys.path.insert(0, "android/native-yandex-hooklab/ci")
