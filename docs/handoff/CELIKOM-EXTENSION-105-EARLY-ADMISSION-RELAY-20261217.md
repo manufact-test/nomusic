@@ -81,3 +81,25 @@ trusted HTTPS receipt follow below. Actual owner listening remains pending.
   submission. Actual owner listening on the reported Yandex/VPN route is pending.
 - Replace files in the existing unpacked-extension folder, reload extension
   and Yandex tab once; preserve the installation/local session.
+
+## Owner checkpoint — keep 0.4.105, 17 December 2026
+
+Owner supplied `Вставленный текст(20261217-090241).txt` and reported that playback
+now seems good and can probably stay as it is. Reviewed the private scratch copy;
+no raw export is committed. This is a limited positive owner listening report,
+not an unconditional long-duration/VPN acceptance or customer/Store approval.
+
+Current document: 0.4.105 enabled/REPLACEMENT_ACTIVE, no startup/replacement/access
+suspension or recorded API failures. Three activations: 132465315 → 125724528 →
+132465315, preparation 780/610/613 ms. Available pre-activation timeline/context
+samples show no running unguarded original during any of those starts. Decoder
+positioning occurs while muted/paused before playing. Four explicit user seeks
+to 59, 128, 29 and 76 seconds each produce one recorded seek correction, without
+the earlier extra completion seek or a permanent recovery block. The two
+guard-lost releases accompany the actual changes to the other track; they do not
+establish a crash. Current decoder is ready, playing and fully buffered.
+
+**Stop point:** keep existing owner package 0.4.105 and observe ordinary listening.
+No runtime edits, timer adjustments, new build or promotion are warranted by this
+snapshot. Resume changes only for a new concrete owner request/evidence. Preserve
+the private delivery/public_stable=null boundary; no publication is implied.
