@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""A1-408: bounded, read-only 2025 issuer-signed native source-selection call graph.
+
+Never emits or persists original bytecode, original class/method names, URLs,
+track identifiers or a synthetic replacement. Output is finite counters only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import audit_native_selected_item_handoff as audit
+import lft2_class_inspection as trusted
+
+SELECTOR = ("LcA9;", "extends",
+            "(LcA9;LA14;LtCa;Ljava/lang/Long;JJZLn26;Lnk0;Ljava/lang/String;)V")
+SETTER = ("Landroidx/media3/exoplayer/d;", "e", "(LSl6;J)V")
+MAX_TARGET_EDGES = 240
+MAX_FIRST_HOP_EDGES = 3200
+
+
+def inspect(splits):
+    definitions = {}
+    selector = None
+    dex_count = 0
+    # Keep one bounded callgraph from a signed method, not the whole APK.
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                if entry.file_size > audit.DEX_MAX:
+                    raise ValueError("A1408_DEX_LIMIT")
+                dex_count += 1
+                dex = audit.Dex(archive.read(entry.filename))
+                for method, _flags, code in audit.method_definitions_with_flags(dex):
+                    if code and method == SELECTOR:
+                        if selector is not None:
+                            raise ValueError("A1408_NON_UNIQUE_SELECTOR")
+                        selector = (apk, entry.filename, code)
+    if dex_count != 6 or selector is None:
+        raise ValueError("A1408_SIGNED_SELECTOR_SHAPE_UNAVAILABLE")
+
+    def calls(where):
+        apk, entry, code = where
+        with zipfile.ZipFile(apk) as archive:
+            dex = audit.Dex(archive.read(entry))
+        edges = []
+        for _pc, op, words in audit.instructions(dex, code):
+            if op in audit.INVOKES:
+                edges.append(dex.method(words[1]))
+        return edges
+
+    direct = calls(selector)
+    if len(direct) > MAX_TARGET_EDGES:
+        raise ValueError("A1408_SELECTOR_EDGE_LIMIT")
+    unique = set(direct)
+
+    # Count direct callsite kinds. Treat indirect/unknown as NOT safe for replay.
+    direct_setter = sum(target == SETTER for target in direct)
+    direct_source_returns = sum(
+        m[2].endswith(")LSl6;") for m in direct)
+    direct_source_arguments = sum(
+        "LSl6;" in m[2].split(")", 1)[0] for m in direct)
+    direct_exoplayer_calls = sum(
+        m[0] == "Landroidx/media3/exoplayer/d;" for m in direct)
+
+    # Only direct first-hop method definitions are inspected, never recursive
+    # arbitrary reachability. Detect whether a publisher original Source can
+    # be minted on a synchronous, same-call selection path.
+    first_hop = {}
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(archive.read(entry.filename))
+                for method, _flags, code in audit.method_definitions_with_flags(dex):
+                    if code and method in unique:
+                        if method in first_hop:
+                            raise ValueError("A1408_DUPLICATE_CHILD_DEFINITION")
+                        first_hop[method] = (apk, entry.filename, code)
+    child_edges = 0
+    child_source_returns = 0
+    child_native_setters = 0
+    for where in first_hop.values():
+        edges = calls(where)
+        child_edges += len(edges)
+        if child_edges > MAX_FIRST_HOP_EDGES:
+            raise ValueError("A1408_FIRST_HOP_EDGE_LIMIT")
+        child_source_returns += sum(
+            m[2].endswith(")LSl6;") for m in edges)
+        child_native_setters += sum(m == SETTER for m in edges)
+
+    return {
+        "verdict": "A1_408_SOURCE_SELECTOR_READONLY_AUDIT",
+        "target_definition_unique": True,
+        "signed_dex_count": dex_count,
+        "original_selector_direct_invoke_count": len(direct),
+        "original_selector_direct_native_setter_count": direct_setter,
+        "original_selector_direct_source_return_count": direct_source_returns,
+        "original_selector_direct_source_argument_count": direct_source_arguments,
+        "original_selector_direct_exoplayer_call_count": direct_exoplayer_calls,
+        "direct_child_definitions": len(first_hop),
+        "direct_child_native_setter_invokes": child_native_setters,
+        "direct_child_source_returns": child_source_returns,
+        "selector_position_semantics_proven": False,
+        "active_media_session_binding_proven": False,
+        "safe_to_reinvoke_original_selector": False,
+        "working_source_switch_proven": False,
+        "private_code_or_identifiers_exported": False
+    }
+
+
+def run(xapk):
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("A1408_EPHEMERAL_CI_ONLY")
+    if not xapk.is_file() or xapk.stat().st_size != audit.PINNED_XAPK_BYTES:
+        raise ValueError("A1408_PINNED_XAPK_SIZE")
+    if trusted.sha256_file(xapk) != audit.PINNED_XAPK_SHA256:
+        raise ValueError("A1408_PINNED_XAPK_HASH")
+    with tempfile.TemporaryDirectory(prefix="celikom-a1-408-selector-") as temp:
+        splits = audit.unbundle_candidate(xapk, Path(temp))
+        if len(splits) != 16 or audit.verify_split_set(splits).get(
+                "verified_issuer_signed_splits") != 16:
+            raise ValueError("A1408_SIGNED_SPLITS_UNAVAILABLE")
+        return inspect(splits)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xapk", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(run(args.xapk), sort_keys=True))
+    except (OSError, ValueError, RuntimeError, audit.DexError,
+            zipfile.BadZipFile) as exc:
+        error = str(exc)
+        print(json.dumps({
+            "verdict": "A1_408_SOURCE_SELECTOR_UNAVAILABLE",
+            "error_code": error if re.fullmatch(r"[A-Z0-9_]{1,80}", error) else None,
+            "safe_to_reinvoke_original_selector": False
+        }, sort_keys=True))
+        raise SystemExit(2)
