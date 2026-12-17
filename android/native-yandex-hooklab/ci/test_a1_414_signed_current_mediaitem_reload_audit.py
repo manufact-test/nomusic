@@ -34,6 +34,18 @@ class MediaItemReloadRoleContractTest(unittest.TestCase):
             "Landroidx/media3/exoplayer/d;", "a",
             "(Landroidx/media3/common/MediaItem;)V")))
 
+    def test_obfuscated_signed_item_abi_is_not_automatically_safe(self):
+        self.assertTrue(target.typed_item_abi((
+            "LA14;", "a", "(LOf6;)V")))
+        self.assertTrue(target.typed_item_abi((
+            "LsO7;", "obfuscated", "(ILOf6;)V")))
+        self.assertFalse(target.typed_item_abi((
+            "Landroidx/media3/exoplayer/d;", "e", "(LSl6;J)V")))
+        self.assertFalse(target.typed_item_abi((
+            "LiLb;", "<init>", "(LOf6;)V")))
+        self.assertFalse(target.typed_item_abi((
+            "LA14;", "a", "(Landroidx/media3/common/MediaItem;)V")))
+
     def test_source_restart_is_not_new_mediaitem(self):
         self.assertEqual(target.role((
             "Landroidx/media3/common/Player;", "setMediaSource",
