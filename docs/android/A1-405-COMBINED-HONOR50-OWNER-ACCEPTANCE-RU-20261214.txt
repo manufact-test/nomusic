@@ -1,3 +1,24 @@
+АКТУАЛЬНО 17.12.2026 — OWNER APK 24025563 СОБРАНА, RUNTIME ACCEPTANCE PENDING
+
+Build: https://github.com/manufact-test/nomusic/actions/runs/50003206896
+Artifact: 17092189410 (exactly one APK)
+versionCode: 24025563
+Package: pro.celikom.yandex.nativeclonelab
+APK SHA-256: 101961d91b1965d739239dc8026968586344a0e84030490a9d272244d31374c3
+Owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf
+Install only as UPDATE_EXISTING over installed 24025562. Do not uninstall, clear data/cache, sign out, or remove original Yandex Music.
+
+ЧТО ПРОВЕРИТЬ — ОДИН ПРОГОН:
+1. «Как в 2010» — APPROVED, кнопки Suggest/Upload disabled.
+2. «Хлоп-Хлоп» — APPROVED, кнопки Suggest/Upload disabled.
+3. «На берегу неба» — Дима Билан в «Моей волне»: NONE, обе кнопки Suggest/Upload enabled.
+Ничего не отправлять и не загружать — сейчас проверяем только доступность кнопок.
+Если хотя бы один результат отличается, сохранить одну диагностику именно с 24025563 и прислать видимые статусы/состояние кнопок.
+
+Аудиокод не менялся и в этой APK не тестировался повторно. Redroid не прошёл инфраструктурный запуск до установки APK; owner runtime check остаётся обязательным. Это не релиз.
+
+---
+
 ИСТОРИЧЕСКАЯ OWNER APK 24025562 — ПРОВЕРЕНА 17.12.2026; СЛЕДУЮЩАЯ STATUS-ONLY КОРРЕКЦИЯ В РАЗРАБОТКЕ.
 24025562 — SUCCESS и owner test получен; этот файл сохраняет её исходные инструкции. НЕ УСТАНАВЛИВАТЬ 24025561.
 GitHub Actions: https://github.com/manufact-test/nomusic/actions/runs/49928917731
