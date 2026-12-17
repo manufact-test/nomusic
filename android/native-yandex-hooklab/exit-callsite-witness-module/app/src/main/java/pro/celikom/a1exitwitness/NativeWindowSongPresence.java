@@ -80,16 +80,12 @@ final class NativeWindowSongPresence {
     /** Observes only already-displayed metadata. Never changes the song itself. */
     boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn,String title,String artist,String album,long durationMs) {
-        // The displayed ID is already a canonical Yandex track ID from NativeCurrentSong.Metadata;
-        // it is the status/action fallback when no exact source-bound FileInfo ID exists.
+        // Keep the exact source-bound Publisher ID as the first choice.
+        // Otherwise resolve the already-displayed metadata against the catalogue;
+        // only a definitive NOT_INDEXED result may fall back to the current Yandex ID.
         String id=displayedId==null?null:displayedId.trim();
         if(id!=null&&id.isEmpty())id=null;
-        String publisher=NativeYandexTrackLink.trackId(publisherId);
-        // NativeCurrentSong.Metadata.from() already validates the selected
-        // MediaSession ID/URI as a canonical Yandex track ID. Reuse that same
-        // current-song ID for status/actions when no exact FileInfo ID is bound.
-        String currentTrack=NativeYandexTrackLink.trackId(id);
-        String exact=publisher!=null?publisher:currentTrack;
+        String exact=NativeYandexTrackLink.trackId(publisherId);
         String nextTitle=title==null?"":title.trim();
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
@@ -237,10 +233,22 @@ final class NativeWindowSongPresence {
 
     private void applyMetadata(long request,String publisherId,String status,String error) {
         boolean notify;
+        String currentTrackFallback=null;
         synchronized(this) {
             if(closed||!signedIn||request!=generation||exactTrackId!=null)return;
             String candidate=NativeYandexTrackLink.trackId(publisherId);
-            if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
+            if(candidate==null&&"not_indexed".equalsIgnoreCase(error)) {
+                // Metadata is already the first choice: preserve a unique
+                // catalogue match (including APPROVED/PENDING). Only when the
+                // server confirms NOT_INDEXED do we use the canonical Yandex
+                // track ID already carried by this exact current-song snapshot.
+                currentTrackFallback=NativeYandexTrackLink.trackId(songId);
+            }
+            if(currentTrackFallback!=null) {
+                exactTrackId=currentTrackFallback;
+                metadataTrackId=null;
+                view=new View("checking",true,"");
+            }else if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
                 metadataTrackId=null;
                 view=localPending?new View("pending",false,"")
                     :new View("unknown",false,error!=null&&!error.isEmpty()
@@ -254,6 +262,7 @@ final class NativeWindowSongPresence {
             notify=true;
         }
         if(notify)changed.run();
+        if(currentTrackFallback!=null)query(request,currentTrackFallback);
     }
 
     /** Status-only URL, shared verbatim by Android and the JVM HTTP-fixture tests. */
