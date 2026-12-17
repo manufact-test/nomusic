@@ -73,12 +73,22 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertNotIn(".reprepareCurrentOriginalSource(", switch)
         self.assertIn("exactCurrentPublisherSelectionTarget(", switch)
         self.assertIn('"A1_408_SWITCH_BLOCKER"', switch)
-        self.assertIn('"ORIGINAL_REPREPARE_TICKET_MISSING"', switch)
         self.assertIn('"FRESH_SOURCE_TICKET_MISSING"', switch)
         self.assertIn('"PLAYER_APPLICATION_LOOPER_MISSING"', switch)
         self.assertIn('"CURRENT_PUBLISHER_POSITION_UNAVAILABLE"', switch)
-        self.assertIn('"SIGNED_SELECTOR_PLAYER_GETTER_UNAVAILABLE"', switch)
         self.assertIn('"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD"', switch)
+        # New Source must never depend on the obsolete *same* Source ticket.
+        # This extra veto blocked owners before the actual source callsite.
+        self.assertNotIn("armOwnerSameSourceReprepare(", switch)
+        self.assertNotIn("OwnerReprepareTicket", switch)
+        # The real ExoPlayer is attested by its signed setter+engine+Period,
+        # not an unverified reflective v0 getter on the A14 wrapper.
+        self.assertIn("currentExactPublisherSelectionPlayer(", switch)
+        self.assertNotIn(".exactPublisherPlayer()", switch)
+        self.assertIn("synchronized Object currentExactPublisherSelectionPlayer(", RENDER)
+        self.assertIn("return exactCurrentPublisherSelectionTarget(", RENDER)
+        self.assertNotIn('getDeclaredMethod("v0")', FRESH)
+        self.assertIn("synchronized Dispatch enter(", FRESH)
         fence = EXIT.split("private boolean ownerSwitchStillCurrent(", 1)[1].split(
             "private String dispatchOwnerFreshSignedPublisherSelection(", 1)[0]
         self.assertIn("ownerControlIntentGeneration!=attempt.intentGeneration", fence)
@@ -193,7 +203,6 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertNotIn("data-stream-warning", PANEL)
         self.assertNotIn(".stream-warning", PANEL)
         self.assertIn("ownerSourceSwitchAttempt=null;", EXIT)
-        self.assertIn("abandonOwnerSameSourceTicket(", EXIT)
 
 
 if __name__ == "__main__":
