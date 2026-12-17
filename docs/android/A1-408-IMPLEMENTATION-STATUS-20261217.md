@@ -1,6 +1,6 @@
 # CELIKOM Android — A1-408 in-place Start/Stop: implementation checkpoint (17.12.2026)
 
-**State: P0 NOT ACCEPTED; no APK created.** This is source-level engineering and fail-closed regression work, **not** HONOR 50 acoustic confirmation. Work branch: `experiment/android-a1-408-start-stop-audio-20261217` from exact A1-407 `ecfd55ba08dd5496d0bcc580c540270433104a66`. Authority: [A1-408 spec](A1-408-START-STOP-SOURCE-SWITCH-HANDOFF-SPEC-20261217.md).
+**State: PRIVATE SIGNED UPDATE_EXISTING APK 24025568 BUILT; P0 ACOUSTIC OWNER TEST PENDING.** This is source-level engineering and fail-closed regression work, **not** HONOR 50 acoustic confirmation. Work branch: `experiment/android-a1-408-start-stop-audio-20261217` from exact A1-407 `ecfd55ba08dd5496d0bcc580c540270433104a66`. Authority: [A1-408 spec](A1-408-START-STOP-SOURCE-SWITCH-HANDOFF-SPEC-20261217.md).
 
 ## Implemented experimentally
 
@@ -48,6 +48,16 @@ Compared all known relevant **broken Android audio architectures/owner incidents
 - Added **executable Java state machine tests** `NativePublisherFreshSourceReplayTest.java` for fresh Source, preserved current position, duplicate setter rejection, old Source rejection, stale selected TrackWrapper, wrong player, nested replay, cross-thread isolation, owner token. Wired into A1-408 regression workflow; existing A1-407 UI/notification/account flows preserved.
 - Prepared an **opt-in-only private owner APK build** `.github/workflows/android-a1-408-owner-build-only.yml` at **versionCode 24025568** with exact persistent signer verification, package unchanged, only UPDATE_EXISTING over 24025567, no publish/release, and one-pass owner test [A1-408-HONOR50-ONE-PASS-TEST-20261217.txt](A1-408-HONOR50-ONE-PASS-TEST-20261217.txt). Build is never automatic on ordinary push; requires manual dispatch or **one explicit** `[build-only-a1-408]` commit. Do **not** make audible claims until physical HONOR 50 confirms both transitions.
 - Latest source-only Android CI and gated signed owner build statuses must be read from GitHub Actions before any APK can be called ready. We have no physical HONOR runtime/audio access from CI. P0 acceptance stays OPEN until user listening.
+
+## Exact private owner APK build outcome — 17.12.2026
+
+**Private owner candidate built, no publication and no install.** [GitHub Actions build 50094062774](https://github.com/manufact-test/nomusic/actions/runs/50094062774) SUCCESS at exact source commit `ea71b4def5a35711b99a92587e32a0579e187df7`.
+
+- ONE artifact `celikom-a1-408-live-source-switch-honor50-apk`, artifact ID **17134473504**, ZIP sha256 `d6dfadf4e2e3ae4f6d506b2728a72bacaa451507e2403c53e8f4f489ba54099d`, retention to 31 December 2026.
+- ONE owner APK `CELIKOM-A1-408-LIVE-SOURCE-SWITCH-HONOR50-20261217.apk`, **72,036,332 bytes**, sha256 `0b0aef1efe8c03a7acf9df5237180d097152a9c477c2a8eacafc33ab5e60e9cc`.
+- `versionCode=24025568` > installed 24025567; `pro.celikom.yandex.nativeclonelab`; one verified original persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `apksigner verify` PASS; signed clone source is the exact issuer-pinned 16 XAPK splits.
+- `UPDATE_EXISTING` only; no uninstall, clear data, release, rollout or store submission. ZIP includes Russian README, BUILD-PROVENANCE.json and SHA256SUMS.txt; all packaging and asset checks passed. Earlier A1-408 source compile #50092934396, full source compile #50093112836, JVM/status #50093112837 and signed source audit #50092110182 SUCCESS. The build workflow independently compiled the exact source SHA and ran owner/authorization/Start-Stop/notification/identity tests before packaging.
+- **Critical open gate:** no real HONOR 50 listening proof. This APK contains the first bounded original-signed fresh-Source same-position Start/Stop implementation. Test exactly ONCE with [A1-408 owner checklist](A1-408-HONOR50-ONE-PASS-TEST-20261217.txt): CELIKOM audible → Stop and exact original audible → Start and CELIKOM audible, all same song/position; then verify ordinary songs and notification. Reject if old ALT persists, position resets, stalls, or buttons only change text. The green build must never be treated as an acoustic PASS.
 
 ## Owner acceptance (still OPEN)
 
