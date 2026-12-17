@@ -1124,6 +1124,70 @@ final class NativeRendererStreamEvidence {
         }
     }
     private OwnerFreshAudioTicket ownerFreshAudioTicket;
+    // The accepted FileInfo DTO patch sends CELIKOM bytes through the
+    // publisher's ORIGINAL DataSource.read (chain.proceed), not through the
+    // separate owner-trial alternate cursor. Identify the actual DataSpec
+    // URL on a successful publisher open before attributing any positive
+    // selected read to ORIGINAL or CELIKOM. No URL/track/token is logged.
+    private static final class OwnerDataSourceOrigin {
+        final WeakReference<Object> dataSource;
+        final boolean celikom;
+        OwnerDataSourceOrigin(Object source,boolean isCelikom) {
+            dataSource=new WeakReference<>(source);
+            celikom=isCelikom;
+        }
+    }
+    private final ArrayList<OwnerDataSourceOrigin> ownerOpenedOrigins=
+        new ArrayList<>();
+    private static final int OWNER_OPENED_ORIGIN_LIMIT=64;
+
+    synchronized void recordOwnerOpenedFileInfoDataSource(
+            Object source,Object spec) {
+        if(source==null||spec==null||!"UC2".equals(spec.getClass().getName()))
+            return;
+        try {
+            Field unique=null;
+            for(Class<?> cls=spec.getClass();cls!=null&&cls!=Object.class;
+                    cls=cls.getSuperclass())
+                for(Field field:cls.getDeclaredFields()) {
+                    if(java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                            ||!"android.net.Uri".equals(field.getType().getName()))
+                        continue;
+                    if(unique!=null)return; // Ambiguous signed DataSpec ABI.
+                    unique=field;
+                }
+            if(unique==null)return;
+            unique.setAccessible(true);
+            Object uriObject=unique.get(spec);
+            if(uriObject==null)return;
+            java.net.URI uri=new java.net.URI(String.valueOf(uriObject));
+            if(!"https".equalsIgnoreCase(uri.getScheme())
+                    ||uri.getHost()==null||uri.getRawUserInfo()!=null
+                    ||uri.getRawFragment()!=null)return;
+            boolean celikom="api.celikom.com".equalsIgnoreCase(uri.getHost());
+            if(celikom && (uri.getRawPath()==null
+                    ||!uri.getRawPath().matches("/api/v1/audio/[1-9][0-9]{0,17}")))
+                return;
+            for(int i=ownerOpenedOrigins.size()-1;i>=0;i--) {
+                Object old=ownerOpenedOrigins.get(i).dataSource.get();
+                if(old==null||old==source)ownerOpenedOrigins.remove(i);
+            }
+            ownerOpenedOrigins.add(new OwnerDataSourceOrigin(source,celikom));
+            while(ownerOpenedOrigins.size()>OWNER_OPENED_ORIGIN_LIMIT)
+                ownerOpenedOrigins.remove(0);
+        }catch(Throwable ignored) { /* Unverified origin is not audio proof. */ }
+    }
+
+    private Boolean currentOpenedFileInfoOrigin(Object source) {
+        if(source==null)return null;
+        for(int i=ownerOpenedOrigins.size()-1;i>=0;i--) {
+            Object tracked=ownerOpenedOrigins.get(i).dataSource.get();
+            if(tracked==null)ownerOpenedOrigins.remove(i);
+            else if(tracked==source)return ownerOpenedOrigins.get(i).celikom;
+        }
+        return null;
+    }
+
 
     synchronized OwnerFreshAudioTicket armOwnerFreshAudioTicket(String trackId) {
         FreshPublisherSourceTicket before=armFreshPublisherSourceReload(trackId);
@@ -3926,7 +3990,14 @@ final class NativeRendererStreamEvidence {
      * This observes source selection; it does not claim decoded PCM.
      */
     synchronized void onOwnerPositiveOriginalRead(Object dataSource) {
-        recordFreshOwnerPositiveOriginalRead(dataSource);
+        // A CELIKOM URL served by Yandex's own read() is still ALT bytes.
+        // Never classify it as original merely because chain.proceed() ran.
+        Boolean fileInfoAlt=currentOpenedFileInfoOrigin(dataSource);
+        if(fileInfoAlt!=null)
+            recordFreshOwnerPositiveFileInfoRead(dataSource,fileInfoAlt);
+        // Keep the older same-source reprepare witness for non-FileInfo
+        // candidates. A known CELIKOM URL must NEVER count as original.
+        if(Boolean.TRUE.equals(fileInfoAlt))return;
         OwnerReprepareTicket ticket=pendingOwnerReprepareTicket;
         if(ticket==null||!ticket.dispatched||ticket.originalReadOnNewSelectedPeriod
                 ||ticket.originalReadProbes++>=32||dataSource==null
@@ -3971,10 +4042,12 @@ final class NativeRendererStreamEvidence {
     /** Read-only original-byte check on a truly NEW current selected Source.
      * Same-source reprepare does not qualify, even if a different period opens.
      */
-    private void recordFreshOwnerPositiveOriginalRead(Object dataSource) {
+    private void recordFreshOwnerPositiveFileInfoRead(
+            Object dataSource,boolean alternate) {
         OwnerFreshAudioTicket ticket=ownerFreshAudioTicket;
-        if(ticket==null||ticket.selectedOriginalRead||dataSource==null
-                ||ticket.originalProbeCount++>=32
+        if(ticket==null||dataSource==null
+                ||(alternate?ticket.selectedAlternateRead:ticket.selectedOriginalRead)
+                ||(alternate?ticket.alternateProbeCount++:ticket.originalProbeCount++)>=32
                 ||poisoned||b99ExactSourceInstance==null
                 ||engineQueueField==null||queueSlotBField==null
                 ||holderWrapperField==null||periodSourceField==null
@@ -4013,7 +4086,8 @@ final class NativeRendererStreamEvidence {
                     ||otherReferenceRelation(otherSelectedLinks,holder,period)!=1
                     ||otherReferenceRelation(otherAttachedLinks,holder,period)!=1)
                 return;
-            ticket.selectedOriginalRead=true;
+            if(alternate)ticket.selectedAlternateRead=true;
+            else ticket.selectedOriginalRead=true;
         }catch(Throwable ignored){ }
     }
 
