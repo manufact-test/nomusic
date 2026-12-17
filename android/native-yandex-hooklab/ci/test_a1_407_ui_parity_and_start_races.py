@@ -80,7 +80,7 @@ class A1407Contracts(unittest.TestCase):
         self.assertIn('"STOPPED_STREAM_UNVERIFIED"', EXIT)
         self.assertIn('"ARMED"', EXIT)
         self.assertIn('"Режим включён"', embedded("NATIVE_JS"))
-        self.assertIn("Новые подмены отключены", embedded("ORIGINAL_HTML"))
+        self.assertNotIn("data-stream-warning", embedded("ORIGINAL_HTML"))\n        self.assertNotIn("data-stream-warning", embedded("NATIVE_JS"))\n        self.assertNotIn(".stream-warning", embedded("EXTENSION_CSS"))
         self.assertIn("epoch.incrementAndGet();", OWNER)
         self.assertIn("Current native decoder/source is not rewritten mid-song.", OWNER)
         self.assertNotIn("controls.stop();", RELOAD.split("class ReloadTicket", 1)[1])
