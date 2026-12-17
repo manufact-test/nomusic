@@ -121,16 +121,10 @@ def main():
     if trusted.sha256_file(args.xapk)!=audit.PINNED_XAPK_SHA256:
         raise ValueError("A1409_ORIGINAL_XAPK_HASH")
     with tempfile.TemporaryDirectory(prefix="celikom-a1409-") as tmp:
-        with zipfile.ZipFile(args.xapk) as source:
-            names=[n for n in source.namelist() if n.endswith(".apk")]
-            if len(names)!=16:
-                raise ValueError("A1409_XAPK_SPLIT_COUNT")
-            paths=[]
-            for name in names:
-                if "/" in name or "\\" in name:raise ValueError("A1409_BAD_SPLIT_PATH")
-                path=Path(tmp)/name
-                path.write_bytes(source.read(name))
-                paths.append(path)
+        paths=audit.unbundle_candidate(args.xapk,Path(tmp))
+        if len(paths)!=16 or audit.verify_split_set(paths).get(
+                "verified_issuer_signed_splits")!=16:
+            raise ValueError("A1409_SIGNED_XAPK_SPLITS_UNAVAILABLE")
         print(json.dumps(inspect(paths),sort_keys=True))
 
 if __name__=="__main__":
