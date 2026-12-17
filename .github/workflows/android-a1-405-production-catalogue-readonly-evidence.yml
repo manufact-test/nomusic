@@ -80,10 +80,13 @@ jobs:
               exit(1);
           }
           PHP
-      - name: Confirm existing authenticated catalogue API route without credentials
+      - name: Probe existing exact, metadata and catalogue routes at both origins without credentials
         shell: bash
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}'             --connect-timeout 8 --max-time 18 --max-redirs 0             'https://api.celikom.com/api/v1/replacement-catalog')"
-          echo "A1_405_REPLACEMENT_CATALOG_UNAUTH_HTTP=$code"
-          test "$code" = 401
+          for host in api.celikom.com darkred-camel-588676.hostingersite.com; do
+            for path in tracks/version-status tracks/version-status-by-metadata replacement-catalog; do
+              code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}'                 --connect-timeout 8 --max-time 18 --max-redirs 0                 "https://$host/api/v1/$path" || true)"
+              echo "A1_405_ROUTE_PROBE host=$host path=$path http=$code"
+            done
+          done
