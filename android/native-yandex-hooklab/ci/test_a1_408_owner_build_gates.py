@@ -50,7 +50,7 @@ class BuildGate(unittest.TestCase):
         owner=SOURCE.split("private void launchOwnerFreshSourceReplay(",1)[1].split(
             "private void schedulePublisherStartVerification(",1)[0]
         self.assertIn("inspectExactCurrentPublisherSelection(",owner)
-        self.assertEqual(owner.count("inspectExactCurrentPublisherSelection("),2)
+        self.assertEqual(owner.count("inspectExactCurrentPublisherSelection("),1)
         self.assertNotIn("exactCurrentPublisherSelectionTarget(",owner)
         self.assertIn("dispatchOwnerFreshSignedPublisherSelection(",owner)
         self.assertNotIn("reprepareCurrentOriginalSource(",owner)
