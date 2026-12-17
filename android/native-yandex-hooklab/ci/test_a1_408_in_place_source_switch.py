@@ -11,6 +11,43 @@ FRESH = (APP / "NativePublisherFreshSourceReplay.java").read_text(encoding="utf-
 
 
 class InPlaceOwnerSwitch(unittest.TestCase):
+    def test_persisted_stop_cannot_strand_signed_reactivation_without_old_dto(self):
+        # 24025573 owner report: Stop persists, next app process starts in
+        # OWNER_DISABLED; Start signs+enables but cannot possibly recover an
+        # in-memory DTO from the previous process. Arm ordinary FileInfo again.
+        state = EXIT.split("private synchronized void autoStartOwnerIfSession(", 1)[1].split(
+            "private void clearManualStartIfCurrent(", 1)[0]
+        self.assertIn("if(ownerManualStopped)", state)
+        self.assertIn("control.start(code->", state)
+        self.assertIn('if("enabled".equals(code))', state)
+        start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
+            "private void showCelikomMenu(", 1)[0]
+        assert_noprior = start.index('boolean noPriorDto=')
+        self.assertIn('"NO_RETAINED_PATCHED_DTO".equals(reason)', start)
+        self.assertIn('"NO_SNAPSHOT_FOR_CURRENT_SIGNED_TRACK".equals(reason)', start)
+        self.assertIn("if(noPriorDto && signed!=null && !ownerManualStopped", start)
+        self.assertIn("&&control.enabled()", start)
+        self.assertIn("&&ownerControlIntentGeneration==intentGeneration", start)
+        self.assertIn('ownerAutoStartStatus="ВКЛ";', start[assert_noprior:])
+        self.assertIn("ownerVerifiedStartedSong=null;", start[assert_noprior:])
+        self.assertIn("clearManualStartIfCurrent(manual,intentGeneration);",
+                      start[assert_noprior:])
+        self.assertIn("SIGNED_OWNER_ARMED_NEXT_FILEINFO_CURRENT_STREAM_UNCHANGED", start)
+        self.assertIn("syncCustomerSongState();", start[assert_noprior:])
+        # Missing current DTO cannot authorize a blind source reset / audio jump.
+        self.assertIn("if(reapplied>0)", start)
+        self.assertLess(start.index("if(reapplied>0)"),
+                        start.index("launchOwnerFreshSourceReplay(activity,control,manual,"))
+        self.assertLess(start.index("if(reapplied>0)"),assert_noprior)
+        self.assertIn('ownerAutoStartStatus="ОШИБКА";',start[assert_noprior:])
+        # The user intent is cleared by Start, unlike persisted Stop.
+        click = EXIT.split("@Override public void start() {", 1)[1].split(
+            "@Override public void stop()", 1)[0]
+        self.assertIn("setMobileManualStop(activity,false);", click)
+        mode = EXIT.split("@Override public String modeStatus()", 1)[1].split(
+            "@Override public boolean userStopped()", 1)[0]
+        self.assertIn('?"ENABLED":"ARMED"', mode)
+
     def test_revision_churn_does_not_orphan_pending_start(self):
         publish = EXIT.split("private void publishCurrentCustomerMediaSession(", 1)[1].split(
             "private static String customer", 1)[0] if "private static String customer" in EXIT.split(
