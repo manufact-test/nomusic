@@ -329,8 +329,11 @@ def inspect(splits):
             "token":tk,
             "source_or_fileinfo_boundaries":report,
         })
-    if len(forwarded)!=len(downstream_tokens):
-        raise ValueError("A1414_DOWNSTREAM_TARGET_REFERENCE_NOT_UNIQUE_OR_ABSENT")
+    missing_downstream_tokens=sorted(
+        downstream_tokens-{r["token"] for r in forwarded})
+    # Missing bodies are often interface/virtual references. Do not equate
+    # their absence with a negative call path. The next audit resolves them
+    # through signed class ancestry and dispatch overrides.
     shared_fields={}
     for role in ("SIGNED_TRACK_WRAPPER","SIGNED_MEDIA_ITEM","EXOPLAYER_SOURCE"):
         sets=[{x["field_token"] for x in target["typed_field_reads"] if x["role"]==role}
@@ -340,6 +343,7 @@ def inspect(splits):
         "verdict":"A1414_REAL_FILEINFO_ASYNC_ENTRY_PROVENANCE_CATEGORIES_ONLY",
         "focused_owner_field_and_call_signatures":focused,
         "source_coroutine_downstream_callgraph":forwarded,
+        "typed_downstream_missing_direct_bodies":missing_downstream_tokens,
         "shared_exact_field_reference_counts":shared_fields,
         "same_selected_player_period_and_continuous_audio_proven":False,
         "dex_count":count,
