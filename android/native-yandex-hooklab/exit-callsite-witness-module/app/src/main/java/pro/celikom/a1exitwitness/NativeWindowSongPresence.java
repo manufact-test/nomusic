@@ -60,7 +60,7 @@ final class NativeWindowSongPresence {
 
     private final Provider provider;
     private final Runnable changed;
-    private String songId,exactPublisherId,metadataPublisherId;
+    private String songId,exactTrackId,metadataTrackId;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
@@ -80,10 +80,16 @@ final class NativeWindowSongPresence {
     /** Observes only already-displayed metadata. Never changes the song itself. */
     boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn,String title,String artist,String album,long durationMs) {
-        // MediaSession's displayed ID identifies the visible song, never a catalogue key.
+        // The displayed ID is already a canonical Yandex track ID from NativeCurrentSong.Metadata;
+        // it is the status/action fallback when no exact source-bound FileInfo ID exists.
         String id=displayedId==null?null:displayedId.trim();
         if(id!=null&&id.isEmpty())id=null;
-        String exact=NativeYandexTrackLink.trackId(publisherId);
+        String publisher=NativeYandexTrackLink.trackId(publisherId);
+        // NativeCurrentSong.Metadata.from() already validates the selected
+        // MediaSession ID/URI as a canonical Yandex track ID. Reuse that same
+        // current-song ID for status/actions when no exact FileInfo ID is bound.
+        String currentTrack=NativeYandexTrackLink.trackId(id);
+        String exact=publisher!=null?publisher:currentTrack;
         String nextTitle=title==null?"":title.trim();
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
@@ -91,7 +97,7 @@ final class NativeWindowSongPresence {
         final boolean exactQuery,metadataQuery;
         synchronized(this) {
             if(closed)return false;
-            if(Objects.equals(songId,id)&&Objects.equals(exactPublisherId,exact)
+            if(Objects.equals(songId,id)&&Objects.equals(exactTrackId,exact)
                     &&this.revision==revision&&this.ownerEpoch==ownerEpoch
                     &&this.signedIn==signedIn&&Objects.equals(this.title,nextTitle)
                     &&Objects.equals(this.artist,nextArtist)&&Objects.equals(this.album,nextAlbum)
@@ -101,8 +107,8 @@ final class NativeWindowSongPresence {
                 &&Objects.equals(this.title,nextTitle)
                 &&Objects.equals(this.artist,nextArtist)
                 &&Objects.equals(this.album,nextAlbum)&&this.durationMs==durationMs;
-            boolean sameKey=Objects.equals(exactPublisherId,exact);
-            songId=id;exactPublisherId=exact;metadataPublisherId=null;
+            boolean sameKey=Objects.equals(exactTrackId,exact);
+            songId=id;exactTrackId=exact;metadataTrackId=null;
             this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
             this.durationMs=durationMs;this.revision=revision;
             this.ownerEpoch=ownerEpoch;this.signedIn=signedIn;
@@ -132,11 +138,11 @@ final class NativeWindowSongPresence {
         synchronized(this) {
             if(closed)return;
             request=++generation;
-            publisherId=exactPublisherId;
+            publisherId=exactTrackId;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
             metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
-            metadataPublisherId=null;
+            metadataTrackId=null;
             view=initialView(songId,signedIn,exactQuery||metadataQuery,localPending);
         }
         changed.run();
@@ -163,10 +169,10 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** Metadata-matched ID belongs to this current status revision, never audio. */
+    /** Current-song or metadata-resolved catalogue ID for this status revision; never audio. */
     synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
         if(!matches(displayedId,revision,ownerEpoch))return null;
-        return exactPublisherId!=null?exactPublisherId:metadataPublisherId;
+        return exactTrackId!=null?exactTrackId:metadataTrackId;
     }
 
     synchronized boolean matchesPublisher(String displayedId,String publisherId,
@@ -232,15 +238,15 @@ final class NativeWindowSongPresence {
     private void applyMetadata(long request,String publisherId,String status,String error) {
         boolean notify;
         synchronized(this) {
-            if(closed||!signedIn||request!=generation||exactPublisherId!=null)return;
+            if(closed||!signedIn||request!=generation||exactTrackId!=null)return;
             String candidate=NativeYandexTrackLink.trackId(publisherId);
             if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
-                metadataPublisherId=null;
+                metadataTrackId=null;
                 view=localPending?new View("pending",false,"")
                     :new View("unknown",false,error!=null&&!error.isEmpty()
                         ?error:"identity_pending");
             }else {
-                metadataPublisherId=candidate;
+                metadataTrackId=candidate;
                 if("approved".equals(status))localPending=false;
                 view=new View(localPending&&"none".equals(status)?"pending":status,
                     false,"");
@@ -396,10 +402,10 @@ final class NativeWindowSongPresence {
      * Never changes status, creates a Publisher ID or controls playback.
      */
     static String statusInputAudit(boolean signedIn,boolean hasTrack,
-            boolean exactPublisherId,String title,String artist,String album,long durationMs) {
+            boolean exactTrackId,String title,String artist,String album,long durationMs) {
         if(!hasTrack)return "NO_VISIBLE_SONG";
         if(!signedIn)return "SIGNED_OUT";
-        if(exactPublisherId)return "EXACT_PUBLISHER";
+        if(exactTrackId)return "EXACT_TRACK_ID";
         if(title==null||title.trim().isEmpty())return "METADATA_MISSING_TITLE";
         if(artist==null||artist.trim().isEmpty())return "METADATA_MISSING_ARTIST";
         if(durationMs<1000L||durationMs>86400000L)return "METADATA_INVALID_DURATION";
