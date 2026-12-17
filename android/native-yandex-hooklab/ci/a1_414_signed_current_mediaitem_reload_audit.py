@@ -23,12 +23,16 @@ sys.path.insert(0, str(HERE.parent))
 import audit_native_selected_item_handoff as audit
 import lft2_class_inspection as trusted
 
-MEDIA_ITEM = "Landroidx/media3/common/MediaItem;"
+# NAV44 verified issuer media-item model is LOf6 (not the unobfuscated library type).
+MEDIA_ITEM = "LOf6;"
+PUBLIC_MEDIA_ITEM = "Landroidx/media3/common/MediaItem;"
 FILEINFO = "Lcom/yandex/music/shared/player/content/remote/fileinfo/FileInfoApi;"
 PLAYER_ROOTS = {
     "Landroidx/media3/common/Player;",
     "Landroidx/media3/exoplayer/ExoPlayer;",
     "Landroidx/media3/exoplayer/d;",
+    "LfH7;", "LsO7;", "LBs4;", "LrD0;", "Lp24;", "LA14;",
+    "LDq2;", "Lwq2;",
 }
 SOURCE_SETTER = ("Landroidx/media3/exoplayer/d;", "e", "(LSl6;J)V")
 SIGNED_SELECTOR = ("LcA9;", "extends",
@@ -48,11 +52,11 @@ def role(method):
         returns = signature.split(")", 1)[1]
     except (ValueError, IndexError):
         return None
-    if name == "setMediaItem" and MEDIA_ITEM in args:
+    if name == "setMediaItem" and any(x in (MEDIA_ITEM,PUBLIC_MEDIA_ITEM) for x in args):
         return "SET_ITEM"
     if name == "setMediaItems" and any("List;" in x for x in args):
         return "SET_ITEMS"
-    if name == "replaceMediaItem" and MEDIA_ITEM in args:
+    if name == "replaceMediaItem" and any(x in (MEDIA_ITEM,PUBLIC_MEDIA_ITEM) for x in args):
         return "REPLACE_ITEM"
     if name == "setMediaSource":
         return "SET_SOURCE"
@@ -133,6 +137,8 @@ def inspect(splits):
     exact_player_item_typed_declarations=Counter()
     exact_player_item_typed_references=set()
     exact_player_item_typed_caller_sites=Counter()
+    signed_source_item_getters=0
+    signed_source_item_ctors=0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -153,6 +159,10 @@ def inspect(splits):
                 for method, flags, code_off in audit.method_definitions_with_flags(dex):
                     issuer_methods+=1
                     category=role(method)
+                    if method[0]=="LiLb;" and method[1]=="<init>" and MEDIA_ITEM in method[2]:
+                        signed_source_item_ctors+=1
+                    if method[0]=="LiLb;" and method[2]=="()"+MEDIA_ITEM:
+                        signed_source_item_getters+=1
                     if typed_item_abi(method):
                         exact_player_item_typed_declarations[
                             "WITH_EXECUTABLE_BODY" if code_off else "ABSTRACT"]+=1
@@ -247,6 +257,9 @@ def inspect(splits):
         "fileinfo_interface_concrete_definitions":len(fileinfo_defs),
         "fileinfo_interface_method_references":len(fileinfo_method_refs),
         "exact_player_method_declarations":decls,
+        "signed_mediaitem_type":"OBFUSCATED_OF6_NAV44",
+        "source_holder_item_typed_constructor_count":signed_source_item_ctors,
+        "source_holder_item_typed_getter_count":signed_source_item_getters,
         "exact_player_item_typed_method_references":
             len(exact_player_item_typed_references),
         "exact_player_item_typed_declarations":
