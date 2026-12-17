@@ -11,6 +11,8 @@ permissions:
   contents: read
 jobs:
   signed-source-selector:
+    permissions:
+      contents: write # Existing signed original is in a protected draft release.
     if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-408-start-stop-audio-20261217'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
