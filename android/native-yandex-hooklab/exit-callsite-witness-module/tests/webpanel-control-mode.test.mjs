@@ -64,7 +64,7 @@ assert.equal(ui.q("[data-status]").textContent,"Ошибка запуска");
 assert.equal(ui.q("[data-action=start]").disabled,false,"Retry stays available");
 assert.equal(ui.q("[data-action=stop]").disabled,false,"Enabled grants can always be revoked");
 ui.applySnapshot(state("STOPPED",10));
-assert.equal(ui.mode,"ENABLED","Late snapshot cannot undo newest Start");
+assert.equal(ui.mode,"FAILED","Late snapshot cannot undo newest failed Start");
 ui.applySnapshot(state("STOPPED",13));
 assert.equal(ui.mode,"STOPPED");
 assert.equal(ui.q("[data-status]").textContent,"Остановлено");
