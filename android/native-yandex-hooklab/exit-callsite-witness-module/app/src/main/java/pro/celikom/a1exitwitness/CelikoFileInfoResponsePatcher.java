@@ -180,6 +180,24 @@ final class CelikoFileInfoResponsePatcher {
         return count;
     }
 
+
+    // Read-only, bounded error classification. Fixed reasons only: no TrackID,
+    // URLs, keys, tokens, object values or user metadata in diagnostic logs.
+    static synchronized String currentTrackToggleFailureReason(
+            String signedTrackId,boolean targetAlternate) {
+        if(signedTrackId==null)return "SIGNED_CURRENT_TRACK_UNAVAILABLE";
+        prune(System.currentTimeMillis());
+        if(ownerSnapshots.isEmpty())return "NO_RETAINED_PATCHED_DTO";
+        for(OwnerSnapshot s:ownerSnapshots) {
+            if(!signedTrackId.equals(s.trackId))continue;
+            if(s.active==targetAlternate)return "DTO_ALREADY_IN_TARGET_MODE";
+            if(!matches(s,s.owner,targetAlternate?s.original:s.patched))
+                return "DTO_FIELDS_CHANGED_AFTER_PATCH";
+            return "DTO_PRESENT_BUT_WRITE_FAILED";
+        }
+        return "NO_SNAPSHOT_FOR_CURRENT_SIGNED_TRACK";
+    }
+
     static synchronized boolean currentOriginalDtoRestored(String exactTrackId) {
         if(exactTrackId==null)return false;
         prune(System.currentTimeMillis());
