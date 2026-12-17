@@ -49,7 +49,9 @@ class BuildGate(unittest.TestCase):
         self.assertIn("FRESH_CELIKOM_SOURCE_AND_POSITIVE_ALT_READ",RENDER)
         owner=SOURCE.split("private void launchOwnerFreshSourceReplay(",1)[1].split(
             "private void schedulePublisherStartVerification(",1)[0]
-        self.assertIn("exactCurrentPublisherSelectionTarget(",owner)
+        self.assertIn("inspectExactCurrentPublisherSelection(",owner)
+        self.assertEqual(owner.count("inspectExactCurrentPublisherSelection("),2)
+        self.assertNotIn("exactCurrentPublisherSelectionTarget(",owner)
         self.assertIn("dispatchOwnerFreshSignedPublisherSelection(",owner)
         self.assertNotIn("reprepareCurrentOriginalSource(",owner)
         self.assertNotIn("NativePublisherTransport.stop(",owner)
