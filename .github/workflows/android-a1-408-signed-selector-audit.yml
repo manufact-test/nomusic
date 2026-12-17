@@ -5,6 +5,7 @@ on:
       - experiment/android-a1-408-start-stop-audio-20261217
     paths:
       - 'android/native-yandex-hooklab/ci/a1_408_signed_new_source_selector_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_409_signed_fileinfo_reentry_audit.py'
       - '.github/workflows/android-a1-408-signed-selector-audit.yml'
   workflow_dispatch:
 permissions:
@@ -47,6 +48,13 @@ jobs:
           set -Eeuo pipefail
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_408_signed_new_source_selector_audit.py
           python3 -B android/native-yandex-hooklab/ci/a1_408_signed_new_source_selector_audit.py \
+            --xapk "$RUNNER_TEMP/a1-408-issuer/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Determine whether the signed FileInfo API can safely refresh the current Source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_409_signed_fileinfo_reentry_audit.py
+          python3 -B android/native-yandex-hooklab/ci/a1_409_signed_fileinfo_reentry_audit.py \
             --xapk "$RUNNER_TEMP/a1-408-issuer/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Remove original binary
         if: always()
