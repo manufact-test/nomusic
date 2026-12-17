@@ -98,11 +98,11 @@ jobs:
       CELIKOM_A1_BUILD_BRANCH: 'experiment/android-a1-408-start-stop-audio-20261217'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       # A1-408: test-only UPDATE_EXISTING over rejected 24025569. Only the owner
-      # Period-ID admission path uses issuer-signed Object.equals UID semantics;
+      # Period-ID admission AND owner positive-ALT read use issuer-signed Object.equals UID semantics;
       # the normal auto-patch/notification/account behavior is unchanged.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025570'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025571'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -130,7 +130,7 @@ jobs:
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           test "$GITHUB_REF_NAME" = experiment/android-a1-408-start-stop-audio-20261217
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 408
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025570
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025571
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -392,7 +392,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-408-24025571-SIGNED-UID-AUDIO-READ-HONOR50-20261217.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_408_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -402,13 +402,13 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk"
+          apk="$bundle/CELIKOM-A1-408-24025571-SIGNED-UID-AUDIO-READ-HONOR50-20261217.apk"
           test -s "$apk"
           cp docs/android/A1-408-HONOR50-ONE-PASS-TEST-20261217.txt "$bundle/README-A1-408-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "ПРОВЕРОЧНАЯ APK A1-408: versionCode 24025570 (установлена 24025569)."
-            echo "Исправлено несоответствие UID PeriodID: допуск Старт/Стоп теперь повторяет подписанный Object.equals Яндекса; TrackID/Player/Source/SLOT_B/номер Period проверяются. Звук НЕ ПРОВЕРЕН на HONOR 50."
+            echo "ПРОВЕРОЧНАЯ APK A1-408: versionCode 24025571 (установлена 24025569)."
+            echo "Исправлено сравнение UID PeriodID в Старт/Стоп и при подтверждении новых CELIKOM-байтов: signed Object.equals Яндекса. TrackID/Player/Source/SLOT_B/номер Period проверяются. Звук НЕ ПРОВЕРЕН на HONOR 50."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО; HONOR 50 runtime пока НЕ ПРОВЕРЕНО."
             echo "Только UPDATE_EXISTING поверх 24025569. НЕ удалять приложение и не очищать данные."
             echo "Если Android требует удаления — прервать установку."
@@ -422,7 +422,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk"
+          apk = bundle / "CELIKOM-A1-408-24025571-SIGNED-UID-AUDIO-READ-HONOR50-20261217.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -450,7 +450,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025570 and int(version_code) > 24025569
+          assert int(version_code) == 24025571 and int(version_code) > 24025569
 
           receipt = {
               "schema": 1,
@@ -474,7 +474,7 @@ jobs:
               "mobile_controls_state": "A1_408_SIGNED_UID_PERIOD_EQUIVALENCE_OWNER_CANDIDATE_AUDIO_UNTESTED",
               "mobile_controls_open_item": "New original/CELIKOM source switch requires actual one-pass HONOR 50 acoustic listening, no device PASS claimed",
               "combined_changes": [
-                  "A1-408 owner-only selected PeriodID uses signed Yandex Object.equals UID parity with stable SLOT_B/source/TrackID/Player/generation guards",
+                  "A1-408 owner-only selected PeriodID and positive ALT-read proof use signed Yandex Object.equals UID parity, while preserving stable SLOT_B/source/TrackID/Player/generation checks",
                   "Reason-coded current publisher selector witness; no second player, seek, decoder, account or backend change"
               ],
               "single_apk": True,
@@ -501,12 +501,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk"
+          test -s "$bundle/CELIKOM-A1-408-24025571-SIGNED-UID-AUDIO-READ-HONOR50-20261217.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-408-24025570-SIGNED-PERIOD-UID-HONOR50-20261217.apk"], apks
+          assert apks == ["CELIKOM-A1-408-24025571-SIGNED-UID-AUDIO-READ-HONOR50-20261217.apk"], apks
           for name in ("README-A1-408-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -516,12 +516,12 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-408-24025570-signed-uid-honor50-apk
+          name: celikom-a1-408-24025571-signed-uid-audio-read-honor50-apk
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-408 24025570 owner-candidate only; signer/UPDATE_EXISTING verified in CI, physical audio untested.
+# A1-408 24025571 owner-candidate only; signer/UPDATE_EXISTING verified in CI, physical audio untested.
 # Owner-only build trigger: signed UID equality mismatch repaired in A1-408,
 # bounded JVM negatives green; build job independently compiles and signs only
 # after every regression/signature/version gate succeeds. NOT a public release.
