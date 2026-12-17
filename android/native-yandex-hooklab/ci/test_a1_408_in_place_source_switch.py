@@ -232,7 +232,8 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("owner.grantForFileInfoResponse(trackId)", response)
         self.assertIn("stoppedBeforePatch=ownerManualStopped;", response)
         self.assertIn("if(!stoppedBeforePatch)", response)
-        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)", response)
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(", response)
+        self.assertIn("body,grant.audioUrl,trackId", response)
         self.assertLess(response.index("if(!stoppedBeforePatch)"),
                         response.index("CelikoFileInfoResponsePatcher.patch"))
         self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED", response)
@@ -249,6 +250,11 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("setMobileManualStop(activity,true)", stop)
         self.assertNotIn("NativePublisherTransport.stop(", stop)
         self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
+        self.assertIn("restoreOriginalForCurrentTrack(currentPublisher)", stop)
+        self.assertIn("reapplyAlternateForCurrentTrack(", EXIT)
+        self.assertIn("control.grantForFileInfoResponse(exactPublisherTrackId)", EXIT)
+        self.assertIn("CURRENT_ORIGINAL_DTO_RESTORED", stop)
+        self.assertIn("CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED", EXIT)
 
     def test_committed_alt_cannot_turn_into_original_by_cancelling_read(self):
         # Code-level invariant: a committed ALT loader must never drop into
