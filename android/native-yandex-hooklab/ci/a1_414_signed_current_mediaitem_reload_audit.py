@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -85,6 +86,11 @@ def typed_item_abi(method):
     return MEDIA_ITEM in args
 
 
+def token(method):
+    """Stable opaque target key; raw issuer member names never leave CI."""
+    return hashlib.sha256("|".join(method).encode("utf-8")).hexdigest()[:16]
+
+
 def owner_category(owner):
     if owner in PLAYER_ROOTS:
         return "EXACT_PLAYER"
@@ -139,6 +145,8 @@ def inspect(splits):
     exact_player_item_typed_caller_sites=Counter()
     signed_source_item_getters=0
     signed_source_item_ctors=0
+    typed_profiles={}
+    typed_invocations=defaultdict(Counter)
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -166,6 +174,38 @@ def inspect(splits):
                     if typed_item_abi(method):
                         exact_player_item_typed_declarations[
                             "WITH_EXECUTABLE_BODY" if code_off else "ABSTRACT"]+=1
+                        if token(method) in typed_profiles:
+                            raise ValueError("A1414_TYPED_DEFINITION_NOT_UNIQUE")
+                        params=audit.parse_types(method[2])
+                        calls=[]
+                        if code_off:
+                            for _at,op,words in audit.instructions(dex,code_off):
+                                if op in audit.INVOKES:
+                                    calls.append(dex.method(words[1]))
+                                if len(calls)>MAX_CALLS_PER_METHOD:
+                                    raise ValueError("A1414_TYPED_METHOD_INVOKE_LIMIT")
+                        typed_profiles[token(method)]={
+                            "owner_role":owner_category(method[0]),
+                            "item_argument_positions":[i for i,x in enumerate(params) if x==MEDIA_ITEM],
+                            "method_is_constructor":method[1]=="<init>",
+                            "is_static":bool(flags & audit.ACC_STATIC),
+                            "returns_void":method[2].endswith(")V"),
+                            "method_body_invokes":len(calls),
+                            "direct_fileinfo_calls":sum(m[0]==FILEINFO for m in calls),
+                            "direct_signed_source_selector_calls":sum(m==SIGNED_SELECTOR for m in calls),
+                            "direct_native_source_setter_calls":sum(m==SOURCE_SETTER for m in calls),
+                            "direct_source_holder_constructs":sum(m[0]=="LiLb;" and m[1]=="<init>" for m in calls),
+                            "direct_session_transport_calls":sum(m[1] in ("playFromMediaId","prepareFromMediaId") for m in calls),
+                            "direct_player_prepare_calls":sum(role(m)=="PREPARE" for m in calls),
+                            "direct_player_stop_calls":sum(role(m) in ("STOP_NOARG","STOP_WITH_ARGS") for m in calls),
+                            "direct_player_seek_calls":sum(role(m)=="SEEK_TO" for m in calls),
+                            "direct_media_item_typed_calls":sum(typed_item_abi(m) for m in calls),
+                            "direct_collection_mutation_calls":sum(m[0] in
+                                ("Ljava/util/List;","Ljava/util/Collection;",
+                                 "Ljava/util/ArrayList;") and m[1] in
+                                 ("add","set","remove","clear","addAll","removeAll")
+                                 for m in calls),
+                        }
                     if method[0] in PLAYER_ROOTS and category:
                         definitions[category].append((method, flags, bool(code_off)))
                     if method[0]==FILEINFO:
@@ -180,7 +220,9 @@ def inspect(splits):
                         callee=dex.method(words[1])
                         callee_role=role(callee)
                         if typed_item_abi(callee):
-                            exact_player_item_typed_caller_sites[owner_category(method[0])]+=1
+                            category=owner_category(method[0])
+                            exact_player_item_typed_caller_sites[category]+=1
+                            typed_invocations[token(callee)][category]+=1
                         if callee_role in ("SET_ITEM", "SET_ITEMS", "REPLACE_ITEM",
                                            "SET_SOURCE", "SET_SOURCES",
                                            "PREPARE", "STOP_NOARG",
@@ -266,6 +308,11 @@ def inspect(splits):
             dict(sorted(exact_player_item_typed_declarations.items())),
         "exact_player_item_typed_callers":
             dict(sorted(exact_player_item_typed_caller_sites.items())),
+        "typed_candidate_profiles":[
+            {"token":name,**p,"direct_invocation_caller_roles":
+                dict(sorted(typed_invocations.get(name,{}).items()))}
+            for name,p in sorted(typed_profiles.items())
+        ],
         "caller_proximity_not_causality":summary,
         "same_item_resubmission_refetch_proven":False,
         "current_song_session_source_identity_proven":False,
