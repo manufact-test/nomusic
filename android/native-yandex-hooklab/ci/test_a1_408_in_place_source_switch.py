@@ -71,22 +71,22 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("dispatchOwnerFreshSignedPublisherSelection(", switch)
         self.assertIn("currentOwnerPlayerApplicationLooper()", switch)
         self.assertNotIn(".reprepareCurrentOriginalSource(", switch)
-        self.assertIn("exactCurrentPublisherSelectionTarget(", switch)
+        self.assertIn("inspectExactCurrentPublisherSelection(", switch)
         self.assertIn('"A1_408_SWITCH_BLOCKER"', switch)
         self.assertIn('"FRESH_SOURCE_TICKET_MISSING"', switch)
         self.assertIn('"PLAYER_APPLICATION_LOOPER_MISSING"', switch)
         self.assertIn('"CURRENT_PUBLISHER_POSITION_UNAVAILABLE"', switch)
-        self.assertIn('"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD"', switch)
+        self.assertIn('"SIGNED_SELECTOR_"+(deepestFailure==null', switch)
         # New Source must never depend on the obsolete *same* Source ticket.
         # This extra veto blocked owners before the actual source callsite.
         self.assertNotIn("armOwnerSameSourceReprepare(", switch)
         self.assertNotIn("OwnerReprepareTicket", switch)
         # The real ExoPlayer is attested by its signed setter+engine+Period,
         # not an unverified reflective v0 getter on the A14 wrapper.
-        self.assertIn("currentExactPublisherSelectionPlayer(", switch)
+        self.assertNotIn("currentExactPublisherSelectionPlayer(", switch)
         self.assertNotIn(".exactPublisherPlayer()", switch)
         self.assertIn("synchronized Object currentExactPublisherSelectionPlayer(", RENDER)
-        self.assertIn("return exactCurrentPublisherSelectionTarget(", RENDER)
+        self.assertIn("checked.ready()?checked.player:null", RENDER)
         self.assertNotIn('getDeclaredMethod("v0")', FRESH)
         self.assertIn("synchronized Dispatch enter(", FRESH)
         fence = EXIT.split("private boolean ownerSwitchStillCurrent(", 1)[1].split(
@@ -95,6 +95,45 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", fence)
         self.assertIn("selectedPublisherMediaSession()!=attempt.session", fence)
         self.assertIn("sameCustomerSongIdentity(", fence)
+
+    def test_owner_selector_is_reason_coded_and_checked_once_per_phase(self):
+        switch = EXIT.split("private void launchOwnerFreshSourceReplay(", 1)[1].split(
+            "private void schedulePublisherStartVerification(", 1)[0]
+        dispatch = EXIT.split(
+            "private String dispatchOwnerFreshSignedPublisherSelection(", 1)[1].split(
+            "private void launchOwnerFreshSourceReplay(", 1)[0]
+        self.assertEqual(switch.count("inspectExactCurrentPublisherSelection("), 1)
+        self.assertEqual(dispatch.count("inspectExactCurrentPublisherSelection("), 1)
+        self.assertNotIn("exactCurrentPublisherSelectionTarget(", switch)
+        self.assertNotIn("exactCurrentPublisherSelectionTarget(", dispatch)
+        self.assertIn("checked.ready()", switch)
+        self.assertIn("checked.ready()", dispatch)
+        self.assertIn("deepestFailure.depth", switch)
+        self.assertIn("ownerSwitchStillCurrent(attempt)", dispatch)
+        self.assertIn("signedCandidates==0?", switch)
+        inspect = RENDER.split(
+            "synchronized PublisherSelectionCheck inspectExactCurrentPublisherSelection(", 1
+        )[1].split("synchronized boolean exactCurrentPublisherSelectionTarget(", 1)[0]
+        for reason in (
+            "TICKET_TRACK_ID_MISMATCH",
+            "SOURCE_EPOCH_UNSTABLE",
+            "SELECTOR_TRACK_WRAPPER_DIFFERENT",
+            "SETTER_GENERATION_DIFFERENT",
+            "SETTER_SOURCE_DIFFERENT",
+            "PLAYER_ENGINE_GENERATION_DIFFERENT",
+            "ORIGINAL_PLAYER_ENGINE_DIFFERENT",
+            "CURRENT_SLOT_B_MISSING",
+            "SELECTED_PERIOD_UID_DIFFERENT",
+            "SELECTED_PERIOD_SEQUENCE_DIFFERENT",
+            "SELECTED_HOLDER_ORIGINAL_SOURCE_DIFFERENT",
+            "SOURCE_LINEAGE_CHANGED_DURING_READ",
+        ):
+            self.assertIn(reason, RENDER)
+        self.assertIn("ownerSelectedPeriodStatus(", inspect)
+        self.assertIn("exactOriginalSetterLineage!=setter", inspect)
+        self.assertIn("originalPlayerEngineLink!=owner", inspect)
+        self.assertIn("return new PublisherSelectionCheck(player,\"READY\",17)", inspect)
+        self.assertNotIn("original.invoke(", inspect)
 
     def test_selected_new_period_and_actual_bytes_required(self):
         self.assertIn("armOwnerSameSourceReprepare(", RENDER)
@@ -147,7 +186,7 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         fresh_dispatch=EXIT.split(
             "private String dispatchOwnerFreshSignedPublisherSelection(",1)[1].split(
             "private void launchOwnerFreshSourceReplay(",1)[0]
-        self.assertIn("exactCurrentPublisherSelectionTarget(",fresh_dispatch)
+        self.assertIn("inspectExactCurrentPublisherSelection(",fresh_dispatch)
         self.assertIn("ownerFreshSourceReplay.enter(",fresh_dispatch)
         self.assertIn("ownerFreshSourceReplay.candidatesNewestFirst()", EXIT)
         self.assertIn("recentSelections.addFirst(selection)", FRESH)

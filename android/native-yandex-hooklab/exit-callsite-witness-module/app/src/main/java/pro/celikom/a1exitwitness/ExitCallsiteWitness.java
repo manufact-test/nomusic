@@ -7651,14 +7651,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         long live=NativePublisherTransport.currentPositionMs(
             attempt.session,attempt.pinned);
         if(live<0L)return "CURRENT_PUBLISHER_POSITION_UNAVAILABLE";
-        Object exactPublisherPlayer=NATIVE_RENDERER_EVIDENCE
-            .currentExactPublisherSelectionPlayer(
+        // Revalidate once on the exact player Looper, after the click-time
+        // witness: a NEXT, prefetch or new intent may have superseded it.
+        NativeRendererStreamEvidence.PublisherSelectionCheck checked=
+            NATIVE_RENDERER_EVIDENCE.inspectExactCurrentPublisherSelection(
                 attempt.exactPublisherTrackId,selection.trackWrapper(),
                 attempt.freshSourceTicket);
-        if(!NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
-                attempt.exactPublisherTrackId,selection.trackWrapper(),
-                exactPublisherPlayer,attempt.freshSourceTicket))
-            return "SIGNED_SELECTOR_NOT_EXACT_CURRENT_TRACK_PLAYER_PERIOD";
+        if(!checked.ready())
+            return "SIGNED_SELECTOR_"+checked.reason;
         NativePublisherFreshSourceReplay.Dispatch dispatch=
             ownerFreshSourceReplay.enter(
                 selection,live,attempt.freshSourceTicket.previousSource,attempt);
@@ -7694,20 +7694,23 @@ public final class ExitCallsiteWitness extends XposedModule {
         // current selected Source. Replay ONLY a signed snapshot whose exact
         // TrackWrapper, player, generation and selected SLOT_B still match.
         NativePublisherFreshSourceReplay.Selection matched=null;
+        NativeRendererStreamEvidence.PublisherSelectionCheck deepestFailure=null;
         int signedCandidates=0;
         if(fresh!=null)for(NativePublisherFreshSourceReplay.Selection candidate:
                 ownerFreshSourceReplay.candidatesNewestFirst()) {
             signedCandidates++;
-            Object publisherPlayer=NATIVE_RENDERER_EVIDENCE
-                .currentExactPublisherSelectionPlayer(
+            // Exactly ONE evidence evaluation per candidate. Prefer the
+            // deepest failed predicate when all candidates are rejected;
+            // otherwise stale NEXT/PREFETCH wrapper failures hide the reason.
+            NativeRendererStreamEvidence.PublisherSelectionCheck checked=
+                NATIVE_RENDERER_EVIDENCE.inspectExactCurrentPublisherSelection(
                     exactPublisherTrackId,candidate.trackWrapper(),fresh.before);
-            if(publisherPlayer!=null
-                    &&NATIVE_RENDERER_EVIDENCE.exactCurrentPublisherSelectionTarget(
-                        exactPublisherTrackId,candidate.trackWrapper(),
-                        publisherPlayer,fresh.before)) {
+            if(checked.ready()) {
                 matched=candidate;
                 break;
             }
+            if(deepestFailure==null||checked.depth>deepestFailure.depth)
+                deepestFailure=checked;
         }
         final NativePublisherFreshSourceReplay.Selection selection=matched;
         boolean exactTarget=selection!=null;
@@ -7733,7 +7736,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(!exactTarget)emit("A1_408_SWITCH_BLOCKER",operation,
                 fresh==null?"EXACT_SELECTOR_CHECK_NOT_ARMED"
                 :signedCandidates==0?"NO_CAPTURED_SIGNED_SELECTOR"
-                :"SIGNED_SELECTOR_NOT_CURRENT_SOURCE_PERIOD");
+                :"SIGNED_SELECTOR_"+(deepestFailure==null
+                    ?"NO_CLASSIFIED_CANDIDATE":deepestFailure.reason));
             if(fresh!=null)NATIVE_RENDERER_EVIDENCE
                 .abandonOwnerFreshAudioTicket(fresh);
             if(start) {

@@ -747,55 +747,168 @@ final class NativeRendererStreamEvidence {
      * exact original ExoPlayer. No MediaSession ID, sibling prefetch or
      * historical source can authorize a new source setter.
      */
-    synchronized boolean exactCurrentPublisherSelectionTarget(
-            String trackId,Object originalTrackWrapper,Object publisherPlayer,
-            FreshPublisherSourceTicket before) {
-        if(before==null||originalTrackWrapper==null||publisherPlayer==null
-                ||poisoned||earlySourceInFlight!=null
-                ||!before.trackId.equals(trackId)
-                ||!isExactCurrentSourceTrackIdentity(
-                    ownerCurrentOriginalSourceLink(trackId)))return false;
-        OriginalSetterLineage setter=exactOriginalSetterLineage;
-        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
-        if(setter==null||owner==null
-                ||setter.wrapper.get()!=originalTrackWrapper
-                ||setter.generation!=before.previousGeneration
-                ||setter.source.get()!=before.previousSource
-                ||owner.source.get()!=before.previousSource
-                ||owner.setterGeneration!=setter.generation
-                ||owner.player.get()!=publisherPlayer
-                ||originalPlayerEngineField==null||engineQueueField==null
-                ||queueSlotBField==null||liveQueueSlotHook<=0)return false;
-        Object engine=owner.engine.get();
-        if(engine==null)return false;
-        try {
-            if(originalPlayerEngineField.get(publisherPlayer)!=engine)return false;
-            Object queue=engineQueueField.get(engine);
-            Object holder=queue==null?null:queueSlotBField.get(queue);
-            return "MATCH".equals(ownerSelectedPeriodStatus(
-                    engine,holder,before.previousSource))
-                &&exactOriginalSetterLineage==setter
-                &&originalPlayerEngineLink==owner;
-        }catch(Throwable ignored){return false;}
+    /** Read-only owner admission witness. No sensitive identifiers leave this object. */
+    static final class PublisherSelectionCheck {
+        final Object player;
+        final String reason;
+        final int depth;
+        PublisherSelectionCheck(Object player,String reason,int depth) {
+            this.player=player;
+            this.reason=reason;
+            this.depth=depth;
+        }
+        boolean ready() {return "READY".equals(reason) && player!=null;}
+    }
+
+    private PublisherSelectionCheck selectionRejected(String reason,int depth) {
+        return new PublisherSelectionCheck(null,reason,depth);
     }
 
     /**
-     * Resolve the live original ExoPlayer from the SAME successful signed
-     * source-setter lineage as the current TrackWrapper. Do not reflect a
-     * guessed A14.v0() getter: its runtime ABI was never proven, and a null
-     * there rejects every owner click before the real source selector runs.
-     *
-     * Reuse the complete original player/engine/Source/current-SLOT_B proof
-     * below; this only returns an already verified player, never creates one.
+     * Only diagnose an already-denied current PeriodID. This never repairs
+     * equality using names, timeline indices or a guessed parent/child UID.
+     * The ordinary exact identity guard still decides admission.
      */
+    private String rejectedOwnerPeriodIdReason(Object engine,Object holder) {
+        if(currentEnginePlaybackInfoField==null||currentPlaybackIdField==null
+                ||currentHolderInfoField==null||currentHolderIdField==null
+                ||currentPeriodUidField==null||currentPeriodFirstIntField==null
+                ||currentPeriodSecondIntField==null)
+            return "SELECTED_PERIOD_ID_FIELDS_MISSING";
+        try {
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object holderInfo=currentHolderInfoField.get(holder);
+            if(info==null||holderInfo==null)
+                return "SELECTED_PERIOD_INFO_MISSING";
+            Object a=currentPlaybackIdField.get(info);
+            Object b=currentHolderIdField.get(holderInfo);
+            if(a==null||b==null)return "SELECTED_PERIOD_ID_MISSING";
+            Object uid=currentPeriodUidField.get(a);
+            Object holderUid=currentPeriodUidField.get(b);
+            if(uid==null||holderUid==null)
+                return "SELECTED_PERIOD_UID_MISSING";
+            if(uid!=holderUid)return "SELECTED_PERIOD_UID_DIFFERENT";
+            if(currentPeriodFirstIntField.getInt(a)
+                    !=currentPeriodFirstIntField.getInt(b)
+                    ||currentPeriodSecondIntField.getInt(a)
+                    !=currentPeriodSecondIntField.getInt(b))
+                return "SELECTED_PERIOD_SEQUENCE_DIFFERENT";
+            return "SELECTED_PERIOD_ID_CHANGED_DURING_READ";
+        }catch(Throwable ignored) {
+            return "SELECTED_PERIOD_ID_REFLECTION_UNAVAILABLE";
+        }
+    }
+
+    /** Diagnose a denied holder source without accepting any wrapper alias. */
+    private String rejectedOwnerHolderSourceReason(Object holder,Object source) {
+        if(holderWrapperField==null||wrapperPeriodField==null
+                ||periodSourceField==null||exactPeriodClass==null)
+            return "SELECTED_HOLDER_SOURCE_FIELDS_MISSING";
+        try {
+            Object nested=holderWrapperField.get(holder);
+            Object period=null;
+            if(exactPeriodClass.isInstance(nested))period=nested;
+            else if(exactWrapperClass!=null
+                    &&exactWrapperClass.isInstance(nested)) {
+                Object child=wrapperPeriodField.get(nested);
+                if(exactPeriodClass.isInstance(child))period=child;
+            }
+            if(period==null)return "SELECTED_HOLDER_PERIOD_SHAPE_UNRESOLVED";
+            if(periodSourceField.get(period)!=source)
+                return "SELECTED_HOLDER_ORIGINAL_SOURCE_DIFFERENT";
+            return "SELECTED_HOLDER_SOURCE_CHANGED_DURING_READ";
+        }catch(Throwable ignored) {
+            return "SELECTED_HOLDER_SOURCE_REFLECTION_UNAVAILABLE";
+        }
+    }
+
+    /**
+     * One synchronized, bounded inspection per captured signed selector.
+     * The result carries the already-attested original player or ONE fixed
+     * reason; no metadata, IDs, positions or object identity hashes.
+     *
+     * A launch-time result is NOT permission to dispatch later: the owner
+     * token, current song, Looper and this complete check are revalidated
+     * immediately before invoking the signed selector on the player Looper.
+     */
+    synchronized PublisherSelectionCheck inspectExactCurrentPublisherSelection(
+            String trackId,Object originalTrackWrapper,
+            FreshPublisherSourceTicket before) {
+        if(before==null)return selectionRejected("FRESH_TICKET_MISSING",0);
+        if(originalTrackWrapper==null)
+            return selectionRejected("SELECTOR_TRACK_WRAPPER_MISSING",1);
+        if(trackId==null||!before.trackId.equals(trackId))
+            return selectionRejected("TICKET_TRACK_ID_MISMATCH",2);
+        if(poisoned||earlySourceInFlight!=null)
+            return selectionRejected("SOURCE_EPOCH_UNSTABLE",3);
+        String link=ownerCurrentOriginalSourceLink(trackId);
+        if(!isExactCurrentSourceTrackIdentity(link))
+            return selectionRejected("CURRENT_SOURCE_"+link,4);
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(setter==null)return selectionRejected("SETTER_LINEAGE_MISSING",5);
+        if(owner==null)return selectionRejected("PLAYER_ENGINE_LINEAGE_MISSING",5);
+        Object setterWrapper=setter.wrapper.get();
+        if(setterWrapper==null)
+            return selectionRejected("SETTER_TRACK_WRAPPER_WEAK_LOST",6);
+        if(setterWrapper!=originalTrackWrapper)
+            return selectionRejected("SELECTOR_TRACK_WRAPPER_DIFFERENT",6);
+        if(setter.generation!=before.previousGeneration)
+            return selectionRejected("SETTER_GENERATION_DIFFERENT",7);
+        Object source=setter.source.get();
+        if(source==null||owner.source.get()==null)
+            return selectionRejected("SETTER_SOURCE_WEAK_LOST",8);
+        if(source!=before.previousSource||owner.source.get()!=before.previousSource)
+            return selectionRejected("SETTER_SOURCE_DIFFERENT",8);
+        if(owner.setterGeneration!=setter.generation)
+            return selectionRejected("PLAYER_ENGINE_GENERATION_DIFFERENT",9);
+        Object player=owner.player.get();
+        Object engine=owner.engine.get();
+        if(player==null)return selectionRejected("ORIGINAL_PLAYER_WEAK_LOST",10);
+        if(engine==null)return selectionRejected("ORIGINAL_ENGINE_WEAK_LOST",10);
+        if(originalPlayerEngineField==null)
+            return selectionRejected("TYPED_ORIGINAL_ENGINE_FIELD_MISSING",11);
+        if(engineQueueField==null||queueSlotBField==null||liveQueueSlotHook<=0)
+            return selectionRejected("CURRENT_SLOT_B_FIELDS_MISSING",11);
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return selectionRejected("ORIGINAL_PLAYER_ENGINE_DIFFERENT",12);
+            Object queue=engineQueueField.get(engine);
+            if(queue==null)return selectionRejected("CURRENT_QUEUE_MISSING",13);
+            Object holder=queueSlotBField.get(queue);
+            if(holder==null)return selectionRejected("CURRENT_SLOT_B_MISSING",14);
+            String period=ownerSelectedPeriodStatus(engine,holder,before.previousSource);
+            if(!"MATCH".equals(period)) {
+                if("PERIOD_ID_UNPROVEN".equals(period))
+                    return selectionRejected(rejectedOwnerPeriodIdReason(engine,holder),15);
+                if("SOURCE_UNPROVEN".equals(period))
+                    return selectionRejected(
+                        rejectedOwnerHolderSourceReason(holder,before.previousSource),15);
+                return selectionRejected("SELECTED_"+period,15);
+            }
+            if(exactOriginalSetterLineage!=setter||originalPlayerEngineLink!=owner)
+                return selectionRejected("SOURCE_LINEAGE_CHANGED_DURING_READ",16);
+            return new PublisherSelectionCheck(player,"READY",17);
+        }catch(Throwable ignored) {
+            return selectionRejected("CURRENT_SELECTION_REFLECTION_UNAVAILABLE",15);
+        }
+    }
+
+    /** Kept for older call sites; the A1-408 path uses the single result above. */
+    synchronized boolean exactCurrentPublisherSelectionTarget(
+            String trackId,Object originalTrackWrapper,Object publisherPlayer,
+            FreshPublisherSourceTicket before) {
+        PublisherSelectionCheck checked=inspectExactCurrentPublisherSelection(
+            trackId,originalTrackWrapper,before);
+        return checked.ready()&&checked.player==publisherPlayer;
+    }
+
     synchronized Object currentExactPublisherSelectionPlayer(
             String trackId,Object originalTrackWrapper,
             FreshPublisherSourceTicket before) {
-        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
-        Object publisherPlayer=owner==null?null:owner.player.get();
-        return exactCurrentPublisherSelectionTarget(
-            trackId,originalTrackWrapper,publisherPlayer,before)
-                ?publisherPlayer:null;
+        PublisherSelectionCheck checked=inspectExactCurrentPublisherSelection(
+            trackId,originalTrackWrapper,before);
+        return checked.ready()?checked.player:null;
     }
 
     synchronized Object currentOwnerPlayerApplicationLooper() {
