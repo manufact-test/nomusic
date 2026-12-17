@@ -195,3 +195,12 @@ Frozen source baseline: **3be79daffb46944b3a8fa7dd3f6cc72e7b61e261**. Не де�
 - Owner test ровно один: одна одобренная песня для контроля звука → «Хлоп-хлоп» → обычная «Моя волна» → один диагностический экспорт и два наблюдения. Acceptance guide обновлён.
 - CI для общего status logic после новых тестов #49927952945 SUCCESS; workflow version/contract gate #49928129314 SUCCESS. Полную Android source compile и итоговую owner APK 24025562 считать подтверждёнными только по фактическим результатам workflow. Сборка — не owner runtime PASS.
 
+
+## 12. Owner test 24025562 (HONOR 50, 17.12.2026) — exact causes
+
+- New canonical source: `A1-405-OWNER-24025562-TWO-CASE-EVIDENCE-20261217.md`. Original diagnostic and screenshots are kept in the conversation, **not copied to Git**. Diagnostic SHA-256 `6d724acbd9034f3ef5cebc045f5197c5454c6dfb864890902da676c3790c917a`.
+- Owner tested all three screenshots in one 24025562 install. `WINDOW_BUILD_VERSION=V24025562` confirmed in TXT. No explicit new audible-audio PASS, although approved status of control was confirmed.
+- «Хлоп-хлоп» revision 5, corr 36: `K42498648_T1_A0_L1_D1_E0` and actual duration 163360 ms. Title and album match the recorded approved catalog row; artist differs: Android `Птаха, GUF`, catalog `GUF, Птаха`. This directly explains exact metadata `UNKNOWN/NOT_INDEXED`. **Do NOT reintroduce 3393fb91 artist permutations/fuzzy/case/synthetic fixture**. No album re-plumbing needed.
+- «Как в 2010» revision 4, corr 30 returns `APPROVED`, `WINDOW_MATCHED_ID VERIFIED`, `CTA_S0_U0` — status pipeline is working for uniquely catalogued metadata.
+- My Wave «На берегу неба», Dima Bilan (screenshot): `NOT_INDEXED`, CTA buttons disabled. Unindexed song cannot produce a verified `service_track_id` from strict catalogue-only metadata search; `UNKNOWN` cannot be rebranded as `NONE` or actionable. A status-only authoritative publisher ID is needed like in extension; MediaSession UI ID and detached FileInfo prefetch are not sufficient. Raw title logs do not tie exact rev 2 vs rev 3 to the screenshot, so do not claim that mapping.
+- 24025562 status UX changed the text but did not solve the action ID problem. Freeze audio. No owner APK/test series until an independently proven safe ID channel is designed. No prod DB/server changes.
