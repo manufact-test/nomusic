@@ -519,10 +519,17 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("provider.resolve(title,artist,album,duration,", presence)
         self.assertIn("else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs)", presence)
         self.assertIn("request!=generation", presence)
-        self.assertIn("return exactPublisherId!=null?exactPublisherId:metadataPublisherId", presence)
+        self.assertIn("return exactTrackId!=null?exactTrackId:", presence)
+        self.assertIn("metadataTrackId!=null?metadataTrackId:currentTrackFallbackId", presence)
         self.assertIn("provider.query(publisherId,", presence)
         self.assertNotIn("provider.query(id,", presence)
-        # MediaSession song.id is the visible-song revision key, not a catalogue ID.
+        # Preserve metadata-first matching (so known approved catalogue rows stay approved).
+        # Only a definitive NOT_INDEXED result may reuse the already-present canonical
+        # current-song ID; do not start a parallel lookup or change the audio identity path.
+        self.assertIn('if(candidate==null&&"not_indexed".equalsIgnoreCase(error))', presence)
+        self.assertIn("currentTrackFallback=NativeYandexTrackLink.trackId(songId)", presence)
+        self.assertIn("currentTrackFallbackId=currentTrackFallback", presence)
+        self.assertIn("if(currentTrackFallback!=null)query(request,currentTrackFallback)", presence)
         self.assertNotIn("mediaSessionLookupId", presence)
         self.assertNotIn("mediaSessionDirectStatus", presence)
         self.assertNotIn("queryCurrentSong", presence)
