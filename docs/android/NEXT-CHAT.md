@@ -1,6 +1,6 @@
 # CELIKOM Android — NEXT CHAT / CURRENT CHECKPOINT (17.12.2026)
 
-**ACTIVE: A1-408, owner reported actual Stop/Start audio FAIL on candidate 24025568; P0 OPEN. A narrow, source-only signed-selector prefetch race fix exists in this branch; it has NOT been acoustically validated or packaged into another APK. See dated update at end.**
+**ACTIVE: A1-408 — signed owner UPDATE_EXISTING test APK 24025569 BUILT, SHA verified; real HONOR 50 Stop/Start acoustic acceptance still OPEN. Previous 24025568 failed five pre-dispatch guards; current candidate fixes the old-Source veto and player provenance and keeps strict current song/source/period checks. See dated update at end.**
 
 **Start HERE:**
 1. [Current comprehensive handoff after signed 24025568 and new owner diagnostic](A1-408-24025568-OWNER-DIAGNOSTIC-NEXT-CHAT-HANDOFF-20261217.md) — **primary source of truth**, exact task sequence and technical checkpoints.
@@ -63,3 +63,12 @@ Source commits in the SAME branch:
 - `39e1500edc5e2d5bbfba1221f8b27c746f58f989`: updates source-only regression contracts to assert this current mechanism, forbidding old-source veto and unverified getter. No UI/notification/account/server edits.
 
 **Evidence-based status:** In the uploaded 24025568 TXT, five Start/Stop failures had exactly one combined pre-dispatch reason; it did NOT prove which input predicate was false. These source defects are concrete independent code failures with no benefit to safety. The changes address them; they are **NOT HONOR 50 acoustic confirmation**. Android compilation and current A1-408 full regression outcome must be verified before opt-in signing. Future owner acoustic check remains final P0 gate.
+
+## 17.12.2026 — signed owner APK 24025569 READY (NOT A RELEASE)
+
+- GitHub Actions [#50115242946](https://github.com/manufact-test/nomusic/actions/runs/50115242946), **both jobs SUCCESS**, `build-and-deliver` executed (NOT SKIPPED). Exact built source commit `4710e30c08200fb66e2fa33c35432f6de3b9cfbc`.
+- One actual downloadable signed artifact: `celikom-a1-408-24025569-source-replay-honor50-apk`, artifact ID **17146095474**, retained until **2026-12-31 17:38 UTC**.
+- Exact APK: `CELIKOM-A1-408-24025569-SOURCE-REPLAY-HONOR50-20261217.apk`, **72,036,332 bytes**, SHA-256 `2e7746d6d34b9cb83df4ea750987ba31767ee199d6a8b89824bc8326a6df72b3`, versionCode **24025569**, package `pro.celikom.yandex.nativeclonelab`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING only. CI `apksigner`, package/version and signer gates PASS.
+- Downloaded the actual 4-file Actions artifact ZIP via GitHub connector, extracted the APK in the conversation runtime and independently verified SHA256 against `BUILD-PROVENANCE.json` and `SHA256SUMS.txt`; provenance/source commit and workflow run IDs match. User can install directly on top of existing 24025568; **NO uninstall, reset, app data clearing, Play/Chrome store publication or rollout**.
+- Tests: [#50114409474](https://github.com/manufact-test/nomusic/actions/runs/50114409474) mobile Start/Stop+UI+JVM PASS; [#50114366340](https://github.com/manufact-test/nomusic/actions/runs/50114366340) Android source-only compilation PASS; [#50115242946](https://github.com/manufact-test/nomusic/actions/runs/50115242946) full module, signed packaging and post-build gates PASS. This is **source/packaging verification only**. Real device sound remains P0 OPEN; do NOT claim both switches work acoustically until owner test.
+- First post-install owner test: play a confirmed CELIKOM substitute, hit Stop (must hear original at same advancing point), hit Start (CELIKOM resumes at same point), repeat; verify no stop/pause/seek, duplicate UI, missing Download/Propose notification buttons, false status or glitches. If any failure, use new `A1_408_SWITCH_BLOCKER` codes in the fresh diagnostic of 24025569. Raw older TXT already read; no re-upload of 24025568 needed.
