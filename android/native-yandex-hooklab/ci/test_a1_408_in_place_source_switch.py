@@ -22,6 +22,37 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("left.id.equals(right.id)", EXIT.split(
             "private static boolean sameCustomerSongIdentity(", 1)[1][:260])
 
+    def test_same_song_revision_does_not_cancel_pending_grant_and_start(self):
+        publish = EXIT.split("private void publishCurrentCustomerMediaSession(", 1)[1].split(
+            "private static", 1)[0]
+        request = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
+            "private void showCelikomMenu(", 1)[0]
+        self.assertIn("!sameCustomerSongIdentity(after,ownerManualStartSong)", publish)
+        self.assertIn("ownerManualStartMediaSession!=session", publish)
+        self.assertNotIn("!sameCustomerSongSnapshot(after,ownerManualStartSong)", publish)
+        self.assertIn("ownerManualStartMediaSession=selectedPublisherMediaSession();", EXIT)
+        self.assertIn("!sameCustomerSongIdentity(manual,livePin)", request)
+        self.assertIn("!sameCustomerSongIdentity(manual,live)", request)
+        self.assertNotIn("!sameCustomerSongSnapshot(manual,livePin)", request)
+        self.assertNotIn("!sameCustomerSongSnapshot(manual,live)", request)
+        self.assertIn("clearManualStartIfCurrent(manual,intentGeneration);", request)
+        cancel = EXIT.split("private void clearManualStartIfCurrent(", 1)[1].split(
+            "private void requestManualCurrentTrackStart(", 1)[0]
+        self.assertIn("ownerControlIntentGeneration!=intentGeneration", cancel)
+        self.assertIn("ownerManualStartMediaSession=null;", cancel)
+
+    def test_second_start_in_flight_must_release_old_slot_and_restart_latest(self):
+        activate = EXIT.split("private synchronized void autoStartOwnerIfSession(", 1)[1].split(
+            "private void clearManualStartIfCurrent(", 1)[0]
+        self.assertIn("ownerAutoStartInFlightIntent=intentGeneration;", activate)
+        self.assertIn("ownerAutoStartInFlightIntent==intentGeneration", activate)
+        self.assertIn("ownerAutoStartInFlight=false;", activate)
+        self.assertIn("if(!ownerManualStopped)\n                    autoStartOwnerIfSession(activity);", activate)
+        self.assertIn("clearManualStartIfCurrent(ownerManualStartSong", activate)
+        stop = EXIT.split("@Override public void stop() {", 1)[1].split(
+            "@Override public String modeStatus()", 1)[0]
+        self.assertIn("ownerAutoStartInFlightIntent=-1L;", stop)
+
     def test_exact_publisher_source_reprepare_on_both_buttons(self):
         start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
             "private void showCelikomMenu(", 1)[0]
