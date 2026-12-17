@@ -1,0 +1,277 @@
+name: CELIKOM A1-408 native renderer evidence and exact publisher reload regressions
+on:
+  push:
+    branches:
+      - experiment/android-a1-408-start-stop-audio-20261217
+    paths:
+      - '.github/workflows/android-a1-408-renderer-reload-jvm.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmAlternateMixerTest.java'
+      - 'android/native-yandex-hooklab/tests/src/retrofit2/http/Query.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCertifiedResolveBridgeTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDeferredExoArmTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDeferredFactoryIdentityTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackIdBetaTrialTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeFileInfoReplacementPolicy.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeReplacementLifecycle.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
+      - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_stage_b_audio_evidence.py'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/android/util/Pair.java'
+      - 'android/native-yandex-hooklab/ci/a1_private_active_period_source_target.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/UpdateCenter.java'
+      - 'android/native-companion/addon/test_update_center_floki_origin.py'
+      - '.github/workflows/android-a1-408-renderer-reload-jvm.yml'
+permissions:
+  contents: read
+jobs:
+  nav17-owned-observer-no-vendor-code:
+    # Source/JVM-only gate: no private APK, vendor binary, secrets or device access.
+    # Includes the fail-closed original Track/Album model-value cross-witness.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Guard staged FlokiNET stable Android updater source (no OTA publication)
+        shell: bash
+        run: python3 -B android/native-companion/addon/test_update_center_floki_origin.py
+      - name: Verify exact diagnostic scope and run real Java fail-closed reference tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = manufact-test/nomusic
+          case "$GITHUB_REF_NAME" in
+            experiment/android-a1-408-start-stop-audio-20261217) ;;
+            *) echo "Unexpected branch: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
+          mkdir -p "$RUNNER_TEMP/a1-native-renderer-observer"
+          javac -encoding UTF-8 --release 17 -d "$RUNNER_TEMP/a1-native-renderer-observer" \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeSourceGate.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeTrackIdentityGate.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativePrePrepareAdmission.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeReplacementLifecycle.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeYandexTrackLink.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeFileInfoReplacementPolicy.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmProbe.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmAlternateMixer.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmAlternateMixerTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java \
+            android/native-yandex-hooklab/tests/src/retrofit2/http/Query.java \
+            android/native-yandex-hooklab/tests/src/android/util/Pair.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCertifiedResolveBridgeTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDeferredExoArmTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDeferredFactoryIdentityTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackIdBetaTrialTest.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativePcmProbeTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativePcmAlternateMixerTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeIssuerCodecPreferenceTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeExoAlternateByteRouteTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeCertifiedResolveBridgeTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeDeferredExoArmTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeDeferredFactoryIdentityTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackIdBetaTrialTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          javac -encoding UTF-8 --release 17 -cp "$RUNNER_TEMP/a1-native-renderer-observer" -d "$RUNNER_TEMP/a1-native-renderer-observer" \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackAlbumFieldWitnessTest
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_stage_b_audio_evidence.py -v
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java').read_text()
+          assert 'NativeIssuerCodecPreference' in src
+          assert 'ISSUER_CODEC_MP3_REQUESTED' in src
+          assert 'installExact2025NativeRendererReadWitness(caller,loader);' in src
+          assert 'Class.forName("LL2",false,loader)' in src
+          assert 'Class.forName("mQ8",false,loader)' in src
+          assert 'FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(' in src
+          assert 'return info != null && FckOkHttpCallContract.supportsPinned2025OwnerCloneVersion(' in src
+          assert 'NATIVE_RENDERER_EVIDENCE.exportLines()' in src
+          assert 'Object original=chain.proceed(); // one unchanged original call' in src
+          assert 'onReadReturn(' in src and 'return original;' in src
+          assert 'musicMetricaExceptions.incrementAndGet() <= 8' in src
+          assert 'event=DIAGNOSTIC_BUILD;origin=' in src
+          model=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java').read_text()
+          trace=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java').read_text()
+          early=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java').read_text()
+          assert 'uniqueTupleEpoch(Object track,Object album,Object source)' in trace
+          assert 'sourceFactoryInvocationOrder(Frame f)' in trace
+          assert 'constructorLineageStatus(Frame f' in trace
+          assert 'sourceS08ChainStatus(Frame f' in trace
+          assert 'sourceBatchTrace.observeRendererCurrent(' in early
+          assert 'sourceBatchTrace.sourceScopedFactoryEntry(' in Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'eligibleRendererRead && currentPeriodMatched' in model
+          assert 'exactLateSource.source==activePeriodRead.readonlyCurrentSource' in model
+          assert 'STREAM_ALIASED_READ_RETURN_MINUS4' in model
+          assert 'QUEUE_SCOPED_READ_RETURN_MINUS4' in model
+          assert 'UNSCOPED_READ_RETURN_MINUS4' in model
+          assert 'strongMinus4=inc(strongMinus4)' in model
+          assert 'weakMinus4=inc(weakMinus4)' in model
+          assert 'READ_RETURN_LINK_LOST' in model
+          assert 'SECONDARY_CALLER_STREAM_MATCH' in model
+          assert 'UNSCOPED_ATTACH_SECONDARY_MATCH' in model
+          assert 'enterSecondaryCaller(' in src
+          assert 'exitSecondaryCaller(' in src
+          assert 'Class.forName("lQ8",false,loader)' in src
+          assert 'rendererBase.getDeclaredMethod("super"' in src
+          assert 'MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210' in src
+          assert 'MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209' not in src
+          assert 'A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209' not in src
+          assert 'setCurrentPeriodSourceProbe(source ->' in src
+          stage = Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6' in stage
+          assert 'releaseFirstOpenDescriptorPinForSource(source)' in stage
+          assert 'NativeHookEntry.diagnosticSummary()' in src
+          assert 'isPinned2025Host(caller)' in src
+          assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src
+          assert 'SOURCE_FIRST_BATCH_READ_ONLY = true' in src
+          assert 'new DexClassLoader(' in src
+          assert 'getModuleApplicationInfo()' in src
+          assert 'resolveNative120HostLinkedModuleLoader' in src
+          assert 'originalDerivedOf6OfSignedChild(loader,originalChild)' in src
+          assert 'NativeTrackAlbumFieldWitness.findUniqueFinalField(track,album)' in src
+          assert 'ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH' in src
+          assert 'onNativePeriodConstructorReturn(' in model
+          assert 'MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED' in model
+          stage=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'readExactNativeTrackAlbumField(' in stage
+          assert 'sourceBatchTrace().exportLines()' in src
+          assert 'PrivateNativePlayerPeriodTarget' in src
+          assert 'PrivateNativeCurrentMediaItemTarget' in src
+          assert 'CURRENT_MEDIAITEM_SOURCE' in model
+          assert 'CURRENT_MEDIAITEM_LOGICAL_ID' in model
+          assert 'PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_MATCH' in model
+          assert 'PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_SAME_REF' in model
+          assert 'setCurrentPlaybackPeriodFields(' in src
+          assert 'PLAYER_PERIOD_AT_READ_UID_AND_INDEX_MATCH' in model
+          assert 'PLAYER_PERIOD_EOS_UNKNOWN_SAME_REF' in model
+          assert 'PLAYER_PERIOD_EOS_UNKNOWN_LATE_FLOW_SAME_CALLBACK' in model
+          assert 'testNav41RejectUidOnlyAndOldPeriodSameUidNotEdition' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'holderSelect.getDeclaredMethod(' in src
+          assert 'HOLDER_OTHER_SELECT_SAME_AT_READ' in model
+          assert 'LIVE_PERIOD_DIRECT_HOLDER_LO96_SOURCE_PRESENT' in model
+          assert 'LIVE_PERIOD_SCOPED_WRAPPER_FLOW_ALBUM_MATCH' in model
+          assert 'LIVE_PERIOD_SCOPED_ALBUM_NO_LINK_WRAPPER_ABSENT' in model
+          assert 'LIVE_PERIOD_SCOPED_TCA_BIRTH_NO_TRACK_SCOPE' in model
+          assert 'testNav36OriginalTcaBirthCategories' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'testNav35DifferentPlayerWrapperHasExactReason' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'installNativeTcaCreatorScopeHook(loader);' in src
+          assert 'PrivateTcaTrackCreatorTarget' in src
+          assert 'currentNativeTcaCreatorOwner()' in src
+          assert 'enterNativeTcaCreatorTrackScope(' in src
+          stage=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'TCA_CREATOR_WRAPPER_ALBUM_LINK' in stage
+          assert 'TCA_CREATOR_FLOW_LATER_SAME_TRACK' in stage
+          assert 'testNav38CreatorTrackLaterFlowExactIdentity' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'testNav37ExactTcaCreatorTrackFieldLinksWrapperAndAlbum' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'testNav37NullCreatorTrackFieldShadowsOuterTrackScope' in Path('android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java').read_text()
+          assert 'classifyNativeTrackAlbumForWrapper' in Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'HOLDER_OTHER_SELECT_SAME_AT_READ' in model
+          assert 'HOLDER_SELECT_ENTER_EXACT' in model
+          assert 'LIVE_PERIOD_HOLDER_WRAPPER_NULL_AT_READ' in model
+          assert 'NATIVE_PERIOD_ADAPTER_SCOPE_ENTER' in model
+          assert 'LIVE_PERIOD_ADAPTER_MAPPED' in model
+          assert 'NATIVE_PERIOD_FACTORY_IN_SCOPE' in model
+          assert 'rendererBase.getDeclaredMethod("default")' in src
+          assert 'rendererBase.getDeclaredMethod("getState")' in src
+          assert 'onRendererTypeStateRead(' in src
+          assert 'onRendererTypeStateUnavailable(' in src
+          assert 'signedFlagsBase.getDeclaredMethod(' in src
+          assert 'Object flag=bufferEosGetter.invoke(nativeBuffer,Integer.valueOf(4));' in src
+          assert 'DIRECT_LO96_TARGET_STREAM_NON_EOS' in model
+          assert 'periodAdapterStreamMatch || directLo96CurrentNonEos' in model
+          assert 'BUFFER_EOS_ACCESS' in model
+          assert 'ENGINE_AUDIO_TYPE1_STATE2_BUFFER_NON_EOS' in model
+          assert 'engineAudioState2BufferUnavailable' in model
+          assert 'selector.getDeclaredMethod("try",holder,nativeRenderer)' in src
+          assert 'RENDERER_COMPARATOR' in model
+          assert 'onRendererComparatorResult' in model
+          assert 'ENGINE_COMPARATOR_TYPE1_STATE2_READ_RESULT_TRUE' in model
+          assert 'ENGINE_COMPARATOR_TYPE1_STATE2_READ_RESULT_TRUE_MINUS4' in model
+          assert 'rendererComparatorHooked' in src
+          assert 'return original;' in src
+          assert 'ENGINE_AUDIO_TYPE1_STATE2_RETURN_MINUS4' in model
+          assert 'ENGINE_HOLDER_RENDERER_TYPE_OTHER' in model
+          assert 'ENGINE_HOLDER_TYPE1_STATE_NOT2' in model
+          assert 'ENGINE_HOLDER_TYPE_STATE_UNAVAILABLE' in model
+          assert 'engine.getDeclaredMethod("catch"' in src
+          assert 'Class.forName("[LR29;",false,loader)' in src
+          assert 'setEngineHolderStreamArrayField(' in src
+          assert 'enterEngine(' in src
+          assert 'exitEngine(' in src
+          assert 'ENGINE_HOLDER_STREAM_ARRAY_MATCH' in model
+          assert 'ENGINE_HOLDER_READ_RETURN_MINUS4' in model
+          assert 'WRAPPER_ADAPTERS_FIELD_NAME' in src
+          assert 'ADAPTER_CHILD_STREAM_FIELD_NAME' in src
+          assert 'nav47PeriodStreamAdapterFieldsReady' in src
+          assert 'setExactActivePeriodStreamFields(' in src
+          assert 'PERIOD_STREAM_ADAPTER' in src
+          assert 'observeRendererStreamAdapter(matchedHolder,stream)' in model
+          assert 'PERIOD_ADAPTER_STARTED_NON_EOS_SOURCE_MATCH' in model
+          assert 'adapterChildStreamField.get(rendererStream)' in model
+          assert 'originalPeriodIdStillCurrent(live.engine.get(),live.holder.get())' in model
+
+          assert 'private static final String PACKAGE = "pro.celikom.yandex.nativeclonelab";' in src
+          print('NAV17_EXACT_RENDERER_OBSERVER_SCOPE_PASS')
+          PY
+      - name: Run A1-386 proven exact publisher reload ticket tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="android/native-yandex-hooklab"
+          base="$root/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          fixture="$root/tests/a1-386-publisher-reload/src"
+          build="$RUNNER_TEMP/a1-406-publisher-reload"
+          mkdir -p "$build"
+          javac -encoding UTF-8 --release 17 -d "$build" \
+            "$base/NativePublisherTransport.java" \
+            "$base/NativeCurrentSong.java" \
+            "$base/NativeYandexTrackLink.java" \
+            $(find "$fixture" -name '*.java' -type f | sort)
+          java -cp "$build" pro.celikom.a1exitwitness.NativePublisherReloadTicketTest
