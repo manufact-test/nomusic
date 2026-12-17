@@ -981,18 +981,25 @@ final class NativeRendererStreamEvidence {
      */
     static final class OwnerFreshAudioTicket {
         final FreshPublisherSourceTicket before;
+        final WeakReference<Object> initialPlayer,initialEngine;
         boolean selectedOriginalRead, selectedAlternateRead;
         int originalProbeCount, alternateProbeCount;
-        OwnerFreshAudioTicket(FreshPublisherSourceTicket before) {
+        OwnerFreshAudioTicket(FreshPublisherSourceTicket before,
+                Object player,Object engine) {
             this.before=before;
+            this.initialPlayer=new WeakReference<>(player);
+            this.initialEngine=new WeakReference<>(engine);
         }
     }
     private OwnerFreshAudioTicket ownerFreshAudioTicket;
 
     synchronized OwnerFreshAudioTicket armOwnerFreshAudioTicket(String trackId) {
         FreshPublisherSourceTicket before=armFreshPublisherSourceReload(trackId);
-        if(before==null)return null;
-        OwnerFreshAudioTicket ticket=new OwnerFreshAudioTicket(before);
+        OriginalPlayerEngineLink current=originalPlayerEngineLink;
+        if(before==null||current==null||current.player.get()==null
+                ||current.engine.get()==null)return null;
+        OwnerFreshAudioTicket ticket=new OwnerFreshAudioTicket(before,
+            current.player.get(),current.engine.get());
         ownerFreshAudioTicket=ticket;
         return ticket;
     }
@@ -1015,6 +1022,8 @@ final class NativeRendererStreamEvidence {
                 ||player.setterGeneration!=setter.generation
                 ||setter.source.get()!=source||player.source.get()!=source
                 ||player.engine.get()!=engine
+                ||player.player.get()!=ticket.initialPlayer.get()
+                ||engine!=ticket.initialEngine.get()
                 ||!isExactCurrentSourceTrackIdentity(
                     ownerCurrentOriginalSourceLink(ticket.before.trackId)))return false;
         return "MATCH".equals(ownerSelectedPeriodStatus(engine,holder,source));
@@ -1028,6 +1037,11 @@ final class NativeRendererStreamEvidence {
             ticket.before,minAfterResponse);
         if(!"FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(fresh))
             return fresh;
+        OriginalPlayerEngineLink samePlayer=originalPlayerEngineLink;
+        if(samePlayer==null||samePlayer.player.get()==null
+                ||samePlayer.player.get()!=ticket.initialPlayer.get()
+                ||samePlayer.engine.get()!=ticket.initialEngine.get())
+            return "FRESH_SOURCE_DIFFERENT_PLAYER_OR_ENGINE";
         if(requireAlternate)
             return ticket.selectedAlternateRead
                 ?"FRESH_CELIKOM_SOURCE_AND_POSITIVE_ALT_READ"
