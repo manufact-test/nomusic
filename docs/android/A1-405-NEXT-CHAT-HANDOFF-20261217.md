@@ -1,7 +1,7 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE OWNER 24025562 BUILD SUCCESS; HONOR50 RUNTIME NOT ACCEPTED  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; FULL AUDIO MATRIX NOT YET RECORDED; STATUS TWO-CASE OWNER 24025562 ON HONOR50: APPROVED CONTROL, TWO NOT_INDEXED; ACTION ID BLOCKER OPEN  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
 **Последний source/build commit до документационной консолидации:** 167e17cdcb20733646a058f15686eac5a43fce28. После него в рамках этой консолидации добавляются только docs; перед работой всё равно проверить live HEAD и последние commits.
@@ -13,6 +13,17 @@
 Не начинай с изменений аудиокода. 17.12.2026 владелец прямо подтвердил, что последняя установленная APK вернула слышимую подмену; позднее найденный документ «Диагностический отчёт и план» прямо связывает этот результат с 24025560 на HONOR 50. Поэтому по слышимой аудиоподмене есть owner-positive evidence, не заставлять владельца повторять тот же тест. При этом полный матричный тест оригиналов/переключений/паузы в доступной доказательной базе не зафиксирован; не объявлять окончательное принятие всего A1-405. Аудиокод заморожен. Следующая работа — единая status-only проверка двух кейсов: «Хлоп-хлоп» (неузнанная своя песня) и «Моя волна» (отсутствующая в каталоге версия). Оба кейса проходят через одно установленное APK, один прогон и одну диагностику; никаких слепых правок.
 
 Не проси повторно объяснять историю «Хлоп-Хлоп», заново присылать скриншоты или тестировать несколько промежуточных APK. Вся известная история и точные ограничения записаны в HISTORY ledger.
+
+## CRITICAL OWNER RESULT — 24025562 tested on HONOR 50, 17.12.2026
+
+**Read the new canonical evidence file first:** `docs/android/A1-405-OWNER-24025562-TWO-CASE-EVIDENCE-20261217.md`.
+
+- Owner supplied full diagnostic `CELIKOM-A1-Diagnostics-1797491768867.txt` (SHA-256 `6d724acbd9034f3ef5cebc045f5197c5454c6dfb864890902da676c3790c917a`; raw file is an attachment and **not committed to Git**), plus **three screenshots**. This supersedes older “owner runtime pending” notes for **statuses**. The report does NOT explicitly confirm audible CELIKOM playback in this test.
+- «Хлоп-хлоп», **rev 5/corr 36**: diagnostic `K42498648_T1_A0_L1_D1_E0`, actual 163360 ms. **Only artist differs**: Android displays `Птаха, GUF`, historical approved catalog record `GUF, Птаха`. Title/album/duration match. Server returns `UNKNOWN/NOT_INDEXED`, CTA S0/U0. **Exact root cause identified.** Do not add generic artist permutation or synthetic known-track success.
+- «Как в 2010», **rev 4/corr 30**: `APPROVED`, `WINDOW_MATCHED_ID VERIFIED`, `CTA_S0_U0` — correct.
+- Ordinary My Wave / «На берегу неба» by Дима Билан screenshot: `NOT_INDEXED`, both CTAs closed, undesired UX. The log shows unrelated unmatched metadata requests **rev 2/corr 17 (242980 ms)** and **rev 3/corr 24 (208690 ms)**; raw labels are intentionally not logged, so don't assert which specific revision is Bilan. Both are `HTTP JSON RESPONSE` with `UNKNOWN/NOT_INDEXED`; not a network error. `METADATA_FIELD_AUDIT` on these unrelated songs compares against the known «Хлоп-хлоп» reference and is NOT their per-song diagnostic.
+- Architectural blocker: server metadata lookup matches only **existing catalogue rows** on exact 4 fields. A genuinely nonindexed song yields UNKNOWN without a catalogue Publisher Track ID; Android cannot lawfully return NONE or enable Suggest/Upload. Extension uses authoritative Yandex track ID, which allows exact `state(service,id)` to return NONE. We need reliable *current-song-attested Publisher identity*, not different UI text or guessed MediaSession ID. Audio and existing exact source-setter, FileInfo, Cipher etc remain frozen. No production DB/server changes, no variant 3.
+- **Do not request another owner diagnostic APK now.** Evidence is sufficient to define both blockers. Research only status-side safe attestation/ID plumbing (and/or discuss authorized catalog metadata correction without changing production automatically); use JVM/HTTP/JS tests, stale A→B→A, and protected-diff gates. No new APK before a defensible source-only fix.
 
 ## 1. Точка старта и текущий candidate
 
