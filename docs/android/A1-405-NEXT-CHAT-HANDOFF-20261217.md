@@ -1,10 +1,10 @@
 # CELIKOM Android A1-405 — текущее ДЗ следующему чату
 
 **Дата:** 17.12.2026  
-**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; STATUS-ONLY METADATA-FIRST CURRENT-ID FALLBACK IMPLEMENTED; TEST-ONLY #50002427774 PASS; ANDROID SOURCE COMPILE #50002197569 RUNNING; NO NEW APK BUILT  
+**Статус:** AUDIO 24025560 OWNER AUDIBLE RESTORED; STATUS-ONLY METADATA-FIRST CURRENT-ID FALLBACK IMPLEMENTED; TEST-ONLY #50003000516 PASS; ANDROID SOURCE COMPILE #50002197569 PASS; NEXT OWNER APK 24025563 NOT YET BUILT  
 **Repo:** manufact-test/nomusic  
 **Единственная рабочая ветка:** experiment/android-a1-405-combined-owner-honor50-20261214  
-**Status source commit:** `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`. **Latest test/docs commit:** `dc6a9ad0597c8c3bdeb8d632c917c58f8cdba55f`. Проверять live HEAD перед дальнейшей работой.
+**Status source commit:** `98fc50ef8b533cddca74d1d71cc0a5b39c618c28`. **Latest status contract test commit:** `1040df192d90030b2d333e5535ab4f074e8ceebd`. Test-only #50003000516 PASS; source compile #50002197569 PASS. Проверять live HEAD перед дальнейшей работой.
 
 > Сначала прочитать этот документ и A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md. Старые handoff-документы ниже — только история. Не выполнять их прежние инструкции без сверки с этим ДЗ.
 
@@ -42,7 +42,7 @@ This section supersedes the earlier conclusion below that the current MediaSessi
 - «Как в 2010», **rev 4/corr 30**: `APPROVED`, `WINDOW_MATCHED_ID VERIFIED`, `CTA_S0_U0` — correct.
 - Ordinary My Wave / «На берегу неба» by Дима Билан screenshot: `NOT_INDEXED`, both CTAs closed, undesired UX. The log shows unrelated unmatched metadata requests **rev 2/corr 17 (242980 ms)** and **rev 3/corr 24 (208690 ms)**; raw labels are intentionally not logged, so don't assert which specific revision is Bilan. Both are `HTTP JSON RESPONSE` with `UNKNOWN/NOT_INDEXED`; not a network error. `METADATA_FIELD_AUDIT` on these unrelated songs compares against the known «Хлоп-хлоп» reference and is NOT their per-song diagnostic.
 - Previous blocker conclusion is superseded by the owner correction above. The exact metadata resolver still runs first and preserves unique catalogue matches; after definitive `NOT_INDEXED`, the status-only consumer now queries the exact canonical current-song ID already present in the selected MediaSession snapshot. This lets a genuinely absent song resolve to `NONE` and use the existing Suggest/Upload APIs without inventing another identity source. No production DB/server changes, no variant 3.
-- **Do not request another owner diagnostic APK now.** Evidence is sufficient to define both blockers. Research only status-side safe attestation/ID plumbing (and/or discuss authorized catalog metadata correction without changing production automatically); use JVM/HTTP/JS tests, stale A→B→A, and protected-diff gates. No new APK before a defensible source-only fix.
+- Do not create a diagnostic-only APK series. After the passing test-only and source-compile gates, build **one** owner APK 24025563 as UPDATE_EXISTING over the installed 24025562, then perform one owner pass of the same three songs and one diagnostic. No production DB/server changes.
 
 ## 1. Точка старта и текущий candidate
 
@@ -143,7 +143,7 @@ Commit 4eef95a5dda1 explicitly added state.song.album to the status-only call to
 - Владелец уточнил 17.12.2026: нужна **ОДНА** owner APK для обоих случаев, «Хлоп-хлоп» и «Моя волна» с обычной песней без CELIKOM-версии. Не выпускать отдельно диагностическую APK для одного трека.
 - Сообщение «Не удалось проверить версию песни CELIKOM» на успешный metadata lookup `UNKNOWN/NOT_INDEXED` путает неиндексированную песню с HTTP error. При этом `NOT_INDEXED` нельзя юридически/технически объявлять подтверждённым `NONE` (возможна несовпадающая запись каталога).
 - В статусном `NativeWindowSongPresence.View.label()` введён честный текст для `NOT_INDEXED`. Теперь это промежуточный ответ metadata-first поиска: он запускает точный status GET по уже имеющемуся canonical current-song ID. Сам `NOT_INDEXED` не становится `NONE`; кнопки открываются только после ответа `NONE` от exact status endpoint. Для `http_5xx`, `http_429`, авторизации прежние ошибки сохраняются.
-- `WINDOW_IDENTITY_AUDIT` со статусным trace context сообщает enum-класс: `EXACT_PUBLISHER`, `METADATA_WITH_ALBUM`, `METADATA_EMPTY_ALBUM`, `METADATA_MISSING_TITLE`, `METADATA_MISSING_ARTIST`, `METADATA_INVALID_DURATION`, `SIGNED_OUT`, `NO_VISIBLE_SONG`. Никаких raw title/artist, ID, токенов, аудио. Сопоставлять с уже существующим `METADATA_HTTP_RESULT` / `WINDOW_STATUS_APPLY` по revision/corr. Если точного Publisher ID нет и сервер возвращает NOT_INDEXED, не утверждать автоматически, что запись отсутствует у Яндекса или в каталоге.
+- `WINDOW_IDENTITY_AUDIT` со статусным trace context сообщает enum-класс: `EXACT_TRACK_ID`, `METADATA_WITH_ALBUM`, `METADATA_EMPTY_ALBUM`, `METADATA_MISSING_TITLE`, `METADATA_MISSING_ARTIST`, `METADATA_INVALID_DURATION`, `SIGNED_OUT`, `NO_VISIBLE_SONG`. Никаких raw title/artist, ID, токенов, аудио. Сопоставлять с уже существующим `METADATA_HTTP_RESULT` / `WINDOW_STATUS_APPLY` по revision/corr. Если точного Publisher ID нет и сервер возвращает NOT_INDEXED, не утверждать автоматически, что запись отсутствует у Яндекса или в каталоге.
 - Java regression tests проверяют каждую identity-категорию, safe NOT_INDEXED text и отсутствие превращения UNKNOWN в NONE. Full HTTP/Java/JS workflow #49927952945 SUCCESS; after workflow-version adjustment workflow #49928129314 SUCCESS. Source compile for the latest Java source commit `5c6169d` must be checked before owner build.
 - Ранее отдельно собранный 24025561 был только «Хлоп-хлоп» evidence и **не должен устанавливаться**. Утверждённая цель — единая 24025562 после зелёных тестов и source compile, с одним owner-проходом: approved CELIKOM песня → «Хлоп-хлоп» → обычная «Моя волна» → один диагностический TXT. Не создавать дополнительные APK.
 
