@@ -102,6 +102,9 @@ public final class CelikoFileInfoResponsePatcherTest {
             playing,replacement,exactId).applied,"OWNER_SNAPSHOT_PATCHED");
         check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
             "999999999") == 0,"WRONG_TRACK_CANNOT_RESTORE");
+        check("NO_SNAPSHOT_FOR_CURRENT_SIGNED_TRACK".equals(
+            CelikoFileInfoResponsePatcher.currentTrackToggleFailureReason(
+                "999999999",false)),"WRONG_TRACK_REASON_FIXED");
         check(replacement.equals(playing.downloadInfo.url),
             "WRONG_TRACK_DID_NOT_MUTATE");
         check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
@@ -114,6 +117,9 @@ public final class CelikoFileInfoResponsePatcherTest {
             "ALL_ORIGINAL_FIELDS_RESTORED");
         check(CelikoFileInfoResponsePatcher.restoreOriginalForCurrentTrack(
             exactId)==0,"REPEATED_STOP_IS_IDEMPOTENT");
+        check("DTO_ALREADY_IN_TARGET_MODE".equals(
+            CelikoFileInfoResponsePatcher.currentTrackToggleFailureReason(
+                exactId,false)),"REPEATED_STOP_REASON_FIXED");
         String newer="https://api.celikom.com/api/v1/audio/123456?token=def&expires=1900000001&sid=8";
         check(CelikoFileInfoResponsePatcher.reapplyAlternateForCurrentTrack(
             exactId,"https://other.invalid/file.mp3")==0,
@@ -136,6 +142,9 @@ public final class CelikoFileInfoResponsePatcherTest {
                 &&"https://storage.yandex.net/original-a"
                     .equals(playing.downloadInfo.url),
             "FAILED_REAPPLY_HAS_NO_PARTIAL_WRITES");
+        check("DTO_FIELDS_CHANGED_AFTER_PATCH".equals(
+            CelikoFileInfoResponsePatcher.currentTrackToggleFailureReason(
+                exactId,true)),"PUBLISHER_DIVERGENCE_REASON_FIXED");
                 System.out.println("CELIKOM_FILEINFO_RESPONSE_REPLACEMENT_PASS");
     }
 }
