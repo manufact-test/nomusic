@@ -1,3 +1,8 @@
+Current authorized extension correction: **0.4.107**, 17 December 2026.
+Read `CELIKOM-EXTENSION-107-DISABLED-BUTTON-CONTRAST-20261217.md` for the disabled
+Original button contrast-only CSS adjustment. Preserve all 0.4.106 behavior.
+Private owner delivery only; appearance acceptance pending.
+
 Current authorized extension correction: **0.4.106**, 17 December 2026.
 Read `CELIKOM-EXTENSION-106-ORIGINAL-BUTTON-20261217.md` for the small Original
 button eligibility/stale-click fix. Preserve accepted 0.4.105 playback logic.

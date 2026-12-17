@@ -69,6 +69,12 @@ button:disabled {
   opacity: 0.42;
 }
 
+button[data-action="restore"]:disabled {
+  opacity: 1;
+  color: #99aaa3;
+  border-color: #60736b;
+}
+
 .wide {
   width: 100%;
 }
