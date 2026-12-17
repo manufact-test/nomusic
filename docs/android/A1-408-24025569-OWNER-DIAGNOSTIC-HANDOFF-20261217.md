@@ -1,4 +1,7 @@
 # CELIKOM Android — A1-408 / owner rejected 24025569 / authoritative next-chat handoff
+
+> **17.12.2026 continuation — source-only diagnostic patch, NOT an audio fix.** Branch code commit `d497b2bb67f2c8efb966371ccb83c5b2febd4eca` + gate test fixes `4b8b3a89f94934536478110614e7b253e5a4defc`. Read-only `inspectExactCurrentPublisherSelection()` now reports a single fixed-category reason per click (deepest verified candidate, bounded 12), separating selector `tCa` wrapper, setter/source generation, original Player/Engine, queue/`SLOT_B`, selected UID/discriminator and holder source. Admission uses ONE synchronized check per candidate, then one fresh revalidation on the publisher player Looper before invoking the signed selector; original fail-closed checks, source/Period and NEXT/PREFETCH fences remain. No audio, grant, account, notification, status presentation, server, Chrome, UI or signed-APK changes. Runtime value of the new code is **not observed on 24025569**, so **the precise failed subpredicate is still unknown**. The previously audited signed 2025 ABI and source/holder wrapping hypotheses remain unproven for these particular four clicks. NO APK 24025570 generated; do not build without an evidence-backed audio correction. Real HONOR 50 original↔CELIKOM listening remains P0 OPEN.
+
 Date: 17 December 2026. **P0 OPEN, OWNER AUDIO FAIL. Do not release an APK or claim that Start/Stop works.**
 
 ## User's non-negotiable acceptance
