@@ -266,15 +266,18 @@ final class NativeCelikomWebPanel {
             // must close the old window before attaching a new one.
             existing.dialog.dismiss();
         }
+        NativeCelikomWebPanel panel=null;
         try {
-            NativeCelikomWebPanel panel=new NativeCelikomWebPanel(
+            panel=new NativeCelikomWebPanel(
                 activity,control,songState,commands,initialAction);
             activePanel=new java.lang.ref.WeakReference<>(panel);
             panel.open();
             return true;
         }catch(Throwable failed) {
-            NativeCelikomWebPanel active=activePanel==null?null:activePanel.get();
-            if(active!=null&&active.web==null)activePanel=null;
+            if(activePanel!=null&&activePanel.get()==panel)activePanel=null;
+            if(panel!=null&&panel.dialog!=null) {
+                try{panel.dialog.dismiss();}catch(Throwable ignored){}
+            }
             return false; // Preserve original app if WebView provider is unavailable.
         }
     }
