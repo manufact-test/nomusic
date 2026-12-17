@@ -83,10 +83,10 @@ jobs:
       # Owner-authorized A1-405 MAINLINE-1 audio regression recovery after source fixes 4837020/886b36b and current test/source-compile PASS.
       # Update over existing installation only; no release or unattended rollout.
       # A1-405 owner audio identity repair: resolve the publisher TrackID from the exact current source setter, never MediaSession.id. Preserve Account/Passport and status UI.
-      # One combined status 24025562 owner candidate after status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
-      # Previous 24025561 was diagnostic-only and NOT for owner installation. Combined 24025562 includes My Wave and Хлоп-Хлоп checks; build only after fresh JVM/HTTP/JS and source compile gates. AUDIO SOURCE FROZEN.
-      # Unified two-case gates: status HTTP/JVM/JS #49928129314 SUCCESS; Android module source compile #49927926372 SUCCESS. Owner installation 24025562 only.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025562'
+      # One combined status 24025563 owner candidate after fresh status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
+      # Previous 24025561 was diagnostic-only; 24025562 was owner-tested and exposed the remaining CTA gate. 24025563 applies the metadata-first current-song fallback. AUDIO SOURCE FROZEN.
+      # Fresh gates: status HTTP/JVM/JS #50002427774 PASS; Android source compile #50002197569 PASS. Next owner install is 24025563 only.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025563'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -363,10 +363,10 @@ jobs:
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025562"
+            echo "АКТУАЛЬНАЯ ПРОВЕРОЧНАЯ APK: versionCode 24025563"
             echo "Status-only lookup на api.celikom.com; исходная музыка и Passport НЕ менялись."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО (ошибка запуска самого эмулятора до установки APK)."
-            echo "HONOR 50: НЕ ПРОВЕРЕНО; APK только обновлением поверх установленной 24025554."
+            echo "HONOR 50: текущая установленная owner APK — 24025562; новая APK только UPDATE_EXISTING поверх неё. Runtime статус ещё не проверен."
             echo "Не удалять приложение, не очищать данные. Проверить статусы/кнопки в обоих режимах."
             echo "Если Android требует удалить старое приложение — остановиться."
             echo
@@ -407,7 +407,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025562 and int(version_code) > 24025561 and int(version_code) > 24025550
+          assert int(version_code) == 24025563 and int(version_code) > 24025562 and int(version_code) > 24025550
 
           receipt = {
               "schema": 1,
@@ -431,7 +431,7 @@ jobs:
               "song_status_state": "CLIENT_INTEGRATION_TESTED_OWNER_UNVERIFIED",
               "song_status_open_item": "Android runtime status and CTA acceptance on HONOR 50 remains unverified",
               "combined_changes": [
-                  "status-only canonical/metadata lookup, pending and CTA safety fixes",
+                  "metadata-first status lookup, NOT_INDEXED current-song ID fallback and CTA gating",
                   "no changes to music, Passport, vendor XAPK, audio grants or backend"
               ],
               "single_apk": True,
