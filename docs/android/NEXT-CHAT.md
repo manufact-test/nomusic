@@ -1,3 +1,21 @@
+# A1-437 next-track-only Start/Stop: SIGNED v24025586 CANDIDATE IN PREPARATION (18 Dec 2026)
+
+**Owner requirement:** retain owner-audible v85 CELIKOM substitution, stop pausing Yandex, make Start/Stop control **future track replacement only**, not live PCM/source switch; display explicit Russian notice that the already playing song does NOT switch, original / CELIKOM applies from the **next track**. Owner is away; do not request new actions or another device. Private UPDATE_EXISTING APK only, NO Store.
+
+**Branch:** `recovery/android-a1-437-next-track-safe-buttons-20261218`, derived from exact owner-audible A1-435 v85 source. This modifies only TWO Android runtime Java files: `ExitCallsiteWitness.java` (mobile Start/Stop control + isolated persistent intent) and `NativeCelikomWebPanel.java` (mobile UI/DOM-only). Frozen grant, FileInfo, Cipher, player, Exo, local media store, Account/Passport, status/Upload/Suggest classes are **blob-identical** to accepted v65/v85.
+
+**Specific fixes:**
+- START only sets an explicit `manual_stop=false` in a **new, isolated v1 preference namespace** (does not import broken 66-84 keys), checks owner entitlement/session via the **existing** auto activation path. It NEVER calls `requestManualCurrentTrackStart`, reselects the current song, seeks, or stops the native player. If current source is already prepared, next-song playback is the safe transition.
+- STOP records `manual_stop=true`, increments owner intent generation, revokes future signed grants via `NativeOwnerControlPlane.stop()` and invalidates pending replay/restore attempts. It NEVER invokes `dispatchExactOwnerPlayerStop` or `MediaSession.stop/pause`. Already-open source is **not** forcibly converted mid-song.
+- Async owner activation callbacks check intent generation while holding the same lock as final status commit; stale START cannot overwrite a newer STOP. Auto activation checks persisted manual Stop on app restart; default is historical automatic ENABLED for a new installation.
+- UI has only Start/Stop, no legacy manual Restore; the upload/suggest and catalogue bits are unchanged. A visible `data-mode-note` below buttons says CELIKOM/original from the next track, not immediately. Header now says neutral `Режим включён/выключен`, not acoustic `Работает`. Native song payload carries `modeEnabled`, and button availability follows the mode.
+- Old `restore()` and low-level player code remain **unreachable from mobile UI**, deliberately retained to avoid high-risk audio cleanup. Historical transport tests that expect Player.stop are *not* used as evidence of correct user STOP.
+
+**Tests before signing:** [GitHub validation #50346952039](https://github.com/manufact-test/nomusic/actions/runs/50346952039) **SUCCESS**, includes six frozen Java blob hashes vs v65, Start/Stop safety checks and real embedded WebPanel JS renderer with notices/CTA, plus A1-405 catalogue/status contract. Source and audio current time default untampered; a signed build is still pending. Further checks in owner build: pinned original signed XAPK, Gradle module, published Java/JS tests, Passport/status, persistent signer, `versionCode 24025586`, single APK and `UPDATE_EXISTING`. **No acoustic acceptance from CI.**
+
+**Owner acceptance for v86:** on approved current CELIKOM song press Stop → no pause or track jump; existing song may still play CELIKOM; NEXT song must play Yandex original. Press Start → no current song pause; NEXT approved song should play CELIKOM. Close/reopen panel, restart app, test unapproved song (original), status Upload/Suggest. If delayed source still misbehaves, diagnose specifically; do NOT blindly extend reselect wait or change audio engine.
+
+---
 # CELIKOM Android A1 — NEXT CHAT
 
 **Первое сообщение для следующего чата:**  
