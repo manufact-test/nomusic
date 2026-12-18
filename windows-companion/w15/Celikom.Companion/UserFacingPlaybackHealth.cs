@@ -19,8 +19,8 @@ public static class UserFacingPlaybackHealth
                 ? new(Severity.Good, "Яндекс.Музыка подключена.")
                 : new(Severity.Neutral, "Нажми «Старт», чтобы обновить модуль CELIKOM.");
         if (native == NativeInstallState.VerifiedVendorUpdate)
-            return new(Severity.Warning,
-                "Яндекс обновился. Нажми «Старт», чтобы безопасно переподключиться.");
+            // A verified update is a normal Start path, not a playback error.
+            return new(Severity.Neutral, "");
         if (native == NativeInstallState.Interrupted)
             return new(Severity.Error, "Подключение прервано. Требуется восстановление.");
         if (native == NativeInstallState.Changed)

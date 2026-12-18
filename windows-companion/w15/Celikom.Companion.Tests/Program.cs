@@ -3790,6 +3790,61 @@ try
         DiagnosticLog.ExportText("5.126.1.0", "ACTIVE", true, true, true,
             diagnosticDirectory: folder).Contains("YandexVersion=5.126.1.0"),
         "W214 private diagnostics retain genuine vendor revision instead of unknown");
+
+    Test(UserFacingPlaybackHealth.Host(Celikom.NativeInstaller.NativeInstallState.VerifiedVendorUpdate,
+        null, false) is { Level: UserFacingPlaybackHealth.Severity.Neutral, Message: "" } &&
+        UserFacingPlaybackHealth.Host(Celikom.NativeInstaller.NativeInstallState.Interrupted,
+            null, false).Level == UserFacingPlaybackHealth.Severity.Error,
+        "W222 verified vendor update needs no red reconnect warning; interrupted installation stays actionable");
+    var deliveryProof = updateRelease with { Version = new Version(0, 24, 94, 0), Sha256 = new string('c', 64) };
+    UpdateDeliveryJournal ManualJournal(string name)
+    {
+        var j = new UpdateDeliveryJournal(name, Path.Combine(folder, "manual-delivery"));
+        j.Observe("celikom", "0.24.94", deliveryProof.Sha256, "0.24.93.0", "waiting");
+        return j;
+    }
+    var manualJournal = ManualJournal("exact-and-newer");
+    manualJournal.Observe("celikom", "0.24.93", new string('b', 64), "0.24.90.0", "failed", "NETWORK_UNAVAILABLE");
+    manualJournal.Observe("celikom", "0.24.95", new string('a', 64), "0.24.93.0", "waiting");
+    manualJournal.Observe("celikom", "0.24.94", new string('d', 64), "0.24.93.0", "waiting");
+    var reconciled = await StableUpdateDeliveryReconciliation.ReconcileAsync(manualJournal,
+        deliveryProof.Version, true, () => Task.FromResult(deliveryProof), () => true);
+    Test(reconciled == 2 && manualJournal.Snapshot().Single(e => e.Identity == deliveryProof.Sha256)
+        is { Stage: "success", Reason: "MANUAL_INSTALL_VERIFIED" } &&
+        manualJournal.Snapshot().Single(e => e.Target == "0.24.93")
+        is { Stage: "success", Reason: "NEWER_VERSION_VERIFIED", Failures: 1, LastFailure: "NETWORK_UNAVAILABLE" },
+        "W222 exact verified manual install closes waiting; newer verified install closes older goal without erasing its failure");
+    Test(manualJournal.Snapshot().Where(e => e.Identity != deliveryProof.Sha256 && e.Target != "0.24.93")
+        .All(e => e.Stage == "waiting"),
+        "W222 a version string cannot confirm another package digest or a future target");
+    var noProofJournal = ManualJournal("verification-fails");
+    bool verificationFailed = false;
+    try { await StableUpdateDeliveryReconciliation.ReconcileAsync(noProofJournal,
+        deliveryProof.Version, true, () => Task.FromException<StableUpdateManifestVerifier.VerifiedRelease>(
+            new IOException("SIGNED_MANIFEST_OR_INSTALLED_PAYLOAD_INVALID")), () => true); }
+    catch (IOException) { verificationFailed = true; }
+    Test(verificationFailed && noProofJournal.Snapshot().Single().Stage == "waiting",
+        "W222 failed signature/payload verification or offline manifest cannot manufacture installed success");
+    var switchedJournal = ManualJournal("account-switched");
+    Test(await StableUpdateDeliveryReconciliation.ReconcileAsync(switchedJournal,
+        deliveryProof.Version, true, () => Task.FromResult(deliveryProof), () => false) == 0 &&
+        switchedJournal.Snapshot().Single().Stage == "waiting",
+        "W222 old account proof cannot acknowledge a report after account switch/close");
+    Test(await StableUpdateDeliveryReconciliation.ReconcileAsync(switchedJournal,
+        deliveryProof.Version, true, () => Task.FromResult(deliveryProof with { Version = new Version(0, 24, 93) }),
+        () => true) == 0 && switchedJournal.Snapshot().Single().Stage == "waiting",
+        "W222 signed identity for another running version cannot close a manual installation report");
+    var supervisorJournal = ManualJournal("supervisor-owned-current");
+    supervisorJournal.Observe("celikom", "0.24.93", new string('b', 64), "0.24.90.0", "waiting");
+    Test(await StableUpdateDeliveryReconciliation.ReconcileAsync(supervisorJournal,
+        deliveryProof.Version, false, () => Task.FromResult(deliveryProof), () => true) == 1 &&
+        supervisorJournal.Snapshot().Single(e => e.Target == "0.24.94").Stage == "waiting",
+        "W222 current supervised transaction still requires Supervisor Healthy; only the older goal is superseded");
+    var persistedManual = new UpdateDeliveryJournal("exact-and-newer", Path.Combine(folder, "manual-delivery"));
+    Test(persistedManual.Snapshot().Count(e => e.Stage == "success") == 2 &&
+        await StableUpdateDeliveryReconciliation.ReconcileAsync(persistedManual,
+            deliveryProof.Version, true, () => Task.FromResult(deliveryProof), () => true) == 0,
+        "W222 manual acknowledgements persist across restart and are idempotent");
     var deliveryFolder = Path.Combine(folder, "delivery");
     var delivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
     var firstDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "downloading");

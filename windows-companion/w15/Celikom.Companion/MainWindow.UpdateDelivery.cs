@@ -26,6 +26,7 @@ public sealed partial class MainWindow
         _deliveryJournal = null;
         _deliveryBinding = binding;
         _deliveryNextSend = DateTimeOffset.MinValue;
+        _deliveryNextInstalledVerification = DateTimeOffset.MinValue;
         try { _deliveryJournal = new UpdateDeliveryJournal(binding); }
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
         return _deliveryJournal;
@@ -119,7 +120,7 @@ public sealed partial class MainWindow
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
     }
 
-    private void ConfirmStableDeliveryHealth(UpdateDeliveryJournal journal)
+    private bool? ConfirmStableDeliveryHealth(UpdateDeliveryJournal journal)
     {
         try
         {
@@ -137,8 +138,31 @@ public sealed partial class MainWindow
                 journal.Observe("celikom", state.TargetVersion, state.TargetSha256,
                     AppUpdateManager.RunningVersion.ToString(), stage,
                     stage == "blocked" ? "MANUAL_RECOVERY_CONSUMED_TARGET" : "");
+            return versionMatches; // this exact target remains Supervisor-owned
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or CryptographicException) { }
+        catch (IOException ex) when (ex.Message == "STABLE_ROLLBACK_RECORD_MISSING") { return false; }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or CryptographicException) { return null; }
+    }
+
+    private DateTimeOffset _deliveryNextInstalledVerification;
+    private async Task ConfirmManualStableDeliveryAsync(UpdateDeliveryJournal journal, bool includeCurrent)
+    {
+        if (_closing || _stableUpdateCheckBusy || _integrationBusy || _updatingApplication ||
+            DateTimeOffset.UtcNow < _deliveryNextInstalledVerification ||
+            !journal.Snapshot().Any(e => StableUpdateDeliveryReconciliation.Eligible(
+                e, AppUpdateManager.RunningVersion, includeCurrent)) ||
+            !StableUpdateTrustConfiguration.TryGetProduction(out var trust) || trust is null) return;
+        _deliveryNextInstalledVerification = DateTimeOffset.UtcNow.AddMinutes(2);
+        try
+        {
+            await StableUpdateDeliveryReconciliation.ReconcileAsync(journal, AppUpdateManager.RunningVersion,
+                includeCurrent,
+                () => Task.Run(() => StableUpdateBootstrapper.FetchInstalledManifestReleaseAsync(
+                    trust.OfficialOrigin, trust.ManifestPublicKeyDer)),
+                () => !_closing && CurrentDeliveryJournal() == journal &&
+                    !_stableUpdateCheckBusy && !_integrationBusy && !_updatingApplication);
+        }
+        catch { DiagnosticLog.Record("UPDATE_DELIVERY_IDENTITY_CHECK_DEFERRED"); }
     }
 
     private async Task UpdateDeliveryTickAsync()
@@ -151,7 +175,10 @@ public sealed partial class MainWindow
             if (journal is null) return;
             var binding = _deliveryBinding;
             ObserveYandexDelivery();
-            ConfirmStableDeliveryHealth(journal);
+            var supervisorOwnsCurrent = ConfirmStableDeliveryHealth(journal);
+            if (supervisorOwnsCurrent.HasValue)
+                await ConfirmManualStableDeliveryAsync(journal, includeCurrent: !supervisorOwnsCurrent.Value);
+            if (_deliveryBinding != binding || _closing) return;
             var now = DateTimeOffset.UtcNow;
             var pending = journal.Snapshot().Where(e => e.Kind == "celikom" &&
                 e.Stage is not ("success" or "blocked" or "verifying" or "installing") &&

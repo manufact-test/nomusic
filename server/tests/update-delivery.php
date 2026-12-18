@@ -39,6 +39,14 @@ try {
         foreach([['target'=>'https://signed.invalid/token'],['reason'=>'<script>'],['attempts'=>-1],['stage'=>'audio_authorized']] as $invalid){
             try{UpdateDeliveryService::normalize([...$data,...$invalid]);throw new RuntimeException('unsafe_report_accepted');}catch(InvalidArgumentException){}
         }
+        $manual=[...$data,'identity'=>str_repeat('c',64),'target'=>'0.24.93','current'=>'0.24.94.0',
+            'stage'=>'success','reason'=>'NEWER_VERSION_VERIFIED','revision'=>3];
+        $service->receive($session,$manual);
+        $manualView=(new UpdateDeliveryAdminView($pdo))->render(['update_kind'=>'celikom','target'=>'0.24.93']);
+        expect(str_contains($manualView,'Установлена более новая версия'),'Newer verified install is distinct from exact target installation');
+        $service->receive($session,[...$manual,'stage'=>'waiting','reason'=>'','revision'=>2]);
+        $q=$pdo->prepare('SELECT stage FROM update_deliveries WHERE user_id=? AND installation_id=? AND identity_hash=?');
+        $q->execute([$user,$device,$manual['identity']]);expect($q->fetchColumn()==='success','Late waiting cannot undo verified newer install');
         $foreign=['user_id'=>$user,'installation_id'=>'44444444-4444-4444-8444-444444444444'];
         try{$service->receive($foreign,$data);throw new RuntimeException('foreign_device_accepted');}catch(InvalidArgumentException){}
         $config=require dirname(__DIR__).'/config/app.php';$config['auth_enabled']=true;
