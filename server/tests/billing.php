@@ -91,6 +91,7 @@ try {
         $cfg['api_enabled']=true; $cfg['auth_enabled']=true;
         $cfg['entitlement_enabled']=true; $cfg['paid_entitlement_enabled']=true;
         $cfg['test_api_token']=str_repeat('private-test-token-',3);
+        $cfg['audio_signing_key']=str_repeat('paid-regression-signing-',3);
         $app=new Application($cfg);
         $headers=['Authorization'=>'Bearer '.$access];
         $decision=$app->handle('GET','/api/v1/entitlement',headers:$headers);
