@@ -505,3 +505,5 @@ jobs:
           retention-days: 14
 
 # A1-428: owner requested a single signed update candidate; P0 audible proof remains owner-only.
+
+# A1-428 OWNER-AUTHORIZED PRIVATE SIGNED UPDATE: explicit one-candidate gate, 2026-12-18.
