@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A1-437 safety contract: only next-track user intent may change, never live audio.
 
-This gate pins the five unchanged owner-audible audio/control sources and
+This gate pins the four unchanged owner-audible audio/control sources and
 checks the precise mobile product controls. It does NOT prove acoustic output.
 """
 from pathlib import Path
@@ -17,7 +17,6 @@ WEB = (JAVA / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 OWNER = (JAVA / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 # Original Git blob hashes from accepted 5ea0544, same as the v85 module.
 FROZEN_V65 = {
-    "NativeCelikomNotification.java": "03dca7398d1ab42c543d3e61f85dd90e365972ee",
     "NativeOwnerControlPlane.java": "8b30cdfb02258f2c87cc09afdbb2cb2fbe0f6021",
     "CelikoFileInfoResponsePatcher.java": "53bdd1c403a5046f4f1ee9463a6165537072b7f6",
     "NativeRendererStreamEvidence.java": "3cf2e5a98f3c5aaf8a5837b97840f9e0e22cea8e",
@@ -48,6 +47,16 @@ class NextTrackOnlyProductContract(unittest.TestCase):
                     ["git", "hash-object", str(JAVA / name)], cwd=ROOT, text=True
                 ).strip()
                 self.assertEqual(old_sha, actual)
+
+    def test_notification_ui_actions_do_not_control_audio(self):
+        notification=(JAVA / "NativeCelikomNotification.java").read_text(encoding="utf-8")
+        self.assertIn('EXTRA_ACTION', notification)
+        self.assertIn('state.signedIn', notification)
+        self.assertIn('state.song!=null', notification)
+        for forbidden in ("dispatchExactOwnerPlayerStop", "stopExactCurrentPlayer",
+                          "seekTo(", "playFromMediaId(", "control.stop()",
+                          "NativePublisherTransport.stop("):
+            self.assertNotIn(forbidden, notification)
 
     def test_mobile_stop_only_revokes_future_grants_never_stops_yandex_player(self):
         dispatch = section(EXIT, "@Override public void stop() {", "@Override public void restore() {")
