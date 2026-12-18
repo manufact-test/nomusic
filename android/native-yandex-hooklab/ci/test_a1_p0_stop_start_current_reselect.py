@@ -75,6 +75,21 @@ class P0CurrentSourceReloadContracts(unittest.TestCase):
         self.assertNotIn("controls.pause()",stop)
         self.assertNotIn("dispatchExactOwnerPlayerStop",stop)
 
+    def test_latest_intent_wins_over_stale_inflight_start(self):
+        manual=section(EXIT,"@Override public void start() {",
+                       "@Override public void stop() {")
+        self.assertIn("ownerPublisherStartAttempt=null",manual)
+        self.assertIn("ownerManualStartSong=pressed",manual)
+        auto=section(EXIT,"private synchronized void autoStartOwnerIfSession(Activity activity) {",
+                     "private void requestManualCurrentTrackStart(")
+        self.assertIn("boolean superseded;",auto)
+        self.assertIn("ownerAutoStartInFlight=false;",auto)
+        self.assertIn("requestManualCurrentTrackStart(activity,control,latest)",auto)
+        reselect=section(EXIT,"private void requestManualCurrentTrackStart(",
+                         "/**\\n     * The old unconditional TXT overlay")
+        self.assertIn("requestedIntent!=ownerNextTrackIntentGeneration",reselect)
+        self.assertIn("RESELECT_CANCELLED_BY_NEWER_INTENT",reselect)
+
     def test_position_seek_is_optional_for_start_but_strict_for_restore(self):
         self.assertIn("return prepareInternal(session,pinned,true)",TRANSPORT)
         self.assertIn("return prepareInternal(session,pinned,false)",TRANSPORT)
