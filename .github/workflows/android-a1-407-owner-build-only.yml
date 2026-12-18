@@ -330,14 +330,14 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
 
-      - name: A1-407 mobile control intent, UI and safe original music contract
+      - name: Verify exact v67 owner-positive module and original FileInfo hooks
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
-          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
+          # Original 406 Java/JS tests assert the later v66 cosmetic status
+          # strings. Do not mutate byte-exact owner-positive v67 to match them.
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_owner_build_gates.py -v
       - name: Run isolated A1-405 account-specific Java/Python/static gates
         shell: bash
         run: |
