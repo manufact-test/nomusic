@@ -41,3 +41,11 @@
 - V1 NO-GO только для текущего подварианта: [A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md](A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md).
 
 **Итог данного checkpoint:** стратегия №2 остаётся **проверяемой гипотезой**, но её нельзя «сразу реализовать» из имеющихся current-only компонентов. Следующий hard gate — actual publisher-proven future binding до first-open; никакие произвольные title/time/trackID угадывания не считаются свидетельством.
+
+## A1-446 — первое подтверждение тестами
+
+**GitHub Actions [#50396257719](https://github.com/manufact-test/nomusic/actions/runs/50396257719) — SUCCESS.** 8 негативных тестов PASS, 16 конкретных source contracts PASS, предыдущие signed A1-442/444 одновременно PASS, только read-only. Вывод анализатора `A1_446_EXISTING_CURRENT_ONLY_PATH_NOT_DUAL_FUTURE_READY`, `ready_for_phone_test=false`, `variant_two_fully_ruled_out=false`, `runtime_or_apk_modified=false`.
+
+**Ключевая проверка G1 пока не пройдена:** реальный `FileInfo` перехват не подтверждает, что request относится к N+1, а `claimForNextMetadata` в existing hook не вызывается. Нельзя достоверно выбирать альтернативу из наличия фонового запроса / будущего Track ID. **G2 пока не пройдена:** current-only signed FileStore отзывается на Stop. **G3/G4 не подтверждены** для future, хотя single-source first-open алгоритм в коде есть.
+
+Этот checkpoint завершает проверку *существующих* компонентов варианта 2. Следующий исследовательский вопрос строго один: удаётся ли получить publisher-proven future request→MediaItem/source **до** first-open на signed оригинале. Без него **не** писать dual candidate runtime и не отправлять в главный чат/на HONOR 50.
