@@ -457,17 +457,17 @@ jobs:
           out="$RUNNER_TEMP/celikom-owner-encrypted"
           mkdir -p "$out"
           cat > "$RUNNER_TEMP/celikom-owner-recipient.pub.pem" <<'PUBLIC_KEY'
------BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnKTbwnlfl7wRtZF4S8MB
-aUGvnWHc8qLwsVqCRL27ul6fNmhZrs7cd69EMRtTg7Grsy6ESA+xr1GCIksTpFQq
-aYEfBb15ER726p90AhHnibPOmMPZzgW02kHzvSly6Xdh9wqYSEy93J+sioggyUqR
-8hlwVL7ZTRnqaLv2eOOjN4fV1Y/cgidYBV5jagUN4KzOfZuPo4UEVHqDqBiDx1/q
-gPH5DhqfM7wpbP3gwgGXaPOeLva5UDvKVRo8ltN83SryVAXKx4bsxFEnFGd88H5B
-mIhjaZJ/QvXLOvQOXuiWmvrtsTb9ANdppQ5lIgmejJCEo6Pb2EPmqA6CV8pAU8C8
-NrHUvYoJibWshZYkiZ5pn5ic3yl1XIiPv0kvaQx6tusHkyAj9DfSceYE/UFUrsQZ
-TL9FEPAnM+yb6d/05PAORpkA2dCkq5SchtlKBien4znctN4k/l0fmvUwTeOpM2r2
-73gIgvvPJD2MjQo1m16f7JCnu/4ojzBnihGnEemaOdc1AgMBAAE=
------END PUBLIC KEY-----
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnKTbwnlfl7wRtZF4S8MB
+          aUGvnWHc8qLwsVqCRL27ul6fNmhZrs7cd69EMRtTg7Grsy6ESA+xr1GCIksTpFQq
+          aYEfBb15ER726p90AhHnibPOmMPZzgW02kHzvSly6Xdh9wqYSEy93J+sioggyUqR
+          8hlwVL7ZTRnqaLv2eOOjN4fV1Y/cgidYBV5jagUN4KzOfZuPo4UEVHqDqBiDx1/q
+          gPH5DhqfM7wpbP3gwgGXaPOeLva5UDvKVRo8ltN83SryVAXKx4bsxFEnFGd88H5B
+          mIhjaZJ/QvXLOvQOXuiWmvrtsTb9ANdppQ5lIgmejJCEo6Pb2EPmqA6CV8pAU8C8
+          NrHUvYoJibWshZYkiZ5pn5ic3yl1XIiPv0kvaQx6tusHkyAj9DfSceYE/UFUrsQZ
+          TL9FEPAnM+yb6d/05PAORpkA2dCkq5SchtlKBien4znctN4k/l0fmvUwTeOpM2r2
+          73gIgvvPJD2MjQo1m16f7JCnu/4ojzBnihGnEemaOdc1AgMBAAE=
+          -----END PUBLIC KEY-----
           PUBLIC_KEY
           key_hex="$(openssl rand -hex 32)"
           mac_hex="$(openssl rand -hex 32)"
