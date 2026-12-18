@@ -32,6 +32,15 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(hit["FILEINFO"],2)
         self.assertNotIn("SOURCE",hit)
 
+    def test_exact_typed_shortest_path(self):
+        a,b,c = ("La;","a","()V"), ("Lb;","b","(LtCa;)V"), \
+                ("Lcom/yandex/music/shared/player/content/remote/fileinfo/FileInfoApi;","get","()Ljava/lang/Object;")
+        path=t.shortest_exact_path(a,{a:{b},b:{c}}, {c})
+        self.assertEqual(path,(a,b,c))
+        self.assertTrue(t.describe_hop(b)["has_original_track_wrapper_parameter"])
+        self.assertTrue(t.describe_hop(c)["fileinfo_api"])
+        self.assertFalse(t.describe_hop(a)["player_source_setter"])
+
     def test_graph_cycle_and_negative(self):
         a,b=("La;","a","()V"),("Lb;","b","()V")
         hit,complete=t.bounded_forward_call_graph([a],{a:{b},b:{a}},{"FILEINFO":set()})
