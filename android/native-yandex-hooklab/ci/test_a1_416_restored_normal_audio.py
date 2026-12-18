@@ -19,7 +19,8 @@ class NormalAudioAndManualStop(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.exitNativePlayerSourceSelection();",scope)
         self.assertNotIn("recordOriginalSelection(",scope)
         self.assertNotIn("hook(setNewSource)",scope)
-        self.assertNotIn('Class.forName("A14"',scope)
+        # A14 is the real parameter type of the original cA9 selector.
+        self.assertNotIn('getDeclaredMethod(\n                    "e",source,long.class)',scope)
         self.assertIn("private final boolean nav29FreshSourcePositionHooked=false;",APP)
         self.assertNotIn("nav29FreshSourcePositionHooked=true;",APP)
 
