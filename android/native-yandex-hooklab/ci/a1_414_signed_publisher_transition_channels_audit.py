@@ -40,11 +40,29 @@ MAX_NODE_VISITS = 100000
 MAX_DEPTH = 10
 
 
+def owner_family(method):
+    owner = method[0].lower()
+    if "/shared/player/download2/" in owner:
+        return "PUBLISHER_STREAM_DOWNLOAD2"
+    if "/shared/player/content/remote/fileinfo/" in owner:
+        return "PUBLISHER_FILEINFO_REMOTE"
+    if "offline" in owner or "/download/storage/" in owner:
+        return "OFFLINE_STORAGE_OR_DOWNLOAD"
+    if "cast" in owner or "handoff" in owner:
+        return "PUBLISHER_CAST_HANDOFF"
+    if owner.startswith(("lcom/yandex/music/","lru/yandex/music/")):
+        return "PUBLISHER_OTHER"
+    return "OTHER_OR_OBFUSCATED"
+
+
 def channels_for(method):
     owner, name, proto = method
     if not owner.startswith(("Lcom/yandex/music/", "Lru/yandex/music/")):
         return []
     value = (owner + " " + name).lower()
+    if "/shared/player/download2/" in owner.lower() and not any(
+            x in name.lower() for x in ("offline","downloaded","cache")):
+        return []  # Existing FileInfo stream-fetch package is NOT offline state.
     return [role for role, patterns in CHANNELS.items() if any(word in value for word in patterns)]
 
 
@@ -87,6 +105,7 @@ def describe_hop(method):
     params = audit.parse_types(method[2])
     return {
         "token": original.token(method),
+        "owner_family": owner_family(method),
         "fileinfo_api": method[0] == original.FILEINFO,
         "signed_selector": method == original.SIGNED_SELECTOR,
         "player_source_setter": method == original.SOURCE_SETTER,
