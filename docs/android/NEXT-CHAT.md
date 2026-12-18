@@ -1,3 +1,23 @@
+# АКТУАЛЬНО — 18.12.2026 / A1-428 / CONTROL FIX КАНДИДАТ, P0 AUDIO FAIL
+
+**Установленная 24025580 по-прежнему воспроизводит оригинал. Звук CELIKOM не восстановлен и не подтверждён владельцем. P1 Start/Stop на текущей позиции заблокирована. НОВУЮ APK НЕ СОБИРАТЬ до доказательства причины отсутствия подмены, Android compilation и регрессионных тестов.**
+
+## Подтверждённое по свежему приватному TXT и исходнику v80
+
+Оригинальный приватный `CELIKOM-A1-Diagnostics-1797599390798.txt` найден в личной Library и прочитан напрямую (2312 строк; в публичный GitHub не загружать). В нём auto Start переходит в `ENABLED`, на ручной Start приходит `ALREADY_ENABLED`, затем `GRANT_READY → REPREPARE_REQUESTED → PLAY_FROM_MEDIA_ID → RESELECT_DISPATCHED_WAITING_FOR_APPROVED_FRESH_SOURCE` (в районе строки 639). Далее snapshot той же UI-песни меняет ревизию 3→4, а терминального события `CUSTOMER_PUBLISHER_TRANSPORT START` уже нет.
+
+В установленной recovery-v80 `ExitCallsiteWitness.java` ручной `Commands.start()` сохранял `ownerManualStartSong=pinned` и вызывал `autoStartOwnerIfSession`, который при уже включённом режиме вызывал `requestManualCurrentTrackStart()` и принудительный reselect. При смене ревизии в `publishCurrentCustomerMediaSession` попытка просто обнуляется; 20×250 мс verification выходит по условию `ownerPublisherStartAttempt!=attempt` и не публикует завершение в WebPanel. Это конкретный воспроизводимый по коду путь зависания `Включаем…`. **Не доказано**, что он является всей причиной отсутствия звука: auto Start уже был включён, а owner слышал оригинал.
+
+## Изолированное исправление без подмены музыкального движка
+
+**Кандидат от точной базы установленной v80:** `fix/android-a1-428-v80-control-only-20261218`. Основная пользовательская ветка `experiment/android-a1-408-start-stop-audio-20261217` содержит другие старые аудиоэксперименты; не переносить их в кандидат. В кандидате только `ExitCallsiteWitness.java` (Start идемпотентен, больше не прикрепляет pinned song и не запускает ручной reselect; отмена ожидания при смене ревизии фиксирует терминальное событие и будит UI), `NativeCelikomWebPanel.java` (`ARMED` = «Доступ активен», не подтверждённое звучание), существующие тесты `test_a1_406_mobile_controls.py` и `webpanel-control-mode.test.mjs`. Music Source/DataSource/ExoPlayer/Cipher/renderer/PCM, аккаунт, авторизация, backend, package/signature, песни, статусы и уведомления не менялись.
+
+**Проверено сейчас:** статический контракт реальных Java-методов — PASS; исходный встроенный JS панели компилируется и его состояния `ARMED/STARTING/ENABLED` прошли изолированный smoke — PASS; отдельная Java-модель с собственным разрешённым синтетическим PCM 440 Гц прошла 9 проверок на отсутствие seek/reprepare/stop — PASS. **Ограничение:** это НЕ Android Gradle compile, НЕ выполнение реального production Java-класса на устройстве и НЕ акустический тест. GitHub CI и signed APK для кандидата не запускались.
+
+**Дальше:** проверка source-only/Android compilation и регрессий без сборки APK; затем отдельное доказательство, что для выбранного, реально воспроизводимого числового publisher TrackID/edition backend и текущий FileInfo дают пригодный MP3-grant до начала потока, а выбранный аудиопуть действительно потребляет замену. См. A1-427 в рабочей experiment-ветке. Старые попытки A1-420/423/424/425 не повторять. Не просить пользователя снова прогонять уже присланные диагностики.
+
+---
+
 # CELIKOM Android — NEXT CHAT (current: A1-408 P0)
 
 **Актуальная задача:** реальное управляемое звуковое переключение текущей песни кнопками **«Старт» / «Стоп»** в Android, **без паузы, обнуления позиции и второго плеера**. На установленной `24025567` P0 **OWNER FAIL**. Это важнее любых UI доработок.
