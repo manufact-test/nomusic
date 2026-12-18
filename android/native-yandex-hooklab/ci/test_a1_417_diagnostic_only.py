@@ -10,8 +10,8 @@ class A1417DiagnosticOnly(unittest.TestCase):
         src = (PACKAGE / "ExitCallsiteWitness.java").read_text()
         assert 'observeA1417FileInfoContinuation(' in src
         assert 'A1417FileInfoDeliveryAudit.takeFileInfoContinuation(' in src
-        assert 'A1417FileInfoDeliveryAudit.rememberPatchedBody(body);' in src
-        assert 'A1417FileInfoDeliveryAudit.constructorDelivery(responseInstance)' in src
+        assert 'A1417FileInfoDeliveryAudit.rememberPatchedBody(body);' not in src
+        assert 'A1417FileInfoDeliveryAudit.constructorDelivery(responseInstance)' not in src
         assert 'return chain.proceed(); // original exactly once, no modifications' in src
         assert 'A1_417_SOURCE_RELATION' in src
         assert 'SAME_SETTER_TRACK_ID' in src
