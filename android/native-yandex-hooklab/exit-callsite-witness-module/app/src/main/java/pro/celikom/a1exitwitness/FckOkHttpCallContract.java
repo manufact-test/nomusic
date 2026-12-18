@@ -175,8 +175,35 @@ final class FckOkHttpCallContract {
     }
 
     static List<Method> matchingRetrofitCallbackResponseMethodsForInstance(Object callback) {
-        return matchingInstanceMethod(callback, "onResponse",
+        List<Method> named = matchingInstanceMethod(callback, "onResponse",
             new String[] {"retrofit2.Call", "retrofit2.Response"}, "void");
+        if (!named.isEmpty()) return named;
+        // Exact Retrofit callback ABI even when R8 renames onResponse and its
+        // callback interface. No Object-typed, Throwable or URL-based fallback.
+        if (callback == null) return Collections.emptyList();
+        Method concrete = null;
+        for (Method candidate : allMethods(callback.getClass())) {
+            if (candidate.getDeclaringClass().isInterface()
+                    || Modifier.isAbstract(candidate.getModifiers())
+                    || Modifier.isStatic(candidate.getModifiers())
+                    || candidate.getReturnType() != void.class
+                    || candidate.getParameterCount() != 2
+                    || !"retrofit2.Call".equals(
+                        candidate.getParameterTypes()[0].getName())
+                    || !"retrofit2.Response".equals(
+                        candidate.getParameterTypes()[1].getName())) continue;
+            if (concrete == null
+                    || (candidate.getName().equals(concrete.getName())
+                        && concrete.getDeclaringClass()
+                            .isAssignableFrom(candidate.getDeclaringClass())))
+                concrete = candidate;
+            else if (!candidate.getName().equals(concrete.getName())
+                    || !candidate.getDeclaringClass()
+                        .isAssignableFrom(concrete.getDeclaringClass()))
+                return Collections.emptyList();
+        }
+        return concrete == null ? Collections.emptyList()
+            : Collections.singletonList(concrete);
     }
 
     private static List<Method> matchingInstanceMethod(Object instance, String name,
