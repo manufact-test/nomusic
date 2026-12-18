@@ -1,6 +1,6 @@
 # A1-433 — P0 owner-positive v67 exact runtime restoration (2026-12-18)
 
-**Status:** source/CI restored; new private signed owner package awaiting on-device audio acceptance. No claim that P0 is fixed until HONOR 50 listening. No Store publication.
+**Status:** one private signed owner APK v24025584 built and verified; acoustic P0 on HONOR 50 still UNVERIFIED. No claim that P0 is fixed until HONOR 50 listening. No Store publication.
 
 ## Why v83 was rejected
 
@@ -27,7 +27,16 @@ An A1-429/A1-432 attempt restored **v66** (`be10fb04cb34b9a1d2ddef3569c7960f886e
 - `GitHub compare_commits` between owner-positive `0c853dac` and recovery branch confirms **NO DIFFERENCES IN ANY APP RUNTIME SOURCE FILES OR THE PACKAGER `owner_2025_lspatch2_namespaced_clone_arm13.py`**. Only workflow/CI/export filename/docs differ. No new player hook, stop, seek, grant, cipher, decoder or network behavior in recovery module.
 - New package `versionCode 24025584` over failed v83; **same package** `pro.celikom.yandex.nativeclonelab`, **same owner signer** SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Fresh install explicitly disabled, no uninstall, no data/cache clearing.
 - `test_a1_433_owner_positive_v67_source.py` protects exact three blob hashes + original FileInfo hooks. A1-407 P1 tests and historical v67 regression were run (post-v67-only assertions for newer cosmetic labels are not run against v67). [Status/JVM suite #50334337593](https://github.com/manufact-test/nomusic/actions/runs/50334337593) **SUCCESS**. [Android module source-only compile #50333649667](https://github.com/manufact-test/nomusic/actions/runs/50333649667) **SUCCESS**.
-- Signed private build second try: [Actions #50334615345](https://github.com/manufact-test/nomusic/actions/runs/50334615345), source commit `51d4b0a3bef9fc59f867aa81e554833859be14f2`. First build `#50333754439` compiled the Android module, then stopped at old test from v66 expecting label «Режим включён» in v67. That workflow gate has been corrected **without touching runtime**, second build must still be checked for actual signed artifact. Do not say APK is available until download/verification.
+- Signed private build second try: [Actions #50334615345](https://github.com/manufact-test/nomusic/actions/runs/50334615345), source commit `51d4b0a3bef9fc59f867aa81e554833859be14f2`. First build `#50333754439` compiled the Android module, then stopped at old test from v66 expecting label «Режим включён» in v67. That workflow gate was corrected **without touching runtime**. The second signed build **SUCCEEDED** and delivered one verified APK (see below).
+
+
+## Signed APK 24025584 — verified delivery
+
+- [GitHub Actions build #50334615345](https://github.com/manufact-test/nomusic/actions/runs/50334615345) **SUCCESS**, commit `51d4b0a3bef9fc59f867aa81e554833859be14f2`.
+- Private artifact [#17243389556](https://github.com/manufact-test/nomusic/actions/runs/50334615345/artifacts/17243389556) name `celikom-a1-433-24025584-owner-positive-v67-recovery`, contains exactly one signed APK `CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk` (72,024,044 bytes).
+- SHA256 `987b4ecf49d17270dee90337ca57f1a962285923102de588b420225dfc41a078`. Downloaded private ZIP and **independently verified SHA256SUMS for all three files**, copied APK unchanged to a user-facing `CELIKOM-A1-433-24025584.apk` file with matching hash.
+- Build provenance confirms package `pro.celikom.yandex.nativeclonelab`, versionCode `24025584`, `owner_signer_verified=true`, cert `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `install_mode=UPDATE_EXISTING`, single APK, no release, no runtime emulator test.
+- **No acoustic acceptance yet.** v67 source normal substitution previously owner-audible; v84 is a recreated package with new version code. Owner must listen with button untouched before declaring P0 fixed.
 
 ## Acceptance and unresolved constraints
 
