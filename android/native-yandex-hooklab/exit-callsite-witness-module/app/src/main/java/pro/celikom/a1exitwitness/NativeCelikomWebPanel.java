@@ -603,6 +603,32 @@ final class NativeCelikomWebPanel {
     }
 
 
+    /**
+     * Cache scope for UI-only already-verified catalogue/role display. The owner
+     * session remains encrypted: hash only the sealed at-rest ciphertext.
+     * Each new login/refresh is encrypted with a new IV, so different sessions
+     * cannot inherit a prior status. No audio owner file is changed and no
+     * digest or token is persisted, sent over network or written to diagnostics.
+     */
+    private String catalogueStatusSessionScope() {
+        if(!control.hasSession())return null;
+        try {
+            String sealed=activity.getApplicationContext().getSharedPreferences(
+                "celikom-a1-owner-session",0).getString("encrypted","");
+            if(sealed==null||sealed.isEmpty())return null;
+            byte[] fingerprint=java.security.MessageDigest.getInstance("SHA-256")
+                .digest(sealed.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            StringBuilder hex=new StringBuilder(fingerprint.length*2);
+            for(byte b:fingerprint) {
+                hex.append(Character.forDigit((b>>>4)&15,16));
+                hex.append(Character.forDigit(b&15,16));
+            }
+            return hex.toString();
+        } catch(java.security.NoSuchAlgorithmException|RuntimeException unavailable) {
+            return null;
+        }
+    }
+
     private static void clearCachedAccess() {
         synchronized(ACCESS_CACHE_LOCK) {
             cachedAccessJson=null;
@@ -643,32 +669,6 @@ final class NativeCelikomWebPanel {
             send("access",new JSONObject(cached),after);
         } catch(Exception ignored) {
             if(after!=null)after.run();
-        }
-    }
-
-    /**
-     * Cache scope for UI-only already-verified catalogue/role display. The owner
-     * session remains encrypted: hash only the sealed at-rest ciphertext.
-     * Each new login/refresh is encrypted with a new IV, so different sessions
-     * cannot inherit a prior status. No audio owner file is changed and no
-     * digest or token is persisted, sent over network or written to diagnostics.
-     */
-    private String catalogueStatusSessionScope() {
-        if(!control.hasSession())return null;
-        try {
-            String sealed=activity.getApplicationContext().getSharedPreferences(
-                "celikom-a1-owner-session",0).getString("encrypted","");
-            if(sealed==null||sealed.isEmpty())return null;
-            byte[] fingerprint=java.security.MessageDigest.getInstance("SHA-256")
-                .digest(sealed.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
-            StringBuilder hex=new StringBuilder(fingerprint.length*2);
-            for(byte b:fingerprint) {
-                hex.append(Character.forDigit((b>>>4)&15,16));
-                hex.append(Character.forDigit(b&15,16));
-            }
-            return hex.toString();
-        } catch(java.security.NoSuchAlgorithmException|RuntimeException unavailable) {
-            return null;
         }
     }
 
