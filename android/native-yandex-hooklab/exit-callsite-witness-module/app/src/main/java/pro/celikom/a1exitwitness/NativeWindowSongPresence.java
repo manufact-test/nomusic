@@ -58,8 +58,62 @@ final class NativeWindowSongPresence {
         }
     }
 
+    // Verified STATUS evidence only; never used for owner permissions or audio.
+    // Keep a small, short-lived, process-local cache across popup instances.
+    private static final long VERIFIED_STATUS_TTL_MS=60_000L;
+    private static final int VERIFIED_STATUS_MAX=24;
+    private static final Object VERIFIED_LOCK=new Object();
+    private static final java.util.LinkedHashMap<String,Verified> VERIFIED =
+        new java.util.LinkedHashMap<String,Verified>(32,0.75f,true);
+    private static final class Verified {
+        final String status,metadataId,fallbackId;
+        final boolean pending;
+        final long atMs;
+        Verified(String status,String metadataId,String fallbackId,
+                boolean pending,long atMs) {
+            this.status=status;this.metadataId=metadataId;
+            this.fallbackId=fallbackId;this.pending=pending;this.atMs=atMs;
+        }
+    }
+    private static String keyPart(String value) {
+        String v=value==null?"":value;
+        return v.length()+":"+v;
+    }
+    private static String verifiedKey(String scope,String id,String exact,long revision,
+            String title,String artist,String album,long duration) {
+        if(scope==null||scope.isEmpty()||id==null)return null;
+        return keyPart(scope)+keyPart(id)+keyPart(exact)
+            +":"+revision+keyPart(title)+keyPart(artist)
+            +keyPart(album)+":"+duration;
+    }
+    private static Verified cached(String key) {
+        if(key==null)return null;
+        synchronized(VERIFIED_LOCK) {
+            Verified old=VERIFIED.get(key);
+            if(old==null)return null;
+            long age=System.currentTimeMillis()-old.atMs;
+            if(age<0||age>VERIFIED_STATUS_TTL_MS) {
+                VERIFIED.remove(key);return null;
+            }
+            return old;
+        }
+    }
+    private void rememberVerifiedLocked() {
+        if(cacheKey==null||view.refreshing||!valid(view.status)
+                ||exactTrackId==null&&metadataTrackId==null
+                    &&currentTrackFallbackId==null)return;
+        Verified entry=new Verified(view.status,metadataTrackId,
+            currentTrackFallbackId,localPending,System.currentTimeMillis());
+        synchronized(VERIFIED_LOCK) {
+            VERIFIED.put(cacheKey,entry);
+            while(VERIFIED.size()>VERIFIED_STATUS_MAX)
+                VERIFIED.remove(VERIFIED.keySet().iterator().next());
+        }
+    }
+
     private final Provider provider;
     private final Runnable changed;
+    private String cacheScope,cacheKey;
     private String songId,exactTrackId,metadataTrackId,currentTrackFallbackId;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
@@ -80,6 +134,14 @@ final class NativeWindowSongPresence {
     /** Observes only already-displayed metadata. Never changes the song itself. */
     boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
             boolean signedIn,String title,String artist,String album,long durationMs) {
+        return observe(displayedId,publisherId,revision,ownerEpoch,signedIn,
+            title,artist,album,durationMs,null);
+    }
+
+    /** Session-scoped reuse of verified catalogue results; never an audio grant. */
+    boolean observe(String displayedId,String publisherId,long revision,long ownerEpoch,
+            boolean signedIn,String title,String artist,String album,long durationMs,
+            String accountScope) {
         // Keep the exact source-bound Publisher ID as the first choice.
         // Otherwise resolve the already-displayed metadata against the catalogue;
         // only a definitive NOT_INDEXED result may fall back to the current Yandex ID.
@@ -90,36 +152,51 @@ final class NativeWindowSongPresence {
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
         final long request;
-        final boolean exactQuery,metadataQuery;
+        final boolean exactQuery,metadataQuery,cacheHit;
         synchronized(this) {
             if(closed)return false;
-            if(Objects.equals(songId,id)&&Objects.equals(exactTrackId,exact)
-                    &&this.revision==revision&&this.ownerEpoch==ownerEpoch
-                    &&this.signedIn==signedIn&&Objects.equals(this.title,nextTitle)
-                    &&Objects.equals(this.artist,nextArtist)&&Objects.equals(this.album,nextAlbum)
-                    &&this.durationMs==durationMs)return false;
-            boolean sameSong=Objects.equals(songId,id)&&this.revision==revision
-                &&this.ownerEpoch==ownerEpoch&&this.signedIn==signedIn
+            boolean sameIdentity=Objects.equals(songId,id)
+                &&Objects.equals(exactTrackId,exact)&&this.revision==revision
+                &&this.signedIn==signedIn
+                &&Objects.equals(this.cacheScope,accountScope)
                 &&Objects.equals(this.title,nextTitle)
                 &&Objects.equals(this.artist,nextArtist)
-                &&Objects.equals(this.album,nextAlbum)&&this.durationMs==durationMs;
-            boolean sameKey=Objects.equals(exactTrackId,exact);
+                &&Objects.equals(this.album,nextAlbum)
+                &&this.durationMs==durationMs;
+            if(sameIdentity) {
+                // A manual Start/Stop changes ownerEpoch, not catalogue truth.
+                // The latest ownerEpoch still governs all CTA/action checks.
+                this.ownerEpoch=ownerEpoch;
+                return false;
+            }
             songId=id;exactTrackId=exact;metadataTrackId=null;
             this.title=nextTitle;this.artist=nextArtist;this.album=nextAlbum;
             this.durationMs=durationMs;this.revision=revision;
             this.ownerEpoch=ownerEpoch;this.signedIn=signedIn;
-            if(!sameSong||!sameKey) {
-                localPending=false;
-                currentTrackFallbackId=null;
-            }
+            this.cacheScope=accountScope;
+            this.cacheKey=signedIn?verifiedKey(accountScope,id,exact,
+                revision,nextTitle,nextArtist,nextAlbum,durationMs):null;
+            localPending=false;
+            currentTrackFallbackId=null;
             request=++generation;
-            exactQuery=id!=null&&signedIn&&exact!=null;
-            metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata();
-            view=initialView(id,signedIn,exactQuery||metadataQuery,localPending);
+            Verified existing=cached(cacheKey);
+            cacheHit=existing!=null;
+            if(cacheHit) {
+                metadataTrackId=existing.metadataId;
+                currentTrackFallbackId=existing.fallbackId;
+                localPending=existing.pending;
+                view=new View(existing.status,false,"");
+            } else {
+                exactQuery=id!=null&&signedIn&&exact!=null;
+                metadataQuery=id!=null&&signedIn&&exact==null&&canResolveMetadata();
+                view=initialView(id,signedIn,exactQuery||metadataQuery,localPending);
+            }
         }
         changed.run();
-        if(exactQuery)query(request,exact);
-        else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs);
+        if(!cacheHit) {
+            if(exactQuery)query(request,exact);
+            else if(metadataQuery)resolve(request,nextTitle,nextArtist,nextAlbum,durationMs);
+        }
         return true;
     }
 
@@ -194,7 +271,9 @@ final class NativeWindowSongPresence {
                     &&publisherForStatus(id,revision,ownerEpoch)!=null
                     &&!"approved".equals(view.status)) {
                 ++generation;localPending=true;
-                view=new View("pending",false,"");notify=true;
+                view=new View("pending",false,"");
+                rememberVerifiedLocked();
+                notify=true;
             }
         }
         if(notify)changed.run();
@@ -234,6 +313,7 @@ final class NativeWindowSongPresence {
                 view=new View(localPending&&"none".equals(status)?"pending":status,
                     false,"");
             }
+            rememberVerifiedLocked();
             notify=true;
         }
         if(notify)changed.run();
@@ -268,6 +348,7 @@ final class NativeWindowSongPresence {
                 view=new View(localPending&&"none".equals(status)?"pending":status,
                     false,"");
             }
+            rememberVerifiedLocked();
             notify=true;
         }
         if(notify)changed.run();
