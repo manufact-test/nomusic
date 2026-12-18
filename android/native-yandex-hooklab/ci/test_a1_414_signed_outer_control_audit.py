@@ -23,6 +23,14 @@ class UpperControlAuditTests(unittest.TestCase):
         self.assertEqual(target.semantic_categories((
             "Lunknown/Thing;", "dispatch", "()V")), [])
 
+    def test_custom_action_string_labels_never_emit_literals(self):
+        self.assertEqual(target.classify_custom_literal("publisher.refresh_current"),"REFRESH")
+        self.assertEqual(target.classify_custom_literal("RECONNECT_AUDIO"),"RECOVERY")
+        self.assertEqual(target.classify_custom_literal("fileInfo"),"FILEINFO")
+        self.assertEqual(target.classify_custom_literal("clear_queue"),"DISRUPTIVE_TRANSPORT")
+        self.assertIsNone(target.classify_custom_literal("private-opaque-account-id"))
+        self.assertIsNone(target.classify_custom_literal("x"*257))
+
     def test_no_player_api_is_treated_as_original_fileinfo_without_boundary(self):
         self.assertIsNone(target.reach.boundary_role((
             "Landroidx/media3/exoplayer/d;", "prepare", "(Z)V")))
