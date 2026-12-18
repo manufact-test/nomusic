@@ -35,6 +35,9 @@ class FutureQueueAuditTests(unittest.TestCase):
         self.assertFalse(result["future_only_scope_proven"])
         self.assertFalse(result["can_install_owner_audio_fix"])
         self.assertFalse(result["fresh_original_fileinfo_request_proven"])
+        self.assertEqual(len(result["opaque_candidate_shapes"]), 1)
+        self.assertFalse(result["opaque_candidate_shapes"][0]["takes_holder_argument"])
+        self.assertFalse(result["opaque_candidate_shapes"][0]["writes_bounded_holder_successor"])
         self.assertNotIn("maybe_next", str(result))
         self.assertEqual(result["verdict"], "A1_439_NO_PROVEN_FUTURE_ONLY_REBIND")
 
@@ -48,6 +51,9 @@ class FutureQueueAuditTests(unittest.TestCase):
         result = evaluate(report)
         self.assertEqual(result["bounded_holder_next_mutator_candidates"], 1)
         self.assertEqual(result["pure_read_or_no_direct_holder_write"], 0)
+        self.assertEqual(len(result["opaque_candidate_shapes"]), 2)
+        self.assertTrue(any(x["writes_bounded_holder_successor"]
+            for x in result["opaque_candidate_shapes"]))
         self.assertFalse(result["future_only_scope_proven"])
         self.assertFalse(result["can_install_owner_audio_fix"])
 
