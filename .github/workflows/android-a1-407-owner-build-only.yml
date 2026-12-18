@@ -503,3 +503,4 @@ jobs:
           retention-days: 14
 
 # A1-425 version 24025580 uses exact owner-audible 24025567 runtime source; signer and UPDATE_EXISTING guarded; owner runtime pending.
+# User-requested recovery: no new audio hooks, exact pre-regression module source and owner-signed update.
