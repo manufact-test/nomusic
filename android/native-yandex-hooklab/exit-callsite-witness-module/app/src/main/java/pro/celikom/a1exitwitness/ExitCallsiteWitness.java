@@ -4815,6 +4815,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             boolean trackIdRecorded=
                                                 rememberPlaybackFileInfoRequestTrackId(signedTrackId);
                                             if(trackIdRecorded)
+                                                emitA1417SelectedSourceRelation(
+                                                    String.valueOf(signedTrackId),"FILEINFO_REQUEST");
+                                            if(trackIdRecorded)
                                                 recordOwnerFreshOriginalFileInfoRequest(
                                                     String.valueOf(signedTrackId));
                                             if(trackIdRecorded) {
@@ -5027,6 +5030,24 @@ public final class ExitCallsiteWitness extends XposedModule {
             fckCipherInitHooksRegistered.get()>0?"REGISTERED":"NO_HOOK");
         emit("AUDIO_FCK_CIPHER_HOOK","UPDATE_DOFINAL",
             fckCipherTransformHooksRegistered.get()>0?"REGISTERED":"NO_HOOK");
+    }
+
+    /**
+     * A1-417 ONLY: compare an original FileInfo TrackID with the already
+     * observed exact source-setter TrackID. Never infer a live selected audio
+     * read from equal IDs; no source setter or player method is invoked.
+     */
+    private void emitA1417SelectedSourceRelation(String trackId,String phase) {
+        try {
+            String sourceTrackId=NATIVE_RENDERER_EVIDENCE
+                .currentExactPublisherTrackIdForSource();
+            emit("A1_417_SOURCE_RELATION",phase,
+                sourceTrackId==null?"SOURCE_TRACK_UNAVAILABLE"
+                :sourceTrackId.equals(trackId)
+                    ?"SAME_SETTER_TRACK_ID":"DIFFERENT_SETTER_TRACK_ID");
+        } catch(Throwable ignored) {
+            emit("A1_417_SOURCE_RELATION",phase,"SOURCE_WITNESS_UNAVAILABLE");
+        }
     }
 
     /**
@@ -5752,6 +5773,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (patch.applied) {
             // A1-417: weak identity receipt only. No DTO read or write.
             A1417FileInfoDeliveryAudit.rememberPatchedBody(body);
+            emitA1417SelectedSourceRelation(trackId,"DTO_PATCH");
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
