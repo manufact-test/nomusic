@@ -66,7 +66,11 @@ const trackBefore=ui.element("[data-track]").textContent;
 ui.applySnapshot({signed:true,enabled:true,mode:"ARMED",modeSerial:5});
 assert.equal(ui.element("[data-track]").textContent,trackBefore,
   "Mode update must preserve current-song display");
-assert.equal(ui.element("[data-status]").textContent,"Режим включён");
+assert.equal(ui.element("[data-status]").textContent,"Доступ активен");
+assert.equal(ui.element("[data-status]").dataset.active,"false",
+  "Unverified audio must not present an active replacement badge");
+assert.equal(ui.element("[data-action=start]").disabled,true,
+  "An already enabled control must not reprepare an open original source");
 
 ui.renderCurrentSong({...base,stateSequence:3,versionStatus:"checking",
  versionStatusRefreshing:true,canSuggest:false,canUpload:false});
