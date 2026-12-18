@@ -1,0 +1,190 @@
+name: CELIKOM A1-438 Android source compile only (no APK)
+on:
+  push:
+    branches:
+      - fix/android-a1-438-start-recovery-panel-stability-20261218
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
+      - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
+      - 'android/native-yandex-hooklab/ci/test_lca9_tca_birth_origin.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_live_queue_slot_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_active_period_source_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_player_period_current_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_current_mediaitem_source_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_narrow_mediaitem_handoff_audit.py'
+      - '.github/workflows/android-a1-438-source-compile-only.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-only:
+    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'fix/android-a1-438-start-recovery-panel-stability-20261218'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Prepare Android 35 and pinned ARM aapt2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          mkdir -p "$RUNNER_TEMP/celikom-native-aapt2"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            https://github.com/Commit451/android-arm-build-tools/releases/download/platform-tools-35.0.1/aapt2 \
+            --output "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          echo "c57d02d2986d7d68147d74525ad8a5fbb105f12723b33f1ce9eab12acd238cf0  $RUNNER_TEMP/celikom-native-aapt2/aapt2" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          "$RUNNER_TEMP/celikom-native-aapt2/aapt2" version
+          mkdir -p "$HOME/.gradle"
+          echo "android.aapt2FromMavenOverride=$RUNNER_TEMP/celikom-native-aapt2/aapt2" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Provision pinned GitHub CLI
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if command -v gh >/dev/null 2>&1; then exit 0; fi
+          bin="$RUNNER_TEMP/celikom-a1-gh/bin"
+          mkdir -p "$bin"
+          archive="$RUNNER_TEMP/gh_2.105.0_linux_arm64.tar.gz"
+          curl -fLsS --connect-timeout 12 --max-time 90 --retry 1 \
+            -o "$archive" "https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_arm64.tar.gz"
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          install -m 700 "$RUNNER_TEMP/gh_2.105.0_linux_arm64/bin/gh" "$bin/gh"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Download and verify pinned signed original XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-a1-405-source"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-a1-405-source" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c '%s' "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Prepare package tools required by Gradle configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+          sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT must be set by setup-android}"
+          mkdir -p "$sdk/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
+          done
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: Audit exact MediaItem-to-MediaSession metadata-owner handoff (narrow, read-only)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          xapk="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          python3 -B -m py_compile "$ci/a1_405_narrow_mediaitem_handoff_audit.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_405_narrow_mediaitem_handoff_audit.py -v
+          python3 -B "$ci/a1_405_narrow_mediaitem_handoff_audit.py" --xapk "$xapk"
+
+      - name: Generate six existing plus the new MediaItem target from pinned XAPK
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-test-tmp"
+          export TMPDIR="$RUNNER_TEMP/ci-test-tmp"
+          ci="android/native-yandex-hooklab/ci"
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          xapk="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          targets=(
+            "$src/PrivateTcaTrackCreatorTarget.java"
+            "$src/PrivateNativeQueueSlotTarget.java"
+            "$src/PrivateNativeActivePeriodTarget.java"
+            "$src/PrivateNativePlayerPeriodTarget.java"
+            "$src/PrivateNativeCurrentMediaItemTarget.java"
+            "$src/PrivateOriginalChildSourceTarget.java"
+            "$src/PrivateMediaItemSessionProducerTarget.java"
+          )
+          for target in "${targets[@]}"; do test ! -e "$target"; done
+          python3 -B -m py_compile \
+            "$ci/lca9_tca_birth_origin.py" \
+            "$ci/a1_private_live_queue_slot_target.py" \
+            "$ci/a1_private_active_period_source_target.py" \
+            "$ci/a1_private_player_period_current_target.py" \
+            "$ci/a1_private_current_mediaitem_source_target.py" \
+            "$ci/a1_private_original_child_item_field_witness.py" \
+            "$ci/a1_private_mediasession_mediaitem_edge_target.py"
+          python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
+          python3 -B "$ci/lca9_tca_birth_origin.py" --xapk "$xapk" --private-java "${targets[0]}"
+          python3 -B "$ci/a1_private_live_queue_slot_target.py" --xapk "$xapk" --private-java "${targets[1]}"
+          python3 -B "$ci/a1_private_active_period_source_target.py" --xapk "$xapk" --private-java "${targets[2]}"
+          python3 -B "$ci/a1_private_player_period_current_target.py" --xapk "$xapk" --private-java "${targets[3]}"
+          python3 -B "$ci/a1_private_current_mediaitem_source_target.py" --xapk "$xapk" --private-java "${targets[4]}"
+          python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "${targets[5]}"
+          python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "${targets[6]}"
+          for target in "${targets[@]}"; do test -s "$target"; done
+
+      - name: Compile Android module Java only — no assemble, APK, signing or upload
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF_NAME" = fix/android-a1-438-start-recovery-panel-stability-20261218
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
+            :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
+          classes="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes"
+          test -s "$classes/pro/celikom/a1exitwitness/ExitCallsiteWitness.class"
+          test -s "$classes/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.class"
+          if find android/native-yandex-hooklab/exit-callsite-witness-module/app/build -type f -name '*.apk' -print -quit | grep -q .; then
+            echo "A1_438_COMPILE_ONLY_UNEXPECTED_APK_OUTPUT" >&2
+            exit 1
+          fi
+          echo "A1_438_ANDROID_SOURCE_COMPILE_ONLY_PASS_NO_APK"
+
+      - name: Remove ephemeral generated sources and build output
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          rm -f \
+            "$src/PrivateTcaTrackCreatorTarget.java" \
+            "$src/PrivateNativeQueueSlotTarget.java" \
+            "$src/PrivateNativeActivePeriodTarget.java" \
+            "$src/PrivateNativePlayerPeriodTarget.java" \
+            "$src/PrivateNativeCurrentMediaItemTarget.java" \
+            "$src/PrivateOriginalChildSourceTarget.java" \
+            "$src/PrivateMediaItemSessionProducerTarget.java"
+          rm -rf android/native-yandex-hooklab/exit-callsite-witness-module/app/build
+          rm -rf "$RUNNER_TEMP/celikom-a1-405-source" "$RUNNER_TEMP/ci-test-tmp"
