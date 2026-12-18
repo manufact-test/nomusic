@@ -24,6 +24,8 @@ ExoPlayer, очередь, PCM, декодер, My Wave или воспроиз�
    Файл передать только в приватный чат. НЕ в публичный GitHub.
 
 Что проверяем в TXT:
+- A1_417_SOURCE_RELATION: совпадает ли publisher TrackID запроса/патча
+  с ID уже наблюдаемого source setter (не доказывает текущие байты);
 - A1_417_PROXY_RETURN: возвращён ли Retrofit Call либо иной объект;
 - A1_417_COROUTINE_HOOK: есть ли continuation у настоящего FileInfoApi;
 - A1_417_RESPONSE_OBJECT: удерживает ли реальный Response тот самый
