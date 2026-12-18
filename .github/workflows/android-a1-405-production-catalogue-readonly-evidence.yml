@@ -185,8 +185,45 @@ jobs:
                   WHERE t.service='yandex' AND r.status='approved'
                   AND r.is_active=1 AND r.disabled_at IS NULL
                   AND a.storage_driver='local'")->fetch(PDO::FETCH_ASSOC);
+              // Previously documented owner-audible test candidates only.
+              // Do not export titles, identifiers, per-track tokens or URLs.
+              $stmt=$pdo->query("SELECT
+                  CASE
+                    WHEN t.service_track_id='27323568' THEN 'EXACT_KNOWN'
+                    WHEN t.title LIKE '%Сверху видно%'
+                      AND (t.artist LIKE '%GUF%' OR t.artist LIKE '%Tandem%')
+                      THEN 'HISTORICAL_METADATA'
+                    WHEN t.artist LIKE '%Не будите спящих%'
+                      AND (t.title LIKE '%Кокаин%' OR t.album LIKE '%Олд клаб%')
+                      THEN 'HISTORICAL_METADATA_2'
+                    ELSE 'OTHER' END AS candidate,
+                  a.mime_type, a.storage_driver
+                  FROM tracks t
+                  JOIN track_replacements r ON r.track_id=t.id
+                  JOIN audio_assets a ON a.id=r.audio_asset_id
+                  WHERE t.service='yandex' AND r.status='approved'
+                  AND r.is_active=1 AND r.disabled_at IS NULL
+                  AND (t.service_track_id='27323568'
+                       OR (t.title LIKE '%Сверху видно%' AND (t.artist LIKE '%GUF%' OR t.artist LIKE '%Tandem%'))
+                       OR (t.artist LIKE '%Не будите спящих%' AND
+                         (t.title LIKE '%Кокаин%' OR t.album LIKE '%Олд клаб%')))");
+              $eligible=$stmt->fetchAll(PDO::FETCH_ASSOC);
               $pdo->exec('ROLLBACK');
               if (!is_array($row)) throw new RuntimeException('no_data');
+              $groups=['EXACT_KNOWN'=>[],'HISTORICAL_METADATA'=>[],'HISTORICAL_METADATA_2'=>[]];
+              foreach($eligible as $entry) {
+                  $label=(string)$entry['candidate'];
+                  if(isset($groups[$label]))$groups[$label][]=
+                      $entry['storage_driver']==='local'
+                      ? (string)$entry['mime_type'] : 'NOT_LOCAL';
+              }
+              foreach($groups as $label=>$formats) {
+                  echo "A1_428_OWNER_CANDIDATE_",$label,"=",
+                      count($formats)===0?'NO_APPROVED':
+                      (count($formats)!==1?'AMBIGUOUS':
+                       ($formats[0]==='audio/mpeg'?'ELIGIBLE_MP3':
+                        ($formats[0]==='audio/mp4'?'M4A_NOT_FILEINFO':'UNSUPPORTED_OR_REMOTE'))),"\\n";
+              }
               echo "A1_428_PRODUCTION_ACTIVE_MP3=", ((int)$row['mp3'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
               echo "A1_428_PRODUCTION_ACTIVE_M4A=", ((int)$row['m4a'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
               echo "A1_428_PRODUCTION_ACTIVE_UNSUPPORTED_FORMAT=", ((int)$row['other_formats'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
