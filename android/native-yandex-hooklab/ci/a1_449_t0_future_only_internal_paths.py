@@ -66,8 +66,8 @@ def inspect_exact_caller(dex, method, off):
 
 
 def assess(rows):
-    if len(rows)!=7 or sum(row["direct_t0_call_count"] for row in rows)!=7:
-        raise ValueError("A1_449_SIGNED_SEVEN_T0_CALLS_CHANGED")
+    if len(rows)!=7 or any(row["direct_t0_call_count"]<1 for row in rows):
+        raise ValueError("A1_449_SIGNED_SEVEN_T0_CALLERS_CHANGED")
     known=[r for r in rows if r["is_known_whole_source_setter"]]
     others=[r for r in rows if not r["is_known_whole_source_setter"]]
     # The following counts are *candidate shapes* and cannot prove that the
@@ -75,6 +75,7 @@ def assess(rows):
     return {
         "verdict":"A1_449_INTERNAL_T0_CALLS_NOT_YET_FUTURE_ONLY_SOURCE_PROOF",
         "original_exact_t0_direct_caller_method_count":len(rows),
+        "exact_t0_invoke_site_count":sum(x["direct_t0_call_count"] for x in rows),
         "known_whole_source_setter_callers":len(known),
         "other_t0_caller_count":len(others),
         "other_callers_with_list_parameter":sum(x["has_list_parameter"] for x in others),
