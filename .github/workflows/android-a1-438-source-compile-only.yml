@@ -14,6 +14,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
       - 'android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_440_fileinfo_upper_source_edge_audit.py'
       - 'android/native-yandex-hooklab/ci/a1_439_future_only_queue_rebind_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_439_future_only_queue_rebind_audit.py'
       - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
@@ -122,6 +124,16 @@ jobs:
           python3 -B "$ci/a1_439_future_only_queue_rebind_audit.py" \
             --signed-queue-json "$RUNNER_TEMP/a1-439-publisher-queue-private.json"
           rm -f "$RUNNER_TEMP/a1-439-publisher-queue-private.json"
+
+      - name: A1-440 inspect genuine upper FileInfoApi source-producer callgraph (read-only)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          xapk="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          python3 -B -m py_compile "$ci/a1_440_fileinfo_upper_source_edge_audit.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_440_fileinfo_upper_source_edge_audit.py -v
+          python3 -B "$ci/a1_440_fileinfo_upper_source_edge_audit.py" --xapk "$xapk"
 
       - name: Audit exact MediaItem-to-MediaSession metadata-owner handoff (narrow, read-only)
         shell: bash
