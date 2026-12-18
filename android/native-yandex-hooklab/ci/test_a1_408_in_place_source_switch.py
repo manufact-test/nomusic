@@ -272,7 +272,8 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("stoppedBeforePatch=ownerManualStopped;", response)
         self.assertIn("if(!stoppedBeforePatch)", response)
         self.assertIn("CelikoFileInfoResponsePatcher.patch(", response)
-        self.assertIn("body,grant.audioUrl,trackId", response)
+        # A1-420 restores exact 24025567 mainline patch, without DTO retention.
+        self.assertIn("body,grant.audioUrl);", response)
         self.assertLess(response.index("if(!stoppedBeforePatch)"),
                         response.index("CelikoFileInfoResponsePatcher.patch"))
         self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED", response)
