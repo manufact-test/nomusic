@@ -135,3 +135,8 @@ and public HTTPS fullEXE+P256 verification SUCCESS. Canonical customer-stable
 .91/38 updated by trusted publisher, matching exact verified SHA78e294b7...
 No actual .91 PC install/audio diagnostic yet. Source code unchanged; website
 Windows presentation now being updated .90→.91 to match public installer.
+
+Website release-label deployment50249282088 SUCCESS,18Dec07:35UTC. Live
+authenticated HTML shows exactly one stable Windows link, label0.24.91 and no
+0.24.90. Public feed version/seq/SHA matched .91/38. PHP syntax PASS. All
+publication/website work completed; only owner-PC install/listening remains.
