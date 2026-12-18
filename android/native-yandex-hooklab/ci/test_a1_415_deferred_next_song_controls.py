@@ -63,7 +63,8 @@ class DeferredNextSongControls(unittest.TestCase):
         self.assertIn("stoppedBeforePatch=ownerManualStopped;",response)
         self.assertIn("if(!stoppedBeforePatch)",response)
         self.assertIn("CelikoFileInfoResponsePatcher.patch(",response)
-        self.assertIn("body,grant.audioUrl,trackId",response)
+        # A1-420: exact accepted 24025567 FileInfo patch without current DTO retention.
+        self.assertIn("body,grant.audioUrl);",response)
         self.assertNotIn("launchOwnerFreshSourceReplay(",response)
 
     def test_warning_is_same_identity_not_metadata_revision(self):
