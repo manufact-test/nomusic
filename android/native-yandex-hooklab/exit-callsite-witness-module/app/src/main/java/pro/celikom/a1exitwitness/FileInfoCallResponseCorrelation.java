@@ -36,9 +36,6 @@ final class FileInfoCallResponseCorrelation {
         apiRequestStack = new ThreadLocal<>();
     private final ArrayList<CallLink> okHttpCallLinks = new ArrayList<>();
     private final ArrayList<CallLink> retrofitCallLinks = new ArrayList<>();
-    // Original Retrofit Callback is an obfuscated interface in the pinned app.
-    // Keep an independent exact weak receiver reference across async dispatch.
-    private final ArrayList<CallLink> retrofitCallbackLinks = new ArrayList<>();
     private final ArrayList<ResponseLink> responseLinks = new ArrayList<>();
 
     synchronized boolean rememberOkHttpCall(Object call,
@@ -99,16 +96,6 @@ final class FileInfoCallResponseCorrelation {
     synchronized NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
             requestForRetrofitCall(Object call) {
         return requestForCall(retrofitCallLinks, call);
-    }
-
-    synchronized boolean rememberRetrofitCallback(Object callback,
-            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
-        return rememberCall(retrofitCallbackLinks, callback, request);
-    }
-
-    synchronized NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
-            requestForRetrofitCallback(Object callback) {
-        return requestForCall(retrofitCallbackLinks, callback);
     }
 
     synchronized boolean rememberResponse(Object response,
@@ -210,11 +197,6 @@ final class FileInfoCallResponseCorrelation {
             CallLink link = retrofitCallLinks.get(i);
             if (link.call.get() == null || link.request.get() == null)
                 retrofitCallLinks.remove(i);
-        }
-        for (int i = retrofitCallbackLinks.size() - 1; i >= 0; i--) {
-            CallLink link = retrofitCallbackLinks.get(i);
-            if (link.call.get() == null || link.request.get() == null)
-                retrofitCallbackLinks.remove(i);
         }
         for (int i = responseLinks.size() - 1; i >= 0; i--) {
             ResponseLink link = responseLinks.get(i);
