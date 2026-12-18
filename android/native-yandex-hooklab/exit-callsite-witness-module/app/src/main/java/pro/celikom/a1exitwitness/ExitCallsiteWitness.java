@@ -520,6 +520,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private volatile Field originalUc2UriOffsetField;
     private static final NativeExoAlternateByteRoute NATIVE_ALT_EXO_BYTES=
         new NativeExoAlternateByteRoute();
+    // A1-451: diagnostic-only signed FileInfo original URL -> first-open URI.
+    // No grants, URL strings, or source changes pass through this observer.
+    private static final NativeOriginalFileInfoUrlOpenWitness
+        ORIGINAL_FILEINFO_URL_OPEN_WITNESS=new NativeOriginalFileInfoUrlOpenWitness();
+    private final java.util.concurrent.atomic.AtomicInteger
+        originalFileInfoUrlOpenObservations=new java.util.concurrent.atomic.AtomicInteger();
     private boolean exactExoDataReadWitnessReady;
     private boolean exactExoDataCloseWitnessReady;
     private boolean nativeTrackAlbumHookAttempted;
@@ -5526,6 +5532,25 @@ public final class ExitCallsiteWitness extends XposedModule {
             && hasRecentPlaybackFileInfoRequestTrackId(trackId);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
             trackId, playbackRecent, responseCode, bodyCategory);
+        // A1-451: snapshot ORIGINAL FileInfo URL lists before any DTO rewrite.
+        // Exact Retrofit @Query track correlation and issuer 2xx are required;
+        // never infer selected/current source or export the URLs.
+        if(eligible && recent && body!=null) {
+            try {
+                NativeOwnerControlPlane auditOwner=nativeOwnerControl;
+                if(auditOwner!=null) {
+                    String category=ORIGINAL_FILEINFO_URL_OPEN_WITNESS
+                        .observeOriginalFileInfo(
+                            trackId,CelikoFileInfoResponsePatcher
+                                .originalUrlCandidates(body),
+                            true,responseCode,auditOwner.ownerEpoch(),
+                            auditOwner.enabled(),
+                            android.os.SystemClock.elapsedRealtime());
+                    if(count<=64)
+                        emit("A1_451_ORIGINAL_FILEINFO_URL","ORIGINAL_RESPONSE",category);
+                }
+            }catch(Throwable ignored) { /* Original response stays intact. */ }
+        }
         if(count<=32)emit("AUDIO_FCK_PLAYBACK_REQUEST","ORIGINAL_FILEINFO_API",
             playbackRecent?"MATCHED":"MISSING_OR_EXPIRED");
         PublisherFileInfoRevisionJoin.Context responseJoinContext=recent
@@ -5629,6 +5654,45 @@ public final class ExitCallsiteWitness extends XposedModule {
             fckProcessedRawResponses.remove(oldest);
         }
         return true;
+    }
+
+    /**
+     * A1-451: read the single vendor UC2 Uri instance field, if unique.
+     * Raw URLs remain RAM-only; no vendor/response/source fields are written.
+     */
+    private static String originalUc2TransportUrl(Object spec) {
+        if(spec==null)return null;
+        android.net.Uri one=null;
+        int matches=0;
+        for(Class<?> type=spec.getClass();type!=null&&type!=Object.class;
+                type=type.getSuperclass()) {
+            for(java.lang.reflect.Field field:type.getDeclaredFields()) {
+                if(field.getType()!=android.net.Uri.class
+                        ||java.lang.reflect.Modifier.isStatic(
+                            field.getModifiers()))continue;
+                matches++;
+                if(matches>1)return null;
+                try {
+                    field.setAccessible(true);
+                    one=(android.net.Uri)field.get(spec);
+                }catch(Throwable rejected) {return null;}
+            }
+        }
+        return matches==1 && one!=null?one.toString():null;
+    }
+
+    private void observeOriginalUrlBeforeFirstOpen(Object source,Object spec) {
+        try {
+            NativeOwnerControlPlane owner=nativeOwnerControl;
+            if(owner==null)return;
+            String category=ORIGINAL_FILEINFO_URL_OPEN_WITNESS
+                .observeOriginalFirstOpen(
+                    source,originalUc2TransportUrl(spec),
+                    owner.ownerEpoch(),owner.enabled(),
+                    android.os.SystemClock.elapsedRealtime());
+            if(originalFileInfoUrlOpenObservations.incrementAndGet()<=64)
+                emit("A1_451_ORIGINAL_FILEINFO_URL","FIRST_OPEN",category);
+        }catch(Throwable ignored) { /* Must never change publisher open(). */ }
     }
 
     private static String fckRawResponseUrlText(Object rawResponse) {
@@ -8672,6 +8736,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
+                                observeOriginalUrlBeforeFirstOpen(
+                                    chain.getThisObject(),chain.getArg(0));
                             } catch (Throwable ignored) { }
                             try {
                                 Long alternateLength=null;
@@ -8960,6 +9026,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
+                                observeOriginalUrlBeforeFirstOpen(
+                                    chain.getThisObject(),chain.getArg(0));
                             } catch(Throwable ignored) { }
                             Object result;
                             try {
