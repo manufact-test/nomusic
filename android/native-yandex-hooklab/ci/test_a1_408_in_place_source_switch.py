@@ -253,7 +253,8 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.exitNativePlayerSourceSelection();", selector)
         self.assertIn("NATIVE_RENDERER_EVIDENCE.exitTrackPlayerSource(frame);", selector)
         self.assertNotIn("ownerFreshSourceReplay.recordOriginalSelection(",selector)
-        self.assertNotIn('Class.forName("A14"',selector)
+        # A14's class is still needed as a read-only selector type.
+        self.assertNotIn('getDeclaredMethod(\n                    "e",source,long.class)',selector)
         self.assertNotIn("ownerFreshSourceReplay.currentOnCallingThread()",selector)
         self.assertNotIn("hook(setNewSource)",EXIT)
         self.assertIn("private final boolean nav29FreshSourcePositionHooked=false;",EXIT)
