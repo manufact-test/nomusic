@@ -201,7 +201,10 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          test "$GITHUB_REF_NAME" = fix/android-a1-438-start-recovery-panel-stability-20261218
+          case "$GITHUB_REF_NAME" in
+            fix/android-a1-438-start-recovery-panel-stability-20261218|integration/android-a1-main-app-fixes-20261219) ;;
+            *) echo "ANDROID_COMPILE_BRANCH_DENIED"; exit 1 ;;
+          esac
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
             :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           classes="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes"
