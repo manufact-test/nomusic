@@ -61,6 +61,8 @@ def summarize_call_result(ins, direct_index):
 
 def inspect(splits):
     hits=[]
+    target_profiles=[]
+    target_tokens={"121d2ca261b492b7"}
     dex_count=0
     for part in splits:
         with zipfile.ZipFile(part) as archive:
@@ -73,6 +75,36 @@ def inspect(splits):
                     ins=list(audit.instructions(dex,code))
                     if len(ins)>MAX_INSTRUCTIONS:
                         continue
+                    if base.token(caller) in target_tokens:
+                        invokes=[]
+                        for pc,op,words in ins:
+                            if op not in audit.INVOKES:continue
+                            method=dex.method(words[1])
+                            if len(invokes)<80:
+                                invokes.append({
+                                    "method_token":base.token(method),
+                                    "owner_kind":owner_kind(method[0]),
+                                    "argument_retrofit_call": "Lretrofit2/Call;" in method[2],
+                                    "argument_kotlin_continuation":
+                                        "Lkotlin/coroutines/Continuation;" in method[2],
+                                    "method_name_is_enqueue":method[1]=="enqueue",
+                                    "method_name_is_execute":method[1]=="execute",
+                                    "method_name_is_body":method[1]=="body",
+                                    "method_name_is_resumeWith":method[1]=="resumeWith",
+                                    "return_kind":return_kind(method[2].split(")")[-1]),
+                                })
+                        target_profiles.append({
+                            "method_token":base.token(caller),
+                            "method_is_static":bool(flags&0x8),
+                            "parameter_types":[
+                                "RETROFIT_CALL" if t=="Lretrofit2/Call;" else
+                                "CONTINUATION" if t=="Lkotlin/coroutines/Continuation;" else
+                                async_audit.category_descriptor(t)
+                                for t in audit.parse_types(caller[2])],
+                            "method_owner_kind":owner_kind(caller[0]),
+                            "number_of_instructions":len(ins),
+                            "invocations":invokes,
+                        })
                     for idx,(pc,op,words) in enumerate(ins):
                         if op not in audit.INVOKES: continue
                         callee=dex.method(words[1])
@@ -90,15 +122,33 @@ def inspect(splits):
                             uses_return=result_reg is not None and result_reg in regs
                             if uses_return:usage_count+=1
                             if len(follows)<MAX_OUTPUT_INVOKES:
+                                params=audit.parse_types(target[2])
+                                prior=ins[idx+2:j]
+                                overwritten=any(
+                                    audit.written_register(earlier_op,earlier_words)==result_reg
+                                    for _,earlier_op,earlier_words in prior)
+                                branched=any(
+                                    earlier_op in (0x27,0x28,0x29,0x2a,0x2b,0x2c)
+                                    or 0x32<=earlier_op<=0x3d
+                                    for _,earlier_op,_ in prior)
                                 follows.append({
                                     "invoke_offset":j-idx,
                                     "uses_fileinfo_call_result_register_directly":bool(uses_return),
+                                    "result_register_not_rewritten_on_linear_path":not overwritten,
+                                    "branch_before_invoke":branched,
+                                    "arg_slot_of_result_register":[k for k,r in enumerate(regs)
+                                                                if result_reg is not None and r==result_reg],
+                                    "is_static_invoke":next_op in (0x71,0x77),
+                                    "exact_retrofit_call_parameter_positions":[k for k,a in enumerate(params)
+                                         if a=="Lretrofit2/Call;"],
+                                    "exact_continuation_parameter_positions":[k for k,a in enumerate(params)
+                                         if a=="Lkotlin/coroutines/Continuation;"],
                                     "owner_kind":owner_kind(target[0]),
                                     "return_kind":return_kind(target[2].split(")")[-1]),
                                     "exact_method_token":base.token(target),
                                     "arg_kind_buckets":dict(sorted(Counter(
                                         async_audit.category_descriptor(k)
-                                        for k in audit.parse_types(target[2])).items())),
+                                        for k in params).items())),
                                 })
                         hits.append({
                             "caller_method_token":base.token(caller),
@@ -117,6 +167,7 @@ def inspect(splits):
         "dex_count":dex_count,
         "true_original_fileinfo_direct_invokes":len(hits),
         "callers":hits,
+        "target_method_profiles":target_profiles,
         "consumer_reached_runtime_attested":False,
         "same_playback_source_attested":False,
         "mutated_original":False,
