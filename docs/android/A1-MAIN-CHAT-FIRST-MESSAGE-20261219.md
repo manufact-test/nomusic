@@ -69,3 +69,16 @@
 - The x64 workflow now uses RSA-3072/OAEP-SHA256 with a ONE-TIME AES-256-CTR encryption key and separate HMAC-SHA256 MAC, wrapping symmetric keys with a recipient PUBLIC key included only within the workflow. The RSA PRIVATE key is only in the chat's private container session, **never** in GitHub or CI. Only four encrypted files are passed through `actions/upload-artifact`: ciphertext, wrapped key, MAC, public manifest. No keystore, raw APK, account diagnostics or private decryption key enter publicly accessible repo artifacts.
 - Following encrypted-only workflow completion, main chat retrieves the ciphertext artifact through connected GitHub tools, verifies HMAC and APK SHA-256, decrypts locally, delivers a direct private conversation sandbox link. **Until verified, there is no user-installable APK URL; do not pretend otherwise.**
 - Existing full tests: [#50392799903](https://github.com/manufact-test/nomusic/actions/runs/50392799903) PASS, [#50393273721](https://github.com/manufact-test/nomusic/actions/runs/50393273721) PASS. P0 Stop/Start audio remains OPEN.
+
+
+## A1-443 — mobile Russian text, Suggest confirmation, support draft (2026-12-19)
+
+**This is the single main Android application.** Latest user-installed main APK is versionCode `24025587`. Changes here are **source-only**; no new APK has been released at this stage. Never call this a separate test or experimental application. Every future release must update existing package with same signer and a higher version code; no separate release channels or GitHub drafts.
+
+Commits on `integration/android-a1-main-app-fixes-20261219`:
+- `26c574d5986f21dca8ebbc03830ea86618ea64db`: mobile-only Russian text wrap/automatic hyphenation, remove anywhere breaks in custom selectors, typographic non-breaking spaces, hide lower duplicate suggestion and silent loading check, clear support description and prior message on change of issue type or category.
+- `0c0321dd2adcbe220479b590261d428946951edf`: preserve an actual Suggest API error as a single note, keep success as one card, exercise suggestion and support-reset behavior.
+
+Verified real embedded WebPanel JS with 449 assertions (PASS, including executed selector-change handlers) and the official isolated UI/JVM/JS workflow [#50400353301](https://github.com/manufact-test/nomusic/actions/runs/50400353301) PASS. Android source compile-only run [#50400353401](https://github.com/manufact-test/nomusic/actions/runs/50400353401) started; check its final result before any APK.
+
+**Critical owner report:** In installed APK 24025587, owner hears no CELIKOM substitution at all (not merely the known Stop→Start next-track P0). Treat this as a phone-reported audio regression and investigate with the independent P0 team; the main UI commits above MUST NOT change audio sources, restart/seek/rescan current Yandex track, or claim audio restored. A1 P0 remains OPEN. Preserve one actual mainline APK and data.
