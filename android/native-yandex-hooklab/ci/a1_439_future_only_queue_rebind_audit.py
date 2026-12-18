@@ -41,6 +41,7 @@ def evaluate(report: dict) -> dict:
     if not isinstance(microtraces, dict):
         raise ValueError("A1_439_QUEUE_MICROTRACES_INVALID")
     forbidden, possible, holder_mutation, no_mutation = [], [], [], []
+    candidate_shapes = []
     for row in rows:
         signature = row.get("method")
         token = opaque_method_token(signature)
@@ -65,10 +66,27 @@ def evaluate(report: dict) -> dict:
         )
         if "SLOT_A" in writes or "SLOT_B" in writes:
             forbidden.append(token)
-        elif writes:
-            possible.append(token)
-        elif touching_holder_next:
-            holder_mutation.append(token)
+        elif writes or touching_holder_next:
+            if writes: possible.append(token)
+            else: holder_mutation.append(token)
+            if len(candidate_shapes) < 20:
+                prototype = signature[2]
+                args = prototype.split(")", 1)[0]
+                candidate_shapes.append({
+                    "token": token,
+                    "takes_holder_argument": "Lxh6;" in args,
+                    "returns_boolean": prototype.endswith("Z"),
+                    "returns_holder": prototype.endswith("Lxh6;"),
+                    "writes_bounded_holder_successor": touching_holder_next,
+                    "has_direct_queue_or_holder_call": any(
+                        "call" in event for event in events
+                    ),
+                    "other_opaque_slot_write_count": sum(
+                        1 for event in events
+                        if event.get("action") == "WRITE"
+                    ),
+                    "instruction_count": row.get("instruction_count", -1)
+                })
         else:
             no_mutation.append(token)
     if len(set(forbidden + possible + holder_mutation + no_mutation)) != len(rows):
@@ -87,6 +105,7 @@ def evaluate(report: dict) -> dict:
         "pure_read_or_no_direct_holder_write": len(no_mutation),
         "opaque_candidate_tokens": sorted(possible)[:20],
         "opaque_holder_link_candidate_tokens": sorted(holder_mutation)[:20],
+        "opaque_candidate_shapes": sorted(candidate_shapes, key=lambda x:x["token"]),
         "selected_queue_not_mutated_by_audit": True,
         "future_only_scope_proven": False,
         "fresh_original_fileinfo_request_proven": False,
