@@ -8,6 +8,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_442_coroutine_field_handoff_audit.py'
       - 'android/native-yandex-hooklab/ci/a1_444_source_boundary_decision_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_444_source_boundary_decision_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_446_dual_future_candidate_feasibility.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_446_dual_future_candidate_feasibility.py'
       - 'android/native-yandex-hooklab/ci/test_a1_442_coroutine_field_handoff_audit.py'
       - '.github/workflows/android-a1-442-signed-async-handoff-readonly.yml'
   workflow_dispatch:
@@ -66,7 +68,10 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_444_source_boundary_decision_audit.py -v
           python3 -B "$ci/a1_444_source_boundary_decision_audit.py" \
             --xapk "$RUNNER_TEMP/a1-442-private/yandex-music-2025-10-4-120-1gpr.xapk"
-          echo "A1_442_444_READ_ONLY_SIGNED_ORIGINAL_NO_APK"
+          python3 -B -m py_compile "$ci/a1_446_dual_future_candidate_feasibility.py" "$ci/test_a1_446_dual_future_candidate_feasibility.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_446_dual_future_candidate_feasibility.py -v
+          python3 -B "$ci/a1_446_dual_future_candidate_feasibility.py"
+          echo "A1_442_444_446_READ_ONLY_SIGNED_ORIGINAL_NO_APK"
 
       - name: Purge private signed input and local Python caches
         if: always()
