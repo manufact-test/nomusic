@@ -201,6 +201,111 @@ def trace_return_object(dex, code_off, invoke_pc):
             "state_count": len(seen)}
 
 
+def inspect_exact_transport_consumer_method(dex, method, flags, code_off):
+    """Bounded intra-method alias walk for the *typed* HTTP handle argument.
+
+    This proves only register-level potential forward use inside an original
+    method. It cannot prove which future item is selected or MediaPeriod timing.
+    """
+    typed = set(audit.typed_parameter_registers(
+        dex, method, flags, code_off, "Lretrofit2/Call;"))
+    typed |= set(audit.typed_parameter_registers(
+        dex, method, flags, code_off, "Lokhttp3/Call;"))
+    if not typed:
+        return {"has_typed_http_parameter": False, "invoke_categories": set(),
+                "field_store_count": 0, "return_alias_sites": 0,
+                "abandoned_unknown_states": 0}
+    cfg = audit.build_dex_control_flow(dex, code_off)
+    work = [(cfg["entry"], frozenset(typed))]
+    visited, stores, categories = set(), set(), set()
+    returned = unknown = 0
+    while work:
+        pc, aliases = work.pop()
+        if (pc, aliases) in visited:
+            continue
+        visited.add((pc, aliases))
+        if len(visited) > MAX_TRACKED_STATE:
+            raise ValueError("A1_442_TRANSPORT_CONSUMER_TRACE_LIMIT")
+        op, words = cfg["by_pc"][pc]
+        remaining = set(aliases)
+        if op == 0x5b and ((words[0] >> 8) & 15) in aliases:
+            stores.add(audit.field_id(dex, words[1]))
+        elif op == 0x69 and (words[0] >> 8) in aliases:
+            stores.add(audit.field_id(dex, words[1]))
+        elif op == 0x11 and (words[0] >> 8) in aliases:
+            returned += 1
+        if op in audit.INVOKES:
+            registers = audit.invoke_registers(op, words)
+            if aliases.intersection(registers):
+                callee = dex.method(words[1])
+                receiver = (op not in (0x71, 0x77)
+                            and bool(registers) and registers[0] in aliases)
+                categories.add(classify_http_consumer(callee, receiver, op))
+        if op in (0x07, 0x08, 0x09):
+            destination, source = audit.move_object_registers(op, words)
+            remaining.discard(destination)
+            if source in aliases:
+                remaining.add(destination)
+        elif op == 0x1f or op in NO_DEST_FIELD_STORES or op in audit.INVOKES or op in (
+            0x00, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x26, 0x27,
+        ) or 0x28 <= op <= 0x3d or 0x4b <= op <= 0x51:
+            pass
+        else:
+            written = audit.written_register(op, words)
+            if written is None:
+                if remaining:
+                    unknown += 1
+                continue
+            remaining.discard(written)
+        if remaining:
+            work.extend((nxt, frozenset(remaining))
+                        for nxt in cfg["successors"].get(pc, ()))
+    return {"has_typed_http_parameter": True, "invoke_categories": categories,
+            "field_store_count": len(stores), "return_alias_sites": returned,
+            "abandoned_unknown_states": unknown}
+
+
+def inspect_exact_consumer_definitions(splits, file_info_invocations):
+    target_refs = {
+        event["callee_ref"] for row in file_info_invocations
+        for event in row.get("result_consumer_handoffs", ())
+    }
+    if len(target_refs) > 16:
+        raise ValueError("A1_442_TRANSPORT_CONSUMER_TARGET_LIMIT")
+    found = set()
+    details = []
+    for apk in splits:
+        with zipfile.ZipFile(apk) as container:
+            for entry in container.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(container.read(entry.filename))
+                for method, flags, off in audit.method_definitions_with_flags(dex):
+                    if method not in target_refs:
+                        continue
+                    if method in found:
+                        raise ValueError("A1_442_TRANSPORT_CONSUMER_DUPLICATE_DEFINITION")
+                    found.add(method)
+                    details.append(inspect_exact_transport_consumer_method(
+                        dex, method, flags, off))
+    return {
+        "fileinfo_http_consumer_distinct_target_count": len(target_refs),
+        "fileinfo_http_consumer_defined_in_signed_dex_count": len(found),
+        "fileinfo_http_consumer_with_typed_http_parameter_count": sum(
+            bool(row["has_typed_http_parameter"]) for row in details),
+        "fileinfo_http_consumer_nested_invoke_categories": sorted(set().union(
+            *(row["invoke_categories"] for row in details))) if details else [],
+        "fileinfo_http_consumer_parameter_field_store_count": sum(
+            row["field_store_count"] for row in details),
+        "fileinfo_http_consumer_parameter_return_sites": sum(
+            row["return_alias_sites"] for row in details),
+        "fileinfo_http_consumer_unknown_state_count": sum(
+            row["abandoned_unknown_states"] for row in details),
+        "exact_future_source_selection_proven": False,
+        "callback_coroutine_instance_to_selected_source_proven": False,
+    }
+
+
 def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
               fileinfo_reads, fileinfo_writes, source_reads,
               source_writes, context_reads, context_writes,
@@ -326,11 +431,13 @@ def inspect_splits(splits):
         raise ValueError("A1_442_ORIGINAL_METHOD_DEFINITIONS_MISSING")
     if len(file_info_invocations) == 0 or len(file_info_invocations) > 16:
         raise ValueError("A1_442_FILEINFO_CALLSITE_COUNT_UNEXPECTED")
-    return summarize(roots_file, roots_source, file_info_invocations,
-                     all_file_reads, all_file_writes,
-                     all_source_reads, all_source_writes,
-                     context_reads, context_writes,
-                     source_coroutines, context_coroutines)
+    result = summarize(roots_file, roots_source, file_info_invocations,
+                       all_file_reads, all_file_writes,
+                       all_source_reads, all_source_writes,
+                       context_reads, context_writes,
+                       source_coroutines, context_coroutines)
+    result.update(inspect_exact_consumer_definitions(splits, file_info_invocations))
+    return result
 
 
 def run(xapk: Path):
