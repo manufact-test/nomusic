@@ -15,6 +15,7 @@ def evidence(*, typed=False, signature=False, fields=False, type_op=False,
              callbacks=0, receivers=0, suspend=0):
     return {
         "typed_dto": typed, "has_dto_signature": signature,
+        "object_reads": set(), "object_writes": set(),
         "has_dto_field": fields, "has_dto_type_opcode": type_op,
         "callee_set": set(callees), "calls_source_root": source_root,
         "calls_source_owner": source_owner,
@@ -49,6 +50,26 @@ class OriginalAsyncSourceBoundaryTests(unittest.TestCase):
         self.assertEqual(report["verdict"],
                          "A1_444_ORIGINAL_ASYNC_TO_SELECTED_FUTURE_SOURCE_NOT_ATTESTED")
         self.assertFalse(report["exact_signed_fileinfo_response_value_to_source_proven"])
+
+    def test_same_exact_heap_field_is_only_candidate_not_selected_future(self):
+        src = m("source")
+        dto = m("dto")
+        slot = ("Lholder;", "value", "Ljava/lang/Object;")
+        writer = evidence(typed=True)
+        writer["object_writes"].add(slot)
+        reader = evidence()
+        reader["object_reads"].add(slot)
+        row = target.assess({dto: writer}, {src: reader}, {}, {src})
+        self.assertEqual(row["dto_writer_to_source_reader_same_field_count"], 1)
+        self.assertFalse(row["same_field_is_same_live_object_proven"])
+        self.assertFalse(row["future_only_source_choice_gate_proven"])
+
+    def test_current_child_issuer_gate_has_no_source_level_production_caller(self):
+        gate = target.static_issuer_gate_scope()
+        self.assertEqual(gate["module_issuer_certification_method_occurrences"], 1)
+        self.assertFalse(gate["module_issuer_certification_direct_caller_found"])
+        self.assertTrue(gate["live_child_uses_strict_certified_current_queue"])
+        self.assertTrue(gate["no_production_issuer_certification_caller_observed"])
 
     def test_exact_typed_method_without_actual_value_flow_not_go(self):
         dto = next(iter(target.DTO))
