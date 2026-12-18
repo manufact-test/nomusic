@@ -10694,11 +10694,14 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean rebound=!preserveStoppedTrack&&metadata!=null
             &&bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId);
         if(rebound)after=CURRENT_CUSTOMER_SONG.snapshot();
+        boolean startAttemptCancelledOnTrackChange=false;
         if(after!=null) {
             synchronized(ownerRestoreLock) {
                 if(ownerPublisherStartAttempt!=null
-                        &&!sameCustomerSongSnapshot(after,ownerPublisherStartAttempt.pinned))
+                        &&!sameCustomerSongSnapshot(after,ownerPublisherStartAttempt.pinned)) {
                     ownerPublisherStartAttempt=null;
+                    startAttemptCancelledOnTrackChange=true;
+                }
                 if(ownerRestoreAttempt!=null
                         &&!sameCustomerSongSnapshot(after,ownerRestoreAttempt.pinned)) {
                     ownerRestoreAttempt.finished=true;
@@ -10728,6 +10731,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                 }
             }
+        }
+        if(startAttemptCancelledOnTrackChange) {
+            // The verification timer will now return early because its
+            // attempt was superseded. Publish an explicit terminal outcome,
+            // rather than leaving the web panel showing STARTING forever.
+            if("ЗАПУСК".equals(ownerAutoStartStatus))
+                ownerAutoStartStatus="ВКЛ";
+            ownerVerifiedStartedSong=null;
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                "CURRENT_TRACK_CHANGED_START_CANCELLED_AUDIO_UNVERIFIED");
+            NativeCelikomWebPanel.notifyModeChanged();
         }
         if(session!=null&&previousSession==session&&before!=null&&after!=null
                 &&before.revision==after.revision) {
@@ -11560,23 +11574,29 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
-                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    if(pinned==null) {
-                        synchronized(ownerRestoreLock) {
-                            pinned=ownerManualRestartSong;
+                    // Enabled grants are not proof that replacement audio is
+                    // playing. A repeated Start must not reprepare/reseek the
+                    // already-open publisher source.
+                    if(!ownerManualStopped&&control.enabled()) {
+                        if(ownerPublisherStartAttempt==null) {
+                            ownerManualStartSong=null;
+                            ownerAutoStartStatus="ВКЛ";
                         }
+                        emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                            "ALREADY_ENABLED_NO_RESELECT_AUDIO_UNVERIFIED");
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        return;
                     }
-                    // Start also enables future tracks when no song is selected.
                     ownerControlIntentGeneration++;
                     ownerStoppedCurrentSong=null;
                     ownerVerifiedStartedSong=null;
                     synchronized(ownerRestoreLock) {
-                        // A previous verification may still be queued. Its result
-                        // must never complete this newer user intent.
                         ownerPublisherStartAttempt=null;
                     }
                     setMobileManualStop(activity,false);
-                    ownerManualStartSong=pinned;
+                    // Re-enable normal signed FileInfo admission for future
+                    // playback. Never reselect or seek an already-open song.
+                    ownerManualStartSong=null;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
