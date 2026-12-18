@@ -277,7 +277,7 @@ def inspect_exact_consumer_definitions(splits, file_info_invocations):
     for apk in splits:
         with zipfile.ZipFile(apk) as container:
             for entry in container.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
                     continue
                 dex = audit.Dex(container.read(entry.filename))
                 for method, flags, off in audit.method_definitions_with_flags(dex):
