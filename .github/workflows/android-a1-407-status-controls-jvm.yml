@@ -9,6 +9,7 @@ on:
       - fix/android-a1-428-v80-control-only-20261218
       - recovery/android-a1-429-v66-audio-controls-20261218
       - fix/android-a1-432-early-owner-20261218
+      - recovery/android-a1-433-last-owner-positive-v67-20261218
     paths:
       - 'server/src/Application.php'
       - 'server/src/Application/TrackUploadStatusService.php'
@@ -48,6 +49,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-407-status-controls-jvm.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_432_early_owner.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_433_owner_positive_v67_source.py'
       - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
@@ -146,6 +148,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_432_early_owner.py -v
+      - name: A1-433 exact historical owner-positive v67 module gate
+        if: github.ref_name == 'recovery/android-a1-433-last-owner-positive-v67-20261218'
+        shell: bash
+        run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
       - name: Run the actual embedded WebPanel renderer scenarios
         shell: bash
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
