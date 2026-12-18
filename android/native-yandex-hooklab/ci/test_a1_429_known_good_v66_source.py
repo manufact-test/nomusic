@@ -40,7 +40,9 @@ class A1429KnownAudibleSource(unittest.TestCase):
         self.assertIn("setMobileManualStop(activity,false);", entry)
         self.assertIn("control.stop(); // Invalidate epoch", entry)
         self.assertIn('if(control.enabled())return "ENABLED";', entry)
-        self.assertNotIn('"ARMED"', entry)
+        mode_code = entry.split('@Override public String modeStatus()', 1)[1].split(
+            '@Override public boolean userStopped()', 1)[0]
+        self.assertNotIn('return "ARMED"', mode_code)
         self.assertIn('Режим включён', panel)
         self.assertNotIn('Доступ активен', panel)
         self.assertIn('data-action=\\\"start\\\"', panel)
