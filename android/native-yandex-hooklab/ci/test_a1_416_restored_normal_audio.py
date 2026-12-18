@@ -24,19 +24,15 @@ class NormalAudioAndManualStop(unittest.TestCase):
         self.assertIn("private final boolean nav29FreshSourcePositionHooked=false;",APP)
         self.assertNotIn("nav29FreshSourcePositionHooked=true;",APP)
 
-    def test_response_dedupe_not_consumed_while_stop_gate_active(self):
+    def test_24025567_fileinfo_patch_is_stop_gated_before_dedupe(self):
         response=APP.split("private void processFckFileInfoResponse(",1)[1].split(
             "private synchronized boolean markFckRawResponseProcessed(",1)[0]
-        lock=response.split("synchronized(ownerRestoreLock) {",1)[1].split(
-            "if(stoppedBeforePatch) {",1)[0]
-        self.assertIn("stoppedBeforePatch=ownerManualStopped;",lock)
-        self.assertIn("if(!stoppedBeforePatch) {",lock)
-        self.assertIn("!markFckRawResponseProcessed(rawResponse)",lock)
-        self.assertIn("CelikoFileInfoResponsePatcher.patch(",lock)
-        self.assertLess(lock.index("if(!stoppedBeforePatch) {"),
-                        lock.index("markFckRawResponseProcessed"))
-        self.assertLess(lock.index("markFckRawResponseProcessed"),
-                        lock.index("CelikoFileInfoResponsePatcher.patch"))
+        self.assertIn("if (ownerManualStopped) {",response)
+        self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED",response)
+        self.assertLess(response.index("if (ownerManualStopped) {"),
+                        response.index("markFckRawResponseProcessed(rawResponse)"))
+        self.assertLess(response.index("markFckRawResponseProcessed(rawResponse)"),
+                        response.index("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)"))
         self.assertEqual(response.count("markFckRawResponseProcessed(rawResponse)"),1)
         self.assertIn("owner.grantForFileInfoResponse(trackId);",response)
         self.assertIn("STAGE_B_AUDIO.onAcceptedOriginalFileInfoResponseForAudio(trackId)",response)
