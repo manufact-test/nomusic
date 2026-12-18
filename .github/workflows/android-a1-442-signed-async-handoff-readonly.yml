@@ -1,0 +1,71 @@
+name: CELIKOM A1-442 signed original async handoff (read-only, NO APK)
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-stop-start-p0-20261219
+    paths:
+      - 'android/native-yandex-hooklab/ci/a1_442_coroutine_field_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_442_coroutine_field_handoff_audit.py'
+      - '.github/workflows/android-a1-442-signed-async-handoff-readonly.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-async-audit:
+    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-stop-start-p0-20261219'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Pinned package verification utilities
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+          gh version
+
+      - name: Obtain exact issuer-signed publisher XAPK (ephemeral, no artifact)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/a1-442-private"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/a1-442-private" --clobber >/dev/null
+          file="$RUNNER_TEMP/a1-442-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c '%s' "$file")" = 45961661
+          echo "8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053  $file" | sha256sum --check --status
+
+      - name: Negative unit tests and original-only result/field/continuation census
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          python3 -B -m py_compile "$ci/a1_442_coroutine_field_handoff_audit.py" "$ci/test_a1_442_coroutine_field_handoff_audit.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_442_coroutine_field_handoff_audit.py -v
+          python3 -B "$ci/a1_442_coroutine_field_handoff_audit.py" \
+            --xapk "$RUNNER_TEMP/a1-442-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          echo "A1_442_READ_ONLY_SIGNED_ORIGINAL_NO_APK"
+
+      - name: Purge private signed input and local Python caches
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/a1-442-private"
+          find android/native-yandex-hooklab -type d -name __pycache__ -prune -exec rm -rf {} +
+          if find android/native-yandex-hooklab -type f -name '*.apk' -print -quit | grep -q .; then
+            echo "A1_442_UNEXPECTED_APK" >&2
+            exit 1
+          fi
