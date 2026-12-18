@@ -41,3 +41,16 @@ Read-only signed checker `ci/a1_449_t0_future_only_internal_paths.py` + нега
 - **No-GO для интеграции сейчас:** ни один метод ещё не доказан как сохраняющий current Period/position, повторно создающий original FileInfo для N+1 или не-opened future Source. Не вызывать методы по индексу списка/имени.
 
 **A1-450 — следующий строгий тест:** только эти 7 `T0`-callers: проверить точный регистр `List` и `int` параметра до вызова `T0`; если это лишь whole-list commit, не принимать за targeted replacement. Анализатор `ci/a1_450_t0_argument_witness.py`, negative tests, signed CI в экспериментальной ветке. Даже положительный register witness требует V3-G1/G2/G3.
+
+## A1-450 — итог точного register-level T0 argument handoff
+
+[**Signed CI #50398868051 — SUCCESS**](https://github.com/manufact-test/nomusic/actions/runs/50398868051), **5** новых unit/negative tests PASS; все A1-442/444/446/447/448/449 также PASS. Исследованы только **7** подтверждённых original T0 invoke sites на pinned issuer-signed XAPK/16 splits, без экспорта частных DEX/имён или APK.
+
+- Из **5** не относящихся к известным whole-source setter вызовов: **4** caller метода имеют `List` typed formal; **3** имеют `int` formal.
+- **0** вызовов, где данный анализ доказал, что неизменённый исходный `List` formal регистр напрямую пришёл как аргумент списка T0; **0** с неизменённым `int` formal в позиции индексного аргумента; **0** с обоими. Алгоритм намеренно fail-closed при любых промежуточных alias/cast/неопознанных записях, поэтому **это не доказательство отсутствия непрямого пути**.
+- Связь T0 с **exact future Holder/MediaItem**, отсутствие изменения current Period/position, повтор оригинального FileInfo и допуск CELIKOM к ещё не opened source остаются **не доказаны**. `may_install_variant3_fix=false`, `may_request_phone_test=false`.
+- **Практическое решение:** текущую гипотезу «просто вызвать внутренний T0/playlist-method после Start» **не внедрять**. Ни публичный named replace API (A1-448), ни один из этих T0 callers пока не аттестован как future-only. Дальнейший повтор того же структурного callgraph-анализа T0 без нового независимого original `future Item/Holder` witness нерационален. Не ослаблять issuer/period/grant, не трогать current Player.
+
+### Открытая задача за пределами T0
+
+Путь варианта №3 целиком **не опровергнут**: может существовать более ранний оригинальный **future MediaItem/source producer**, в котором future-only обновление/повторная подготовка происходит **до Exo queue/T0**. Для GO нужен causal оригинальный future `Track/Album/Edition/Session/Source` witness + unconsumed first-open + обновление только N+1, потом доказанный свежий `FileInfo`. Это уже новая независимая original pre-queue точка, а не доработка найденных 7 T0 методов. Если такой момент нельзя доказать статически, нужна строго ограниченная read-only runtime корреляция на устройстве через отдельное сообщение главному чату, **без изменения аудио**. До этого P0 OPEN и нет исправления для интеграции.
