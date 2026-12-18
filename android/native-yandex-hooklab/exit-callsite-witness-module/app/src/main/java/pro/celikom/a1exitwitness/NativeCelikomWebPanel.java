@@ -781,7 +781,7 @@ final class NativeCelikomWebPanel {
                 return;
             case "start":
                 if(!control.hasSession()) {
-                    send("notice",json("message","Войдите в аккаунт CELIKOM."));
+                    send("mode-error",json("message","Войдите в аккаунт CELIKOM."));
                     return;
                 }
                 commands.start();
