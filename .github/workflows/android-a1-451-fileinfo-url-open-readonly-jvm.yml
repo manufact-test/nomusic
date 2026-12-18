@@ -1,0 +1,46 @@
+name: CELIKOM A1-451 FileInfo URL first-open witness (JVM, NO APK)
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-stop-start-p0-20261219
+    paths:
+      - 'android/native-yandex-hooklab/ci/jvm/NativeOriginalFileInfoUrlOpenWitnessTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOriginalFileInfoUrlOpenWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikoFileInfoResponsePatcher.java'
+      - '.github/workflows/android-a1-451-fileinfo-url-open-readonly-jvm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fileinfo-original-transport-identity:
+    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-stop-start-p0-20261219'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile read-only FileInfo URL + first-open witness; nine JVM tests; no APK
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          out="$RUNNER_TEMP/a1-451-witness"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 -Xlint:all -d "$out" \
+            "$src/NativeOriginalFileInfoUrlOpenWitness.java" \
+            "$src/CelikoFileInfoResponsePatcher.java" \
+            android/native-yandex-hooklab/ci/jvm/NativeOriginalFileInfoUrlOpenWitnessTest.java
+          java -cp "$out" pro.celikom.a1exitwitness.NativeOriginalFileInfoUrlOpenWitnessTest
+          if find android/native-yandex-hooklab -type f -name '*.apk' -print -quit | grep -q .; then
+            echo A1_451_UNEXPECTED_APK >&2
+            exit 1
+          fi
+          echo A1_451_READONLY_FIRST_OPEN_URL_JOIN_JVM_PASS_NO_APK
