@@ -1,3 +1,15 @@
+# A1-428 — owner-requested single private v24025581 candidate (18.12.2026)
+
+**Owner requested continuing through a testable APK instead of stopping at static analysis. P0 audio still NOT acoustically verified.** From exact installed 24025580 source, branch `fix/android-a1-428-v80-control-only-20261218` has the narrow Start-idempotency / stale verification / honest ARMED UI fix. Existing JVM, PHP, status, UI and auth regression [run #50308832048](https://github.com/manufact-test/nomusic/actions/runs/50308832048) SUCCESS; two distinct actual Android source compile-only Actions [#50308750545](https://github.com/manufact-test/nomusic/actions/runs/50308750545) and [#50308832075](https://github.com/manufact-test/nomusic/actions/runs/50308832075) SUCCESS. P0 sound remains OPEN.
+
+A separately gated **production SELECT-only** check [run #50312064669](https://github.com/manufact-test/nomusic/actions/runs/50312064669) confirmed approved active MP3 and M4A both exist, and two historical owner-test candidate categories have **eligible MP3** (one metadata group has no approved version). No private TrackID/title/URL/token/audio bytes were exported or committed. Audio FileInfo policy intentionally rejects M4A because it writes MP3 codec/Cipher assumptions — do NOT enable MP4 as a blind fix. UI status-only APPROVED is not proof of selected MP3.
+
+**One owner signed UPDATE_EXISTING APK candidate v24025581 is being prepared, with the same package and pinned certificate.** Workflow `.github/workflows/android-a1-407-owner-build-only.yml` is now constrained to this fix branch and explicit `[build-only-a1-428]` push marker; no automatic publication/release. Output `CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk` is a private Actions artifact with provenance and signer/previous-version gates. No audio engine/Source/DataSource/ExoPlayer/Cipher/renderer/PCM code changes, and no server deployment. Build and delivery result must be verified before sending any link. **Never claim audible PASS until owner listens to a known MP3-approved song.**
+
+Owner's P0 first test: install over v80 **without uninstall/data wipe**, play an owner-known approved MP3 song and listen before Start/Stop. A version/status/green badge or successful install is NOT audio proof. P1 seamless same-song control deferred. If original still audible on selected known MP3, inspect the already-present original stream/selected FileInfo relation and don't pretend a control-only fix repaired audio.
+
+---
+
 # A1-428 — проверка регрессий и новая сверка аудиотрассы (18.12.2026)
 
 **P0 по звуку всё ещё FAIL. Никакой новой APK не собирать по одному control/UI исправлению.**
