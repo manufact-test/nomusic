@@ -11275,45 +11275,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         });
     }
 
-    private void handleCustomerNotificationSuggest(Activity activity,
-            NativeCurrentSong.Snapshot pinned) {
-        if(customerSuggestionInFlight)return;
-        refreshCustomerSongStatus(true,status->{
-            if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                    ||!"none".equals(status)||!CURRENT_CUSTOMER_SONG.state().canSuggest()) {
-                if(activity!=null)Toast.makeText(activity,
-                    "Предложение недоступно: версия уже есть или песня изменилась.",
-                    Toast.LENGTH_LONG).show();
-                return;
-            }
-            NativeOwnerControlPlane control=nativeOwnerControl;
-            if(control==null||!control.hasSession())return;
-            customerSuggestionInFlight=true;
-            control.requestTrack(pinned.id,pinned.artist,pinned.title,
-                ()->sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                        &&CURRENT_CUSTOMER_SONG.state().canSuggest()
-                        &&!control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(pinned.id),result->{
-                    customerSuggestionInFlight=false;
-                    if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
-                        refreshCustomerSongStatus(true);
-                        return;
-                    }
-                    if("track_request_submitted".equals(result)) {
-                        CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
-                        if(activity!=null)Toast.makeText(activity,
-                            "Предложение отправлено на проверку CELIKOM.",
-                            Toast.LENGTH_LONG).show();
-                    } else {
-                        refreshCustomerSongStatus(true);
-                        if(activity!=null)Toast.makeText(activity,
-                            "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
-                            Toast.LENGTH_LONG).show();
-                    }
-                });
-        });
-    }
-
     private void attachDiagnosticExportButton(Activity activity) {
         if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
         try {
@@ -11501,7 +11462,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane control=ownerControl(activity);
         loadNextTrackManualStop(activity);
         syncCustomerSongState();
-        if(initialAction!=null)refreshCustomerSongStatus(true);
+        // Native panel/entry form performs its own scoped catalogue check.
+        // Never invalidate a verified status just for tapping a notification.
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {

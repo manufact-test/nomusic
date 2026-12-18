@@ -58,6 +58,22 @@ class NextTrackOnlyProductContract(unittest.TestCase):
                           "NativePublisherTransport.stop("):
             self.assertNotIn(forbidden, notification)
 
+    def test_single_panel_and_notification_do_not_silently_submit_or_force_refresh(self):
+        route = section(EXIT,
+            "private void handleCustomerNotificationIntent(Activity activity,Intent intent) {",
+            "private void attachDiagnosticExportButton(Activity activity)")
+        self.assertIn('openBrandedCelikomPanel(activity,null,"suggest")', route)
+        self.assertIn('openBrandedCelikomPanel(activity,null,"upload")', route)
+        self.assertNotIn("control.requestTrack(", route)
+        self.assertNotIn("setVersionStatus(", route)
+        opening = section(EXIT,
+            "private void openBrandedCelikomPanel(Activity activity,TextView button,",
+            "@Override public void start() {")
+        self.assertNotIn("refreshCustomerSongStatus(true)", opening)
+        self.assertIn("PANEL_LOCK", WEB)
+        self.assertIn("existing.receiveNotificationAction(initialAction)", WEB)
+        self.assertIn("activePanel==NativeCelikomWebPanel.this", WEB)
+
     def test_mobile_stop_only_revokes_future_grants_never_stops_yandex_player(self):
         dispatch = section(EXIT, "@Override public void stop() {", "@Override public void restore() {")
         self.assertIn("setNextTrackManualStop(activity,true)", dispatch)
