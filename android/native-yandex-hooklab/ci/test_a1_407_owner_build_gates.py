@@ -1,4 +1,4 @@
-"""A1-407: allow exactly one signed 24025567 private UPDATE_EXISTING artifact."""
+"""A1-425: restore exact A1-407 audio source as signed 24025580 UPDATE_EXISTING only."""
 from __future__ import annotations
 import hashlib
 import os
@@ -14,8 +14,8 @@ WF = (REPO / ".github/workflows/android-a1-407-owner-build-only.yml").read_text(
     encoding="utf-8")
 BUILDER = (Path(__file__).parent / "owner_2025_lspatch2_namespaced_clone_arm13.py"
     ).read_text(encoding="utf-8")
-BRANCH = "experiment/android-a1-407-owner-remediation-20261217"
-APK = "CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"
+BRANCH = "recovery/android-a1-425-24025580-audio-baseline-20261218"
+APK = "CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
 CERT = "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
 
 
@@ -24,17 +24,17 @@ class OwnerBuild407(unittest.TestCase):
         self.assertIn("      - "+BRANCH, WF)
         self.assertIn("CELIKOM_A1_BUILD_BRANCH: '"+BRANCH+"'", WF)
         self.assertIn("github.ref_name == '"+BRANCH+"'", WF)
-        self.assertIn("contains(github.event.head_commit.message, '[build-only-a1-407]')", WF)
+        self.assertIn("contains(github.event.head_commit.message, '[build-only-a1-425]')", WF)
         self.assertIn("CELIKOM_A1_BUILD_ONLY: '1'", WF)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'", WF)
         self.assertIn("BRANCH=os.getenv(\"CELIKOM_A1_BUILD_BRANCH\"", BUILDER)
         self.assertNotIn("experiment/android-a1-406-start-stop-owner-20261217", WF)
 
     def test_version_signer_package_and_one_artifact(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025567'", WF)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025580'", WF)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '407'", WF)
         self.assertIn("CELIKOM_A1_BUILD_FLAVOR: 'combined'", WF)
-        self.assertIn("assert int(version_code) == 24025567 and int(version_code) > 24025566", WF)
+        self.assertIn("assert int(version_code) == 24025580 and int(version_code) > 24025579", WF)
         self.assertIn(APK, WF)
         self.assertIn("assert apks == [\""+APK+"\"]", WF)
         self.assertIn("assert signer == expected_signer and signer == installed", WF)
