@@ -57,6 +57,35 @@ final class NativeCelikomWebPanel {
     private static String cachedAccessJson;
     private static long cachedAccessOwnerEpoch=-1L;
 
+    // UI-only: a fresh auth/me result may be displayed immediately on reopen
+    // for the SAME authenticated session. Export still rechecks access live.
+    private static final Object ADMIN_DISPLAY_LOCK=new Object();
+    private static String cachedAdminScope;
+    private static Boolean cachedAdminAllowed;
+    private static long cachedAdminAtMs;
+    private static Boolean cachedAdminFor(String accountScope) {
+        if(accountScope==null)return null;
+        synchronized(ADMIN_DISPLAY_LOCK) {
+            long age=System.currentTimeMillis()-cachedAdminAtMs;
+            return accountScope.equals(cachedAdminScope)
+                    &&cachedAdminAllowed!=null&&age>=0&&age<60_000L
+                ?cachedAdminAllowed:null;
+        }
+    }
+    private static void rememberAdminFor(String accountScope,boolean allowed) {
+        if(accountScope==null)return;
+        synchronized(ADMIN_DISPLAY_LOCK) {
+            cachedAdminScope=accountScope;
+            cachedAdminAllowed=allowed;
+            cachedAdminAtMs=System.currentTimeMillis();
+        }
+    }
+    private static void clearAdminDisplay() {
+        synchronized(ADMIN_DISPLAY_LOCK) {
+            cachedAdminScope=null;cachedAdminAllowed=null;cachedAdminAtMs=0L;
+        }
+    }
+
     private final Activity activity;
     private final NativeOwnerControlPlane control;
     private final NativeCurrentSong songState;
@@ -621,24 +650,38 @@ final class NativeCelikomWebPanel {
         send("snapshot",json("signed",control.hasSession(),"enabled",control.enabled()),()->{
             if(!control.hasSession()) {
                 clearCachedAccess();
-                send("admin",json("allowed",false));
-                if(afterInitial!=null)afterInitial.run();
+                clearAdminDisplay();
+                send("admin",json("allowed",false),afterInitial);
                 return;
             }
-            long ownerEpoch=control.ownerEpoch();
-            // Apply the last confirmed display state before the panel is revealed.
-            // Refresh uses the existing requests exactly once and only updates this same line.
+            final long ownerEpoch=control.ownerEpoch();
+            final String accountScope=control.catalogueStatusSessionScope();
+            final Boolean previousAdmin=cachedAdminFor(accountScope);
+            // Initial panel reveal waits for a verified role once per session.
+            // Reopens can draw that already verified role without flashing the button.
             sendCachedAccess(()->{
+                if(previousAdmin!=null)
+                    send("admin",json("allowed",previousAdmin.booleanValue()),afterInitial);
                 control.customerGet("auth/me",(data,error)->{
+                    if(ownerEpoch!=control.ownerEpoch()) {
+                        if(previousAdmin==null)
+                            send("admin",json("allowed",false),afterInitial);
+                        return;
+                    }
                     if(data!=null) {
                         send("profile",data);
-                        send("admin",json("allowed",control.diagnosticAccessAllowedForAccount(data)));
+                        boolean allowed=control.diagnosticAccessAllowedForAccount(data);
+                        rememberAdminFor(accountScope,allowed);
+                        send("admin",json("allowed",allowed),
+                            previousAdmin==null?afterInitial:null);
                     } else {
-                        send("admin",json("allowed",false));
                         if("login_required".equals(error)) {
                             clearCachedAccess();
+                            clearAdminDisplay();
                             send("notice",json("message","Повторите вход в CELIKOM."));
                         }
+                        send("admin",json("allowed",false),
+                            previousAdmin==null?afterInitial:null);
                     }
                 });
                 control.customerGet("entitlement",(data,error)->{
@@ -647,7 +690,6 @@ final class NativeCelikomWebPanel {
                         send("access",data);
                     }
                 });
-                if(afterInitial!=null)afterInitial.run();
             });
         });
     }
