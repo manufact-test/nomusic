@@ -11855,13 +11855,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
-            synchronized(ExitCallsiteWitness.this) {
-                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
-                    emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
-                        "SUPERSEDED_BY_NEWER_OWNER_INTENT");
-                    return;
-                }
-            }
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
                 :"not_entitled".equals(code)?"НЕТ ДОСТУПА"
@@ -11871,6 +11864,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"activation_failed".equals(code)?"СБОЙ АКТИВАЦИИ"
                 :"ОШИБКА";
             synchronized(ExitCallsiteWitness.this) {
+                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
+                    emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
+                        "SUPERSEDED_BY_NEWER_OWNER_INTENT");
+                    return;
+                }
                 ownerAutoStartInFlight=false;
                 // A failed refresh may already have rotated the token on the
                 // server. Never automatically replay it from an activity resume.
