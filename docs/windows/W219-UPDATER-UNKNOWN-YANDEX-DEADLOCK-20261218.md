@@ -69,3 +69,9 @@ unchanged, user profile stays outside installation payload.
 
 .92 actual owner install/audio is unconfirmed. Fix resolves code-level update
 deadlock; it does not remotely change already installed .90.
+
+Production50250972898 now SUCCESS, including public HTTPS full package checks.
+Canonical .92/39, root accepted.json/public feed agree (audit50253010915).
+Follow-up owner-requested broader updater audit found complete-.part Windows
+handle deadlock; W220 fixes it in separately signed .93/40 without changing
+.92 immutable bytes. See W220 for exact build/checks and next publication.

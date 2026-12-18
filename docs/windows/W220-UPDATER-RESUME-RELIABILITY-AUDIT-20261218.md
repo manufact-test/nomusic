@@ -49,3 +49,31 @@ no remote code can rewrite its already-installed prelaunch gate. Future
 .93-to-next-version in-app update must be verified by owner; don't claim it was
 physically tested on his machine. Disk/AV/TLS/system corruption can require
 individual intervention; no honest guarantee of automatic recovery from ALL faults.
+
+## Exact .93 candidate proof
+
+Source62afff54a8432ece7a1dc17bddee4cd867eb992d. All exact-source CI SUCCESS:
+general50252737167, integration50252737311 (604 W15 /39 Supervisor),
+x6450252737158, .12950252737196, .13050252737144, .13250252737147,
+publisher50252737242, signed owner50252737181. No test retry needed.
+Transfer artifact17206033458 SHA
+08b35e4354fcaa845d9892c626f8facadd3769bdf6a6f385153419f033c7152f.
+Downloaded independently; six-file layout, outer/inner hashes, realPE0.24.93.0,
+Product0.24.93, package85,164,417 bytes SHA
+ a59e4bfb33f996219a99334acd84c20c7b407cfa2027a92adf3e5b0bc98bd4b8.
+Both manifest/latest P256 signatures pass fixed production pin. Nativehost and
+renderer hashes EXACTLY match .91/.92; playback code bytes unchanged. Local
+22 signature/release/trust tests PASS.
+
+.92 protected promotion50250972898 SUCCESS including public HTTPS full EXE
+verification; canonical .92/39. Read-only root audit50253010915 SUCCESS:
+mirror approval, accepted.json, signed root .92 and public feed all agree;
+root service timers healthy, no hidden publication failure. Website .92 label
+update queued separately, only3 version strings and same stable installer link.
+
+Additional actual Windows live HTTPS audit uses EXISTING StableOtaLiveRepro:
+old signed .71 immutable manifest+installer (expired offer window), current public
+latest .92, full EXE SHA/PE, isolated installed payload bytes, missing LKG seed.
+No running user app/Yandex/profile touched. It tests .93 updater code fetching
+real .71/.92 packages, NOT an actual owner .92->.93 supervised installation.
+Require live audit success before declaring this extra verification complete.
