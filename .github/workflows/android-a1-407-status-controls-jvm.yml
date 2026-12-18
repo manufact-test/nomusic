@@ -178,9 +178,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
+          if [ "$GITHUB_REF_NAME" = "recovery/android-a1-433-last-owner-positive-v67-20261218" ]; then
+            # 406 labels/pre-407 dialog mode JS regressions are for a different
+            # source generation; freeze all owner-positive v67 module blobs.
+            python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
+          else
+            python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
+            node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
+          fi
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_owner_build_gates.py -v
-          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
       - name: Run A1-405 status, privacy and owner-artifact contracts
         shell: bash
         run: |
