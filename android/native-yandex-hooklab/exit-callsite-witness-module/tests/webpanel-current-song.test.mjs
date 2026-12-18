@@ -57,7 +57,7 @@ const buildRenderer = new Function([
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   modeRendererSource,
   rendererSource,
-  "return { renderCurrentSong, q, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; }, get state() { return currentSongState; } };"
+  "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; }, get state() { return currentSongState; } };"
 ].join("\n"));
 
 const ui = buildRenderer();
@@ -572,8 +572,11 @@ assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
 nextTrackUi.setModeIntent("start");
 nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 15,
   connectionStatus: "error", connectionLabel: "Не удалось активировать"}));
+// A stale current-song error alone is not proof that the NEW Start failed.
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true);
+nextTrackUi.failManualStart("Не удалось подтвердить включение CELIKOM.");
 assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
-  "Не удалось включить CELIKOM.");
+  "Не удалось подтвердить включение CELIKOM.");
 assert.equal(nextTrackUi.q("[data-mode-note]").dataset.kind,"error");
 assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
 assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
