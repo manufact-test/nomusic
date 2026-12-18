@@ -1,3 +1,5 @@
+> **CONFIRMED BUILD 2026-12-18; OWNER ACOUSTIC TEST PENDING.** Exactly one signed 24025578 `UPDATE_EXISTING` APK created from source SHA `cc989666cb4212a0b7842f8b743f106c69f2ea51`. [GitHub Actions #50280206619](https://github.com/manufact-test/nomusic/actions/runs/50280206619) **SUCCESS**, artifact [#17220330629](https://github.com/manufact-test/nomusic/actions/runs/50280206619/artifacts/17220330629) named `celikom-a1-423-24025578-audible-path-restore-honor50-apk`. Inside: `CELIKOM-A1-423-24025578-AUDIBLE-PATH-RESTORE-HONOR50-20261218.apk`, exactly **72044524 bytes**, SHA256 `d3d917df4b5b5ae7597030145779e7200348beae8f597b2ab1342db281a00efc`. Persistent signing cert SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, package `pro.celikom.yandex.nativeclonelab`, `versionCode=24025578`, signed package and checksum verified in CI and independently by extracting actual ZIP/provenance. No Release/Store; not run on owner's HONOR 50. CI PASS means only build/signed/contract PASS, **not P0 acoustic PASS**. First owner test MUST listen before buttons; on original audio mark FAIL and request only 24025578 private diagnostic; do not touch player internals or make next speculative APK.
+
 # A1-423 — 24025578, restore *full external audio hook chain* of owner-audible 24025567
 
 **2026-12-18; P0 AUDIO OWNER TEST PENDING.** User explicitly requested immediate code restoration and one private signed HONOR 50 APK (no speculative repeated builds). This candidate restores original known-audible external hook bodies without rewriting source/decoder/player internals.
@@ -16,10 +18,10 @@
 - Existing A1-408/415/416/417/420/422 test contracts were updated for the deliberate removal of post-67 observers; do not confuse text test PASS with owner listening PASS.
 - [A1-423 full status/JVM/source parity CI #50279671787](https://github.com/manufact-test/nomusic/actions/runs/50279671787) **SUCCESS**, including new historical method exact parity.
 - [A1-423 signed-build pre-validation #50279998231](https://github.com/manufact-test/nomusic/actions/runs/50279998231) **SUCCESS**, signed build step SKIPPED (not requested on this push).
-- ARM Android compile-only run [#50279512111](https://github.com/manufact-test/nomusic/actions/runs/50279512111) was initiated for exact modified runtime, final result must be checked before declaring compile PASS.
+- ARM Android compile-only run [#50279512111](https://github.com/manufact-test/nomusic/actions/runs/50279512111) **SUCCESS**, actual Android module `compileDebugJavaWithJavac` passed, no APK generated in this compile-only gate.
 - Private packaging workflow updated to versionCode **24025578** (> owner-installed 24025577) with `OUTPUT_NAME_408 = CELIKOM-A1-423-24025578-AUDIBLE-PATH-RESTORE-HONOR50-20261218.apk`, old persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, package `pro.celikom.yandex.nativeclonelab`, **UPDATE_EXISTING only**, no uninstall/data wipe, no release. `CELIKOM_A1_ALLOW_FRESH_INSTALL=0`.
 - Actual owner instruction file: [A1-423-24025578-HONOR50-FIRST-LISTEN-20261218.txt](A1-423-24025578-HONOR50-FIRST-LISTEN-20261218.txt).
-- Signed workflow result, downloadable artifact ID, actual byte count, signer and SHA256 must be appended from **real run**, not invented here.
+- Signed workflow result, artifact ID, exact byte count, signer and SHA256 have now been recorded above from **the completed real run** and verified artifact/provenance.
 
 ## Owner acceptance gate (mandatory)
 
