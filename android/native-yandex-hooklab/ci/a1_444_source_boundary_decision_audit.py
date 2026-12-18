@@ -21,6 +21,8 @@ original = prior.prev
 audit = prior.audit
 DTO = frozenset(original.FILEINFO_DTOS)
 FIELD_OPS = frozenset(range(0x52, 0x6e))
+OBJECT_FIELD_READS = frozenset((0x54, 0x62))
+OBJECT_FIELD_WRITES = frozenset((0x5b, 0x69))
 TYPE_OPS = frozenset((0x1f, 0x20, 0x22, 0x23))
 MAX_TYPED_METHODS = 8192
 MAX_SOURCE_ROOTS = 7
@@ -35,6 +37,7 @@ def method_evidence(dex, method, off, source_roots=()):
     """Limit inspection to types in signatures and actual instruction operands."""
     calls = set()
     dto_fields = set()
+    object_reads, object_writes = set(), set()
     dto_type_ops = 0
     retrofit_callback_calls = 0
     retrofit_call_receivers = 0
@@ -56,6 +59,10 @@ def method_evidence(dex, method, off, source_roots=()):
             field = audit.field_id(dex, words[1])
             if field[2] in DTO:
                 dto_fields.add(field)
+            if op in OBJECT_FIELD_READS:
+                object_reads.add(field)
+            if op in OBJECT_FIELD_WRITES:
+                object_writes.add(field)
     typed = (member_mentions_dto(method)
              or bool(dto_fields) or dto_type_ops > 0
              or any(member_mentions_dto(x) for x in calls))
@@ -64,6 +71,7 @@ def method_evidence(dex, method, off, source_roots=()):
         "has_dto_signature": member_mentions_dto(method),
         "has_dto_field": bool(dto_fields),
         "has_dto_type_opcode": dto_type_ops > 0,
+        "object_reads": object_reads, "object_writes": object_writes,
         "callee_set": calls,
         "calls_source_root": bool(calls.intersection(source_roots)),
         "calls_source_owner": any(x[0] in {r[0] for r in source_roots}
@@ -85,8 +93,14 @@ def assess(dto_methods, source_methods, consumer_methods, source_roots):
         m for m, info in source_methods.items() if info["typed_dto"]}
     consumer_to_source = {
         m for m, info in consumer_methods.items() if info["calls_source_root"]}
+    dto_writes = set().union(*(row.get("object_writes", set())
+                              for row in dto_methods.values())) if dto_methods else set()
+    source_reads = set().union(*(row.get("object_reads", set())
+                                for row in source_methods.values())) if source_methods else set()
     return {
         "verdict": "A1_444_ORIGINAL_ASYNC_TO_SELECTED_FUTURE_SOURCE_NOT_ATTESTED",
+        "dto_writer_to_source_reader_same_field_count": len(dto_writes & source_reads),
+        "same_field_is_same_live_object_proven": False,
         "dto_typed_method_count": len(dto_methods),
         "dto_type_signature_method_count": sum(
             bool(x["has_dto_signature"]) for x in dto_methods.values()),
@@ -108,6 +122,34 @@ def assess(dto_methods, source_methods, consumer_methods, source_roots):
         "may_modify_audio_runtime": False,
         "private_member_identifiers_exported": False,
         "original_audio_or_publisher_modified": False,
+    }
+
+
+def static_issuer_gate_scope():
+    """Report exact module source-level readiness; not a dynamic host proof."""
+    root = Path(__file__).resolve().parents[1]
+    module = root / "exit-callsite-witness-module" / "app" / "src" / "main" / "java" / "pro" / "celikom" / "a1exitwitness"
+    source = (module / "NativeEarlySourceLifecycleBridge.java").read_text(
+        encoding="utf-8")
+    child = (module / "Native120LiveChildFactory120.java").read_text(
+        encoding="utf-8")
+    java_sources = sorted(module.glob("*.java"))
+    if not java_sources or len(java_sources) > 160:
+        raise ValueError("A1_444_JAVA_MODULE_SCOPE_UNEXPECTED")
+    body = "\n".join(p.read_text(encoding="utf-8") for p in java_sources)
+    issuer_calls = body.count("onCertifiedOriginalSourceWithDuration(")
+    cert_mint = source.count("certifiedPublisherSource=new CertifiedPublisherSource(")
+    if issuer_calls < 1 or cert_mint != 1:
+        raise ValueError("A1_444_ISSUER_GATE_SOURCE_CONTRACT_CHANGED")
+    return {
+        "module_issuer_certification_method_occurrences": issuer_calls,
+        "module_issuer_certification_direct_caller_found": issuer_calls > 1,
+        "module_publisher_certification_single_mint_point": True,
+        "live_child_uses_strict_certified_current_queue":
+            "certifiedCurrentQueueAtFirstOpen(" in child,
+        "no_production_issuer_certification_caller_observed":
+            issuer_calls == 1,
+        "no_future_only_issuer_gate_proven": True,
     }
 
 
@@ -161,6 +203,7 @@ def inspect_splits(splits):
     if set(source) != roots_source or set(consumers) != consumer_refs:
         raise ValueError("A1_444_SIGNED_SOURCE_OR_CONSUMER_DEFINITION_MISSING")
     report = assess(typed, source, consumers, roots_source)
+    report.update(static_issuer_gate_scope())
     report.update({
         "signed_original_http_consumer_count": len(consumers),
         "signed_original_http_consumer_callback_calls": sum(
