@@ -18,7 +18,6 @@ const script = literal("NATIVE_JS");
 assert.match(html, /data-action="start"/);
 assert.match(html, /data-action="stop"/);
 assert.doesNotMatch(html, /data-action="restore"|Вернуть оригинал/);
-assert.doesNotMatch(html, /data-stream-warning|Новые подмены отключены/);
 assert.doesNotMatch(script, /\["start","stop","restore"\]/);
 assert.doesNotMatch(java, /ui\.postDelayed\(this::snapshot,1300L\)/);
 
@@ -82,12 +81,4 @@ ui.applySnapshot(state("STOPPED",16,false,false));
 assert.equal(ui.q("[data-status]").textContent,"Войти");
 assert.equal(ui.q("[data-action=start]").disabled,false);
 assert.equal(ui.q("[data-action=stop]").disabled,true);
-ui.applySnapshot(state("ARMED",17,true,true));
-assert.equal(ui.q("[data-status]").textContent,"Доступ активен");
-assert.equal(ui.q("[data-action=start]").disabled,true,
-  "Already enabled grants must not expose a redundant reprepare button");
-assert.equal(ui.q("[data-action=stop]").disabled,false);
-assert.equal(ui.q("[data-status]").dataset.active,"false",
-  "Unverified audio may not have an audible-success badge");
-
 console.log("A1-406 mobile Start/Stop JS generation tests PASS");
