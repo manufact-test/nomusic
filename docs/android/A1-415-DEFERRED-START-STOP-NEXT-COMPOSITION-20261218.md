@@ -1,0 +1,19 @@
+# CELIKOM Android A1 — A1-415 delayed manual Stop/Start on the next composition
+
+**Decision (18 December 2026):** Owner explicitly deferred A1-414 instantaneous current-song ORIGINAL↔CELIKOM switching. New accepted UX: pressing Stop revokes future CELIKOM substitution, but the currently playing audio finishes naturally. A short note under the two buttons explains that the original will be heard beginning with the next composition. Start must genuinely re-enable automatic CELIKOM FileInfo patch on subsequent tracks, not error out because the current in-memory patched DTO is unavailable.
+
+## Implemented in branch `experiment/android-a1-408-start-stop-audio-20261217`
+
+- `ExitCallsiteWitness.java`: Stop persists `manual_stop=true`, calls unchanged `control.stop()` to invalidate grants/epoch, captures the selected current song, and **never** calls `restoreOriginalForCurrentTrack` or Source replay. The already opened source is untouched; the regular publisher FileInfo patch remains gated by `ownerManualStopped` for the *next genuine* request.
+- `ExitCallsiteWitness.java`: Start persists `manual_stop=false` and invokes unchanged `autoStartOwnerIfSession()` / signed `control.start()` to reactivate future grants. It explicitly clears the old manual-current-song reapply/replay pin, so missing stale DTO cannot produce false Start failures. Does not stop, seek, reprepare, replace Source, or fabricate selected bytes. A1-413's legacy current-song fail-closed method remains but is no longer reachable from the button.
+- Native mode yields `STOPPED_PENDING_NEXT` for Stop and `ARMED_NEXT_TRACK` for signed enabled Start *only while the pinned composition is still selected*, matched by current song identity (ID), not metadata revision.
+- `NativeCelikomWebPanel.java`: adds one quiet, responsive line immediately after Start/Stop buttons. Stop text: **«Оригинальное звучание — со следующей композиции.»**; Start text: **«Подмена CELIKOM — со следующей композиции.»** When selected song ID changes, native sends fresh mode state; Java clears pending pins permanently so A→B→A never resurrects an expired note. Same-song revisions, UI refreshes and stale serialized UI states cannot remove or resurrect it.
+- No audio engine, decoder, PCM, Source, DataSource, playlist, Wave, account, backend, or extension changes. The accepted initial automatic FileInfo/Cipher substitution is preserved.
+
+## Regression and acceptance gates
+
+- New source contract `ci/test_a1_415_deferred_next_song_controls.py`; actual embedded WebPanel JS dynamic test `tests/webpanel-next-composition-note-a1-415.test.mjs`; existing A1-406/407/408 historical assertions updated solely to the new requested button behavior.
+- CI `.github/workflows/android-a1-415-next-track-controls.yml` runs all new/legacy source checks and real embedded WebPanel tests. Existing `android-a1-408-source-compile-only.yml` compiles the full Android Java module against the pinned signed original; do not make a private signed owner APK until the exact source SHA has green gates.
+- Owner's HONOR 50 final acceptance still required: (1) with audible CELIKOM currently playing, press Stop; current song must not pause/change; note visible; (2) let naturally switch to another composition; original sounds, note vanishes and stays gone on later return to initial song; (3) press Start on an original song; it keeps playing unchanged; mode armed, note visible; (4) next real song with CELIKOM alternate should play CELIKOM, note vanishes; (5) Stop persists across restart and Start re-enables from stopped process; no forced re-authorization, engine glitches or UI error. This check is **not** pre-claimed as PASS.
+
+**Status:** A1-414 instantaneous current-song switching intentionally postponed, NOT solved. A1-415 implementation is source-complete but real phone acoustic behavior unverified until owner installs a properly signed private UPDATE_EXISTING APK; never infer playback success from CI alone.
