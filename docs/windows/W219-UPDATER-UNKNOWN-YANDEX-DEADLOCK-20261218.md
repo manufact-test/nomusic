@@ -48,3 +48,24 @@ previous releases. Reran failed Windows job only, no source/assertion weakening.
 Require successful final integration attempt before production.
 One-shot windows-ota-92 dispatcher waits for all exact CI and reuses owner bytes.
 Keep existing protected production review and immutable .91/.92 bytes.
+
+## Final release checkpoint —18Dec2026
+
+ALL exact-source checks SUCCESS: CI50250061455, integration50250061646
+latest attempt2(601 W15/39 Supervisor), x6450250061698, .12950250061482,
+.13050250061807, .13250250061790, owner50250061522. Test retry changed
+no code/conditions. Exact package/P256/PE/source checks recorded above.
+Dispatcher50250730188 SUCCESS from4ec75ca3525ba51ef3dd91315c6bfa7667408a52.
+Actual protected publication50250972898 prepare SUCCESS (reused exact owner
+bytes), stage154986324395 WAITING windows-stable-production review.
+Review:https://github.com/manufact-test/nomusic/actions/runs/50250972898
+Do not rebuild/redispatch/bypass review. After owner approves observe SAME run
+public HTTPS fullEXE+P256 SUCCESS and canonical .92/39. Then update website
+label.91→.92 and give direct verified stable EXE URL for one overlay install.
+Owner should close Yandex normally, exit old CELIKOM from tray if needed, run
+.92 installer OVER existing app; never uninstall/reset settings or manipulate
+native backup files to bypass the .90 gate. AppId and install directory remain
+unchanged, user profile stays outside installation payload.
+
+.92 actual owner install/audio is unconfirmed. Fix resolves code-level update
+deadlock; it does not remotely change already installed .90.
