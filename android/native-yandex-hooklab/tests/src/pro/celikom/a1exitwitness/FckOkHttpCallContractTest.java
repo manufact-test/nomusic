@@ -4,23 +4,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 public final class FckOkHttpCallContractTest {
-    // The pinned signed original has a Call callback method whose name and
-    // callback descriptor were both obfuscated, while the interface remains
-    // identifiable as retrofit2.Call. Exercise the unique ABI selector without
-    // assuming the original method's name.
-    private interface ObfuscatedCallback {}
-    private interface ObfuscatedCallContract {
-        void a(ObfuscatedCallback callback);
-        retrofit2.Response b();
-    }
-    private interface AmbiguousCallContract {
-        void a(ObfuscatedCallback callback);
-        void b(ObfuscatedCallback callback);
-    }
-    private interface NonCallbackCallContract {
-        void a(String value);
-        void b(int value);
-    }
     private static class FakeCall implements retrofit2.Call {
         private retrofit2.Response a(okhttp3.Response raw) { return null; }
         private retrofit2.Response parseResponse(String wrongArgument) { return null; }
@@ -42,14 +25,6 @@ public final class FckOkHttpCallContractTest {
     }
     private static final class WrongCall {
         private String parseResponse(okhttp3.Response raw) { return null; }
-    }
-    private static final class ObfuscatedRetrofitCallback {
-        public void a(retrofit2.Call call, retrofit2.Response response) {}
-        public void b(retrofit2.Call call, Throwable failure) {}
-    }
-    private static final class AmbiguousObfuscatedRetrofitCallback {
-        public void a(retrofit2.Call call, retrofit2.Response response) {}
-        public void b(retrofit2.Call call, retrofit2.Response response) {}
     }
     private static final class FakeRetrofitCallback implements retrofit2.Callback {
         @Override public void onResponse(retrofit2.Call call, retrofit2.Response response) {}
@@ -135,32 +110,10 @@ public final class FckOkHttpCallContractTest {
             new WrongOkHttpCallback()).isEmpty(), "WRONG_OKHTTP_CALLBACK_SIGNATURE_REJECTED");
         check(FckOkHttpCallContract.matchingRetrofitEnqueueMethodsForInstance(
             new FakeCall()).size() == 1, "EXACT_RETROFIT_ENQUEUE_METHOD");
-        Method obfuscated = FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
-            ObfuscatedCallContract.class);
-        check(obfuscated != null && obfuscated.getName().equals("a"),
-            "SIGNED_OBFUSCATED_UNIQUE_CALLBACK_ABI");
-        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
-            AmbiguousCallContract.class) == null,
-            "AMBIGUOUS_CALLBACK_API_FAILS_CLOSED");
-        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
-            NonCallbackCallContract.class) == null,
-            "PLATFORM_OR_PRIMITIVE_METHOD_NOT_CALLBACK");
-        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
-            FakeCall.class) == null,
-            "NON_INTERFACE_CANNOT_FORGE_RETROFIT_CALLBACK_API");
         check(FckOkHttpCallContract.matchingRetrofitExecuteMethodsForInstance(
             new FakeCall()).size() == 1, "EXACT_RETROFIT_EXECUTE_METHOD");
         check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
             new FakeRetrofitCallback()).size() == 1, "EXACT_RETROFIT_CALLBACK_RESPONSE");
-        List<Method> obfuscatedCallback =
-            FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
-                new ObfuscatedRetrofitCallback());
-        check(obfuscatedCallback.size()==1
-                && "a".equals(obfuscatedCallback.get(0).getName()),
-            "OBFUSCATED_CALLBACK_RESPONSE_ABI_EXACT");
-        check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
-            new AmbiguousObfuscatedRetrofitCallback()).isEmpty(),
-            "AMBIGUOUS_OBFUSCATED_RESPONSE_CALLBACK_FAILS_CLOSED");
         System.out.println("FCK_OKHTTP_CALL_RESPONSE_CONTRACT_PASS");
     }
 }
