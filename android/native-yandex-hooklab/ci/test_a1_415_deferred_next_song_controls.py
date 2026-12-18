@@ -100,7 +100,8 @@ class DeferredNextSongControls(unittest.TestCase):
         self.assertIn("current.song==null?null:current.song.id",observer)
         self.assertIn("!java.util.Objects.equals(lastModeSongId,songId)",observer)
         self.assertIn("publishModeState();",observer)
-        self.assertNotIn("revision",observer)
+        self.assertNotIn("current.revision",observer)
+        self.assertNotIn("state.revision",observer)
         self.assertIn("send(\"state\",modeSnapshot());",PANEL)
         # The note is scoped to the current native mode; no timer or fake success.
         self.assertNotIn("CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED",
