@@ -696,6 +696,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean rendererSecondaryCallerHooked;
     private boolean rendererEngineHolderScopeHooked;
     private boolean nav29TrackPlayerScopeHooked;
+    // A1-416: legacy current-song replay is deliberately DISABLED.
+    // No A14.e interception is registered; normal publisher Source setter
+    // remains byte-for-byte unhooked as in accepted 24025560/24025567.
+    private final boolean nav29FreshSourcePositionHooked=false;
     private final NativePublisherFreshSourceReplay ownerFreshSourceReplay=
         new NativePublisherFreshSourceReplay();
     private boolean nav29NativeSourceSetterHooked;
