@@ -62,15 +62,16 @@ public static class StableUpdatePackageStager
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CELIKOM", "Windows", "StableUpdates");
 
-        // No redirects, cookies or credentials. A slow VPN may take a long
-        // time, but an idle transfer is bounded separately on each read.
+        // No redirects, cookies or credentials. ResponseHeadersRead bounds
+        // only the wait for headers here; body reads have a separate idle
+        // deadline, so a slow but progressing VPN transfer can keep going.
         using var handler = new HttpClientHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             UseDefaultCredentials = false
         };
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(90) };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(75) };
         var downloaded = await DownloadUntrustedAsync(
             release, root, client, cancellationToken, progress, purpose);
         try
@@ -421,9 +422,13 @@ public static class StableUpdatePackageStager
             // until the exact signed package digest matches.
             if (offset == release.PackageSize)
             {
-                using var complete = new FileStream(partialPath, FileMode.Open,
-                    FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
-                var actual = SHA256.HashData(complete);
+                byte[] actual;
+                using (var complete = new FileStream(partialPath, FileMode.Open,
+                    FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan))
+                    actual = SHA256.HashData(complete);
+                // Windows forbids renaming/deleting a file while its read handle
+                // lacks FileShare.Delete. Close it before either operation; the
+                // caller still verifies the moved package before trusting it.
                 if (CryptographicOperations.FixedTimeEquals(expectedHash, actual))
                 {
                     File.Move(partialPath, output);

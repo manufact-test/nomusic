@@ -1043,6 +1043,52 @@ try
              resumedProgress.Values.Last().Percent == 100,
             "W212 HTTP Range resumes the exact partial bytes and reports verified download progress");
     }
+    // A crash can leave ALL bytes in .part, before the final staging move.
+    // Exercise real Windows sharing semantics rather than only HTTP Range.
+    var completeRoot = Path.Combine(folder, "stable-complete-after-restart");
+    Directory.CreateDirectory(completeRoot);
+    var completePart = StableUpdatePackageStager.GetPartialDownloadPath(completeRoot, updateRelease);
+    File.WriteAllBytes(completePart, updateBytes);
+    using (var noNetworkClient = new HttpClient(new FakeHandler(_ =>
+        throw new InvalidOperationException("W220_COMPLETE_PART_MUST_NOT_REDOWNLOAD"))))
+    {
+        var recoveredComplete = await StableUpdatePackageStager.DownloadUntrustedAsync(
+            updateRelease, completeRoot, noNetworkClient);
+        Test(!File.Exists(completePart) && File.ReadAllBytes(recoveredComplete).SequenceEqual(updateBytes),
+            "W220 restart after last byte stages a complete verified partial without a Windows sharing deadlock");
+    }
+    var corruptComplete = (byte[])updateBytes.Clone();
+    corruptComplete[3] ^= 1;
+    File.WriteAllBytes(completePart, corruptComplete);
+    var corruptRefetched = false;
+    using (var replacementClient = new HttpClient(new FakeHandler(req =>
+    {
+        if (req.Headers.Range is not null)
+            throw new InvalidOperationException("W220_CORRUPT_COMPLETE_MUST_RESTART_FROM_ZERO");
+        corruptRefetched = true;
+        return new HttpResponseMessage(HttpStatusCode.OK)
+            { RequestMessage = req, Content = new ByteArrayContent(updateBytes) };
+    })))
+    {
+        var replacement = await StableUpdatePackageStager.DownloadUntrustedAsync(
+            updateRelease, completeRoot, replacementClient);
+        Test(corruptRefetched && File.ReadAllBytes(replacement).SequenceEqual(updateBytes),
+            "W220 corrupt complete partial is discarded and reacquired, never promoted on size alone");
+    }
+    File.WriteAllBytes(completePart, updateBytes.AsSpan(0, partialLength).ToArray());
+    using (var ignoresRangeClient = new HttpClient(new FakeHandler(req =>
+    {
+        if (req.Headers.Range?.Ranges.SingleOrDefault()?.From != partialLength)
+            throw new InvalidOperationException("W220_EXPECTED_RESUME_ATTEMPT");
+        return new HttpResponseMessage(HttpStatusCode.OK)
+            { RequestMessage = req, Content = new ByteArrayContent(updateBytes) };
+    })))
+    {
+        var restarted = await StableUpdatePackageStager.DownloadUntrustedAsync(
+            updateRelease, completeRoot, ignoresRangeClient);
+        Test(File.ReadAllBytes(restarted).SequenceEqual(updateBytes),
+            "W220 origin ignoring Range replaces the partial and verifies the whole image");
+    }
     Test(StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Idle) ==
              "Проверить обновления" &&
          StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Ready) ==
