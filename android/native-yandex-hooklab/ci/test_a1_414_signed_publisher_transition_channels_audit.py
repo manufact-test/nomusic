@@ -15,6 +15,12 @@ class TransitionTests(unittest.TestCase):
         self.assertIn("PUBLISHER_CAST_HANDOFF",
                       t.channels_for(("Lru/yandex/music/player/DeviceHandoff;","onSessionChange","()V")))
 
+    def test_signed_download2_is_stream_fetch_not_offline_switch(self):
+        method=("Lcom/yandex/music/shared/player/download2/o;",
+                "while", "(LtCa;)Ljava/lang/Object;")
+        self.assertEqual(t.channels_for(method), [])
+        self.assertEqual(t.owner_family(method), "PUBLISHER_STREAM_DOWNLOAD2")
+
     def test_existing_retries_quality_and_session_are_excluded(self):
         for klass,method in [("RefreshManager","refresh"),("Player","onCustomAction"),
                              ("AudioQuality","setQuality"),("Connectivity","onAvailable"),
