@@ -11,7 +11,7 @@ use PDO;
 /** Account-scoped read model. No checkout, renewal request or access mutation. */
 final class SubscriptionView
 {
-    public function __construct(private readonly PDO $pdo) {}
+    public function __construct(private readonly PDO $pdo, private readonly bool $paidEntitlementsEnabled = false) {}
 
     public function forUser(int $userId): array
     {
@@ -35,7 +35,7 @@ final class SubscriptionView
                 'next_payment_at'=>null,
             ];
         }
-        return ['entitlement'=>(new EntitlementService($this->pdo))->check($userId)->json(),
+        return ['entitlement'=>(new EntitlementService($this->pdo, $this->paidEntitlementsEnabled))->check($userId)->json(),
             'subscriptions'=>$subscriptions,'payments_available'=>false,
             'actions'=>['pay'=>false,'cancel'=>false,'resume'=>false],
             'message'=>'Подключение оплаты готовится'];

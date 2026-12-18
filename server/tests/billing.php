@@ -97,6 +97,16 @@ try {
         $entitlement=json_decode($decision->body,true,16,JSON_THROW_ON_ERROR);
         expect($decision->status===200 && $entitlement['allowed']===true
             && $entitlement['source']==='subscription','Verified paid ledger enables canonical API entitlement');
+        $activation=$app->handle('POST','/api/v1/auth/activate',headers:$headers,
+            body:'{}');
+        $activationData=json_decode($activation->body,true,16,JSON_THROW_ON_ERROR);
+        expect($activation->status===200 && $activationData['entitlement']['source']==='subscription'
+            && $activationData['entitlement']['allowed']===true,
+            'Android Start sees confirmed paid entitlement without starting another trial');
+        expect((int)$pdo->query('SELECT COUNT(*) FROM account_trials WHERE user_id=' . (int)$ids[1])->fetchColumn()===0,
+            'Starting during paid access does not consume unused 3-day trial');
+        expect((new \Celikom\Billing\SubscriptionView($pdo,true))->forUser($ids[1])['entitlement']['source']==='subscription',
+            'Subscription read model agrees with commercial paywall');
         expect((new AudioAccessService($pdo,true))->allowed($sid),'Audio Range uses identical paid entitlement');
         expect(!(new AudioAccessService($pdo))->allowed($sid),'Feature-off audio check never silently enables billing');
         $track=['service'=>'yandex','track_id'=>'1999999999'];

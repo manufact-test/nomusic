@@ -162,7 +162,7 @@ final class Application
             $pdo=$this->database();
             $session=(new BearerAuthenticator($pdo))->session($headers);
             if ($session===null) return Response::json(401, ['error'=>'invalid_session']);
-            $response=Response::json(200,(new \Celikom\Billing\SubscriptionView($pdo))->forUser($session['user_id']));
+            $response=Response::json(200,(new \Celikom\Billing\SubscriptionView($pdo, (bool)($this->config['paid_entitlement_enabled'] ?? false)))->forUser($session['user_id']));
             $response->headers['Cache-Control']='no-store';
             return $response;
         }

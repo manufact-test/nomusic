@@ -180,15 +180,24 @@ final class AuthService
     public function activate(string $accessToken): array
     {
         $row = $this->findAccess($accessToken);
-        $trial = ($this->config['entitlement_enabled'] ?? false)
+        $entitlementsEnabled = (bool)($this->config['entitlement_enabled'] ?? false);
+        $paidEnabled = (bool)($this->config['paid_entitlement_enabled'] ?? false);
+        // Existing verified paid access must not silently consume a user's one-time free trial.
+        $priorAccess = $entitlementsEnabled && $paidEnabled
+            ? (new \Celikom\Entitlement\EntitlementService($this->pdo, true))->check((int)$row['user_id'])
+            : null;
+        $paidActive = $priorAccess !== null && $priorAccess->allowed && $priorAccess->source === 'subscription';
+        $trial = $entitlementsEnabled && !$paidActive
             ? (new \Celikom\Entitlement\TrialService($this->pdo))->activate((int)$row['user_id']) : null;
         $update = $this->pdo->prepare('UPDATE users SET first_activated_at = UTC_TIMESTAMP(6)
             WHERE id = ? AND first_activated_at IS NULL');
         $update->execute([$row['user_id']]);
         if ($update->rowCount() === 1) $this->event((int)$row['user_id'], 'first_activation');
         $this->event((int)$row['user_id'], 'celikom_started');
-        return ['ok' => true] + ($trial === null ? [] : ['trial' => $trial,
-            'entitlement' => (new \Celikom\Entitlement\EntitlementService($this->pdo))->check((int)$row['user_id'])->json()]);
+        return ['ok' => true] + ($entitlementsEnabled ? [
+            'entitlement' => (new \Celikom\Entitlement\EntitlementService($this->pdo, $paidEnabled))
+                ->check((int)$row['user_id'])->json(),
+        ] + ($trial === null ? [] : ['trial' => $trial]) : []);
     }
 
     /** Confirmation of email is the only path that activates a new account session. */
