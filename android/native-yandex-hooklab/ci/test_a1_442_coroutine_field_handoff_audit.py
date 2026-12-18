@@ -134,7 +134,7 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
         }, "successors": {0: [2], 2: [5], 5: []}}
         method = ("Lwrapper;", "await",
                   "(Lretrofit2/Call;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \\
+        with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \
              patch.object(target.audit, "invoke_registers", return_value=[4, 5]):
             row = target.inspect_exact_transport_consumer_method(
                 FakeDex(), method, 0x8, 42)
