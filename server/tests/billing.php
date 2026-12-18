@@ -314,6 +314,7 @@ try {
         $pdo->prepare('DELETE FROM user_email_security WHERE user_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM user_sessions WHERE user_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM user_devices WHERE user_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM user_auth_events WHERE user_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
     }
 }
