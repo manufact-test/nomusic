@@ -64,3 +64,11 @@
 **Решение:** текущий Child/Factory подвариант 1 **NO-GO для интеграции**, но ранний future-only подход математически не отвергнут. Не делать очередной стоп-старт флаг и не ослаблять проверку edition/period. **Следующий этап — стратегия №2**, затем №3 при доказанном отсутствии безопасного допуска. Полный фактический checkpoint [A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md](A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md), журнал [A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md).
 
 **P0 OPEN, audio runtime не менялся, APK не собирать в этой ветке, основную интеграционную ветку не трогать.**
+
+## АКТУАЛИЗАЦИЯ ПОСЛЕ A1-446 — вариант №2 в работе (19.12.2026)
+
+**Приоритет теперь — вариант №2:** два готовых кандидата для N+1 (штатный original и отдельно approved CELIKOM), но **один** выбор до первого `DataSource.open()`. История «№1 сейчас приоритет» выше больше не актуальна. Все фактические бинарные GO/NO-GO критерии, текущее состояние и следующий решающий источник доказательства записаны в [A1-P0-V2-DUAL-CANDIDATE-CHECKPOINT-A1-446-20261219.md](A1-P0-V2-DUAL-CANDIDATE-CHECKPOINT-A1-446-20261219.md).
+
+**Актуальные открытия:** signed FileInfo callback не имеет original future request witness (`prefetchProven=false`), Stop очищает warm/FileInfo grants и owner store, owner FileStore single-CURRENT only; first-open one-of-two selector уже есть, но его exact issuer source gate current-only и без producer Album/Edition. Source-backed тесты A1-446 фиксируют эти ограничения. **Не строить новые audio-кэши и не просить телефон**, пока не найден publisher-signed future item/edition + still-unopened source.
+
+**GO:** exact future Track/Album/Edition/Session/Source + separately staged approved MP3 + class-backed original-or-CELIKOM first-open choice + no current-player touches. При отсутствии первого свидетельства после сфокусированного оригинального future-producer audit — стратегия №3. Main Android branch не меняли, P0 OPEN, никакой APK в этой ветке.
