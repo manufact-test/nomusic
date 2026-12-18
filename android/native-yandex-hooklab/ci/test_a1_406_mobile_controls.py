@@ -82,10 +82,30 @@ class MobileControls406(unittest.TestCase):
         self.assertIn('if(!commands.userStopped())commands.start();', PANEL)
         self.assertIn('if(epoch.get()==generation)callback.done(code);', OWNER)
         self.assertIn('setMobileManualStop(activity,false);', start)
+        self.assertIn('ownerManualStartSong=null;', start)
+        self.assertIn('ALREADY_ENABLED_NO_RESELECT_AUDIO_UNVERIFIED', start)
+        self.assertNotIn('ownerManualStartSong=pinned;', start)
+        self.assertNotIn('requestManualCurrentTrackStart(', start)
+        self.assertNotIn('dispatchOnce(', start)
+        self.assertNotIn('seekToOriginalPosition(', start)
         self.assertIn('OWNER_MOBILE_STOP_KEY', EXIT)
         self.assertIn('.getBoolean(OWNER_MOBILE_STOP_KEY,false);', EXIT)
         self.assertIn('// Login/verify must not override a persisted explicit mobile Stop.', EXIT)
         self.assertIn('ownerPublisherStartAttempt!=attempt', EXIT)
+
+    def test_track_revision_cancellation_exits_starting_and_notifies_panel(self):
+        publish = EXIT.split(
+            'boolean startAttemptCancelledOnTrackChange=false;', 1)[1].split(
+            'if(session!=null&&previousSession==session', 1)[0]
+        self.assertIn('ownerPublisherStartAttempt=null;', publish)
+        self.assertIn('startAttemptCancelledOnTrackChange=true;', publish)
+        self.assertIn('if(startAttemptCancelledOnTrackChange) {', publish)
+        self.assertIn('CURRENT_TRACK_CHANGED_START_CANCELLED_AUDIO_UNVERIFIED', publish)
+        self.assertIn('NativeCelikomWebPanel.notifyModeChanged();', publish)
+        verify = EXIT.split('private void schedulePublisherStartVerification(', 1)[1].split(
+            'private void schedulePublisherRestoreVerification(', 1)[0]
+        self.assertIn('if(ownerPublisherStartAttempt!=attempt)return;', verify)
+        self.assertIn('schedulePublisherStartVerification(activity,attempt,remaining-1);', verify)
 
     def test_ui_state_is_native_generation_scoped_and_never_audio_claim(self):
         script = embedded("NATIVE_JS")
@@ -93,7 +113,9 @@ class MobileControls406(unittest.TestCase):
         self.assertIn('if(incoming&&incoming<modeSerial)return;', script)
         self.assertIn('mode==="STARTING"', script)
         self.assertIn('mode==="ENABLED"?"Режим включён"', script)
-        self.assertIn('mode==="ARMED"?"Режим включён"', script)
+        self.assertIn('mode==="ARMED"?"Доступ активен"', script)
+        self.assertIn('const active=signed&&mode==="ENABLED";', script)
+        self.assertIn('const disabled=mode==="ENABLED"||mode==="ARMED"||mode==="STARTING";', script)
         self.assertNotIn('data-stream-warning', script)
         self.assertIn('"STOPPED_STREAM_UNVERIFIED"', EXIT)
         self.assertNotIn('text("[data-status]",enabled?"Работает"', script)
