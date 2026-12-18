@@ -1,3 +1,5 @@
+HISTORICAL / REJECTED: owner HONOR 50 tested 24025575 and reported NO CELIKOM AUDIO both before Stop and after Start. UI accepted. DO NOT repeat this checklist as “awaiting owner test” or call the build working. See docs/android/A1-417-24025575-HONOR50-NO-ALT-AUDIO-DIAGNOSIS-20261218.md. Next version may be attempted only after source-consumption cause and safe fix are proven.
+
 CELIKOM Android A1-416 — HONOR 50 / 24025575 — ОДНА проверка
 
 Установка только ПОВЕРХ существующего CELIKOM 24025574, без удаления приложения, очистки данных и повторного входа. Если система требует удалить программу — прервать установку.
