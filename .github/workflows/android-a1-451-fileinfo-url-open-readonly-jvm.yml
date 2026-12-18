@@ -36,6 +36,7 @@ jobs:
           mkdir -p "$out"
           javac --release 17 -encoding UTF-8 -Xlint:all -d "$out" \
             "$src/NativeOriginalFileInfoUrlOpenWitness.java" \
+            "$src/CelikoCipherPassthrough.java" \
             "$src/CelikoFileInfoResponsePatcher.java" \
             android/native-yandex-hooklab/ci/jvm/NativeOriginalFileInfoUrlOpenWitnessTest.java
           java -cp "$out" pro.celikom.a1exitwitness.NativeOriginalFileInfoUrlOpenWitnessTest
