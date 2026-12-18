@@ -5622,9 +5622,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
 
         emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","READY");
-        // Do not let an unrelated constructor argument consume this response.
-        // Mark only after the correlated DTO and signed CELIKOM grant are present.
-        if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
+        // A1-416: while manual Stop is active the response MUST NOT be
+        // consumed by the processed-response deduplication marker. The signed
+        // publisher may reuse a cached response after Start, and it must
+        // remain eligible for the normal initial CELIKOM patch.
+        // The atomic stopped check and patch below guard against racing Stop.
 
         // A1-408 owner Stop deliberately reproduces ONLY the benign half of
         // A1-405/24025545: deny alternate FileInfo admission, leave the signed
@@ -5637,9 +5639,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean stoppedBeforePatch;
         synchronized(ownerRestoreLock) {
             stoppedBeforePatch=ownerManualStopped;
-            if(!stoppedBeforePatch)
+            if(!stoppedBeforePatch) {
+                // Commit the dedupe key ONLY for an actually attempted patch.
+                // An original response observed while stopped must be eligible
+                // for a subsequent real response/consumer after Start.
+                if(rawResponse!=null
+                        &&!markFckRawResponseProcessed(rawResponse))return;
                 patch=CelikoFileInfoResponsePatcher.patch(
                     body,grant.audioUrl,trackId);
+            }
         }
         if(stoppedBeforePatch) {
             emitFileInfoCorrelation(trackId,"DTO_PATCH","EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
