@@ -40,6 +40,9 @@ MAX_REPORT_ROWS=30
 MAX_CALLS_PER_METHOD=2000
 MAX_SEMANTIC_DIRECTED_EDGES=200000
 MAX_METHODS=300000
+PINNED_RECOVERY_TRACK_REFRESH_CANDIDATES={"99aaedcb40e45c42","b8867c6d18dcb0dc"}
+# Hashes above describe observed signed candidate callsite identity, never
+# arbitrary obfuscated name strings or private account data.
 
 def semantic_categories(method):
     owner,name,_=method
@@ -81,6 +84,8 @@ def audit_signed(splits):
                 six_dex+=1
                 dex=audit.Dex(archive.read(ent.filename))
                 for method,flags,code in audit.method_definitions_with_flags(dex):
+                    if method in definitions:raise ValueError("A1414_OUTER_DUPLICATE_DEFINITION")
+                    definitions[method]=(dex,code)
                     defined_count+=1
                     if defined_count>MAX_METHODS:
                         raise ValueError("A1414_OUTER_METHOD_COUNT_LIMIT")
@@ -132,6 +137,64 @@ def audit_signed(splits):
         -sum(x["direct_edges"].values()),
         x["token"],
     ))
+    # Only the two original retry/recovery methods that directly pass the
+    # publisher TrackWrapper are inspected one level deeper. Others remain
+    # untouched. Structural call reachability never guarantees active audio.
+    selected_methods=[(method,roles,dex,code)
+                      for method,roles,dex,code in candidates
+                      if original.token(method) in PINNED_RECOVERY_TRACK_REFRESH_CANDIDATES]
+    if len(selected_methods)!=len(PINNED_RECOVERY_TRACK_REFRESH_CANDIDATES):
+        raise ValueError("A1414_OUTER_RECOVERY_CANDIDATE_DRIFT")
+    focused=[]
+    for method,roles,dex,code in selected_methods:
+        invokes=invocation_profile(dex,code)
+        track_calls=[]
+        for callee,n in invokes.items():
+            if "LtCa;" not in callee[2]:continue
+            call_roles={
+                "accepts_exact_track_wrapper":"LtCa;" in audit.parse_types(callee[2]),
+                "returns_track_wrapper":callee[2].endswith(")LtCa;"),
+                "returns_fileinfo_dto":"FileInfoDto;" in callee[2].split(")")[-1],
+                "has_continuation_parameter":
+                    "Lkotlin/coroutines/Continuation;" in callee[2],
+                "is_fileinfo_owner":callee[0]==original.FILEINFO,
+                "is_exact_signed_source_selector":callee==original.SIGNED_SELECTOR,
+            }
+            case=reach.bounded_forward(callee,definitions,depth=8,limit=2500)
+            track_calls.append({
+                "callee_token":original.token(callee),
+                "call_count":n,
+                "shape":call_roles,
+                "downstream":case,
+                "callee_owner_family":
+                    "PUBLISHER_NAMED" if callee[0].startswith(
+                        ("Lcom/yandex/music/","Lru/yandex/music/")) else
+                    "OTHER_OBFUSCATED_OR_LIB",
+            })
+        nearby_calls=[
+            {"callee_token":original.token(m),
+             "callee_kind":"SESSION_CONTROL" if m[1] in SESSION_COMMANDS else
+                           "CURRENT_AUDIO_SOURCE" if m==original.SOURCE_SETTER else
+                           "FILEINFO_API" if m[0]==original.FILEINFO else
+                           "SIGNED_SOURCE_SELECTION" if m==original.SIGNED_SELECTOR else
+                           "OTHER",
+             "accepts_mediaitem":"LOf6;" in m[2],
+             "accepts_track":"LtCa;" in m[2],
+             "accepts_position":"J" in audit.parse_types(m[2]),
+             "is_async":"Lkotlin/coroutines/Continuation;" in m[2]}
+            for m in invokes
+        ]
+        focused.append({
+            "token":original.token(method),
+            "owner_named_publisher":method[0].startswith(
+                ("Lcom/yandex/music/","Lru/yandex/music/")),
+            "signature_accepts_track":"LtCa;" in method[2],
+            "signature_accepts_player":"LA14;" in method[2],
+            "signature_accepts_position":"J" in audit.parse_types(method[2]),
+            "invoke_count":sum(invokes.values()),
+            "all_target_invoke_shapes":nearby_calls[:40],
+            "track_related_calls":track_calls[:20],
+        })
     callback_roles=Counter()
     cb_profiles=[]
     for method,dex,code in callbacks:
@@ -161,6 +224,7 @@ def audit_signed(splits):
         "session_command_counts":dict(sorted(callback_roles.items())),
         "top_outer_control_candidates":interesting[:MAX_REPORT_ROWS],
         "session_callbacks_with_audio_edges":cb_profiles[:MAX_REPORT_ROWS],
+        "exact_signed_recovery_track_candidates":focused,
         "reference_not_live_current_track":True,
         "same_song_fresh_fileinfo_source_continuity_proven":False,
         "no_original_code_or_user_private_data_exported":True,
