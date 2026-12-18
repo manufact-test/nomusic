@@ -83,7 +83,7 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
             9: (0x11, (0x0111,)),
         }, "successors": {0: [3], 3: [4], 4: [6], 6: [9], 9: []}}
         with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \
-             patch.object(target.audit, "invoke_registers", return_value=[1]):
+             patch.object(target.audit, "invoke_registers", return_value=[1, 2]):
             class FakeDex:
                 def method(self, index):
                     return ("Lretrofit2/Call;", "enqueue", "(Lretrofit2/Callback;)V")
@@ -104,6 +104,22 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
         self.assertEqual(row, "OTHER:CONTINUATION_ARGUMENT:ARGUMENT:OTHER_INVOKE")
         self.assertNotIn("secret", row)
         self.assertNotIn("hidden", row)
+
+    def test_exact_http_argument_word_proof_is_not_selected_source(self):
+        class FakeDex:
+            def method(self, index):
+                return ("Lwrapper;", "await", "(Lretrofit2/Call;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        dex = FakeDex()
+        with patch.object(target.audit, "invoke_registers", return_value=[2, 4]):
+            valid = target.direct_transport_argument_handoff(dex, 0x71,
+                                                              (0x71, 0), {2})
+            rejected = target.direct_transport_argument_handoff(dex, 0x71,
+                                                                 (0x71, 0), {4})
+        self.assertTrue(valid["alias_is_http_typed_argument"])
+        self.assertTrue(valid["callee_accepts_continuation"])
+        self.assertTrue(valid["callee_return_is_generic_object"])
+        self.assertFalse(rejected["alias_is_http_typed_argument"])
+        self.assertTrue(rejected["callee_accepts_continuation"])
 
     def test_no_move_result_fails_closed(self):
         cfg = {"by_pc": {0: (0x6e, (0x006e, 1, 0)), 3: (0x0e, (0x0e,))},
