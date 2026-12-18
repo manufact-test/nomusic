@@ -1,5 +1,11 @@
 # CELIKOM Android A1 — A1-414 next-chat checkpoint (18 December 2026)
 
+## New 18 December evidence — external-only research
+
+- [Read-only runtime MediaSession observer and signed natural-event audit](A1-414-RUNTIME-SESSION-AND-NATURAL-EVENTS-RESEARCH-20261218.md). MediaSession `adb shell dumpsys media_session` privacy-limited parser and 5 tests: [CI #50248195580](https://github.com/manufact-test/nomusic/actions/runs/50248195580) PASS, NOT run on owner HONOR 50. It never sends any media commands.
+- New non-repeated signed natural event analysis (Activity resume/start, AudioFocus and audio route): [CI #50248471469](https://github.com/manufact-test/nomusic/actions/runs/50248471469) PASS. 251 event callbacks (129 resume, 105 start, 4 focus, 13 route), **zero** FileInfo / signed source selector / Exo source setter reverse-call ancestors within 8 hops; all searches untruncated. Static NO-PROOF, not a universal exclusion of indirect dispatch.
+- The runtime commands of the actual active HONOR 50 session and naturally occurring same-track original FileInfo refresh remain UNOBSERVED. No runtime Java/Source/PCM change; no experimental APK or phone test. P0 OPEN. Do not retry these exact static families without new publisher or runtime evidence.
+
 **Branch:** `experiment/android-a1-408-start-stop-audio-20261217` in `manufact-test/nomusic`.
 **Owner HONOR 50:** latest owner-tested APK `24025573`; P0 Stop/Start **NOT** fixed. Owner confirmed CELIKOM substitution played **before** Stop; after Start same current song does not immediately switch back. A1-413 changes only `ARMED for next real FileInfo`, not active stream. No new APK or modified runtime Java in A1-414 investigations. The initial automatic FileInfo replacement works and must remain intact.
 
