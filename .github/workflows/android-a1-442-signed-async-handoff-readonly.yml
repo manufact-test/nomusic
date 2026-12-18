@@ -15,6 +15,9 @@ permissions:
 
 jobs:
   signed-async-audit:
+    # Draft signed-original release is only visible with contents:write; no writes are performed.
+    permissions:
+      contents: write
     if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-stop-start-p0-20261219'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
