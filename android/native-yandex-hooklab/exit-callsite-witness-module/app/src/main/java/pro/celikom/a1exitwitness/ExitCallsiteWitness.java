@@ -131,6 +131,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // UI intent generation: callbacks from an older Start never overwrite Stop.
     private volatile long ownerControlIntentGeneration;
     private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
+    // Manual Start is armed for a future original FileInfo, not a live Source replay.
+    private NativeCurrentSong.Snapshot ownerDeferredStartSong;
     private NativeCurrentSong.Snapshot ownerVerifiedStartedSong;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
@@ -12036,6 +12038,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // Start also enables future tracks when no song is selected.
                     ownerControlIntentGeneration++;
                     ownerStoppedCurrentSong=null;
+                    ownerDeferredStartSong=pinned;
                     ownerVerifiedStartedSong=null;
                     synchronized(ownerRestoreLock) {
                         // A previous verification may still be queued. Its result
@@ -12048,8 +12051,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                     }
                     setMobileManualStop(activity,false);
-                    ownerManualStartSong=pinned;
-                    ownerManualStartMediaSession=selectedPublisherMediaSession();
+                    // A1-415: the signed owner is re-enabled by the normal
+                    // control.start() path. No retained DTO/reapply, Source replay
+                    // or player stop/seek is permitted on a manual button press.
+                    ownerManualStartSong=null;
+                    ownerManualStartMediaSession=null;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
@@ -12059,6 +12065,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // An already opened source is allowed to finish naturally.
                     ownerControlIntentGeneration++;
                     ownerStoppedCurrentSong=CURRENT_CUSTOMER_SONG.snapshot();
+                    ownerDeferredStartSong=null;
                     ownerVerifiedStartedSong=null;
                     setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
@@ -12086,43 +12093,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                     control.stop(); // Invalidate epoch, grants and pending Start.
                     ownerAutoStartStatus="ВЫКЛ";
-                    NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                    String currentPublisher=NATIVE_RENDERER_EVIDENCE
-                        .currentExactPublisherTrackIdForSource();
-                    NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-                    if(current!=null&&currentPublisher!=null) {
-                        // Undo only the accepted CELIKOM mutation on the exact
-                        // current publisher FileInfo DTO, not global Yandex
-                        // metadata. The vendor owns the subsequent Source reset.
-                        int restored=CelikoFileInfoResponsePatcher
-                            .restoreOriginalForCurrentTrack(currentPublisher);
-                        emit("A1_410_OWNER_DTO_SWITCH","STOP",
-                            restored>0?"CURRENT_ORIGINAL_DTO_RESTORED"
-                                :"CURRENT_PATCHED_DTO_NOT_AVAILABLE");
-                        // Never flush the playing Exo stream when no original
-                        // FileInfo was actually restored. Such a replay only
-                        // caused the owner's audible jump in 24025572.
-                        if(restored>0)
-                            launchOwnerFreshSourceReplay(activity,control,current,
-                                currentPublisher,false,ownerControlIntentGeneration);
-                        else {
-                            emit("A1_411_DTO_TOGGLE_BLOCKER","STOP",
-                                CelikoFileInfoResponsePatcher
-                                    .currentTrackToggleFailureReason(currentPublisher,false));
-                            emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
-                                "DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED");
-                        }
-                    }
-                    else emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
-                        "GRANTS_REVOKED_EXACT_CURRENT_SOURCE_UNAVAILABLE");
+                    // Keep the already-open Yandex/CELIKOM audio naturally playing.
+                    // The gate applies to the NEXT genuine publisher FileInfo.
+                    emit("A1_415_DEFERRED_MODE","STOP","NEXT_FILEINFO_ONLY_CURRENT_STREAM_UNCHANGED");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public String modeStatus() {
                     if(ownerManualStopped) {
                         NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
                         return ownerStoppedCurrentSong!=null&&current!=null
-                            &&sameCustomerSongSnapshot(ownerStoppedCurrentSong,current)
-                            ?"STOPPED_STREAM_UNVERIFIED":"STOPPED";
+                            &&sameCustomerSongIdentity(ownerStoppedCurrentSong,current)
+                            ?"STOPPED_PENDING_NEXT":"STOPPED";
                     }
                     if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null
                             ||ownerSourceSwitchAttempt!=null
@@ -12142,6 +12123,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         return "FAILED";
                     if(control.enabled()) {
                         NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
+                        if(ownerDeferredStartSong!=null&&current!=null
+                                &&sameCustomerSongIdentity(ownerDeferredStartSong,current))
+                            return "ARMED_NEXT_TRACK";
                         return ownerVerifiedStartedSong!=null&&current!=null
                             &&sameCustomerSongSnapshot(ownerVerifiedStartedSong,current)
                             ?"ENABLED":"ARMED";
