@@ -1,4 +1,7 @@
 # A1-438 — CELIKOM Android 24025586 OWNER FAIL: Start does not restore next-track sound; window status/CTA jump
+
+> **ВАЖНО — исправление постановки задачи владельцем 19.12.2026.** Этот документ описывает ИСТОРИЧЕСКИЙ узкий вариант с требованием сохранить текущий Player/Period без перезапуска, которое ранее ошибочно ввёл ассистент. **Это требование ОТМЕНЕНО.** Stop=original, Start=CELIKOM, допускается немедленный restart/reopen/reselect/seek текущей песни **или** переключение со следующей; не нужна бесшовность. Прежний NO-GO нельзя считать запретом всей стратегии. Действует [каноническое актуальное ДЗ по трём вариантам](A1-P0-STOP-START-THREE-STRATEGY-EXECUTION-DZ-20261219.md) и [первое сообщение следующему чату](A1-P0-STOP-START-CHAT-FIRST-MESSAGE-20261219.md). Сохраняются signed grant/security/decoder-safety требования. P0 OPEN.
+
 **Date:** 18 December 2026  
 **Current status (18 Dec 2026 after A1-439/440):** P1/P2 panel UI changes implemented on an isolated source branch and JVM/JS/Android compile gates PASS, but P0 Stop→Start next-track audible recovery is **OPEN / OWNER FAIL**; **no new signed APK exists**. The rest of this file retains full historical evidence. For the actionable next-chat task and exact signed APK permission, see [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md).
 
