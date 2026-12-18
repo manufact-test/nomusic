@@ -1,3 +1,16 @@
+# A1-428 — проверка регрессий и новая сверка аудиотрассы (18.12.2026)
+
+**P0 по звуку всё ещё FAIL. Никакой новой APK не собирать по одному control/UI исправлению.**
+Изолированное исправление находится в `fix/android-a1-428-v80-control-only-20261218` от точного runtime baseline установленной `24025580`. Основную экспериментальную ветку не сливать с ней: содержит старые source-replay механизмы. Изменены только `ExitCallsiteWitness.java`, `NativeCelikomWebPanel.java` и существующие тесты; для безопасных проверок CI добавлены push-фильтры этой ветки в существующие **test-only** и **compile-only** workflow. Пакет/подпись/авторизация/музыкальный движок/сервер не менялись.
+
+**Проверка настоящего CI:** [JVM, PHP status, song UI integration, A1-407/406/405, notifications, contract tests run #50308832048](https://github.com/manufact-test/nomusic/actions/runs/50308832048) **SUCCESS** на кодовом commit `0e0a85cf21169f70830b02b47e515b8e1304b768`. Старый [run #50308734020](https://github.com/manufact-test/nomusic/actions/runs/50308734020) FAILED из-за устаревшего ожидания «Режим включён» при `ARMED`; тест был обновлён и затем прошёл. Компиляция Android Java **без APK** запущена отдельно [run #50308832075](https://github.com/manufact-test/nomusic/actions/runs/50308832075); её финальный результат ещё необходимо проверить, не считать PASS до SUCCESS и успешного шага `compileDebugJavaWithJavac`. Предыдущие слова о 9 синтетических моделях — не доказательство Android-компиляции или звука.
+
+**Повторная независимая проверка полного свежего приватного TXT** `1797599390798`: после `MAINLINE_OWNER_AUTO_START ENABLED` встречаются `CODEC_CONFIG AAC_NO_RECENT_CIPHER` и `AUDIOTRACK_PLAY NO_RECENT_CODEC`; далее один реальный `FILEINFO_REQUEST TRACK_ID_CAPTURED` → `FILEINFO_GRANT READY` → `DTO_PATCH APPLIED`; после него вновь `CODEC_CONFIG AAC_NO_RECENT_CIPHER` и `AUDIOTRACK_PLAY NO_RECENT_CODEC`. Корреляция патч→действительно выбранный аудиопоток не доказана; `MAINLINE_AUDIT_PROOF` говорит `EXACT_DTO_CIPHER_JOIN_UNPROVEN`, `AUDIO_STAGE_B_STATUS` — `NOT_CONNECTED`. После ручного Start — лишний `REPREPARE_REQUESTED` и смена ревизии без терминального Start. Кандидат убирает **только** этот подтверждённый управляющий дефект, не выдаёт его за восстановление звука.
+
+**Проверяемая развилка backend:** текущий Android FileInfo вызывает `resolve?audio_formats=mp3` и требует `audio/mpeg`; `server/src/Application/ResolveService.php` возвращает `found=false` для `audio/mp4`, когда клиент не поддерживает M4A. Статус загрузки и window-APPROVED — независимые статусы каталога, **не гарантия MP3 для конкретного числового выбранного TrackID**. Нельзя объявить M4A причиной именно этой сессии без приватного совпадения ID/edition/MIME. Продолжить только read-only точную сверку selected publisher FileInfo/grant с моментом фактического audio open; уже провалившиеся callback/source/seek/Stop патчи не возвращать.
+
+---
+
 # АКТУАЛЬНО — 18.12.2026 / A1-428 / CONTROL FIX КАНДИДАТ, P0 AUDIO FAIL
 
 **Установленная 24025580 по-прежнему воспроизводит оригинал. Звук CELIKOM не восстановлен и не подтверждён владельцем. P1 Start/Stop на текущей позиции заблокирована. НОВУЮ APK НЕ СОБИРАТЬ до доказательства причины отсутствия подмены, Android compilation и регрессионных тестов.**
