@@ -525,3 +525,6 @@ jobs:
 # No hot current-song replay: next real FileInfo only. No external URLs or private data in logs.
 # Positive selected DataSource reads from actual URL origin required; no device PASS.
 # Signed UPDATE_EXISTING only. No public release.
+
+# A1-415 24025574 owner private artifact build trigger: scoped future-FileInfo Start/Stop.
+# Owner phone audio and the one-shot UI warning remain UNVERIFIED until HONOR 50 listening.
