@@ -7603,7 +7603,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
         syncCustomerSongState();
         emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-            success?"FRESH_CELIKOM_SOURCE_AND_POSITION_VERIFIED":reason);
+            success?"FRESH_SIGNED_SOURCE_CHAIN_AWAITING_ACOUSTIC_CHECK":reason);
         if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed()) {
             if(!success)Toast.makeText(activity,
                 "Не удалось подтвердить запуск версии CELIKOM",
@@ -7612,61 +7612,61 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /**
+     * A reselect is NOT proven by a signed grant or a new Player generation:
+     * cached Stop-era original FileInfo can still produce AAC. Require the
+     * exact publisher callback -> NEW FileInfo request -> patched DTO ->
+     * matching signed URL's FIRST DataSource open -> newly selected source.
+     * Position seek is intentionally optional: the owner permits a restart.
+     */
     private void schedulePublisherStartVerification(
             Activity activity,PublisherStartAttempt attempt,int remaining) {
         new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
             synchronized(ownerRestoreLock) {
                 if(ownerPublisherStartAttempt!=attempt)return;
             }
-            if(ownerManualStopped||!attempt.control.enabled()) {
-                finishPublisherStartAttempt(activity,attempt,false,
-                    "OWNER_DISABLED_DURING_START");
-                return;
-            }
+            boolean active=!ownerManualStopped && attempt.control.enabled();
+            boolean sameEpoch=attempt.control.ownerEpoch()==attempt.ownerEpoch;
             NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-            if(current!=null&&!sameCustomerSongSnapshot(attempt.pinned,current)) {
-                finishPublisherStartAttempt(activity,attempt,false,
-                    "CURRENT_TRACK_REVISION_CHANGED_DURING_START");
-                return;
+            boolean sameSong=current!=null
+                &&sameCustomerSongSnapshot(attempt.pinned,current);
+            boolean callback,request,patch,firstOpen;
+            long generationAtPatch;
+            synchronized(ownerRestoreLock) {
+                callback=attempt.callbackSeen;
+                request=attempt.fileInfoRequestSeen;
+                patch=attempt.dtoPatched;
+                firstOpen=attempt.signedUrlFirstOpened;
+                generationAtPatch=attempt.sourceGenerationAtDtoPatch;
             }
-            NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-            String source=NATIVE_RENDERER_EVIDENCE
-                .verifyFreshPublisherSourceReload(attempt.sourceTicket);
+            String source="WAITING_NEW_SIGNED_DTO";
+            if(active && sameEpoch && patch && generationAtPatch>=0L) {
+                NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                source=NATIVE_RENDERER_EVIDENCE.verifyFreshPublisherSourceReload(
+                    attempt.sourceTicket,generationAtPatch);
+            }
             attempt.lastSourceResult=source;
-            boolean approved=attempt.control.hasFreshFileInfoGrant(
-                attempt.pinned.id,attempt.pinned.revision)
-                ||attempt.control.hasVerifiedCurrentTrackReplacement(attempt.pinned.id);
-            if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
-                    &&approved&&sameCustomerSongSnapshot(attempt.pinned,current)) {
-                if(!attempt.positionSeekRequested) {
-                    String seek=attempt.reloadTicket.seekToOriginalPosition();
-                    if(!"ORIGINAL_POSITION_SEEK_REQUESTED".equals(seek)) {
-                        finishPublisherStartAttempt(activity,attempt,false,
-                            "ORIGINAL_POSITION_RESTORE_FAILED_"+seek);
-                        return;
-                    }
-                    attempt.positionSeekRequested=true;
-                    schedulePublisherStartVerification(activity,attempt,8);
-                    return;
-                }
-                if(attempt.reloadTicket.isOriginalPositionRestored(
-                        attempt.selectedSession,attempt.pinned)) {
-                    finishPublisherStartAttempt(activity,attempt,true,source);
-                    return;
-                }
-                if(remaining<=1) {
-                    finishPublisherStartAttempt(activity,attempt,false,
-                        "ORIGINAL_POSITION_NOT_RESTORED");
-                    return;
-                }
+            boolean selected="FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source);
+            // Revalidate the exact issuer Track ID with THIS owner, never the
+            // MediaSession display ID or a grant from a previous epoch.
+            boolean approved=active&&sameEpoch&&attempt.control
+                .hasVerifiedCurrentTrackReplacement(attempt.publisherTrackId);
+            String verdict=NativeP0StartReloadCausalGate.verdict(
+                active&&approved,sameEpoch,sameSong,callback,request,
+                patch,firstOpen,selected);
+            if("FRESH_SIGNED_SOURCE_CHAIN_VERIFIED".equals(verdict)) {
+                // Source selection has been observed, but sound is confirmed
+                // only by the owner on the private HONOR 50 diagnostic APK.
+                finishPublisherStartAttempt(activity,attempt,true,
+                    "SOURCE_CHAIN_VERIFIED_AUDIO_UNCONFIRMED");
+                return;
             }
             if(remaining>1) {
                 schedulePublisherStartVerification(activity,attempt,remaining-1);
                 return;
             }
             finishPublisherStartAttempt(activity,attempt,false,
-                "FRESH_CELIKOM_SOURCE_NOT_VERIFIED_"+source
-                    +(approved?"":"_NO_APPROVED_REPLACEMENT"));
+                "FRESH_CELIKOM_RELOAD_NOT_VERIFIED_"+verdict+"_"+source);
         },250L);
     }
 
@@ -12231,23 +12231,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
-            String requested=reloadTicket.dispatchOnce();
-            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
-            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
-                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
-            if(!dispatched) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                    "EXACT_RESELECT_FAILED_"+requested);
-                ownerAutoStartStatus="ОШИБКА";
-                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                return;
-            }
+            // Arm BEFORE dispatch: the publisher MediaSession callback can
+            // synchronously request FileInfo and create a fresh DataSource.
+            // Armed attempts are cancelled by Stop, Next or newer Start.
             PublisherStartAttempt attempt=new PublisherStartAttempt(
                 manual,sourceTicket,control,
-                (android.media.session.MediaSession)reloadSession,reloadTicket);
+                (android.media.session.MediaSession)reloadSession,reloadTicket,
+                exactPublisherTrackId);
             synchronized(ownerRestoreLock) {
                 ownerManualStartSong=null;
                 ownerManualRestartTicket=null;
@@ -12257,6 +12247,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualRestartSourceTicket=null;
                 ownerManualStopVerified=false;
                 ownerPublisherStartAttempt=attempt;
+            }
+            String requested=reloadTicket.dispatchOnce();
+            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
+            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
+                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
+            if(!dispatched) {
+                synchronized(ownerRestoreLock) {
+                    if(ownerPublisherStartAttempt==attempt)
+                        ownerPublisherStartAttempt=null;
+                }
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "EXACT_RESELECT_FAILED_"+requested);
+                ownerAutoStartStatus="ОШИБКА";
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                return;
             }
             ownerAutoStartStatus="ЗАПУСК";
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
