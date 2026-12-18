@@ -4,6 +4,23 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 public final class FckOkHttpCallContractTest {
+    // The pinned signed original has a Call callback method whose name and
+    // callback descriptor were both obfuscated, while the interface remains
+    // identifiable as retrofit2.Call. Exercise the unique ABI selector without
+    // assuming the original method's name.
+    private interface ObfuscatedCallback {}
+    private interface ObfuscatedCallContract {
+        void a(ObfuscatedCallback callback);
+        retrofit2.Response b();
+    }
+    private interface AmbiguousCallContract {
+        void a(ObfuscatedCallback callback);
+        void b(ObfuscatedCallback callback);
+    }
+    private interface NonCallbackCallContract {
+        void a(String value);
+        void b(int value);
+    }
     private static class FakeCall implements retrofit2.Call {
         private retrofit2.Response a(okhttp3.Response raw) { return null; }
         private retrofit2.Response parseResponse(String wrongArgument) { return null; }
@@ -110,6 +127,19 @@ public final class FckOkHttpCallContractTest {
             new WrongOkHttpCallback()).isEmpty(), "WRONG_OKHTTP_CALLBACK_SIGNATURE_REJECTED");
         check(FckOkHttpCallContract.matchingRetrofitEnqueueMethodsForInstance(
             new FakeCall()).size() == 1, "EXACT_RETROFIT_ENQUEUE_METHOD");
+        Method obfuscated = FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
+            ObfuscatedCallContract.class);
+        check(obfuscated != null && obfuscated.getName().equals("a"),
+            "SIGNED_OBFUSCATED_UNIQUE_CALLBACK_ABI");
+        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
+            AmbiguousCallContract.class) == null,
+            "AMBIGUOUS_CALLBACK_API_FAILS_CLOSED");
+        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
+            NonCallbackCallContract.class) == null,
+            "PLATFORM_OR_PRIMITIVE_METHOD_NOT_CALLBACK");
+        check(FckOkHttpCallContract.uniqueOneObjectVoidApiMethod(
+            FakeCall.class) == null,
+            "NON_INTERFACE_CANNOT_FORGE_RETROFIT_CALLBACK_API");
         check(FckOkHttpCallContract.matchingRetrofitExecuteMethodsForInstance(
             new FakeCall()).size() == 1, "EXACT_RETROFIT_EXECUTE_METHOD");
         check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
