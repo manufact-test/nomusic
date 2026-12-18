@@ -637,6 +637,48 @@ public final class NativeWindowSongPresenceTest {
         check("none".equals(status(numeric)),
             "Truly missing My Wave retains actionable NONE after refreshed lookup");
 
+        // A1-438: a fresh C popup must reuse a verified same-account status,
+        // even after only the owner mode epoch changes. Different sessions,
+        // display revisions and Publisher IDs can never inherit a CTA verdict.
+        FakeApi cachedApi=new FakeApi();
+        NativeWindowSongPresence firstPanel=new NativeWindowSongPresence(
+            cachedApi,()->{});
+        firstPanel.observe("same-display","99501",200,13,true,
+            "Same song","Artist","Album",190000,"owner-session-A");
+        check(cachedApi.count()==1,"First window must query a new exact publisher ID");
+        cachedApi.last().done("approved");
+        check("approved".equals(status(firstPanel)),"First window confirmed APPROVED");
+        firstPanel.close();
+        NativeWindowSongPresence secondPanel=new NativeWindowSongPresence(
+            cachedApi,()->{});
+        secondPanel.observe("same-display","99501",200,15,true,
+            "Same song","Artist","Album",190000,"owner-session-A");
+        check(cachedApi.count()==1&&"approved".equals(status(secondPanel))
+                &&secondPanel.matchesPublisher("same-display","99501",200,15),
+            "Reopened same song after Stop/Start retains exact verified APPROVED");
+        secondPanel.observe("same-display","99501",200,16,true,
+            "Same song","Artist","Album",190000,"owner-session-A");
+        check(cachedApi.count()==1&&secondPanel.matchesPublisher(
+                "same-display","99501",200,16),
+            "An ownerEpoch-only transition must not produce CHECKING or HTTP");
+        secondPanel.observe("same-display","99501",200,17,true,
+            "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==2&&"checking".equals(status(secondPanel)),
+            "A different account must NOT reuse another account's approved version");
+        cachedApi.last().done("none");
+        check("none".equals(status(secondPanel)),
+            "The new account gets only its own verified catalogue outcome");
+        secondPanel.observe("same-display","99502",200,17,true,
+            "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==3&&"checking".equals(status(secondPanel)),
+            "A changed Publisher ID must invalidate old NONE and request evidence");
+        cachedApi.last().done("pending");
+        secondPanel.observe("same-display","99502",201,17,true,
+            "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==4&&"checking".equals(status(secondPanel)),
+            "An edition/revision change must never inherit stale PENDING");
+        secondPanel.close();
+
         ownerResolved.close();
         credits.close();
         missing.close();
