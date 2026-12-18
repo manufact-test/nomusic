@@ -22,8 +22,8 @@
 - It inspects only callback families onResume/onRestart/onActivityResumed, onStart/onForeground, onAudioFocusChange, onAudioBecomingNoisy, onAudioDevicesAdded/Removed and onRouteChanged.
 - This is disjoint from the previous 133 quality/refresh/retry/network/MediaSession candidates, and does not send controls or force loss of focus/network.
 - Audits original signed 2025.10.4 #120.1gpr in private CI from pinned draft release, verifying exact bytes and signature; all report fields are fixed categories or hashed method tokens. At most eight static reverse call hops. Reports separately FileInfo interface, publisher signed selector and ExoPlayer source setter ancestry; NOT an event-to-current-selected-byte-flow proof.
-- Dedicated isolated workflow: .github/workflows/android-a1-414-natural-lifecycle-audit.yml; run 50248471469 was initiated (check conclusion independently).
-- Even a positive bounded static graph would require exact same-current-TrackID runtime FileInfo selection, selected ORIGINAL and ALT byte evidence and continuous position; no APK on graph proximity alone.
+- Dedicated isolated workflow: .github/workflows/android-a1-414-natural-lifecycle-audit.yml; [run 50248471469](https://github.com/manufact-test/nomusic/actions/runs/50248471469) SUCCESS. Exact signed audit: 6 dex, 254,355 defined methods, 1,245,570 invoke edges. Found 129 ACTIVITY_RESUME, 105 APP_START, 4 AUDIO_FOCUS, 13 AUDIO_ROUTE callbacks = 251. Across eight bounded reverse-call hops, zero matching event ancestors of FileInfo, original source selector, or ExoPlayer source setter. All three ancestry searches were NOT truncated. This is concrete negative static evidence for the inspected explicit event routes only; dynamic Kotlin dispatch is not universally excluded.
+- Even if a future runtime or dynamic path were found, it would require exact same-current-TrackID FileInfo selection, selected ORIGINAL and ALT byte evidence and continuous position; no APK on graph proximity alone.
 
 ## Rechecked owner diagnostics (private Library, not committed to GitHub)
 
