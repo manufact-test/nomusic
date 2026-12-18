@@ -1,3 +1,11 @@
+## A1-438 owner decision: iterative research of three Stop/Start approaches (18 Dec 2026)
+
+**Preserved strategy document:** [A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md). Owner requested to try options **sequentially**, preserving promising subpaths even if a narrow initial check is inconclusive. Priority: (1) always-ready CELIKOM with independent early audible-source policy, (2) original + CELIKOM source *candidates*, single active source, (3) safe future-only source refresh/replacement. This is a research workflow, NOT permission to disable security checks.
+
+**A1-441 commenced:** new `ci/a1_441_future_source_choice_callgraph.py` and four negative unit tests, integrated into the existing signed-original **compile-only/no APK** workflow. It extends A1-440 to inspect direct caller ancestry up to four levels and coroutine signature clues without exporting original symbols, while explicitly refusing to treat static overlaps as selected-source proof. **Do not mark PASS until workflow #50386917104 finishes and its verdict is inspected.** No production audio files, server, accounts or signer changed; installed owner v24025586 remains unchanged. One original source-first route currently checks selected current Period/issuer before admission; the source-level future *choice gate* remains unproven.
+
+---
+
 # CURRENT HANDOFF — A1-438 continuation: finish P0 then sign private owner APK (18 Dec 2026)
 
 **AUTHORITATIVE FIRST MESSAGE FOR NEXT CHAT:** [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md). Send its full contents as the next chat's first message. Its A1-438→A1-440 complete task and signing instructions supersede the **older** A1-405 "FIRST-MESSAGE" paragraphs lower in this historical file. The old A1-405 docs remain for history, **not** the current task.
