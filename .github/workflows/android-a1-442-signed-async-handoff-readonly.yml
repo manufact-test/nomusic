@@ -14,6 +14,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_447_exact_future_producer_gate.py'
       - 'android/native-yandex-hooklab/ci/a1_448_future_only_playlist_api_probe.py'
       - 'android/native-yandex-hooklab/ci/test_a1_448_future_only_playlist_api_probe.py'
+      - 'android/native-yandex-hooklab/ci/a1_449_t0_future_only_internal_paths.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_449_t0_future_only_internal_paths.py'
       - 'android/native-yandex-hooklab/ci/test_a1_442_coroutine_field_handoff_audit.py'
       - '.github/workflows/android-a1-442-signed-async-handoff-readonly.yml'
   workflow_dispatch:
@@ -83,7 +85,11 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_448_future_only_playlist_api_probe.py -v
           python3 -B "$ci/a1_448_future_only_playlist_api_probe.py" \
             --xapk "$RUNNER_TEMP/a1-442-private/yandex-music-2025-10-4-120-1gpr.xapk"
-          echo "A1_442_444_446_447_448_READ_ONLY_SIGNED_ORIGINAL_NO_APK"
+          python3 -B -m py_compile "$ci/a1_449_t0_future_only_internal_paths.py" "$ci/test_a1_449_t0_future_only_internal_paths.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_449_t0_future_only_internal_paths.py -v
+          python3 -B "$ci/a1_449_t0_future_only_internal_paths.py" \
+            --xapk "$RUNNER_TEMP/a1-442-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          echo "A1_442_444_446_447_448_449_READ_ONLY_SIGNED_ORIGINAL_NO_APK"
 
       - name: Purge private signed input and local Python caches
         if: always()
