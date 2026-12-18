@@ -344,7 +344,7 @@ jobs:
           ВАЖНО: Stop→Start next-track audio P0 ОТКРЫТА! Сборка не восстанавливает проверенно CELIKOM звук после Stop.
           Не нажимать Stop ради проверки UI. Проверить панель C, повторное открытие, шторку, предложить, загрузить, диагностику, блокировку/разблокировку, фоновый режим.
           Права диагностики по-прежнему проверяются через сервер. Встроенные проверки и подпись НЕ заменяют проверку интерфейса на телефоне.
-          Никакого публичного релиза и магазина; артефакт доступен только в черновике GitHub Release владельцу репозитория.
+          Никакого публичного APK и магазина: GitHub получает только зашифрованные байты, расшифрованная APK передаётся владельцу отдельно.
           EOT
           python3 - "$RUNNER_TEMP/a1-405-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
@@ -445,30 +445,83 @@ jobs:
 
       # Repository is public. Do not expose a raw signed APK through Actions artifacts.
       # Draft release assets are visible only to authorized collaborators.
-      - name: Store owner APK only in a GitHub draft release (never publish)
+      - name: Encrypt owner APK to private recipient key (no plaintext export)
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          tag="celikom-a1-24025587-owner-private-draft"
+          umask 077
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
           test -s "$apk"
           test "$GITHUB_REF_NAME" = "integration/android-a1-main-app-fixes-20261219"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "OWNER_DRAFT_TAG_ALREADY_EXISTS_ABORT_REUSE"
-            exit 1
-          fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --draft \
-            --title "CELIKOM Android 24025587 owner-private UI test — P0 OPEN" \
-            --notes "Test APK for existing installation only; Stop Start next-track CELIKOM audio P0 OPEN. Not public or store release."
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .draft)" = true
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
-            "$apk" "$bundle/README-A1-405-RU.txt" \
-            "$bundle/BUILD-PROVENANCE.json" "$bundle/SHA256SUMS.txt"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .draft)" = true
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
-            --jq '{id: .id, draft: .draft, html_url: .html_url, assets: [.assets[] | {name: .name, size: .size}]}'
-          echo "CELIKOM_OWNER_PRIVATE_DRAFT_RELEASE_READY_P0_OPEN"
+          out="$RUNNER_TEMP/celikom-owner-encrypted"
+          mkdir -p "$out"
+          cat > "$RUNNER_TEMP/celikom-owner-recipient.pub.pem" <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsOhZ1jDrLEO04uPZxHz8
+          rXjhkClfCZjgfjm5xuExnF/8B1S5CKP604smmgoBlgznfR4xKgTUQeUs3NnnK4FO
+          n3LCvuncAq43gJjItuWS8Or0wrD+rWoi4iQbAeAcH5fiBkyRQ/j1LniRQePIkmAX
+          UKyUGFP0Rz3E4eKbCvc2rW0dpLzJEe13hfv+PLeo7Dc+TeO/N6YuqrMRLa7xri0O
+          YFpv0LZrGqek6DU6XDxNm++H7z3s1kBcSrjtO1qeW5z9Nywn3C3uXllVEHhkk61o
+          /r7kAtyvyS987dPvmHW/AwLUKcFKPPooOZUd3W/6JPi3m0MJSRK/N8KwLsApmL7c
+          WXuNmKwhXx3HOIg+HDC2dcJO1SYVWIqqLmjTRlOBlb8h52hdt/OYEr2PMoVjAJDa
+          TSr6UHyV5BfwyY75dnjtjQjr1PRbVP7xuLN1DlTLGHAfNB3oRrxLV7fGq4heiJ0Z
+          4y6B7ZODBYdICDU0N0x+NU6s1GPQgIEmU37n/Ew+TEBbAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          key_hex="$(openssl rand -hex 32)"
+          mac_hex="$(openssl rand -hex 32)"
+          iv_hex="$(openssl rand -hex 16)"
+          printf '%s\n%s\n%s\n' "$key_hex" "$mac_hex" "$iv_hex" > "$RUNNER_TEMP/celikom-ephemeral-wrap-keys.txt"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/celikom-owner-recipient.pub.pem" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+            -pkeyopt rsa_mgf1_md:sha256 -in "$RUNNER_TEMP/celikom-ephemeral-wrap-keys.txt" \
+            -out "$out/wrapped-key.rsa-oaep"
+          openssl enc -aes-256-ctr -K "$key_hex" -iv "$iv_hex" \
+            -in "$apk" -out "$out/CELIKOM-A1-24025587.apk.enc"
+          test "$(stat -c %s "$out/wrapped-key.rsa-oaep")" = 384
+          test "$(stat -c %s "$out/CELIKOM-A1-24025587.apk.enc")" = "$(stat -c %s "$apk")"
+          export CELIKOM_MAC_KEY_HEX="$mac_hex"
+          python3 - "$apk" "$out" "$GITHUB_SHA" <<'PY'
+          import hashlib,hmac,json,os,sys
+          from pathlib import Path
+          apk,out,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
+          enc=out/"CELIKOM-A1-24025587.apk.enc"
+          def digest(path):
+              d=hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda:f.read(1024*1024),b""):d.update(chunk)
+              return d.hexdigest()
+          h=hmac.new(bytes.fromhex(os.environ["CELIKOM_MAC_KEY_HEX"]),digestmod=hashlib.sha256)
+          with enc.open("rb") as f:
+              for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+          (out/"encrypted-apk.hmac-sha256").write_bytes(h.digest())
+          meta={
+            "format":"CELIKOM-RSA3072-OAEP-SHA256-AES256-CTR-HMACSHA256-v1",
+            "versionCode":24025587,
+            "package":"pro.celikom.yandex.nativeclonelab",
+            "signer_certificate_sha256":"048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf",
+            "source_commit":source,
+            "owner_apk_sha256":digest(apk),
+            "encrypted_apk_sha256":digest(enc),
+            "encrypted_size_bytes":enc.stat().st_size,
+            "p0_stop_start_open":True,
+            "plaintext_or_private_key_in_artifact":False
+          }
+          (out/"metadata.json").write_text(json.dumps(meta,sort_keys=True,indent=2)+"\n")
+          PY
+          unset CELIKOM_MAC_KEY_HEX key_hex mac_hex iv_hex
+          rm -f "$RUNNER_TEMP/celikom-ephemeral-wrap-keys.txt"
+          test "$(find "$out" -maxdepth 1 -type f | wc -l)" = 4
+          echo "OWNER_SIGNED_APK_ENCRYPTED_FOR_PRIVATE_DELIVERY_ONLY"
+
+      # The repository is PUBLIC. GitHub only receives authenticated ciphertext
+      # and an RSA-wrapped one-time symmetric key; never upload signed APK raw.
+      - name: Upload only encrypted delivery files (public repo safe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-24025587-encrypted-owner-for-chat-only
+          path: ${{ runner.temp }}/celikom-owner-encrypted/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
