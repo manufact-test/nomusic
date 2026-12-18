@@ -2,42 +2,28 @@
 set -Eeuo pipefail
 umask 077
 [[ "$(id -u)" == 0 ]]
-# Release metadata only: preserve the website and its access controls.
-f=/srv/celikom-site/celikom-private/app/src/CmsV10OwnerMotion.php
-[[ -f "$f" && ! -L "$f" ]]
-backup=$(mktemp -d /root/celikom-w218-site-version.XXXXXXXX)
-cp -p "$f" "$backup/CmsV10OwnerMotion.php"
-finished=0
-rollback(){ if [[ "$finished" != 1 ]]; then cp -p "$backup/CmsV10OwnerMotion.php" "$f"; echo W218_SITE_VERSION_ROLLED_BACK; fi; }
-trap rollback EXIT
-python3 - "$f" <<'PY'
-from pathlib import Path
-import sys
-p=Path(sys.argv[1]);s=p.read_text()
-if s.count('0.24.91')==3 and '0.24.90' not in s:pass
-else:
- assert s.count('0.24.90')==3 and '0.24.91' not in s
- p.write_text(s.replace('0.24.90','0.24.91'))
-PY
-php -l "$f"
-sleep 3
+# Read-only W220 audit. No credentials, account data or raw environment output.
 python3 <<'PY'
+import subprocess,json,re
 from pathlib import Path
-import re,urllib.request,base64,json
-secret={}
-for line in Path('/root/celikom-secrets/celikom-owner-basic-verification.txt').read_text().splitlines():
- m=re.fullmatch(r'\s*(HTTP Basic username|HTTP Basic password)\s*[:=]\s*(.*?)\s*',line,re.I)
- if m:secret[m[1].lower()]=m[2]
-auth=base64.b64encode((secret['http basic username']+':'+secret['http basic password']).encode()).decode()
-with urllib.request.urlopen(urllib.request.Request('https://celikom.com/?windows-release=0.24.91',headers={'Authorization':'Basic '+auth}),timeout=30) as r:
- assert r.status==200
- s=r.read(1500000).decode('utf8')
-assert 'CELIKOM Windows 0.24.91' in s and '0.24.91 · Основная версия' in s and '0.24.90' not in s
-assert s.count('href="/downloads/windows/CELIKOM-Windows-stable.exe"')==1
-with urllib.request.urlopen('https://celikom.com/CELIKOM/Windows/Updates/stable/latest.json',timeout=30) as r:m=json.load(r)
-assert m['version']=='0.24.91' and m['sequence']==38 and m['sha256']=='78e294b76006b5c61e3ce1743bda94c72f0efd27cceb1a14973028c5ce903b38'
-print('W218_LIVE_SITE_SINGLE_02491_DOWNLOAD_MATCHES_PUBLIC_STABLE_PASS')
+units=['celikom-mirror-sync','celikom-windows-signed-owner','celikom-windows-customer-stable']
+for u in units:
+ r=subprocess.run(['systemctl','show',u+'.service','--property=ActiveState,Result,ExecMainStatus'],capture_output=True,text=True,timeout=10)
+ print(u,r.stdout.strip().replace('\n',' '))
+ r=subprocess.run(['journalctl','-u',u+'.service','--since','45 minutes ago','--no-pager','-o','cat','-n','100'],capture_output=True,text=True,timeout=10)
+ for line in r.stdout.splitlines():
+  # Only known error codes: do not disclose raw logs, URLs, credentials or identities.
+  codes=re.findall(r'(?:CELIKOM_[A-Z0-9_]+|STABLE_[A-Z0-9_]+|FileNotFoundError|PermissionError|TimeoutError)',line)
+  if codes:print('event',u,*codes)
+for name in ['latest.json','accepted.json']:
+ p=Path('/srv/celikom-releases/public/windows-customer-stable')/name
+ if p.exists():
+  d=json.loads(p.read_bytes());print('public',name,json.dumps({k:d[k] for k in ['version','sequence','sha256','https_verified'] if k in d}))
+for v in ['0.24.91','0.24.92']:
+ p=Path('/srv/celikom-releases/windows/stable/versions')/v
+ print('signed-version',v,'exists',p.is_dir())
+mirror='/home/celikom-mirror/github-mirror.git'
+r=subprocess.run(['git','-c','safe.directory='+mirror,'--git-dir='+mirror,'show','refs/heads/main:.github/release/windows-customer-stable.json'],capture_output=True,text=True,timeout=20)
+if r.returncode==0:print('mirror-approval',json.dumps(json.loads(r.stdout).get('approved')))
+print('W220_READONLY_PUBLISH_PATH_AUDIT_COMPLETE')
 PY
-finished=1
-trap - EXIT
-echo W218_WEBSITE_RELEASE_VERSION_UPDATED_ONLY
