@@ -14,10 +14,10 @@ python3 - "$f" <<'PY'
 from pathlib import Path
 import sys
 p=Path(sys.argv[1]);s=p.read_text()
-if s.count('0.24.92')==3 and '0.24.91' not in s:pass
+if s.count('0.24.93')==3 and '0.24.92' not in s:pass
 else:
- assert s.count('0.24.91')==3 and '0.24.92' not in s
- p.write_text(s.replace('0.24.91','0.24.92'))
+ assert s.count('0.24.92')==3 and '0.24.93' not in s
+ p.write_text(s.replace('0.24.92','0.24.93'))
 PY
 php -l "$f"
 sleep 3
@@ -29,14 +29,14 @@ for line in Path('/root/celikom-secrets/celikom-owner-basic-verification.txt').r
  m=re.fullmatch(r'\s*(HTTP Basic username|HTTP Basic password)\s*[:=]\s*(.*?)\s*',line,re.I)
  if m:secret[m[1].lower()]=m[2]
 auth=base64.b64encode((secret['http basic username']+':'+secret['http basic password']).encode()).decode()
-with urllib.request.urlopen(urllib.request.Request('https://celikom.com/?windows-release=0.24.92',headers={'Authorization':'Basic '+auth}),timeout=30) as r:
+with urllib.request.urlopen(urllib.request.Request('https://celikom.com/?windows-release=0.24.93',headers={'Authorization':'Basic '+auth}),timeout=30) as r:
  assert r.status==200
  s=r.read(1500000).decode('utf8')
-assert 'CELIKOM Windows 0.24.92' in s and '0.24.92 · Основная версия' in s and '0.24.91' not in s
+assert 'CELIKOM Windows 0.24.93' in s and '0.24.93 · Основная версия' in s and '0.24.92' not in s
 assert s.count('href="/downloads/windows/CELIKOM-Windows-stable.exe"')==1
 with urllib.request.urlopen('https://celikom.com/CELIKOM/Windows/Updates/stable/latest.json',timeout=30) as r:m=json.load(r)
-assert m['version']=='0.24.92' and m['sequence']==39 and m['sha256']=='5273829294b3bb40004d4198eada09b4f7e5b3831a5fdbb0483b3734bf451446'
-print('W220_LIVE_SITE_SINGLE_02492_DOWNLOAD_MATCHES_PUBLIC_STABLE_PASS')
+assert m['version']=='0.24.93' and m['sequence']==40 and m['sha256']=='a59e4bfb33f996219a99334acd84c20c7b407cfa2027a92adf3e5b0bc98bd4b8'
+print('W220_LIVE_SITE_SINGLE_02493_DOWNLOAD_MATCHES_PUBLIC_STABLE_PASS')
 PY
 finished=1
 trap - EXIT

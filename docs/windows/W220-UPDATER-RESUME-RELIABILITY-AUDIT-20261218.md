@@ -102,3 +102,12 @@ reverified), stage154996195555 WAITING windows-stable-production review.
 Review:https://github.com/manufact-test/nomusic/actions/runs/50253953056
 No more implementation work pending for W220. .93 public delivery/website update
 remain dependent on the existing protected review. App owner listening pending.
+
+## Published —18 December2026
+
+Owner approved protected deployment. Run50253953056 ALL required jobs SUCCESS,
+including public HTTPS verification154997655827. Live latest0.24.93/40 has exact
+expected SHA/size/host/renderer; canonical main approval matches. Website-only
+3labels .92->.93 deployment now requested, same single stable download URL.
+No code changes/rebuild: package remains owner50252737181/source62afff54.
+Await actual owner in-app .92->.93 installation and listening diagnostics.
