@@ -131,8 +131,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     // UI intent generation: callbacks from an older Start never overwrite Stop.
     private volatile long ownerControlIntentGeneration;
     private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
-    // Manual Start is armed for a future original FileInfo, not a live Source replay.
-    private NativeCurrentSong.Snapshot ownerDeferredStartSong;
     private NativeCurrentSong.Snapshot ownerVerifiedStartedSong;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
@@ -11148,9 +11146,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             if(ownerStoppedCurrentSong!=null
                     &&!sameCustomerSongIdentity(ownerStoppedCurrentSong,after))
                 ownerStoppedCurrentSong=null;
-            if(ownerDeferredStartSong!=null
-                    &&!sameCustomerSongIdentity(ownerDeferredStartSong,after))
-                ownerDeferredStartSong=null;
         }
         if(after==null||before==null||before.revision!=after.revision) {
             synchronized(customerIdentityTimingLock) {
@@ -12050,7 +12045,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // Start also enables future tracks when no song is selected.
                     ownerControlIntentGeneration++;
                     ownerStoppedCurrentSong=null;
-                    ownerDeferredStartSong=pinned;
                     ownerVerifiedStartedSong=null;
                     synchronized(ownerRestoreLock) {
                         // A previous verification may still be queued. Its result
@@ -12077,7 +12071,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // An already opened source is allowed to finish naturally.
                     ownerControlIntentGeneration++;
                     ownerStoppedCurrentSong=CURRENT_CUSTOMER_SONG.snapshot();
-                    ownerDeferredStartSong=null;
                     ownerVerifiedStartedSong=null;
                     setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
@@ -12135,9 +12128,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         return "FAILED";
                     if(control.enabled()) {
                         NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-                        if(ownerDeferredStartSong!=null&&current!=null
-                                &&sameCustomerSongIdentity(ownerDeferredStartSong,current))
-                            return "ARMED_NEXT_TRACK";
                         return ownerVerifiedStartedSong!=null&&current!=null
                             &&sameCustomerSongSnapshot(ownerVerifiedStartedSong,current)
                             ?"ENABLED":"ARMED";
