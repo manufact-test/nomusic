@@ -72,6 +72,24 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
             row = target.trace_return_object(object(), 100, 0)
         self.assertEqual(row["result_field_stores"], set())
 
+    def test_primitive_field_store_preserves_http_result_object(self):
+        # iput is a heap-field write; it has no destination register.
+        # The FileInfoApi HTTP handle must survive until an actual overwrite.
+        cfg = {"by_pc": {
+            0: (0x6e, (0x006e, 1, 0)),
+            3: (0x0c, (0x010c,)),
+            4: (0x59, (0x0359, 7)),
+            6: (0x72, (0x0072, 37, 0)),
+            9: (0x11, (0x0111,)),
+        }, "successors": {0: [3], 3: [4], 4: [6], 6: [9], 9: []}}
+        with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \\
+             patch.object(target.audit, "invoke_registers", return_value=[1]):
+            row = target.trace_return_object(object(), 100, 0)
+        self.assertTrue(row["result_move_seen"])
+        self.assertEqual(row["result_invoke_uses"], 1)
+        self.assertEqual(row["result_return_sites"], 1)
+        self.assertEqual(row["abandoned_unknown_states"], 0)
+
     def test_no_move_result_fails_closed(self):
         cfg = {"by_pc": {0: (0x6e, (0x006e, 1, 0)), 3: (0x0e, (0x0e,))},
                "successors": {0: [3], 3: []}}
