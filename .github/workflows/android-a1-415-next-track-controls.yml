@@ -10,6 +10,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-next-composition-note-a1-415.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_415_deferred_next_song_controls.py'
       - 'android/native-yandex-hooklab/ci/test_a1_416_restored_normal_audio.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_417_diagnostic_only.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1417FileInfoDeliveryAudit.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1417FileInfoDeliveryAuditTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_408_in_place_source_switch.py'
       - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
       - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
@@ -36,6 +39,7 @@ jobs:
           ci=android/native-yandex-hooklab/ci
           python3 -B -m unittest discover -s "$ci" -p test_a1_415_deferred_next_song_controls.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_416_restored_normal_audio.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_417_diagnostic_only.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_406_mobile_controls.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_ui_parity_and_start_races.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_408_in_place_source_switch.py -v
@@ -48,6 +52,18 @@ jobs:
           node "$root/webpanel-control-mode.test.mjs"
           node "$root/webpanel-idempotency-a1-407.test.mjs"
           node "$root/webpanel-current-song.test.mjs"
+      - name: JVM read-only FileInfo DTO consumer reference identity tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          test_src=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/a1-417-jvm"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/a1-417-jvm" \
+            "$src/A1417FileInfoDeliveryAudit.java" \
+            "$test_src/A1417FileInfoDeliveryAuditTest.java"
+          java -cp "$RUNNER_TEMP/a1-417-jvm" pro.celikom.a1exitwitness.A1417FileInfoDeliveryAuditTest
+
       - name: No APK and no audio runtime replay permitted
         shell: bash
         run: |
