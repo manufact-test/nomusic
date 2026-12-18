@@ -29,3 +29,22 @@ next Yandex version is not yet recognized. Do not promise .90 self-fixes.
 .91 remains published until .92 full source CI/signatures/hash/PE/protected
 publication succeed. Never replace immutable .91 bytes or bypass production
 review. Release source and proof to be filled after successful checks.
+
+Final source99151cfb60006c0f6d5eeb84785486fe2d34c5b3, signed owner50250061522
+SUCCESS. Transfer17206675547 artifactSHA
+31576b785658aa7ca604b75ca8f8f30b1a23048b0fc332eb732c8a543484a13c.
+Installer85,163,065 bytes SHA
+5273829294b3bb40004d4198eada09b4f7e5b3831a5fdbb0483b3734bf451446.
+Downloaded independently: outer/inner hashes, six-file transfer, fixed key pin,
+both P256 signatures, package bytes, real PE0.24.92.0/Product0.24.92, exact
+source host/renderer hashes PASS. Local19 signed-package contracts PASS.
+
+General50250061455,x6450250061698,.12950250061482,.13050250061807,
+.13250250061790 SUCCESS. W15 new scenario PASS601 contracts on actual Windows.
+Integration50250061646 attempt1 failed ONLY unchanged W110 in-process pipe
+handshake race: client completed before WaitForConnectionAsync, IOException
+'The pipe is being closed' at testline264. Same known CI-only timing seen in
+previous releases. Reran failed Windows job only, no source/assertion weakening.
+Require successful final integration attempt before production.
+One-shot windows-ota-92 dispatcher waits for all exact CI and reuses owner bytes.
+Keep existing protected production review and immutable .91/.92 bytes.
