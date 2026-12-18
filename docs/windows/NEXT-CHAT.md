@@ -1,3 +1,19 @@
+# Выпущена0.24.94/41 — штатное обновление владельца подтверждено
+
+Protected promotion50291015899 SUCCESS, public HTTPS обеих P256/полныхEXE.
+Canonical.94/41 SHA256337963c6bccbeca18b1972cfd8d1e30c9202b479dbd0c298d38f503e40b9b516.
+Диагностика18декабря2026 15:38Москва: AppVersion.94, previous.93/40,
+SupervisorTarget.94/41, Healthy, rollbackAttempts0. Владелец подтвердил установку
+и «вроде работает». Это реальная проверка ВСТРОЕННОГО обновления.93->.94,
+не ручного overlay. NativeACTIVE, modulematches, signedin, approved grants.
+Сессия .94 в TXT около36с; длительное прослушивание ещё не подтверждено.
+Сетевые route/timeouts15:24Москва до установки относятся к.93 и восстановились.
+[Доказательства W222](W222-094-ADMIN-SECURITY-AND-INSTALL-REPORTING-20261218.md).
+Не собирать новую версию без новой проблемы/задачи; аудио/авторизацию не менять.
+Ниже история release checkpoints, её WAITING уже завершены.
+
+---
+
 # W222 —0.24.94/41 готова; ждёт только защищённой публикации
 
 Все exact-source проверки зелёные:612W15/39Supervisor, CI/x64/3vendor smokes,

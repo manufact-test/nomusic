@@ -92,3 +92,28 @@ canonical .94/41, update website3labels .93->.94, then ask owner to use ordinary
 in-app.93->.94 update. No second overlay, no duplicate build/dispatch, no forced
 Yandex close. No physical owner acceptance yet; .93 stays current public until
 verified promotion. Never call this an unconditional guarantee against all hacks.
+
+## Owner in-app OTA proof —18 December2026
+
+Owner says installed and appears working; input private scratch TXT
+`Вставленный текст(20261218-123820).txt` /Librarylibfile_db8a736f28608191b524b4048412103f.
+Do not publish raw diagnostic. Generated12:38:15UTC(15:38:15Moscow):.94 running,
+NativeACTIVE/matches=true, Enabled/SignedIn. Security journal Healthy:
+previous.93/40 ->target.94/41, rollbackAttempts0.
+12:37:05manual check,12:37:17download ready,12:37:30in-app installer launch,
+12:37:39post-update process,12:37:44SUPERVISOR_TARGET_HEALTHY.
+Initial target-hash/process/bridge/native FAILED at12:37:29 happen BEFORE new
+installer launch; target.94 is not installed yet. After setup every target probe
+is OK and stableHealthy; not a corrupted .94 or rollback failure.
+12:37:45user Start enabled, approved replacements132465315/48591944, signed
+HTTP206 for1537, native mapping accepted, then pause and normal Yandex exit.
+No decoder/CORS/403/query mismatch/event-loop/CPU/memory fault observed after
+.94 start. Mapping/HTTP do not independently prove audible sound; owner confirms
+initial listening. Only~36s of new .94 process in this capture, no long-run claim.
+Route change/network suspension/two timeouts12:24(~15:24Moscow) occur on .93
+BEFORE update and recover12:24:48. Keep this historical observation; don't
+silently mark all15minutes error-free or introduce audio/VPN changes from it.
+
+Protected publication50291015899 nowSUCCESS including publicHTTPS155131225630.
+Site3labels .93->.94 requested, same stable EXE. Read-only server outcome query
+will confirm .94 report stage independently of local Healthy; record result below.
