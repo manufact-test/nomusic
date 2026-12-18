@@ -83,7 +83,7 @@ class A1407Contracts(unittest.TestCase):
         # cleanup. Preserve the exact audible v67 panel rather than silently
         # rewriting its Java/WebView code to satisfy newer cosmetic assertions.
         import hashlib
-        panel_bytes = (JAVA / "NativeCelikomWebPanel.java").read_bytes()
+        panel_bytes = (APP / "NativeCelikomWebPanel.java").read_bytes()
         panel_blob = hashlib.sha1(
             b"blob " + str(len(panel_bytes)).encode() + b"\0" + panel_bytes
         ).hexdigest()
