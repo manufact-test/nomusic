@@ -229,7 +229,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = experiment/android-a1-405-combined-owner-honor50-20261214
+          test "$GITHUB_REF_NAME" = recovery/android-a1-435-prebutton-v65-sound-20261218
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
@@ -487,3 +487,5 @@ jobs:
 # A1-405 24025565 version gate revalidated: status CI #50040524592 PASS; source compile #50025030874 PASS; build once.
 
 # A1-435 guarded build trigger: validation run #50340623265 passed; source runtime exactly v65.
+
+# A1-435: correct copied A1-405 workflow branch guard; previous run #50340703467 stopped before compilation/APK.
