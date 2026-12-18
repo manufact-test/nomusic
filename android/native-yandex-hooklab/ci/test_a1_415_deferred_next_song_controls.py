@@ -44,7 +44,6 @@ class DeferredNextSongControls(unittest.TestCase):
     def test_start_rearms_normal_future_fileinfo_without_previous_dto(self):
         start=body_of_button("start","void stop()")
         self.assertIn("setMobileManualStop(activity,false);",start)
-        self.assertIn("ownerDeferredStartSong=pinned;",start)
         self.assertIn("ownerManualStartSong=null;",start)
         self.assertIn("ownerManualStartMediaSession=null;",start)
         self.assertIn("autoStartOwnerIfSession(activity);",start)
@@ -72,8 +71,6 @@ class DeferredNextSongControls(unittest.TestCase):
             "@Override public boolean userStopped()",1)[0]
         self.assertIn("sameCustomerSongIdentity(ownerStoppedCurrentSong,current)",mode)
         self.assertIn('?"STOPPED_PENDING_NEXT":"STOPPED"',mode)
-        self.assertIn("sameCustomerSongIdentity(ownerDeferredStartSong,current)",mode)
-        self.assertIn('return "ARMED_NEXT_TRACK";',mode)
         self.assertNotIn("sameCustomerSongSnapshot(ownerStoppedCurrentSong,current)",mode)
         identity=EXIT.split("private static boolean sameCustomerSongIdentity(",1)[1][:250]
         self.assertIn("left.id.equals(right.id)",identity)
@@ -81,9 +78,7 @@ class DeferredNextSongControls(unittest.TestCase):
     def test_one_shot_notice_cannot_reappear_on_a_b_a(self):
         publisher=EXIT.split("private void publishCurrentCustomerMediaSession(",1)[1]
         self.assertIn("ownerStoppedCurrentSong=null;",publisher)
-        self.assertIn("ownerDeferredStartSong=null;",publisher)
         self.assertIn("!sameCustomerSongIdentity(ownerStoppedCurrentSong,after)",publisher)
-        self.assertIn("!sameCustomerSongIdentity(ownerDeferredStartSong,after)",publisher)
         self.assertNotIn("!sameCustomerSongSnapshot(ownerStoppedCurrentSong,after)",publisher)
 
     def test_web_panel_note_is_under_controls_and_is_native_mode_driven(self):
@@ -94,10 +89,8 @@ class DeferredNextSongControls(unittest.TestCase):
         self.assertLess(html.index("data-switch-note"),html.index('data-action="add"'))
         self.assertIn('role="status" aria-live="polite" hidden',html)
         self.assertIn('Оригинальное звучание — со следующей композиции.',script)
-        self.assertIn('Подмена CELIKOM — со следующей композиции.',script)
         self.assertIn('mode==="STOPPED_PENDING_NEXT"',script)
-        self.assertIn('mode==="ARMED_NEXT_TRACK"',script)
-        self.assertIn('notice.hidden=!(pendingStop||pendingStart)',script)
+        self.assertIn('notice.hidden=!pendingStop',script)
         self.assertIn(".celikom-switch-note[hidden]{display:none!important}",css)
         self.assertNotIn("setTimeout(",script)
 
