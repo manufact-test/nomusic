@@ -54,10 +54,8 @@ def evaluate_contracts(sources):
     stop = region(owner, "void stop() {", "private synchronized String access")
     clear_warm = region(owner, "private void clearWarmPrefetchState() {",
                         "void warmFromPublisherTrackId(")
-    original_request = region(hook,
-        "rememberFileInfoRequestTrackId(Object value) {",
-        "private static") if False else hook.split(
-            "rememberFileInfoRequestTrackId(Object value) {", 1)[1][:3800]
+    original_request = hook.split(
+        "rememberFileInfoRequestTrackId(Object value) {", 1)[1][:3800]
     start = region(owner, "void start(Status callback) {", "void stop() {")
     download = region(store, "public boolean download(", "public Native120SourceFirstAdapter.LiveSelection")
     accepts = region(store, "private boolean accepts(", "private static String hashFromEtag")
