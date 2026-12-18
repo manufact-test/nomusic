@@ -7,6 +7,7 @@ on:
     branches:
       - experiment/android-a1-407-owner-remediation-20261217
       - fix/android-a1-428-v80-control-only-20261218
+      - recovery/android-a1-429-v66-audio-controls-20261218
     paths:
       - 'server/src/Application.php'
       - 'server/src/Application/TrackUploadStatusService.php'
