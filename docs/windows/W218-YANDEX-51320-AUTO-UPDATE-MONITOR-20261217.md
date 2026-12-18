@@ -129,3 +129,9 @@ Yandex close and .91 install, check Start/native5.132 activation and diagnostics
 
 Existing GitHub cron is still best-effort; independent monitor makes missing
 results/delay visible. Do not promise guaranteed5min Windows CI starts.
+
+18Dec owner said готово after review. SAME promotion50156480668 stage SUCCESS
+and public HTTPS fullEXE+P256 verification SUCCESS. Canonical customer-stable
+.91/38 updated by trusted publisher, matching exact verified SHA78e294b7...
+No actual .91 PC install/audio diagnostic yet. Source code unchanged; website
+Windows presentation now being updated .90→.91 to match public installer.
