@@ -37,7 +37,10 @@ def evaluate(report: dict) -> dict:
     rows = report.get("queue_holder_role_rows")
     if not isinstance(rows, list) or len(rows) > 100:
         raise ValueError("A1_439_QUEUE_ROWS_INVALID")
-    forbidden, possible, no_mutation = [], [], []
+    microtraces = report.get("bounded_queue_register_microtraces", {})
+    if not isinstance(microtraces, dict):
+        raise ValueError("A1_439_QUEUE_MICROTRACES_INVALID")
+    forbidden, possible, holder_mutation, no_mutation = [], [], [], []
     for row in rows:
         signature = row.get("method")
         token = opaque_method_token(signature)
@@ -52,13 +55,23 @@ def evaluate(report: dict) -> dict:
                not slot.startswith("SLOT_") or len(slot) != 6
                for slot in writes):
             raise ValueError("A1_439_QUEUE_SLOT_ALIAS_INVALID")
+        trace = microtraces.get("".join(signature), [])
+        if not isinstance(trace, list) or len(trace) > 160:
+            raise ValueError("A1_439_QUEUE_TRACE_INVALID")
+        touching_holder_next = any(
+            x.get("action") == "HOLDER_NEXT_TYPED_FIELD"
+            and x.get("operation") == "WRITE"
+            for x in trace
+        )
         if "SLOT_A" in writes or "SLOT_B" in writes:
             forbidden.append(token)
         elif writes:
             possible.append(token)
+        elif touching_holder_next:
+            holder_mutation.append(token)
         else:
             no_mutation.append(token)
-    if len(set(forbidden + possible + no_mutation)) != len(rows):
+    if len(set(forbidden + possible + holder_mutation + no_mutation)) != len(rows):
         raise ValueError("A1_439_QUEUE_METHOD_COLLISION")
 
     # SLOT_C/D/etc are OPAQUE aliases, not demonstrated future-only slots.
@@ -70,8 +83,10 @@ def evaluate(report: dict) -> dict:
         "queue_methods_examined": len(rows),
         "unsafe_front_or_selected_slot_writers": len(forbidden),
         "opaque_other_slot_writer_candidates": len(possible),
+        "bounded_holder_next_mutator_candidates": len(holder_mutation),
         "pure_read_or_no_direct_holder_write": len(no_mutation),
         "opaque_candidate_tokens": sorted(possible)[:20],
+        "opaque_holder_link_candidate_tokens": sorted(holder_mutation)[:20],
         "selected_queue_not_mutated_by_audit": True,
         "future_only_scope_proven": False,
         "fresh_original_fileinfo_request_proven": False,
