@@ -1,3 +1,10 @@
+# A1-435: controlled pre-button v65-source recovery candidate (18 Dec 2026)
+
+**CURRENT P0: NOT OWNER AUDIO PASS.** Owner supplied the A1-434 deep-research report and asked for an actual new APK. An isolated branch `recovery/android-a1-435-prebutton-v65-sound-20261218` now starts from exact owner-accepted **pre-Start/Stop** source `5ea054478b7e5c360002f9853a290a8d5a584afd`. Compared with that v65 source it changes **no Android runtime code**: only an isolated private-build workflow, package script branch gate, and source-parity test. The test protects exact SHA1 of eight historical audio/UI/status runtime classes. [Source parity validation #50340623265](https://github.com/manufact-test/nomusic/actions/runs/50340623265) **SUCCESS**. One signed owner-private build [#50340703467](https://github.com/manufact-test/nomusic/actions/runs/50340703467) for versionCode 24025585 has started (status/result to be recorded when verified). Absolutely no audio PASS until owner hears CELIKOM.
+
+**Why:** v84 restored v67, already modified for buttons; v65 is the last accepted pre-button audio code. This is a controlled owner-audible-source regression test, not a proof that manual_stop caused failed v84 (it reached ENABLED), and not a proof which FileInfo/source route was selected. v65 necessarily restores old mobile Restore button and does NOT solve live Start/Stop. Do not mix it with UI/new-source changes; prioritize ordinary automatic sound. Preserve Account/Passport, status, Upload/Offer, catalogue, backend, and private diagnostic protection. No cache/data clear, uninstall, other phone, or Store publishing.
+
+---
 # A1-434 → NEXT CHAT: P0 recovery work order after v24025584 OWNER FAIL (18 Dec 2026)
 
 **READ THIS FIRST.** Installed CELIKOM Android A1 **24025584 is OWNER FAIL**: no CELIKOM music replacement; the panel reads «Готов для новых треков», pressing «Старт» gives no audible switch. This supersedes older v84 "ready"/"pending acceptance" paragraphs below. **No AUDIO PASS; no P0 fix; do not deliver another APK without a causal, isolated correction.** This is a task assignment, not a green release gate.
