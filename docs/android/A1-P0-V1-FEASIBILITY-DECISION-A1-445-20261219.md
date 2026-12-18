@@ -32,3 +32,10 @@
 ## При каких условиях снова открыть вариант №1
 
 Только при одновременном доказательстве: (a) из **оригинального publisher** до first-open получен Track/Album/Edition для точного N+1, (b) непотреблённый future source/holder привязан к нему и owner Session, (c) CELIKOM signed grant локально готов до выбора, (d) Start/Stop audible-policy не меняет текущий Player и проходит stale/offline/skip отрицательные тесты. Без любого пункта — original fallback и P0 OPEN.
+
+## Стартовый source-level просмотр варианта №2 (без runtime изменения)
+
+- `NativeDeferredDataSourceFactory` уже содержит модель **ровно одного** irreversible выбора при `DataSource.open()`: original или validated alternate; after first-open reselect запрещён. Это пригодная архитектурная заготовка, но не issuer/source proof для будущего трека.
+- `Native120SourceFirstAdapter` валидирует `Selected`, verified signed asset и оригинальный Factory; при отсутствии ALT возвращает штатный original. Для pinned #120 старый интерфейсный Proxy упирается в signed class-backed listener ABI, поэтому нельзя использовать его вместо проверенного fB0 subclass.
+- `Native120OwnerApprovedFileStore` прямо описан как **single-CURRENT-generation** store; `download(...)` требует `Selected.same(live.current())` и независимый Album/Edition + owner grant. Это **не два независимо заранее готовых N+1 кандидата**. При Stop текущий owner bridge/cache отключается.
+- Значит, вариант №2 **ещё не подтверждён**, и копирование current-only FileStore ничего не даст. Следующий доказательный тест №2: можно ли удостоверить будущий оригинальный Track/Album/Edition/Session и держать approved ALT **до** первого открытия, не лезя в current PlaybackInfo. Без такого future issuer источника немедленно оценить №3 (future-only rebind/refetch к уже работающему FileInfo→DTO_PATCH).
