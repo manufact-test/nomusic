@@ -13,6 +13,9 @@ class A1417DiagnosticOnly(unittest.TestCase):
         assert 'A1417FileInfoDeliveryAudit.rememberPatchedBody(body);' in src
         assert 'A1417FileInfoDeliveryAudit.constructorDelivery(responseInstance)' in src
         assert 'return chain.proceed(); // original exactly once, no modifications' in src
+        assert 'A1_417_SOURCE_RELATION' in src
+        assert 'SAME_SETTER_TRACK_ID' in src
+        assert 'DIFFERENT_SETTER_TRACK_ID' in src
         assert 'A1_415_DEFERRED_MODE' in src
 
     def test_weak_reference_only_and_bounded_traversal(self):
