@@ -141,7 +141,15 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_ui_parity_and_start_races.py -v
-          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs
+          # This JS harness was authored AFTER owner-positive v67 and asserts
+          # removed v67 status labels / absence of the historically present
+          # warning. Keep its checks for later revisions, never mutate v67
+          # runtime merely to make post-v67 cosmetic assertions pass.
+          if [ "$GITHUB_REF_NAME" != "recovery/android-a1-433-last-owner-positive-v67-20261218" ]; then
+            node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs
+          else
+            python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
+          fi
       - name: Verify isolated A1-432 early activation and preserved v66 control state
         if: github.ref_name == 'recovery/android-a1-429-v66-audio-controls-20261218' || github.ref_name == 'fix/android-a1-432-early-owner-20261218'
         shell: bash
