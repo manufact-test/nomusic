@@ -532,3 +532,7 @@ jobs:
 
 # A1-416 24025575 owner private test: original publisher selector restored, future FileInfo gate.
 # Owner phone audio and the one-shot UI warning remain UNVERIFIED until HONOR 50 listening.
+
+# A1-416 signed build fired from protected 24025575-only workflow after
+# restored normal cA9 selector + nonconsuming Stop FileInfo dedupe tests.
+# Test-only private package; no Google Play or public release.
