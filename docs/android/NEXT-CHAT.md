@@ -1,3 +1,13 @@
+# CURRENT HANDOFF — A1-438 continuation: finish P0 then sign private owner APK (18 Dec 2026)
+
+**AUTHORITATIVE FIRST MESSAGE FOR NEXT CHAT:** [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md). Send its full contents as the next chat's first message. Its A1-438→A1-440 complete task and signing instructions supersede the **older** A1-405 "FIRST-MESSAGE" paragraphs lower in this historical file. The old A1-405 docs remain for history, **not** the current task.
+
+**Current:** work in `fix/android-a1-438-start-recovery-panel-stability-20261218` from live HEAD. P1 panel/CTA/status/diagnostics flicker and P2 short Stop/Start feedback are fixed **in source**, not yet owner-shipped. **P0 Start → CELIKOM audible on NEXT approved track is OPEN**, because Stop-era original FileInfo was materialized before Start and has not been re-fetched/rebound; source-first path remains insufficiently proven. Latest signed-original analysis + Java compile PASS [#50377460398](https://github.com/manufact-test/nomusic/actions/runs/50377460398), UI/JVM/JS tests PASS [#50369141116](https://github.com/manufact-test/nomusic/actions/runs/50369141116). **No new APK, v24025586 installed.**
+
+**User explicitly authorizes:** when P0 source fix is implemented and checks pass, build and provide ONE owner-private `UPDATE_EXISTING` APK, `versionCode>24025586`, same `pro.celikom.yandex.nativeclonelab` and identical persistent signing cert; no Play/Store submission. Owner phone sound test remains the final acceptance gate after delivering the signed candidate. Never claim acoustic success from CI alone. Keep private diagnostic out of GitHub. No current-song stop/pause/seek/reselect.
+
+---
+
 # CURRENT — A1-438 Stop→Start next-track audio regression (18 Dec 2026)
 
 **Status:** partial A1-438 source patch + PASS test-only validation. **P0 AUDIO IS NOT FIXED / NO NEW APK.** Do not install an assumed v87, do not claim acoustic success based on mode enabled or CI. The currently installed owner version remains signed `24025586`.
