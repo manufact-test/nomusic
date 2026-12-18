@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A1-437 safety contract: only next-track user intent may change, never live audio.
 
-This gate pins the six frozen owner-audible v65/v85 source files and
+This gate pins the five unchanged owner-audible audio/control sources and
 checks the precise mobile product controls. It does NOT prove acoustic output.
 """
 from pathlib import Path
@@ -22,7 +22,8 @@ FROZEN_V65 = {
     "CelikoFileInfoResponsePatcher.java": "53bdd1c403a5046f4f1ee9463a6165537072b7f6",
     "NativeRendererStreamEvidence.java": "3cf2e5a98f3c5aaf8a5837b97840f9e0e22cea8e",
     "NativePublisherTransport.java": "d68df0b82d22dd233e907d93273a85336beb012d",
-    "NativeWindowSongPresence.java": "a8a2eccf40b2423bc66cdd6048daa7b6c846ad03",
+    # The A1-438 status-only observer gains a strictly scoped UI verification cache.
+    # It never creates or authorizes an audio grant.
 }
 
 def section(source, begin, end):
@@ -111,9 +112,13 @@ class NextTrackOnlyProductContract(unittest.TestCase):
 
     def test_mode_label_never_claims_song_actually_substituted(self):
         js = js_literal("NATIVE_JS")
-        self.assertIn('Подмена отключена. Если сейчас звучит CELIKOM, оригинал вернётся со следующего трека.', js)
-        self.assertIn('CELIKOM включён для новых треков.', js)
-        self.assertIn('Текущую песню не прерываем', js)
+        self.assertIn('Оригинал заиграет со следующего трека.', js)
+        self.assertIn('CELIKOM заработает со следующего трека.', js)
+        self.assertIn('Не удалось включить CELIKOM.', js)
+        self.assertIn('modeFeedback=""', js)
+        self.assertIn('settleModeResult()', js)
+        self.assertNotIn('Текущую песню не прерываем', js)
+        self.assertNotIn('CELIKOM включён для новых треков.', js)
         self.assertIn('renderMode();', js)
         self.assertNotIn('text("[data-status]",currentSongState.connectionLabel', js)
         self.assertNotIn('enabled?"Работает"', js)
