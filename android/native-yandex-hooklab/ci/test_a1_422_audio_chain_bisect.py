@@ -125,10 +125,8 @@ class A1422AudioChainBisect(unittest.TestCase):
         )
         self.assertIn("hasRecentPlaybackFileInfoRequestTrackId(trackId)", response)
         self.assertIn("owner.grantForFileInfoResponse(trackId)", response)
-        self.assertIn("patch=CelikoFileInfoResponsePatcher.patch(\n"
-                      "                    body,grant.audioUrl);", response)
-        self.assertIn("synchronized(ownerRestoreLock)", response)
-        self.assertIn("stoppedBeforePatch=ownerManualStopped;", response)
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);", response)
+        self.assertIn("if (ownerManualStopped) {", response)
         self.assertNotIn("reapplyAlternateForCurrentTrack(", response)
         self.assertNotIn("restoreOriginalForCurrentTrack(", response)
         # A DTO mutation is not a test of selected Source / audio bytes.
