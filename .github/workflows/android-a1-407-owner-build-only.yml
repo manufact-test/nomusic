@@ -76,7 +76,7 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_429_known_good_v66_source.py -v
 
-      # A1-428: signed owner build ONLY on explicit marker, never on ordinary push.
+      # A1-429: exact owner-audible v66 source; signed owner build ONLY on explicit marker.
   build-and-deliver:
     if: ${{ github.ref_name == 'recovery/android-a1-429-v66-audio-controls-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-429]')) }}
     runs-on: ubuntu-24.04-arm
@@ -506,4 +506,6 @@ jobs:
 
 # A1-429: EXACT v66 restored runtime; single private signed v82 update; acoustic P0 proof owner-only.
 
-# A1-428 OWNER-AUTHORIZED PRIVATE SIGNED UPDATE: explicit one-candidate gate, 2026-12-18.
+# A1-429 recovered v66 entrypoint and UI; owner acoustic verification mandatory.
+
+# 2026-12-18 A1-429 final single private v24025582 candidate; CI build explicit owner instruction.
