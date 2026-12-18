@@ -98,12 +98,10 @@ jobs:
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_BUILD_BRANCH: 'experiment/android-a1-408-start-stop-audio-20261217'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-416: test-only UPDATE_EXISTING over installed 24025574. Stop/Start
-      # only arm future FileInfo, no current source/PCM or period manipulation;
-      # normal auto-patch/notification/account behavior unchanged.
-      # Private Actions artifact only; no GitHub release or automated rollout.
-      # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025575'
+      # A1-417 OWNER-AUTHORIZED DIAGNOSTIC ONLY over installed 24025575.
+      # Weak reference identity audit at original Retrofit/continuation boundary;
+      # no audio, source, UI, account or playback changes. Single private APK.
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025576'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -129,10 +127,16 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_408_owner_build_gates.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_408_in_place_source_switch.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_416_restored_normal_audio.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_417_diagnostic_only.py -v
+          mkdir -p "$RUNNER_TEMP/a1-417-jvm"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/a1-417-jvm" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1417FileInfoDeliveryAudit.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1417FileInfoDeliveryAuditTest.java
+          java -cp "$RUNNER_TEMP/a1-417-jvm" pro.celikom.a1exitwitness.A1417FileInfoDeliveryAuditTest
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           test "$GITHUB_REF_NAME" = experiment/android-a1-408-start-stop-audio-20261217
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 408
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025575
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025576
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -396,7 +400,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-416-24025575-NORMAL-AUDIO-RESTORE-STOPSTART-HONOR50-20261218.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_408_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -406,15 +410,15 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-416-24025575-NORMAL-AUDIO-RESTORE-STOPSTART-HONOR50-20261218.apk"
+          apk="$bundle/CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk"
           test -s "$apk"
-          cp docs/android/A1-416-HONOR50-ONE-PASS-TEST-20261218.txt "$bundle/README-A1-408-RU.txt"
+          cp docs/android/A1-417-HONOR50-READONLY-FILEINFO-DELIVERY-TEST-20261218.txt "$bundle/README-A1-408-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "ПРОВЕРОЧНАЯ APK A1-416: versionCode 24025575 (обновление установленной 24025574 без удаления)."
-            echo "A1-416: Для нормального выбора песни восстановлена неизменённая издательская cA9-цепочка от подтверждённой 24025560; удалён неиспользуемый перехват A14.e. Стоп не потребляет дедупликацию оригинального FileInfo; Старт включает подмену на новых запросах. Звук НЕ ПРОВЕРЕН на HONOR 50."
+            echo "ДИАГНОСТИКА A1-417: versionCode 24025576 (UPDATE_EXISTING поверх 24025575 без удаления)."
+            echo "Только read-only идентичность FileInfo DTO, реального Response и coroutine continuation. ЗВУК НЕ ИСПРАВЛЯЛИ и на HONOR 50 не тестировали."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО; HONOR 50 runtime пока НЕ ПРОВЕРЕНО."
-            echo "Только UPDATE_EXISTING поверх установленной 24025573 (или совместимой предыдущей версии). НЕ удалять приложение и не очищать данные."
+            echo "Только UPDATE_EXISTING поверх установленной 24025575. НЕ удалять приложение и не очищать данные."
             echo "Если Android требует удаления — прервать установку."
             echo
             cat "$bundle/README-A1-408-RU.txt"
@@ -426,7 +430,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-416-24025575-NORMAL-AUDIO-RESTORE-STOPSTART-HONOR50-20261218.apk"
+          apk = bundle / "CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -454,7 +458,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025575 and int(version_code) > 24025574
+          assert int(version_code) == 24025576 and int(version_code) > 24025575
 
           receipt = {
               "schema": 1,
@@ -475,11 +479,11 @@ jobs:
               "audio_tested": False,
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
-              "mobile_controls_state": "A1_416_RESTORED_PUBLISHER_SELECTOR_AND_STOP_DEDUPE_OWNER_AUDIO_UNTESTED",
-              "mobile_controls_open_item": "Delayed Stop/Start on the next composition must be heard and the one-shot Stop note cleared on HONOR 50; no acoustic PASS claimed",
+              "mobile_controls_state": "A1_417_FILEINFO_DELIVERY_READ_ONLY_DIAGNOSTIC_OWNER_AUDIO_UNTESTED",
+              "mobile_controls_open_item": "Owner-approved read-only Retrofit/Continuation object identity diagnostic only; audible CELIKOM restoration remains OPEN",
               "combined_changes": [
-                  "A1-416 normal cA9 source selector executes exact original chain.proceed; no speculative A14.e interception is registered",
-                  "A1-416 Stop does not mark unmodified original FileInfo response as consumed; Start can patch a subsequent real response and keeps current Source unchanged"
+                  "A1-417 observes exact original FileInfo DTO returned Response Java-object identity after the existing patch with no audio mutation",
+                  "A1-417 observes the original FileInfo coroutine continuation by exact receiver identity without wrapping or changing it"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -505,12 +509,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-416-24025575-NORMAL-AUDIO-RESTORE-STOPSTART-HONOR50-20261218.apk"
+          test -s "$bundle/CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-416-24025575-NORMAL-AUDIO-RESTORE-STOPSTART-HONOR50-20261218.apk"], apks
+          assert apks == ["CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk"], apks
           for name in ("README-A1-408-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -520,12 +524,12 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-416-24025575-normal-audio-restore-stopstart-honor50-apk
+          name: celikom-a1-417-24025576-fileinfo-delivery-diagnostic-honor50-apk
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-416 24025575 private owner test only. Preserves A1-408 source/period UID fences.
+# A1-417 24025576 private read-only owner diagnostic only. Preserves A1-408 source/period UID fences.
 # No hot current-song replay: next real FileInfo only. No external URLs or private data in logs.
 # Positive selected DataSource reads from actual URL origin required; no device PASS.
 # Signed UPDATE_EXISTING only. No public release.
