@@ -221,7 +221,12 @@ jobs:
           echo "CELIKOM_A1_TRIAL_PAID_RANGE_GATES_PASS"
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
+      - name: Build extension's real unpacked authentication broker
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm --prefix extension run build:unpacked
       - name: Verify extension/Android entitlement UI parity
         run: |
           set -euo pipefail
