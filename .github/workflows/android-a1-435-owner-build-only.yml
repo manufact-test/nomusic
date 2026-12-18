@@ -485,3 +485,5 @@ jobs:
           retention-days: 14
 
 # A1-405 24025565 version gate revalidated: status CI #50040524592 PASS; source compile #50025030874 PASS; build once.
+
+# A1-435 guarded build trigger: validation run #50340623265 passed; source runtime exactly v65.
