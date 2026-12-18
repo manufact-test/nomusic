@@ -189,7 +189,7 @@ final class Application
             $pdo = $this->database();
             $user = (new BearerAuthenticator($pdo))->session($headers);
             if ($user === null) return Response::json(401, ['error' => 'invalid_session']);
-            return Response::json(200, (new EntitlementService($pdo))->check($user['user_id'])->json());
+            return Response::json(200, (new EntitlementService($pdo, (bool)($this->config['paid_entitlement_enabled'] ?? false)))->check($user['user_id'])->json());
         }
         if ($method === 'GET' && $path === '/api/v1/config') {
             $incident = ($this->config['entitlement_enabled'] ?? false)
@@ -404,7 +404,9 @@ final class Application
                 return Response::json(503, ['error' => 'replacements_disabled']);
             }
             return (new AudioController($this->catalog(), $this->storage(), $this->tokens(),
-                ($this->config['entitlement_enabled'] ?? false) ? new AudioAccessService($this->database()) : null))->handle($method, (int) $match[1], $query, $headers);
+                ($this->config['entitlement_enabled'] ?? false)
+                    ? new AudioAccessService($this->database(), (bool)($this->config['paid_entitlement_enabled'] ?? false)) : null,
+                (bool)($this->config['paid_entitlement_enabled'] ?? false)))->handle($method, (int) $match[1], $query, $headers);
         }
         return Response::json(404, ['error' => 'not_found']);
     }
@@ -416,13 +418,15 @@ final class Application
         $pdo = $this->database();
         $session = (new BearerAuthenticator($pdo))->session($headers);
         if ($session === null) return Response::json(401, ['error' => 'invalid_session']);
-        $entitlement = (new EntitlementService($pdo))->check($session['user_id']);
+        $entitlement = (new EntitlementService($pdo, (bool)($this->config['paid_entitlement_enabled'] ?? false)))->check($session['user_id']);
         if (!$entitlement->allowed) return Response::json(403, ['error' => 'access_denied', 'entitlement' => $entitlement->json()]);
         return $session + ['valid_until' => $entitlement->validUntil];
     }
 
     private function authorized(array $headers): bool
     {
+        // Private QA credentials must not become a commercial entitlement bypass.
+        if ($this->config['paid_entitlement_enabled'] ?? false) return false;
         $token = $this->config['test_api_token'];
         // Private test access until the account and entitlement stages.
         return strlen($token) >= 24 && hash_equals('Bearer ' . $token, $headers['authorization'] ?? '');

@@ -183,6 +183,18 @@ try {
         $path = (string)parse_url($data['audio_url'], PHP_URL_PATH);
         expect($app->handle('GET', $path, $signed, ['Range' => 'bytes=0-3'])->status === 206, 'real Range');
         expect($app->handle('HEAD', $path, $signed)->status === 200, 'signed HEAD');
+        $commercial=$cfg; $commercial['paid_entitlement_enabled']=true;
+        $paidApp=new Celikom\Application($commercial);
+        expect($paidApp->handle('GET', $path, $signed, ['Range'=>'bytes=0-3'])->status===206,
+            'Commercial gate keeps session-bound trial Range working');
+        $testHeaders=['Authorization'=>'Bearer '.$cfg['test_api_token']];
+        $legacy=json_decode($app->handle('GET','/api/v1/resolve',$query,$testHeaders)->body,true);
+        parse_str((string)parse_url($legacy['audio_url'],PHP_URL_QUERY),$unsignedSession);
+        expect(!isset($unsignedSession['sid']),'Legacy QA token creates sid-less URL before activation');
+        expect($paidApp->handle('GET',$path,$unsignedSession)->status===403,
+            'Commercial mode refuses signed legacy sid-less URL');
+        expect($paidApp->handle('GET','/api/v1/resolve',$query,$testHeaders)->status===401,
+            'Commercial mode does not accept QA bypass token');
         expect($app->handle('GET', $path, $signed, ['Range' => 'bytes=999999999-'])->status === 416, 'signed 416');
         $tampered = $signed; $tampered['sid'] = (string)($sessionId + 1);
         expect($app->handle('GET', $path, $tampered)->status === 403, 'cannot move capability to another session');

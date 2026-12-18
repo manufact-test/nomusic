@@ -10,7 +10,7 @@ use Celikom\Storage\StorageAdapter;
 
 final class AudioController
 {
-    public function __construct(private readonly CatalogRepository $catalog, private readonly StorageAdapter $storage, private readonly AudioTokenService $tokens, private readonly ?\Celikom\Entitlement\AudioAccessService $access = null)
+    public function __construct(private readonly CatalogRepository $catalog, private readonly StorageAdapter $storage, private readonly AudioTokenService $tokens, private readonly ?\Celikom\Entitlement\AudioAccessService $access = null, private readonly bool $requireScopedSession = false)
     {
     }
 
@@ -26,6 +26,9 @@ final class AudioController
                 return Response::json(403, ['error' => 'invalid_audio_token']);
             $sessionId = (int)$query['sid'];
         }
+        // Commercial mode refuses legacy signed URLs with no revocable session ID.
+        if ($this->requireScopedSession && $sessionId === null)
+            return Response::json(403, ['error' => 'invalid_audio_token']);
         if (!$this->tokens->valid($id, (int) $row['version'], is_string($query['expires'] ?? null) ? $query['expires'] : '', is_string($query['token'] ?? null) ? $query['token'] : '', sessionId: $sessionId)) {
             return Response::json(403, ['error' => 'invalid_audio_token']);
         }

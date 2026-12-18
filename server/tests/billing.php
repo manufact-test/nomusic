@@ -15,6 +15,7 @@ use Celikom\Billing\WebhookService;
 use Celikom\Database\Connection;
 use Celikom\Database\MigrationRunner;
 use Celikom\Entitlement\EntitlementService;
+use Celikom\Entitlement\AudioAccessService;
 
 $config = require dirname(__DIR__) . '/config/app.php';
 if (!str_starts_with($config['db_name'],'celikom_test')) throw new RuntimeException('disposable_billing_test_only');
@@ -76,6 +77,38 @@ try {
         expect($paid->validUntil($ids[1])!==null,'Paid access available');
         expect((new EntitlementService($pdo,true))->check($ids[1])->source==='subscription','Entitlement bound to paid ledger');
         expect(!(new EntitlementService($pdo))->check($ids[1])->allowed,'Accepted Stage10 path unchanged until billing enabled');
+    });
+    run('Stage11 commercial-mode HTTP entitlement and per-Range gate agree',function()use($pdo,$ids,$config):void{
+        $pdo->prepare('INSERT INTO user_devices(user_id,installation_id) VALUES(?,?)')
+            ->execute([$ids[1], 'paid-'.bin2hex(random_bytes(12))]);
+        $device=(int)$pdo->lastInsertId();
+        $access=bin2hex(random_bytes(32));
+        $pdo->prepare('INSERT INTO user_sessions(user_id,device_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at)
+            VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 15 MINUTE),DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 90 DAY))')
+            ->execute([$ids[1],$device,hash('sha256',$access),hash('sha256',random_bytes(32))]);
+        $sid=(int)$pdo->lastInsertId();
+        $cfg=$config;
+        $cfg['api_enabled']=true; $cfg['auth_enabled']=true;
+        $cfg['entitlement_enabled']=true; $cfg['paid_entitlement_enabled']=true;
+        $cfg['test_api_token']=str_repeat('private-test-token-',3);
+        $app=new Application($cfg);
+        $headers=['Authorization'=>'Bearer '.$access];
+        $decision=$app->handle('GET','/api/v1/entitlement',headers:$headers);
+        $entitlement=json_decode($decision->body,true,16,JSON_THROW_ON_ERROR);
+        expect($decision->status===200 && $entitlement['allowed']===true
+            && $entitlement['source']==='subscription','Verified paid ledger enables canonical API entitlement');
+        expect((new AudioAccessService($pdo,true))->allowed($sid),'Audio Range uses identical paid entitlement');
+        expect(!(new AudioAccessService($pdo))->allowed($sid),'Feature-off audio check never silently enables billing');
+        $track=['service'=>'yandex','track_id'=>'1999999999'];
+        expect($app->handle('GET','/api/v1/resolve',$track,$headers)->status===200,
+            'Signed in paid user may resolve without starting a new trial');
+        expect($app->handle('GET','/api/v1/resolve',$track,
+            ['Authorization'=>'Bearer '.$cfg['test_api_token']])->status===401,
+            'Legacy QA token cannot bypass commercial entitlement');
+        expect($app->handle('GET','/api/v1/resolve',$track)->status===401,'Anonymous resolve denied');
+        $pdo->prepare('UPDATE user_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE id=?')->execute([$sid]);
+        expect(!(new AudioAccessService($pdo,true))->allowed($sid),'Revoked session immediately loses audio');
+        expect($app->handle('GET','/api/v1/resolve',$track,$headers)->status===401,'Revoked paid session cannot resolve');
     });
     run('Stage11 duplicate event and second notification for same charge do not duplicate money or time',function()use($send,$base,$pdo):void{
         $counts=$pdo->query('SELECT COUNT(*) FROM billing_payments')->fetchColumn();
