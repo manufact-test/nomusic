@@ -63,7 +63,7 @@ class SignedFutureProducerTests(unittest.TestCase):
         with patch.object(target.audit, "instructions",
                           return_value=[(0,0x54,(0x54,field_index))]):
             with patch.object(target.audit, "field_id",
-                              side_effect=Dex().field_id):
+                              side_effect=lambda dex, index: Dex().field_id(index)):
                 row=target.inspect_method(Dex(),("Lholder;","f","()V"),33,set())
         self.assertIn("MEDIA_ITEM",row["refs"])
         self.assertFalse(row["calls_source_root"])
