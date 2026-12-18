@@ -46,6 +46,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-407-status-controls-jvm.yml'
+      - 'android/native-yandex-hooklab/ci/test_a1_429_known_good_v66_source.py'
       - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
@@ -132,11 +133,18 @@ jobs:
           java -cp "$build" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           java -cp "$build" pro.celikom.a1exitwitness.PublisherTrackIdProxyLookupTest
       - name: Test A1-407 singleton, notification parity and stale Start safety contracts
+        if: github.ref_name != 'recovery/android-a1-429-v66-audio-controls-20261218'
         shell: bash
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_ui_parity_and_start_races.py -v
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs
+      - name: Verify recovered owner-audible v24025566 source and original button states
+        if: github.ref_name == 'recovery/android-a1-429-v66-audio-controls-20261218'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_429_known_good_v66_source.py -v
       - name: Run the actual embedded WebPanel renderer scenarios
         shell: bash
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
