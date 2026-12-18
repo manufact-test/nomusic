@@ -542,6 +542,7 @@ jobs:
           retention-days: 14
 
 # A1-424 version 24025579 owner-requested exact async FileInfo response path candidate.
+# User-authorized one private signed UPDATE_EXISTING owner P0 acoustic test.
 # Owner requested ONE more private signed 24025579 acoustic candidate after 24025578 FAIL; no production release.
 # Acoustic result OPEN until HONOR 50 confirms; no current-stream replay. No production release.
 # No hot current-song replay: next real FileInfo only. No external URLs or private data in logs.
