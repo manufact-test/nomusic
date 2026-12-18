@@ -89,7 +89,7 @@ jobs:
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_BUILD_BRANCH: 'fix/android-a1-432-early-owner-20261218'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-432 verified exact owner-audible 24025566 runtime three-file restore, new version over failed 24025582.
+      # A1-432 v66-derived entrypoint changes only owner-start timing; new version over failed 24025582.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025583'
@@ -387,7 +387,7 @@ jobs:
           test -s "$apk"
           cat > "$bundle/README-A1-407-RU.txt" <<'TXT'
           CELIKOM Android 24025583 — ранняя активация разрешений CELIKOM до запуска приложения Яндекс.
-          Восстановлены без изменения: три runtime-файла 24025566, которая звучала у владельца.
+          Основа: ранее звучавшая v66; добавлен только ранний запуск доступа CELIKOM.
           Кнопки «Старт» и «Стоп» и прежний «Режим включён» вернулись из версии 24025566.
           Подмена аудио на телефоне пока НЕ ПОДТВЕРЖДЕНА.
           Пакет/подпись те же. Только установка поверх 24025582.
@@ -457,8 +457,8 @@ jobs:
               "mobile_controls_state": "A1_432_EARLY_OWNER_ACTIVATION_PHONE_AUDIO_UNVERIFIED",
               "mobile_controls_open_item": "P0 must be heard on HONOR 50; original v66 Stop only revokes future grants",
               "combined_changes": [
-                  "Verbatim owner-audible v66 ExitCallsiteWitness restores original FileInfo grant and controls",
-                  "Verbatim v66 WebPanel and Notification restore historic status and two-button behavior"
+                  "v66-derived ExitCallsiteWitness adds early authenticated activation; original FileInfo patch and buttons preserved",
+                  "v66 WebPanel and Notification are unchanged, preserving status and two-button behavior"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -504,7 +504,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# A1-432: v66-derived runtime with isolated early activation; single private signed v82 update; acoustic P0 proof owner-only.
+# A1-432: v66-derived runtime with isolated early activation; single private signed v83 update; acoustic P0 proof owner-only.
 
 # A1-432 recovered v66 entrypoint and UI; owner acoustic verification mandatory.
 
