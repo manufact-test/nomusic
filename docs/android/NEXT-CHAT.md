@@ -1,3 +1,17 @@
+# A1-438 — PRIMARY HANDOFF: v24025586 OWNER FAIL / NEXT-TRACK START IS BROKEN (18 Dec 2026)
+
+**CURRENT P0:** Owner installed signed private `24025586`. Stop successfully returned ORIGINAL on next song **without stopping playback**, but Start showed ENABLED and CELIKOM substitution did NOT return on subsequent owner-approved songs. **NOT FIXED; NOT READY TO RELEASE.** Owner also reports popup flickering: repeated open of same song resets approved/status and Upload/Suggest into CHECKING/APPROVED, privileged diagnostics button appears late, and permanent grey mode note is unwanted.
+
+**FIRST MESSAGE TO PASTE INTO NEXT CHAT:** [A1-438-FIRST-MESSAGE-FOR-NEXT-CHAT-20261218.md](A1-438-FIRST-MESSAGE-FOR-NEXT-CHAT-20261218.md)
+
+**ONLY CURRENT EXECUTION DZ:** [A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md](A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md). These A1-438 files supersede older pointers from A1-405 through A1-437 below. Prior reports are history, not active instructions.
+
+**Diagnostic:** private `CELIKOM-A1-Diagnostics-1797618559446.txt` (3239 lines; SHA256 `fe5b46897246af6467c3b5749e1739fc6770c6a53450159d09dfb208caed98b7`). Raw PRIVATE only, never commit it. The bounded log has 1420 missing middle events (L408). Stop L1077; Start L1332→ENABLED L1345; 3 signed approved grants after Start L1364/1400/1438 with no confirmed new DTO patch/decode in retained post-Start section. Prior successful sound chain L825–900. Root cause **not yet proven**. Five window-status CHECKING→APPROVED cycles L1050/1069, L1085/1104, L1306/1325, L1350/1374, L1462/1481; current `NativeWindowSongPresence` resets on new popup. `Сохранить диагностику` waits async `auth/me` and `admin`. Need fix P0 first, then stable UI, then single-line copy.
+
+**Next-chat imperative:** create NEW branch from `a1a9c348d1da680e40a79421fb099503b668f9fd` (A1-437 actual signed source); trace ownerEpoch/bridge/source→FileInfo→DTO→selected Period across Stop/Start, minimal causal fix preserving v85/v86 audio. Tests for Stop→original next→Start→audible CELIKOM next; repeated same-song panel without jump; diagnostics visibility for privileged vs normal; precise note only after user action: `Оригинал заиграет со следующего трека.` / `CELIKOM заработает со следующего трека.`; NO default grey note. Do not equate ENA​BLED/green CI to owner AUDIO PASS; no player stop/seek, uninstall, cache wipe, other phone, backend, Store or blind audio rewrite. Build private signed UPDATE_EXISTING only after tests; versionCode >24025586. The user explicitly requested the NEXT CHAT carry out the implementation rather than ask again.
+
+---
+
 # A1-437 next-track-only Start/Stop: PRIVATE SIGNED v24025586 READY — OWNER ACOUSTIC PENDING (18 Dec 2026)
 
 **Owner requirement:** retain owner-audible v85 CELIKOM substitution, stop pausing Yandex, make Start/Stop control **future track replacement only**, not live PCM/source switch; display explicit Russian notice that the already playing song does NOT switch, original / CELIKOM applies from the **next track**. Owner is away; do not request new actions or another device. Private UPDATE_EXISTING APK only, NO Store.
@@ -19,10 +33,10 @@
 ---
 # CELIKOM Android A1 — NEXT CHAT
 
-**Первое сообщение для следующего чата:**  
+**Историческое первое сообщение A1-405 (НЕ актуальное):**  
 [A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md](A1-405-FIRST-MESSAGE-FOR-NEXT-CHAT-20261217.md)
 
-**Единственное актуальное ДЗ:**  
+**Историческое ДЗ A1-405 (НЕ актуальное):**  
 [A1-405-NEXT-CHAT-HANDOFF-20261217.md](A1-405-NEXT-CHAT-HANDOFF-20261217.md)
 
 **Полная история решений и регрессий:**  
