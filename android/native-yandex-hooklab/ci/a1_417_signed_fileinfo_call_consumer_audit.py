@@ -65,7 +65,7 @@ def inspect(splits):
     for part in splits:
         with zipfile.ZipFile(part) as archive:
             for entry in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex",entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
                     continue
                 dex_count += 1
                 dex=audit.Dex(archive.read(entry.filename))
