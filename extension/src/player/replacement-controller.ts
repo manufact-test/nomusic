@@ -86,6 +86,13 @@
     }
     configure(enabled, testTrackId, explicitStart = false) {
       const id = this.core.normalizeTrackId(testTrackId);
+      /* An old popup may still offer Retry while a live preparation is making
+         progress. Let its bounded transport/recovery finish; Stop and changed
+         settings still take precedence over this duplicate Start. */
+      if (explicitStart && enabled && this.enabled && this.testTrackId===id
+          && this.phase==="PREPARING" && this.operation && !this.suspended) {
+        this.reconcile(); return;
+      }
       const changed = this.testTrackId !== id || this.enabled !== enabled;
       this.enabled = enabled;
       this.testTrackId = id;
@@ -387,6 +394,8 @@
         operation.resolvedAt = Date.now();
         operation.stage="loading";
         operation.player = this.createPlayer((reason, detail) => { if (this.current(operation)) this.abort(reason, true, detail); });
+        operation.player.retainPreparation = () => this.current(operation) && this.enabled && !this.suspended
+          && this.phase==="PREPARING" && this.bridge.isHealthy() && operation.asset.expiresAt>Date.now();
         if(operation.player.audio?.dataset)operation.player.audio.dataset.celikomTrackId=operation.trackId;
         await operation.player.prepare(operation.asset, {completeMp3:operation.completeJoin});
         if (!operation.asset.demoLoop && Math.abs(operation.player.audio.duration * 1000 - operation.asset.durationMs) > 1500) throw new Error("replacement_duration_mismatch");

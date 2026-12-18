@@ -27,7 +27,7 @@ export function playbackJournalEntry(input, tabId = null, now = Date.now()) {
   row["stream"]=stream && typeof stream==="object" ? {
     phase:streamPhases.has(stream.phase)?stream.phase:null, offset:number(stream.offset), receivedBytes:number(stream.receivedBytes),
     partialBytes:number(stream.partialBytes), lastProgressAt:number(stream.lastProgressAt),
-    requestAt:number(stream.requestAt), httpStatus:number(stream.httpStatus,599),
+    requestAt:number(stream.requestAt), rangeDeadlineAt:number(stream.rangeDeadlineAt), recoveryUntil:number(stream.recoveryUntil), httpStatus:number(stream.httpStatus,599),
     bufferAheadMs:number(stream.bufferAheadMs), attempts:number(stream.attempts,3)
   } : null;
   return row;

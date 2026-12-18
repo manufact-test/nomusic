@@ -108,9 +108,13 @@ function createGainChain(context, audio, db) {
       let offset = 0;
       const chunkSize = 512 * 1024;
       let nextRequestSize = chunkSize;
+      let retainedRetries = 0;
       const maxSize = 30 * 1024 * 1024;
       while (!this.destroyed && !abort.signal.aborted && (total === null || offset < total)) {
-        const rangeTimer=this.environment.setTimeout(()=>{this.streamState.phase="timeout";abort.abort();},15000);
+        if (Number.isFinite(asset.expiresAt) && asset.expiresAt<=Date.now()) throw new Error("audio-token-expired");
+        let rangeTimedOut=false, rangeAbort=null;
+        this.streamState.rangeDeadlineAt=Date.now()+15000;
+        const rangeTimer=this.environment.setTimeout(()=>{rangeTimedOut=true;this.streamState.phase="timeout";rangeAbort?.abort();},15000);
         try {
         /* A short first range reduces startup transfer without shrinking steady buffering.
            Large metadata headers continue through the same contiguous range loop. */
@@ -125,6 +129,7 @@ function createGainChain(context, audio, db) {
         for (;;) {
           Object.assign(this.streamState,{phase:"headers",offset,httpStatus:null,requestAt:Date.now(),partialBytes:0,attempts:attempt+1});
           const requestAbort = new this.environment.AbortController();
+          rangeAbort=requestAbort;
           const cancelRequest = () => requestAbort.abort();
           abort.signal.addEventListener("abort", cancelRequest, {once:true});
           if (abort.signal.aborted) cancelRequest();
@@ -197,7 +202,7 @@ function createGainChain(context, audio, db) {
             break;
           } catch (error) {
             if (this.destroyed || (abort.signal.aborted && this.streamState.phase!=="timeout")) return;
-            if (this.streamState.phase==="timeout") throw new Error("remote-stream-timeout");
+            if (rangeTimedOut || this.streamState.phase==="timeout") throw new Error("remote-stream-timeout");
             const networkFailure = (error instanceof TypeError || error?.name==="TypeError" || error?.name==="AbortError")
               && ["headers","body"].includes(this.streamState.phase);
             const temporaryHttp = error?.message==="remote-stream-http"
@@ -226,19 +231,40 @@ function createGainChain(context, audio, db) {
             if (abort.signal.aborted) done();
           });
           if (this.destroyed) return;
+          if (rangeTimedOut) throw new Error("remote-stream-timeout");
           if (abort.signal.aborted) {
             if (this.streamState.phase==="timeout") throw new Error("remote-stream-timeout");
             return;
           }
         }
         if (this.destroyed || abort.signal.aborted) return;
+        this.environment.clearTimeout(rangeTimer);
+        this.streamState.rangeDeadlineAt=null;
         this.streamState.phase="buffering";
         await append(bytes);
         // Network/source-open deadlines own transport. Start the decoder's
         // readiness deadline only once the first verified bytes were appended.
         if (offset === 0) this.initialBufferAppended?.();
         offset = nextOffset;
+        retainedRetries=0;
+        this.streamState.recoveryUntil=null;
         Object.assign(this.streamState,{phase:"streaming",receivedBytes:offset});
+        } catch (error) {
+          if (this.destroyed || (abort.signal.aborted && this.streamState.phase!=="timeout")) return;
+          /* Retain only verified, already committed bytes of this authorized
+             preparation. Protocol/decoder/auth failures remain fatal. Existing
+             request budgets and attempts stay bounded; at most two additional
+             5/10-second reconnects per committed offset, then normal fallback. */
+          if (abort.signal.aborted || !offset || this.retainPreparation?.()!==true || retainedRetries>=2
+              || !["remote-stream-network","remote-stream-timeout"].includes(error?.message)) throw error;
+          this.environment.clearTimeout(rangeTimer);
+          const delay=++retainedRetries*5000;
+          Object.assign(this.streamState,{phase:"retry-wait",rangeDeadlineAt:null,recoveryUntil:Date.now()+delay+15000});
+          await new Promise(resolve=>{
+            const done=()=>{this.environment.clearTimeout(timer);abort.signal.removeEventListener("abort",done);resolve();};
+            const timer=this.environment.setTimeout(done,delay);
+            abort.signal.addEventListener("abort",done,{once:true});if(abort.signal.aborted)done();
+          });
         } finally { this.environment.clearTimeout(rangeTimer); }
 
       }
@@ -359,9 +385,10 @@ function createGainChain(context, audio, db) {
     async waitForPlaybackBuffer(snapshot, refreshSnapshot) {
       if (!this.mediaSource || this.streamState.phase==="complete") return true;
       const {projectTime} = root.__CELIKOM_SYNC_ENGINE_V1__;
-      const deadline = Date.now()+10000;
+      let deadline = Date.now()+10000, committed=this.streamState.receivedBytes||0;
       for (;;) {
         if (this.destroyed) throw new Error("Replacement cancelled");
+        if (Number.isFinite(this.assetExpiresAt) && this.assetExpiresAt<=Date.now()) throw new Error("audio-token-expired");
         snapshot = await refreshSnapshot();
         if (this.destroyed) throw new Error("Replacement cancelled");
         if (!snapshot?.player || snapshot.player.seeking || snapshot.player.readyState<2) return false;
@@ -375,7 +402,14 @@ function createGainChain(context, audio, db) {
         }
         this.streamState.bufferAheadMs = Math.round(ahead*1000);
         if (ahead>=required && ahead>0) return true;
-        if (Date.now()>=deadline) throw Object.assign(new Error("replacement-buffer-timeout"), {streamDetail:{...this.streamState}});
+        /* Received partial bytes alone cannot renew readiness. Only validated
+           commits count; an existing bounded request/reconnect owns its deadline.
+           Native original stays available until reserve and alignment succeed. */
+        if ((this.streamState.receivedBytes||0)>committed) {
+          committed=this.streamState.receivedBytes;deadline=Date.now()+10000;
+        }
+        if (Date.now()>=Math.max(deadline,this.streamState.rangeDeadlineAt||0,this.streamState.recoveryUntil||0))
+          throw Object.assign(new Error("replacement-buffer-timeout"), {streamDetail:{...this.streamState}});
         await new Promise((resolve,reject) => {
           const finish = error => {
             this.environment.clearTimeout(timer); this.cancelBufferWait = null;
@@ -468,6 +502,7 @@ function createGainChain(context, audio, db) {
     }
     async prepare(asset, options = {}) {
       const startedAt=Date.now();
+      this.assetExpiresAt=asset.expiresAt;
       this.preparationTiming={nativeDownloadMs:null,sourceReadyMs:null,gainMs:null};
       this.demoLoop = asset.demoLoop === true;
       this.audio.loop = this.demoLoop;
@@ -541,7 +576,7 @@ function createGainChain(context, audio, db) {
       if (this.mediaSource) {
         this.streamTask = this.pumpRemote(asset).catch((error) => {
           if (this.destroyed) return;
-          const permitted = ["remote-stream-network", "remote-stream-http", "remote-stream-format",
+          const permitted = ["audio-token-expired", "remote-stream-network", "remote-stream-http", "remote-stream-format",
             "remote-stream-route-blocked", "remote-stream-range", "remote-stream-timeout", "remote-buffer-error", "remote-buffer-timeout"];
           const reason = this.streamState.phase==="timeout"?"remote-stream-timeout":permitted.includes(error?.message) ? error.message : "remote-stream-error";
           const detail = error.streamDetail || {...this.streamState};

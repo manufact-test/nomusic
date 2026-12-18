@@ -706,22 +706,24 @@ test("guard lease handoff never unmutes native audio and preserves latest user i
   guard.release("s:3");assert.equal(media.physicalMuted,false);assert.equal(media.volume,.2);
 });
 
-test('Explicit retry cancels loading immediately and fences a late previous resolution',async()=>{
+test('A delayed popup Retry shares the existing resolution instead of cancelling its progress',async()=>{
  const old=deferred();let count=0;
- const f=fixture({resolveAsset:()=>++count===1?old.promise:Promise.resolve({found:true,durationMs:200000,expiresAt:Date.now()+60000})});
+ const f=fixture({resolveAsset:()=>{count++;return old.promise;}});
  f.engine.configure(false,'');f.update(snapshot());f.engine.configure(true,'');await settle();
  assert.equal(f.engine.phase,'PREPARING');const first=f.engine.operation;
  f.engine.configure(true,'',true);await settle();
- assert.notEqual(f.engine.operation,first);assert.equal(f.engine.activationCount,1);
- const current=f.engine.operation;old.resolve({found:true,durationMs:200000,expiresAt:Date.now()+60000});await settle();
- assert.equal(f.engine.operation,current);assert.equal(f.engine.activationCount,1);f.engine.destroy();await settle();
+ assert.equal(f.engine.operation,first);assert.equal(count,1);assert.equal(f.engine.activationCount,0);
+ old.resolve({found:true,durationMs:200000,expiresAt:Date.now()+60000});await settle();
+ assert.equal(f.engine.operation,first);assert.equal(f.engine.activationCount,1);f.engine.destroy();await settle();
 });
 
-test('Manual retry disposes the pending decoder; late readiness cannot reactivate it',async()=>{
+test('Duplicate Start retains a pending decoder, but Stop still fences its late readiness',async()=>{
  const gate=deferred(),f=fixture({loadGate:gate});f.update(snapshot());await settle();
  assert.equal(f.engine.phase,'PREPARING');const previous=f.players[0];
- f.engine.configure(true,'2',true);assert.equal(previous.destroyed,true);await settle();
- gate.resolve();await settle();assert.equal(f.engine.activationCount,1);assert.equal(f.players.length,2);assert.notEqual(f.engine.operation.player,previous);
+ f.engine.configure(true,'2',true);assert.equal(previous.destroyed,false);await settle();
+ assert.equal(f.players.length,1);assert.equal(f.engine.operation.player,previous);
+ f.engine.configure(false,'2');assert.equal(previous.destroyed,true);
+ gate.resolve();await settle();assert.equal(f.engine.activationCount,0);assert.equal(f.engine.operation,null);
  f.engine.destroy();await settle();
 });
 test('A stalled later MP3 range is bounded and fails open with network progress',async()=>{
