@@ -132,6 +132,7 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_417_diagnostic_only.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_420_accepted_mainline_recovery.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_423_owner_audible_path_parity.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_424_exact_fileinfo_callback_delivery.py -v
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           test "$GITHUB_REF_NAME" = experiment/android-a1-408-start-stop-audio-20261217
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 408
