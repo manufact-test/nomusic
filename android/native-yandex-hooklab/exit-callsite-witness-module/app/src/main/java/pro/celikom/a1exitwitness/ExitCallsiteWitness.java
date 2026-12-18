@@ -127,10 +127,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile Context diagnosticContext;
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
-    // UI intent generation: callbacks from an older Start never overwrite Stop.
-    private long ownerControlIntentGeneration;
-    private NativeCurrentSong.Snapshot ownerStoppedCurrentSong;
-    private NativeCurrentSong.Snapshot ownerVerifiedStartedSong;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
@@ -7469,7 +7465,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualStartSong=null;
         }
         ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
-        ownerVerifiedStartedSong=success?attempt.pinned:null;
         syncCustomerSongState();
         emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
             success?"FRESH_CELIKOM_SOURCE_AND_POSITION_VERIFIED":reason);
@@ -10694,14 +10689,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean rebound=!preserveStoppedTrack&&metadata!=null
             &&bindPendingFileInfoRequestTrackId(after,session,previousPublisherTrackId);
         if(rebound)after=CURRENT_CUSTOMER_SONG.snapshot();
-        boolean startAttemptCancelledOnTrackChange=false;
         if(after!=null) {
             synchronized(ownerRestoreLock) {
                 if(ownerPublisherStartAttempt!=null
-                        &&!sameCustomerSongSnapshot(after,ownerPublisherStartAttempt.pinned)) {
+                        &&!sameCustomerSongSnapshot(after,ownerPublisherStartAttempt.pinned))
                     ownerPublisherStartAttempt=null;
-                    startAttemptCancelledOnTrackChange=true;
-                }
                 if(ownerRestoreAttempt!=null
                         &&!sameCustomerSongSnapshot(after,ownerRestoreAttempt.pinned)) {
                     ownerRestoreAttempt.finished=true;
@@ -10731,17 +10723,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                     }
                 }
             }
-        }
-        if(startAttemptCancelledOnTrackChange) {
-            // The verification timer will now return early because its
-            // attempt was superseded. Publish an explicit terminal outcome,
-            // rather than leaving the web panel showing STARTING forever.
-            if("ЗАПУСК".equals(ownerAutoStartStatus))
-                ownerAutoStartStatus="ВКЛ";
-            ownerVerifiedStartedSong=null;
-            emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                "CURRENT_TRACK_CHANGED_START_CANCELLED_AUDIO_UNVERIFIED");
-            NativeCelikomWebPanel.notifyModeChanged();
         }
         if(session!=null&&previousSession==session&&before!=null&&after!=null
                 &&before.revision==after.revision) {
@@ -10834,7 +10815,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void ensureCustomerNotification(Context context) {
         if(customerNotification!=null||context==null)return;
         try {
-            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG,ownerControl(context));
+            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG);
         }catch(Throwable ignored) {
             emit("CUSTOMER_NOTIFICATION","INIT","UNAVAILABLE");
         }
@@ -11297,13 +11278,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             }
             if("upload".equals(action)) {
                 syncCustomerSongState();
-                if(customerNotification==null
-                        ||!customerNotification.canSuggestFor(pinned)
-                        ||!pinned.canUpload()) {
-                    Toast.makeText(activity,"Статус версии изменился. Откройте CELIKOM.",
-                        Toast.LENGTH_LONG).show();
-                    return;
-                }
                 if(!CURRENT_CUSTOMER_SONG.state().signedIn) {
                     Toast.makeText(activity,"Войдите в CELIKOM для загрузки версии.",
                         Toast.LENGTH_LONG).show();
@@ -11316,71 +11290,41 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private void handleCustomerNotificationSuggest(Activity activity,
             NativeCurrentSong.Snapshot pinned) {
-        if(customerSuggestionInFlight||pinned==null||customerNotification==null)return;
-        // Notification presence may have resolved a verified catalogue ID from
-        // displayed metadata. Never submit the unrelated MediaSession ID.
-        final NativeOwnerControlPlane control=nativeOwnerControl;
-        final String publisherId=customerNotification.publisherForNotification(pinned);
-        if(control==null||publisherId==null||!control.hasSession()
-                ||!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
-            Toast.makeText(activity,"Подтвердите текущую песню в CELIKOM.",
-                Toast.LENGTH_LONG).show();
-            return;
-        }
-        final long epoch=control.ownerEpoch();
-        customerSuggestionInFlight=true;
-        // A notification tap rechecks this exact status-only publisher ID.
-        // Old notifications and stale catalogue results cannot submit a song.
-        control.customerGet("tracks/version-status?service=yandex&track_id="+publisherId,
-            (data,error)->{
-                String status=data==null?null:NativeWindowSongPresence.exactCatalogueStatus(
-                    data.optString("status",""),data.optString("request_status",""),
-                    data.optString("state",""));
-                boolean stillCurrent=control.ownerEpoch()==epoch
-                    &&sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                    &&customerNotification!=null
-                    &&publisherId.equals(customerNotification.publisherForNotification(pinned));
-                if(!stillCurrent||error!=null&&!error.isEmpty()
-                        ||!"none".equals(status)) {
+        if(customerSuggestionInFlight)return;
+        refreshCustomerSongStatus(true,status->{
+            if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                    ||!"none".equals(status)||!CURRENT_CUSTOMER_SONG.state().canSuggest()) {
+                if(activity!=null)Toast.makeText(activity,
+                    "Предложение недоступно: версия уже есть или песня изменилась.",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            NativeOwnerControlPlane control=nativeOwnerControl;
+            if(control==null||!control.hasSession())return;
+            customerSuggestionInFlight=true;
+            control.requestTrack(pinned.id,pinned.artist,pinned.title,
+                ()->sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
+                        &&CURRENT_CUSTOMER_SONG.state().canSuggest()
+                        &&!control.hasFreshFileInfoGrant(pinned.id,pinned.revision)
+                        &&!control.hasVerifiedCurrentTrackReplacement(pinned.id),result->{
                     customerSuggestionInFlight=false;
-                    refreshCustomerSongStatus(true);
-                    if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                        Toast.makeText(activity,
-                            "Предложение недоступно: статус или песня изменились.",
+                    if(!sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
+                        refreshCustomerSongStatus(true);
+                        return;
+                    }
+                    if("track_request_submitted".equals(result)) {
+                        CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
+                        if(activity!=null)Toast.makeText(activity,
+                            "Предложение отправлено на проверку CELIKOM.",
                             Toast.LENGTH_LONG).show();
-                    return;
-                }
-                control.requestTrack(publisherId,pinned.artist,pinned.title,
-                    ()->control.ownerEpoch()==epoch
-                        &&sameCustomerSongSnapshot(pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                        &&customerNotification!=null
-                        &&publisherId.equals(customerNotification.publisherForNotification(pinned))
-                        &&!control.hasFreshFileInfoGrant(publisherId,pinned.revision)
-                        &&!control.hasVerifiedCurrentTrackReplacement(publisherId),
-                    result->{
-                        customerSuggestionInFlight=false;
-                        if(control.ownerEpoch()!=epoch
-                                ||!sameCustomerSongSnapshot(pinned,
-                                    CURRENT_CUSTOMER_SONG.snapshot())) {
-                            refreshCustomerSongStatus(true);
-                            return;
-                        }
-                        if("track_request_submitted".equals(result)) {
-                            CURRENT_CUSTOMER_SONG.setVersionStatus(pinned,"pending");
-                            if(customerNotification!=null)customerNotification.markPending(pinned);
-                            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                                Toast.makeText(activity,
-                                    "Предложение отправлено на проверку CELIKOM.",
-                                    Toast.LENGTH_LONG).show();
-                        } else {
-                            refreshCustomerSongStatus(true);
-                            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                                Toast.makeText(activity,
-                                    "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    });
-            });
+                    } else {
+                        refreshCustomerSongStatus(true);
+                        if(activity!=null)Toast.makeText(activity,
+                            "Не удалось отправить предложение. Проверьте подключение CELIKOM.",
+                            Toast.LENGTH_LONG).show();
+                    }
+                });
+        });
     }
 
     private void attachDiagnosticExportButton(Activity activity) {
@@ -11574,29 +11518,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
-                    // Enabled grants are not proof that replacement audio is
-                    // playing. A repeated Start must not reprepare/reseek the
-                    // already-open publisher source.
-                    if(!ownerManualStopped&&control.enabled()) {
-                        if(ownerPublisherStartAttempt==null) {
-                            ownerManualStartSong=null;
-                            ownerAutoStartStatus="ВКЛ";
+                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
+                    if(pinned==null) {
+                        synchronized(ownerRestoreLock) {
+                            pinned=ownerManualRestartSong;
                         }
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                            "ALREADY_ENABLED_NO_RESELECT_AUDIO_UNVERIFIED");
-                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                        return;
                     }
-                    ownerControlIntentGeneration++;
-                    ownerStoppedCurrentSong=null;
-                    ownerVerifiedStartedSong=null;
-                    synchronized(ownerRestoreLock) {
-                        ownerPublisherStartAttempt=null;
-                    }
+                    // Start also enables future tracks when no song is selected.
                     setMobileManualStop(activity,false);
-                    // Re-enable normal signed FileInfo admission for future
-                    // playback. Never reselect or seek an already-open song.
-                    ownerManualStartSong=null;
+                    ownerManualStartSong=pinned;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     autoStartOwnerIfSession(activity);
@@ -11604,9 +11534,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 @Override public void stop() {
                     // A1-406: STOP is a CELIKOM grant revoke, never Yandex Player.stop.
                     // An already opened source is allowed to finish naturally.
-                    ownerControlIntentGeneration++;
-                    ownerStoppedCurrentSong=CURRENT_CUSTOMER_SONG.snapshot();
-                    ownerVerifiedStartedSong=null;
                     setMobileManualStop(activity,true);
                     ownerManualStartSong=null;
                     ownerAutoStartInFlight=false;
@@ -11631,14 +11558,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 }
                 @Override public String modeStatus() {
-                    if(ownerManualStopped) {
-                        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-                        return ownerStoppedCurrentSong!=null&&current!=null
-                            &&sameCustomerSongSnapshot(ownerStoppedCurrentSong,current)
-                            ?"STOPPED_STREAM_UNVERIFIED":"STOPPED";
-                    }
-                    if(ownerManualStartSong!=null||ownerPublisherStartAttempt!=null)
-                        return "STARTING";
+                    if(ownerManualStopped)return "STOPPED";
                     if(ownerAutoStartInFlight
                             ||"ПРОВЕРКА".equals(ownerAutoStartStatus)
                             ||"ЗАПУСК".equals(ownerAutoStartStatus))return "STARTING";
@@ -11651,12 +11571,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ||"СБОЙ СЕССИИ".equals(ownerAutoStartStatus)
                             ||"СБОЙ АКТИВАЦИИ".equals(ownerAutoStartStatus))
                         return "FAILED";
-                    if(control.enabled()) {
-                        NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-                        return ownerVerifiedStartedSong!=null&&current!=null
-                            &&sameCustomerSongSnapshot(ownerVerifiedStartedSong,current)
-                            ?"ENABLED":"ARMED";
-                    }
+                    if(control.enabled())return "ENABLED";
                     return "STOPPED";
                 }
                 @Override public boolean userStopped() {
@@ -11946,13 +11861,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         ownerAutoStartInFlight=true;
-        final long intentGeneration=ownerControlIntentGeneration;
         ownerAutoStartStatus="ПРОВЕРКА";
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
-            if(ownerManualStopped||ownerControlIntentGeneration!=intentGeneration)
-                return; // A newer Stop/Start owns the mode and pending song.
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
                 :"not_entitled".equals(code)?"НЕТ ДОСТУПА"
@@ -12042,7 +11954,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
-        final long intentGeneration=ownerControlIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
             if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                 ownerManualStartSong=null;
@@ -12085,8 +11996,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         emit("AUDIO_FCK_CREATOR_PREFETCH","MANUAL_START_EXACT_SOURCE",
             prefetched>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
         control.whenCurrentTrackAudioReady(exactPublisherTrackId,ready->{
-            if(ownerManualStopped||!control.enabled()
-                    ||ownerControlIntentGeneration!=intentGeneration) {
+            if(ownerManualStopped||!control.enabled()) {
                 if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                     ownerManualStartSong=null;
                 emit("CUSTOMER_PUBLISHER_TRANSPORT","START","OWNER_DISABLED_BEFORE_RESELECT");
