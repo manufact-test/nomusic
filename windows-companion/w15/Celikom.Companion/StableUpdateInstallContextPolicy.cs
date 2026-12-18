@@ -12,7 +12,11 @@ internal static class StableUpdateInstallContextPolicy
         nativeHeartbeatFresh || bridgeEnabled && yandexRunning;
 
     // When Yandex is not running, there is no active playback to interrupt.
-    // The independent native-state probe must still be known before install.
+    // Vendor compatibility is NOT a prerequisite for updating CELIKOM itself:
+    // an unknown/changed vendor may be the reason this app update is needed.
+    // The caller independently requires no fresh native heartbeat and no
+    // installer activity. Process-probe failures are treated as Yandex running.
+    // Retain the native-state input so regression tests exercise unknown state.
     internal static bool PlaybackStateKnown(bool yandexRunning, bool nativeStateKnown) =>
-        !yandexRunning && nativeStateKnown;
+        !yandexRunning;
 }

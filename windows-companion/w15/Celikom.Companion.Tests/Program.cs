@@ -1067,10 +1067,21 @@ try
          StableUpdateInstallContextPolicy.BridgeBlocksInstall(false, false, true) &&
          StableUpdateInstallContextPolicy.PlaybackStateKnown(false, true) &&
          !StableUpdateInstallContextPolicy.PlaybackStateKnown(true, true) &&
-         !StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false) &&
+         StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false) &&
          StableUpdateUiPresentation.Status(StableUpdateUiState.InstallWaitingForBridgeIdle)
              .Contains("Яндекс Музыка закрыта"),
          "W212 closing Yandex needs no manual Stop; only a live player/heartbeat blocks install");
+    Test(StableUpdateInstallSafety.CanInstall(
+            StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, false), false,
+            StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false), false) &&
+         !StableUpdateInstallSafety.CanInstall(
+            StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, true), false,
+            StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false), false) &&
+         !StableUpdateInstallSafety.CanInstall(false, false,
+            StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false), true) &&
+         !StableUpdateInstallSafety.CanInstall(false, true,
+            StableUpdateInstallContextPolicy.PlaybackStateKnown(true, false), false),
+         "W219 unknown vendor does not deadlock signed app update; running Yandex, fresh heartbeat and busy install still block");
     Test(StableUpdateInstallSafety.CanInstall(false, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(true, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(false, true, true, false) &&
