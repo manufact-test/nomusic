@@ -77,12 +77,28 @@ def inspect(splits):
                         continue
                     if base.token(caller) in target_tokens:
                         invokes=[]
+                        reg_count=dex.u16(code)
+                        in_words=dex.u16(code+2)
+                        exact_call_argument_reg=reg_count-in_words
                         for pc,op,words in ins:
                             if op not in audit.INVOKES:continue
                             method=dex.method(words[1])
+                            invocation_args=audit.invoke_registers(op,words)
+                            parameters=audit.parse_types(method[2])
                             if len(invokes)<80:
                                 invokes.append({
                                     "method_token":base.token(method),
+                                    "owner_is_exact_retrofit_call":
+                                        method[0]=="Lretrofit2/Call;",
+                                    "declared_parameter_is_retrofit_callback":
+                                        "Lretrofit2/Callback;" in parameters,
+                                    "declared_parameter_is_retrofit_callback_only":
+                                        parameters==["Lretrofit2/Callback;"],
+                                    "original_fileinfo_call_arg_is_receiver":
+                                        bool(invocation_args) and
+                                        invocation_args[0]==exact_call_argument_reg,
+                                    "method_invoke_interface":op in (0x72,0x78),
+                                    "method_invoke_virtual":op in (0x6e,0x74),
                                     "owner_kind":owner_kind(method[0]),
                                     "argument_retrofit_call": "Lretrofit2/Call;" in method[2],
                                     "argument_kotlin_continuation":
@@ -96,6 +112,9 @@ def inspect(splits):
                         target_profiles.append({
                             "method_token":base.token(caller),
                             "method_is_static":bool(flags&0x8),
+                            "method_fileinfo_call_parameter_is_first":
+                                bool(flags&0x8) and
+                                audit.parse_types(caller[2])[0]=="Lretrofit2/Call;",
                             "parameter_types":[
                                 "RETROFIT_CALL" if t=="Lretrofit2/Call;" else
                                 "CONTINUATION" if t=="Lkotlin/coroutines/Continuation;" else
