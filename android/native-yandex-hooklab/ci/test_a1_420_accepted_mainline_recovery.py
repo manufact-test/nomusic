@@ -64,13 +64,19 @@ class AcceptedMainlineRecovery(unittest.TestCase):
         self.assertIn("field.set(info,Integer.valueOf(320))",PATCHER)
         self.assertIn("static Result patch(Object body,String replacementUrl)",PATCHER)
 
-    def test_no_new_obfuscated_callback_hook_on_original_audio_path(self):
-        self.assertNotIn("installFckRetrofitCallbackResponseWitness(",EXIT)
-        self.assertNotIn("rememberRetrofitCallback(",EXIT)
-        block=CONTRACT.split("static List<Method> matchingRetrofitEnqueueMethodsForInstance(",1)[1].split(
-            "static List<Method> matchingRetrofitExecuteMethodsForInstance(",1)[0]
-        self.assertIn('matchingInstanceMethod(call, "enqueue",',block)
-        self.assertNotIn("uniqueOneObjectVoidApiMethod",block)
+    def test_original_fileinfo_constructor_preserved_with_exact_callback_rescue(self):
+        # A1-424 corrects the proven signed 2025 obfuscated Retrofit Call ABI.
+        # It never replaces a Callback, Call, Response, Source or audio bytes.
+        self.assertIn("installFckRetrofitCallbackResponseWitness(",EXIT)
+        self.assertIn("rememberRetrofitCallback(exactCallback,request)",EXIT)
+        self.assertIn("processFckFileInfoResponse(raw,body,rawText,",EXIT)
+        self.assertIn('"EXACT_RETROFIT_CALLBACK",request);',EXIT)
+        self.assertIn("responseId.equals(request.publisherTrackId)",EXIT)
+        self.assertIn("return chain.proceed(); // original exactly once",EXIT)
+        self.assertIn("uniqueOneObjectVoidApiMethod",CONTRACT)
+        self.assertIn("matchingRetrofitCallbackResponseMethodsForInstance(",CONTRACT)
+        self.assertNotIn("hook(setNewSource)",EXIT)
+
 
 if __name__=="__main__":
     unittest.main()
