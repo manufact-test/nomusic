@@ -1,6 +1,6 @@
 # A1-433 — P0 owner-positive v67 exact runtime restoration (2026-12-18)
 
-**Status:** one private signed owner APK v24025584 built and verified; acoustic P0 on HONOR 50 still UNVERIFIED. No claim that P0 is fixed until HONOR 50 listening. No Store publication.
+**SUPERSEDED / OWNER FAIL (18 Dec 2026):** signed v24025584 was installed on HONOR 50 and **did not restore CELIKOM substitution**. The earlier label below 'ready, phone unverified' was only a pre-test state and is obsolete. Do not reuse this as a positive audio baseline. [A1-434 failure evidence and actual v65 binary comparison](A1-434-24025584-OWNER-FAIL-AND-V65-FORENSIC-20261218.md). No Store publication.
 
 ## Why v83 was rejected
 
