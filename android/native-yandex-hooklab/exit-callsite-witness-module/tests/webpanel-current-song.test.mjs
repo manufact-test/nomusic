@@ -24,6 +24,11 @@ const start = script.indexOf("function renderCurrentSong(data) {");
 const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
 const rendererSource = script.slice(start, end);
+const modeStart = script.indexOf("function renderMode() {");
+const modeEnd = script.indexOf("\nfunction maybeOpenNotificationUpload()", modeStart);
+assert.ok(modeStart >= 0 && modeEnd > modeStart,
+  "Must load the real native next-track mode renderer");
+const modeRendererSource = script.slice(modeStart, modeEnd);
 
 const buildRenderer = new Function([
   "const elements = new Map();",
@@ -48,7 +53,9 @@ const buildRenderer = new Function([
   "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\",",
   "  canSuggest: false, canUpload: false",
   "};",
-  "let signed = false, enabled = false, uploading = false, chosen = false;",
+  "let signed = true, enabled = false, uploading = false, chosen = false;",
+  "let pendingModeIntent = null;",
+  modeRendererSource,
   rendererSource,
   "return { renderCurrentSong, q, get state() { return currentSongState; } };"
 ].join("\n"));
@@ -529,3 +536,28 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
 }
 
 console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios");
+
+
+// A1-437: use the actual shipped mode renderer, never infer audible sound
+// from entitlement or the playback-status catalogue label.
+const nextTrackUi = buildRenderer();
+nextTrackUi.q("[data-suggest-panel]").hidden = true;
+nextTrackUi.q("[data-upload-panel]").hidden = true;
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 11,
+  connectionStatus: "original", connectionLabel: "Пауза · оригинал"}));
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
+assert.match(nextTrackUi.q("[data-mode-note]").textContent, /оригинал вернётся со следующего трека/);
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
+nextTrackUi.renderCurrentSong(payload({modeEnabled: true, stateSequence: 12,
+  connectionStatus: "working", connectionLabel: "Работает"}));
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим включён",
+  "A grant-enabled mode must not say that the currently heard source is CELIKOM");
+assert.match(nextTrackUi.q("[data-mode-note]").textContent, /Уже играющая песня не переключается/);
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, true);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, false);
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 13,
+  connectionStatus: "original", connectionLabel: "Играет оригинал"}));
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
