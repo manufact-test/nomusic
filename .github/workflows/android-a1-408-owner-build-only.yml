@@ -535,6 +535,8 @@ jobs:
           retention-days: 14
 
 # A1-417 24025576 private read-only owner diagnostic only. Preserves A1-408 source/period UID fences.
+# Owner explicitly authorized exactly ONE signed private diagnostic APK; CI must fail closed.
+# Runtime acoustic result remains OPEN until the owner tests HONOR 50.
 # No hot current-song replay: next real FileInfo only. No external URLs or private data in logs.
 # Positive selected DataSource reads from actual URL origin required; no device PASS.
 # Signed UPDATE_EXISTING only. No public release.
