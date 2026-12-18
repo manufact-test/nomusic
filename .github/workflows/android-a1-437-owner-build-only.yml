@@ -69,8 +69,17 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_437_next_track_controls.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate real mobile DOM behavior and protected catalogue contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
 
-      # A1-405 once-only owner delivery after integrated HTTP/Java/JS and source gates.
+      # A1-437 owner delivery gated on independent source and UI tests.
   build-and-deliver:
     needs: validate-private-target-generators
     if: ${{ github.ref_name == 'recovery/android-a1-437-next-track-safe-buttons-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-437]')) }}
