@@ -60,11 +60,12 @@ class DeferredNextSongControls(unittest.TestCase):
     def test_original_fileinfo_hook_still_gated_by_manual_stop(self):
         response=EXIT.split("private void processFckFileInfoResponse(",1)[1].split(
             "private synchronized boolean markFckRawResponseProcessed(",1)[0]
-        self.assertIn("stoppedBeforePatch=ownerManualStopped;",response)
-        self.assertIn("if(!stoppedBeforePatch)",response)
+        self.assertIn("if (ownerManualStopped) {",response)
+        self.assertLess(response.index("if (ownerManualStopped) {"),
+                        response.index("markFckRawResponseProcessed(rawResponse)"))
         self.assertIn("CelikoFileInfoResponsePatcher.patch(",response)
         # A1-420: exact accepted 24025567 FileInfo patch without current DTO retention.
-        self.assertIn("body,grant.audioUrl);",response)
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);",response)
         self.assertNotIn("launchOwnerFreshSourceReplay(",response)
 
     def test_warning_is_same_identity_not_metadata_revision(self):
