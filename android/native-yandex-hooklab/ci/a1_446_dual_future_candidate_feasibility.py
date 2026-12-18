@@ -22,6 +22,8 @@ def read_sources():
         "owner": HOOK / "NativeOwnerControlPlane.java",
         "live_child": HOOK / "Native120LiveChildFactory120.java",
         "join": HOOK / "PublisherFileInfoRevisionJoin.java",
+        "fileinfo_hook": HOOK / "ExitCallsiteWitness.java",
+        "fileinfo_revision": HOOK / "NativeCurrentSong.java",
         "issuer": HOOK / "NativeEarlySourceLifecycleBridge.java",
         "store": APP / "Native120OwnerApprovedFileStore.java",
         "first_open": AUTHORIZED / "CelikomOriginalFB0Factory120.java",
@@ -43,11 +45,19 @@ def evaluate_contracts(sources):
     live_child = sources["live_child"]
     store = sources["store"]
     join = sources["join"]
+    hook = sources["fileinfo_hook"]
+    revision = sources["fileinfo_revision"]
     issuer = sources["issuer"]
     first = sources["first_open"]
     deferred = sources["deferred"]
     adapter = sources["source_adapter"]
     stop = region(owner, "void stop() {", "private synchronized String access")
+    clear_warm = region(owner, "private void clearWarmPrefetchState() {",
+                        "void warmFromPublisherTrackId(")
+    original_request = region(hook,
+        "rememberFileInfoRequestTrackId(Object value) {",
+        "private static") if False else hook.split(
+            "rememberFileInfoRequestTrackId(Object value) {", 1)[1][:3800]
     start = region(owner, "void start(Status callback) {", "void stop() {")
     download = region(store, "public boolean download(", "public Native120SourceFirstAdapter.LiveSelection")
     accepts = region(store, "private boolean accepts(", "private static String hashFromEtag")
@@ -64,6 +74,15 @@ def evaluate_contracts(sources):
             and "bridge.stopForAuthenticatedOwner();" in stop
             and "Native120LiveChildFactory120.invalidate();" in stop),
         "start_clears_prefetch": "clearWarmPrefetchState();" in start,
+        "stop_clears_signed_fileinfo_grants": (
+            "fileInfoGrantCache.clear();" in clear_warm
+            and "fileInfoGrantRevisions.clear();" in clear_warm),
+        "fileinfo_request_explicit_future_proof_missing": (
+            "This FileInfo proxy boundary has no exact next-song prefetch provenance." in original_request
+            and "capturedAtMs,false);" in original_request),
+        "scaffold_has_unwired_explicit_next_prefetch_join": (
+            "claimForNextMetadata(" in revision
+            and "claimForNextMetadata(" not in hook),
         "file_store_single_ready_slot": (
             "private Ready ready;" in store
             and "ready=new Ready(" in store
@@ -102,6 +121,9 @@ REQUIRED = (
     "original_stop_keeps_player_running",
     "stop_clears_prefetch_and_issuer_bridge",
     "start_clears_prefetch",
+    "stop_clears_signed_fileinfo_grants",
+    "fileinfo_request_explicit_future_proof_missing",
+    "scaffold_has_unwired_explicit_next_prefetch_join",
     "file_store_single_ready_slot",
     "store_admission_requires_live_current",
     "store_revokes_asset_on_invalidate",
@@ -128,6 +150,7 @@ def decide(contracts):
         "stop_preserves_current_audible_song": True,
         "current_file_store_does_not_survive_stop_as_future_ready_asset": True,
         "signed_original_prefetch_is_not_selected_current_period_proof": True,
+        "current_fileinfo_hook_cannot_identify_future_at_capture": True,
         "current_source_first_adapter_has_single_choice_before_first_open": True,
         "publisher_future_album_edition_proven": False,
         "exact_future_source_selection_proven": False,
