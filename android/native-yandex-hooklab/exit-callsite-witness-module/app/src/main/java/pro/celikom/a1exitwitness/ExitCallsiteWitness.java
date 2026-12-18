@@ -130,6 +130,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
+    // Explicit, per-install next-track mode preference. Never read old
+    // button-era manual_stop keys from failed A1-406/A1-407 builds.
+    private boolean ownerNextTrackStopLoaded;
+    private long ownerNextTrackIntentGeneration;
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
 
@@ -11493,27 +11497,31 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void openBrandedCelikomPanel(Activity activity,TextView button,
             String initialAction) {
         NativeOwnerControlPlane control=ownerControl(activity);
+        loadNextTrackManualStop(activity);
         syncCustomerSongState();
         if(initialAction!=null)refreshCustomerSongStatus(true);
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
-                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    if(pinned==null) {
-                        synchronized(ownerRestoreLock) {
-                            pinned=ownerManualRestartSong;
-                        }
-                    }
-                    if(pinned==null)return;
-                    ownerManualStopped=false;
-                    ownerManualStartSong=pinned;
+                    // Start changes permission for NEW sources only. Existing
+                    // player/decoder, MediaPeriod and original position stay intact.
+                    setNextTrackManualStop(activity,false);
+                    ownerManualStartSong=null;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
+                    ownerAutoStartStatus=control.enabled()?"ВКЛ":"ПРОВЕРКА";
+                    syncCustomerSongState();
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                        "NEXT_TRACK_ONLY_NO_CURRENT_PLAYER_RESELECT");
                     autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
-                    NativeCurrentSong.Snapshot pinned=CURRENT_CUSTOMER_SONG.snapshot();
-                    ownerManualStopped=true;
+                    // Stop wins over pending owner activation and affects the
+                    // NEXT FileInfo request, never Yandex Player.stop()/Pause.
+                    // An already prepared CELIKOM stream can continue until
+                    // the natural next track; do not pretend it became original.
+                    setNextTrackManualStop(activity,true);
                     ownerManualStartSong=null;
                     ownerAutoStartInFlight=false;
                     ownerAutoStartRetryAfterMs=0L;
@@ -11523,67 +11531,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                             ownerRestoreAttempt.finished=true;
                             ownerRestoreAttempt=null;
                         }
-                    }
-                    if(pinned==null||!sameCustomerSongSnapshot(
-                            pinned,CURRENT_CUSTOMER_SONG.snapshot())) {
-                        synchronized(ownerRestoreLock) {ownerManualStopVerified=false;}
-                        control.stop();
-                        syncCustomerSongState();
-                        synchronized(ownerRestoreLock) {
-                            ownerManualRestartTicket=null;
-                            ownerManualRestartSession=null;
-                            ownerManualRestartTrackId=null;
-                            ownerManualRestartSong=null;
-                            ownerManualRestartSourceTicket=null;
-                        }
-                        ownerAutoStartStatus="ОШИБКА";
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP","STALE_SNAPSHOT");
-                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                        return;
-                    }
-                    android.media.session.MediaSession publisher=selectedPublisherMediaSession();
-                    NativePublisherTransport.ReloadTicket restartTicket=
-                        NativePublisherTransport.prepareRestore(publisher,pinned);
-                    boolean restartReady=restartTicket.available()
-                        &&restartTicket.canDispatch()
-                        &&restartTicket.callbackName()!=null
-                        &&hasPublisherCallbackForSession(publisher,restartTicket.callbackName());
-                    synchronized(ownerRestoreLock) {
-                        ownerManualRestartSong=pinned;
-                        ownerManualRestartTrackId=pinned.id;
-                        ownerManualRestartTicket=restartReady?restartTicket:null;
-                        ownerManualRestartSession=publisher;
-                    }
-                    NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-                    String exactPublisherTrackId=NATIVE_RENDERER_EVIDENCE
-                        .currentExactPublisherTrackIdForSource();
-                    NativeRendererStreamEvidence.FreshPublisherSourceTicket restartSource=
-                        exactPublisherTrackId==null?null:
-                            NATIVE_RENDERER_EVIDENCE.armFreshPublisherSourceReload(
-                                exactPublisherTrackId);
-                    synchronized(ownerRestoreLock) {
-                        ownerManualRestartSourceTicket=restartSource;
+                        ownerManualRestartTicket=null;
+                        ownerManualRestartSession=null;
+                        ownerManualRestartTrackId=null;
+                        ownerManualRestartSong=null;
+                        ownerManualRestartSourceTicket=null;
                         ownerManualStopVerified=false;
                     }
                     control.stop();
-                    ownerAutoStartStatus="ОСТАНОВКА";
+                    ownerAutoStartStatus="ВЫКЛ";
+                    syncCustomerSongState();
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
+                        "NEXT_TRACK_ONLY_PLAYER_UNTOUCHED");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                    dispatchExactOwnerPlayerStop(exactPublisherTrackId,publisher,pinned,result->{
-                        if(!sameCustomerSongSnapshot(
-                                pinned,CURRENT_CUSTOMER_SONG.snapshot())
-                                ||!"ОСТАНОВКА".equals(ownerAutoStartStatus))return;
-                        boolean stopped=ownerPlayerStopDispatched(result);
-                        synchronized(ownerRestoreLock) {
-                            ownerManualStopVerified=stopped;
-                        }
-                        ownerAutoStartStatus=stopped?"ВЫКЛ":"ОШИБКА";
-                        emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",result);
-                        if(!stopped&&!activity.isFinishing()&&!activity.isDestroyed())
-                            Toast.makeText(activity,"Не удалось остановить текущий плеер",
-                                Toast.LENGTH_SHORT).show();
-                        if(!activity.isFinishing()&&!activity.isDestroyed())
-                            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                    });
                 }
                 @Override public void restore() {
                     NativeCurrentSong.Snapshot pinnedSnapshot=CURRENT_CUSTOMER_SONG.snapshot();
@@ -11831,8 +11791,36 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         return nativeOwnerControl;
     }
+    private synchronized void loadNextTrackManualStop(Context context) {
+        if(ownerNextTrackStopLoaded||context==null)return;
+        ownerNextTrackStopLoaded=true;
+        try {
+            ownerManualStopped=context.getApplicationContext()
+                .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
+                .getBoolean("manual_stop",false);
+        } catch(RuntimeException ignored) {
+            // In-memory default is enabled; never replay an obsolete v67 preference.
+        }
+    }
+
+    private synchronized void setNextTrackManualStop(Context context,boolean stop) {
+        loadNextTrackManualStop(context);
+        ownerManualStopped=stop;
+        ownerNextTrackIntentGeneration++;
+        if(context!=null) {
+            try {
+                context.getApplicationContext()
+                    .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
+                    .edit().putBoolean("manual_stop",stop).apply();
+            } catch(RuntimeException ignored) {
+                // Memory intent still applies in this process.
+            }
+        }
+    }
+
     private synchronized void autoStartOwnerIfSession(Activity activity) {
         if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
+        loadNextTrackManualStop(activity);
         NativeOwnerControlPlane control=ownerControl(activity);
         if(ownerManualStopped) {
             ownerAutoStartStatus="ВЫКЛ";
@@ -11847,8 +11835,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             ownerAutoStartStatus="ВКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
-            NativeCurrentSong.Snapshot manual=ownerManualStartSong;
-            if(manual!=null)requestManualCurrentTrackStart(activity,control,manual);
+            // No current-song reselect; this UI only arms future tracks.
             return;
         }
         if(!control.hasSession()) {
@@ -11863,10 +11850,18 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         ownerAutoStartInFlight=true;
+        final long nextTrackIntent=ownerNextTrackIntentGeneration;
         ownerAutoStartStatus="ПРОВЕРКА";
         updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","START_REQUESTED");
         control.start(code->{
+            synchronized(ExitCallsiteWitness.this) {
+                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
+                    emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
+                        "SUPERSEDED_BY_NEWER_OWNER_INTENT");
+                    return;
+                }
+            }
             String status="enabled".equals(code)?"ВКЛ"
                 :"login_required".equals(code)?"НЕТ СЕССИИ"
                 :"not_entitled".equals(code)?"НЕТ ДОСТУПА"
@@ -11931,7 +11926,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         :currentSnapshotMismatch(currentPin);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","EXACT_CURRENT_SOURCE",reason);
                 }
-                if(manual!=null)requestManualCurrentTrackStart(activity,control,manual);
+                // The exact current creator warmup above preserves the accepted
+                // automatic audio route; no forced reselect/seek on current song.
             } else {
                 ownerManualStartSong=null;
             }
