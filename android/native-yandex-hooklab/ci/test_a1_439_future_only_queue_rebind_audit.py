@@ -38,6 +38,19 @@ class FutureQueueAuditTests(unittest.TestCase):
         self.assertNotIn("maybe_next", str(result))
         self.assertEqual(result["verdict"], "A1_439_NO_PROVEN_FUTURE_ONLY_REBIND")
 
+    def test_holder_next_mutation_is_not_automatically_safe(self):
+        report = fixture()
+        report["bounded_queue_register_microtraces"] = {
+            "Lqueue;peek()V": [
+                {"pc": 4, "action": "HOLDER_NEXT_TYPED_FIELD", "operation": "WRITE"}
+            ]
+        }
+        result = evaluate(report)
+        self.assertEqual(result["bounded_holder_next_mutator_candidates"], 1)
+        self.assertEqual(result["pure_read_or_no_direct_holder_write"], 0)
+        self.assertFalse(result["future_only_scope_proven"])
+        self.assertFalse(result["can_install_owner_audio_fix"])
+
     def test_never_treat_an_opaque_slot_as_a_confirmed_future_cache(self):
         report = fixture()
         report["queue_holder_role_rows"][2]["events"][0]["slot"] = "SLOT_D"
