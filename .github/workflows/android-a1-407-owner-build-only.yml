@@ -76,7 +76,7 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_433_owner_positive_v67_source.py -v
 
-      # A1-433: exact v67 module including owner-confirmed v67 source restoration source; signed owner build ONLY on explicit marker.
+      # A1-433: exact owner-confirmed v67 Android module, signed private v84 build only with explicit marker.
   build-and-deliver:
     if: ${{ github.ref_name == 'recovery/android-a1-433-last-owner-positive-v67-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-433]')) }}
     runs-on: ubuntu-24.04-arm
@@ -89,7 +89,7 @@ jobs:
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_BUILD_BRANCH: 'recovery/android-a1-433-last-owner-positive-v67-20261218'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-433 v67-exact entrypoint changes only owner-start timing; new version over failed 24025583.
+      # A1-433 entire Android runtime/module equals owner-accepted v67; new version over failed 24025583.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025584'
@@ -385,7 +385,7 @@ jobs:
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           apk="$bundle/CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"
           test -s "$apk"
-          cat > "$bundle/README-A1-407-RU.txt" <<'TXT'
+          cat > "$bundle/README-A1-433-RU.txt" <<'TXT'
           CELIKOM Android 24025584 — точный возврат всех исходников Android-модуля из ранее слышимой 24025567.
           Код Android-модуля побайтно совпадает с установленной и ранее слышимой владельцем 24025567.
           Кнопки «Старт» и «Стоп» и прежний «Режим включён» вернулись из версии 24025566.
@@ -457,7 +457,7 @@ jobs:
               "mobile_controls_state": "A1_433_OWNER_POSITIVE_V67_SOURCE_PHONE_AUDIO_UNVERIFIED",
               "mobile_controls_open_item": "P0 must be heard on HONOR 50; original v67 Stop only revokes future grants",
               "combined_changes": [
-                  "v67-exact ExitCallsiteWitness adds early authenticated activation; original FileInfo patch and buttons preserved",
+                  "Byte-identical v67 ExitCallsiteWitness restores owner-confirmed FileInfo patch, native playback path, and buttons",
                   "Exact v67 WebPanel and Notification restore confirmed P1 UI and two-button behavior"
               ],
               "single_apk": True,
@@ -476,7 +476,7 @@ jobs:
           (bundle / "BUILD-PROVENANCE.json").write_text(
               json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           PY
-          sha256sum "$apk" "$bundle/README-A1-407-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
+          sha256sum "$apk" "$bundle/README-A1-433-RU.txt" "$bundle/BUILD-PROVENANCE.json" > "$bundle/SHA256SUMS.txt"
 
       - name: Verify the single combined CELIKOM APK
         shell: bash
@@ -490,7 +490,7 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == ["CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"], apks
-          for name in ("README-A1-407-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
+          for name in ("README-A1-433-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
           print("CELIKOM_A1_407_SINGLE_APK_READY")
@@ -504,8 +504,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# A1-433: exact owner-confirmed v67 module (all Java runtime files); single private signed v83 update; acoustic P0 proof owner-only.
+# A1-433: exact owner-confirmed v67 module (all Java runtime files); single private signed v84 update; acoustic P0 proof owner-only.
 
-# A1-433 recovered v67 entrypoint and UI; owner acoustic verification mandatory.
+# A1-433 restores owner-accepted ordinary audible v67 and P1 UI; same-song Start/Stop remains unverified.
 
 # 2026-12-18 A1-433 signed owner-only rollback of all Java runtime to owner-positive v67; phone audio still unverified.
