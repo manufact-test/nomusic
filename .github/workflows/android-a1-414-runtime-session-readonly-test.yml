@@ -1,0 +1,30 @@
+name: A1-414 runtime MediaSession read-only probe tests
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-408-start-stop-audio-20261217
+    paths:
+      - 'android/native-yandex-hooklab/ci/a1_414_runtime_media_session_capabilities_readonly.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_414_runtime_media_session_capabilities_readonly.py'
+      - '.github/workflows/android-a1-414-runtime-session-readonly-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-readonly-contract:
+    runs-on: ubuntu-latest
+    if: github.repository == 'manufact-test/nomusic'
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static syntax and isolated read-only parser regressions
+        run: |
+          cd android/native-yandex-hooklab/ci
+          python3 -B -m py_compile a1_414_runtime_media_session_capabilities_readonly.py test_a1_414_runtime_media_session_capabilities_readonly.py
+          python3 -B -m unittest -v test_a1_414_runtime_media_session_capabilities_readonly.py
+      - name: No media commands or owner device required
+        run: |
+          echo 'PARSER_ONLY; no ADB invocation, no APK, no signed source mutation, no audio acceptance.'
