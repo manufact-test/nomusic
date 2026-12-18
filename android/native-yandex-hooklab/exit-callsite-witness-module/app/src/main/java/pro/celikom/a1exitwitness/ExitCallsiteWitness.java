@@ -5623,6 +5623,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         CelikoFileInfoResponsePatcher.Result patch =
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
+            recordPublisherStartDtoPatch(trackId,grant.audioUrl,exactRequest);
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
@@ -5685,11 +5686,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             NativeOwnerControlPlane owner=nativeOwnerControl;
             if(owner==null)return;
+            String transportUrl=originalUc2TransportUrl(spec);
             String category=ORIGINAL_FILEINFO_URL_OPEN_WITNESS
                 .observeOriginalFirstOpen(
-                    source,originalUc2TransportUrl(spec),
+                    source,transportUrl,
                     owner.ownerEpoch(),owner.enabled(),
                     android.os.SystemClock.elapsedRealtime());
+            recordPublisherStartSignedFirstOpen(source,transportUrl,category);
             if(originalFileInfoUrlOpenObservations.incrementAndGet()<=64)
                 emit("A1_451_ORIGINAL_FILEINFO_URL","FIRST_OPEN",category);
         }catch(Throwable ignored) { /* Must never change publisher open(). */ }
@@ -7053,15 +7056,27 @@ public final class ExitCallsiteWitness extends XposedModule {
         final NativeOwnerControlPlane control;
         final android.media.session.MediaSession selectedSession;
         final NativePublisherTransport.ReloadTicket reloadTicket;
-        boolean positionSeekRequested;
+        final String publisherTrackId,mediaId,callbackName;
+        final long ownerEpoch,armedAtMs;
+        boolean callbackSeen,fileInfoRequestSeen,dtoPatched,signedUrlFirstOpened;
+        long callbackAtMs,fileInfoRequestAtMs,dtoPatchedAtMs;
+        long sourceGenerationAtDtoPatch=-1L;
+        // Exact signed URL stays RAM-only inside this bounded pending attempt.
+        // Never export it to telemetry or persistent state.
+        String signedAudioUrl;
         String lastSourceResult="WAITING_NEW_SOURCE_SETTER";
         PublisherStartAttempt(NativeCurrentSong.Snapshot pinned,
                 NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket,
                 NativeOwnerControlPlane control,
                 android.media.session.MediaSession selectedSession,
-                NativePublisherTransport.ReloadTicket reloadTicket) {
+                NativePublisherTransport.ReloadTicket reloadTicket,
+                String publisherTrackId) {
             this.pinned=pinned;this.sourceTicket=sourceTicket;this.control=control;
             this.selectedSession=selectedSession;this.reloadTicket=reloadTicket;
+            this.publisherTrackId=publisherTrackId;mediaId=reloadTicket.mediaId();
+            callbackName=reloadTicket.callbackName();
+            ownerEpoch=control.ownerEpoch();
+            armedAtMs=android.os.SystemClock.elapsedRealtime();
         }
     }
     private static final class PublisherRestoreAttempt {
@@ -7397,6 +7412,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         String trackId=NativeYandexTrackLink.trackId(mediaId);
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(ownerRestoreLock) {
+            PublisherStartAttempt start=ownerPublisherStartAttempt;
+            if(start!=null && !start.callbackSeen
+                    &&start.selectedSession==session
+                    &&start.callbackName.equals(methodName)
+                    &&start.mediaId.equals(mediaId)
+                    &&start.pinned.id.equals(trackId)
+                    &&start.control.enabled()
+                    &&start.ownerEpoch==start.control.ownerEpoch()
+                    &&now>=start.armedAtMs) {
+                start.callbackSeen=true;
+                start.callbackAtMs=now;
+            }
             PublisherRestoreAttempt attempt=ownerRestoreAttempt;
             if(attempt==null||attempt.finished||attempt.callbackSeen
                     ||attempt.selectedSession!=session
@@ -7413,6 +7440,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(trackId==null)return;
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(ownerRestoreLock) {
+            PublisherStartAttempt start=ownerPublisherStartAttempt;
+            if(start!=null && start.callbackSeen
+                    &&start.publisherTrackId.equals(trackId)
+                    &&start.control.enabled()
+                    &&start.ownerEpoch==start.control.ownerEpoch()
+                    &&now>=start.callbackAtMs) {
+                start.fileInfoRequestSeen=true;
+                if(start.fileInfoRequestAtMs==0L)
+                    start.fileInfoRequestAtMs=now;
+            }
             PublisherRestoreAttempt attempt=ownerRestoreAttempt;
             if(attempt==null||attempt.finished||!attempt.callbackSeen
                     ||!attempt.pinned.id.equals(trackId)
@@ -7447,6 +7484,52 @@ public final class ExitCallsiteWitness extends XposedModule {
                 attempt.fileInfoResponseAtMs=now;
                 attempt.sourceGenerationAtFileInfoResponse=sourceGenerationAtResponse;
             }
+        }
+    }
+
+    /** Evidence for the exact NEW request, not the Stop-era cached DTO.
+     * The grant was checked by the owner at the response boundary and the
+     * request owner epoch must still match the active Start attempt. */
+    private void recordPublisherStartDtoPatch(String trackId,String signedAudioUrl,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null || !owner.enabled() || request==null
+                ||request.ownerEpoch!=owner.ownerEpoch()
+                ||trackId==null ||signedAudioUrl==null)return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        long sourceGeneration=NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
+        synchronized(ownerRestoreLock) {
+            PublisherStartAttempt attempt=ownerPublisherStartAttempt;
+            if(attempt==null || !attempt.callbackSeen
+                    ||!attempt.fileInfoRequestSeen || attempt.dtoPatched
+                    ||!attempt.publisherTrackId.equals(trackId)
+                    ||attempt.control!=owner ||attempt.ownerEpoch!=owner.ownerEpoch()
+                    ||now<attempt.fileInfoRequestAtMs)return;
+            attempt.dtoPatched=true;
+            attempt.dtoPatchedAtMs=now;
+            attempt.sourceGenerationAtDtoPatch=sourceGeneration;
+            attempt.signedAudioUrl=signedAudioUrl;
+        }
+    }
+
+    /** The first open must reference the SAME signed URL as the new DTO.
+     * Later opens of a preexisting original DataSource are never accepted. */
+    private void recordPublisherStartSignedFirstOpen(Object source,String url,
+            String originalFirstOpenVerdict) {
+        if(source==null ||url==null
+                ||"SOURCE_ALREADY_OPEN_ATTEMPTED".equals(originalFirstOpenVerdict)
+                ||"FIRST_OPEN_LEDGER_SATURATED".equals(originalFirstOpenVerdict))
+            return;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null || !owner.enabled())return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(ownerRestoreLock) {
+            PublisherStartAttempt attempt=ownerPublisherStartAttempt;
+            if(attempt==null ||!attempt.dtoPatched ||attempt.signedUrlFirstOpened
+                    ||attempt.control!=owner ||attempt.ownerEpoch!=owner.ownerEpoch()
+                    ||now<attempt.dtoPatchedAtMs
+                    ||!url.equals(attempt.signedAudioUrl))return;
+            attempt.signedUrlFirstOpened=true;
         }
     }
 
