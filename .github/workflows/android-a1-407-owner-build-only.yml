@@ -1,8 +1,8 @@
-name: CELIKOM A1-407 owner remediation signed PRIVATE candidate (manual build-only)
+name: CELIKOM A1-425 exact owner-audible 24025567 source recovery signed PRIVATE APK
 on:
   push:
     branches:
-      - experiment/android-a1-407-owner-remediation-20261217
+      - recovery/android-a1-425-24025580-audio-baseline-20261218
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
@@ -76,9 +76,9 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_ui_parity_and_start_races.py -v
 
-      # A1-407: only the explicit [build-only-a1-407] marker triggers the heavy signed build.
+      # A1-407: only the explicit [build-only-a1-425] marker triggers the heavy signed build.
   build-and-deliver:
-    if: ${{ github.ref_name == 'experiment/android-a1-407-owner-remediation-20261217' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-407]')) }}
+    if: ${{ github.ref_name == 'recovery/android-a1-425-24025580-audio-baseline-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-425]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -87,12 +87,12 @@ jobs:
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '407'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
-      CELIKOM_A1_BUILD_BRANCH: 'experiment/android-a1-407-owner-remediation-20261217'
+      CELIKOM_A1_BUILD_BRANCH: 'recovery/android-a1-425-24025580-audio-baseline-20261218'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-407 signed owner-test candidate updating failed 24025566, frozen audio and account behavior.
+      # A1-425 source-identical accepted 24025567 external audio baseline, only packaging increments version over failed 24025579.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025567'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025580'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -116,9 +116,9 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_owner_build_gates.py -v
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = experiment/android-a1-407-owner-remediation-20261217
+          test "$GITHUB_REF_NAME" = recovery/android-a1-425-24025580-audio-baseline-20261218
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 407
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025567
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025580
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -242,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = experiment/android-a1-407-owner-remediation-20261217
+          test "$GITHUB_REF_NAME" = recovery/android-a1-425-24025580-audio-baseline-20261218
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
@@ -373,7 +373,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_407_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -383,15 +383,15 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"
+          apk="$bundle/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
           test -s "$apk"
-          cp docs/android/A1-407-HONOR50-OWNER-TEST-20261217.txt "$bundle/README-A1-407-RU.txt"
+          cp docs/android/A1-425-24025580-HONOR50-FIRST-LISTEN-20261218.txt "$bundle/README-A1-407-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-            echo "ПРОВЕРОЧНАЯ APK A1-407: versionCode 24025567 (установлена 24025566)."
+            echo "ВОССТАНОВЛЕНИЕ P0: сохранён ТОЧНЫЙ рабочий аудиокод 24025567, новый versionCode 24025580 (установлена 24025579)."
             echo "UI и статус уведомления; Start/Stop аудио НЕ ПОДТВЕРЖДЕНЫ, Yandex Player.stop не вызывается."
             echo "Redroid Android 13: НЕ ПРОВЕРЕНО; HONOR 50 runtime пока НЕ ПРОВЕРЕНО."
-            echo "Только UPDATE_EXISTING поверх 24025566. НЕ удалять приложение и не очищать данные."
+            echo "Только UPDATE_EXISTING поверх 24025579. НЕ удалять приложение и не очищать данные."
             echo "Если Android требует удаления — прервать установку."
             echo
             cat "$bundle/README-A1-407-RU.txt"
@@ -403,7 +403,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"
+          apk = bundle / "CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -431,7 +431,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025567 and int(version_code) > 24025566
+          assert int(version_code) == 24025580 and int(version_code) > 24025579
 
           receipt = {
               "schema": 1,
@@ -452,7 +452,7 @@ jobs:
               "audio_tested": False,
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
-              "mobile_controls_state": "A1_407_UI_REGRESSIONS_PASS_START_STOP_OWNER_AUDIO_UNRESOLVED",
+              "mobile_controls_state": "A1_425_RESTORED_EXACT_OWNER_AUDIBLE_24025567_SOURCE_OWNER_24025580_AUDIO_PENDING",
               "mobile_controls_open_item": "Stop cannot yet reselect original mid-stream; Start source setter still unverified on HONOR 50",
               "combined_changes": [
                   "Android only: remove Restore; CELIKOM Stop revokes future grants without stopping Yandex",
@@ -482,12 +482,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"
+          test -s "$bundle/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-407-OWNER-REMEDIATION-HONOR50-20261217.apk"], apks
+          assert apks == ["CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"], apks
           for name in ("README-A1-407-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -497,9 +497,9 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-407-start-stop-honor50-apk
+          name: celikom-a1-425-24025580-restored-24025567-audio-honor50-apk
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-407 version 24025567, signer and UPDATE_EXISTING guarded; owner runtime pending.
+# A1-425 version 24025580 uses exact owner-audible 24025567 runtime source; signer and UPDATE_EXISTING guarded; owner runtime pending.
