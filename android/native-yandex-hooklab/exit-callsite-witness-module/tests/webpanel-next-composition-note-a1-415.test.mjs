@@ -67,17 +67,17 @@ ui.applySnapshot(snap("STOPPED",12));
 assert.equal(note().hidden,true);
 assert.equal(note().textContent,"");
 
-// New explicit Start may resume normal future-FileInfo patch.
+// New explicit Start re-arms ordinary future-FileInfo patch without an
+// additional unrequested message or any claim about current audio bytes.
 ui.applySnapshot(snap("STARTING",13));
 assert.equal(note().hidden,true);
-ui.applySnapshot(snap("ARMED_NEXT_TRACK",14,true));
-assert.equal(note().hidden,false);
-assert.equal(note().textContent,"Подмена CELIKOM — со следующей композиции.");
+ui.applySnapshot(snap("ARMED",14,true));
+assert.equal(note().hidden,true);
 assert.equal(ui.q("[data-status]").textContent,"Режим включён");
 assert.equal(ui.q("[data-action=start]").disabled,true);
 assert.equal(ui.q("[data-action=stop]").disabled,false);
 
-// No stale warning after next song, login loss or a new explicit Stop.
+// No stale warning after later song, login loss or a new explicit Stop.
 ui.applySnapshot(snap("ARMED",15,true));
 assert.equal(note().hidden,true);
 ui.applySnapshot(snap("STOPPED_PENDING_NEXT",16));
