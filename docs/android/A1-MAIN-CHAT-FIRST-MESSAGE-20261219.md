@@ -56,3 +56,9 @@
 
 
 - Дополнительный CI fallback: `.github/workflows/android-a1-main-owner-private-apk-x64.yml` использует официальный Android SDK x64 aapt2 и те же исходники, signer и release gates. Предназначен только для случая длительной подготовки ARM runner; APK также попадает только в draft Release, никогда в открытый artifacts. Оба workflow проверяют уникальный draft tag, повторная загрузка запрещена.
+
+
+### Owner APK 24025587: x64 signing runner correction
+- First full x64 build [#50393824481](https://github.com/manufact-test/nomusic/actions/runs/50393824481) finished **FAIL-CLOSED**, `OWN_KEY_CONTROL_SINGLE_SIGNER_MISSING` when parsing apksigner signer printout after successful module compile and regression tests. **No owner APK, no draft release was exported**. Nonempty persistent signer secrets were available and masked in CI, so do not wrongly claim the owner key is missing.
+- CI fix `9a261565`: prefer exact official Android SDK 35 `apksigner`/`zipalign`/`aapt`, pin `CELIKOM_A1_PINNED_SDK_VERSION=35.0.0`, remove fallback apt replacement symlinks. No change to key, source code, permission or package. If signer check still fails, stop and diagnose safely, do not bypass cert gate. ARM runner was slow at Java setup.
+- A previous full source compile [#50393273721](https://github.com/manufact-test/nomusic/actions/runs/50393273721) PASS and status/UI regressions [#50392799903](https://github.com/manufact-test/nomusic/actions/runs/50392799903) PASS.
