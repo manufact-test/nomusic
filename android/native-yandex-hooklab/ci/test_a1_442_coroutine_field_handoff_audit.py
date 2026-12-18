@@ -121,6 +121,29 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
         self.assertFalse(rejected["alias_is_http_typed_argument"])
         self.assertTrue(rejected["callee_accepts_continuation"])
 
+    def test_signed_consumer_typed_parameter_follows_intra_method_call(self):
+        class FakeDex:
+            def u16(self, offset):
+                return {42: 6, 44: 2}[offset]
+            def method(self, index):
+                return ("Lretrofit2/Call;", "enqueue", "(Lretrofit2/Callback;)V")
+        cfg = {"entry": 0, "by_pc": {
+            0: (0x59, (0x0359, 7)),
+            2: (0x72, (0x0072, 1, 0)),
+            5: (0x11, (0x0411,)),
+        }, "successors": {0: [2], 2: [5], 5: []}}
+        method = ("Lwrapper;", "await",
+                  "(Lretrofit2/Call;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \\
+             patch.object(target.audit, "invoke_registers", return_value=[4, 5]):
+            row = target.inspect_exact_transport_consumer_method(
+                FakeDex(), method, 0x8, 42)
+        self.assertTrue(row["has_typed_http_parameter"])
+        self.assertIn("RETROFIT:ASYNC_REGISTER:RECEIVER:INTERFACE",
+                      row["invoke_categories"])
+        self.assertEqual(row["return_alias_sites"], 1)
+        self.assertEqual(row["abandoned_unknown_states"], 0)
+
     def test_no_move_result_fails_closed(self):
         cfg = {"by_pc": {0: (0x6e, (0x006e, 1, 0)), 3: (0x0e, (0x0e,))},
                "successors": {0: [3], 3: []}}
