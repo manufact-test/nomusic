@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeP0StartReloadCausalGate.java'
       - 'android/native-yandex-hooklab/ci/jvm/NativeP0StartReloadCausalGateTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_p0_stop_start_current_reselect.py'
       - '.github/workflows/android-a1-p0-start-reselect-jvm.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Verify actual native source wiring and revocation policy (8 Python cases)
+        shell: bash
+        run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_p0_stop_start_current_reselect.py -v
       - name: Verify source causal chain and cached original rejection (11 JVM cases)
         shell: bash
         run: |
