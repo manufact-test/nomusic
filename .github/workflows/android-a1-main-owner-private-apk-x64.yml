@@ -1,4 +1,4 @@
-name: CELIKOM A1 MAIN x64 owner-private signed UI update 24025587 P0 OPEN
+name: CELIKOM A1 MAIN x64 owner-private signed UI update 24025588 P0 OPEN
 on:
   push:
     branches:
@@ -62,7 +62,7 @@ jobs:
       # One combined status 24025565 owner candidate after fresh status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
       # 24025564 fixed artist-order; 24025565 adds guarded feat/remaster/legacy metadata matching and metadata-first refresh. AUDIO SOURCE FROZEN.
       # Fresh gates: HTTP/JVM/JS #50025030926 PASS; Android source compile-only #50025030874 PASS; protected diff status-only. Next owner install is 24025565 only.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025587'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025588'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -323,8 +323,8 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
-          apk="$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
+          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$bundle/CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
+          apk="$bundle/CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_405_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -334,13 +334,13 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
+          apk="$bundle/CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
           test -s "$apk"
           cat > "$bundle/README-A1-405-RU.txt" <<'EOT'
-          CELIKOM Android A1 — ПРИВАТНАЯ ТЕСТОВАЯ APK 24025587.
-          Для обновления уже установленной 24025586 на HONOR 50: ставить ПОВЕРХ, не удалять приложение и не очищать данные.
+          CELIKOM Android A1 — ПРИВАТНАЯ ТЕСТОВАЯ APK 24025588.
+          Для обновления уже установленной 24025587 на HONOR 50: ставить ПОВЕРХ, не удалять приложение и не очищать данные.
           Если Android требует удалить предыдущую версию — ОСТАНОВИТЬСЯ. Подпись и пакет должны совпадать.
-          Изменения: шторка с кнопками предложения/загрузки; одна панель C; раздельные статусы заявок и реальной аудиоверсии; стабильные формы; сохранённые ранее P1/P2 и автоматический Start после обновления с 24025586.
+          Изменения: типографика всех мобильных форм; одно сообщение результата заявки без дублей; очистка формы техподдержки при смене вида и категории. Сохранены шторка, загрузка, диагностика и рабочая обычная подмена; Stop/Start P0 отдельно.
           ВАЖНО: Stop→Start next-track audio P0 ОТКРЫТА! Сборка не восстанавливает проверенно CELIKOM звук после Stop.
           Не нажимать Stop ради проверки UI. Проверить панель C, повторное открытие, шторку, предложить, загрузить, диагностику, блокировку/разблокировку, фоновый режим.
           Права диагностики по-прежнему проверяются через сервер. Встроенные проверки и подпись НЕ заменяют проверку интерфейса на телефоне.
@@ -352,7 +352,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
+          apk = bundle / "CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -380,7 +380,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025587 and int(version_code) > 24025586
+          assert int(version_code) == 24025588 and int(version_code) > 24025587
 
           receipt = {
               "schema": 1,
@@ -405,7 +405,7 @@ jobs:
               "song_status_open_item": "Android runtime status and CTA acceptance on HONOR 50 remains unverified",
               "combined_changes": [
                   "original v65/v85 FileInfo→Cipher→decoder audio untouched; Start/Stop audio P0 OPEN",
-                  "no changes to Passport, vendor XAPK, auth grants, catalogue or backend"
+                  "Android Passport, audio grant source and vendor XAPK unchanged; server paywall preparation is opt-in and disabled"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -431,12 +431,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
+          test -s "$bundle/CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"], apks
+          assert apks == ["CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -444,30 +444,30 @@ jobs:
           PY
 
       # Repository is public. Do not expose a raw signed APK through Actions artifacts.
-      # Draft release assets are visible only to authorized collaborators.
+      # Do not publish any plaintext APK or secret; only encrypted ciphertext is exported.
       - name: Encrypt owner APK to private recipient key (no plaintext export)
         shell: bash
         run: |
           set -Eeuo pipefail
           umask 077
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-MAIN-24025587-UI-P0-OPEN.apk"
+          apk="$bundle/CELIKOM-A1-MAIN-24025588-UI-P0-OPEN.apk"
           test -s "$apk"
           test "$GITHUB_REF_NAME" = "integration/android-a1-main-app-fixes-20261219"
           out="$RUNNER_TEMP/celikom-owner-encrypted"
           mkdir -p "$out"
           cat > "$RUNNER_TEMP/celikom-owner-recipient.pub.pem" <<'PUBLIC_KEY'
-          -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsOhZ1jDrLEO04uPZxHz8
-          rXjhkClfCZjgfjm5xuExnF/8B1S5CKP604smmgoBlgznfR4xKgTUQeUs3NnnK4FO
-          n3LCvuncAq43gJjItuWS8Or0wrD+rWoi4iQbAeAcH5fiBkyRQ/j1LniRQePIkmAX
-          UKyUGFP0Rz3E4eKbCvc2rW0dpLzJEe13hfv+PLeo7Dc+TeO/N6YuqrMRLa7xri0O
-          YFpv0LZrGqek6DU6XDxNm++H7z3s1kBcSrjtO1qeW5z9Nywn3C3uXllVEHhkk61o
-          /r7kAtyvyS987dPvmHW/AwLUKcFKPPooOZUd3W/6JPi3m0MJSRK/N8KwLsApmL7c
-          WXuNmKwhXx3HOIg+HDC2dcJO1SYVWIqqLmjTRlOBlb8h52hdt/OYEr2PMoVjAJDa
-          TSr6UHyV5BfwyY75dnjtjQjr1PRbVP7xuLN1DlTLGHAfNB3oRrxLV7fGq4heiJ0Z
-          4y6B7ZODBYdICDU0N0x+NU6s1GPQgIEmU37n/Ew+TEBbAgMBAAE=
-          -----END PUBLIC KEY-----
+-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnKTbwnlfl7wRtZF4S8MB
+aUGvnWHc8qLwsVqCRL27ul6fNmhZrs7cd69EMRtTg7Grsy6ESA+xr1GCIksTpFQq
+aYEfBb15ER726p90AhHnibPOmMPZzgW02kHzvSly6Xdh9wqYSEy93J+sioggyUqR
+8hlwVL7ZTRnqaLv2eOOjN4fV1Y/cgidYBV5jagUN4KzOfZuPo4UEVHqDqBiDx1/q
+gPH5DhqfM7wpbP3gwgGXaPOeLva5UDvKVRo8ltN83SryVAXKx4bsxFEnFGd88H5B
+mIhjaZJ/QvXLOvQOXuiWmvrtsTb9ANdppQ5lIgmejJCEo6Pb2EPmqA6CV8pAU8C8
+NrHUvYoJibWshZYkiZ5pn5ic3yl1XIiPv0kvaQx6tusHkyAj9DfSceYE/UFUrsQZ
+TL9FEPAnM+yb6d/05PAORpkA2dCkq5SchtlKBien4znctN4k/l0fmvUwTeOpM2r2
+73gIgvvPJD2MjQo1m16f7JCnu/4ojzBnihGnEemaOdc1AgMBAAE=
+-----END PUBLIC KEY-----
           PUBLIC_KEY
           key_hex="$(openssl rand -hex 32)"
           mac_hex="$(openssl rand -hex 32)"
@@ -478,15 +478,15 @@ jobs:
             -pkeyopt rsa_mgf1_md:sha256 -in "$RUNNER_TEMP/celikom-ephemeral-wrap-keys.txt" \
             -out "$out/wrapped-key.rsa-oaep"
           openssl enc -aes-256-ctr -K "$key_hex" -iv "$iv_hex" \
-            -in "$apk" -out "$out/CELIKOM-A1-24025587.apk.enc"
+            -in "$apk" -out "$out/CELIKOM-A1-24025588.apk.enc"
           test "$(stat -c %s "$out/wrapped-key.rsa-oaep")" = 384
-          test "$(stat -c %s "$out/CELIKOM-A1-24025587.apk.enc")" = "$(stat -c %s "$apk")"
+          test "$(stat -c %s "$out/CELIKOM-A1-24025588.apk.enc")" = "$(stat -c %s "$apk")"
           export CELIKOM_MAC_KEY_HEX="$mac_hex"
           python3 - "$apk" "$out" "$GITHUB_SHA" <<'PY'
           import hashlib,hmac,json,os,sys
           from pathlib import Path
           apk,out,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
-          enc=out/"CELIKOM-A1-24025587.apk.enc"
+          enc=out/"CELIKOM-A1-24025588.apk.enc"
           def digest(path):
               d=hashlib.sha256()
               with path.open("rb") as f:
@@ -498,7 +498,7 @@ jobs:
           (out/"encrypted-apk.hmac-sha256").write_bytes(h.digest())
           meta={
             "format":"CELIKOM-RSA3072-OAEP-SHA256-AES256-CTR-HMACSHA256-v1",
-            "versionCode":24025587,
+            "versionCode":24025588,
             "package":"pro.celikom.yandex.nativeclonelab",
             "signer_certificate_sha256":"048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf",
             "source_commit":source,
@@ -520,7 +520,7 @@ jobs:
       - name: Upload only encrypted delivery files (public repo safe)
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-24025587-encrypted-owner-for-chat-only
+          name: celikom-a1-24025588-encrypted-owner-for-chat-only
           path: ${{ runner.temp }}/celikom-owner-encrypted/*
           if-no-files-found: error
           retention-days: 7
