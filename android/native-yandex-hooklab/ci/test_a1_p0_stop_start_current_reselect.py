@@ -86,7 +86,7 @@ class P0CurrentSourceReloadContracts(unittest.TestCase):
         self.assertIn("ownerAutoStartInFlight=false;",auto)
         self.assertIn("requestManualCurrentTrackStart(activity,control,latest)",auto)
         reselect=section(EXIT,"private void requestManualCurrentTrackStart(",
-                         "/**\\n     * The old unconditional TXT overlay")
+                         "/**\n     * The old unconditional TXT overlay")
         self.assertIn("requestedIntent!=ownerNextTrackIntentGeneration",reselect)
         self.assertIn("RESELECT_CANCELLED_BY_NEWER_INTENT",reselect)
 
