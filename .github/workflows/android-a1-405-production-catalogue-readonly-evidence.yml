@@ -3,12 +3,14 @@ on:
   push:
     branches:
       - experiment/android-a1-405-combined-owner-honor50-20261214
+      - fix/android-a1-428-v80-control-only-20261218
     paths:
       - .github/workflows/android-a1-405-production-catalogue-readonly-evidence.yml
 permissions:
   contents: read
 jobs:
   read-only-catalogue:
+    if: github.ref_name == 'experiment/android-a1-405-combined-owner-honor50-20261214'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -128,3 +130,69 @@ jobs:
               echo "A1_405_ROUTE_PROBE host=$host path=$path http=$code"
             done
           done
+
+  a1-428-format-presence-readonly:
+    if: github.ref_name == 'fix/android-a1-428-v80-control-only-20261218'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Validate MP3 and M4A presence in approved catalogue without exposing track data
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/fix/android-a1-428-v80-control-only-20261218"
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$d/known_hosts"
+          chmod 600 "$d/key" "$d/known_hosts"
+          ssh -T -p 65002 -i "$d/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" \
+              -o ConnectTimeout=15 u235811320@92.113.19.189 '/opt/alt/php83/usr/bin/php' <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors', '0');
+          try {
+              $app = '/home/u235811320/domains/darkred-camel-588676.hostingersite.com/celikom';
+              $release = realpath($app . '/current');
+              if (!is_string($release) || !str_starts_with($release, $app.'/releases/')
+                   || !is_file($release . '/bootstrap.php')
+                   || !is_file($release . '/config/app.php')) {
+                  throw new RuntimeException('unexpected_release');
+              }
+              require $release.'/bootstrap.php';
+              $config = require $release.'/config/app.php';
+              if (($config['environment'] ?? null) !== 'production'
+                  || !($config['api_enabled'] ?? false)) {
+                  throw new RuntimeException('unexpected_environment');
+              }
+              $pdo = Celikom\Database\Connection::open($config);
+              $pdo->exec('START TRANSACTION READ ONLY');
+              $row=$pdo->query("SELECT
+                  COUNT(*) AS approved_total,
+                  SUM(CASE WHEN a.mime_type='audio/mpeg' THEN 1 ELSE 0 END) AS mp3,
+                  SUM(CASE WHEN a.mime_type='audio/mp4' THEN 1 ELSE 0 END) AS m4a,
+                  SUM(CASE WHEN a.mime_type NOT IN ('audio/mpeg','audio/mp4') THEN 1 ELSE 0 END) AS other_formats
+                  FROM track_replacements r
+                  JOIN tracks t ON t.id=r.track_id
+                  JOIN audio_assets a ON a.id=r.audio_asset_id
+                  WHERE t.service='yandex' AND r.status='approved'
+                  AND r.is_active=1 AND r.disabled_at IS NULL
+                  AND a.storage_driver='local'")->fetch(PDO::FETCH_ASSOC);
+              $pdo->exec('ROLLBACK');
+              if (!is_array($row)) throw new RuntimeException('no_data');
+              echo "A1_428_PRODUCTION_ACTIVE_MP3=", ((int)$row['mp3'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
+              echo "A1_428_PRODUCTION_ACTIVE_M4A=", ((int)$row['m4a'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
+              echo "A1_428_PRODUCTION_ACTIVE_UNSUPPORTED_FORMAT=", ((int)$row['other_formats'] > 0 ? 'PRESENT' : 'ABSENT'), "\n";
+              echo "A1_428_PRIVACY_SAFE_SELECT_ONLY_PASS\n";
+          } catch (Throwable $e) {
+              fwrite(STDERR,"A1_428_READ_ONLY_PRESENCE_FAILED (details withheld)\n");
+              exit(1);
+          }
+          PHP
