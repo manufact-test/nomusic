@@ -1,0 +1,59 @@
+# CELIKOM Android A1-438 — три стратегии Stop/Start: поэтапное исследование
+
+**Создано:** 18.12.2026 по прямому решению владельца. **Режим работы:** по одной стратегии за раз, с сохранением результатов каждого шага. Этот документ — карта вариантов, не разрешение на рискованные runtime-правки и не свидетельство починенного звука.
+
+## Исходное состояние (не терять)
+
+- Репозиторий `manufact-test/nomusic`, ветка `fix/android-a1-438-start-recovery-panel-stability-20261218`, начало проверки: HEAD `1f2e73a61393c018e23736b8e078fd35d3fad1b3`.
+- На HONOR 50 всё ещё подписанная `24025586`. Stop не прерывает текущую песню и даёт оригинал на следующей; **Start не возвращает слышимую одобренную версию CELIKOM на следующей песне — P0 OPEN**.
+- Подтверждено: во время Stop Яндекс заранее получил **оригинальные** FileInfo для трёх будущих песен. После Start grants вновь успешно получены, но для выбранного подготовленного источника нет доказанного повторного FileInfo→DTO_PATCH; первый open отклонил deferred admission и остался AAC. Дамп содержит пропущенные события, не делать абсолютных выводов по отсутствию строки.
+- Принятый ранее путь CELIKOM: `original FileInfo response → signed grant → DTO_PATCH → Cipher → MPEG → AudioTrack`. Не ломать.
+- A1-439: 13 Exo queue methods; ни один не доказывает safe future-only original FileInfo refresh. A1-440: 1 direct original FileInfoApi caller, 7 source-constructor/selector callers, 0 общих direct/one-hop родителей; длинная coroutine/async цепь **не исключена**.
+- P1/P2 в этой ветке уже реализованы в исходниках (стабильность окна C/CTA/статуса/диагностики, сообщения Start/Stop, ограниченное ожидание авторизации VPN), но **не выпущены**. Сохранять и проверять на регрессии.
+
+## Общая гипотеза
+
+**Не путать работающий движок и слышимый выбор.** При Stop CELIKOM может продолжать авторизацию, проверку каталога и безопасную подготовку подтверждённых аудиокандидатов; Stop/Start управляют **лишь политикой звучания для новых, ещё не потреблённых источников**, не ломая текущий Player/MediaPeriod. Кнопки «Загрузить версию» и «Предложить песню» относятся к каталогу, независимо от слышимого режима. «Четвёртый невозможный фактор» пользователя — метафора отдельного **audible-policy gate**, НЕ умышленная ошибка загрузки/декодирования и НЕ ослабление проверки grants.
+
+Важное ограничение: **простой флажок на уже обработанном FileInfo не сработает после Start**. Нет гарантии «строго следующий трек», если он был материализован/открыт до изменения режима. Не обещать без доказанного safe future source replacement.
+
+## Вариант 1 — непрерывная готовность CELIKOM + отдельный ранний выбор звучащего источника (первый в очереди)
+
+**Принцип:** signed grant/разрешённый CELIKOM-кандидат подготавливается независимо от Stop. Перед окончательным построением/first-open источника для *точно идентифицированного будущего трека* gate выбирает ORIGINAL при Stop либо CELIKOM при Start, не касаясь текущего трека. Не генерировать ошибку для «fallback»: оригинал должен быть нормальным штатным кандидатом.
+
+**Заготовки:** `ExitCallsiteWitness.java` и `Native120LiveChildFactory120.java`, read-only source-first `Native120Mode0Ir8ChildBridge`, original source descriptor/child factory. У экспериментального Child пути есть доказательственные разрывы: parent `Of6` vs derived child-owned `Of6`, недостаточная независимая issuer Album/Edition/selected Period до first-open, `DEFERRED_ADMISSION_REJECTED`. Исправление одного сравнения identity без issuer proof НЕ является GO.
+
+**Мини-шаги:**
+1. **Только чтение:** сверить live branch и точные оригинальные FileInfo→download descriptor→child/source factory→MediaPeriod/first-open точки; отличить prefetch от выбранного следующего трека, подтвердить, когда кончается возможность выбора. Читать существующие статические signed-audits, без публикации XAPK/обфусцированных private methods.
+2. **Точечный доказательный аудит или безопасное наблюдение:** проследить 1 original FileInfoApi caller через coroutine/async continuation к реально выбранному future source; оценить наличие границы до first-open и необходимые track/album/edition/owner/period proofs. Если данных недостаточно, зафиксировать, *какое конкретное свидетельство нужно*, и расширять исследование, а не сразу «NO-GO».
+3. **Изолированная модель policy** с тестом `Stop-era original FileInfo prefetched → Start → still-unopened next source selects approved CELIKOM`. Никогда не считать поздний grant успешной заменой уже выбранного original source.
+4. Только при подтверждённой source-boundary — минимальный runtime implementation, anti-stale generations, затем полные CI/owner checks. Никакой APK до реального source-fix gate.
+
+**GO:** exact future Track/Album/Edition/Session + signed grant до source consumption, проверяемая точка выбора, original штатно сохраняется, current не меняется. **NO-GO для текущего подварианта:** из доказанного lifecycle следует, что original для N+1 уже открыт до доступного gate или не хватает безопасной issuer/selected идентичности. Тогда исследовать верхнюю границу, а не ослаблять защиту. Не объявлять весь вариант невозможным на основании одного неудачного hook.
+
+## Вариант 2 — две *возможности* воспроизведения, одна выбранная (второй)
+
+**Принцип:** original metadata/source сохраняется, CELIKOM signed candidate подготавливается параллельно; на безопасной границе строится/активируется **только один** выбранный source. Два одновременно декодируемых AAC/MP3, `MergingMediaSource` для альтернатив и слепое переключение PCM — не цель.
+
+**Что проверять:** момент подготовки Яндексом будущего MediaItem; можно ли держать CELIKOM-кандидат независимо от уже materialized original; кеширование, offline/VPN, ресурсная нагрузка; совпадение exact album/edition и периодов. Положительный тест: N+1 original заранее известен, Start до его first-open, корректный selected CELIKOM, дальнейшие треки и быстрые skip; отрицательный тест после first-open. Если доступен только один уже открытый source, переходить к варианту 3, не «ломать» его.
+
+## Вариант 3 — безопасная замена/пересоздание *только будущего* source (третий, резервный)
+
+**Принцип:** если Яндекс слишком рано создаёт оригиналы, доказать поддерживаемую операцию замены ровно future MediaItem/source без stop/seek/reselect current и с повторным прохождением безопасной фабрики/grant. Современный Media3 поддерживает playlist replacement концептуально, **это не доказательство наличия нужной точки в pinned Yandex**.
+
+**Что проверять:** точный original future holder/source identity, гарантии `future != current`, отсутствие открытых/потреблённых samples, повторный source construction и FileInfo или иной подтверждённый новый выбор; карта races/skip/offline. A1-439 показал, что два непрозрачных queue writers НЕ подтверждают такой механизм. Не вызывать их вслепую. Допускается идти выше Exo queue: source/track producer, coroutine/async lifecycle.
+
+## Не повторять
+
+A1-413–A1-427 (retained DTO, unverified reprepare/reload, dedupe, прежние rollback), Player.stop/pause, seek, current reselect, late DTO mutation, принудительная ошибка decoder/URL, подмена AAC байтами MP3 после first-open, ослабление подписей/grants/identity/edition, выдача UI/статуса за доказательство звука. Не менять backend, аккаунты, данные, подпись, принятый audio baseline; не публиковать приватные логи/XAPK/IDs.
+
+## Тесты и выпуск
+
+Сначала source-level causal proof и негативные тесты Stop-era original prefetch; затем regression: Stop→next original; Start→первый допустимый approved CELIKOM; ещё 2–3 approved; быстрые skip/Stop/Start, переключение аккаунта, stale async, offline/VPN, unopened vs first-open boundary, стабильная панель C. Current track не останавливать, не перематывать и не перезапускать. Только после доказанного runtime fix, полного CI и подписанной сборки допускается **одна приватная UPDATE_EXISTING APK**, `versionCode>24025586`, прежний package/certificate. P0 PASS — лишь после акустического подтверждения владельца HONOR 50.
+
+## Журнал движения (дополнять после каждого этапа)
+
+- **2026-12-18 / сохранение плана:** варианты 1→2→3 зафиксированы. На этом этапе ни один из новых подходов ещё не прошёл runtime/source-acoustic proof; никакой APK не создавалось.
+- **Следующий этап:** вариант 1, чтение реального source lifecycle и точечный fail-closed доказательный эксперимент. Сначала факт, затем код.
+
+**Ссылки на основную передачу:** [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md), [NEXT-CHAT.md](NEXT-CHAT.md), [полное A1-438 ДЗ](A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md).
