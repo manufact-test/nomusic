@@ -1,6 +1,6 @@
 # CELIKOM Android A1-416 — owner 24025574 audio failure, minimal external recovery
 
-**Status:** source changes prepared; Android unit/compile and HONOR50 audible acceptance are separate gates. Never claim initial substitution is fixed before user confirms.
+**Status:** SOURCE TESTS PASS; Android compile PASS; private signed 24025575 APK BUILT. **HONOR50 AUDIO UNVERIFIED.** Build [#50257941142](https://github.com/manufact-test/nomusic/actions/runs/50257941142), source SHA `baa153aaca677356964e6c6d7c8d107bc8db8573`, artifact `17209671351`, APK SHA-256 `aa3fd5885021608058d5a5a2ac1943562576ba5cfec803b7493c6224e3e61f28`; signature and UPDATE_EXISTING verified in CI. Owner must confirm initial and future-song substitution; do not claim acoustic PASS.
 
 ## Owner input and actual evidence
 
