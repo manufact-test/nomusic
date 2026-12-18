@@ -11140,6 +11140,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         CURRENT_CUSTOMER_SONG.setPlaybackStatus(preserveStoppedTrack
             ?"stopped":customerPlaybackStatus(playbackState));
         NativeCurrentSong.Snapshot after=CURRENT_CUSTOMER_SONG.snapshot();
+        // A1-415: the first genuinely different selected song permanently
+        // clears the one-shot delayed Stop/Start notice. Metadata revisions
+        // on the SAME song do not clear it, and an A -> B -> A return must
+        // never resurrect the previous notice.
+        if(after!=null) {
+            if(ownerStoppedCurrentSong!=null
+                    &&!sameCustomerSongIdentity(ownerStoppedCurrentSong,after))
+                ownerStoppedCurrentSong=null;
+            if(ownerDeferredStartSong!=null
+                    &&!sameCustomerSongIdentity(ownerDeferredStartSong,after))
+                ownerDeferredStartSong=null;
+        }
         if(after==null||before==null||before.revision!=after.revision) {
             synchronized(customerIdentityTimingLock) {
                 customerIdentityTimingRevision=after==null?-1L:after.revision;
