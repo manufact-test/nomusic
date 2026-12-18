@@ -68,3 +68,35 @@ Previous 0.4.108 build 50153412557 / job 154656811674 is now confirmed cancelled
 in Chrome environment preparation; actual Chromium decoder test was skipped.
 Its tests/build/security/spool had passed. Do not call it a browser PASS.
 New source/build/private-delivery evidence follows when verified.
+
+## Verified private owner delivery
+
+- Exact source `21174517c26798f483eb7999fc9434af2dda9b48`.
+- Standard Floki build `50363036093`, job `155369818946`: SUCCESS.
+  All 580 tests, build/manifest/security, checksum/origin/private spool and
+  actual Chromium decoded-media regression PASS. No Chrome/runner repair.
+- Two targeted regressions fail against the 0.4.108 player and pass here:
+  continued slow validated initial reserve and retaining the committed offset
+  after the ordinary request retries exhaust.
+- Independent trusted spool verification commit
+  `bd968f7415b7960aca2888d692ac068f726f28fd`,
+  run `50363404288`, job `155371107429`: SUCCESS before owner approval.
+  Shared maintenance was used after completed W222 run `50297408976`.
+  No Windows/site/server code was changed by this task.
+- Owner-channel approval/delivery commit
+  `f2764adcee72783210da55c187e606c7f2db0077`.
+- Trusted delivery `50363611647`, job `155371830755`: SUCCESS.
+  Receipt 18 December 18:44:17 UTC / 21:44:17 Moscow, owner-only /
+  https_verified=true. Versioned/latest anonymous401 and authorized200 verified
+  by the trusted consumer including complete bytes/SHA256. Independent Work
+  versioned anonymous request also returned401.
+- ZIP 2,518,559 bytes; SHA256
+  `2d50e81e6ef200337be13a60ea900f7a0164a34dbf2928fc2fa4fa6833a11551`.
+- Owner download:
+  https://celikom.com/downloads/extension/celikom-extension-0.4.109.zip
+- `public_stable` remains null. No customer release or Store submission.
+  Actual listening on the owner's impaired VPN remains pending. Limited
+  bandwidth can still delay preparation; no instant start under arbitrary
+  loss/throughput is promised. Normal fast-path startup has no added fixed wait.
+- Replace files in the same unpacked-extension folder, reload extension and
+  Yandex tab once; keep the installation/session.

@@ -1,3 +1,18 @@
+Latest extension checkpoint: **0.4.109**, 18 December 2026.
+Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.109.zip
+Read `CELIKOM-EXTENSION-109-INITIAL-TRANSFER-RECOVERY-20261218.md` first. Owner
+authorized a narrow initial-preparation fix after the impaired-VPN export.
+No Retry based on preparation age alone; queued duplicate Start preserves the
+same operation. Validated commits renew reserve inactivity, bounded in-flight
+requests own their deadlines. Exhausted transport can retain nonzero verified
+offset in PREPARING for two bounded reconnect cycles; real denial/protocol/
+identity errors and expiry still fail closed. No new fixed startup wait.
+580 tests/build/manifest/security and actual Chromium decoder regression PASS;
+independent spool and owner HTTPS verification PASS. Owner VPN listening pending.
+Do not declare all VPNs fixed or the original route slowdown explained. No auth,
+Android, Windows, server, customer or Store changes. 0.4.108 browser run ultimately
+cancelled during environment preparation; its decoder test was skipped, not PASS.
+
 Latest extension checkpoint: **0.4.108**, 17 December 2026.
 Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.108.zip
 Read `CELIKOM-EXTENSION-108-VPN-BUFFER-RECOVERY-20261217.md` first. Owner explicitly
