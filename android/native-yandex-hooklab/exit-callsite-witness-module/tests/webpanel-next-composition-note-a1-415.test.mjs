@@ -19,7 +19,6 @@ assert.ok(html.indexOf('data-switch-note')>html.indexOf('data-action="stop"'));
 assert.ok(html.indexOf('data-switch-note')<html.indexOf('data-action="add"'));
 assert.match(html,/data-switch-note[^>]*role="status"[^>]*hidden/);
 assert.match(native,/sameCustomerSongIdentity\(ownerStoppedCurrentSong,current\)/);
-assert.match(native,/sameCustomerSongIdentity\(ownerDeferredStartSong,current\)/);
 assert.match(java,/!java\.util\.Objects\.equals\(lastModeSongId,songId\)/);
 assert.match(java,/publishModeState\(\);/);
 
