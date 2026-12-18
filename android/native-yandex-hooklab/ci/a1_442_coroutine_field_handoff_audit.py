@@ -21,6 +21,7 @@ prev = prior.prev
 audit = prev.audit
 FIELD_GET = frozenset((0x54, 0x62))  # iget-object, sget-object
 FIELD_PUT = frozenset((0x5b, 0x69))  # iput-object, sput-object
+NO_DEST_FIELD_STORES = frozenset(range(0x59, 0x60)) | frozenset(range(0x67, 0x6e))
 COROUTINE_NAMES = frozenset(("invokeSuspend", "resumeWith", "create"))
 MAX_TRACKED_STATE = 8192
 MAX_SOURCE_METHODS = 7
@@ -111,7 +112,7 @@ def trace_return_object(dex, code_off, invoke_pc):
                 remaining.add(to_reg)
         elif op == 0x1f:  # cast preserves identity
             pass
-        elif op in FIELD_PUT or op in audit.INVOKES or op in (
+        elif op in NO_DEST_FIELD_STORES or op in audit.INVOKES or op in (
             0x00, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x26, 0x27,
         ) or 0x28 <= op <= 0x3d or 0x4b <= op <= 0x51:
             pass
