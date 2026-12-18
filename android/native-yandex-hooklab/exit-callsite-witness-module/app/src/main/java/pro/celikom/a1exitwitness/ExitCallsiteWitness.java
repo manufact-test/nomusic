@@ -12024,20 +12024,42 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"refresh_failed".equals(code)?"СБОЙ СЕССИИ"
                 :"activation_failed".equals(code)?"СБОЙ АКТИВАЦИИ"
                 :"ОШИБКА";
+            boolean superseded;
             synchronized(ExitCallsiteWitness.this) {
-                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
-                    emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
-                        "SUPERSEDED_BY_NEWER_OWNER_INTENT");
-                    return;
-                }
+                superseded=ownerManualStopped
+                    ||ownerNextTrackIntentGeneration!=nextTrackIntent;
+                // A newer manual Start could have arrived while activation
+                // was in flight. Do not retain a stuck inFlight latch.
                 ownerAutoStartInFlight=false;
-                // A failed refresh may already have rotated the token on the
-                // server. Never automatically replay it from an activity resume.
-                ownerStartRequiresLogin="login_required".equals(code)
-                    || "refresh_failed".equals(code);
-                ownerAutoStartStatus=status;
-                ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
-                    :System.currentTimeMillis()+15000L;
+                if(!superseded) {
+                    // A failed refresh may already have rotated the token on
+                    // the server. Never replay it from activity resume.
+                    ownerStartRequiresLogin="login_required".equals(code)
+                        || "refresh_failed".equals(code);
+                    ownerAutoStartStatus=status;
+                    ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
+                        :System.currentTimeMillis()+15000L;
+                }
+            }
+            if(superseded) {
+                emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
+                    "SUPERSEDED_BY_NEWER_OWNER_INTENT");
+                if(!ownerManualStopped) {
+                    // The newer Start was coalesced behind the in-flight
+                    // activation. If that activation succeeded, honor the
+                    // latest pin; otherwise make one new bounded attempt.
+                    if(control.enabled()) {
+                        ownerAutoStartStatus="ВКЛ";
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        NativeCurrentSong.Snapshot latest=ownerManualStartSong;
+                        if(latest!=null)
+                            requestManualCurrentTrackStart(activity,control,latest);
+                    } else {
+                        ownerAutoStartRetryAfterMs=0L;
+                        autoStartOwnerIfSession(activity);
+                    }
+                }
+                return;
             }
             if("enabled".equals(code)) {
                 // Capture the exact user-pinned snapshot before any replay. On
