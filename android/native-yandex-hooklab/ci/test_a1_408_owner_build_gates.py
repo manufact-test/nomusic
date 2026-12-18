@@ -37,10 +37,13 @@ class BuildGate(unittest.TestCase):
         self.assertIn("CELIKOM-A1-415-24025574-NEXT-COMPOSITION-STOPSTART-HONOR50-20261218.apk",EXPORT)
         self.assertIn('output_version in ("405","406","407","408")',EXPORT)
 
-    def test_fresh_source_one_exact_existing_yandex_player(self):
-        self.assertIn('getDeclaredMethod(\n                    "e",source,long.class)',SOURCE)
-        self.assertIn("chain.proceed(exactArgs)",SOURCE)
-        self.assertIn("ownerFreshSourceReplay.recordOriginalSelection(",SOURCE)
+    def test_historical_fresh_source_is_disabled_for_original_audio(self):
+        # A1-415 manual controls never call the failed same-track replay.
+        # A1-416 removes its global source-setter interception entirely.
+        self.assertNotIn('getDeclaredMethod(\n                    "e",source,long.class)',SOURCE)
+        self.assertNotIn("chain.proceed(exactArgs)",SOURCE)
+        self.assertNotIn("ownerFreshSourceReplay.recordOriginalSelection(",SOURCE)
+        self.assertIn("private final boolean nav29FreshSourcePositionHooked=false;",SOURCE)
         self.assertIn("selected!=latest",FRESH)
         self.assertIn("source==ticket.before.previousSource",RENDER)
         self.assertIn("samePlayer.player.get()!=ticket.initialPlayer.get()",RENDER)
