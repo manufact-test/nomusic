@@ -84,7 +84,10 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
         }, "successors": {0: [3], 3: [4], 4: [6], 6: [9], 9: []}}
         with patch.object(target.audit, "build_dex_control_flow", return_value=cfg), \
              patch.object(target.audit, "invoke_registers", return_value=[1]):
-            row = target.trace_return_object(object(), 100, 0)
+            class FakeDex:
+                def method(self, index):
+                    return ("Lretrofit2/Call;", "enqueue", "(Lretrofit2/Callback;)V")
+            row = target.trace_return_object(FakeDex(), 100, 0)
         self.assertTrue(row["result_move_seen"])
         self.assertEqual(row["result_invoke_uses"], 1)
         self.assertEqual(row["result_return_sites"], 1)
