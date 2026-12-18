@@ -33,7 +33,7 @@ User explicitly permits the currently playing track to restart or position to ch
 ## Tests and CI
 
 - JVM decision model: **11 PASS**, [CI run 50403370483](https://github.com/manufact-test/nomusic/actions/runs/50403370483).
-- Real-source connection/revocation contracts: **8 PASS**, plus the above 11 JVM tests **PASS** in [run 50403523707](https://github.com/manufact-test/nomusic/actions/runs/50403523707). This includes cached-original negative, account change, Stop race, duplicate Start, no signed first-open, fresh selected source and no seek requirement.
+- Real-source connection/revocation contracts: **9 PASS** (including repeated Start during in-flight activation), and 11 JVM tests **PASS** on the latest tested sources in [run 50403971379](https://github.com/manufact-test/nomusic/actions/runs/50403971379). Earlier base run [50403523707](https://github.com/manufact-test/nomusic/actions/runs/50403523707) was also green. Includes cached-original negative, account change, Stop race, duplicate Start, no signed first-open, fresh selected source and no seek requirement.
 - Android `:app:compileDebugJavaWithJavac` workflows (NO assemble/APK): [full run 50403245618](https://github.com/manufact-test/nomusic/actions/runs/50403245618), [lean run 50403688329](https://github.com/manufact-test/nomusic/actions/runs/50403688329). Their final status must be checked before transfer.
 - Historical `test_a1_437_next_track_controls.py` enforces the **now rescinded** NEXT_ONLY product restriction and frozen old `NativePublisherTransport.java` blob. It is not a valid passing gate for this explicitly authorized P0 experiment; keep that historic test untouched and validate the new P0 suite.
 
