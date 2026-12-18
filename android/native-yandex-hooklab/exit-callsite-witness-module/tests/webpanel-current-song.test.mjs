@@ -601,3 +601,31 @@ assert.equal(requestUi.q("[data-action=add]").disabled,false,
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
 assert.match(requestUi.q("[data-suggest-result-note]").textContent,/отправлена на модерацию/);
 assert.equal(requestUi.q("[data-suggest-submit]").hidden,true);
+
+
+// A1-443: the actual embedded mobile UI must never show duplicate transient
+// suggestion-success/checking captions; the result card is the only success UI.
+const typographicCSS = JSON.parse(javaSource.match(
+  /private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");/s
+)[1]);
+assert.match(typographicCSS, /-webkit-hyphens:auto/);
+assert.match(typographicCSS, /overflow-wrap:break-word/);
+assert.equal(typographicCSS.includes("overflow-wrap:anywhere"), false,
+  "Mobile custom selector must not slice Russian words arbitrarily");
+assert.equal(script.includes("Проверяем, не предложена ли песня ранее"), false);
+assert.equal(script.includes("Спасибо! Предложение отправлено."), false);
+const silentUi = buildRenderer();
+silentUi.q("[data-suggest-panel]").hidden = false;
+silentUi.q("[data-upload-panel]").hidden = true;
+silentUi.renderCurrentSong(payload({modeEnabled: true, connectionStatus: "original"}));
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
+silentUi.setSuggestionStatus("pending");
+assert.equal(silentUi.q("[data-suggest-result]").hidden,false);
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
+  "A proposal confirmation must never render a second thank-you caption");
+assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
+assert.match(script,/function clearSupportDraft\(\)/);
+assert.match(script,/\[data-support-description\]/);
+assert.match(script,/\[data-support-category\]/);
+assert.match(script,/addEventListener\("change",clearSupportDraft\)/);
+console.log("A1_443_MOBILE_TYPOGRAPHY_AND_SINGLE_CONFIRMATION_PASS");
