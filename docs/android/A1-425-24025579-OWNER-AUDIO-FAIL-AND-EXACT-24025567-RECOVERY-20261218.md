@@ -26,3 +26,12 @@ Isolation branch: `recovery/android-a1-425-24025580-audio-baseline-20261218`, cr
 First HONOR 50 check: playback of an earlier owner-verified approved CELIKOM song **before clicking Stop/Start**, then natural next eligible song. If original audio remains, P0 stays FAIL, original patch is NOT fixed even by source rollback. Do not proceed to P1 until owner hears normal CELIKOM. Buttons in this recovery branch retain 24025567's limitation: they do not reliably switch the already-open audio.
 
 **No false acoustic PASS. Do not leak owner's diagnostic.**
+
+## Verified private 24025580 APK — NOT phone-sound verified
+
+- Exact isolated source/CI commit `f496dd2e3113edc2e658fdd07d651ccd13fbcfec`, branch `recovery/android-a1-425-24025580-audio-baseline-20261218` created from owner-audible `ecfd55...` with **zero runtime module source edits** (direct GitHub compare).
+- Private owner signed Actions [run #50291639366](https://github.com/manufact-test/nomusic/actions/runs/50291639366): both validation and build-and-deliver **SUCCESS**. Single [artifact #17225325140](https://github.com/manufact-test/nomusic/actions/runs/50291639366/artifacts/17225325140).
+- Filename `CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk`; exact APK size **72,024,044 bytes**, SHA256 `efde7dd9591793272fa64a4a13f2e3c227605b64964e7a069c92efbbf5f94d37`, independently extracted and matched against private artifact `BUILD-PROVENANCE.json` and SHA256SUMS.
+- versionCode `24025580`, package `pro.celikom.yandex.nativeclonelab`, signer/installed SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `apksigner` **PASS**, UPDATE_EXISTING only.
+- Compared actual APK contents against 24025579: the original `assets/lspatch/origin.apk` is **byte-identical** (SHA256 `1d0527a1b63e4d6eab7671258ec42a87e6e36b53e2c1f352c25a5b6f8ffb1b56`) and original `loader.dex` byte-identical (SHA256 `16f544f449bb75e3147886314a5c3f66b0ef7da53e1e07715efbcbd77bbb70ac`). Only the own embedded `pro.celikom.a1exitwitness.apk` module returned to the old known-audible source version.
+- **No owner acoustic result on 24025580 yet.** The baseline was last owner-audible in 24025567, but a new session may still fail; if so, P0 remains OPEN. P1 mid-song seamless Stop/Start is not implemented. Private raw diagnostics are not published.
