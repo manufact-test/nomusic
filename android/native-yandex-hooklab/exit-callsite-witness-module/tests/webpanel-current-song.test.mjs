@@ -55,9 +55,13 @@ const buildRenderer = new Function([
   "};",
   "let signed = true, enabled = false, uploading = false, chosen = false;",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
+  "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\";",
+  "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
-  "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; }, get state() { return currentSongState; } };"
+  "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
+  "setSuggestionStatus(status) { suggestionRequestKey=suggestionIdentity();suggestionRequestState=status;renderCurrentSong(currentSongState); },",
+  "get state() { return currentSongState; } };"
 ].join("\n"));
 
 const ui = buildRenderer();
@@ -581,3 +585,19 @@ assert.equal(nextTrackUi.q("[data-mode-note]").dataset.kind,"error");
 assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
 assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
+
+
+// A1-442: a submitted REQUEST only affects the proposal form. The original
+// audio/version label and ability to upload a NEW version remain unchanged.
+const requestUi = buildRenderer();
+requestUi.q("[data-suggest-panel]").hidden=false;
+requestUi.q("[data-upload-panel]").hidden=true;
+requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
+  connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
+requestUi.setSuggestionStatus("pending");
+assert.equal(requestUi.q("[data-version-status]").textContent,"Версия ещё не загружена");
+assert.equal(requestUi.q("[data-action=add]").disabled,false,
+  "An already requested song must still accept a real audio upload");
+assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
+assert.match(requestUi.q("[data-suggest-result-note]").textContent,/отправлена на модерацию/);
+assert.equal(requestUi.q("[data-suggest-submit]").hidden,true);

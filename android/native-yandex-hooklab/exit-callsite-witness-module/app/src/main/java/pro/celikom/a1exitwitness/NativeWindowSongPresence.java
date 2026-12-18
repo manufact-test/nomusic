@@ -624,12 +624,9 @@ final class NativeWindowSongPresence {
         return "METADATA_WITH_ALBUM";
     }
 
-    /** Exact GET can carry pending track_requests separately from audio status. */
+    /** A proposal request must not masquerade as an uploaded audio version. */
     static String exactCatalogueStatus(String status,String requestStatus,String state) {
-        if("none".equals(status)
-                &&("pending".equals(requestStatus)||"requested".equals(state)))
-            return "pending";
-        return status;
+        return status; // request_status is queried and shown inside Suggest only.
     }
 
     /** Single fail-closed CTA predicate used by the real Android status consumer. */
