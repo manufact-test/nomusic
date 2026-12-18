@@ -116,6 +116,10 @@ try {
             ['Authorization'=>'Bearer '.$cfg['test_api_token']])->status===401,
             'Legacy QA token cannot bypass commercial entitlement');
         expect($app->handle('GET','/api/v1/resolve',$track)->status===401,'Anonymous resolve denied');
+        $trialOnlyCfg=$cfg; $trialOnlyCfg['paid_entitlement_enabled']=false;
+        expect((new Application($trialOnlyCfg))->handle('GET','/api/v1/resolve',$track,
+            ['Authorization'=>'Bearer '.$cfg['test_api_token']])->status===401,
+            'Trial-only account gate also refuses QA token');
         $pdo->prepare('UPDATE user_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE id=?')->execute([$sid]);
         expect(!(new AudioAccessService($pdo,true))->allowed($sid),'Revoked session immediately loses audio');
         expect($app->handle('GET','/api/v1/resolve',$track,$headers)->status===401,'Revoked paid session cannot resolve');

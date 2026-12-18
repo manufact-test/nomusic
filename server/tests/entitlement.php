@@ -188,9 +188,15 @@ try {
         expect($paidApp->handle('GET', $path, $signed, ['Range'=>'bytes=0-3'])->status===206,
             'Commercial gate keeps session-bound trial Range working');
         $testHeaders=['Authorization'=>'Bearer '.$cfg['test_api_token']];
-        $legacy=json_decode($app->handle('GET','/api/v1/resolve',$query,$testHeaders)->body,true);
+        $qaConfig=$cfg; $qaConfig['entitlement_enabled']=false;
+        $qaApp=new Celikom\Application($qaConfig);
+        $legacy=json_decode($qaApp->handle('GET','/api/v1/resolve',$query,$testHeaders)->body,true);
         parse_str((string)parse_url($legacy['audio_url'],PHP_URL_QUERY),$unsignedSession);
         expect(!isset($unsignedSession['sid']),'Legacy QA token creates sid-less URL before activation');
+        expect($app->handle('GET',$path,$unsignedSession)->status===403,
+            'Three-day trial mode refuses legacy signed sid-less URL');
+        expect($app->handle('GET','/api/v1/resolve',$query,$testHeaders)->status===401,
+            'Enabled account paywall refuses legacy QA token before payment launch');
         expect($paidApp->handle('GET',$path,$unsignedSession)->status===403,
             'Commercial mode refuses signed legacy sid-less URL');
         expect($paidApp->handle('GET','/api/v1/resolve',$query,$testHeaders)->status===401,

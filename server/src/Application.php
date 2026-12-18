@@ -406,7 +406,8 @@ final class Application
             return (new AudioController($this->catalog(), $this->storage(), $this->tokens(),
                 ($this->config['entitlement_enabled'] ?? false)
                     ? new AudioAccessService($this->database(), (bool)($this->config['paid_entitlement_enabled'] ?? false)) : null,
-                (bool)($this->config['paid_entitlement_enabled'] ?? false)))->handle($method, (int) $match[1], $query, $headers);
+                (bool)(($this->config['entitlement_enabled'] ?? false)
+                    || ($this->config['paid_entitlement_enabled'] ?? false))))->handle($method, (int) $match[1], $query, $headers);
         }
         return Response::json(404, ['error' => 'not_found']);
     }
@@ -425,8 +426,10 @@ final class Application
 
     private function authorized(array $headers): bool
     {
-        // Private QA credentials must not become a commercial entitlement bypass.
-        if ($this->config['paid_entitlement_enabled'] ?? false) return false;
+        // A private Stage0 QA token must never bypass an enabled account paywall,
+        // even while the eventual paid provider is still disabled.
+        if (($this->config['entitlement_enabled'] ?? false)
+            || ($this->config['paid_entitlement_enabled'] ?? false)) return false;
         $token = $this->config['test_api_token'];
         // Private test access until the account and entitlement stages.
         return strlen($token) >= 24 && hash_equals('Bearer ' . $token, $headers['authorization'] ?? '');
