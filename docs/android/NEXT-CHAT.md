@@ -1,4 +1,20 @@
-# A1-437 next-track-only Start/Stop: SIGNED v24025586 CANDIDATE IN PREPARATION (18 Dec 2026)
+# CURRENT — A1-438 Stop→Start next-track audio regression (18 Dec 2026)
+
+**Status:** partial A1-438 source patch + PASS test-only validation. **P0 AUDIO IS NOT FIXED / NO NEW APK.** Do not install an assumed v87, do not claim acoustic success based on mode enabled or CI. The currently installed owner version remains signed `24025586`.
+
+**Current isolated branch:** `fix/android-a1-438-start-recovery-panel-stability-20261218`, forked from the exact v86 APK source `a1a9c348d1da680e40a79421fb099503b668f9fd`. Follow its LIVE HEAD, not a copied hash from this handoff. Do not mix with A1-405 Passport side branch or website/Chrome tasks.
+
+**Full current requirement and evidence:** [A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md](A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md).
+
+**Source-level P0 breakthrough (private original owner diagnostic already read; raw text NOT in GitHub):** Three correlations for songs subsequently approved after Start had already completed ORIGINAL `FILEINFO_REQUEST→RESPONSE_GRANT OWNER_DISABLED→FILEINFO_GRANT UNAVAILABLE` **during Stop**. Later Start acquired new signed grants but had no new FileInfo responses/DTO patch before the prepared original audio played. The original source/DTO was prefetched while Stop was selected; re-enabling control does not magically rebind it. `STRICT_JOIN_STALE` existed on the pre-Stop successful track and is NOT independently root-causal. The exact safe future-only rebind/invalidate boundary must be demonstrated in source and on owner phone; no blind Exo, Cipher, player.stop, seek or current-item reload.
+
+**Implemented in this isolated branch (not shipped):** short-lived session/song/edition-scoped VERIFIED catalogue status cache (without sound grant), stable native popup C repeated opening and CTA state, account-scoped cached permission display with live revalidation for diagnostics export, hidden by default Start/Stop one-line feedback with honest activation error, Java+JS regressions. Read-only owner token digest used solely as UI cache scope; existing Stop/Start audio behavior untouched. All source code uses existing private backend; no server or Passport changes. Full status/security/JS/JVM test-only workflow [#50364949695](https://github.com/manufact-test/nomusic/actions/runs/50364949695) PASS. This does **not** prove audio, Gradle installation or user UI acoustics.
+
+**Next execution (P0 first):** trace whether a previously STOP-prepared original upcoming source can be safely invalidated/rebound only when it becomes **the next track** (without current playback mutations). Determine positive exact-track/album/edition/owner/period proof, life-cycle safe cache invalidation, network readiness, stale callbacks and no audio pauses; require test for STOP prefetch→START approved without new FileInfo request (currently FAIL). Keep frozen v85 source path and current Stop success. When P0 is genuinely fixed, run owner Gradle, identity/privacy/Passport/JVM/JS tests, then sign ONE `UPDATE_EXISTING` private APK with **versionCode>24025586**, unchanged package/signature, obtain acoustic verdict from owner phone. Never commit private diagnostics or publish Store.
+
+---
+
+## Historical A1-437 / v24025586 release candidate (owner audio verdict superseded; NOT ACCEPTED)
 
 **Owner requirement:** retain owner-audible v85 CELIKOM substitution, stop pausing Yandex, make Start/Stop control **future track replacement only**, not live PCM/source switch; display explicit Russian notice that the already playing song does NOT switch, original / CELIKOM applies from the **next track**. Owner is away; do not request new actions or another device. Private UPDATE_EXISTING APK only, NO Store.
 
