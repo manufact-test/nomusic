@@ -27,9 +27,8 @@ class A1429KnownAudibleSource(unittest.TestCase):
         for name, expected in KNOWN_GOOD.items():
             with self.subTest(name=name):
                 data = (JAVA / name).read_bytes()
-                actual = hashlib.sha1(
-                    f"blob {len(data)}\\0".encode().replace(b"\\0", b"\\x00") + data
-                ).hexdigest()
+                payload = b"blob " + str(len(data)).encode("ascii") + bytes((0,)) + data
+                actual = hashlib.sha1(payload).hexdigest()
                 self.assertEqual(actual, expected)
 
     def test_start_stop_buttons_are_original_working_control_logic(self):
