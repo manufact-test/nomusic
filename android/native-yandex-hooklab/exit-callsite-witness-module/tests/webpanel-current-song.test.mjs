@@ -55,7 +55,7 @@ const buildRenderer = new Function([
   "};",
   "let signed = true, enabled = false, uploading = false, chosen = false;",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
-  "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\";",
+  "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\", suggestionSubmitting = false, suggestionFailure = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
   modeRendererSource,
   rendererSource,
@@ -629,3 +629,42 @@ assert.match(script,/\[data-support-description\]/);
 assert.match(script,/\[data-support-category\]/);
 assert.match(script,/addEventListener\("change",clearSupportDraft\)/);
 console.log("A1_443_MOBILE_TYPOGRAPHY_AND_SINGLE_CONFIRMATION_PASS");
+
+
+// Checking stays silent; genuine server errors persist until the next check.
+silentUi.setSuggestionStatus("checking");
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
+assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
+silentUi.setSuggestionStatus("error");
+assert.equal(silentUi.q("[data-suggest-note]").hidden,false);
+assert.match(silentUi.q("[data-suggest-note]").textContent,/Не удалось проверить/);
+
+// Execute the exact support-selector change handler with a minimal DOM,
+// proving both selection types discard the old text and stale status.
+const supportBegin=script.indexOf('const kind=q("[data-support-kind]");');
+const supportEnd=script.indexOf('q("[data-support-send]")?.addEventListener',supportBegin);
+assert.ok(supportBegin>0&&supportEnd>supportBegin);
+const supportFragment=script.slice(supportBegin,supportEnd);
+const supportHarness=new Function([
+  "const elements=new Map();",
+  "function q(selector){if(!elements.has(selector))elements.set(selector,{",
+  "  value:'',hidden:true,textContent:'',dataset:{},listeners:{},",
+  "  addEventListener(event,callback){this.listeners[event]=callback;}",
+  "});return elements.get(selector);}",
+  "function show(selector,yes){q(selector).hidden=!yes;}",
+  "function note(selector,value){const el=q(selector);el.textContent=value;el.hidden=!value;}",
+  supportFragment,
+  "return {q,fire(selector){q(selector).listeners.change();}};"
+].join("\n"))();
+supportHarness.q("[data-support-kind]").value="song";
+supportHarness.q("[data-support-description]").value="Старое обращение";
+supportHarness.q("[data-support-note]").textContent="Старый ответ";
+supportHarness.q("[data-support-note]").hidden=false;
+supportHarness.fire("[data-support-kind]");
+assert.equal(supportHarness.q("[data-support-description]").value,"");
+assert.equal(supportHarness.q("[data-support-note]").hidden,true);
+assert.equal(supportHarness.q("[data-support-song-fields]").hidden,false);
+supportHarness.q("[data-support-description]").value="Другая категория";
+supportHarness.fire("[data-support-category]");
+assert.equal(supportHarness.q("[data-support-description]").value,"");
+console.log("A1_443_SUPPORT_DRAFT_CHANGE_AND_ERROR_FEEDBACK_PASS");
