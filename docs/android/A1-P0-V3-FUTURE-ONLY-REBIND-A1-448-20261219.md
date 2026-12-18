@@ -30,3 +30,14 @@ Read-only signed checker `ci/a1_449_t0_future_only_internal_paths.py` + нега
 ### Главному чату и телефону
 
 До полного V3-G1/G2/G3 + unit/compile **не переносить ничего** в `integration/android-a1-main-app-fixes-20261219` и **не выпускать APK**. Акустический тест на HONOR 50 нужен лишь после безопасной сборки главного чата с явно доказанной future-only точкой; P0 PASS только после Stop→next original; Start→next approved CELIKOM; 2–3 subsequent approved; current uninterrupted; stale/offline/skip tests.
+
+## A1-449 — результаты 7 original T0 callers (подписано)
+
+[**Signed CI #50398331704 — SUCCESS**](https://github.com/manufact-test/nomusic/actions/runs/50398331704), 4 новых отрицательных теста PASS, подписанный pinned publisher XAPK/16 splits, всё исключительно read-only.
+
+- **7** original `T0` invoke sites / distinct callers.
+- **2** известные whole-source setters `d.e/d.T` не рассматриваем как future-only.
+- У **5** остальных: **4** имеют `List` formal argument, **0** single `LSl6` source formal, **0** публичный MediaItem formal, **1** строит singleton, **0** напрямую вызывает очередь `h`, **0** напрямую пишет queue fields, **1** прямо пишет player fields. Три/четыре списка — **структурные кандидаты**, не проверенный future holder.
+- **No-GO для интеграции сейчас:** ни один метод ещё не доказан как сохраняющий current Period/position, повторно создающий original FileInfo для N+1 или не-opened future Source. Не вызывать методы по индексу списка/имени.
+
+**A1-450 — следующий строгий тест:** только эти 7 `T0`-callers: проверить точный регистр `List` и `int` параметра до вызова `T0`; если это лишь whole-list commit, не принимать за targeted replacement. Анализатор `ci/a1_450_t0_argument_witness.py`, negative tests, signed CI в экспериментальной ветке. Даже положительный register witness требует V3-G1/G2/G3.
