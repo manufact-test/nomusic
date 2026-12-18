@@ -75,24 +75,28 @@ final class NativePublisherTransport {
         private final boolean playFromId,prepareAndPlay;
         private final long originalPositionMs;
         private final boolean seekSupported;
+        private final boolean positionOptional;
         private final String failure;
         private boolean dispatched,positionSeekDispatched;
         private long positionSeekRequestedAtMs=-1L;
         private ReloadTicket(MediaController.TransportControls controls,String mediaId,
                 boolean playFromId,boolean prepareAndPlay,long originalPositionMs,
-                boolean seekSupported,String failure) {
+                boolean seekSupported,boolean positionOptional,String failure) {
             this.controls=controls;this.mediaId=mediaId;this.playFromId=playFromId;
             this.prepareAndPlay=prepareAndPlay;this.originalPositionMs=originalPositionMs;
-            this.seekSupported=seekSupported;this.failure=failure;
+            this.seekSupported=seekSupported;this.positionOptional=positionOptional;
+            this.failure=failure;
         }
         static ReloadTicket unavailable(String reason) {
-            return new ReloadTicket(null,null,false,false,-1L,false,reason);
+            return new ReloadTicket(null,null,false,false,-1L,false,false,reason);
         }
         boolean available() {
             return failure==null&&controls!=null&&mediaId!=null&&!mediaId.isEmpty()
-                &&(playFromId||prepareAndPlay)&&originalPositionMs>=0L&&seekSupported;
+                &&(playFromId||prepareAndPlay)
+                &&(positionOptional||(originalPositionMs>=0L&&seekSupported));
         }
         boolean canDispatch() { return available()&&!dispatched; }
+        boolean canRestorePosition() {return originalPositionMs>=0L&&seekSupported;}
         String unavailableReason() {return failure==null?"AVAILABLE":failure;}
         String mediaId() {return mediaId;}
         String callbackName() {
@@ -118,6 +122,7 @@ final class NativePublisherTransport {
         synchronized String seekToOriginalPosition() {
             if(!available())return unavailableReason();
             if(!dispatched)return "RELOAD_NOT_DISPATCHED";
+            if(!canRestorePosition())return "ORIGINAL_POSITION_UNAVAILABLE";
             if(positionSeekDispatched)return "ORIGINAL_POSITION_ALREADY_SEEKED";
             try {
                 controls.seekTo(originalPositionMs);
@@ -143,8 +148,22 @@ final class NativePublisherTransport {
         long originalPositionMs() { return originalPositionMs; }
     }
 
+    /** Recreate the current source on an explicit Start even when position/seek
+     * is unavailable. A verified callback + fresh FileInfo/DTO/open is still
+     * required before the caller can call the result a source-level success.
+     * Restore keeps its historical strict position requirement. */
+    static ReloadTicket prepareReselect(MediaSession session,
+            NativeCurrentSong.Snapshot pinned) {
+        return prepareInternal(session,pinned,true);
+    }
+
     static ReloadTicket prepareRestore(MediaSession session,
             NativeCurrentSong.Snapshot pinned) {
+        return prepareInternal(session,pinned,false);
+    }
+
+    private static ReloadTicket prepareInternal(MediaSession session,
+            NativeCurrentSong.Snapshot pinned,boolean positionOptional) {
         MediaController controller=verified(session,pinned);
         if(controller==null)return ReloadTicket.unavailable("NO_EXACT_SESSION");
         try {
@@ -164,12 +183,13 @@ final class NativePublisherTransport {
             if(!playFromId && !prepareAndPlay)
                 return ReloadTicket.unavailable("REPREPARE_NOT_SUPPORTED");
             long originalPositionMs=currentPositionMs(session,pinned);
-            if(originalPositionMs<0L)
+            boolean canSeek=advertises(state,PlaybackState.ACTION_SEEK_TO);
+            if(!positionOptional&&originalPositionMs<0L)
                 return ReloadTicket.unavailable("ORIGINAL_POSITION_UNAVAILABLE");
-            if(!advertises(state,PlaybackState.ACTION_SEEK_TO))
+            if(!positionOptional&&!canSeek)
                 return ReloadTicket.unavailable("ORIGINAL_POSITION_SEEK_NOT_SUPPORTED");
             return new ReloadTicket(controls,rawMediaId,playFromId,prepareAndPlay,
-                originalPositionMs,true,null);
+                originalPositionMs,canSeek,positionOptional,null);
         } catch(Throwable ignored) {
             return ReloadTicket.unavailable("TRANSPORT_UNAVAILABLE");
         }
