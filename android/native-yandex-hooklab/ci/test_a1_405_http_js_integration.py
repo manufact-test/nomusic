@@ -101,7 +101,7 @@ class Fixture(BaseHTTPRequestHandler):
             if title == "Два издания":
                 result = {"status": "unknown", "reason": "ambiguous"}
             elif title == "Уже предложено":
-                # Metadata lookup must normalize pending track_requests just like exact-ID lookup.
+                # Request history is independent of audio-version status and upload eligibility.
                 result = {"status": "none", "request_status": "pending", "state": "requested",
                           "track_id": "9109", "match": "unique_catalogue_metadata"}
             elif (title, artist, album) not in catalogue:

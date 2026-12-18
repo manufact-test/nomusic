@@ -889,7 +889,9 @@ final class NativeCelikomWebPanel {
                 final String publisherId=publisherForAction(pinned);
                 if(!control.hasSession()||pinned==null||!songState.same(pinned,false)
                         ||!matchesPublisherForAction(pinned,publisherId)) {
-                    send("suggest-presence",json("status","error"));
+                    send("suggest-presence",json("status","error",
+                        "id",pinned==null?"":pinned.id,
+                        "revision",pinned==null?-1L:pinned.revision,"ownerEpoch",requestEpoch));
                     return;
                 }
                 final long requestGeneration=++suggestionPresenceGeneration;

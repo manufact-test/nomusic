@@ -170,7 +170,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("canonical-conflict","Café e\u0301","Conflict","",187000,
                 "unknown",null,true,false,false),
             new Case("metadata-request-pending","Уже предложено","Artist","",188000,
-                "pending","9109",true,false,false),
+                "none","9109",true,false,true),
             new Case("numeric-two-artists","Хлоп-Хлоп","Птаха, GUF","Город дорог",163360,
                 "approved","42498648",true,false,false),
             new Case("owner-featured","Сверху видно всё (feat. TanDem Foundation)",
@@ -249,16 +249,16 @@ public final class NativeWindowStatusHttpFixtureRunner {
         must("none".equals(presence.view().status),"Exact NONE with unknown duration");
         System.out.println(payload(presence,undurationed,seq+2,seq+2,owner,false));
 
-        // Exact endpoint keeps pending track_requests in request_status even
-        // when there is no replacement audio. UI must show PENDING, not NONE.
+        // A pending track request does not mean the audio version was uploaded.
+        // Upload remains available, while Suggest checks request history separately.
         Case exactRequest=new Case("noncanonical-exact-request",
             "Уже предложена","Artist","",185000,
-            "pending","9902",true,false,false);
+            "none","9902",true,false,true);
         presence.observe(exactRequest.id,"9902",seq+3,owner,true,
             exactRequest.title,exactRequest.artist,exactRequest.album,exactRequest.duration);
         waitForResult(presence);
-        must("pending".equals(presence.view().status),
-            "Exact pending track_request must close both CTA buttons");
+        must("none".equals(presence.view().status),
+            "Exact pending track_request must not mask uploadable missing version");
         System.out.println(payload(presence,exactRequest,seq+3,seq+3,owner,false));
 
         // Owner epoch invalidates any prior metadata response, including A->B->A.
