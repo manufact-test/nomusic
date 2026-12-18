@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""A1-414: READ-ONLY survey of original upper-level playback refresh commands.
+
+Searches the exact publisher-signed original for high-level quality/refresh/
+network-recovery/MediaSession actions rather than altering CELIKOM playback.
+Reports opaque tokens, fixed roles and direct signed FileInfo/Player edges,
+never vendor code, original member names, URLs, track data or APK bytes.
+A static call graph is *not* an acoustic or same-song proof.
+"""
+from __future__ import annotations
+import argparse
+from collections import Counter, defaultdict
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import zipfile
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+import audit_native_selected_item_handoff as audit
+import lft2_class_inspection as trusted
+import a1_414_signed_current_mediaitem_reload_audit as original
+import a1_414_signed_item_fileinfo_reachability_audit as reach
+
+CATEGORIES={
+    "QUALITY": ("quality", "bitrate", "lossless", "hifi", "hires", "flac", "soundquality"),
+    "REFRESH": ("refresh", "reload", "revalidate", "invalidate", "renew"),
+    "RECOVERY": ("reconnect", "retry", "recovery", "recover", "fallback"),
+    "NETWORK": ("networkchange", "connectivitychange", "onavailable", "onlost"),
+}
+SESSION_COMMANDS={
+    "onCustomAction", "onCommand", "sendCommand", "sendCustomAction",
+    "onPrepareFromMediaId", "onPlayFromMediaId",
+}
+MAX_CANDIDATE_BODIES=2500
+MAX_REPORT_ROWS=30
+MAX_CALLS_PER_METHOD=2000
+MAX_SEMANTIC_DIRECTED_EDGES=200000
+MAX_METHODS=300000
+
+def semantic_categories(method):
+    owner,name,_=method
+    search=owner.lower()+" "+name.lower()
+    # Restrict obfuscated method names to owners in explicit playback or
+    # publisher packages; broad generic runtime "retry" is not a candidate.
+    if not (owner.startswith(("Lcom/yandex/music/","Lru/yandex/music/"))
+            or owner in original.PLAYER_ROOTS
+            or name in SESSION_COMMANDS):
+        return []
+    flags=[category for category,words in CATEGORIES.items()
+           if any(word in search for word in words)]
+    if name in SESSION_COMMANDS:
+        flags.append("MEDIASESSION")
+    return flags
+
+def invocation_profile(dex, code):
+    calls=Counter()
+    for _pc,op,words in audit.instructions(dex,code):
+        if op not in audit.INVOKES:continue
+        target=dex.method(words[1])
+        calls[target]+=1
+        if sum(calls.values())>MAX_CALLS_PER_METHOD:
+            raise ValueError("A1414_OUTER_METHOD_INVOKE_LIMIT")
+    return calls
+
+def audit_signed(splits):
+    definitions={}
+    candidates=[]
+    callbacks=[]
+    defined_count=0
+    six_dex=0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for ent in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex",ent.filename):continue
+                if ent.file_size>audit.DEX_MAX:
+                    raise ValueError("A1414_OUTER_DEX_LIMIT")
+                six_dex+=1
+                dex=audit.Dex(archive.read(ent.filename))
+                for method,flags,code in audit.method_definitions_with_flags(dex):
+                    defined_count+=1
+                    if defined_count>MAX_METHODS:
+                        raise ValueError("A1414_OUTER_METHOD_COUNT_LIMIT")
+                    categories=semantic_categories(method)
+                    if method[1] in SESSION_COMMANDS and method[2].endswith(")V"):
+                        callbacks.append((method,dex,code))
+                    if not categories or not code:continue
+                    if len(candidates)>=MAX_CANDIDATE_BODIES:
+                        raise ValueError("A1414_OUTER_TOO_MANY_CANDIDATES")
+                    candidates.append((method,categories,dex,code))
+    if six_dex!=6:
+        raise ValueError("A1414_OUTER_SIGNED_SIX_DEX_REQUIRED")
+    category_totals=Counter()
+    interesting=[]
+    for method,roles,dex,code in candidates:
+        category_totals.update(roles)
+        calls=invocation_profile(dex,code)
+        direct_roles=Counter()
+        for target,n in calls.items():
+            if target[0]==original.FILEINFO:direct_roles["FILEINFO_API"]+=n
+            if target==original.SIGNED_SELECTOR:direct_roles["SIGNED_SOURCE_SELECTOR"]+=n
+            if target==original.SOURCE_SETTER:direct_roles["EXOPLAYER_SOURCE_SETTER"]+=n
+            if target[1] in ("stop","seekTo","clearMediaItems") and (
+                target[0] in original.PLAYER_ROOTS):direct_roles["DISRUPTIVE_PLAYER_COMMAND"]+=n
+            if target[1]=="prepare" and target[0] in original.PLAYER_ROOTS:
+                direct_roles["PLAYER_PREPARE"]+=n
+            if original.typed_item_abi(target):direct_roles["MEDIAITEM_TYPED_PLAYER"]+=n
+            if "LtCa;" in target[2]:direct_roles["ORIGINAL_TRACK_WRAPPER"]+=n
+            if target[1] in SESSION_COMMANDS:direct_roles["SESSION_COMMAND"]+=n
+        parameters=audit.parse_types(method[2])
+        track_arg=("LtCa;" in parameters)
+        item_arg=("LOf6;" in parameters)
+        source_arg=any(x in ("LSl6;","LiLb;") for x in parameters)
+        count=sum(direct_roles.values())
+        if count or (len(roles)>=2 and len(interesting)<MAX_REPORT_ROWS):
+            interesting.append({
+                "token":original.token(method),
+                "roles":roles,
+                "track_parameter":track_arg,
+                "media_item_parameter":item_arg,
+                "source_parameter":source_arg,
+                "direct_edges":dict(sorted(direct_roles.items())),
+                "exact_source_returned":method[2].endswith((")LSl6;",")LiLb;")),
+                "just_static_indicators":True,
+            })
+    interesting.sort(key=lambda x:(
+        -(x["direct_edges"].get("FILEINFO_API",0)+
+          x["direct_edges"].get("SIGNED_SOURCE_SELECTOR",0)),
+        -sum(x["direct_edges"].values()),
+        x["token"],
+    ))
+    callback_roles=Counter()
+    cb_profiles=[]
+    for method,dex,code in callbacks:
+        callback_roles[method[1]]+=1
+        if code==0:continue
+        calls=invocation_profile(dex,code)
+        outbound={
+            "FILEINFO_API":sum(n for k,n in calls.items() if k[0]==original.FILEINFO),
+            "SIGNED_SELECTOR":sum(n for k,n in calls.items() if k==original.SIGNED_SELECTOR),
+            "SOURCE_SETTER":sum(n for k,n in calls.items() if k==original.SOURCE_SETTER),
+            "STOP_OR_SEEK":sum(n for k,n in calls.items()
+                if k[1] in ("stop","seekTo") and k[0] in original.PLAYER_ROOTS),
+            "TRACK_WRAPPER":sum(n for k,n in calls.items() if "LtCa;" in k[2]),
+        }
+        if any(outbound.values()):
+            cb_profiles.append({
+                "token":original.token(method),
+                "callback_type":"SESSION_RELOAD" if "MediaId" in method[1] else "CUSTOM",
+                "edges":outbound,
+            })
+    return {
+        "verdict":"A1414_SIGNED_PUBLISHER_OUTER_CONTROL_CANDIDATE_CENSUS",
+        "dex_count":six_dex,
+        "defined_count":defined_count,
+        "outer_command_method_count":len(candidates),
+        "categories":dict(sorted(category_totals.items())),
+        "session_command_counts":dict(sorted(callback_roles.items())),
+        "top_outer_control_candidates":interesting[:MAX_REPORT_ROWS],
+        "session_callbacks_with_audio_edges":cb_profiles[:MAX_REPORT_ROWS],
+        "reference_not_live_current_track":True,
+        "same_song_fresh_fileinfo_source_continuity_proven":False,
+        "no_original_code_or_user_private_data_exported":True,
+    }
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--xapk",required=True,type=Path)
+    p=parser.parse_args()
+    xapk=p.xapk
+    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get(
+        "GITHUB_REPOSITORY")!="manufact-test/nomusic":
+        raise RuntimeError("A1414_OUTER_PRIVATE_ACTIONS_ONLY")
+    if (not xapk.is_file()
+            or xapk.stat().st_size!=audit.PINNED_XAPK_BYTES
+            or trusted.sha256_file(xapk)!=audit.PINNED_XAPK_SHA256):
+        raise ValueError("A1414_OUTER_EXACT_ISSUER_XAPK_MISMATCH")
+    with tempfile.TemporaryDirectory(prefix="celikom-a1414-outer-") as tmp:
+        splits=audit.unbundle_candidate(xapk,Path(tmp))
+        if (len(splits)!=16
+                or audit.verify_split_set(splits).get("verified_issuer_signed_splits")!=16):
+            raise ValueError("A1414_OUTER_SIGNATURE_OR_SPLIT_MISMATCH")
+        result=audit_signed(splits)
+    print("A1414_OUTER_CONTROL="+json.dumps(result,sort_keys=True))
+
+if __name__=="__main__":
+    main()
