@@ -498,3 +498,5 @@ jobs:
 # A1-437 guarded signed build requires successful new next-track contracts and owner audio review.
 
 # A1-437: explicit branch lock and native control regression gate; no Store or app rollout.
+
+# One owner-private 24025586 after #50346952039 PASS; do not infer acoustic PASS. [A1-437]
