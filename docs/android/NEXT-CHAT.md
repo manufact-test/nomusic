@@ -1,3 +1,13 @@
+# A1-433 — P0 owner-positive v67 source restored, signed v24025584 delivered (2026-12-18)
+
+**Important:** The owner installed A1 v24025583 and confirmed ORIGINAL AAC still sounded; UI was falsely reassuring. Private diagnostic `CELIKOM-A1-Diagnostics-1797609586765.txt` proves early activation ENABLED, two approved signed grants, **zero original FileInfo response/DTO patch**, source never connected; audio remains P0 FAIL.
+
+**Correction:** Last owner-confirmed ordinary audible version was v24025567, **not v24025566**. Owner-positive P1 UI/notification passed in v67, but instantaneous mid-song Start/Stop did NOT. Exact full Android runtime source and original packager restored byte-for-byte from accepted commit `0c853dac6f24f18ee9aded19f1fdd73a87f9db08` in isolated branch `recovery/android-a1-433-last-owner-positive-v67-20261218`. No new speculative audio hooks.
+
+**Private signed APK READY but phone playback UNVERIFIED:** v24025584 [Actions #50334615345](https://github.com/manufact-test/nomusic/actions/runs/50334615345) PASS; [artifact #17243389556](https://github.com/manufact-test/nomusic/actions/runs/50334615345/artifacts/17243389556), `CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk`, SHA256 `987b4ecf49d17270dee90337ca57f1a962285923102de588b420225dfc41a078`. Signed UPDATE_EXISTING, verified direct APK provided; no uninstall/cache/data wipe. Owner must listen before buttons and confirm actual CELIKOM substitution, else collect private log and investigate selected source/response rather than guessing. Restore uses historical v67 status words/warning; leave unchanged until audio confirmed. Full details at `recovery/.../docs/android/A1-433-OWNER-POSITIVE-V67-RECOVERY-20261218.md`.
+
+---
+
 # A1-432 — New isolated signed v24025583 test candidate; P0 still owner-unverified (2026-12-18)
 
 - Separate fix branch: `fix/android-a1-432-early-owner-20261218`, based on original v66 recovery. New branch canonical `docs/android/NEXT-CHAT.md` holds complete source change, test coverage, SHA, provenance, limits and owner acceptance gate.
