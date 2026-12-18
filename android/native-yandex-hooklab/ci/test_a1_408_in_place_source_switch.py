@@ -68,7 +68,11 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("!sameCustomerSongIdentity(after,ownerManualStartSong)", publish)
         self.assertIn("ownerManualStartMediaSession!=session", publish)
         self.assertNotIn("!sameCustomerSongSnapshot(after,ownerManualStartSong)", publish)
-        self.assertIn("ownerManualStartMediaSession=selectedPublisherMediaSession();", EXIT)
+        # A1-415: the manual button no longer pins an active replay session.
+        click = EXIT.split("@Override public void start() {", 1)[1].split(
+            "@Override public void stop()", 1)[0]
+        self.assertIn("ownerManualStartMediaSession=null;", click)
+        self.assertNotIn("ownerManualStartMediaSession=selectedPublisherMediaSession();", click)
         self.assertIn("!sameCustomerSongIdentity(manual,livePin)", request)
         self.assertIn("!sameCustomerSongIdentity(manual,live)", request)
         self.assertNotIn("!sameCustomerSongSnapshot(manual,livePin)", request)
@@ -91,7 +95,7 @@ class InPlaceOwnerSwitch(unittest.TestCase):
             "@Override public String modeStatus()", 1)[0]
         self.assertIn("ownerAutoStartInFlightIntent=-1L;", stop)
 
-    def test_signed_fresh_publisher_source_selection_on_both_buttons(self):
+    def test_legacy_signed_fresh_selector_is_not_called_from_new_buttons(self):
         start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
             "private void showCelikomMenu(", 1)[0]
         stop = EXIT.split("@Override public void stop() {", 1)[1].split(
@@ -102,7 +106,14 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("launchOwnerFreshSourceReplay(activity,control,manual,", start)
         self.assertNotIn("reloadTicket.dispatchOnce();", start)
         self.assertIn("control.stop();", stop)
-        self.assertIn("launchOwnerFreshSourceReplay(activity,control,current,", stop)
+        # The source replay helper may remain for historical recovery, but
+        # A1-415 Stop cannot invoke it.
+        self.assertNotIn("launchOwnerFreshSourceReplay(", stop)
+        click = EXIT.split("@Override public void start() {",1)[1].split(
+            "@Override public void stop() {",1)[0]
+        self.assertNotIn("launchOwnerFreshSourceReplay(", click)
+        self.assertNotIn("requestManualCurrentTrackStart(", click)
+        self.assertIn("ownerManualStartSong=null;", click)
         self.assertNotIn("NativePublisherTransport.stop(", stop)
         self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
         self.assertIn("dispatchOwnerFreshSignedPublisherSelection(", switch)
@@ -287,23 +298,22 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("setMobileManualStop(activity,true)", stop)
         self.assertNotIn("NativePublisherTransport.stop(", stop)
         self.assertNotIn("dispatchExactOwnerPlayerStop(", stop)
-        self.assertIn("restoreOriginalForCurrentTrack(currentPublisher)", stop)
-        self.assertIn("reapplyAlternateForCurrentTrack(", EXIT)
-        self.assertIn("control.grantForFileInfoResponse(exactPublisherTrackId)", EXIT)
-        self.assertIn("CURRENT_ORIGINAL_DTO_RESTORED", stop)
-        self.assertIn("CURRENT_SIGNED_CELIKOM_DTO_REAPPLIED", EXIT)
-        # 24025572 flushed/reselected an unchanged stream, causing audible jumps.
-        # Only a successfully toggled current DTO can request a new Source.
-        self.assertIn("if(restored>0)", stop)
-        self.assertLess(stop.index("if(restored>0)"),
-                        stop.index("launchOwnerFreshSourceReplay(activity,control,current,"))
-        start = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
+        # A1-415 replaces the failed 24025572/24025573 current-song
+        # DTO replay with ordinary next-request FileInfo gating.
+        self.assertNotIn("restoreOriginalForCurrentTrack(", stop)
+        self.assertNotIn("reapplyAlternateForCurrentTrack(", stop)
+        self.assertNotIn("launchOwnerFreshSourceReplay(", stop)
+        self.assertIn("NEXT_FILEINFO_ONLY_CURRENT_STREAM_UNCHANGED", stop)
+        self.assertIn("ownerManualStartSong=null;", start)
+        self.assertNotIn("reapplyAlternateForCurrentTrack(", start)
+        self.assertNotIn("launchOwnerFreshSourceReplay(", start)
+        # The old specialized method remains outside the manual button path;
+        # normal FileInfo grants are still used by the accepted patch.
+        current_replay = EXIT.split("private void requestManualCurrentTrackStart(", 1)[1].split(
             "private void showCelikomMenu(", 1)[0]
-        self.assertIn("if(reapplied>0)", start)
-        self.assertLess(start.index("if(reapplied>0)"),
-                        start.index("launchOwnerFreshSourceReplay(activity,control,manual,"))
-        self.assertIn("DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED", stop)
-        self.assertIn("DTO_UNCHANGED_SOURCE_RESELECT_SKIPPED", start)
+        self.assertIn("reapplyAlternateForCurrentTrack(", current_replay)
+        self.assertIn("control.grantForFileInfoResponse(exactPublisherTrackId)",
+                      current_replay)
 
     def test_owner_fileinfo_url_bytes_are_proven_at_real_selected_source_read(self):
         # The accepted CELIKOM FileInfo URL is read through publisher
