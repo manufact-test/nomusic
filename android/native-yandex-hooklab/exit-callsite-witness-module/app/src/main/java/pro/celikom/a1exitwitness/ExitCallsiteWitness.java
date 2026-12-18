@@ -5850,8 +5850,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // for a subsequent real response/consumer after Start.
                 if(rawResponse!=null
                         &&!markFckRawResponseProcessed(rawResponse))return;
+                // A1-420: restore the EXACT 24025560/24025567 accepted
+                // automatic FileInfo patch. Retaining/reversing the DTO is
+                // unnecessary for the deferred, next-FileInfo Stop/Start mode
+                // and must not add hot-path bookkeeping to normal playback.
                 patch=CelikoFileInfoResponsePatcher.patch(
-                    body,grant.audioUrl,trackId);
+                    body,grant.audioUrl);
             }
         }
         if(stoppedBeforePatch) {
