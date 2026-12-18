@@ -75,7 +75,7 @@ def audit_signed(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for ent in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex",ent.filename):continue
+                if not re.fullmatch(r"classes[0-9]*\.dex",ent.filename):continue
                 if ent.file_size>audit.DEX_MAX:
                     raise ValueError("A1414_OUTER_DEX_LIMIT")
                 six_dex+=1
