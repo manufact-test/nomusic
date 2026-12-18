@@ -34,15 +34,52 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     private final Context targetContext;
     private final NativeCurrentSong songState;
+    private final NativeOwnerControlPlane control;
+    private final NativeWindowSongPresence presence;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final NotificationManager manager;
     private final Icon smallIcon;
     private volatile boolean active;
+    private volatile boolean closed;
 
-    NativeCelikomNotification(Context app,NativeCurrentSong songState) {
+    NativeCelikomNotification(Context app,NativeCurrentSong songState,
+            NativeOwnerControlPlane control) {
         Context target=app==null?null:app.getApplicationContext();
         targetContext=target==null?app:target;
         this.songState=songState;
+        this.control=control;
+        presence=new NativeWindowSongPresence(new NativeWindowSongPresence.Provider() {
+            @Override public void query(String publisherId,
+                    NativeWindowSongPresence.Reply reply) {
+                if(control==null){reply.done(null,"owner_unavailable");return;}
+                control.customerGet("tracks/version-status?service=yandex&track_id="+publisherId,
+                    (data,error)->reply.done(data==null?null:
+                        NativeWindowSongPresence.exactCatalogueStatus(
+                            data.optString("status",""),
+                            data.optString("request_status",""),
+                            data.optString("state","")),error));
+            }
+            @Override public void resolve(String title,String artist,String album,
+                    long durationMs,NativeWindowSongPresence.MetadataReply reply) {
+                if(control==null){reply.done(null,null,"owner_unavailable");return;}
+                NativeWindowSongPresence.resolveMetadata((path,response)->
+                    control.customerGet(path,(data,error)->{
+                        String status=data==null?null:
+                            NativeWindowSongPresence.exactCatalogueStatus(
+                                data.optString("status",""),
+                                data.optString("request_status",""),
+                                data.optString("state",""));
+                        String id=data==null?null:data.optString("track_id","");
+                        String reason=error!=null&&!error.isEmpty()?error
+                            :data==null?"network_or_response_error"
+                            :"unknown".equals(status)
+                                ?data.optString("reason","identity_pending"):"";
+                        response.done(id,status,reason);
+                    }),title,artist,album,durationMs,reply);
+            }
+        },()->main.post(()->{
+            if(songState!=null)update(songState.state());
+        }));
         manager=targetContext==null?null
             :(NotificationManager)targetContext.getSystemService(Context.NOTIFICATION_SERVICE);
         smallIcon=makeSmallIcon();
@@ -51,6 +88,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     /** Never open a system permission prompt automatically; publish only if already granted. */
     void refreshIfPermissionGranted() {
+        if(closed)return;
         active=true;
         if(targetContext==null||manager==null)return;
         if(Build.VERSION.SDK_INT>=33
@@ -79,6 +117,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     private void update(NativeCurrentSong.State state) {
+        if(closed)return;
         if(state==null||targetContext==null||manager==null)return;
         // Keep the exact selected Yandex song visible even when CELIKOM is
         // disabled, so the owner can distinguish "Отключено" from "Пауза".
@@ -87,6 +126,13 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             active=false;
             try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
             return;
+        }
+        if(control!=null) {
+            String publisherId=state.publisherTrackIdOwnerEpoch==state.ownerEpoch
+                ?state.publisherTrackId:null;
+            presence.observe(state.song.id,publisherId,state.revision,state.ownerEpoch,
+                control.hasSession(),state.song.title,state.song.artist,
+                state.song.album,state.song.durationMs);
         }
         if(!active||!permissionGranted())return;
         ensureChannel();
@@ -113,17 +159,53 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
-        if(state.canSuggest()&&state.song!=null) {
-            PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
-            if(action!=null)builder.addAction(new Notification.Action.Builder(
-                smallIcon,"Предложить",action).build());
-        }
-        if(state.canUpload()&&state.song!=null) {
+        // Same status-only resolver and exact owner/revision/grant checks as
+        // the panel. Actions stay absent for CHECKING/PENDING/APPROVED/UNKNOWN.
+        boolean suggest=canSuggestFor(state.song);
+        if(suggest&&state.song.canUpload()) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
                 smallIcon,"Загрузить",action).build());
         }
+        if(suggest) {
+            PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
+            if(action!=null)builder.addAction(new Notification.Action.Builder(
+                smallIcon,"Предложить",action).build());
+        }
         try {manager.notify(NOTIFICATION_ID,builder.build());}catch(Throwable ignored) {}
+    }
+
+    /** Status-only ID, never an audio/MediaSession control identifier. */
+    String publisherForNotification(NativeCurrentSong.Snapshot pinned) {
+        if(pinned==null||control==null||!canSuggestFor(pinned))return null;
+        NativeCurrentSong.State current=songState.state();
+        return presence.publisherForStatus(pinned.id,pinned.revision,current.ownerEpoch);
+    }
+
+    boolean canSuggestFor(NativeCurrentSong.Snapshot pinned) {
+        if(pinned==null||songState==null||control==null
+                ||!songState.same(pinned,false))return false;
+        NativeCurrentSong.State current=songState.state();
+        if(current.song==null||current.revision!=pinned.revision
+                ||current.ownerEpoch!=control.ownerEpoch()
+                ||current.sessionSuspended)return false;
+        NativeWindowSongPresence.View view=presence.view();
+        String publisherId=presence.publisherForStatus(
+            pinned.id,pinned.revision,current.ownerEpoch);
+        boolean matched=publisherId!=null&&presence.matchesPublisher(
+            pinned.id,publisherId,pinned.revision,current.ownerEpoch);
+        boolean grant=matched&&(control.hasFreshFileInfoGrant(
+            publisherId,pinned.revision)
+            ||control.hasVerifiedCurrentTrackReplacement(publisherId)
+            ||songState.hasSignedGrantApproval(pinned,current.ownerEpoch));
+        return NativeWindowSongPresence.allowsSuggest(view.status,view.refreshing,
+            pinned.canSuggest(),control.hasSession(),current.sessionSuspended,
+            current.ownerEpoch==control.ownerEpoch(),matched,grant);
+    }
+
+    void markPending(NativeCurrentSong.Snapshot pinned) {
+        if(pinned!=null&&control!=null)presence.markPending(
+            pinned.id,pinned.revision,control.ownerEpoch());
     }
 
     private void ensureChannel() {
@@ -175,6 +257,9 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     void close() {
+        closed=true;
+        active=false;
+        presence.close();
         if(songState!=null)songState.removeObserver(this);
         if(manager!=null)try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
     }
