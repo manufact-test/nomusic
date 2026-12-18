@@ -1,8 +1,8 @@
-name: CELIKOM A1-425 exact owner-audible 24025567 source recovery signed PRIVATE APK
+name: CELIKOM A1-428 Start-control private v24025581 signed UPDATE_EXISTING
 on:
   push:
     branches:
-      - recovery/android-a1-425-24025580-audio-baseline-20261218
+      - fix/android-a1-428-v80-control-only-20261218
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
@@ -76,9 +76,9 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_ui_parity_and_start_races.py -v
 
-      # A1-407: only the explicit [build-only-a1-425] marker triggers the heavy signed build.
+      # A1-428: signed owner build ONLY on explicit marker, never on ordinary push.
   build-and-deliver:
-    if: ${{ github.ref_name == 'recovery/android-a1-425-24025580-audio-baseline-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-425]')) }}
+    if: ${{ github.ref_name == 'fix/android-a1-428-v80-control-only-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-428]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -87,12 +87,12 @@ jobs:
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '407'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
-      CELIKOM_A1_BUILD_BRANCH: 'recovery/android-a1-425-24025580-audio-baseline-20261218'
+      CELIKOM_A1_BUILD_BRANCH: 'fix/android-a1-428-v80-control-only-20261218'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       # A1-425 source-identical accepted 24025567 external audio baseline, only packaging increments version over failed 24025579.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025580'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025581'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -116,9 +116,9 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_owner_build_gates.py -v
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = recovery/android-a1-425-24025580-audio-baseline-20261218
+          test "$GITHUB_REF_NAME" = fix/android-a1-428-v80-control-only-20261218
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 407
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025580
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025581
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -242,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = recovery/android-a1-425-24025580-audio-baseline-20261218
+          test "$GITHUB_REF_NAME" = fix/android-a1-428-v80-control-only-20261218
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
@@ -373,7 +373,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_407_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -383,27 +383,29 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
+          apk="$bundle/CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk"
           test -s "$apk"
-          cp docs/android/A1-425-24025580-HONOR50-FIRST-LISTEN-20261218.txt "$bundle/README-A1-407-RU.txt"
-          # Correct the legacy historical README before owner download.
-          {
-            echo "ВОССТАНОВЛЕНИЕ P0: сохранён ТОЧНЫЙ рабочий аудиокод 24025567, новый versionCode 24025580 (установлена 24025579)."
-            echo "UI и статус уведомления; Start/Stop аудио НЕ ПОДТВЕРЖДЕНЫ, Yandex Player.stop не вызывается."
-            echo "Redroid Android 13: НЕ ПРОВЕРЕНО; HONOR 50 runtime пока НЕ ПРОВЕРЕНО."
-            echo "Только UPDATE_EXISTING поверх 24025579. НЕ удалять приложение и не очищать данные."
-            echo "Если Android требует удаления — прервать установку."
-            echo
-            cat "$bundle/README-A1-407-RU.txt"
-          } > "$bundle/README-A1-407-RU.tmp"
-          mv "$bundle/README-A1-407-RU.tmp" "$bundle/README-A1-407-RU.txt"
+          cat > "$bundle/README-A1-407-RU.txt" <<'TXT'
+          CELIKOM Android 24025581 — приватная контрольная сборка.
+          Исправлено: повторный Start не перезапускает уже открытый поток,
+          отменённая проверка не оставляет интерфейс в «Включаем…».
+          Подмена аудио на телефоне пока НЕ ПОДТВЕРЖДЕНА.
+          Пакет/подпись те же. Только установка поверх 24025580.
+          НЕ удалять приложение, НЕ очищать данные, НЕ менять аккаунт.
+          Если Android требует удалить старое приложение — ОТМЕНИТЬ установку.
+          P0: запустить ранее известную композицию с активной MP3-версией,
+          сначала ПРОСЛУШАТЬ, не нажимая Start/Stop.
+          Если звучит оригинал — P0 FAIL. Не считать зелёный статус доказательством.
+          Если слышен CELIKOM — подтвердить звучание и сохранить диагностику.
+          P1 мгновенного переключения Stop/Start на текущем потоке НЕ готов.
+          TXT
           python3 - "$RUNNER_TEMP/a1-407-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
           sys.path.insert(0, "android/native-yandex-hooklab/ci")
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
+          apk = bundle / "CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -431,7 +433,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025580 and int(version_code) > 24025579
+          assert int(version_code) == 24025581 and int(version_code) > 24025580
 
           receipt = {
               "schema": 1,
@@ -452,11 +454,11 @@ jobs:
               "audio_tested": False,
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
-              "mobile_controls_state": "A1_425_RESTORED_EXACT_OWNER_AUDIBLE_24025567_SOURCE_OWNER_24025580_AUDIO_PENDING",
-              "mobile_controls_open_item": "Stop cannot yet reselect original mid-stream; Start source setter still unverified on HONOR 50",
+              "mobile_controls_state": "A1_428_IDEMPOTENT_START_OWNER_24025581_AUDIO_UNVERIFIED",
+              "mobile_controls_open_item": "P0 audio not yet verified by owner; existing Stop only revokes future grants",
               "combined_changes": [
-                  "Android only: remove Restore; CELIKOM Stop revokes future grants without stopping Yandex",
-                  "Start completion exact publisher source TrackID; no second player, decoder or backend change"
+                  "Owner control only: repeated Start does not reprepare, seek or stop already-open source",
+                  "Start cancellation terminal state and honest ARMED UI; audio engine and backend unchanged"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -482,12 +484,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"
+          test -s "$bundle/CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-425-24025580-RESTORED-24025567-AUDIO-HONOR50-20261218.apk"], apks
+          assert apks == ["CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk"], apks
           for name in ("README-A1-407-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -497,10 +499,9 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-425-24025580-restored-24025567-audio-honor50-apk
+          name: celikom-a1-428-24025581-start-control-honor50-apk
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-425 version 24025580 uses exact owner-audible 24025567 runtime source; signer and UPDATE_EXISTING guarded; owner runtime pending.
-# User-requested recovery: no new audio hooks, exact pre-regression module source and owner-signed update.
+# A1-428: owner requested a single signed update candidate; P0 audible proof remains owner-only.
