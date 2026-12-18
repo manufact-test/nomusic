@@ -54,6 +54,34 @@ def classify_api_return(method):
     return "PRIMITIVE"
 
 
+def classify_http_consumer(callee, alias_is_receiver, invoke_opcode):
+    """Emit only public transport categories and role, never publisher symbols."""
+    owner, method, descriptor = callee
+    if owner.startswith("Lretrofit2/"):
+        family = "RETROFIT"
+    elif owner.startswith("Lokhttp3/"):
+        family = "OKHTTP"
+    elif owner.startswith("Lkotlinx/coroutines/"):
+        family = "KOTLINX_COROUTINE"
+    else:
+        family = "OTHER"
+    if method in ("enqueue", "subscribe", "collect"):
+        kind = "ASYNC_REGISTER"
+    elif method in ("execute", "blockingGet"):
+        kind = "SYNC_EXECUTE"
+    elif method in ("await", "awaitResponse"):
+        kind = "SUSPEND_AWAIT"
+    elif "Lretrofit2/Callback;" in descriptor or "Lokhttp3/Callback;" in descriptor:
+        kind = "TYPED_CALLBACK_ARGUMENT"
+    elif "Lkotlin/coroutines/Continuation;" in descriptor:
+        kind = "CONTINUATION_ARGUMENT"
+    else:
+        kind = "UNCLASSIFIED"
+    role = "RECEIVER" if alias_is_receiver else "ARGUMENT"
+    opcode = "INTERFACE" if invoke_opcode in (0x72, 0x78) else "OTHER_INVOKE"
+    return family + ":" + kind + ":" + role + ":" + opcode
+
+
 def trace_return_object(dex, code_off, invoke_pc):
     """Bounded CFG, exact move-result-object from this FileInfoApi invocation.
 
@@ -68,13 +96,15 @@ def trace_return_object(dex, code_off, invoke_pc):
     next_ins = by_pc.get(next_pc)
     if next_ins is None or next_ins[0] != 0x0c:
         return {"result_move_seen": False, "result_field_stores": set(),
-                "result_invoke_uses": 0, "result_return_sites": 0,
+                "result_invoke_uses": 0, "result_consumer_categories": set(),
+                "result_return_sites": 0,
                 "abandoned_unknown_states": 0, "unknown_opcodes": set(), "state_count": 0}
     dst = next_ins[1][0] >> 8
     work = [(pc, frozenset((dst,))) for pc in successors.get(next_pc, ())]
     seen, stores = set(), set()
     invokes = returns = unknown = 0
     unknown_opcodes = set()
+    consumer_categories = set()
     while work:
         pc, aliases = work.pop()
         key = (pc, aliases)
@@ -105,6 +135,11 @@ def trace_return_object(dex, code_off, invoke_pc):
                 continue
             if any(reg in aliases for reg in regs):
                 invokes += 1
+                callee = dex.method(words[1])
+                alias_receiver = (op not in (0x71, 0x77)
+                                  and bool(regs) and regs[0] in aliases)
+                consumer_categories.add(classify_http_consumer(
+                    callee, alias_receiver, op))
         if op in (0x07, 0x08, 0x09):
             to_reg, from_reg = audit.move_object_registers(op, words)
             remaining.discard(to_reg)
@@ -129,7 +164,9 @@ def trace_return_object(dex, code_off, invoke_pc):
         for following in successors.get(pc, ()):
             work.append((following, frozenset(remaining)))
     return {"result_move_seen": True, "result_field_stores": stores,
-            "result_invoke_uses": invokes, "result_return_sites": returns,
+            "result_invoke_uses": invokes,
+            "result_consumer_categories": consumer_categories,
+            "result_return_sites": returns,
             "abandoned_unknown_states": unknown, "unknown_opcodes": unknown_opcodes,
             "state_count": len(seen)}
 
@@ -153,6 +190,9 @@ def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
         "fileinfo_result_direct_field_store_count": len(result_stores),
         "fileinfo_result_direct_invoke_use_sites": sum(row["result_invoke_uses"]
                                                       for row in fileinfo_invocations),
+        "fileinfo_result_direct_consumer_categories": sorted(set().union(
+            *(row.get("result_consumer_categories", set())
+              for row in fileinfo_invocations))) if fileinfo_invocations else [],
         "fileinfo_result_direct_return_sites": sum(row["result_return_sites"]
                                                    for row in fileinfo_invocations),
         "fileinfo_result_trace_unknown_state_count": sum(
