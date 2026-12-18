@@ -9384,6 +9384,58 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /**
+     * A1-432 P0: activate from Application creation rather than first Activity
+     * resume. No vendor player/source/cipher methods are invoked or changed.
+     * This removes one known timing window; it is not acoustic acceptance.
+     */
+    private synchronized void tryEarlyOwnerActivation(Application app) {
+        if (app == null || !PACKAGE.equals(app.getPackageName())
+                || !PACKAGE.equals(Application.getProcessName())
+                || ownerAutoStartInFlight || ownerManualLoginInFlight
+                || ownerStartRequiresLogin) return;
+        try {
+            NativeOwnerControlPlane control = ownerControl(app);
+            if (ownerManualStopped || control.enabled() || !control.hasSession()) {
+                emit("MAINLINE_OWNER_EARLY_START", "APPLICATION_ON_CREATE",
+                    ownerManualStopped ? "MANUAL_STOP_PRESERVED"
+                    : control.enabled() ? "ALREADY_ENABLED" : "NO_SESSION");
+                return;
+            }
+            ownerAutoStartInFlight = true;
+            ownerAutoStartStatus = "ПРОВЕРКА";
+            emit("MAINLINE_OWNER_EARLY_START", "APPLICATION_ON_CREATE", "START_REQUESTED");
+            control.start(code -> {
+                synchronized (ExitCallsiteWitness.this) {
+                    ownerAutoStartInFlight = false;
+                    ownerStartRequiresLogin = "login_required".equals(code)
+                        || "refresh_failed".equals(code);
+                    ownerAutoStartStatus = "enabled".equals(code) ? "ВКЛ"
+                        : "login_required".equals(code) ? "НЕТ СЕССИИ"
+                        : "not_entitled".equals(code) ? "НЕТ ДОСТУПА"
+                        : "service_unavailable".equals(code) ? "СЕРВЕР"
+                        : "config_failed".equals(code) ? "СБОЙ СЕТИ"
+                        : "refresh_failed".equals(code) ? "СБОЙ СЕССИИ"
+                        : "activation_failed".equals(code) ? "СБОЙ АКТИВАЦИИ"
+                        : "ОШИБКА";
+                    ownerAutoStartRetryAfterMs = "enabled".equals(code) ? 0L
+                        : System.currentTimeMillis() + 15000L;
+                }
+                emit("MAINLINE_OWNER_EARLY_START", "APPLICATION_ON_CREATE",
+                    "enabled".equals(code) ? "ENABLED"
+                    : "login_required".equals(code) ? "LOGIN_REQUIRED"
+                    : "not_entitled".equals(code) ? "NOT_ENTITLED"
+                    : "service_unavailable".equals(code) ? "SERVICE_UNAVAILABLE"
+                    : "config_failed".equals(code) ? "CONFIG_FAILED"
+                    : "refresh_failed".equals(code) ? "REFRESH_FAILED"
+                    : "activation_failed".equals(code) ? "ACTIVATION_FAILED" : "FAILED");
+            });
+        } catch (Throwable unavailable) {
+            ownerAutoStartInFlight = false;
+            emit("MAINLINE_OWNER_EARLY_START", "APPLICATION_ON_CREATE", "UNAVAILABLE");
+        }
+    }
+
     private synchronized void prepareOwnerDiagnostics(Application app) {
         if (app == null || !PACKAGE.equals(app.getPackageName())) return;
         try {
@@ -9394,6 +9446,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("DIAGNOSTIC_CAPTURE", "LOCAL_FILE", "READY");
             emit("DIAGNOSTIC_BUILD", DIAGNOSTIC_BUILD, "ACTIVE");
         } catch (Throwable ignored) { }
+        tryEarlyOwnerActivation(app);
         ensureCustomerNotification(app);
         if (diagnosticUiReady) return;
         try {
