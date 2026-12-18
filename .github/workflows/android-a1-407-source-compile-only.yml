@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - experiment/android-a1-407-owner-remediation-20261217
+      - fix/android-a1-428-v80-control-only-20261218
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
@@ -24,7 +25,7 @@ permissions:
 
 jobs:
   compile-only:
-    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-407-owner-remediation-20261217'
+    if: github.repository == 'manufact-test/nomusic' && (github.ref_name == 'experiment/android-a1-407-owner-remediation-20261217' || github.ref_name == 'fix/android-a1-428-v80-control-only-20261218')
     permissions:
       contents: write
     runs-on: ubuntu-24.04-arm
@@ -160,7 +161,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          test "$GITHUB_REF_NAME" = experiment/android-a1-407-owner-remediation-20261217
+          [[ "$GITHUB_REF_NAME" == experiment/android-a1-407-owner-remediation-20261217 || "$GITHUB_REF_NAME" == fix/android-a1-428-v80-control-only-20261218 ]]
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
             :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           classes="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes"
