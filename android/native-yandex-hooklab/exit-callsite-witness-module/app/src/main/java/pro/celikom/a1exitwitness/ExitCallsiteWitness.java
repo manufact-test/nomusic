@@ -4602,6 +4602,13 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final FileInfoCallResponseCorrelation fckFileInfoCallResponseCorrelation =
         new FileInfoCallResponseCorrelation();
 
+    // A1-417: bounded observation only. The original coroutine and audio
+    // consumer remain entirely untouched; no continuation is replaced.
+    private final java.util.Set<Method> a1417ContinuationHookedMethods =
+        new java.util.HashSet<>();
+    private final java.util.concurrent.atomic.AtomicInteger a1417ResponseEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
+
     private synchronized void rememberFileInfoCallRequest(Object call,
             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
         if(call==null || request==null)return;
@@ -4862,6 +4869,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NativeTrackIdBetaPolicy.mark(
                             NativeTrackIdBetaPolicy.Step.ISSUER_PROCESSING_EXCEPTION);
                     }
+                    if(fileInfoCall) {
+                        try {
+                            Object originalMethod=chain.getArg(1);
+                            Object originalArgs=chain.getArg(2);
+                            if(originalMethod instanceof Method && originalArgs instanceof Object[])
+                                observeA1417FileInfoContinuation(
+                                    (Method)originalMethod,(Object[])originalArgs);
+                        } catch(Throwable ignored) {
+                            emit("A1_417_COROUTINE_HOOK","FILEINFO","INSPECTION_UNAVAILABLE");
+                        }
+                    }
                     boolean fileInfoRequestScopePushed =
                         fileInfoCall && fileInfoRequest != null;
                     if(fileInfoRequestScopePushed)
@@ -4873,6 +4891,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if(fileInfoRequestScopePushed)
                             fckFileInfoCallResponseCorrelation.popApiRequest(fileInfoRequest);
                     }
+                    if(fileInfoCall)
+                        emit("A1_417_PROXY_RETURN","FILEINFO",
+                            callResult==null?"RETURN_NULL"
+                            :FckOkHttpCallContract.isRetrofitCallInstance(callResult)
+                                ?"RETROFIT_CALL_RETURNED":"NON_CALL_RETURNED");
                     if (fileInfoCall && callResult != null) {
                         try {
                             if(FckOkHttpCallContract.isRetrofitCallInstance(callResult)) {
@@ -5006,6 +5029,71 @@ public final class ExitCallsiteWitness extends XposedModule {
             fckCipherTransformHooksRegistered.get()>0?"REGISTERED":"NO_HOOK");
     }
 
+    /**
+     * A1-417 ONLY: observe a coroutine's original resumeWith without wrapping,
+     * replacing or delaying the publisher continuation. No audio internals.
+     * The runtime hook can cover a shared base method, but events require
+     * exact Java receiver identity of the FileInfoApi argument.
+     */
+    private void observeA1417FileInfoContinuation(Method apiMethod,Object[] values) {
+        Class<?>[] params=apiMethod.getParameterTypes();
+        int index=-1;
+        for(int i=0;i<params.length;i++)
+            if("kotlin.coroutines.Continuation".equals(params[i].getName())) {
+                index=i;
+                break;
+            }
+        if(index<0) {
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","NO_CONTINUATION_PARAMETER");
+            return;
+        }
+        if(index>=values.length || values[index]==null) {
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","CONTINUATION_ARGUMENT_NULL");
+            return;
+        }
+        Object target=values[index];
+        A1417FileInfoDeliveryAudit.rememberFileInfoContinuation(target);
+        Method resume=null;
+        for(Class<?> type=target.getClass();
+                type!=null && type!=Object.class && resume==null;
+                type=type.getSuperclass()) {
+            for(Method method:type.getDeclaredMethods()) {
+                if(!"resumeWith".equals(method.getName()) ||
+                        java.lang.reflect.Modifier.isStatic(method.getModifiers()) ||
+                        method.getParameterCount()!=1 ||
+                        method.getParameterTypes()[0]!=Object.class ||
+                        method.getReturnType()!=void.class)continue;
+                resume=method;
+                break;
+            }
+        }
+        if(resume==null) {
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","RESUME_METHOD_UNAVAILABLE");
+            return;
+        }
+        if(!a1417ContinuationHookedMethods.add(resume)) {
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","ALREADY_REGISTERED");
+            return;
+        }
+        try {
+            resume.setAccessible(true);
+            hook(resume).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    boolean exact=A1417FileInfoDeliveryAudit.takeFileInfoContinuation(
+                        chain.getThisObject());
+                    if(exact)
+                        emit("A1_417_CONTINUATION_DELIVERY","FILEINFO",
+                            A1417FileInfoDeliveryAudit.continuationDelivery(
+                                chain.getArg(0)));
+                    return chain.proceed(); // original exactly once, no modifications
+                });
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","REGISTERED");
+        } catch(Throwable unavailable) {
+            a1417ContinuationHookedMethods.remove(resume);
+            emit("A1_417_COROUTINE_HOOK","FILEINFO","REGISTRATION_FAILED");
+        }
+    }
+
     private synchronized void installFckFileInfoResponseWitness(
             ClassLoader loader, String loaderOrigin) {
         if (loader == null || !fckResponsePinnedHost
@@ -5084,6 +5172,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object retrofitResponse=chain.proceed();
                         Object responseInstance=retrofitResponse!=null
                             ?retrofitResponse:chain.getThisObject();
+                        if(rawText!=null && body!=null
+                                && a1417ResponseEvents.incrementAndGet()<=24)
+                            emit("A1_417_RESPONSE_OBJECT","FILEINFO",
+                                A1417FileInfoDeliveryAudit.constructorDelivery(responseInstance));
                         if(responseInstance!=null && exactRequest!=null) {
                             try {
                                 rememberFileInfoResponseRequest(responseInstance,exactRequest);
@@ -5123,6 +5215,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if (calls <= 16) {
                             emit("AUDIO_FCK_RESPONSE_BODY_GETTER",
                                 "RETROFIT_RESPONSE", body == null ? "NULL" : "BODY");
+                            emit("A1_417_BODY_GETTER","FILEINFO",
+                                A1417FileInfoDeliveryAudit.continuationDelivery(body));
                         }
                         try {
                             Object response = chain.getThisObject();
@@ -5656,6 +5750,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         if (patch.applied) {
+            // A1-417: weak identity receipt only. No DTO read or write.
+            A1417FileInfoDeliveryAudit.rememberPatchedBody(body);
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
