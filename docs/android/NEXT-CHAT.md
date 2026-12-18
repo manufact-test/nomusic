@@ -1,3 +1,12 @@
+# A1-432 — New isolated signed v24025583 test candidate; P0 still owner-unverified (2026-12-18)
+
+- Separate fix branch: `fix/android-a1-432-early-owner-20261218`, based on original v66 recovery. New branch canonical `docs/android/NEXT-CHAT.md` holds complete source change, test coverage, SHA, provenance, limits and owner acceptance gate.
+- One runtime change only: earlier authenticated owner activation from main-process `Application.onCreate` hook instead of awaiting first `Activity.onResume`; normal FileInfo patch and audio engine left unchanged. This reduces one historical preselection race, but **does not force FileInfo/source reload** and is **NOT PROVEN to restore sound**.
+- Signed private UPDATE_EXISTING APK `24025583` from [Actions #50329288849](https://github.com/manufact-test/nomusic/actions/runs/50329288849), [artifact #17240758007](https://github.com/manufact-test/nomusic/actions/runs/50329288849/artifacts/17240758007). Exact APK `CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk`, SHA256 `33f81b19ca745e88647eaf8837d4ae920e2a8ec86699cce0400258bcfe41ac3b`. Signed build, package/signature/version, one-APK and independent Android Java compile [#50329883143](https://github.com/manufact-test/nomusic/actions/runs/50329883143) SUCCESS. JVM/status tests [#50329156920](https://github.com/manufact-test/nomusic/actions/runs/50329156920) SUCCESS. No publication or data wipe.
+- **P0 AUDIO IS NOT YET FIXED:** no owner acoustic result for v83. Owner should listen before pressing either button. If still original, do not claim early activation is sufficient; revisit the selected source's original FileInfo absence vs cached/offline/prepared route, not a second speculative APK. Full private latest v82 log `1797607456269` remains off GitHub.
+
+---
+
 # A1-431 — P0 AUDIO FAIL AFTER CLEAR CACHE: ZERO ORIGINAL FILEINFO RESPONSES (2026-12-18)
 
 **OWNER REJECTED** installed Android A1 `24025582` again, **after clearing app cache**. User heard NO CELIKOM substitution. File `CELIKOM-A1-Diagnostics-1797607456269.txt` was supplied to conversation; keep it private, not in GitHub; 2,041 lines, 185,302 bytes. **Stop asking to clear cache; this test has failed.** Do not ask for a different phone or tell owner that a successful build restores sound.
