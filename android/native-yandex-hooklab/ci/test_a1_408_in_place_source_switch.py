@@ -242,32 +242,22 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("attempt.dispatchedAtMs=System.currentTimeMillis()", EXIT)
         self.assertIn("attempt.originalFileInfoSeen", EXIT)
 
-    def test_one_click_produces_fresh_signed_source_at_current_position(self):
-        scope = EXIT.split("if (!nav29TrackPlayerScopeHooked) {", 1)[1].split(
+    def test_abandoned_current_source_replay_never_hooks_normal_publisher_audio(self):
+        # A1-416: A1-408's speculative current-song selector is no longer
+        # reachable from either button. Do not retain its hot-path hooks:
+        # they were absent from the last owner-confirmed normal music playback.
+        selector = EXIT.split("if (!nav29TrackPlayerScopeHooked) {", 1)[1].split(
             "if (!nav29NativeSourceSetterHooked) {", 1)[0]
-        self.assertIn("ownerFreshSourceReplay.recordOriginalSelection(", scope)
-        self.assertIn("Class.forName(\"A14\"", scope)
-        self.assertIn('getDeclaredMethod(\n                    "e",source,long.class)', scope)
-        self.assertIn("ownerFreshSourceReplay.currentOnCallingThread()", scope)
-        self.assertIn("ownerFreshSourceReplay.shouldAdjust(", scope)
-        self.assertIn("exactArgs[1]=Long.valueOf(active.positionMs);", scope)
-        self.assertIn("chain.proceed(exactArgs)", scope)
-        self.assertIn("return null; // No fallback to position zero.", scope)
-        fresh_dispatch=EXIT.split(
-            "private String dispatchOwnerFreshSignedPublisherSelection(",1)[1].split(
-            "private void launchOwnerFreshSourceReplay(",1)[0]
-        self.assertIn("inspectExactCurrentPublisherSelection(",fresh_dispatch)
-        self.assertIn("ownerFreshSourceReplay.enter(",fresh_dispatch)
-        self.assertIn("ownerFreshSourceReplay.candidatesNewestFirst()", EXIT)
-        self.assertIn("recentSelections.addFirst(selection)", FRESH)
-        self.assertIn("selected!=latest&&!recentSelections.contains(selected)", FRESH)
-        self.assertIn("selection.original.invoke(null,selection.freshArguments());",fresh_dispatch)
-        self.assertIn("ownerFreshSourceReplay.dispatchedExactlyOnce(dispatch)",fresh_dispatch)
-        self.assertIn("ownerFreshSourceReplay.leave(dispatch)",fresh_dispatch)
-        self.assertIn("new Selection(method,args.toArray(new Object[0]))", FRESH)
-        self.assertIn("currentDispatch.set(dispatch)",FRESH)
-        self.assertIn("dispatch.adjustedCalls++",FRESH)
-        self.assertIn("dispatch.freshSource!=dispatch.previousSource",FRESH)
+        self.assertIn("try { return chain.proceed(); }", selector)
+        self.assertIn("STAGE_B_AUDIO.enterNativePlayerSourceSelection(", selector)
+        self.assertIn("STAGE_B_AUDIO.exitNativePlayerSourceSelection();", selector)
+        self.assertIn("NATIVE_RENDERER_EVIDENCE.exitTrackPlayerSource(frame);", selector)
+        self.assertNotIn("ownerFreshSourceReplay.recordOriginalSelection(",selector)
+        self.assertNotIn('Class.forName("A14"',selector)
+        self.assertNotIn("ownerFreshSourceReplay.currentOnCallingThread()",selector)
+        self.assertNotIn("hook(setNewSource)",EXIT)
+        self.assertIn("private final boolean nav29FreshSourcePositionHooked=false;",EXIT)
+        self.assertNotIn("nav29FreshSourcePositionHooked=true;",EXIT)
 
     def test_owner_stop_replays_24025545_audio_admission_failure_only_at_future_fileinfo(self):
         # The old 24025545 UI-status/MediaItem join was mistakenly made a
