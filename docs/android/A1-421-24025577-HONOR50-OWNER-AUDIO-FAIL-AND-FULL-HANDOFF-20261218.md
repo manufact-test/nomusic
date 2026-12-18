@@ -1,3 +1,5 @@
+> **A1-422 FOLLOW-UP (2026-12-18, test-only, NOT A SOUND FIX):** [Full method comparison](A1-422-NORMAL-AUDIO-FULL-PATH-STATIC-BISECT-20261218.md). Historically accurate 73→74 source audit finds all ordinary audio init/FileInfo/prefetch/renderer methods **unchanged**, except user Stop/Start actions and notice UI. Earliest missing initial sound in the owner test does not alone identify the code cause. 67→77 original Retrofit pre-proceed constructor patch, owner control, DTO recognition and source TrackID observer remain identical. Private 24025577 diagnostic still cannot join patched DTO to real selected audio. [A1-422 test-only CI #50278471247](https://github.com/manufact-test/nomusic/actions/runs/50278471247) **PASS**; no APK, owner sound still FAIL, don't repeat A1-420 patch-only recovery.
+
 # A1-421 — HONOR 50 owner acoustic FAIL, 24025577. Mandatory sound-first handoff
 
 **Date 2026-12-18. Severity P0 / playback. Owner-reported result: 24025577 STILL DOES NOT PLAY CELIKOM substitution, exactly like 24025575/76.** Start/Stop UI toggles, not acoustic control. Do not say A1-420 fixed audio. Do not rebuild its patch again.
