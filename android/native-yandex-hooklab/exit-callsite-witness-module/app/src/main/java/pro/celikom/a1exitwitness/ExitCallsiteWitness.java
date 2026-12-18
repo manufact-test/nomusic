@@ -567,6 +567,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.HashSet<>();
     private final java.util.Set<Method> fckRetrofitExecuteHookedMethods =
         new java.util.HashSet<>();
+    private final java.util.Set<Method> fckRetrofitCallbackResponseHookedMethods =
+        new HashSet<>();
     private final java.util.Set<Method> fckOkHttpCallbackResponseHookedMethods =
         new java.util.HashSet<>();
     private final java.util.concurrent.atomic.AtomicInteger fckOkHttpCallFactoryEvents =
@@ -5262,6 +5264,27 @@ public final class ExitCallsiteWitness extends XposedModule {
                             NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
                                 fileInfoRequestForCall(exactCall);
                             boolean pushed=request!=null;
+                            // Observe the exact original obfuscated Callback receiver,
+                            // before the original enqueue. Never wrap, replace or delay it.
+                            if(pushed) {
+                                try {
+                                    Object exactCallback=chain.getArg(0);
+                                    if(exactCallback!=null) {
+                                        boolean remembered=
+                                            fckFileInfoCallResponseCorrelation
+                                                .rememberRetrofitCallback(exactCallback,request);
+                                        if(remembered)
+                                            installFckRetrofitCallbackResponseWitness(
+                                                exactCallback,loaderOrigin);
+                                        else
+                                            emit("A1_417_RETROFIT_CALLBACK",
+                                                "FILEINFO","CALLBACK_IDENTITY_CONFLICT");
+                                    }
+                                } catch(Throwable ignored) {
+                                    emit("A1_417_RETROFIT_CALLBACK",
+                                        "FILEINFO","REGISTRATION_UNAVAILABLE");
+                                }
+                            }
                             if(pushed)fckFileInfoCallResponseCorrelation.pushApiRequest(request);
                             try {
                                 return chain.proceed();
@@ -5305,6 +5328,125 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("AUDIO_FCK_RETROFIT_EXECUTE_HOOK",loaderOrigin,"REGISTERED");
         if(!enqueueRegistered && !executeRegistered)
             emit("AUDIO_FCK_RETROFIT_CALL_HOOK",loaderOrigin,"NO_MATCHING_METHOD");
+    }
+
+    private synchronized void installFckRetrofitCallbackResponseWitness(
+            Object callback,String origin) {
+        if(callback==null)return;
+        boolean registered=false;
+        for(Method method:
+                FckOkHttpCallContract
+                    .matchingRetrofitCallbackResponseMethodsForInstance(callback)) {
+            if(fckRetrofitCallbackResponseHookedMethods.contains(method)) {
+                registered=true;
+                continue;
+            }
+            try {
+                method.setAccessible(true);
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        try {
+                            Object originalCallback=chain.getThisObject();
+                            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request=
+                                fckFileInfoCallResponseCorrelation
+                                    .requestForRetrofitCallback(originalCallback);
+                            if(request!=null) {
+                                Object deliveredCall=chain.getArg(0);
+                                Object response=chain.getArg(1);
+                                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request
+                                    callRequest=fileInfoRequestForCall(deliveredCall);
+                                if(callRequest!=null && callRequest!=request) {
+                                    fckFileInfoCallResponseCorrelation
+                                        .markRequestConflicted(callRequest);
+                                    fckFileInfoCallResponseCorrelation
+                                        .markRequestConflicted(request);
+                                    emit("A1_417_RETROFIT_CALLBACK","FILEINFO",
+                                        "CALL_RESPONSE_CONFLICT");
+                                } else if(response!=null
+                                        && FckResponseConstructorContract
+                                            .isResponseClass(response.getClass())) {
+                                    rememberFileInfoResponseRequest(response,request);
+                                    emit("A1_417_RETROFIT_CALLBACK","FILEINFO",
+                                        "EXACT_RESPONSE_DELIVERED");
+                                    // A1-424: immutable Call->Callback->Response
+                                    // identity across the async boundary, before
+                                    // the original publisher callback consumes it.
+                                    // Constructor-only fallback missed this link.
+                                    try {
+                                        Object raw=fckRetrofitRawResponse(response);
+                                        String rawText=fckRawResponseUrlText(raw);
+                                        String responseId=responseTrackId(rawText);
+                                        Object body=exactFckFileInfoBodyAtCallback(response);
+                                        if(raw!=null&&body!=null
+                                                &&isFckFileInfoUrl(rawText)
+                                                &&responseId!=null
+                                                &&responseId.equals(request.publisherTrackId)) {
+                                            emit("A1_424_EXACT_CALLBACK","FILEINFO",
+                                                "SAME_SIGNED_TRACK_RESPONSE");
+                                            processFckFileInfoResponse(raw,body,rawText,
+                                                "EXACT_RETROFIT_CALLBACK",request);
+                                        } else {
+                                            emit("A1_424_EXACT_CALLBACK","FILEINFO",
+                                                "INELIGIBLE_OR_BODY_UNAVAILABLE");
+                                        }
+                                    }catch(Throwable ignored) {
+                                        emit("A1_424_EXACT_CALLBACK","FILEINFO",
+                                            "ORIGINAL_RESPONSE_UNAVAILABLE");
+                                    }
+                                    if(a1417ResponseEvents.incrementAndGet()<=32)
+                                        emit("A1_417_CALLBACK_RESPONSE_OBJECT","FILEINFO",
+                                            A1417FileInfoDeliveryAudit
+                                                .constructorDelivery(response));
+                                    emitA1417SelectedSourceRelation(
+                                        request.publisherTrackId,"RETROFIT_CALLBACK");
+                                }
+                            }
+                        } catch(Throwable ignored) {
+                            emit("A1_417_RETROFIT_CALLBACK","FILEINFO",
+                                "OBSERVATION_UNAVAILABLE");
+                        }
+                        return chain.proceed(); // original exactly once
+                    });
+                fckRetrofitCallbackResponseHookedMethods.add(method);
+                registered=true;
+            } catch(Throwable ignored) { }
+        }
+        emit("A1_417_RETROFIT_CALLBACK_HOOK",origin,
+            registered?"REGISTERED":"NO_MATCHING_METHOD");
+    }
+
+
+    /**
+     * A1-424: read the actual *delivered* original Retrofit Response's body.
+     * R8 renamed the body() getter on the signed 2025 host. Its final body
+     * reference is still available through its declared instance fields.
+     * No generated URL/track data and no returned-response substitution.
+     */
+    private static Object exactFckFileInfoBodyAtCallback(Object response) {
+        if(response==null||!FckResponseConstructorContract
+                .isResponseClass(response.getClass()))return null;
+        Object fromGetter=fckRetrofitBody(response);
+        if(fromGetter!=null&&CelikoFileInfoResponsePatcher
+                .hasFileInfoCandidate(fromGetter))return fromGetter;
+        Object unique=null;
+        int scanned=0;
+        for(Class<?> type=response.getClass();
+                type!=null&&type!=Object.class;type=type.getSuperclass()) {
+            for(Field field:type.getDeclaredFields()) {
+                if(++scanned>24)return null;
+                if(java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                        ||field.getType().isPrimitive())continue;
+                try {
+                    field.setAccessible(true);
+                    Object value=field.get(response);
+                    if(value==null||!CelikoFileInfoResponsePatcher
+                            .hasFileInfoCandidate(value))continue;
+                    if(unique!=null && unique!=value)return null; // ambiguous
+                    unique=value;
+                }catch(Throwable ignored) { }
+            }
+        }
+        return unique;
     }
 
     /**
