@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""A1-442: bounded signed-original FileInfo result / coroutine-field handoff census.
+
+Inspect exact DEX field references and object-use sites, not just direct method
+ancestry. Matching static field IDs is a *candidate* edge, NEVER a proof that
+the same runtime object, chosen future MediaSource, edition or Period survived.
+Publisher XAPK stays ephemeral in a pinned, signed CI; output is counts only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import tempfile
+import zipfile
+
+import a1_441_future_source_choice_callgraph as prior
+
+prev = prior.prev
+audit = prev.audit
+FIELD_GET = frozenset((0x54, 0x62))  # iget-object, sget-object
+FIELD_PUT = frozenset((0x5b, 0x69))  # iput-object, sput-object
+COROUTINE_NAMES = frozenset(("invokeSuspend", "resumeWith", "create"))
+MAX_TRACKED_STATE = 8192
+MAX_SOURCE_METHODS = 7
+MAX_CONTEXT_METHODS = 256
+
+
+def fields_in_method(dex, code_off):
+    """Object fields only, using full (owner, name, descriptor) identity."""
+    reads, writes = set(), set()
+    for _pc, op, words in audit.instructions(dex, code_off):
+        if op in FIELD_GET | FIELD_PUT:
+            field = audit.field_id(dex, words[1])
+            (reads if op in FIELD_GET else writes).add(field)
+    return reads, writes
+
+
+def classify_api_return(method):
+    desc = method[2]
+    result = desc.split(")", 1)[-1]
+    if result == "V":
+        return "VOID"
+    if result == "Ljava/lang/Object;":
+        return "GENERIC_OBJECT"
+    if "Continuation;" in result:
+        return "CONTINUATION"
+    if "retrofit2" in result or "okhttp3" in result:
+        return "HTTP_HANDLE"
+    if result.startswith("L") or result.startswith("["):
+        return "TYPED_OBJECT"
+    return "PRIMITIVE"
+
+
+def trace_return_object(dex, code_off, invoke_pc):
+    """Bounded CFG, exact move-result-object from this FileInfoApi invocation.
+
+    Only direct object aliases (move-object/check-cast) are followed. Field
+    stores are *candidates*, not necessarily state subsequently selected.
+    Unknown writes end that state instead of claiming object continuity.
+    """
+    cfg = audit.build_dex_control_flow(dex, code_off)
+    by_pc, successors = cfg["by_pc"], cfg["successors"]
+    op, words = by_pc[invoke_pc]
+    next_pc = invoke_pc + len(words)
+    next_ins = by_pc.get(next_pc)
+    if next_ins is None or next_ins[0] != 0x0c:
+        return {"result_move_seen": False, "result_field_stores": set(),
+                "result_invoke_uses": 0, "result_return_sites": 0,
+                "abandoned_unknown_states": 0, "state_count": 0}
+    dst = next_ins[1][0] >> 8
+    work = [(pc, frozenset((dst,))) for pc in successors.get(next_pc, ())]
+    seen, stores = set(), set()
+    invokes = returns = unknown = 0
+    while work:
+        pc, aliases = work.pop()
+        key = (pc, aliases)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(seen) > MAX_TRACKED_STATE:
+            raise ValueError("A1_442_RESULT_TRACE_STATE_LIMIT")
+        op, words = by_pc[pc]
+        remaining = set(aliases)
+        if op == 0x5b:  # iput-object valueReg,objReg,field
+            reg = (words[0] >> 8) & 0x0f
+            if reg in aliases:
+                stores.add(audit.field_id(dex, words[1]))
+        elif op == 0x69:  # sput-object valueReg,field
+            reg = words[0] >> 8
+            if reg in aliases:
+                stores.add(audit.field_id(dex, words[1]))
+        elif op == 0x11 and (words[0] >> 8) in aliases:
+            returns += 1
+        if op in audit.INVOKES:
+            try:
+                regs = audit.invoke_registers(op, words)
+            except (ValueError, IndexError, KeyError):
+                if aliases:
+                    unknown += 1
+                continue
+            if any(reg in aliases for reg in regs):
+                invokes += 1
+        if op in (0x07, 0x08, 0x09):
+            to_reg, from_reg = audit.move_object_registers(op, words)
+            remaining.discard(to_reg)
+            if from_reg in aliases:
+                remaining.add(to_reg)
+        elif op == 0x1f:  # cast preserves identity
+            pass
+        elif op in FIELD_PUT or op in audit.INVOKES or op in (
+            0x00, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x26, 0x27,
+        ) or 0x28 <= op <= 0x3d or 0x4b <= op <= 0x51:
+            pass
+        else:
+            written = audit.written_register(op, words)
+            if written is None:
+                if remaining:
+                    unknown += 1
+                continue
+            remaining.discard(written)
+        if not remaining:
+            continue
+        for following in successors.get(pc, ()):
+            work.append((following, frozenset(remaining)))
+    return {"result_move_seen": True, "result_field_stores": stores,
+            "result_invoke_uses": invokes, "result_return_sites": returns,
+            "abandoned_unknown_states": unknown, "state_count": len(seen)}
+
+
+def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
+              fileinfo_reads, fileinfo_writes, source_reads,
+              source_writes, context_reads, context_writes,
+              source_coroutine_count, context_coroutine_count):
+    """Conservative aggregate. Field identity overlap is not object lineage."""
+    result_stores = set().union(*(row["result_field_stores"]
+                                  for row in fileinfo_invocations)) if fileinfo_invocations else set()
+    report = {
+        "verdict": "A1_442_ASYNC_OBJECT_HANDOFF_NOT_YET_SELECTED_SOURCE_PROOF",
+        "original_fileinfo_direct_caller_count": len(fileinfo_roots),
+        "original_source_direct_caller_count": len(source_roots),
+        "fileinfo_api_invocation_site_count": len(fileinfo_invocations),
+        "fileinfo_api_return_kinds": sorted({row["return_kind"]
+                                              for row in fileinfo_invocations}),
+        "immediate_fileinfo_result_moves": sum(bool(row["result_move_seen"])
+                                               for row in fileinfo_invocations),
+        "fileinfo_result_direct_field_store_count": len(result_stores),
+        "fileinfo_result_direct_invoke_use_sites": sum(row["result_invoke_uses"]
+                                                      for row in fileinfo_invocations),
+        "fileinfo_result_direct_return_sites": sum(row["result_return_sites"]
+                                                   for row in fileinfo_invocations),
+        "fileinfo_result_trace_unknown_state_count": sum(
+            row["abandoned_unknown_states"] for row in fileinfo_invocations),
+        "fileinfo_caller_object_read_field_count": len(fileinfo_reads),
+        "fileinfo_caller_object_write_field_count": len(fileinfo_writes),
+        "source_caller_object_read_field_count": len(source_reads),
+        "source_caller_object_write_field_count": len(source_writes),
+        "source_direct_caller_coroutine_shaped_count": source_coroutine_count,
+        "scoped_context_coroutine_method_count": context_coroutine_count,
+        "scoped_context_field_read_count": len(context_reads),
+        "scoped_context_field_write_count": len(context_writes),
+        "same_exact_field_fileinfo_result_to_source_reader_count":
+            len(result_stores & source_reads),
+        "same_exact_field_fileinfo_writer_to_source_reader_count":
+            len(fileinfo_writes & source_reads),
+        "same_exact_field_context_writer_to_source_reader_count":
+            len(context_writes & source_reads),
+        "same_exact_field_context_reader_to_source_writer_count":
+            len(context_reads & source_writes),
+        "exact_original_response_object_lineage_proven": False,
+        "same_coroutine_instance_proven": False,
+        "same_selected_future_track_album_edition_proven": False,
+        "source_creation_precedes_first_open_proven": False,
+        "future_only_source_choice_gate_proven": False,
+        "may_change_audio_runtime": False,
+        "private_member_names_or_field_refs_exported": False,
+        "original_source_or_audio_modified": False,
+    }
+    return report
+
+
+def inspect_splits(splits):
+    roots_file, roots_source = prior.original_roots(splits)
+    if len(roots_file) != 1 or len(roots_source) != MAX_SOURCE_METHODS:
+        raise ValueError("A1_442_SIGNED_ROOT_SET_CHANGED")
+    roots = roots_file | roots_source
+    owners = {method[0] for method in roots}
+    file_info_invocations = []
+    all_file_reads, all_file_writes = set(), set()
+    all_source_reads, all_source_writes = set(), set()
+    context_reads, context_writes = set(), set()
+    context_coroutines = 0
+    source_coroutines = 0
+    matched_roots = set()
+    context_methods = 0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as container:
+            for entry in container.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(container.read(entry.filename))
+                for method, flags, off in audit.method_definitions_with_flags(dex):
+                    if method not in roots and method[0] not in owners:
+                        continue
+                    if method[0] in owners:
+                        context_methods += 1
+                        if context_methods > MAX_CONTEXT_METHODS:
+                            raise ValueError("A1_442_CONTEXT_METHOD_LIMIT")
+                    reads, writes = fields_in_method(dex, off)
+                    if method[0] in owners:
+                        context_reads.update(reads)
+                        context_writes.update(writes)
+                        if method[1] in COROUTINE_NAMES:
+                            context_coroutines += 1
+                    if method in roots:
+                        matched_roots.add(method)
+                    if method in roots_file:
+                        all_file_reads.update(reads)
+                        all_file_writes.update(writes)
+                        for pc, op, words in audit.instructions(dex, off):
+                            if op not in audit.INVOKES:
+                                continue
+                            callee = dex.method(words[1])
+                            if callee[0] != prev.FILEINFO_API:
+                                continue
+                            event = trace_return_object(dex, off, pc)
+                            event["return_kind"] = classify_api_return(callee)
+                            file_info_invocations.append(event)
+                    if method in roots_source:
+                        all_source_reads.update(reads)
+                        all_source_writes.update(writes)
+                        if prior.is_coroutine_shape(method):
+                            source_coroutines += 1
+    if matched_roots != roots_file | roots_source:
+        raise ValueError("A1_442_ORIGINAL_METHOD_DEFINITIONS_MISSING")
+    if len(file_info_invocations) == 0 or len(file_info_invocations) > 16:
+        raise ValueError("A1_442_FILEINFO_CALLSITE_COUNT_UNEXPECTED")
+    return summarize(roots_file, roots_source, file_info_invocations,
+                     all_file_reads, all_file_writes,
+                     all_source_reads, all_source_writes,
+                     context_reads, context_writes,
+                     source_coroutines, context_coroutines)
+
+
+def run(xapk: Path):
+    if (prev.os.getenv("GITHUB_ACTIONS") != "true" or
+            prev.os.getenv("GITHUB_REPOSITORY") != "manufact-test/nomusic"):
+        raise RuntimeError("A1_442_PRIVATE_SIGNED_CI_ONLY")
+    if (not xapk.is_file()
+            or xapk.stat().st_size != prev.trusted.PINNED_XAPK_BYTES
+            or prev.trusted.sha256_file(xapk) != prev.trusted.PINNED_XAPK_SHA256):
+        raise ValueError("A1_442_PINNED_SIGNED_XAPK_REQUIRED")
+    with tempfile.TemporaryDirectory(prefix="celikom-a1-442-signed-original-") as temp:
+        splits = audit.unbundle_candidate(xapk, Path(temp))
+        if (len(splits) != 16 or
+                audit.verify_split_set(splits).get("verified_issuer_signed_splits") != 16):
+            raise ValueError("A1_442_PUBLISHER_SIGNATURE_REQUIRED")
+        return inspect_splits(splits)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--xapk", required=True, type=Path)
+    options = parser.parse_args()
+    print("A1_442_SIGNED_COROUTINE_FIELD_HANDOFF=" + json.dumps(
+        run(options.xapk), sort_keys=True, separators=(",", ":")))
