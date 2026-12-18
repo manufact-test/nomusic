@@ -11258,7 +11258,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return;
             }
             if("suggest".equals(action)) {
-                handleCustomerNotificationSuggest(activity,pinned);
+                // A notification tap opens the checked proposal form; it never
+                // submits a request without the owner's confirmation.
+                openBrandedCelikomPanel(activity,null,"suggest");
                 return;
             }
             if("upload".equals(action)) {
@@ -11795,9 +11797,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(ownerNextTrackStopLoaded||context==null)return;
         ownerNextTrackStopLoaded=true;
         try {
-            ownerManualStopped=context.getApplicationContext()
-                .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
-                .getBoolean("manual_stop",false);
+            android.content.SharedPreferences prefs=context.getApplicationContext()
+                .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE);
+            // Owner-authorized one-time return to the historical AUTO-ON mode
+            // when upgrading from 24025586. Later manual Stop remains persistent.
+            // This changes intent only, never the active Yandex song or source.
+            if(!prefs.getBoolean("owner_auto_on_reset_24025587",false)) {
+                ownerManualStopped=false;
+                prefs.edit().putBoolean("manual_stop",false)
+                    .putBoolean("owner_auto_on_reset_24025587",true).apply();
+            } else {
+                ownerManualStopped=prefs.getBoolean("manual_stop",false);
+            }
         } catch(RuntimeException ignored) {
             // In-memory default is enabled; never replay an obsolete v67 preference.
         }

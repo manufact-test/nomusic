@@ -113,12 +113,15 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
-        if(state.canSuggest()&&state.song!=null) {
+        // Show actions for a signed-in selected song even while catalogue status
+        // is being resolved or the request is already pending. The panel rechecks
+        // the exact track, session and server permissions before any operation.
+        if(state.song!=null && state.signedIn && !state.sessionSuspended) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
                 smallIcon,"Предложить",action).build());
         }
-        if(state.canUpload()&&state.song!=null) {
+        if(state.song!=null && state.signedIn && !state.sessionSuspended) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
                 smallIcon,"Загрузить",action).build());
