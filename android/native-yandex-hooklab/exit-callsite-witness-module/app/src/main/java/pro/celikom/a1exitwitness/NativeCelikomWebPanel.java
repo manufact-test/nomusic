@@ -724,9 +724,15 @@ final class NativeCelikomWebPanel {
                             clearCachedAccess();
                             clearAdminDisplay();
                             send("notice",json("message","Повторите вход в CELIKOM."));
+                            send("admin",json("allowed",false),
+                                previousAdmin==null?revealOnce:null);
+                        } else if(previousAdmin==null) {
+                            // No prior verified permission, so fail closed.
+                            send("admin",json("allowed",false),revealOnce);
                         }
-                        send("admin",json("allowed",false),
-                            previousAdmin==null?revealOnce:null);
+                        // Transient VPN/HTTP failures must not erase a fresh,
+                        // same-session server-confirmed display decision.
+                        // Every actual diagnostic export still verifies live.
                     }
                 });
                 control.customerGet("entitlement",(data,error)->{
