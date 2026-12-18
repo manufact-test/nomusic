@@ -97,8 +97,8 @@ try {
         $entitlement=json_decode($decision->body,true,16,JSON_THROW_ON_ERROR);
         expect($decision->status===200 && $entitlement['allowed']===true
             && $entitlement['source']==='subscription','Verified paid ledger enables canonical API entitlement');
-        $activation=$app->handle('POST','/api/v1/auth/activate',headers:$headers,
-            body:'{}');
+        $activation=$app->handle('POST','/api/v1/auth/activate',
+            headers:$headers+['Content-Type'=>'application/json'],body:'{}');
         $activationData=json_decode($activation->body,true,16,JSON_THROW_ON_ERROR);
         expect($activation->status===200 && $activationData['entitlement']['source']==='subscription'
             && $activationData['entitlement']['allowed']===true,
