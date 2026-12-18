@@ -129,7 +129,7 @@ def roots_and_consumer_refs(splits):
                             continue
                         if dex.method(words[1])[0] != original.FILEINFO_API:
                             continue
-                        trace = prior.prior.trace_return_object(dex, off, pc)
+                        trace = prior.trace_return_object(dex, off, pc)
                         for event in trace["result_consumer_handoffs"]:
                             if event["alias_is_http_typed_argument"]:
                                 consumer_refs.add(event["callee_ref"])
