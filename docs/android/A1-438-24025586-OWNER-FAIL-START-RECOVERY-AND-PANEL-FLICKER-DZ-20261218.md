@@ -1,6 +1,19 @@
 # A1-438 — CELIKOM Android 24025586 OWNER FAIL: Start does not restore next-track sound; window status/CTA jump
 **Date:** 18 December 2026  
-**Status:** P0 OWNER FAIL / NOT RELEASE READY. This is a task handoff and read-only diagnosis, **NOT** a fix. No Android runtime changes, no APK built in A1-438.
+**Current status (18 Dec 2026 after A1-439/440):** P1/P2 panel UI changes implemented on an isolated source branch and JVM/JS/Android compile gates PASS, but P0 Stop→Start next-track audible recovery is **OPEN / OWNER FAIL**; **no new signed APK exists**. The rest of this file retains full historical evidence. For the actionable next-chat task and exact signed APK permission, see [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md).
+
+
+## Next-chat execution decision / user authorization — 18 Dec 2026
+
+**Use the full execution handoff** [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md). Owner expressly instructed: continue without pausing at investigations; **when the P0 future-only audio repair and release gates are complete, produce one PRIVATE signed owner update APK**. This is explicit permission to create the *test candidate*, not permission to publish to any app store, switch signing key, uninstall/clear data or assert successful sound without real owner playback.
+
+**Existing patch branch:** `fix/android-a1-438-start-recovery-panel-stability-20261218`; anchored at installed v86 `a1a9c348d1da680e40a79421fb099503b668f9fd`. P1: verification-scoped repeat-popup song status/CTA stability and privileged diagnostics with export permission checked live. P2: no permanent grey explanation, concise Stop/Start feedback, fail-closed auth/VPN handling. Java/JS unit + historical safety validations PASS [#50369141116](https://github.com/manufact-test/nomusic/actions/runs/50369141116). Full pinned signed-original six-DEX source queue audit, upper FileInfo callgraph and Android Java compile PASS [#50377460398](https://github.com/manufact-test/nomusic/actions/runs/50377460398). **None is an assembled/signed APK or an acoustic test.**
+
+**P0 owner diagnostic:** FileInfo responses during Stop for 3 later-approved next-song correlations were intentionally ORIGINAL (`OWNER_DISABLED`); Start produced valid grants but no proven fresh FileInfo→DTO_PATCH→CIPHER→MPEG for the already prepared next sources; real selected source first-open rejected deferred admission and AAC stayed original. Read-only A1-439: 13 queue methods, 4 mutate front/selected, 2 other opaque slots, no proven future-only FileInfo invalidator. Read-only A1-440: 1 exact original FileInfoApi direct caller, 7 original source-construction/selector callers, zero common direct or one-hop parents; this **does not exclude indirect asynchronous linkage**. Follow the actual FileInfoApi/coroutine producer, then indirect source creation in signed pinned Yandex. Need concrete newly selected *future* source and fresh FileInfo after Start, without stopping/rewinding/pausing/restarting the existing song. No speculative queue/decoder/Cipher/late DTO tricks.
+
+**Build gate / owner verdict:** after implementing tested source-level P0 repair, run regression tests, verify exact package/signature, produce one owner-private `UPDATE_EXISTING` `versionCode>24025586`, give real artifact link and ask owner to hear Stop→next original / Start→next approved CELIKOM over subsequent tracks. Only owner hearing earns final P0 PASS. Keep 24025586 installed until candidate is verified; do not publish or submit to Store. Update both docs with verified new commits, tests, APK SHA and owner result.
+
+---
 
 ## Source of truth / exact provenance
 
