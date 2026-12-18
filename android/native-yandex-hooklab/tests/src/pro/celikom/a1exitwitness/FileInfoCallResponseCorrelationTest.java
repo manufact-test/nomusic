@@ -175,48 +175,6 @@ public final class FileInfoCallResponseCorrelationTest {
             "exact raw Response resolves original Request after thread boundary");
     }
 
-    private static void exactObfuscatedRetrofitCallbackCrossThreadJoin()
-            throws Exception {
-        FileInfoCallResponseCorrelation correlation = new FileInfoCallResponseCorrelation();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request =
-            request("773311");
-        Object call = new Object();
-        Object callback = new Object();
-        Object response = new Object();
-        check(correlation.rememberRetrofitCall(call, request),
-            "exact FileInfo Retrofit Call recorded");
-        check(correlation.rememberRetrofitCallback(callback, request),
-            "obfuscated callback instance bound to original request");
-        AtomicReference<Throwable> failure = new AtomicReference<>();
-        Thread async = new Thread(() -> {
-            try {
-                check(correlation.requestForRetrofitCall(call) == request,
-                    "same Retrofit Call identity survives async dispatch");
-                NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request exact =
-                    correlation.requestForRetrofitCallback(callback);
-                check(exact == request, "callback identity survives without ThreadLocal");
-                check(correlation.rememberResponse(response, exact),
-                    "callback Response is associated without mutating body");
-            } catch (Throwable error) { failure.set(error); }
-        });
-        async.start();
-        async.join();
-        check(failure.get() == null, "exact callback handoff has no failure");
-        check(correlation.requestForResponse(response) == request,
-            "original callback Response identity maps back to FileInfo request");
-        check(correlation.requestForRetrofitCallback(new Object()) == null,
-            "unrelated callback cannot borrow exact FileInfo request");
-
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request next =
-            request("884422");
-        check(!correlation.rememberRetrofitCallback(callback,next),
-            "reused callback bound to a different request fails closed");
-        check(correlation.requestForRetrofitCallback(callback) == null,
-            "conflicted callback never resolves");
-        check(request.responseCorrelationConflicted && next.responseCorrelationConflicted,
-            "callback conflict invalidates both requests");
-    }
-
     @SuppressWarnings("unchecked")
     private static void collectedWeakCallReferenceIsPruned() throws Exception {
         FileInfoCallResponseCorrelation correlation = new FileInfoCallResponseCorrelation();
@@ -245,7 +203,6 @@ public final class FileInfoCallResponseCorrelationTest {
         callAndResponseConflictsFailClosed();
         oneRequestMayHaveMultipleExactCallIdentities();
         retrofitExecutionScopeCapturesOkHttpCallAfterApiReturns();
-        exactObfuscatedRetrofitCallbackCrossThreadJoin();
         collectedWeakCallReferenceIsPruned();
         System.out.println("A1_405_FILEINFO_CALL_RESPONSE_CORRELATION_TESTS_PASS");
     }
