@@ -77,7 +77,7 @@ class A1407Contracts(unittest.TestCase):
         self.assertIn("attempt.ownerEpoch!=attempt.control.ownerEpoch()", EXIT)
         self.assertIn("verifyFreshPublisherSourceReload(attempt.sourceTicket)", EXIT)
         self.assertIn('"FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)', EXIT)
-        self.assertIn('"STOPPED_STREAM_UNVERIFIED"', EXIT)
+        self.assertIn('"STOPPED_PENDING_NEXT"', EXIT)
         self.assertIn('"ARMED"', EXIT)
         self.assertIn('"Режим включён"', embedded("NATIVE_JS"))
         self.assertNotIn("data-stream-warning", embedded("ORIGINAL_HTML"))
