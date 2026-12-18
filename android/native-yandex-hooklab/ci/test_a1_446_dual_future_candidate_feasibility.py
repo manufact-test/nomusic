@@ -42,6 +42,24 @@ class DualFutureFeasibility(unittest.TestCase):
         with self.assertRaises(ValueError):
             target.decide(checks)
 
+    def test_fileinfo_capture_without_proven_future_must_not_fake_it(self):
+        changed = dict(self.sources)
+        changed["fileinfo_hook"] = changed["fileinfo_hook"].replace(
+            "capturedAtMs,false);", "capturedAtMs,true);")
+        checks = target.evaluate_contracts(changed)
+        self.assertFalse(checks["fileinfo_request_explicit_future_proof_missing"])
+        with self.assertRaises(ValueError):
+            target.decide(checks)
+
+    def test_stop_cannot_leave_issuer_unscoped_grant_alive(self):
+        changed = dict(self.sources)
+        changed["owner"] = changed["owner"].replace(
+            "fileInfoGrantCache.clear();", "/* unsafe previous grant */")
+        checks = target.evaluate_contracts(changed)
+        self.assertFalse(checks["stop_clears_signed_fileinfo_grants"])
+        with self.assertRaises(ValueError):
+            target.decide(checks)
+
     def test_missing_first_open_selector_is_not_two_candidate_support(self):
         changed = dict(self.sources)
         changed["deferred"] = changed["deferred"].replace(
