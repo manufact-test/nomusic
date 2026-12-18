@@ -93,7 +93,7 @@ class MobileControls406(unittest.TestCase):
         self.assertIn('if(incoming&&incoming<modeSerial)return;', script)
         self.assertIn('mode==="STARTING"', script)
         self.assertIn('mode==="ENABLED"?"Режим включён"', script)
-        self.assertIn('(mode==="ARMED"||mode==="ARMED_NEXT_TRACK")?"Режим включён"', script)
+        self.assertIn('mode==="ARMED"?"Режим включён"', script)
         self.assertNotIn('data-stream-warning', script)
         self.assertIn('"STOPPED_PENDING_NEXT"', EXIT)
         self.assertNotIn('text("[data-status]",enabled?"Работает"', script)
