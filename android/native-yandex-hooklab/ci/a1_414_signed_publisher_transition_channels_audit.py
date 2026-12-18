@@ -65,6 +65,45 @@ def bounded_forward_call_graph(seeds, forward, goals, max_depth=MAX_DEPTH,
     return hits, not bool(q)
 
 
+
+def shortest_exact_path(start, forward, goal_set, depth_limit=MAX_DEPTH,
+                        node_limit=MAX_NODE_VISITS):
+    """Single exact signed-Dex invoke chain; never infer virtual dispatch."""
+    queue = deque([(start, (start,))])
+    seen = set()
+    while queue and len(seen) < node_limit:
+        method, path = queue.popleft()
+        if method in seen: continue
+        seen.add(method)
+        if method in goal_set: return path
+        if len(path)-1 >= depth_limit: continue
+        for child in sorted(forward.get(method, ())):
+            if child not in seen:
+                queue.append((child, path + (child,)))
+    return ()
+
+
+def describe_hop(method):
+    params = audit.parse_types(method[2])
+    return {
+        "token": original.token(method),
+        "fileinfo_api": method[0] == original.FILEINFO,
+        "signed_selector": method == original.SIGNED_SELECTOR,
+        "player_source_setter": method == original.SOURCE_SETTER,
+        "publisher_named_owner": method[0].startswith(
+            ("Lcom/yandex/music/", "Lru/yandex/music/")),
+        "has_original_track_wrapper_parameter": "LtCa;" in params,
+        "has_signed_media_item_parameter": "LOf6;" in params,
+        "has_exo_source_parameter": any(x in ("LSl6;","LiLb;") for x in params),
+        "has_continuation_parameter": any("Continuation;" in x for x in params),
+        "has_position_parameter": "J" in params,
+        "returns_retrofit_or_suspend": (
+            "Lretrofit2/" in method[2].split(")")[-1] or
+            "Ljava/lang/Object;" in method[2].split(")")[-1]
+        ),
+    }
+
+
 def inspect(splits):
     targets = {"FILEINFO": set(), "SIGNED_SOURCE_SELECTOR": {original.SIGNED_SELECTOR},
                "EXO_SOURCE_SETTER": {original.SOURCE_SETTER}}
@@ -115,7 +154,25 @@ def inspect(splits):
     for method, role in candidates:
         depths = {key: distances[key].get(method) for key in targets}
         if any(value is not None for value in depths.values()):
-            matches.append({"token": original.token(method), "role": role, "depths": depths})
+            matches.append({
+                "token": original.token(method),
+                "role": role,
+                "depths": depths,
+                "exact_fileinfo_path": [
+                    describe_hop(hop) for hop in shortest_exact_path(
+                        method, forward, targets["FILEINFO"])
+                ] if depths["FILEINFO"] is not None else [],
+                "immediate_audio_dispatch_edges": {
+                    "signed_selector": int(original.SIGNED_SELECTOR in forward.get(method,set())),
+                    "player_source_setter": int(original.SOURCE_SETTER in forward.get(method,set())),
+                    "fileinfo": sum(1 for callee in forward.get(method,set())
+                                    if callee[0] == original.FILEINFO),
+                    "track_typed_callees": sum(1 for callee in forward.get(method,set())
+                                                if "LtCa;" in callee[2]),
+                    "media_item_typed_callees": sum(1 for callee in forward.get(method,set())
+                                                     if "LOf6;" in callee[2]),
+                },
+            })
     matches.sort(key=lambda x:(x["depths"]["FILEINFO"] is None,
                                x["depths"]["FILEINFO"] if x["depths"]["FILEINFO"] is not None else 99,
                                x["token"]))
