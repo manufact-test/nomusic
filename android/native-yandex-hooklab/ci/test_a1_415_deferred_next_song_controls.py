@@ -78,6 +78,14 @@ class DeferredNextSongControls(unittest.TestCase):
         identity=EXIT.split("private static boolean sameCustomerSongIdentity(",1)[1][:250]
         self.assertIn("left.id.equals(right.id)",identity)
 
+    def test_one_shot_notice_cannot_reappear_on_a_b_a(self):
+        publisher=EXIT.split("private void publishCurrentCustomerMediaSession(",1)[1]
+        self.assertIn("ownerStoppedCurrentSong=null;",publisher)
+        self.assertIn("ownerDeferredStartSong=null;",publisher)
+        self.assertIn("!sameCustomerSongIdentity(ownerStoppedCurrentSong,after)",publisher)
+        self.assertIn("!sameCustomerSongIdentity(ownerDeferredStartSong,after)",publisher)
+        self.assertNotIn("!sameCustomerSongSnapshot(ownerStoppedCurrentSong,after)",publisher)
+
     def test_web_panel_note_is_under_controls_and_is_native_mode_driven(self):
         html,script,css=map(extract_literal,
             ("ORIGINAL_HTML","NATIVE_JS","MOBILE_CSS"))
