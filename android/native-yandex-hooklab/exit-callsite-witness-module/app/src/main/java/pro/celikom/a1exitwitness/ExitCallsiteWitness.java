@@ -11659,6 +11659,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // unchanged if the selected publisher API cannot reprepare.
                     NativeCurrentSong.Snapshot pressed=CURRENT_CUSTOMER_SONG.snapshot();
                     setNextTrackManualStop(activity,false);
+                    synchronized(ownerRestoreLock) {
+                        // Each later explicit intent supersedes earlier reselect
+                        // verification; never let a stale Start certify sound.
+                        ownerPublisherStartAttempt=null;
+                    }
                     ownerManualStartSong=pressed;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
@@ -12110,6 +12115,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
+        final long requestedIntent=ownerNextTrackIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
             if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                 ownerManualStartSong=null;
@@ -12152,6 +12158,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         emit("AUDIO_FCK_CREATOR_PREFETCH","MANUAL_START_EXACT_SOURCE",
             prefetched>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
         control.whenCurrentTrackAudioReady(exactPublisherTrackId,ready->{
+            if(requestedIntent!=ownerNextTrackIntentGeneration) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "SUPERSEDED_BY_NEWER_MODE_INTENT");
+                return;
+            }
             if(ownerManualStopped||!control.enabled()) {
                 if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                     ownerManualStartSong=null;
@@ -12247,6 +12258,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualRestartSourceTicket=null;
                 ownerManualStopVerified=false;
                 ownerPublisherStartAttempt=attempt;
+            }
+            if(requestedIntent!=ownerNextTrackIntentGeneration
+                    ||ownerManualStopped||!control.enabled()) {
+                synchronized(ownerRestoreLock) {
+                    if(ownerPublisherStartAttempt==attempt)
+                        ownerPublisherStartAttempt=null;
+                }
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "RESELECT_CANCELLED_BY_NEWER_INTENT");
+                return;
             }
             String requested=reloadTicket.dispatchOnce();
             emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
