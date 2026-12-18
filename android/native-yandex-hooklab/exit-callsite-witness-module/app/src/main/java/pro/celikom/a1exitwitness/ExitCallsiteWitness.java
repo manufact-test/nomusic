@@ -4814,12 +4814,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             // A missing producer frame must not prevent sound.
                                             boolean trackIdRecorded=
                                                 rememberPlaybackFileInfoRequestTrackId(signedTrackId);
-                                            if(trackIdRecorded)
-                                                emitA1417SelectedSourceRelation(
-                                                    String.valueOf(signedTrackId),"FILEINFO_REQUEST");
-                                            if(trackIdRecorded)
-                                                recordOwnerFreshOriginalFileInfoRequest(
-                                                    String.valueOf(signedTrackId));
                                             if(trackIdRecorded) {
                                                 NativeTrackIdBetaPolicy.mark(
                                                     NativeTrackIdBetaPolicy.Step.FILEINFO_REQUEST_PREFETCH_CALL);
@@ -4872,17 +4866,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NativeTrackIdBetaPolicy.mark(
                             NativeTrackIdBetaPolicy.Step.ISSUER_PROCESSING_EXCEPTION);
                     }
-                    if(fileInfoCall) {
-                        try {
-                            Object originalMethod=chain.getArg(1);
-                            Object originalArgs=chain.getArg(2);
-                            if(originalMethod instanceof Method && originalArgs instanceof Object[])
-                                observeA1417FileInfoContinuation(
-                                    (Method)originalMethod,(Object[])originalArgs);
-                        } catch(Throwable ignored) {
-                            emit("A1_417_COROUTINE_HOOK","FILEINFO","INSPECTION_UNAVAILABLE");
-                        }
-                    }
                     boolean fileInfoRequestScopePushed =
                         fileInfoCall && fileInfoRequest != null;
                     if(fileInfoRequestScopePushed)
@@ -4894,11 +4877,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if(fileInfoRequestScopePushed)
                             fckFileInfoCallResponseCorrelation.popApiRequest(fileInfoRequest);
                     }
-                    if(fileInfoCall)
-                        emit("A1_417_PROXY_RETURN","FILEINFO",
-                            callResult==null?"RETURN_NULL"
-                            :FckOkHttpCallContract.isRetrofitCallInstance(callResult)
-                                ?"RETROFIT_CALL_RETURNED":"NON_CALL_RETURNED");
                     if (fileInfoCall && callResult != null) {
                         try {
                             if(FckOkHttpCallContract.isRetrofitCallInstance(callResult)) {
@@ -5193,10 +5171,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object retrofitResponse=chain.proceed();
                         Object responseInstance=retrofitResponse!=null
                             ?retrofitResponse:chain.getThisObject();
-                        if(rawText!=null && body!=null
-                                && a1417ResponseEvents.incrementAndGet()<=24)
-                            emit("A1_417_RESPONSE_OBJECT","FILEINFO",
-                                A1417FileInfoDeliveryAudit.constructorDelivery(responseInstance));
                         if(responseInstance!=null && exactRequest!=null) {
                             try {
                                 rememberFileInfoResponseRequest(responseInstance,exactRequest);
@@ -5236,8 +5210,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if (calls <= 16) {
                             emit("AUDIO_FCK_RESPONSE_BODY_GETTER",
                                 "RETROFIT_RESPONSE", body == null ? "NULL" : "BODY");
-                            emit("A1_417_BODY_GETTER","FILEINFO",
-                                A1417FileInfoDeliveryAudit.continuationDelivery(body));
                         }
                         try {
                             Object response = chain.getThisObject();
@@ -5725,8 +5697,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
-            recordOwnerSourceOriginalFileInfoResponse(
-                trackId,eligible,recent,responseCode);
             if(joined)recordPublisherOriginalFileInfoResponse(
                 trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
@@ -5737,47 +5707,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
 
         emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","READY");
-        // A1-416: while manual Stop is active the response MUST NOT be
-        // consumed by the processed-response deduplication marker. The signed
-        // publisher may reuse a cached response after Start, and it must
-        // remain eligible for the normal initial CELIKOM patch.
-        // The atomic stopped check and patch below guard against racing Stop.
-
-        // A1-408 owner Stop deliberately reproduces ONLY the benign half of
-        // A1-405/24025545: deny alternate FileInfo admission, leave the signed
-        // original publisher DTO untouched. This is NOT a permanent rollback
-        // of the accepted request/grant pipeline and is never based on UI
-        // MediaItem/album/status joins. Start releases this explicit gate.
-        // Stop cannot rewrite an ALREADY COMMITTED DataSource: a separate
-        // same-song source reopen must be proven, not inferred from this gate.
-        CelikoFileInfoResponsePatcher.Result patch=null;
-        boolean stoppedBeforePatch;
-        synchronized(ownerRestoreLock) {
-            stoppedBeforePatch=ownerManualStopped;
-            if(!stoppedBeforePatch) {
-                // Commit the dedupe key ONLY for an actually attempted patch.
-                // An original response observed while stopped must be eligible
-                // for a subsequent real response/consumer after Start.
-                if(rawResponse!=null
-                        &&!markFckRawResponseProcessed(rawResponse))return;
-                // A1-420: restore the EXACT 24025560/24025567 accepted
-                // automatic FileInfo patch. Retaining/reversing the DTO is
-                // unnecessary for the deferred, next-FileInfo Stop/Start mode
-                // and must not add hot-path bookkeeping to normal playback.
-                patch=CelikoFileInfoResponsePatcher.patch(
-                    body,grant.audioUrl);
-            }
-        }
-        if(stoppedBeforePatch) {
+        // A1-423: only the explicit user Stop may deny a future FileInfo.
+        // The entire normal enabled path below is the owner-audible A1-407/24025567 implementation.
+        if (ownerManualStopped) {
             emitFileInfoCorrelation(trackId,"DTO_PATCH","EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
-            if(count<=32)emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
-                "EXPLICIT_STOP_ORIGINAL_UNMODIFIED");
             return;
         }
+        // Do not let an unrelated constructor argument consume this response.
+        // Mark only after the correlated DTO and signed CELIKOM grant are present.
+        if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
+
+        CelikoFileInfoResponsePatcher.Result patch =
+            CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
-            // A1-417: weak identity receipt only. No DTO read or write.
-            A1417FileInfoDeliveryAudit.rememberPatchedBody(body);
-            emitA1417SelectedSourceRelation(trackId,"DTO_PATCH");
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
@@ -9244,14 +9186,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object result=alternateLength!=null
                                     ?alternateLength
                                     :chain.proceed(); // exactly one publisher original open
-                                // Read the URL's host only after a successful
-                                // publisher DataSource.open; never store the
-                                // URL/token or claim actual PCM handoff.
-                                if(alternateLength==null && result instanceof Long)
-                                    try { NATIVE_RENDERER_EVIDENCE
-                                        .recordOwnerOpenedFileInfoDataSource(
-                                            chain.getThisObject(),chain.getArg(0)); }
-                                    catch(Throwable ignored) { }
                                 try {
                                     MAINLINE_AUDIT.stageBOpened();
                                      STAGE_B_AUDIO.onExoOpen();
@@ -9324,12 +9258,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object result=alternate!=null
                                     ?alternate
                                     :chain.proceed(); // original read unless alt active
-                                if(alternate==null && result instanceof Integer
-                                        &&((Integer)result)>0) {
-                                    try { NATIVE_RENDERER_EVIDENCE
-                                        .onOwnerPositiveOriginalRead(chain.getThisObject()); }
-                                    catch(Throwable ignored) { }
-                                }
                                 try {
                                     int bytes = result instanceof Integer
                                         ? (Integer) result : Integer.MIN_VALUE;
