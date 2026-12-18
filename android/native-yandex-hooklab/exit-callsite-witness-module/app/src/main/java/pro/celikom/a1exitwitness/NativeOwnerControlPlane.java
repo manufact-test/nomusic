@@ -619,31 +619,6 @@ final class NativeOwnerControlPlane {
         });
     }
 
-    /**
-     * Opaque in-memory catalogue identity only. Do not log, serialize or use
-     * this digest as authorization: the server still checks every action.
-     * A login, logout or refresh-token rotation cannot inherit another account's
-     * confirmed song status, even on the same NativeOwnerControlPlane instance.
-     */
-    String catalogueStatusSessionScope() {
-        String refresh;
-        try { refresh=session.read().optString("refresh_token",""); }
-        catch(RuntimeException unavailable) { return null; }
-        if(!refresh.matches("[a-f0-9]{64}"))return null;
-        try {
-            byte[] bytes=java.security.MessageDigest.getInstance("SHA-256")
-                .digest(refresh.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
-            StringBuilder hex=new StringBuilder(bytes.length*2);
-            for(byte b:bytes) {
-                hex.append(Character.forDigit((b>>>4)&15,16));
-                hex.append(Character.forDigit(b&15,16));
-            }
-            return hex.toString();
-        } catch(java.security.NoSuchAlgorithmException unavailable) {
-            return null;
-        }
-    }
-
     boolean hasSession() {
         return !session.read().optString("refresh_token").isEmpty();
     }
