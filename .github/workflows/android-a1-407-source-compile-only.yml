@@ -163,7 +163,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          [[ "$GITHUB_REF_NAME" == experiment/android-a1-407-owner-remediation-20261217 || "$GITHUB_REF_NAME" == fix/android-a1-428-v80-control-only-20261218 || "$GITHUB_REF_NAME" == recovery/android-a1-429-v66-audio-controls-20261218 ]]
+          [[ "$GITHUB_REF_NAME" == experiment/android-a1-407-owner-remediation-20261217 || "$GITHUB_REF_NAME" == fix/android-a1-428-v80-control-only-20261218 || "$GITHUB_REF_NAME" == recovery/android-a1-429-v66-audio-controls-20261218 || "$GITHUB_REF_NAME" == fix/android-a1-432-early-owner-20261218 ]]
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
             :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           classes="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes"
