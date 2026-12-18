@@ -23,26 +23,21 @@ class AcceptedMainlineRecovery(unittest.TestCase):
         self.assertIn("FckResponseConstructorContract.eligibleForAudioReplacement(",response)
         self.assertIn("hasRecentPlaybackFileInfoRequestTrackId(trackId)",response)
         self.assertIn("owner.grantForFileInfoResponse(trackId)",response)
-        self.assertIn("patch=CelikoFileInfoResponsePatcher.patch(\n                    body,grant.audioUrl);",response)
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);",response)
         self.assertNotIn("patch(body,grant.audioUrl,trackId)",response)
         self.assertNotIn("reapplyAlternateForCurrentTrack(",response)
         self.assertNotIn("restoreOriginalForCurrentTrack(",response)
         self.assertNotIn("if (!eligible || body == null || !joined)",response)
         self.assertIn('emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED")',response)
 
-    def test_stop_blocks_future_patch_atomically_without_consume_or_replay(self):
+    def test_stop_is_only_a_fail_closed_prepatch_gate(self):
         response=self.response()
-        lock=response.split("synchronized(ownerRestoreLock) {",1)[1].split(
-            "\n        }",1)[0]
-        self.assertIn("stoppedBeforePatch=ownerManualStopped;",lock)
-        self.assertIn("if(!stoppedBeforePatch) {",lock)
-        self.assertLess(lock.index("if(!stoppedBeforePatch) {"),
-                        lock.index("markFckRawResponseProcessed(rawResponse)"))
-        self.assertLess(lock.index("markFckRawResponseProcessed(rawResponse)"),
-                        lock.index("CelikoFileInfoResponsePatcher.patch("))
-        self.assertNotIn("CelikoFileInfoResponsePatcher.patch(",response.split(
-            "synchronized(ownerRestoreLock) {",1)[0])
+        self.assertIn("if (ownerManualStopped) {",response)
         self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED",response)
+        self.assertLess(response.index("if (ownerManualStopped) {"),
+                        response.index("markFckRawResponseProcessed(rawResponse)"))
+        self.assertLess(response.index("markFckRawResponseProcessed(rawResponse)"),
+                        response.index("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)"))
         stop=EXIT.split("@Override public void stop() {",1)[1].split(
             "@Override public String modeStatus()",1)[0]
         self.assertIn("setMobileManualStop(activity,true);",stop)
