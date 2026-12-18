@@ -139,16 +139,18 @@ jobs:
           sudo timeout 120 apt-get update -qq
           sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
 
-      - name: Prepare Android package tools without starting an emulator
+      - name: Use official SDK 35 package and signing tools (no apt substitution)
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT must be set by setup-android}"
-          mkdir -p "$sdk/build-tools/35.0.0"
           for tool in aapt apksigner zipalign; do
-            ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
+            test -x "$sdk/build-tools/35.0.0/$tool"
+            test ! -L "$sdk/build-tools/35.0.0/$tool"
           done
+          "$sdk/build-tools/35.0.0/apksigner" --version
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "CELIKOM_A1_PINNED_SDK_VERSION=35.0.0" >> "$GITHUB_ENV"
 
       - name: Generate existing read-only source, Period and TCA targets from pinned signed XAPK
         shell: bash
