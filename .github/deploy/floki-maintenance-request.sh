@@ -32,3 +32,16 @@ try {
  report('W221_READONLY_LIVE_ACCESS_AUDIT',['complete'=>false,'exception'=>get_class($e)]);exit(1);
 }
 PHP_AUDIT
+python3 <<'PY_SCOPE'
+import json,hashlib
+from pathlib import Path
+s=Path('/srv/celikom/app/staging-20261122/src/Application.php').read_text()
+checks=json.loads('{"account_gate":{"start":"    private function userAccess(","end":"    private function authorized(","sha":"ae78c9fc57c073f270543ce586910e91951e97f41df19999a5b50f51ccbde7e5"},"legacy_bypass_gate":{"start":"    private function authorized(","end":"    private function contributionRateLimited(","sha":"6481f5381b0a0234ba6b0ed1ef0b1ce860f6ea0ee227d353c399469f56977b8d"},"resolve_audio_routes":{"start":"        if (($method === \u0027GET\u0027 && $path === \u0027/api/v1/resolve\u0027)","end":"    private function userAccess(","sha":"9413e45e71c9762bbe836e4b9f5a1fc61eb064ffd551d83f3baac0e70d4f8063"},"entitlement_route":{"start":"        if ($method === \u0027GET\u0027 && $path === \u0027/api/v1/entitlement\u0027)","end":"        if ($method === \u0027GET\u0027 && $path === \u0027/api/v1/config\u0027)","sha":"28f7c453e4c8822b58fd279490497f3001e08013dc680cca25651a333e4b24fd"}}')
+for name,d in checks.items():
+ try:
+  a=s.index(d['start']);b=s.index(d['end'],a)
+  same=hashlib.sha256(s[a:b].encode()).hexdigest()==d['sha']
+ except ValueError:same=False
+ print(json.dumps({'check':'deployed_application_security_scope','scope':name,'matches_main':same}))
+print('W221_APPLICATION_SECURITY_SCOPE_READONLY_COMPLETE')
+PY_SCOPE
