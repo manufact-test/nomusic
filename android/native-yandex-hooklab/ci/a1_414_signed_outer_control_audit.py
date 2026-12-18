@@ -69,6 +69,39 @@ def invocation_profile(dex, code):
             raise ValueError("A1414_OUTER_METHOD_INVOKE_LIMIT")
     return calls
 
+def classify_custom_literal(value):
+    """Fixed labels only. Never print original signed string values."""
+    if not isinstance(value,str) or len(value)>256:
+        return None
+    s=value.lower()
+    if any(w in s for w in ("refresh","reload","revalidate","renew")):
+        return "REFRESH"
+    if any(w in s for w in ("retry","reconnect","recover","recovery")):
+        return "RECOVERY"
+    if any(w in s for w in ("soundquality","bitrate","lossless","audio_quality","audiotrack")):
+        return "QUALITY"
+    if "fileinfo" in s:
+        return "FILEINFO"
+    if any(w in s for w in ("seek","skip","queue","stop","pause")):
+        return "DISRUPTIVE_TRANSPORT"
+    return None
+
+
+def custom_action_literal_roles(dex, code):
+    roles=Counter()
+    for _pc,op,words in audit.instructions(dex,code):
+        if op==0x1a and len(words)>=2:
+            index=words[1]
+        elif op==0x1b and len(words)>=3:
+            index=words[1]|(words[2]<<16)
+        else:
+            continue
+        label=classify_custom_literal(dex.string(index))
+        if label:
+            roles[label]+=1
+    return dict(sorted(roles.items()))
+
+
 def audit_signed(splits):
     definitions={}
     candidates=[]
@@ -197,6 +230,7 @@ def audit_signed(splits):
         })
     callback_roles=Counter()
     cb_profiles=[]
+    callback_deep=[]
     for method,dex,code in callbacks:
         callback_roles[method[1]]+=1
         if code==0:continue
@@ -215,6 +249,22 @@ def audit_signed(splits):
                 "callback_type":"SESSION_RELOAD" if "MediaId" in method[1] else "CUSTOM",
                 "edges":outbound,
             })
+        # MediaSession custom commands are the only externally dispatchable
+        # candidates under investigation. Trace concrete method-body calls;
+        # do not mutate a live session based on static flags or string hints.
+        if method[1] in ("onCustomAction","onCommand","sendCustomAction","sendCommand"):
+            profile=reach.bounded_forward(method,definitions,depth=8,limit=2600)
+            callback_deep.append({
+                "token":original.token(method),
+                "kind":method[1],
+                "exact_action_bundle_abi":
+                    method[2]=="(Ljava/lang/String;Landroid/os/Bundle;)V",
+                "publisher_owner":method[0].startswith(
+                    ("Lcom/yandex/music/","Lru/yandex/music/")),
+                "literal_role_census":custom_action_literal_roles(dex,code),
+                "audio_edges":outbound,
+                "forward_bounds":profile,
+            })
     return {
         "verdict":"A1414_SIGNED_PUBLISHER_OUTER_CONTROL_CANDIDATE_CENSUS",
         "dex_count":six_dex,
@@ -224,6 +274,7 @@ def audit_signed(splits):
         "session_command_counts":dict(sorted(callback_roles.items())),
         "top_outer_control_candidates":interesting[:MAX_REPORT_ROWS],
         "session_callbacks_with_audio_edges":cb_profiles[:MAX_REPORT_ROWS],
+        "session_custom_action_deep_profiles":callback_deep[:MAX_REPORT_ROWS],
         "exact_signed_recovery_track_candidates":focused,
         "reference_not_live_current_track":True,
         "same_song_fresh_fileinfo_source_continuity_proven":False,
