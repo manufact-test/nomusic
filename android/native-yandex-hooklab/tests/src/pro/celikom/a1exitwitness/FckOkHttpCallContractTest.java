@@ -43,6 +43,14 @@ public final class FckOkHttpCallContractTest {
     private static final class WrongCall {
         private String parseResponse(okhttp3.Response raw) { return null; }
     }
+    private static final class ObfuscatedRetrofitCallback {
+        public void a(retrofit2.Call call, retrofit2.Response response) {}
+        public void b(retrofit2.Call call, Throwable failure) {}
+    }
+    private static final class AmbiguousObfuscatedRetrofitCallback {
+        public void a(retrofit2.Call call, retrofit2.Response response) {}
+        public void b(retrofit2.Call call, retrofit2.Response response) {}
+    }
     private static final class FakeRetrofitCallback implements retrofit2.Callback {
         @Override public void onResponse(retrofit2.Call call, retrofit2.Response response) {}
         @Override public void onFailure(retrofit2.Call call, Throwable error) {}
@@ -144,6 +152,15 @@ public final class FckOkHttpCallContractTest {
             new FakeCall()).size() == 1, "EXACT_RETROFIT_EXECUTE_METHOD");
         check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
             new FakeRetrofitCallback()).size() == 1, "EXACT_RETROFIT_CALLBACK_RESPONSE");
+        List<Method> obfuscatedCallback =
+            FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
+                new ObfuscatedRetrofitCallback());
+        check(obfuscatedCallback.size()==1
+                && "a".equals(obfuscatedCallback.get(0).getName()),
+            "OBFUSCATED_CALLBACK_RESPONSE_ABI_EXACT");
+        check(FckOkHttpCallContract.matchingRetrofitCallbackResponseMethodsForInstance(
+            new AmbiguousObfuscatedRetrofitCallback()).isEmpty(),
+            "AMBIGUOUS_OBFUSCATED_RESPONSE_CALLBACK_FAILS_CLOSED");
         System.out.println("FCK_OKHTTP_CALL_RESPONSE_CONTRACT_PASS");
     }
 }
