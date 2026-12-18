@@ -1,0 +1,38 @@
+name: CELIKOM P0 Stop/Start causal reload JVM (NO APK)
+on:
+  push:
+    branches:
+      - experiment/android-a1-stop-start-p0-20261219
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeP0StartReloadCausalGate.java'
+      - 'android/native-yandex-hooklab/ci/jvm/NativeP0StartReloadCausalGateTest.java'
+      - '.github/workflows/android-a1-p0-start-reselect-jvm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  causal-reload-jvm:
+    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'experiment/android-a1-stop-start-p0-20261219'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify source causal chain and cached original rejection (11 JVM cases)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          out="$RUNNER_TEMP/celikom-p0-start-gate"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 -Xlint:all -d "$out" \
+            "$src/NativeP0StartReloadCausalGate.java" \
+            android/native-yandex-hooklab/ci/jvm/NativeP0StartReloadCausalGateTest.java
+          java -cp "$out" pro.celikom.a1exitwitness.NativeP0StartReloadCausalGateTest
+          test ! -e "$out/app.apk"
+          echo CELIKOM_P0_RESELECT_JVM_PASS_NO_APK
