@@ -74,3 +74,21 @@ to accounts, stored reports, auth or feature flags. Record actual deployment run
 before declaring live. .94 protected promotion must reuse exact owner bytes;
 retain existing windows-stable-production review and verify publicHTTPS afterward.
 Owner installed .93; next actual acceptance is IN-APP.93->.94, not manual overlay.
+
+## Final checkpoint —18 December2026
+
+Admin presentation deployment50290939200 SUCCESS: pinned old/new file identity,
+PHP syntax and LIVE readonly render PASS. Only AdminView changed; no auth/DB/
+account/feature/report mutation. Client.94 is still required to reconcile old
+waiting reports after a manual overlay. Do not claim existing .93 report fixed
+just by deploying the view.
+
+Dispatcher50290939127 SUCCESS fromc92083da30848564d5448f2e8fa5f333e57c0d12.
+Protected publication50291015899 prepare155120880318 SUCCESS, exact owner bytes
+reverified. Stage155121241604 WAITING windows-stable-production review.
+Review:https://github.com/manufact-test/nomusic/actions/runs/50291015899
+After owner approval observe SAME run public HTTPS full EXE+P256 SUCCESS and
+canonical .94/41, update website3labels .93->.94, then ask owner to use ordinary
+in-app.93->.94 update. No second overlay, no duplicate build/dispatch, no forced
+Yandex close. No physical owner acceptance yet; .93 stays current public until
+verified promotion. Never call this an unconditional guarantee against all hacks.

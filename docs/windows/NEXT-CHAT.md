@@ -1,3 +1,22 @@
+# W222 —0.24.94/41 готова; ждёт только защищённой публикации
+
+Все exact-source проверки зелёные:612W15/39Supervisor, CI/x64/3vendor smokes,
+подписанныйowner50260037338. SHA256установщика
+337963c6bccbeca18b1972cfd8d1e30c9202b479dbd0c298d38f503e40b9b516.
+P256обеих manifest/latest, PE0.24.94.0 и неизменныеhost/renderer проверены.
+Админское отображение развёрнуто50290939200SUCCESS; client.94нужен для
+проверенного закрытия старых waiting после ручной установки. Текст verified
+vendor reconnect убран, auth/Start/audio не менялись.
+Публикация50291015899 prepareSUCCESS, stage155121241604WAITING review:
+https://github.com/manufact-test/nomusic/actions/runs/50291015899
+После owner approval дождаться publicHTTPS SUCCESSЭТОГОrun/.94/41, обновить
+website3labels.93->.94. Затем реальное обновление.93->.94 в приложении.
+Не пересобирать/не повторятьdispatch/не просить ручную переустановку.
+[Доказательства и передачаW222](W222-094-ADMIN-SECURITY-AND-INSTALL-REPORTING-20261218.md).
+.93остаётся public до завершённой публикации, owner acceptance.94ещё нет.
+
+---
+
 # W222 — новый пакет0.24.94/41 после проверки безопасности
 
 Владелец разрешил: проверить админку/доступ/файлы; если уязвимость не найдена,
