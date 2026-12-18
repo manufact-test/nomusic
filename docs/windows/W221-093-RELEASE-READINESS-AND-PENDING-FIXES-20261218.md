@@ -136,3 +136,31 @@ Do not call whole deployed backend identical to main.
 Checks complete for this audit. Findings collected, NO functional fixes/builds/
 payment/feature/account changes performed. Await owner remaining observations and
 explicit approval of combined implementation batch. Public0.24.93 remains as-is.
+
+## Owner decisions and three-client account check
+
+Owner CANCELLED item3 (disable Start before login): keep existing clickable
+Start that navigates to account and never authorizes unsigned playback. Do not
+implement a new disabled-button rule in the combined batch.
+Payment connection will be finished separately with owner; do not activate it
+or start another integration task while collecting Windows observations.
+
+Owner explicitly REAFFIRMED one account for Windows+extension+Android, shared
+72h trial and future paid subscription. Multiple legitimate devices/clients are
+INTENDED, not abuse; no new concurrent-device restriction is requested.
+Prior new-account concern referred to DIFFERENT verified emails, not signing
+into the same existing account on another client. Do not mislabel intended
+cross-device use or require separate per-platform payments/trials.
+
+Checked Windows CelikomApi and extension auth-broker: same API auth/activate
+and entitlement routes. Checked REAL native Android A1 experimental source
+b66c11c7b72a16bb3f04498c69e015d238121cc8 (not only obsolete spike):
+NativeOwnerControlPlane ORIGIN=https://api.celikom.com; login uses email/password
+and device-specific installation; start uses auth/activate, preview entitlement.
+NativeOwnerSession stores independent encrypted device session. Same shared
+server resolves verified email to canonical users.id; TrialService and
+PaidAccessService key access by USER, not installation/platform/session.
+Therefore all three share one account entitlement/deadline. New device login
+cannot add another72h or consume/reset another client's session. This is code
+and prior multi-device CI proof, not a new physical three-device acceptance or
+proof of connected live payments (still OFF as observed above).
