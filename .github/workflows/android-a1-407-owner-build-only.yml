@@ -508,4 +508,4 @@ jobs:
 
 # A1-432 recovered v66 entrypoint and UI; owner acoustic verification mandatory.
 
-# 2026-12-18 A1-432 final single private v24025583 candidate; CI build explicit owner instruction.
+# 2026-12-18 A1-432 isolated build triggered after source-only tests; phone audio remains unverified.
