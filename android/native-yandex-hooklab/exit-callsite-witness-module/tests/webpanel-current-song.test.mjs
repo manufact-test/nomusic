@@ -24,7 +24,7 @@ const start = script.indexOf("function renderCurrentSong(data) {");
 const end = script.indexOf("\nfunction accountView(screen) {", start);
 assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
 const rendererSource = script.slice(start, end);
-const modeStart = script.indexOf("function renderMode() {");
+const modeStart = script.indexOf("function settleModeResult() {");
 const modeEnd = script.indexOf("\nfunction maybeOpenNotificationUpload()", modeStart);
 assert.ok(modeStart >= 0 && modeEnd > modeStart,
   "Must load the real native next-track mode renderer");
@@ -54,10 +54,10 @@ const buildRenderer = new Function([
   "  canSuggest: false, canUpload: false",
   "};",
   "let signed = true, enabled = false, uploading = false, chosen = false;",
-  "let pendingModeIntent = null;",
+  "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   modeRendererSource,
   rendererSource,
-  "return { renderCurrentSong, q, get state() { return currentSongState; } };"
+  "return { renderCurrentSong, q, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; }, get state() { return currentSongState; } };"
 ].join("\n"));
 
 const ui = buildRenderer();
@@ -546,18 +546,35 @@ nextTrackUi.q("[data-upload-panel]").hidden = true;
 nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 11,
   connectionStatus: "original", connectionLabel: "Пауза · оригинал"}));
 assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
-assert.match(nextTrackUi.q("[data-mode-note]").textContent, /оригинал вернётся со следующего трека/);
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true,
+  "Initial disabled window must show no explanatory paragraph");
 assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
 nextTrackUi.renderCurrentSong(payload({modeEnabled: true, stateSequence: 12,
   connectionStatus: "working", connectionLabel: "Работает"}));
 assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим включён",
   "A grant-enabled mode must not say that the currently heard source is CELIKOM");
-assert.match(nextTrackUi.q("[data-mode-note]").textContent, /Уже играющая песня не переключается/);
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true,
+  "Initial enabled window must show no explanatory paragraph");
 assert.equal(nextTrackUi.q("[data-action=start]").disabled, true);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, false);
+nextTrackUi.setModeIntent("stop");
 nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 13,
   connectionStatus: "original", connectionLabel: "Играет оригинал"}));
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "Оригинал заиграет со следующего трека.");
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,false);
+nextTrackUi.setModeIntent("start");
+nextTrackUi.renderCurrentSong(payload({modeEnabled: true, stateSequence: 14,
+  connectionStatus: "working", connectionLabel: "Активирован"}));
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "CELIKOM заработает со следующего трека.");
+nextTrackUi.setModeIntent("start");
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 15,
+  connectionStatus: "error", connectionLabel: "Не удалось активировать"}));
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "Не удалось включить CELIKOM.");
+assert.equal(nextTrackUi.q("[data-mode-note]").dataset.kind,"error");
 assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
 assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
 assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
