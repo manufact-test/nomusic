@@ -11571,18 +11571,23 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
-                    // Start changes permission for NEW sources only. Existing
-                    // player/decoder, MediaPeriod and original position stay intact.
+                    // Explicit Start may safely reselect the exact current song
+                    // after signed authorization. Next-track fallback remains
+                    // unchanged if the selected publisher API cannot reprepare.
+                    NativeCurrentSong.Snapshot pressed=CURRENT_CUSTOMER_SONG.snapshot();
                     setNextTrackManualStop(activity,false);
-                    ownerManualStartSong=null;
+                    ownerManualStartSong=pressed;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     ownerAutoStartStatus=control.enabled()?"ВКЛ":"ПРОВЕРКА";
                     syncCustomerSongState();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                        "NEXT_TRACK_ONLY_NO_CURRENT_PLAYER_RESELECT");
-                    autoStartOwnerIfSession(activity);
+                        "EXACT_CURRENT_RESELECT_IF_VERIFIED");
+                    if(control.enabled()) {
+                        if(pressed!=null)
+                            requestManualCurrentTrackStart(activity,control,pressed);
+                    } else autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
                     // Stop wins over pending owner activation and affects the
@@ -11992,8 +11997,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                         :currentSnapshotMismatch(currentPin);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","EXACT_CURRENT_SOURCE",reason);
                 }
-                // The exact current creator warmup above preserves the accepted
-                // automatic audio route; no forced reselect/seek on current song.
+                // Automatic activation keeps the existing future-track route.
+                // Manual Start also tries the signed current-source reselect;
+                // it is independently bounded and never changes raw bytes
+                // inside an already opened decoder.
+                if(pinCurrent && manual!=null)
+                    requestManualCurrentTrackStart(activity,control,manual);
             } else {
                 ownerManualStartSong=null;
             }
@@ -12120,7 +12129,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .armFreshPublisherSourceReload(exactPublisherTrackId);
             if(reloadSession==null)reloadSession=selectedPublisherMediaSession();
             if(reloadTicket==null||!reloadTicket.canDispatch())
-                reloadTicket=NativePublisherTransport.prepareRestore(
+                reloadTicket=NativePublisherTransport.prepareReselect(
                     (android.media.session.MediaSession)reloadSession,manual);
             if(!reloadTicket.available()||!reloadTicket.canDispatch()
                     ||reloadTicket.callbackName()==null
