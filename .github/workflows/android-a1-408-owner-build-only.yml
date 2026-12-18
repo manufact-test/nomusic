@@ -540,6 +540,7 @@ jobs:
           retention-days: 14
 
 # A1-423 version 24025578 owner-requested normal audio path parity test candidate.
+# Owner explicitly requested ONE private signed 24025578 acoustic candidate; no production release.
 # Acoustic result OPEN until HONOR 50 confirms; no current-stream replay. No production release.
 # No hot current-song replay: next real FileInfo only. No external URLs or private data in logs.
 # Positive selected DataSource reads from actual URL origin required; no device PASS.
