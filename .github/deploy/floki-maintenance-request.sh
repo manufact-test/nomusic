@@ -2,46 +2,42 @@
 set -Eeuo pipefail
 umask 077
 [[ "$(id -u)" == 0 ]]
-# Release-readiness audit ONLY. No account, payment, config, trial or package writes.
-php <<'PHP_AUDIT'
+# W222: ONLY tested update-result presentation. No auth, account, DB or feature writes.
+f=/srv/celikom/app/staging-20261122/src/Update/UpdateDeliveryAdminView.php
+[[ -f "$f" && ! -L "$f" ]]
+backup=$(mktemp -d /root/celikom-w222-admin-view.XXXXXXXX)
+cp -p "$f" "$backup/UpdateDeliveryAdminView.php"
+finished=0
+rollback(){ if [[ "$finished" != 1 ]]; then cp -p "$backup/UpdateDeliveryAdminView.php" "$f"; echo W222_ADMIN_VIEW_ROLLED_BACK; fi; }
+trap rollback EXIT
+python3 - "$f" <<'PY_VIEW'
+from pathlib import Path
+import base64,hashlib,os,sys,tempfile
+p=Path(sys.argv[1]);raw=p.read_bytes();sha=lambda b:hashlib.sha256(b).hexdigest()
+assert sha(raw) in {'b3ce0093731d850064a1d4048f272fd5177946ed18ba18d5b4d2c3bba75f6b28','ac20f7c108572de7023f62abd94c8c3c2f49b4a336183d5db8bb9199e99f5f1d'},'W222_UNEXPECTED_DEPLOYED_VIEW_REFUSED'
+data=base64.b64decode('PD9waHAKZGVjbGFyZShzdHJpY3RfdHlwZXM9MSk7Cm5hbWVzcGFjZSBDZWxpa29tXFVwZGF0ZTsKCmZpbmFsIGNsYXNzIFVwZGF0ZURlbGl2ZXJ5QWRtaW5WaWV3CnsKICAgIHB1YmxpYyBmdW5jdGlvbiBfX2NvbnN0cnVjdChwcml2YXRlIHJlYWRvbmx5IFxQRE8gJHBkbykge30KICAgIHB1YmxpYyBmdW5jdGlvbiByZW5kZXIoYXJyYXkgJHF1ZXJ5KTogc3RyaW5nCiAgICB7CiAgICAgICAgJGU9c3RhdGljIGZuKG1peGVkICR2KTpzdHJpbmc9Pmh0bWxzcGVjaWFsY2hhcnMoKHN0cmluZykkdixFTlRfUVVPVEVTfEVOVF9TVUJTVElUVVRFLCdVVEYtOCcpOwogICAgICAgIC8vIEEgcmVsZWFzZSBnb2FsIGFwcGxpZXMgdG8gZXZlcnkgcHJldmlvdXNseSByZXBvcnRpbmcgV2luZG93cyBkZXZpY2UuCiAgICAgICAgLy8gTWlzc2luZyB0YXJnZXQgYWNrbm93bGVkZ2VtZW50IHN0YXlzIHBlbmRpbmcgaW5zdGVhZCBvZiBkaXNhcHBlYXJpbmcKICAgICAgICAvLyBmcm9tIHRoZSBkZW5vbWluYXRvciB3aGVuIGV2ZXJ5b25lIGVsc2UgaGFzIGFscmVhZHkgc3VjY2VlZGVkLgogICAgICAgICRraW5kPWlzX3N0cmluZygkcXVlcnlbJ3VwZGF0ZV9raW5kJ10/P251bGwpPyRxdWVyeVsndXBkYXRlX2tpbmQnXTonJzsKICAgICAgICAkdGFyZ2V0PWlzX3N0cmluZygkcXVlcnlbJ3RhcmdldCddPz9udWxsKSYmc3RybGVuKCRxdWVyeVsndGFyZ2V0J10pPD02ND8kcXVlcnlbJ3RhcmdldCddOicnOwogICAgICAgICRxPSR0aGlzLT5wZG8tPnF1ZXJ5KCdTRUxFQ1Qga2luZCx0YXJnZXRfdmVyc2lvbixpZGVudGl0eV9oYXNoLE1BWChzdGFydGVkX2F0KSBBUyBmaXJzdF9hdHRlbXB0IEZST00gdXBkYXRlX2RlbGl2ZXJpZXMgR1JPVVAgQlkga2luZCx0YXJnZXRfdmVyc2lvbixpZGVudGl0eV9oYXNoJyk7CiAgICAgICAgJGdvYWxzPVtdOwogICAgICAgIGZvcmVhY2goJHEtPmZldGNoQWxsKFxQRE86OkZFVENIX0FTU09DKSBhcyAkcil7CiAgICAgICAgICAgIGlmKCgka2luZCE9PScnJiYkclsna2luZCddIT09JGtpbmQpfHwoJHRhcmdldCE9PScnJiYkclsndGFyZ2V0X3ZlcnNpb24nXSE9PSR0YXJnZXQpKWNvbnRpbnVlOwogICAgICAgICAgICAkb2xkPSRnb2Fsc1skclsna2luZCddXT8/bnVsbDsKICAgICAgICAgICAgJGNvbXBhcmU9JG9sZD09PW51bGw/MTp2ZXJzaW9uX2NvbXBhcmUoJHJbJ3RhcmdldF92ZXJzaW9uJ10sJG9sZFsndGFyZ2V0X3ZlcnNpb24nXSk7CiAgICAgICAgICAgIGlmKCRvbGQ9PT1udWxsfHwkY29tcGFyZT4wfHwkY29tcGFyZT09PTAmJiRyWydmaXJzdF9hdHRlbXB0J10+JG9sZFsnZmlyc3RfYXR0ZW1wdCddKSRnb2Fsc1skclsna2luZCddXT0kcjsKICAgICAgICB9CiAgICAgICAgJHBhcnRzPVtdOyRhcmdzPVtdOwogICAgICAgIGZvcmVhY2goJGdvYWxzIGFzICRnb2FsKXsKICAgICAgICAgICAgJHBhcnRzW109IlNFTEVDVCBkZXYudXNlcl9pZCxkZXYuaW5zdGFsbGF0aW9uX2lkLD8gQVMga2luZCw/IEFTIHRhcmdldF92ZXJzaW9uLAogICAgICAgICAgICAgICAgQ09BTEVTQ0Uoci5jdXJyZW50X3ZlcnNpb24sZGV2LmN1cnJlbnRfdmVyc2lvbikgQVMgY3VycmVudF92ZXJzaW9uLD8gQVMgaWRlbnRpdHlfaGFzaCwKICAgICAgICAgICAgICAgIENPQUxFU0NFKHIuYXR0ZW1wdF9pZCwnJykgQVMgYXR0ZW1wdF9pZCxDT0FMRVNDRShyLmF0dGVtcHRzLDApIEFTIGF0dGVtcHRzLAogICAgICAgICAgICAgICAgQ09BTEVTQ0Uoci5mYWlsdXJlcywwKSBBUyBmYWlsdXJlcyxDT0FMRVNDRShyLnN0YWdlLCdwZW5kaW5nJykgQVMgc3RhZ2UsCiAgICAgICAgICAgICAgICBDT0FMRVNDRShyLnJlYXNvbiwnVEFSR0VUX05PVF9SRUNFSVZFRCcpIEFTIHJlYXNvbixDT0FMRVNDRShyLmxhc3RfZmFpbHVyZSwnJykgQVMgbGFzdF9mYWlsdXJlLAogICAgICAgICAgICAgICAgQ09BTEVTQ0Uoci5zdGFydGVkX2F0LGRldi5maXJzdF9jb250YWN0KSBBUyBzdGFydGVkX2F0LENPQUxFU0NFKHIudXBkYXRlZF9hdCxkZXYubGFzdF9jb250YWN0KSBBUyB1cGRhdGVkX2F0LAogICAgICAgICAgICAgICAgci5yZXRyeV9hdCxkZXYubGFzdF9jb250YWN0IEFTIGxhc3RfY29udGFjdF9hdAogICAgICAgICAgICAgICAgRlJPTSAoU0VMRUNUIHVzZXJfaWQsaW5zdGFsbGF0aW9uX2lkLE1JTihzdGFydGVkX2F0KSBBUyBmaXJzdF9jb250YWN0LE1BWChsYXN0X2NvbnRhY3RfYXQpIEFTIGxhc3RfY29udGFjdCwKICAgICAgICAgICAgICAgICAgICBTVUJTVFJJTkdfSU5ERVgoR1JPVVBfQ09OQ0FUKGN1cnJlbnRfdmVyc2lvbiBPUkRFUiBCWSB1cGRhdGVkX2F0IERFU0MgU0VQQVJBVE9SICcsJyksJywnLDEpIEFTIGN1cnJlbnRfdmVyc2lvbgogICAgICAgICAgICAgICAgICAgIEZST00gdXBkYXRlX2RlbGl2ZXJpZXMgV0hFUkUga2luZD0/IEdST1VQIEJZIHVzZXJfaWQsaW5zdGFsbGF0aW9uX2lkKSBkZXYKICAgICAgICAgICAgICAgIExFRlQgSk9JTiB1cGRhdGVfZGVsaXZlcmllcyByIE9OIHIudXNlcl9pZD1kZXYudXNlcl9pZCBBTkQgci5pbnN0YWxsYXRpb25faWQ9ZGV2Lmluc3RhbGxhdGlvbl9pZAogICAgICAgICAgICAgICAgICAgIEFORCByLmtpbmQ9PyBBTkQgci5pZGVudGl0eV9oYXNoPT8iOwogICAgICAgICAgICBhcnJheV9wdXNoKCRhcmdzLCRnb2FsWydraW5kJ10sJGdvYWxbJ3RhcmdldF92ZXJzaW9uJ10sJGdvYWxbJ2lkZW50aXR5X2hhc2gnXSwkZ29hbFsna2luZCddLCRnb2FsWydraW5kJ10sJGdvYWxbJ2lkZW50aXR5X2hhc2gnXSk7CiAgICAgICAgfQogICAgICAgIGlmKCEkcGFydHMpcmV0dXJuIFlhbmRleFVwZGF0ZUFkbWluU3RhdHVzOjpyZW5kZXIoKS4nPGgyPtCe0LHQvdC+0LLQu9C10L3QuNGPINC/0L4g0LrQvtC80L/RjNGO0YLQtdGA0LDQvDwvaDI+PHA+0J7RgtGH0ZHRgtC+0LIg0L/QvtC60LAg0L3QtdGCLiDQntC90Lgg0L/QvtGP0LLRj9GC0YHRjyDQv9C+0YHQu9C1INC30LDQv9GD0YHQutCwINCy0LXRgNGB0LjQuCDRgSDQutC+0L3RgtGA0L7Qu9C10Lwg0L7QsdC90L7QstC70LXQvdC40LkuPC9wPic7CiAgICAgICAgJHNvdXJjZT0nKCcuaW1wbG9kZSgnIFVOSU9OIEFMTCAnLCRwYXJ0cykuJyknOwogICAgICAgICR3aGVyZT0nMT0xJzsKICAgICAgICAkcT0kdGhpcy0+cGRvLT5wcmVwYXJlKCJTRUxFQ1QgZC5zdGFnZSxDT1VOVCgqKSBBUyB0b3RhbCBGUk9NICRzb3VyY2UgZCBXSEVSRSAkd2hlcmUgR1JPVVAgQlkgZC5zdGFnZSIpOyRxLT5leGVjdXRlKCRhcmdzKTsKICAgICAgICAkY291bnRzPVsnc3VjY2Vzcyc9PjAsJ3BlbmRpbmcnPT4wLCdlcnJvcic9PjBdOwogICAgICAgIGZvcmVhY2goJHEtPmZldGNoQWxsKFxQRE86OkZFVENIX0FTU09DKSBhcyAkcil7JGtleT0kclsnc3RhZ2UnXT09PSdzdWNjZXNzJz8nc3VjY2Vzcyc6KGluX2FycmF5KCRyWydzdGFnZSddLFsnZmFpbGVkJywnYmxvY2tlZCddLHRydWUpPydlcnJvcic6J3BlbmRpbmcnKTskY291bnRzWyRrZXldKz0oaW50KSRyWyd0b3RhbCddO30KICAgICAgICAkaHRtbD1ZYW5kZXhVcGRhdGVBZG1pblN0YXR1czo6cmVuZGVyKCkuJzxoMj7QntCx0L3QvtCy0LvQtdC90LjRjyDQv9C+INC60L7QvNC/0YzRjtGC0LXRgNCw0Lw8L2gyPjxwPtCj0YHRgtCw0L3QvtCy0LjQu9C+0YHRjDogJy4kY291bnRzWydzdWNjZXNzJ10uJyDCtyDQntC20LjQtNCw0Y7RgjogJy4kY291bnRzWydwZW5kaW5nJ10uJyDCtyDQntGI0LjQsdC60Lg6ICcuJGNvdW50c1snZXJyb3InXS4nPC9wPic7CiAgICAgICAgJGh0bWwuPSc8Zm9ybSBtZXRob2Q9ImdldCI+PGlucHV0IHR5cGU9ImhpZGRlbiIgbmFtZT0idGFiIiB2YWx1ZT0idXBkYXRlcyI+PGxhYmVsPtCe0LHQvdC+0LLQu9C10L3QuNC1IDxzZWxlY3QgbmFtZT0idXBkYXRlX2tpbmQiPjxvcHRpb24gdmFsdWU9IiI+0JLRgdC1PC9vcHRpb24+JzsKICAgICAgICBmb3JlYWNoKFsnY2VsaWtvbSc9PidDRUxJS09NJywneWFuZGV4Jz0+J9Cv0L3QtNC10LrRgSDQnNGD0LfRi9C60LAnXSBhcyAkaz0+JGxhYmVsKSRodG1sLj0nPG9wdGlvbiB2YWx1ZT0iJy4kay4nIicuKCgkcXVlcnlbJ3VwZGF0ZV9raW5kJ10/PycnKT09PSRrPycgc2VsZWN0ZWQnOicnKS4nPicuJGxhYmVsLic8L29wdGlvbj4nOwogICAgICAgICRodG1sLj0nPC9zZWxlY3Q+PC9sYWJlbD4gPGxhYmVsPtCm0LXQu9C10LLQsNGPINCy0LXRgNGB0LjRjyA8aW5wdXQgbmFtZT0idGFyZ2V0IiB2YWx1ZT0iJy4kZSgkcXVlcnlbJ3RhcmdldCddPz8nJykuJyI+PC9sYWJlbD4gPGJ1dHRvbj7Qn9C+0LrQsNC30LDRgtGMPC9idXR0b24+PC9mb3JtPic7CiAgICAgICAgJHBhZ2U9bWF4KDEsbWluKDEwMDAwMCwoaW50KSgkcXVlcnlbJ3BhZ2UnXT8/MSkpKTskb2Zmc2V0PSgkcGFnZS0xKSo1MDsKICAgICAgICAkcT0kdGhpcy0+cGRvLT5wcmVwYXJlKCJTRUxFQ1QgZC4qLHUuZW1haWwgRlJPTSAkc291cmNlIGQgSk9JTiB1c2VycyB1IE9OIHUuaWQ9ZC51c2VyX2lkIFdIRVJFICR3aGVyZSBPUkRFUiBCWSAoZC5zdGFnZSBJTiAoJ2ZhaWxlZCcsJ2Jsb2NrZWQnKSkgREVTQywoZC5zdGFnZTw+J3N1Y2Nlc3MnKSBERVNDLGQudXBkYXRlZF9hdCBERVNDIExJTUlUIDUxIE9GRlNFVCAkb2Zmc2V0Iik7JHEtPmV4ZWN1dGUoJGFyZ3MpOyRyb3dzPSRxLT5mZXRjaEFsbChcUERPOjpGRVRDSF9BU1NPQyk7JG1vcmU9Y291bnQoJHJvd3MpPjUwOwogICAgICAgICRodG1sLj0nPGRpdiBjbGFzcz0idGFibGUtc2Nyb2xsIj48dGFibGU+PHRoZWFkPjx0cj48dGg+0JDQutC60LDRg9C90YIgLyDQutC+0LzQv9GM0Y7RgtC10YA8L3RoPjx0aD7QntCx0L3QvtCy0LvQtdC90LjQtTwvdGg+PHRoPtCg0LXQt9GD0LvRjNGC0LDRgjwvdGg+PHRoPtCf0L7Qv9GL0YLQutC4IC8g0L7RiNC40LHQutCwPC90aD48dGg+0JLRgNC10LzRjyAo0JzQvtGB0LrQstCwKTwvdGg+PC90cj48L3RoZWFkPjx0Ym9keT4nOwogICAgICAgIGZvcmVhY2goYXJyYXlfc2xpY2UoJHJvd3MsMCw1MCkgYXMgJHIpewogICAgICAgICAgICAkc3RhdHVzPW1hdGNoKCRyWydzdGFnZSddKXsnc3VjY2Vzcyc9PihpbnQpJHJbJ2ZhaWx1cmVzJ10+MD8n0KPRgdGC0LDQvdC+0LLQuNC70L7RgdGMINC/0L7RgdC70LUg0L/QvtCy0YLQvtGA0L3QvtC5INC/0L7Qv9GL0YLQutC4Jzon0KPRgdGC0LDQvdC+0LLQuNC70L7RgdGMJywnYmxvY2tlZCc9PifQndGD0LbQvdCwINC/0L7QvNC+0YnRjCcsJ2ZhaWxlZCc9PifQn9C+0LLRgtC+0YDQuNC8INCw0LLRgtC+0LzQsNGC0LjRh9C10YHQutC4Jywnd2FpdGluZyc9PifQntC20LjQtNCw0LXRgiDQsdC10LfQvtC/0LDRgdC90L7QuSDRg9GB0YLQsNC90L7QstC60LgnLCdpbnN0YWxsaW5nJz0+J9Cj0YHRgtCw0L3QsNCy0LvQuNCy0LDQtdGC0YHRjycsJ3ZlcmlmeWluZyc9PifQn9GA0L7QstC10YDRj9C10Lwg0YDQtdC30YPQu9GM0YLQsNGCJywnZG93bmxvYWRpbmcnPT4n0JfQsNCz0YDRg9C20LDQtdGC0YHRjycsZGVmYXVsdD0+J9Ce0LbQuNC00LDQtdGCINC+0LHQvdC+0LLQu9C10L3QuNGPJ307CiAgICAgICAgICAgIGlmKCRyWydzdGFnZSddPT09J3N1Y2Nlc3MnJiYkclsncmVhc29uJ109PT0nTkVXRVJfVkVSU0lPTl9WRVJJRklFRCcpJHN0YXR1cz0n0KPRgdGC0LDQvdC+0LLQu9C10L3QsCDQsdC+0LvQtdC1INC90L7QstCw0Y8g0LLQtdGA0YHQuNGPJzsKICAgICAgICAgICAgJHRpbWU9c3RhdGljIGZuKD9zdHJpbmcgJHYpOnN0cmluZz0+JHY9PT1udWxsPyfigJQnOlxDZWxpa29tXFN1cHBvcnRcTW9zY293VGltZTo6ZGlzcGxheSgkdik7CiAgICAgICAgICAgICRzaWxlbnQ9c3RydG90aW1lKCRyWydsYXN0X2NvbnRhY3RfYXQnXS4nIFVUQycpPHRpbWUoKS0xODAwPycgwrcg0J3QtdGCINGB0LLRj9C30Lgg0LHQvtC70YzRiNC1IDMwINC80LjQvdGD0YInOicnOwogICAgICAgICAgICAkaHRtbC49Jzx0cj48dGQ+PGEgaHJlZj0iL2FkbWluP3RhYj1zdXBwb3J0JmFtcDthY2NvdW50PScuKGludCkkclsndXNlcl9pZCddLiciPicuJGUoJHJbJ2VtYWlsJ10pLic8L2E+PGJyPjxzbWFsbD4nLiRlKCRyWydpbnN0YWxsYXRpb25faWQnXSkuJzwvc21hbGw+PC90ZD48dGQ+Jy4oJHJbJ2tpbmQnXT09PSdjZWxpa29tJz8nQ0VMSUtPTSc6J9Cv0L3QtNC10LrRgSDQnNGD0LfRi9C60LAnKS4nPGJyPicuJGUoJHJbJ2N1cnJlbnRfdmVyc2lvbiddKS4nIOKGkiAnLiRlKCRyWyd0YXJnZXRfdmVyc2lvbiddKS4nPGJyPjxzbWFsbD4nLiRlKCRyWydpZGVudGl0eV9oYXNoJ10pLic8L3NtYWxsPjwvdGQ+PHRkPicuJGUoJHN0YXR1cy4kc2lsZW50KS4nPC90ZD48dGQ+Jy4oaW50KSRyWydhdHRlbXB0cyddLicgKNC+0YjQuNCx0L7QujogJy4oaW50KSRyWydmYWlsdXJlcyddLicpPGJyPicuJGUoJHJbJ3JlYXNvbiddPzokclsnbGFzdF9mYWlsdXJlJ10pLic8YnI+PHNtYWxsPicuJGUoJHJbJ2F0dGVtcHRfaWQnXSkuJzwvc21hbGw+PC90ZD48dGQ+0J3QsNGH0LDQu9C+OiAnLiRlKCR0aW1lKCRyWydzdGFydGVkX2F0J10pKS4nPGJyPtCt0YLQsNC/OiAnLiRlKCR0aW1lKCRyWyd1cGRhdGVkX2F0J10pKS4nPGJyPtCf0L7QstGC0L7RgDogJy4kZSgkdGltZSgkclsncmV0cnlfYXQnXSkpLic8YnI+0KHQstGP0LfRjDogJy4kZSgkdGltZSgkclsnbGFzdF9jb250YWN0X2F0J10pKS4nPC90ZD48L3RyPic7CiAgICAgICAgfQogICAgICAgICRodG1sLj0nPC90Ym9keT48L3RhYmxlPjwvZGl2Pic7CiAgICAgICAgaWYoISRyb3dzKSRodG1sLj0nPHA+0J7RgtGH0ZHRgtC+0LIg0L/QvtC60LAg0L3QtdGCLiDQntC90Lgg0L/QvtGP0LLRj9GC0YHRjyDQv9C+0YHQu9C1INC30LDQv9GD0YHQutCwINCy0LXRgNGB0LjQuCDRgSDQutC+0L3RgtGA0L7Qu9C10Lwg0L7QsdC90L7QstC70LXQvdC40LkuPC9wPic7CiAgICAgICAgaWYoJG1vcmUpJGh0bWwuPSc8YSBocmVmPSIvYWRtaW4/Jy4kZShodHRwX2J1aWxkX3F1ZXJ5KFsndGFiJz0+J3VwZGF0ZXMnLCdwYWdlJz0+JHBhZ2UrMSwndXBkYXRlX2tpbmQnPT4kcXVlcnlbJ3VwZGF0ZV9raW5kJ10/PycnLCd0YXJnZXQnPT4kcXVlcnlbJ3RhcmdldCddPz8nJ10pKS4nIj7QodC70LXQtNGD0Y7RidCw0Y8g0YHRgtGA0LDQvdC40YbQsDwvYT4nOwogICAgICAgIHJldHVybiAkaHRtbDsKICAgIH0KfQo=',validate=True);assert sha(data)=='ac20f7c108572de7023f62abd94c8c3c2f49b4a336183d5db8bb9199e99f5f1d'
+st=p.stat();fd,name=tempfile.mkstemp(prefix='.w222-admin-',dir=p.parent)
+try:
+ with os.fdopen(fd,'wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
+ os.chmod(name,st.st_mode&0o777);os.chown(name,st.st_uid,st.st_gid);os.replace(name,p)
+finally:
+ if os.path.exists(name):os.unlink(name)
+PY_VIEW
+php -l "$f"
+php <<'PHP_VERIFY'
 <?php
 declare(strict_types=1);
 ini_set('display_errors','0');ini_set('log_errors','0');
-function report(string $check,array $values):void{echo json_encode(['check'=>$check]+$values,JSON_THROW_ON_ERROR),PHP_EOL;}
-$pdo=null;
+require '/srv/celikom/app/staging-20261122/bootstrap.php';
+$config=require '/srv/celikom/app/staging-20261122/config/app.php';
+$pdo=Celikom\Database\Connection::open($config);
+$pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();
 try {
- $app='/srv/celikom/app/staging-20261122';
- require $app.'/bootstrap.php';
- $config=require $app.'/config/app.php';
- foreach(['auth_enabled','entitlement_enabled','paid_entitlement_enabled','billing_views_enabled']as$name)
-  report('live_feature',['name'=>$name,'enabled'=>(bool)($config[$name]??false)]);
- report('mail_ready',['ready'=>(new Celikom\Auth\EmailFlow(Celikom\Database\Connection::open($config),$config))->ready()]);
- $expected=json_decode('{"src/Application.php":"2fa6519f651f009798d1676a8ef2f5229a992645ea115c80a38c7a30a8940c56","src/Auth/AuthService.php":"e45a9c6f495b0b2812bc4b95bcc5e78b0e35933a6e62e7149fe377b7f1ea01f7","src/Auth/BearerAuthenticator.php":"4d03bff0c96068a68d6e85e64b2226d7f70db6b0bbd13af6bbff910181419b35","src/Auth/EmailFlow.php":"1985c584c7d76d0dba1dce21d771bf9b77f328f3c73c43f1069c2a619a1a3107","src/Entitlement/TrialService.php":"c01a79cde709a76adac9d17ff4604b0b8c897a80a28da7378f59b44c9ff75648","src/Entitlement/EntitlementService.php":"0c9a4a9048220cbf67c1f66842dde16c30cd06b4474458145d028f042fa993c3","src/Entitlement/AudioAccessService.php":"ee4bf374b50f641be556778c1693a127ab82d727954baa43204f7806d2e13f2f","src/Billing/PaidAccessService.php":"84ab4ff03cd5ddbd479baa63cb6ab1f46d0c5d9c2b372912e078e1d8d22a98ff","src/Billing/WebhookService.php":"b45476e90c281be7fb5879cae7de22d10ea871d1dc11a6d5b4d91b6aae463f9a","src/Http/AudioController.php":"813d52a38b1b1e231c6213f817f3b1f48779a1b867757d0c70695d13962bb4e6","src/Application/AudioTokenService.php":"ea51664794d3f887d176ae57e545c2fef51959b9ee476d38d8c9b89afe844a3e"}',true,512,JSON_THROW_ON_ERROR);
- foreach($expected as$name=>$hash)report('deployed_source',['file'=>$name,'matches_main'=>is_file($app.'/'.$name)&&hash_equals($hash,hash_file('sha256',$app.'/'.$name))]);
- $pdo=Celikom\Database\Connection::open($config);
- $pdo->exec('SET TRANSACTION READ ONLY');$pdo->beginTransaction();
- foreach(['billing_payments','account_trials']as$table){
-  $q=$pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');$q->execute([$table]);
-  $exists=(int)$q->fetchColumn()===1;
-  report('live_aggregate',['table'=>$table,'present'=>$exists,'rows'=>$exists?(int)$pdo->query('SELECT COUNT(*) FROM `'.$table.'`')->fetchColumn():null]);
- }
- $pdo->rollBack();
- report('W221_READONLY_LIVE_ACCESS_AUDIT',['complete'=>true,'db_read_only'=>true]);
-} catch(Throwable $e){
- if($pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();
- report('W221_READONLY_LIVE_ACCESS_AUDIT',['complete'=>false,'exception'=>get_class($e)]);exit(1);
-}
-PHP_AUDIT
-python3 <<'PY_SCOPE'
-import json,hashlib
-from pathlib import Path
-s=Path('/srv/celikom/app/staging-20261122/src/Application.php').read_text()
-checks=json.loads('{"account_gate":{"start":"    private function userAccess(","end":"    private function authorized(","sha":"ae78c9fc57c073f270543ce586910e91951e97f41df19999a5b50f51ccbde7e5"},"legacy_bypass_gate":{"start":"    private function authorized(","end":"    private function contributionRateLimited(","sha":"6481f5381b0a0234ba6b0ed1ef0b1ce860f6ea0ee227d353c399469f56977b8d"},"resolve_audio_routes":{"start":"        if (($method === \u0027GET\u0027 && $path === \u0027/api/v1/resolve\u0027)","end":"    private function userAccess(","sha":"9413e45e71c9762bbe836e4b9f5a1fc61eb064ffd551d83f3baac0e70d4f8063"},"entitlement_route":{"start":"        if ($method === \u0027GET\u0027 && $path === \u0027/api/v1/entitlement\u0027)","end":"        if ($method === \u0027GET\u0027 && $path === \u0027/api/v1/config\u0027)","sha":"28f7c453e4c8822b58fd279490497f3001e08013dc680cca25651a333e4b24fd"}}')
-for name,d in checks.items():
- try:
-  a=s.index(d['start']);b=s.index(d['end'],a)
-  same=hashlib.sha256(s[a:b].encode()).hexdigest()==d['sha']
- except ValueError:same=False
- print(json.dumps({'check':'deployed_application_security_scope','scope':name,'matches_main':same}))
-print('W221_APPLICATION_SECURITY_SCOPE_READONLY_COMPLETE')
-PY_SCOPE
+ $html=(new Celikom\Update\UpdateDeliveryAdminView($pdo))->render([]);
+ if(!str_contains($html,'Обновления по компьютерам'))throw new RuntimeException('render_invalid');
+ echo 'W222_ADMIN_VIEW_LIVE_READONLY_RENDER_PASS',PHP_EOL;
+} finally {$pdo->rollBack();}
+PHP_VERIFY
+finished=1
+trap - EXIT
+echo W222_ADMIN_REPORT_PRESENTATION_DEPLOY_PASS

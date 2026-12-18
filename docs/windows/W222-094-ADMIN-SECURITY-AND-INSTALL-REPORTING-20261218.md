@@ -52,3 +52,25 @@ owner packageSHA/P256/PE/source verification before existing protected publish.
 Server change is ONLY admin status presentation; deploy its exact tested file
 without DB/account/feature changes after CI. New EXE must be delivered through
 existing in-app OTA from installed.93; don't tell owner to overlay again.
+
+## Verified candidate / release checkpoint
+
+Source5ca49f67b835f246b5f14d8e039ae141d1fe2835. ALL exact-source CI SUCCESS:
+general50260037271, integration50260037267(612 W15 /39Supervisor), x6450260037290,
+.12950260037374, .13050260037386, .13250260037283, publisher50260037308,
+signed owner50260037338. No retries/source weakening. Transfer17209593159
+SHA215de203f976d8c69f561df65a885435b2ffe7f64e2899adbb64a46ca2840e04.
+Independently downloaded/extracted: six-file layout, outer/inner hashes, fixedP256
+pin and BOTH manifest/latest signatures, realPE0.24.94.0/Product0.24.94,
+installer85,162,253 bytes SHA
+337963c6bccbeca18b1972cfd8d1e30c9202b479dbd0c298d38f503e40b9b516.
+Nativehost+renderer exactly match .91/.92/.93; playback bytes unchanged.
+Local22 signed-release/trust tests PASS.
+
+Only server AdminView presentation file deploy requested (oldSHA pinned, newSHA
+ac20f7c108572de7023f62abd94c8c3c2f49b4a336183d5db8bb9199e99f5f1d),
+backup/atomic replace/rollback, PHP syntax and readonly live render. No changes
+to accounts, stored reports, auth or feature flags. Record actual deployment run
+before declaring live. .94 protected promotion must reuse exact owner bytes;
+retain existing windows-stable-production review and verify publicHTTPS afterward.
+Owner installed .93; next actual acceptance is IN-APP.93->.94, not manual overlay.
