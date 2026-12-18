@@ -228,9 +228,9 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("fresh.selectedAlternateRead=true;", RENDER)
         self.assertIn("attempt.originalFileInfoSourceGeneration", EXIT)
         self.assertIn("abandonOwnerFreshAudioTicket(", EXIT)
-        self.assertIn("onOwnerPositiveOriginalRead(chain.getThisObject())", EXIT)
+        self.assertNotIn("onOwnerPositiveOriginalRead(chain.getThisObject())", EXIT)
         self.assertIn("onB99PositiveAlternateRead(chain.getThisObject())", EXIT)
-        self.assertIn("alternate==null && result instanceof Integer", EXIT)
+        self.assertNotIn("alternate==null && result instanceof Integer", EXIT)
         self.assertIn("ticket.originalReadOnNewSelectedPeriod=true;", RENDER)
         self.assertIn("ticket.alternateReadOnNewSelectedPeriod=true;", RENDER)
         self.assertIn("NativePublisherTransport.currentPositionMs(", EXIT)
@@ -269,12 +269,11 @@ class InPlaceOwnerSwitch(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.onAcceptedOriginalFileInfoResponseForAudio(trackId)", response)
         self.assertIn("if (!eligible || body == null)", response)
         self.assertIn("owner.grantForFileInfoResponse(trackId)", response)
-        self.assertIn("stoppedBeforePatch=ownerManualStopped;", response)
-        self.assertIn("if(!stoppedBeforePatch)", response)
+        self.assertIn("if (ownerManualStopped) {", response)
         self.assertIn("CelikoFileInfoResponsePatcher.patch(", response)
         # A1-420 restores exact 24025567 mainline patch, without DTO retention.
-        self.assertIn("body,grant.audioUrl);", response)
-        self.assertLess(response.index("if(!stoppedBeforePatch)"),
+        self.assertIn("CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);", response)
+        self.assertLess(response.index("if (ownerManualStopped) {"),
                         response.index("CelikoFileInfoResponsePatcher.patch"))
         self.assertIn("EXPLICIT_STOP_ORIGINAL_UNMODIFIED", response)
         self.assertNotIn("if (!eligible || body == null || !joined)", response)
@@ -314,7 +313,7 @@ class InPlaceOwnerSwitch(unittest.TestCase):
             encoding="utf-8")
         patcher = (APP / "CelikoFileInfoResponsePatcher.java").read_text(
             encoding="utf-8")
-        self.assertIn("recordOwnerOpenedFileInfoDataSource(", EXIT)
+        self.assertNotIn("recordOwnerOpenedFileInfoDataSource(", EXIT)
         self.assertIn("recordOwnerOpenedFileInfoDataSource(", renderer)
         self.assertIn("currentOpenedFileInfoOrigin(dataSource)", renderer)
         self.assertIn("recordFreshOwnerPositiveFileInfoRead(dataSource,fileInfoAlt)", renderer)
