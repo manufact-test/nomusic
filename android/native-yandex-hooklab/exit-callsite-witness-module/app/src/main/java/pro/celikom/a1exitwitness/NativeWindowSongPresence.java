@@ -152,7 +152,8 @@ final class NativeWindowSongPresence {
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
         final long request;
-        final boolean exactQuery,metadataQuery,cacheHit;
+        boolean exactQuery=false,metadataQuery=false;
+        final boolean cacheHit;
         synchronized(this) {
             if(closed)return false;
             boolean sameIdentity=Objects.equals(songId,id)
@@ -163,7 +164,7 @@ final class NativeWindowSongPresence {
                 &&Objects.equals(this.artist,nextArtist)
                 &&Objects.equals(this.album,nextAlbum)
                 &&this.durationMs==durationMs;
-            if(sameIdentity) {
+            if(sameIdentity && (this.ownerEpoch==ownerEpoch || accountScope!=null)) {
                 // A manual Start/Stop changes ownerEpoch, not catalogue truth.
                 // The latest ownerEpoch still governs all CTA/action checks.
                 this.ownerEpoch=ownerEpoch;
