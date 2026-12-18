@@ -104,3 +104,28 @@ tree and critical signing/release files are byte-identical to frozen7de02f1,
 plus exact owner/artifact/run status. This allows unrelated extension work and
 completed admin deployment fixes on main without hiding Windows source drift.
 Keep existing windows-stable-production review. No protection bypass.
+
+## W218 final checkpoint — 18 December 2026
+
+Final source7de02f1ff9e3c1a116eb31ff87fc3544371892b3. ALL final-source gates
+SUCCESS: general50155070101, integration50155070248(600 W15/39 supervisor),
+x6450155070146, .12950155070364, .13050155070341, .13250155070629,
+automatic watch50155070137, signed owner50155070468. Local262 JS PASS.
+Compact admin live deployment50155362922 SUCCESS. Monitoring remains active
+every60sec; heading/two short versions/one status only, error red.
+
+Dispatcher50156085546 SUCCESS from46d34652362ce1f1d1170c763ec9f0c00629dc70.
+Actual protected promotion50156480668: prepare/reuse/exact-byte verification
+SUCCESS, stage154668226603 WAITING for existing windows-stable-production
+review. No approval tool exposed; do NOT bypass review, rebuild or redispatch.
+Review:https://github.com/manufact-test/nomusic/actions/runs/50156480668
+After owner approval observe SAME run Floki stage/public HTTPS fullEXE+P256
+verification and canonical .91/38 record. Public .90/37 remains until then.
+Artifact17163975340 SHA f44da575bfa0b1dffc1c7f6d1ab38339d289910453ebe1b59c27ba4b81e774d6;
+installer85,152,989 bytes SHA78e294b76006b5c61e3ce1743bda94c72f0efd27cceb1a14973028c5ce903b38.
+No actual .91 owner audible acceptance claimed. Deliver through CELIKOM's
+existing OTA; no manual uninstall or forced Yandex restart. After ordinary
+Yandex close and .91 install, check Start/native5.132 activation and diagnostics.
+
+Existing GitHub cron is still best-effort; independent monitor makes missing
+results/delay visible. Do not promise guaranteed5min Windows CI starts.
