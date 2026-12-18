@@ -34,7 +34,7 @@ history for this check (checkout `fetch-depth: 0`). No runtime source, account
 logic, original player, audio engine, signed payload, package or version changed.
 
 - [A1-422 test-only Actions run #50278471247](https://github.com/manufact-test/nomusic/actions/runs/50278471247):
-  **A1-422 historical full-method sound-path bisect step PASS**. This is a
+  **A1-422 historical full-method sound-path bisect step PASS; ENTIRE TEST-ONLY WORKFLOW SUCCESS**. This is a
   **static regression contract ONLY**, not a listening result.
 - [Push validation workflow #50278471250](https://github.com/manufact-test/nomusic/actions/runs/50278471250):
   validation success, `build-and-deliver` **SKIPPED**, no owner APK built.
