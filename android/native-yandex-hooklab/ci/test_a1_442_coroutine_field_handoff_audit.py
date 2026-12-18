@@ -20,7 +20,7 @@ def report(result_field=(), source_field=(), file_writer=(), context_writer=()):
     return target.summarize({m("file")}, {m("src")},
                             [minimal_event(result_field)], set(), set(file_writer),
                             set(source_field), set(), set(),
-                            set(context_writer), 0, 3, 2)
+                            set(context_writer), 3, 2)
 
 
 class SignedCoroutineFieldHandoffTests(unittest.TestCase):
