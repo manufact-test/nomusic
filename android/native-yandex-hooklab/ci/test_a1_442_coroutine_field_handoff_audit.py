@@ -90,6 +90,18 @@ class SignedCoroutineFieldHandoffTests(unittest.TestCase):
         self.assertEqual(row["result_return_sites"], 1)
         self.assertEqual(row["abandoned_unknown_states"], 0)
 
+    def test_transport_consumer_classification_redacts_private_symbols(self):
+        row = target.classify_http_consumer(
+            ("Lretrofit2/Call;", "enqueue", "(Lretrofit2/Callback;)V"),
+            True, 0x72)
+        self.assertEqual(row, "RETROFIT:ASYNC_REGISTER:RECEIVER:INTERFACE")
+        row = target.classify_http_consumer(
+            ("LsecretObfuscated;", "hidden", "(Lkotlin/coroutines/Continuation;)V"),
+            False, 0x71)
+        self.assertEqual(row, "OTHER:CONTINUATION_ARGUMENT:ARGUMENT:OTHER_INVOKE")
+        self.assertNotIn("secret", row)
+        self.assertNotIn("hidden", row)
+
     def test_no_move_result_fails_closed(self):
         cfg = {"by_pc": {0: (0x6e, (0x006e, 1, 0)), 3: (0x0e, (0x0e,))},
                "successors": {0: [3], 3: []}}
