@@ -15,6 +15,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_mediasession_mediaitem_edge_target.py'
       - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_417_signed_fileinfo_call_consumer_audit.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_narrow_mediaitem_handoff_audit.py'
       - '.github/workflows/android-a1-408-source-compile-only.yml'
   workflow_dispatch:
@@ -106,6 +107,15 @@ jobs:
             ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
           done
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: A1-417 signed original FileInfo Call result consumer audit (read-only; no APK)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          xapk="$RUNNER_TEMP/celikom-a1-405-source/yandex-music-2025-10-4-120-1gpr.xapk"
+          python3 -B -m py_compile "$ci/a1_417_signed_fileinfo_call_consumer_audit.py"
+          python3 -B "$ci/a1_417_signed_fileinfo_call_consumer_audit.py" --xapk "$xapk"
 
       - name: Audit exact MediaItem-to-MediaSession metadata-owner handoff (narrow, read-only)
         shell: bash
