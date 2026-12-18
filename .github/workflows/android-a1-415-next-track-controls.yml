@@ -9,6 +9,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-next-composition-note-a1-415.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_415_deferred_next_song_controls.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_416_restored_normal_audio.py'
       - 'android/native-yandex-hooklab/ci/test_a1_408_in_place_source_switch.py'
       - 'android/native-yandex-hooklab/ci/test_a1_406_mobile_controls.py'
       - 'android/native-yandex-hooklab/ci/test_a1_407_ui_parity_and_start_races.py'
@@ -34,6 +35,7 @@ jobs:
           set -Eeuo pipefail
           ci=android/native-yandex-hooklab/ci
           python3 -B -m unittest discover -s "$ci" -p test_a1_415_deferred_next_song_controls.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_416_restored_normal_audio.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_406_mobile_controls.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_ui_parity_and_start_races.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_408_in_place_source_switch.py -v
