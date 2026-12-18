@@ -1,3 +1,13 @@
+# A1-428 — ПРИВАТНАЯ ПОДПИСАННАЯ APK 24025581 ГОТОВА, P0 AUDIO НЕ ПОДТВЕРЖДЕНА
+
+**18.12.2026. Сборка и доставка завершены: [GitHub Actions run 50312405558](https://github.com/manufact-test/nomusic/actions/runs/50312405558) SUCCESS. Один приватный [artifact 17233692453](https://github.com/manufact-test/nomusic/actions/runs/50312405558/artifacts/17233692453) с ZIP-архивом.** Внутри `CELIKOM-A1-428-24025581-START-CONTROL-HONOR50-20261218.apk`, `README-A1-407-RU.txt`, `BUILD-PROVENANCE.json` и SHA256SUMS. **APK SHA256 `f045815a861129a0ede8841ea5b3e7d4f1aa871d878ab900fc51d5417f5633a7`**, пакет `pro.celikom.yandex.nativeclonelab`, source versionCode **24025581**, постоянная подпись `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` совпадает с установленной. `UPDATE_EXISTING` confirmed, `apksigner` PASS, single APK gate PASS, no public release. Build source commit `f7ceedc46cf05751f87bdc3e081f2e454afecfb8`.
+
+Сборка включает ограниченное исправление управляющего Start: при уже enabled owner не будет ручного `REPREPARE_REQUESTED`, смена ревизии завершает ожидающую операцию, WebPanel не выдаёт ARMED за акустически подтверждённый ENABLED. Music Source/DataSource/ExoPlayer/Cipher/renderer/PCM, backend, package/signature, аккаунты не менялись. Кодовая CI: [status-controls #50308832048](https://github.com/manufact-test/nomusic/actions/runs/50308832048) SUCCESS, [Java Android compile-only #50308832075](https://github.com/manufact-test/nomusic/actions/runs/50308832075) SUCCESS. Каталог [read-only #50312064669](https://github.com/manufact-test/nomusic/actions/runs/50312064669) подтвердил: две исторические owner-тестовые позиции с активным MP3, одна историческая metadata-группа без approved. НЕ выводить приватные owner TrackID/URL/diagnostics в публичный Git.
+
+**P0 НЕ РЕШЕНА без владельца:** до кнопок на установленной 24025580 звучал оригинал; единственное доказанное исправление v81 — controller/UI, а не исправленная аудиотрасса. На HONOR 50 установить **поверх v80**, ничего не удалять; если установщик требует удалить приложение — отменить. Прослушать известную композицию с проверенным approved MP3 перед нажатием Start/Stop, подтвердить **слышимое** CELIKOM или original FAIL. Слушательский PASS остаётся единственным решением для P0. Если FAIL, не собирать второй APK вслепую: определить точную связь genuine selected publisher FileInfo → approved MP3 → actual consumed current Source (не менять engine), внимательно сверить формат/edition/кеш. **P1 мгновенный Stop/Start той же песни не начинать до P0 PASS.**
+
+---
+
 # A1-428 — проверка регрессий и новая сверка аудиотрассы (18.12.2026)
 
 **P0 по звуку всё ещё FAIL. Никакой новой APK не собирать по одному control/UI исправлению.**
