@@ -99,7 +99,7 @@ Read the private owner diagnostic in place without publishing it, including L120
 
 ### Executed gates
 
-- GitHub Actions validation **PASS**: run [#50364949695](https://github.com/manufact-test/nomusic/actions/runs/50364949695), includes PHP catalogue metadata, javac/JVM source-state/identity, actual embedded WebPanel JS, HTTP/JS integration, retained A1-392/393/396/397 and other privacy/Passport contract tests.
+- GitHub Actions validation **PASS**: run [#50365680279](https://github.com/manufact-test/nomusic/actions/runs/50365680279), includes PHP catalogue metadata, javac/JVM source-state/identity, actual embedded WebPanel JS, HTTP/JS integration, retained A1-392/393/396/397 and other privacy/Passport contract tests.
 - **NOT RUN / NOT PROVEN:** full Android owner Gradle / signing / update-existing install, device acoustic Stop→Start reactivation, current-track continuity under interruption, privileged role UI on physical device. No APK produced, because the required P0 next-track-audible recovery is not implemented. Do not infer completion from this test-only PASS.
 - Retain A1-437 v86 installed on owner phone; no data deletion/uninstall or server/account changes.
 
