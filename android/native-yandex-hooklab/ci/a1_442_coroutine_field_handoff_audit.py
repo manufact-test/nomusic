@@ -82,6 +82,30 @@ def classify_http_consumer(callee, alias_is_receiver, invoke_opcode):
     return family + ":" + kind + ":" + role + ":" + opcode
 
 
+def direct_transport_argument_handoff(dex, op, words, aliases):
+    """Match the exact FileInfoApi result vreg to callee argument words."""
+    callee = dex.method(words[1])
+    is_static = op in (0x71, 0x77)
+    registers = audit.invoke_registers(op, words)
+    declared = audit.expand_invoke_register_types(
+        callee[0], audit.parse_types(callee[2]), is_static)
+    if len(registers) != len(declared):
+        raise ValueError("A1_442_DIRECT_TRANSPORT_ARGUMENT_ARITY_MISMATCH")
+    exact_positions = [index for index, (reg, typ) in enumerate(
+        zip(registers, declared)) if typ is not None and reg in aliases]
+    public_http_types = {"Lretrofit2/Call;", "Lokhttp3/Call;"}
+    return {
+        "callee_ref": callee,
+        "exact_argument_positions": exact_positions,
+        "alias_is_http_typed_argument": any(
+            declared[i] in public_http_types for i in exact_positions),
+        "callee_accepts_continuation": (
+            "Lkotlin/coroutines/Continuation;" in declared),
+        "callee_return_is_generic_object":
+            callee[2].endswith(")Ljava/lang/Object;"),
+    }
+
+
 def trace_return_object(dex, code_off, invoke_pc):
     """Bounded CFG, exact move-result-object from this FileInfoApi invocation.
 
@@ -97,6 +121,7 @@ def trace_return_object(dex, code_off, invoke_pc):
     if next_ins is None or next_ins[0] != 0x0c:
         return {"result_move_seen": False, "result_field_stores": set(),
                 "result_invoke_uses": 0, "result_consumer_categories": set(),
+                "result_consumer_handoffs": [],
                 "result_return_sites": 0,
                 "abandoned_unknown_states": 0, "unknown_opcodes": set(), "state_count": 0}
     dst = next_ins[1][0] >> 8
@@ -105,6 +130,7 @@ def trace_return_object(dex, code_off, invoke_pc):
     invokes = returns = unknown = 0
     unknown_opcodes = set()
     consumer_categories = set()
+    consumer_handoffs = []
     while work:
         pc, aliases = work.pop()
         key = (pc, aliases)
@@ -140,6 +166,9 @@ def trace_return_object(dex, code_off, invoke_pc):
                                   and bool(regs) and regs[0] in aliases)
                 consumer_categories.add(classify_http_consumer(
                     callee, alias_receiver, op))
+                handoff = direct_transport_argument_handoff(dex, op, words, aliases)
+                if handoff not in consumer_handoffs:
+                    consumer_handoffs.append(handoff)
         if op in (0x07, 0x08, 0x09):
             to_reg, from_reg = audit.move_object_registers(op, words)
             remaining.discard(to_reg)
@@ -166,6 +195,7 @@ def trace_return_object(dex, code_off, invoke_pc):
     return {"result_move_seen": True, "result_field_stores": stores,
             "result_invoke_uses": invokes,
             "result_consumer_categories": consumer_categories,
+            "result_consumer_handoffs": consumer_handoffs,
             "result_return_sites": returns,
             "abandoned_unknown_states": unknown, "unknown_opcodes": unknown_opcodes,
             "state_count": len(seen)}
@@ -193,6 +223,18 @@ def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
         "fileinfo_result_direct_consumer_categories": sorted(set().union(
             *(row.get("result_consumer_categories", set())
               for row in fileinfo_invocations))) if fileinfo_invocations else [],
+        "fileinfo_result_exact_typed_http_argument_handoff_count": sum(
+            bool(h["alias_is_http_typed_argument"])
+            for row in fileinfo_invocations
+            for h in row.get("result_consumer_handoffs", [])),
+        "fileinfo_result_continuation_companion_handoff_count": sum(
+            bool(h["callee_accepts_continuation"])
+            for row in fileinfo_invocations
+            for h in row.get("result_consumer_handoffs", [])),
+        "fileinfo_result_consumer_returns_generic_object_count": sum(
+            bool(h["callee_return_is_generic_object"])
+            for row in fileinfo_invocations
+            for h in row.get("result_consumer_handoffs", [])),
         "fileinfo_result_direct_return_sites": sum(row["result_return_sites"]
                                                    for row in fileinfo_invocations),
         "fileinfo_result_trace_unknown_state_count": sum(
