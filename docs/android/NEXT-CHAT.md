@@ -9,6 +9,8 @@
 
 **Проверяемая развилка backend:** текущий Android FileInfo вызывает `resolve?audio_formats=mp3` и требует `audio/mpeg`; `server/src/Application/ResolveService.php` возвращает `found=false` для `audio/mp4`, когда клиент не поддерживает M4A. Статус загрузки и window-APPROVED — независимые статусы каталога, **не гарантия MP3 для конкретного числового выбранного TrackID**. Нельзя объявить M4A причиной именно этой сессии без приватного совпадения ID/edition/MIME. Продолжить только read-only точную сверку selected publisher FileInfo/grant с моментом фактического audio open; уже провалившиеся callback/source/seek/Stop патчи не возвращать.
 
+**Историческая проверка гипотезы о старых «Загрузить/Предложить» и status:** прямой GitHub compare `00ed460a...` (24025565, до кнопок) → `ecfd55ba...` (24025567) показывает изменения `ExitCallsiteWitness.java` (включая команды Start/Stop, сохранение manual_stop, owner intent generation и новые guards), `NativeCelikomWebPanel.java` и `NativeCelikomNotification.java` (status-only presence и защита действий). Аудио FileInfo patcher, Source/DataSource/Cipher/renderer при этом не менялись; владельцем звук в 24025566/67 ранее был подтверждён. Следовательно, прямого доказательства повторного использования старого **status** бага в текущем аудиосбое нет. В v80 установлен код v67, но звук FAIL: искать выбранный идентификатор/формат/фактический original-source open и асинхронный порядок; не переписывать старые кнопки загрузки/предложения наугад.
+
 ---
 
 # АКТУАЛЬНО — 18.12.2026 / A1-428 / CONTROL FIX КАНДИДАТ, P0 AUDIO FAIL
