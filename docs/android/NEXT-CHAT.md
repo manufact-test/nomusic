@@ -1,3 +1,9 @@
+# РЕЖИМ РАБОТЫ С 19.12.2026 — ГЛАВНЫЙ Android-чат + ОТДЕЛЬНЫЙ P0-чат
+
+**Актуальные правила параллельной работы:** [A1-PARALLEL-MAIN-AND-P0-WORKSTREAMS-20261219.md](A1-PARALLEL-MAIN-AND-P0-WORKSTREAMS-20261219.md). Ветку GitHub `main` **не использовать как Android-базу**: она сильно расходится с текущим A1 и не содержит NativeCelikomWebPanel и owner build workflow. Основной рабочий Android интегратор — `integration/android-a1-main-app-fixes-20261219`, отдельная ветка исследования звука — `experiment/android-a1-stop-start-p0-20261219`. **Главный чат единственный, кто собирает signed owner-test APK и интегрирует изменения.** Пользователь разрешил промежуточные тестовые APK для UI/других правок даже с открытым P0, обязательно честно помечать `Stop→Start audio P0 OPEN`. Отдельный чат исследует P0, не вносит изменения в интеграционную ветку напрямую, присылает владельцу текст передачи для главного чата. **Эта договорённость заменяет старые указания в этом файле блокировать все APK до P0.**
+
+---
+
 ## A1-438 owner decision: iterative research of three Stop/Start approaches (18 Dec 2026)
 
 **Preserved strategy document:** [A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md). Owner requested to try options **sequentially**, preserving promising subpaths even if a narrow initial check is inconclusive. Priority: (1) always-ready CELIKOM with independent early audible-source policy, (2) original + CELIKOM source *candidates*, single active source, (3) safe future-only source refresh/replacement. This is a research workflow, NOT permission to disable security checks.
