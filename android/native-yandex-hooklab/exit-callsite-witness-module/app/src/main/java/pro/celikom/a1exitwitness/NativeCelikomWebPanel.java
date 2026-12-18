@@ -112,7 +112,7 @@ final class NativeCelikomWebPanel {
             publishSongState(state);
             // A1-415: a new *composition* clears the one-track warning.
             // A metadata/status revision of the SAME song never does.
-            NativeCurrentSong.State current=songState.state();
+            NativeCurrentSong.State current=latestSongStateForMode();
             String songId=current.song==null?null:current.song.id;
             if(!java.util.Objects.equals(lastModeSongId,songId)
                     ||lastModeSongOwnerEpoch!=current.ownerEpoch) {
@@ -122,6 +122,11 @@ final class NativeCelikomWebPanel {
             }
         });
     };
+
+    // Indirect getter avoids reading a blank final field during listener initialization.
+    private NativeCurrentSong.State latestSongStateForMode() {
+        return songState.state();
+    }
 
     private NativeCelikomWebPanel(Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong songState,Commands commands,String initialAction) {
