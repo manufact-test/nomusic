@@ -22,11 +22,11 @@ class BuildGate(unittest.TestCase):
         self.assertIn("[build-only-a1-408]",WORKFLOW)
         self.assertIn("github.event_name == 'workflow_dispatch'",WORKFLOW)
         self.assertIn("CELIKOM_A1_BUILD_OUTPUT_VERSION: '408'",WORKFLOW)
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025576'",WORKFLOW)
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025577'",WORKFLOW)
         self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",WORKFLOW)
         self.assertIn("048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf",WORKFLOW)
         self.assertIn('test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0',WORKFLOW)
-        self.assertIn("int(version_code) == 24025576 and int(version_code) > 24025575",WORKFLOW)
+        self.assertIn("int(version_code) == 24025577 and int(version_code) > 24025576",WORKFLOW)
         self.assertIn("owner_apk_install_mode",WORKFLOW)
         self.assertIn('"UPDATE_EXISTING"',WORKFLOW)
         self.assertIn("audio_tested\": False",WORKFLOW)
@@ -34,7 +34,7 @@ class BuildGate(unittest.TestCase):
         self.assertNotIn("gh release create",WORKFLOW)
         self.assertNotIn("publish-stable",WORKFLOW)
         self.assertIn("OUTPUT_NAME_408",EXPORT)
-        self.assertIn("CELIKOM-A1-417-24025576-FILEINFO-DELIVERY-DIAGNOSTIC-HONOR50-20261218.apk",EXPORT)
+        self.assertIn("CELIKOM-A1-420-24025577-MAINLINE-AUDIO-RESTORE-HONOR50-20261218.apk",EXPORT)
         self.assertIn('output_version in ("405","406","407","408")',EXPORT)
 
     def test_historical_fresh_source_is_disabled_for_original_audio(self):
@@ -62,6 +62,7 @@ class BuildGate(unittest.TestCase):
 
     def test_signed_audit_and_real_negative_tests_are_required(self):
         self.assertIn("test_a1_408_in_place_source_switch.py",WORKFLOW)
+        self.assertIn("test_a1_420_accepted_mainline_recovery.py",WORKFLOW)
         self.assertIn("NativePublisherFreshSourceReplayTest.java",WORKFLOW)
         self.assertIn("a1_408",WORKFLOW)
         audit=(CI/"a1_408_signed_new_source_selector_audit.py").read_text(
