@@ -97,75 +97,8 @@ final class FckOkHttpCallContract {
 
     static List<Method> matchingRetrofitEnqueueMethodsForInstance(Object call) {
         if (!isRetrofitCallInstance(call)) return Collections.emptyList();
-        List<Method> named = matchingInstanceMethod(call, "enqueue",
+        return matchingInstanceMethod(call, "enqueue",
             new String[] {"retrofit2.Callback"}, "void");
-        if (!named.isEmpty()) return named;
-
-        // A1-417 signed-original DEX: the exact FileInfoApi Retrofit Call is
-        // passed unmodified into the Kotlin await helper, which invoke-interface
-        // calls the canonical retrofit2.Call ABI through an R8-renamed
-        // (one reference parameter) -> void method. Its parameter class is
-        // also renamed, so neither the name nor retrofit2.Callback text is
-        // a reliable selector on the pinned signed 2025 host.
-        // Match only the unique method declared by the real Call interface,
-        // never any arbitrary one-object method on an implementation class.
-        Class<?> api = exactRetrofitCallInterface(call.getClass());
-        Method callbackMethod = uniqueOneObjectVoidApiMethod(api);
-        if (callbackMethod == null) return Collections.emptyList();
-        Method concrete = null;
-        for (Method candidate : allMethods(call.getClass())) {
-            if (!candidate.getName().equals(callbackMethod.getName())
-                    || candidate.getDeclaringClass().isInterface()
-                    || Modifier.isStatic(candidate.getModifiers())
-                    || Modifier.isAbstract(candidate.getModifiers())
-                    || candidate.getReturnType() != void.class
-                    || candidate.getParameterCount() != 1
-                    || candidate.getParameterTypes()[0]
-                        != callbackMethod.getParameterTypes()[0]) continue;
-            if (concrete == null
-                    || concrete.getDeclaringClass()
-                        .isAssignableFrom(candidate.getDeclaringClass())) {
-                concrete = candidate;
-            } else if (!candidate.getDeclaringClass()
-                    .isAssignableFrom(concrete.getDeclaringClass())) {
-                // Incomparable implementations: do not make a guess.
-                return Collections.emptyList();
-            }
-        }
-        return concrete == null ? Collections.emptyList()
-            : Collections.singletonList(concrete);
-    }
-
-    /** Package-private pure ABI guard: deliberately rejects an ambiguous interface. */
-    static Method uniqueOneObjectVoidApiMethod(Class<?> exactApi) {
-        if (exactApi == null || !exactApi.isInterface()) return null;
-        Method match = null;
-        for (Method method : exactApi.getDeclaredMethods()) {
-            if (Modifier.isStatic(method.getModifiers())
-                    || method.getReturnType() != void.class
-                    || method.getParameterCount() != 1
-                    || method.getParameterTypes()[0].isPrimitive()
-                    || method.getParameterTypes()[0].isArray()) continue;
-            Class<?> argument = method.getParameterTypes()[0];
-            String name = argument.getName();
-            if (name.startsWith("java.") || name.startsWith("javax.")
-                    || name.startsWith("android.") || name.startsWith("kotlin."))
-                continue;
-            if (match != null) return null;
-            match = method;
-        }
-        return match;
-    }
-
-    private static Class<?> exactRetrofitCallInterface(Class<?> type) {
-        if (type == null) return null;
-        if (type.isInterface() && "retrofit2.Call".equals(type.getName()))
-            return type;
-        for (Class<?> iface : type.getInterfaces()) {
-            Class<?> found = exactRetrofitCallInterface(iface);
-            if (found != null) return found;
-        }
-        return exactRetrofitCallInterface(type.getSuperclass());
     }
 
     static List<Method> matchingRetrofitExecuteMethodsForInstance(Object call) {
@@ -175,35 +108,8 @@ final class FckOkHttpCallContract {
     }
 
     static List<Method> matchingRetrofitCallbackResponseMethodsForInstance(Object callback) {
-        List<Method> named = matchingInstanceMethod(callback, "onResponse",
+        return matchingInstanceMethod(callback, "onResponse",
             new String[] {"retrofit2.Call", "retrofit2.Response"}, "void");
-        if (!named.isEmpty()) return named;
-        // Exact Retrofit callback ABI even when R8 renames onResponse and its
-        // callback interface. No Object-typed, Throwable or URL-based fallback.
-        if (callback == null) return Collections.emptyList();
-        Method concrete = null;
-        for (Method candidate : allMethods(callback.getClass())) {
-            if (candidate.getDeclaringClass().isInterface()
-                    || Modifier.isAbstract(candidate.getModifiers())
-                    || Modifier.isStatic(candidate.getModifiers())
-                    || candidate.getReturnType() != void.class
-                    || candidate.getParameterCount() != 2
-                    || !"retrofit2.Call".equals(
-                        candidate.getParameterTypes()[0].getName())
-                    || !"retrofit2.Response".equals(
-                        candidate.getParameterTypes()[1].getName())) continue;
-            if (concrete == null
-                    || (candidate.getName().equals(concrete.getName())
-                        && concrete.getDeclaringClass()
-                            .isAssignableFrom(candidate.getDeclaringClass())))
-                concrete = candidate;
-            else if (!candidate.getName().equals(concrete.getName())
-                    || !candidate.getDeclaringClass()
-                        .isAssignableFrom(concrete.getDeclaringClass()))
-                return Collections.emptyList();
-        }
-        return concrete == null ? Collections.emptyList()
-            : Collections.singletonList(concrete);
     }
 
     private static List<Method> matchingInstanceMethod(Object instance, String name,
