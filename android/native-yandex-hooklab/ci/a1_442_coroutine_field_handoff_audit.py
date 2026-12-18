@@ -68,11 +68,12 @@ def trace_return_object(dex, code_off, invoke_pc):
     if next_ins is None or next_ins[0] != 0x0c:
         return {"result_move_seen": False, "result_field_stores": set(),
                 "result_invoke_uses": 0, "result_return_sites": 0,
-                "abandoned_unknown_states": 0, "state_count": 0}
+                "abandoned_unknown_states": 0, "unknown_opcodes": set(), "state_count": 0}
     dst = next_ins[1][0] >> 8
     work = [(pc, frozenset((dst,))) for pc in successors.get(next_pc, ())]
     seen, stores = set(), set()
     invokes = returns = unknown = 0
+    unknown_opcodes = set()
     while work:
         pc, aliases = work.pop()
         key = (pc, aliases)
@@ -99,6 +100,7 @@ def trace_return_object(dex, code_off, invoke_pc):
             except (ValueError, IndexError, KeyError):
                 if aliases:
                     unknown += 1
+                    unknown_opcodes.add(op)
                 continue
             if any(reg in aliases for reg in regs):
                 invokes += 1
@@ -118,6 +120,7 @@ def trace_return_object(dex, code_off, invoke_pc):
             if written is None:
                 if remaining:
                     unknown += 1
+                    unknown_opcodes.add(op)
                 continue
             remaining.discard(written)
         if not remaining:
@@ -126,7 +129,8 @@ def trace_return_object(dex, code_off, invoke_pc):
             work.append((following, frozenset(remaining)))
     return {"result_move_seen": True, "result_field_stores": stores,
             "result_invoke_uses": invokes, "result_return_sites": returns,
-            "abandoned_unknown_states": unknown, "state_count": len(seen)}
+            "abandoned_unknown_states": unknown, "unknown_opcodes": unknown_opcodes,
+            "state_count": len(seen)}
 
 
 def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
@@ -152,6 +156,9 @@ def summarize(fileinfo_roots, source_roots, fileinfo_invocations,
                                                    for row in fileinfo_invocations),
         "fileinfo_result_trace_unknown_state_count": sum(
             row["abandoned_unknown_states"] for row in fileinfo_invocations),
+        "fileinfo_result_unknown_opcode_kinds": sorted({
+            f"0x{opcode:02x}" for row in fileinfo_invocations
+            for opcode in row.get("unknown_opcodes", set())}),
         "fileinfo_caller_object_read_field_count": len(fileinfo_reads),
         "fileinfo_caller_object_write_field_count": len(fileinfo_writes),
         "source_caller_object_read_field_count": len(source_reads),
