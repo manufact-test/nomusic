@@ -77,3 +77,28 @@ latest .92, full EXE SHA/PE, isolated installed payload bytes, missing LKG seed.
 No running user app/Yandex/profile touched. It tests .93 updater code fetching
 real .71/.92 packages, NOT an actual owner .92->.93 supervised installation.
 Require live audit success before declaring this extra verification complete.
+
+## Live proof and protected publication checkpoint
+
+Live Windows50253603121 SUCCESS: actual .NET production client verifies old
+.71/sequence18 immutable record and current public .92/39; downloads BOTH real
+installers, verifies full SHA/PE, installs .71 into isolated CI directory, checks
+all four payload hashes/verified read handles, seeds missing authenticated LKG.
+612 W15 assertions pass including the8 live assertions. Ordinary source CI count
+is604; supervisor39 passed in50252737311. This is not owner-device acceptance.
+Website deployment50253603337 SUCCESS: authenticated page shows exactly .92,
+single stable download, actual public .92/39/SHA verified. No layout/auth changes.
+
+Dispatcher50253731744 SUCCESS, exact owner50252737181/source62afff54,
+protected publication50253953056 preparing SAME signed .93 bytes. Preserve
+windows-stable-production review. After approval observe SAME run public HTTPS
+full EXE/P256 success and canonical .93/40; then website3labels .92->.93.
+No duplicate build or immutable replacement. If owner already installed .92,
+.93 must be tested via the ordinary in-app updater, not a second manual install.
+If still on .90, one overlay to current verified signed installer remains needed.
+
+Final observed50253953056: prepare154995788520 SUCCESS (exact owner bytes
+reverified), stage154996195555 WAITING windows-stable-production review.
+Review:https://github.com/manufact-test/nomusic/actions/runs/50253953056
+No more implementation work pending for W220. .93 public delivery/website update
+remain dependent on the existing protected review. App owner listening pending.
