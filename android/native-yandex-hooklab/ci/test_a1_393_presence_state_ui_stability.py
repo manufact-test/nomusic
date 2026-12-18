@@ -231,7 +231,10 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('show(\\\"[data-auth-promo-panel]\\\",screen===\\\"signed\\\")', account_view)
         self.assertIn("control.diagnosticAccessAllowedForAccount(data)", snapshot)
         self.assertIn('customerGet("entitlement"', snapshot)
-        self.assertIn('send("admin",json("allowed",false))', snapshot)
+        self.assertIn('send("admin",json("allowed",false),', snapshot)
+        self.assertIn("cachedAdminFor(accountScope)", snapshot)
+        self.assertIn("rememberAdminFor(accountScope,allowed)", snapshot)
+        self.assertIn("previousAdmin==null?afterInitial:null", snapshot)
         self.assertIn("diagnostics-slot", PANEL)
         mobile_css = PANEL.split("private static final String MOBILE_CSS =", 1)[1].split("private static final String NATIVE_JS =", 1)[0]
         self.assertIn(".diagnostics-slot{height:24px", mobile_css)
