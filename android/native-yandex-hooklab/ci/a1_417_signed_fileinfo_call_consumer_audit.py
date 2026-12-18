@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""A1-417: read-only signed-original FileInfoApi Call-result consumer audit.
+
+Does not instrument or alter Android, publish signed code, or expose original
+symbols, TrackIDs, URLs, credentials or bytecode. Prints only whitelisted
+categories, small positional counts, and digest tokens of relevant methods.
+A static call site is NOT evidence that its Retrofit response played on-device.
+"""
+from __future__ import annotations
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+import audit_native_selected_item_handoff as audit
+import lft2_class_inspection as trusted
+import a1_414_signed_current_mediaitem_reload_audit as base
+import a1_414_signed_fileinfo_async_bridge_audit as async_audit
+
+MAX_INSTRUCTIONS = 20000
+MAX_OUTPUT_INVOKES = 48
+MOVE_RESULT_OBJECT = 0x0c
+
+def return_kind(descriptor):
+    if descriptor in ("Lretrofit2/Call;","Lretrofit2/Response;"):
+        return "RETROFIT_CALL" if descriptor.endswith("/Call;") else "RETROFIT_RESPONSE"
+    if descriptor in ("Lkotlin/coroutines/Continuation;","Lkotlin/Unit;"):
+        return "KOTLIN_CONTINUATION_OR_UNIT"
+    if descriptor == "V": return "VOID"
+    if descriptor.startswith("L") and "Flow;" in descriptor:return "KOTLIN_FLOW"
+    if descriptor.startswith("L") and "Deferred;" in descriptor:return "KOTLIN_DEFERRED"
+    if descriptor.startswith("L") and "String;" in descriptor:return "STRING"
+    if descriptor.startswith("L") or descriptor.startswith("["): return "OTHER_OBJECT"
+    return "PRIMITIVE"
+
+def owner_kind(descriptor):
+    if descriptor == base.FILEINFO: return "EXACT_ORIGINAL_FILEINFO_API"
+    if descriptor.startswith("Lretrofit2/"): return "RETROFIT_LIB"
+    if descriptor.startswith("Lokhttp3/"): return "OKHTTP_LIB"
+    if descriptor.startswith("Lkotlin/") or descriptor.startswith("Lkotlinx/"):
+        return "KOTLIN_LIB"
+    if descriptor.startswith("Landroid/") or descriptor.startswith("Ljava/"):
+        return "PLATFORM_LIB"
+    return "SIGNED_APP_OR_OTHER"
+
+def summarize_call_result(ins, direct_index):
+    """Fixed bounded positional snapshot after original invoke."""
+    pc,op,words = ins[direct_index]
+    after = ins[direct_index+1:]
+    result_reg = None
+    if after and after[0][1] == MOVE_RESULT_OBJECT:
+        result_reg = (after[0][2][0] >> 8) & 0xff
+    return result_reg
+
+def inspect(splits):
+    hits=[]
+    dex_count=0
+    for part in splits:
+        with zipfile.ZipFile(part) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex",entry.filename):
+                    continue
+                dex_count += 1
+                dex=audit.Dex(archive.read(entry.filename))
+                for caller, flags, code in audit.method_definitions_with_flags(dex):
+                    ins=list(audit.instructions(dex,code))
+                    if len(ins)>MAX_INSTRUCTIONS:
+                        continue
+                    for idx,(pc,op,words) in enumerate(ins):
+                        if op not in audit.INVOKES: continue
+                        callee=dex.method(words[1])
+                        if callee[0] != base.FILEINFO: continue
+                        if len(hits)>=8: raise ValueError("A1417_TOO_MANY_DIRECT_API_INVOKES")
+                        rtype=callee[2].split(")")[-1]
+                        result_reg=summarize_call_result(ins,idx)
+                        follows=[]
+                        usage_count=0
+                        for j in range(idx+1,min(len(ins),idx+101)):
+                            _,next_op,next_words=ins[j]
+                            if next_op not in audit.INVOKES:continue
+                            target=dex.method(next_words[1])
+                            regs=audit.invoke_registers(next_op,next_words)
+                            uses_return=result_reg is not None and result_reg in regs
+                            if uses_return:usage_count+=1
+                            if len(follows)<MAX_OUTPUT_INVOKES:
+                                follows.append({
+                                    "invoke_offset":j-idx,
+                                    "uses_fileinfo_call_result_register_directly":bool(uses_return),
+                                    "owner_kind":owner_kind(target[0]),
+                                    "return_kind":return_kind(target[2].split(")")[-1]),
+                                    "exact_method_token":base.token(target),
+                                    "arg_kind_buckets":dict(sorted(Counter(
+                                        async_audit.category_descriptor(k)
+                                        for k in audit.parse_types(target[2])).items())),
+                                })
+                        hits.append({
+                            "caller_method_token":base.token(caller),
+                            "caller_method_role":async_audit.owner_method_role(caller),
+                            "fileinfo_method_return_kind":return_kind(rtype),
+                            "fileinfo_method_return_is_retrofit_call":rtype=="Lretrofit2/Call;",
+                            "immediate_move_result_object":result_reg is not None,
+                            "further_direct_register_use_count_upper_bound":usage_count,
+                            "following_invoke_count_reported":len(follows),
+                            "following_invokes_bounded":follows,
+                        })
+    if dex_count != 6: raise ValueError("A1417_DEX_COUNT_DRIFT")
+    if len(hits) != 1: raise ValueError("A1417_ORIGINAL_FILEINFO_SITE_DRIFT")
+    return {
+        "verdict":"A1417_SIGNED_ORIGINAL_FILEINFO_CALL_CONSUMER_STATIC_ONLY",
+        "dex_count":dex_count,
+        "true_original_fileinfo_direct_invokes":len(hits),
+        "callers":hits,
+        "consumer_reached_runtime_attested":False,
+        "same_playback_source_attested":False,
+        "mutated_original":False,
+        "personal_data_exported":False,
+    }
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--xapk",required=True,type=Path)
+    args=parser.parse_args()
+    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("GITHUB_REPOSITORY")!="manufact-test/nomusic":
+        raise RuntimeError("A1417_PRIVATE_SIGNED_ORIGINAL_ACTIONS_ONLY")
+    if (not args.xapk.is_file()
+        or args.xapk.stat().st_size != audit.PINNED_XAPK_BYTES
+        or trusted.sha256_file(args.xapk) != audit.PINNED_XAPK_SHA256):
+        raise ValueError("A1417_PINNED_SIGNED_INPUT_DRIFT")
+    with tempfile.TemporaryDirectory(prefix="celikom-a1417-call-consumer-") as directory:
+        splits=audit.unbundle_candidate(args.xapk,Path(directory))
+        if (len(splits)!=16 or
+            audit.verify_split_set(splits).get("verified_issuer_signed_splits")!=16):
+            raise ValueError("A1417_ORIGINAL_16_SPLITS_NOT_VERIFIED")
+        result=inspect(splits)
+    print("A1417_FILEINFO_CALL_CONSUMER="+json.dumps(result,sort_keys=True))
+
+if __name__=="__main__":
+    main()
