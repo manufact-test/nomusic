@@ -673,25 +673,43 @@ final class NativeCelikomWebPanel {
     }
 
     private void snapshot(Runnable afterInitial) {
+        // A slow VPN or stalled auth/me must never trap the C panel behind a
+        // network request. The role remains hidden unless separately verified.
+        // Keep initial reveal idempotent even if the late HTTP callback wins.
+        final java.util.concurrent.atomic.AtomicBoolean revealed=
+            new java.util.concurrent.atomic.AtomicBoolean();
+        final Runnable revealOnce=()->{
+            if(afterInitial!=null&&revealed.compareAndSet(false,true))
+                afterInitial.run();
+        };
         send("snapshot",json("signed",control.hasSession(),"enabled",control.enabled()),()->{
             if(!control.hasSession()) {
                 clearCachedAccess();
                 clearAdminDisplay();
-                send("admin",json("allowed",false),afterInitial);
+                send("admin",json("allowed",false),revealOnce);
                 return;
             }
             final long ownerEpoch=control.ownerEpoch();
             final String accountScope=catalogueStatusSessionScope();
             final Boolean previousAdmin=cachedAdminFor(accountScope);
-            // Initial panel reveal waits for a verified role once per session.
-            // Reopens can draw that already verified role without flashing the button.
+            // The reserved diagnostics slot stays invisible to unverified
+            // accounts; on a first encounter hydrate the server role if quick.
+            // Always reveal at most once if network/VPN stalls.
+            if(afterInitial!=null)
+                ui.postDelayed(()->{
+                    if(ownerEpoch==control.ownerEpoch()
+                            &&previousAdmin==null)
+                        send("admin",json("allowed",false),revealOnce);
+                    else revealOnce.run();
+                },1800L);
             sendCachedAccess(()->{
                 if(previousAdmin!=null)
-                    send("admin",json("allowed",previousAdmin.booleanValue()),afterInitial);
+                    send("admin",json("allowed",previousAdmin.booleanValue()),revealOnce);
                 control.customerGet("auth/me",(data,error)->{
-                    if(ownerEpoch!=control.ownerEpoch()) {
-                        if(previousAdmin==null)
-                            send("admin",json("allowed",false),afterInitial);
+                    if(ownerEpoch!=control.ownerEpoch()
+                            ||!java.util.Objects.equals(
+                                accountScope,catalogueStatusSessionScope())) {
+                        if(previousAdmin==null)send("admin",json("allowed",false),revealOnce);
                         return;
                     }
                     if(data!=null) {
@@ -699,7 +717,7 @@ final class NativeCelikomWebPanel {
                         boolean allowed=control.diagnosticAccessAllowedForAccount(data);
                         rememberAdminFor(accountScope,allowed);
                         send("admin",json("allowed",allowed),
-                            previousAdmin==null?afterInitial:null);
+                            previousAdmin==null?revealOnce:null);
                     } else {
                         if("login_required".equals(error)) {
                             clearCachedAccess();
@@ -707,7 +725,7 @@ final class NativeCelikomWebPanel {
                             send("notice",json("message","Повторите вход в CELIKOM."));
                         }
                         send("admin",json("allowed",false),
-                            previousAdmin==null?afterInitial:null);
+                            previousAdmin==null?revealOnce:null);
                     }
                 });
                 control.customerGet("entitlement",(data,error)->{
