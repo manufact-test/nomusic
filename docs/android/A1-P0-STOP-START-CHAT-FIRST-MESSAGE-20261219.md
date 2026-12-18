@@ -55,3 +55,12 @@
 После акустического подтверждения владельцем (Stop→следующий оригинал; Start→следующая одобренная CELIKOM; 2–3 следующих песни; текущая без pause/seek) главный чат сможет отметить P0 PASS. До этого **P0 OPEN**.
 
 **Начинай с конкретного async handoff/producer исследования варианта №1**, продолжай поэтапно и сохраняй результаты в собственной ветке и документе трёх стратегий. Не заменяй исполнение очередным общим планом.
+
+ 
+## АКТУАЛИЗАЦИЯ 19.12.2026 ПОСЛЕ A1-445 (важнее исторических инструкций выше)
+
+Первоначальное указание «вариант №1 сейчас приоритет» **историческое**. Проведены signed-original A1-442/443/444/445: точный HTTP-handle→Continuation bridge найден, но не подтверждён future MediaSource. У 11 DTO-typed методов нет прямого или точного field-store→source-read звена к 7 original source root. В hook-модуле **нет рабочего caller** единственной независимой функции mint publisher Album/Edition; без неё строгий selected-current Period gate запрещает альтернативу. [A1-445 signed CI PASS](https://github.com/manufact-test/nomusic/actions/runs/50394514605), 6 последних тестов PASS.
+
+**Решение:** текущий Child/Factory подвариант 1 **NO-GO для интеграции**, но ранний future-only подход математически не отвергнут. Не делать очередной стоп-старт флаг и не ослаблять проверку edition/period. **Следующий этап — стратегия №2**, затем №3 при доказанном отсутствии безопасного допуска. Полный фактический checkpoint [A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md](A1-P0-V1-FEASIBILITY-DECISION-A1-445-20261219.md), журнал [A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md).
+
+**P0 OPEN, audio runtime не менялся, APK не собирать в этой ветке, основную интеграционную ветку не трогать.**
