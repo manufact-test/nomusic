@@ -1,8 +1,8 @@
-name: CELIKOM A1-432 early authenticated owner pre-Application activation v24025583
+name: CELIKOM A1-433 exact owner-positive v67 source signed UPDATE v24025584
 on:
   push:
     branches:
-      - fix/android-a1-432-early-owner-20261218
+      - recovery/android-a1-433-last-owner-positive-v67-20261218
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
@@ -74,11 +74,11 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_407_owner_build_gates.py -v
-          python3 -B -m unittest discover -s "$ci" -p test_a1_432_early_owner.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_433_owner_positive_v67_source.py -v
 
-      # A1-432: v66 runtime plus bounded early activation source; signed owner build ONLY on explicit marker.
+      # A1-433: exact v67 module including owner-confirmed v67 source restoration source; signed owner build ONLY on explicit marker.
   build-and-deliver:
-    if: ${{ github.ref_name == 'fix/android-a1-432-early-owner-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-432]')) }}
+    if: ${{ github.ref_name == 'recovery/android-a1-433-last-owner-positive-v67-20261218' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-433]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -87,12 +87,12 @@ jobs:
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_BUILD_OUTPUT_VERSION: '407'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
-      CELIKOM_A1_BUILD_BRANCH: 'fix/android-a1-432-early-owner-20261218'
+      CELIKOM_A1_BUILD_BRANCH: 'recovery/android-a1-433-last-owner-positive-v67-20261218'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
-      # A1-432 v66-derived entrypoint changes only owner-start timing; new version over failed 24025582.
+      # A1-433 v67-exact entrypoint changes only owner-start timing; new version over failed 24025583.
       # Private Actions artifact only; no GitHub release or automated rollout.
       # The APK remains owner UNVERIFIED until HONOR 50 manual playback acceptance.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025583'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025584'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -116,9 +116,9 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_407_owner_build_gates.py -v
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = fix/android-a1-432-early-owner-20261218
+          test "$GITHUB_REF_NAME" = recovery/android-a1-433-last-owner-positive-v67-20261218
           test "$CELIKOM_A1_BUILD_OUTPUT_VERSION" = 407
-          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025583
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = 24025584
           test "$CELIKOM_A1_ALLOW_FRESH_INSTALL" = 0
 
       - uses: actions/setup-java@v4
@@ -242,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = fix/android-a1-432-early-owner-20261218
+          test "$GITHUB_REF_NAME" = recovery/android-a1-433-last-owner-positive-v67-20261218
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
@@ -336,8 +336,8 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_406_mobile_controls.py -v
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-control-mode.test.mjs
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_432_early_owner.py -v
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_432_early_owner.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_433_owner_positive_v67_source.py -v
       - name: Run isolated A1-405 account-specific Java/Python/static gates
         shell: bash
         run: |
@@ -373,7 +373,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_407_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -383,14 +383,14 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk"
+          apk="$bundle/CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"
           test -s "$apk"
           cat > "$bundle/README-A1-407-RU.txt" <<'TXT'
-          CELIKOM Android 24025583 — ранняя активация разрешений CELIKOM до запуска приложения Яндекс.
-          Основа: ранее звучавшая v66; добавлен только ранний запуск доступа CELIKOM.
+          CELIKOM Android 24025584 — точный возврат всех исходников Android-модуля из ранее слышимой 24025567.
+          Код Android-модуля побайтно совпадает с установленной и ранее слышимой владельцем 24025567.
           Кнопки «Старт» и «Стоп» и прежний «Режим включён» вернулись из версии 24025566.
           Подмена аудио на телефоне пока НЕ ПОДТВЕРЖДЕНА.
-          Пакет/подпись те же. Только установка поверх 24025582.
+          Пакет/подпись те же. Только установка поверх 24025583.
           НЕ удалять приложение, НЕ очищать данные, НЕ менять аккаунт.
           Если Android требует удалить старое приложение — ОТМЕНИТЬ установку.
           P0: запустить ранее известную композицию с активной MP3-версией,
@@ -405,7 +405,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk"
+          apk = bundle / "CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -433,7 +433,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025583 and int(version_code) > 24025582
+          assert int(version_code) == 24025584 and int(version_code) > 24025583
 
           receipt = {
               "schema": 1,
@@ -454,11 +454,11 @@ jobs:
               "audio_tested": False,
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
-              "mobile_controls_state": "A1_432_EARLY_OWNER_ACTIVATION_PHONE_AUDIO_UNVERIFIED",
-              "mobile_controls_open_item": "P0 must be heard on HONOR 50; original v66 Stop only revokes future grants",
+              "mobile_controls_state": "A1_433_OWNER_POSITIVE_V67_SOURCE_PHONE_AUDIO_UNVERIFIED",
+              "mobile_controls_open_item": "P0 must be heard on HONOR 50; original v67 Stop only revokes future grants",
               "combined_changes": [
-                  "v66-derived ExitCallsiteWitness adds early authenticated activation; original FileInfo patch and buttons preserved",
-                  "v66 WebPanel and Notification are unchanged, preserving status and two-button behavior"
+                  "v67-exact ExitCallsiteWitness adds early authenticated activation; original FileInfo patch and buttons preserved",
+                  "Exact v67 WebPanel and Notification restore confirmed P1 UI and two-button behavior"
               ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -484,12 +484,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk"
+          test -s "$bundle/CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-432-24025583-EARLY-OWNER-20261218.apk"], apks
+          assert apks == ["CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk"], apks
           for name in ("README-A1-407-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -499,13 +499,13 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-432-24025583-early-owner-private-candidate
+          name: celikom-a1-433-24025584-owner-positive-v67-recovery
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 14
 
-# A1-432: v66-derived runtime with isolated early activation; single private signed v83 update; acoustic P0 proof owner-only.
+# A1-433: exact owner-confirmed v67 module (all Java runtime files); single private signed v83 update; acoustic P0 proof owner-only.
 
-# A1-432 recovered v66 entrypoint and UI; owner acoustic verification mandatory.
+# A1-433 recovered v67 entrypoint and UI; owner acoustic verification mandatory.
 
-# 2026-12-18 A1-432 isolated build triggered after source-only tests; phone audio remains unverified.
+# 2026-12-18 A1-433 signed owner-only rollback of all Java runtime to owner-positive v67; phone audio still unverified.
