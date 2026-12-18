@@ -1,0 +1,57 @@
+# Первое сообщение ОТДЕЛЬНОМУ P0-чату — CELIKOM Android Stop/Start (19.12.2026)
+
+Продолжаем **CELIKOM Android A1**, но **ты теперь отдельный исследователь и разработчик только P0 Stop/Start**, а не владелец сборок APK и не интегратор всех правок. Главный чат параллельно выполняет остальные мобильные задачи, собирает/подписывает приватные APK, проверяет их с владельцем. Ты работаешь только в своей экспериментальной ветке, постепенно доводишь аудиорешение до доказанного результата и **передаёшь главному чату готовые сообщения через пользователя**, не коммитя напрямую в его рабочую ветку.
+
+## Репозиторий и точные ветки
+
+- **GitHub:** `manufact-test/nomusic`.
+- **Твоя ЕДИНСТВЕННАЯ write-ветка:** `experiment/android-a1-stop-start-p0-20261219`. Сначала проверь **живой HEAD**.
+- **Основная Android-ветка (только для чтения, без твоих push):** `integration/android-a1-main-app-fixes-20261219`. Главный чат здесь делает все UI/функциональные правки и приватные signed APK.
+- Общий дораздельный снимок: `fix/android-a1-438-start-recovery-panel-stability-20261218` @ `2704ff8c5e64ff5bf84824e388159ea01822b487`, сверху общий governance commit `e929b3ae60b8a14db3517a336b428b3b759f8e30`; не использовать GitHub default `main` как актуальный Android код. Ветки разделены от одного источника.
+- **Читай первым делом:** [A1-PARALLEL-MAIN-AND-P0-WORKSTREAMS-20261219.md](A1-PARALLEL-MAIN-AND-P0-WORKSTREAMS-20261219.md), [A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md), [A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md](A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md), [NEXT-CHAT.md](NEXT-CHAT.md). Предыдущая единая передача [A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md](A1-438-NEXT-CHAT-FIRST-MESSAGE-20261218.md) — **исторический контекст, а не указание тебе самому выпускать APK**.
+
+## Реальный P0
+
+На HONOR 50 владельца стоит signed `24025586`, package `pro.celikom.yandex.nativeclonelab`. Stop **не останавливает текущую песню** и даёт оригинал со следующей — owner PASS. Но после Start одобренные песни остаются оригинальными — **owner FAIL**. Start/Stop не имеют права ставить pause/stop, перематывать, перемещать очередь, перезапускать или reselect текущий источник.
+
+Подтверждённая причина: оригинальный FileInfo для как минимум трёх будущих песен был получен во время Stop, когда owner grants были выключены. После Start grants вновь разрешены, но отсутствует доказанный новый FileInfo→DTO_PATCH→Cipher→MPEG для уже подготовленного original next source, появляется `DEFERRED_ADMISSION_REJECTED` и AAC. При этом исходный до-Stop успешный CELIKOM путь `FileInfo → signed grant → DTO_PATCH → Cipher → MPEG → AudioTrack` необходимо сохранить. Не путай статус UI, наличие grant и реально звучащие байты. Из-за пропущенных событий лога отсутствие сообщения само по себе не абсолютное доказательство.
+
+## НОВАЯ одобренная стратегия владельца: три варианта, последовательно и до конца
+
+**Вариант 1 — сейчас приоритет.** Отделить постоянно готовый авторизованный CELIKOM (каталог/проверка/загрузка разрешённого кандидата) от **отдельной audible policy**. При Stop пользователь слышит original, но движок остаётся готов; при Start на ещё не потреблённой следующей песне разрешается CELIKOM. Метафора «четвёртого невозможного фактора» означает fail-closed разрешение на **нашу** альтернативу — не создавать нарочно ошибку decoding или network. Не вводить простой флаг только в `FileInfo`: уже подготовленный original источник не станет новым.
+
+**Вариант 2.** Оригинальный источник/данные плюс отдельный verified signed CELIKOM-кандидат; **один** выбирается до source consumption/first-open. Не смешивать AAC/MP3 байты и не требовать двух параллельно декодируемых sources без доказательств.
+
+**Вариант 3 (резерв).** Доказанный безопасный refresh/replace/rebind **только будущего** источника после Start, с сохранением current Player/Period и новой корректной идентичности. Нельзя просто вызвать непрозрачный метод очереди.
+
+Не отбрасывать весь подход после одного fail-closed отклонения: выяснить, какого **конкретно** свидетельства не хватает, можно ли добыть раньше и где оно переходит в source path. Но **не смягчать** signed grants, Track/Album/Edition, session, Period/SLOT_B проверок ради PASS.
+
+## Что уже исследовано
+
+- **A1-439:** оригинальная подписанная Exo-очередь: 13 методов; 4 мутируют front/current, 2 непрозрачные другие поля, 7 без прямой записи; безопасный future-only refetch не доказан.
+- **A1-440:** только один оригинальный direct `FileInfoApi` caller, 7 original source-constructor/selector callers; нет общего direct и одношагового родителя.
+- **A1-441:** отчёт [signed CI #50386917104](https://github.com/manufact-test/nomusic/actions/runs/50386917104): **PASS** 4 негативных unit tests и Android Java compile (без APK). Прямой reverse-call ancestry original FileInfo глубины 0–4: `[1,2,2,1,0]`, original source `[7,11,11,3,3]`, **все cumulative intersection = 0** без превышения лимита. Из 7 source direct-callers **3 coroutine-shaped**, признаки coroutine выше тоже есть. Это **не подтверждает** фактическую async object-link и не доказывает невозможности gate.
+- **Рабочие исходники:** `ExitCallsiteWitness.java` intercepts `processFckFileInfoResponse`, `NativeOwnerControlPlane.java` отдельно делает owner stop/start, `Native120LiveChildFactory120.java` и `Native120SourceFirstAdapter.java` содержат экспериментальный early source/first-open fallback с потребностью exact edition/period identity. В старом trace `DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING`, `EXACT_SELECTED_CHILD_PERIOD_FACTORY` и `DEFERRED_ADMISSION_REJECTED`; нельзя провозглашать GO только от одного позднего аттестата.
+- **Успешные общие тесты** prior UI/JVM/JS [#50369141116](https://github.com/manufact-test/nomusic/actions/runs/50369141116), original-pinned compile [#50377460398](https://github.com/manufact-test/nomusic/actions/runs/50377460398).
+
+## Следующее техническое действие
+
+**Исследуй именно оригинальный асинхронный путь после `FileInfoApi`:** response/DTO → coroutine `invokeSuspend`/resume/field-store/read → будущий Track/MediaItem/source descriptor/Child/MediaSource и first-open. Найди, **когда Яндекс окончательно выбирает future original**, до/после MediaSource creation и first-open. Сохрани exact selected Track/Album/Edition/Session/Period witness (не metadata-only). Привязывай результаты к signed original pinned XAPK и unit/static negative tests; в аудитах из публичной ветки выдавай только безопасные агрегаты, без приватных обфусцированных символов, исходного XAPK или raw diagnostics.
+
+Если проверка выявит перспективный момент, делай **минимальный изолированный source-level эксперимент** со строгими safety checks и негативным тестом «Stop original FileInfo prefetched → Start → Next approved CELIKOM without new FileInfo». Если доказательств недостаточно — углубляй цепочку field/heap/coroutine handoff, не возвращайся к blind reprepare Player или необоснованному NO-GO.
+
+Нельзя трогать live audio baseline ради правок UI, A1-405 Passport side branch, сервер, аккаунты, signing/packaging workflows. Никаких принудительных Player.stop/pause/seek/reselect, byte overwrite AAC→MP3 после first-open, stale DTO patch или ослабления security gates. Тестируй stale owner epoch, account, race skip, VPN/offline.
+
+## Правила связи с главным чатом
+
+**Не собирай, не подписывай и не выдавай APK**. Даже если ты реализовал P0, **только главный чат** интегрирует и собирает новую owner-private signed APK; владелец вручную переносит туда твоё сообщение. Свою отдельную ветку продолжаешь независимо. Не делай merge/force-push/reset/rebase основного Android интегратора.
+
+Когда нужен следующий шаг с телефоном или интеграцией, напиши владельцу **готовое сообщение для копирования в главный чат**, содержащее:
+- Точный исходный branch и commit/range, что переносить (список файлов и почему).
+- Какой original/source proof установлен, какие CI/test runs PASS, что остаётся недоказанным.
+- Что именно главный чат должен сделать (cherry-pick/selective merge, проверка конфликтов с новой UI веткой, extra tests, private diagnostic APK или owner test) и какие есть риски для текущего воспроизведения.
+- Если только анализ и ещё нет источникового исправления, так и скажи; не проси APK зря.
+
+После акустического подтверждения владельцем (Stop→следующий оригинал; Start→следующая одобренная CELIKOM; 2–3 следующих песни; текущая без pause/seek) главный чат сможет отметить P0 PASS. До этого **P0 OPEN**.
+
+**Начинай с конкретного async handoff/producer исследования варианта №1**, продолжай поэтапно и сохраняй результаты в собственной ветке и документе трёх стратегий. Не заменяй исполнение очередным общим планом.
