@@ -94,6 +94,18 @@ def inspect(splits):
                                         "Lretrofit2/Callback;" in parameters,
                                     "declared_parameter_is_retrofit_callback_only":
                                         parameters==["Lretrofit2/Callback;"],
+                                    "callee_parameter_count":len(parameters),
+                                    "callee_parameter_kinds":[
+                                        "RETROFIT_CALLBACK" if typ=="Lretrofit2/Callback;" else
+                                        "RETROFIT_CALL" if typ=="Lretrofit2/Call;" else
+                                        "KOTLIN_CONTINUATION" if typ=="Lkotlin/coroutines/Continuation;" else
+                                        "OTHER_REFERENCE" if typ.startswith("L") else
+                                        "PRIMITIVE_OR_ARRAY" for typ in parameters],
+                                    "is_void_return_with_one_object_param":
+                                        method[2].endswith(")V") and
+                                        len(parameters)==1 and
+                                        parameters[0].startswith("L"),
+                                    "method_name_is_cancel":method[1]=="cancel",
                                     "original_fileinfo_call_arg_is_receiver":
                                         bool(invocation_args) and
                                         invocation_args[0]==exact_call_argument_reg,
