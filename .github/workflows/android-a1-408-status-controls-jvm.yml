@@ -49,6 +49,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_420_accepted_mainline_recovery.py'
       - 'android/native-yandex-hooklab/ci/test_a1_422_audio_chain_bisect.py'
       - 'android/native-yandex-hooklab/ci/test_a1_423_owner_audible_path_parity.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_424_exact_fileinfo_callback_delivery.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePublisherFreshSourceReplay.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePublisherFreshSourceReplayTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-idempotency-a1-407.test.mjs'
@@ -158,6 +159,9 @@ jobs:
       - name: A1-423 owner-audible normal route exact parity (no APK)
         shell: bash
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_423_owner_audible_path_parity.py -v
+      - name: A1-424 exact Retrofit callback response rescue safety (no APK)
+        shell: bash
+        run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_424_exact_fileinfo_callback_delivery.py -v
       - name: Test A1-407 singleton, notification parity and stale Start safety contracts
         shell: bash
         run: |
