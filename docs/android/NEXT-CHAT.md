@@ -1,3 +1,15 @@
+# A1-433 — P0 exact last owner-audible v67 rollback, signed v24025584 (2026-12-18)
+
+**CURRENT STATE: AUDIO ON OWNER HONOR 50 UNVERIFIED.** Owner rejected v24025583 after it showed UI status «Режим включён» but continued playing ORIGINAL AAC; diagnostic `CELIKOM-A1-Diagnostics-1797609586765.txt` is private, 2172 lines. It proves A1-432 early activation `ENABLED`, two accepted signed MP3 grants, but zero original FileInfo response/DTO patch, source unverified and `CODEC_CONFIG AAC`. No app audio substitution. Never equate green UI with audio.
+
+**Critical timeline correction:** prior v82/83 tried to restore v66, but last owner-confirmed NORMAL CELIKOM playback was v24025567 (source `0c853dac6f24f18ee9aded19f1fdd73a87f9db08`), with previously accepted P1 panel/notification and **still broken mid-song Start/Stop**. In isolated recovery branch `recovery/android-a1-433-last-owner-positive-v67-20261218`, ALL Android runtime source files and packager are identical to this owner-positive commit, including exact three runtime Git blobs. Not a new speculative playback algorithm.
+
+**READY SIGNED PACKAGE, NOT OWNER AUDIO PASS:** v24025584 signed private UPDATE_EXISTING one-APK [run #50334615345](https://github.com/manufact-test/nomusic/actions/runs/50334615345) **SUCCESS**, [artifact #17243389556](https://github.com/manufact-test/nomusic/actions/runs/50334615345/artifacts/17243389556), APK name `CELIKOM-A1-433-24025584-RESTORE-OWNER-POSITIVE-V67-20261218.apk`, 72,024,044 bytes, SHA256 `987b4ecf49d17270dee90337ca57f1a962285923102de588b420225dfc41a078`. Download/three checksums verified and direct APK provided to owner. Package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. [Status/JVM suite #50334337593](https://github.com/manufact-test/nomusic/actions/runs/50334337593) PASS; [Android source compile #50333649667](https://github.com/manufact-test/nomusic/actions/runs/50333649667) PASS. No Store release, no data wipe.
+
+**Next owner gate:** install over v83, do not uninstall/clear cache/data, listen to known approved song BEFORE pressing Start/Stop. If still original, request private diagnostic and trace actual FileInfo/source selection; do not make a fourth blind patch or repeat the failed early-start approach. Even if normal substitution restored, existing v67 mid-song Stop/Start behavior is not fixed, and older v67 UI text/warning intentionally returned to keep runtime byte-identical. Full details: [A1-433 owner v67 recovery](A1-433-OWNER-POSITIVE-V67-RECOVERY-20261218.md).
+
+---
+
 # A1-432 — EARLY OWNER ACTIVATION PRIVATE APK 24025583 (2026-12-18), OWNER AUDIO UNVERIFIED
 
 **CURRENT P0: NOT FIXED / OWNER-ACOUSTIC PENDING.** After v24025582 owner heard ORIGINAL sound even after cache clear, we made exactly ONE bounded execution-path attempt from the byte-identical v66 module source. This is a new candidate, NOT a proven acoustic restoration; do not claim initial CELIKOM works until owner hears it. Do not touch P1 same-song Start/Stop until P0 acoustic PASS.
