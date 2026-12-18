@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/android-a1-438-start-recovery-panel-stability-20261218
+      - integration/android-a1-main-app-fixes-20261219
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
@@ -30,7 +31,7 @@ permissions:
 
 jobs:
   compile-only:
-    if: github.repository == 'manufact-test/nomusic' && github.ref_name == 'fix/android-a1-438-start-recovery-panel-stability-20261218'
+    if: github.repository == 'manufact-test/nomusic' && (github.ref_name == 'fix/android-a1-438-start-recovery-panel-stability-20261218' || github.ref_name == 'integration/android-a1-main-app-fixes-20261219')
     permissions:
       contents: write
     runs-on: ubuntu-24.04-arm
