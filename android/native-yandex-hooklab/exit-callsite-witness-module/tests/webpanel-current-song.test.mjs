@@ -53,7 +53,7 @@ const buildRenderer = new Function([
   "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\",",
   "  canSuggest: false, canUpload: false",
   "};",
-  "let signed = true, enabled = false, uploading = false, chosen = false;",
+  "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\", suggestionSubmitting = false, suggestionFailure = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
@@ -668,3 +668,16 @@ supportHarness.q("[data-support-description]").value="Другая катего�
 supportHarness.fire("[data-support-category]");
 assert.equal(supportHarness.q("[data-support-description]").value,"");
 console.log("A1_443_SUPPORT_DRAFT_CHANGE_AND_ERROR_FEEDBACK_PASS");
+
+
+// A1-480: file selection must precede rights acceptance, not be blocked by it.
+assert.equal(script.includes('if(!payload.rights)'),false,
+  "file picker must never require the rights checkbox");
+assert.match(script,/send\("upload-submit",\{rights:true\}\)/,
+  "rights are asserted only on final explicit submit");
+assert.ok(script.includes('if(event==="file-progress")'),
+  "first progress bar must show local preflight");
+assert.ok(script.includes('if(event==="upload-progress")'),
+  "second progress bar must show actual transfer");
+assert.ok(script.includes('if(data.status==="pending")'),
+  "success must be acknowledged by server response only");
