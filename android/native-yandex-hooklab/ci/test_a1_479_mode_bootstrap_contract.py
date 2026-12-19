@@ -70,6 +70,19 @@ class ModeBootstrap(unittest.TestCase):
                 'pkg.equals(info.processName)',
                 'Process.killProcess(mainPid);'):
             self.assertIn(required,helper)
+        # A1-474 on-device runtime uses THIS framework helper, not the
+        # retained own Activity class above. Validate both actual gates.
+        actual=src.split(
+            "private static void onOwnFrameworkHelperCreated(Activity activity)",1
+        )[1].split("private static void performOwnFrameworkHelperRestart(",1)[0]
+        perform=src.split(
+            "private static void performOwnFrameworkHelperRestart(",1
+        )[1].split("private ",1)[0]
+        self.assertIn("verifiedOwnFrameworkTransition(activity,prefs)",actual)
+        self.assertIn("verifiedOwnFrameworkTransition(activity,prefs)",perform)
+        self.assertIn("CelikomModeBootstrapLease.MAX_AGE_MS",src)
+        self.assertIn("exactMainCount != 1",perform)
+        self.assertIn("android.os.Process.killProcess(mainPid)",perform)
 
     def test_start_requires_server_handoff_and_recheck(self):
         src=source("ExitCallsiteWitness.java")
