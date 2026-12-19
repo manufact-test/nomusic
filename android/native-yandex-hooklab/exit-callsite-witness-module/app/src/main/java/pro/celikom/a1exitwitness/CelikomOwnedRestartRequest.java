@@ -16,7 +16,7 @@ import java.security.SecureRandom;
 final class CelikomOwnedRestartRequest {
     private static final String PACKAGE = "pro.celikom.yandex.nativeclonelab";
     private static final String TARGET =
-            "pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity";
+            "android.app.Activity";
     private static final String PREFS = "celikom_restart_trial_v1";
 
     private CelikomOwnedRestartRequest() {}
