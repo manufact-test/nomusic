@@ -29,6 +29,7 @@ on:
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
       - '.github/workflows/android-a1-476-convergence-source-proof-private.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_470_golden_audio_restart_contract.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_472_restart_forensics_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_474_framework_activity_compat.py'
       - 'android/native-yandex-hooklab/ci/a1_463_host_trampoline_manifest.py'
       - 'android/native-yandex-hooklab/ci/a1_463_own_dex_additive.py'
