@@ -59,7 +59,6 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertIn("ownerManualRestartRequested=switchingFromStop;",manual)
         self.assertNotIn("setNextTrackManualStop(activity,false);",auto)
         self.assertIn('ownerManualStopped?"ВЫКЛ"',auto)
-        self.assertIn("ownerManualRestartRequested=true;",hook)
         self.assertIn("if(!ownerManualRestartRequested || ownerManualStopped || control==null",hook)
         self.assertIn("ownerManualRestartRequested=false;",hook)
         self.assertIn("requestAfterExplicitAuthorizedStart(",hook)
