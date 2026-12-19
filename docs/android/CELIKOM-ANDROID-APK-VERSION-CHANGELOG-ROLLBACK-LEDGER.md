@@ -15,6 +15,10 @@
 | Версия | Основа / ветка | Известные изменения и исход | Статус на телефоне |
 |---|---|---|---|
 | 24025593 | `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` | GOLDEN — работающая CELIKOM FileInfo-подмена и оригинальное воспроизведение Яндекса | GOLDEN, не менять |
+| 24025596 / A1-471 | `experiment/android-a1-471-switch-diagnostic-v24025596-20261219` | По закреплённому CI-списку: диагностика режимов, начало экспериментальной линии own restart | Исторический эксперимент; акустический GO не подтверждён |
+| 24025598 / A1-472 | `experiment/android-a1-472-switch-restart-forensics-v24025598-20261219` | Диагностика доказательства фактического завершения процесса, helper ACK и проверка PID | Исторический эксперимент, не GOLDEN |
+| 24025600 / A1-474 | `experiment/android-a1-474-framework-activity-restart-v24025600-20261219` | Совместимый системный `android.app.Activity` helper вместо недоступного Android runtime собственного класса | Исторический эксперимент, требует телефонной приёмки |
+| 24025602 / A1-476 | `experiment/android-a1-476-convergence-source-proof-v24025602-20261219` | Верификация сходимости режима и чтения источника после переключения | NO-GO по Stop/Start |
 | 24025603 / A1-477 | `experiment/android-a1-477-source-read-export-v24025603-20261219` | Выгрузка первых source-read свидетельств после restart | Stop/Start не прошли |
 | 24025603 / A1-478 | `experiment/android-a1-478-stop-dto-revoke-v24025603-20261219`, `9e6a8368dc8958ba25e91a69d39a7fe65ea398b1` | Restore только собственных уже изменённых DTO на Stop; добавлена диагностика, нет вмешательства в текущий Exo source | **NO-GO** (подтверждено) |
 | **24025604 / A1-479** | `experiment/android-a1-479-early-mode-bootstrap-v24025604-20261219` | **Кандидат:** симметричный Stop/Start restart, ранний mode bootstrap, одноразовое server-authorized START handoff, generation fencing собственных задач | Ещё не собран / не слушали |
@@ -27,13 +31,21 @@
 
 **Причина:** поздний Start `onActivityResumed` оставляет окно, когда FileInfo готовится с выключенным CELIKOM. Stop не уничтожает подготовленные в памяти CELIKOM sources. Локальный restart без ранней подготовки недостаточен.
 
-**Запланированные/проверяемые изменения (записывать реальный результат):**
+**Фактически изменённые механизмы в source (телефон не проверялся):**
 1. `CelikomOwnedRestartRequest`: сохранять `START/STOP`, nonce, generation и timestamp только для явно запрошенного режима; helper должен отсеивать неверный mode/generation.
 2. `CelikomRestartTrampolineActivity`: reuse verified launcher/PID helper; без доступа к данным/очереди/Яндекс decoder; одноразовый переход.
 3. `ExitCallsiteWitness`: до оригинального `Application.onCreate` восстановить STOP или авторизованный краткоживущий START из app-private handoff; сетевые действия запрещены в startup hook.
 4. `NativeOwnerControlPlane`: отдельный локальный bootstrap с разрешением, **полученным сервером до restart**; фоновая повторная проверка не должна открывать старый generation; при отрицательной проверке fail-closed.
 5. Никаких изменений в GOLDEN FileInfo patch, Cipher/PCM, `SOURCE_FIRST_BATCH_READ_ONLY`, стороннем кеше, пользовательских данных, очереди, чужих процессах.
 6. Тесты: одноразовость, expiration, mode mismatch, Stop→Start→Stop, callback generation, сборка настоящего модуля; первая песня и «2010» подтверждаются **только прослушиванием HONOR 50**.
+
+**Реальные Java-изменения:** `ExitCallsiteWitness.java` (ранняя инициализация, фактический framework helper, Stop restart, server recheck callback), `NativeOwnerControlPlane.java` (локальный ранний enable только по lease, 20с deadline, асинхронный server recheck), `CelikomOwnedRestartRequest.java` (mode/generation/nonce/commit), `CelikomRestartTrampolineActivity.java` (согласованная защита сохранённого host компонента), новая `CelikomModeBootstrapLease.java`. Изменён packer branch-lock только для v24025604. Добавлены отдельные JUnit/JVM и source tests, отдельный private CI. **Не изменены:** `CelikoFileInfoResponsePatcher`, Cipher, renderer, GOLDEN source-first gate, vendor XAPK, другие приложения.
+
+**Проверка фактического helper:** обнаружено, что используемый на HONOR 50 A1-474 helper живёт в `ExitCallsiteWitness.onOwnFrameworkHelperCreated / performOwnFrameworkHelperRestart`, а не только в `CelikomRestartTrampolineActivity`. Добавлен явный mode/generation/TTL guard непосредственно в этот путь и отдельное CI-утверждение. Не выдавать защиту host DEX за достаточную.
+
+**Отключённые устаревшие CI-контракты:** A1-470/472/474/477/478 неизменности `NativeOwnerControlPlane` или Start-only helper больше не подходят новой задаче. Вместо них A1-479 byte-for-byte проверка неизменности девяти GOLDEN аудио-классов, точная whitelist проверка всех изменённых source файлов, JVM lease и прежние независимые DTO/read/UI/ABI тесты. Это явное осознанное изменение тестовой стратегии, а не незаметное удаление ошибок.
+
+**Критический остаточный риск:** перед ранним hook могут запуститься ContentProviders; даже при раннем `enabled=true` `grantForFileInfoResponse` не ждёт разрешения на main thread. Поэтому ни исходный код, ни успешная CI не доказывают мгновенно правильное аудио после первой песни. Проверить на HONOR 50.
 
 **Diff:** `https://github.com/manufact-test/nomusic/compare/9e6a8368dc8958ba25e91a69d39a7fe65ea398b1...experiment/android-a1-479-early-mode-bootstrap-v24025604-20261219`.
 
