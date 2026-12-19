@@ -129,12 +129,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerAutoStartInFlight;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
-    private boolean ownerManualStopped;
+    private volatile boolean ownerManualStopped;
     private volatile boolean ownerManualRestartRequested; // A1-470: explicit Start only
     // Explicit, per-install next-track mode preference. Never read old
     // button-era manual_stop keys from failed A1-406/A1-407 builds.
     private boolean ownerNextTrackStopLoaded;
-    private long ownerNextTrackIntentGeneration;
+    private volatile long ownerNextTrackIntentGeneration;
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
 
@@ -5834,6 +5834,16 @@ public final class ExitCallsiteWitness extends XposedModule {
             // return a FileInfo object still carrying our prior signed URL.
             if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)
                 emitFileInfoCorrelation(trackId,"ORIGINAL_FALLBACK","REUSED_DTO_RESTORED");
+            // A1-480: after restoring an original-only 2xx FileInfo DTO,
+            // record exactly its audio URLs for STOP-scoped cache keys.
+            // Never mutate publisher response, selected source or cache data.
+            if(ownerManualStopped && recent && playbackRecent) {
+                long modeGeneration=ownerNextTrackIntentGeneration;
+                long observed=android.os.SystemClock.elapsedRealtime();
+                for(String originalUrl:NativeFileInfoUrlCapture.exactOriginalUrls(body))
+                    NativeModeAudioCacheKeyScope.remember(originalUrl,trackId,
+                        false,modeGeneration,observed);
+            }
             if(joined)recordPublisherOriginalFileInfoResponse(
                 trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
@@ -5861,6 +5871,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     revoked>0?"PATCHED_DTO_REVOKED":"NOT_APPLICABLE");
                 return;
             }
+            // Only a SUCCESSFULLY patched, signed, epoch-stable FileInfo URL
+            // may get a START-specific cache namespace. No grant -> unchanged.
+            NativeModeAudioCacheKeyScope.remember(grant.audioUrl,trackId,
+                true,patchOwnerEpoch,android.os.SystemClock.elapsedRealtime());
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             try {
                 MODE_TRANSITION_READ_WITNESS.successfulDtoPatch(
@@ -8097,8 +8111,89 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    // A1-480: additive, strictly URL-bound cache namespace hook. This only
+    // decorates the STRING RESULT of the two issuer-attested DataSpec.key/URI
+    // factory implementations. Never changes the vendor DataSpec, player,
+    // cache contents, download service, DTO or Cipher.
+    private final Set<Method> a1480CacheKeyFactories = new HashSet<>();
+    private boolean a1480CacheKeyFactoryReady;
+    private final java.util.concurrent.atomic.AtomicInteger a1480ScopedCacheKeyHits =
+        new java.util.concurrent.atomic.AtomicInteger();
+
+    private synchronized void installA1480ExactAudioCacheKeyFactory(ClassLoader loader) {
+        if(loader==null||a1480CacheKeyFactoryReady
+                ||!PACKAGE.equals(Application.getProcessName()))return;
+        try {
+            Class<?> generated=Class.forName(
+                "pro.celikom.a1exitwitness.PrivateA1480CacheKeyFactoryTarget",
+                false,ExitCallsiteWitness.class.getClassLoader());
+            Method resolve=generated.getDeclaredMethod("resolve",ClassLoader.class);
+            resolve.setAccessible(true);
+            Object result=resolve.invoke(null,loader);
+            if(!(result instanceof Method[]))return;
+            Method[] methods=(Method[])result;
+            if(methods.length!=2||methods[0]==null||methods[1]==null
+                    ||methods[0].equals(methods[1]))return;
+            Class<?> spec=Class.forName("UC2",false,loader);
+            Field uriField=null;
+            for(Field candidate:spec.getDeclaredFields()) {
+                if(java.lang.reflect.Modifier.isStatic(candidate.getModifiers()))continue;
+                if(candidate.getType()==android.net.Uri.class) {
+                    if(uriField!=null)return; // issuer DataSpec shape drift
+                    candidate.setAccessible(true);
+                    uriField=candidate;
+                }
+            }
+            if(uriField==null)return;
+            final Field exactUri=uriField;
+            for(Method method:methods) {
+                if(method.getReturnType()!=String.class
+                        ||java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                        ||method.getParameterCount()!=1
+                        ||method.getParameterTypes()[0]!=spec)return;
+                method.setAccessible(true);
+            }
+            for(Method method:methods) {
+                if(!a1480CacheKeyFactories.add(method))continue;
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain->{
+                        Object original=chain.proceed(); // original exactly once
+                        if(!(original instanceof String))return original;
+                        try {
+                            NativeOwnerControlPlane owner=nativeOwnerControl;
+                            boolean enabled=owner!=null&&owner.enabled();
+                            if(!enabled&&!ownerManualStopped)return original;
+                            Object dataSpec=chain.getArg(0);
+                            if(dataSpec==null||!spec.isInstance(dataSpec))
+                                return original;
+                            Object uri=exactUri.get(dataSpec);
+                            if(!(uri instanceof android.net.Uri))return original;
+                            long scopeEpoch=enabled?owner.ownerEpoch()
+                                :ownerNextTrackIntentGeneration;
+                            String scoped=NativeModeAudioCacheKeyScope.scopedKey(
+                                uri.toString(),(String)original,enabled,scopeEpoch,
+                                android.os.SystemClock.elapsedRealtime());
+                            if(!original.equals(scoped)) {
+                                int hit=a1480ScopedCacheKeyHits.incrementAndGet();
+                                if(hit<=12)
+                                    emit("A1_480_MODE_CACHE_KEY","EXACT_FILEINFO_URI",
+                                        enabled?"START_SCOPED":"STOP_SCOPED");
+                            }
+                            return scoped;
+                        }catch(Throwable ignored){return original;}
+                    });
+            }
+            a1480CacheKeyFactoryReady=a1480CacheKeyFactories.size()==2;
+            emit("A1_480_MODE_CACHE_KEY","SIGNED_FACTORY_HOOK",
+                a1480CacheKeyFactoryReady?"TWO_REGISTERED":"NOT_READY");
+        }catch(Throwable unavailable){
+            emit("A1_480_MODE_CACHE_KEY","SIGNED_FACTORY_HOOK","FAIL_OPEN");
+        }
+    }
+
     private synchronized void installExactNativeExoSourceWitness(ClassLoader loader) {
         if (loader == null || !PACKAGE.equals(Application.getProcessName())) return;
+        installA1480ExactAudioCacheKeyFactory(loader);
         // Preflight on the already running #120 host, before music is played:
         // a child module loader delegates publisher types to this exact host
         // loader. No own class is initialized at startup.
