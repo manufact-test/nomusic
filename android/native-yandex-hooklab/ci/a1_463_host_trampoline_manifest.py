@@ -40,7 +40,7 @@ def append_restart_activity(xml: bytes, *, base_split: bool) -> bytes:
         ANDROID + "name": ACTIVITY,
         ANDROID + "process": PROCESS,
         ANDROID + "exported": "false",
-        ANDROID + "theme": "@android:style/Theme.Material.Light.NoActionBar",
+        ANDROID + "theme": "@android:style/Theme.Material.NoActionBar",
     })
     ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
     result = ET.tostring(root, encoding="utf-8", xml_declaration=True)
