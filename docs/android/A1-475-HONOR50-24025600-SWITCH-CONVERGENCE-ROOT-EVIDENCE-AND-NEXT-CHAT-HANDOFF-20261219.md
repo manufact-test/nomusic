@@ -55,3 +55,9 @@ Execute in a new scoped implementation branch from the verified A1-474 reference
 - Key classes under `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/`; build script `android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py`.
 
 **Bottom line:** A1-474 helper restart is **HONOR50 VERIFIED**; Stop and Start actual *audio convergence* remain **P0 NO-GO**. Fix latter without sabotaging former or immutable GOLDEN.
+
+## A1-476 implementation continuation (2026-12-19)
+
+The successor experiment branch `experiment/android-a1-476-convergence-source-proof-v24025602-20261219` adds **only bounded passive per-source first open / first positive read evidence** with mode and selection setter birth epochs. See `docs/android/A1-476-SWITCH-CONVERGENCE-SOURCE-FIRST-READ-PROOF-STATUS-20261219.md` for the precise code, limitations and owner acceptance. Before own-process Start, source read evidence is flushed at the manual UI mode boundary into the existing durable private mode trace, not to disk in hot audio hooks.
+
+This continuation does **not** yet contain a proven behavioral fix for delayed Stop/Start. No queue/player/source mutation was made without an exact selected-source-to-read proof. Candidate 24025602 is diagnostic-only unless owner phone listening confirms otherwise; separate GOLDEN audio recovery 24025603 is independent from previous recovery 24025601. Follow CI and actual HONOR 50 observations before changing P0 status from **NO-GO**. A1-474 v24025600's genuine full PID restart is preserved; do not re-investigate its helper without contrary evidence.
