@@ -409,8 +409,13 @@ jobs:
           assert re.fullmatch(r"classes[0-9]+\.dex",slot or ""), "OWN_DEX_SLOT_MISSING"
           manifest=subprocess.check_output(
               ["aapt","dump","xmltree",str(apk),"AndroidManifest.xml"],text=True)
-          assert manifest.count("pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity")==1
-          assert manifest.count(":celikom_restart")==1
+          rows=manifest.splitlines()
+          component="pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity"
+          names=[row for row in rows
+                 if "A: android:name(" in row and component in row]
+          processes=[row for row in rows
+                     if "A: android:process(" in row and ":celikom_restart" in row]
+          assert len(names)==1 and len(processes)==1, "HOST_ACTIVITY_ATTRIBUTE_ROWS_INVALID"
           with ZipFile(apk) as z:
               assert z.testzip() is None
               dex=[name for name in z.namelist()
