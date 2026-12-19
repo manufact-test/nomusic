@@ -55,6 +55,9 @@ final class NativeOwnerControlPlane {
     private final AtomicLong epoch=new AtomicLong();
     private final AtomicLong latestPrefetch=new AtomicLong();
     private volatile boolean enabled;
+    // A1-463: backend may remain authenticated/prefetching while Stop requests ORIGINAL audio.
+    // Cross-thread volatile; no request/response patch when audibleRequested is false.
+    private volatile boolean audibleRequested = true;
     private volatile String ownerSessionId;
     private volatile String verifiedAccountEmail = "";
     private static final class WarmGrant {
@@ -343,6 +346,13 @@ final class NativeOwnerControlPlane {
      * expiry and MP3 format are all revalidated at the response boundary.
      */
     NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
+        // Bypass only the AUDIO DTO gate; the existing signed-grant prefetch
+        // cache, session and producer pipeline stay warm throughout manual Stop.
+        if(!audibleRequested) {
+            ExitCallsiteWitness.emitFileInfoCorrelation(publisherTrackId,
+                "RESPONSE_GRANT","SHADOW_READY_ORIGINAL_AUDIO");
+            return null;
+        }
         if(!enabled) {
             ExitCallsiteWitness.emitFileInfoCorrelation(publisherTrackId,
                 "RESPONSE_GRANT","OWNER_DISABLED");
@@ -623,6 +633,8 @@ final class NativeOwnerControlPlane {
         return !session.read().optString("refresh_token").isEmpty();
     }
     boolean enabled() {return enabled;}
+    boolean audibleEnabled() {return enabled && audibleRequested;}
+    void requestAudible(boolean requested) {audibleRequested=requested;}
     long ownerEpoch() {return epoch.get();}
     private void reply(Status callback,String code,long generation) {
         if(callback==null)return;
