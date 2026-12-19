@@ -224,3 +224,8 @@ HONOR 50 Start первые 3 песни:
 
 **Rollback:** исходный установленный v24025604 `d46c52eb596ace7f8b0ddcede789cf4580443a0a`, GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`; после установки новой версии восстановление возможно только новым UPDATE_EXISTING с тем же owner signer и **большим** versionCode, никогда через удаление данных.
 
+
+### v24025606 — подтверждённый trigger private owner build (ожидается результат)
+
+Подтверждённая предварительная A1-480 validation CI `50536248413` **SUCCESS**: A1-480 исходный diff и сохранность GOLDEN, Java mode lease/Stop DTO, UI DOM, исходные guard tests. Обновлённая UI/preflight regression на source `d3ab096a11f16b31c64917dd4e2378ead63b6278` `50536177043` **SUCCESS** (включает idempotence nested factory и новое Stop audio-only provenance). Полная Android compile предыдущей версии hooks `50535461749` **SUCCESS** с подписанными ephemeral source targets. Следующее верифицированное действие: собрать **одну финальную приватную signed UPDATE_EXISTING APK 24025606**, без установки на телефон и без публикации продукта. `[build-only-a1-480]` в commit этой записи — точный build authorization; обязательный GitHub `BUILD-PROVENANCE.json` захватит source SHA и signer. До успешного `build-and-deliver` артефакт **не существует**.
+
