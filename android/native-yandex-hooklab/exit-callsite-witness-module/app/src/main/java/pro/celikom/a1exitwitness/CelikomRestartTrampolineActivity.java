@@ -96,15 +96,14 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             handler.postDelayed(() -> {
                 try {
                     launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     startActivity(launcher);
                     Log.i(TAG, "FOREGROUND_RELAUNCH_REQUESTED");
                     handler.postDelayed(() -> {
                         finish();
-                        // A cached helper process can retain an old
-                        // SharedPreferences snapshot across later Start taps.
-                        // Exit ONLY our auxiliary PID after main has relaunched.
-                        Process.killProcess(Process.myPid());
+                        // Terminate only the verified helper, never main.
+                        terminateOnlyVerifiedHelper(0L);
                     }, 1400L);
                 } catch (RuntimeException failed) {
                     showManualLaunchFallback(launcher);
@@ -115,10 +114,24 @@ public final class CelikomRestartTrampolineActivity extends Activity {
         }
     }
 
+    private void terminateOnlyVerifiedHelper(long delayMs) {
+        final int helperPid=Process.myPid();
+        if (!(getPackageName() + ":celikom_restart").equals(
+                android.app.Application.getProcessName()))return;
+        handler.postDelayed(() -> {
+            // Never terminate a wrongly registered MAIN process on abort.
+            if (Process.myPid()==helperPid
+                    && (getPackageName() + ":celikom_restart").equals(
+                            android.app.Application.getProcessName())) {
+                Process.killProcess(helperPid);
+            }
+        }, delayMs);
+    }
+
     private void abort(String reason) {
         Log.w(TAG, "ABORT_" + reason);
         finish();
-        handler.postDelayed(() -> Process.killProcess(Process.myPid()), 400L);
+        terminateOnlyVerifiedHelper(400L);
     }
 
     /** User action remains available if an OEM blocks the automatic relaunch. */
@@ -135,7 +148,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             try {
                 startActivity(launcher);
                 finish();
-                handler.postDelayed(() -> Process.killProcess(Process.myPid()), 1200L);
+                terminateOnlyVerifiedHelper(1200L);
             } catch (RuntimeException ignored) {
                 Log.w(TAG, "USER_LAUNCH_FAILED");
             }
