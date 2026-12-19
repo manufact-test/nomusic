@@ -5,6 +5,7 @@ on:
       - experiment/android-a1-trampoline-feasibility-20261219
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomOwnedRestartRequest.java'
       - '.github/workflows/android-a1-463-own-activity-compile-dex.yml'
 permissions:
   contents: read
@@ -28,9 +29,11 @@ jobs:
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
           own="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.java"
           mkdir -p "$RUNNER_TEMP/a1-463/classes" "$RUNNER_TEMP/a1-463/dex"
+          request="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomOwnedRestartRequest.java"
           javac --release 17 -encoding UTF-8 \
             -cp "$ANDROID_SDK_ROOT/platforms/android-35/android.jar" \
-            -d "$RUNNER_TEMP/a1-463/classes" "$own"
+            -d "$RUNNER_TEMP/a1-463/classes" "$own" "$request"
+          test -s "$RUNNER_TEMP/a1-463/classes/pro/celikom/a1exitwitness/CelikomOwnedRestartRequest.class"
           class="$RUNNER_TEMP/a1-463/classes/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.class"
           test -s "$class"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/d8" \
