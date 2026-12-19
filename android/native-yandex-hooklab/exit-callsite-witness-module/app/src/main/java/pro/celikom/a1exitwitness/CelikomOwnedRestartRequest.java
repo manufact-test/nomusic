@@ -37,13 +37,37 @@ final class CelikomOwnedRestartRequest {
         long nonce = new SecureRandom().nextLong() & Long.MAX_VALUE;
         if (nonce <= 0L) return "NONCE_UNAVAILABLE";
         SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!prefs.edit().putLong("requested_token", nonce)
+        final long requestWallMs = System.currentTimeMillis();
+        final int requestPid = Process.myPid();
+        // Keep only our own launch metadata. Never touch song, account or player state.
+        if (!prefs.edit().remove("helper_ack_token")
+                .putLong("requested_at_wall_ms", requestWallMs)
+                .putInt("requested_main_pid", requestPid)
+                .putLong("requested_token", nonce)
                 .putLong("authorized_token", nonce).commit())
             return "ONE_SHOT_PERSIST_FAILED";
         helper.putExtra("main_pid", Process.myPid());
         helper.putExtra("restart_nonce", nonce);
         try {
             activity.startActivity(helper);
+            // startActivity() is a REQUEST, not proof the helper ever ran.
+            // If MAIN is still alive after the bounded one-shot window, preserve
+            // all original audio and emit a privacy-safe diagnostic only.
+            final Context own = activity.getApplicationContext();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (Process.myPid() != requestPid) return;
+                try {
+                    SharedPreferences state = own.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    if (state.getLong("requested_token", -1L) != nonce) return;
+                    final String outcome = state.getLong("helper_ack_token", -1L) == nonce
+                            ? "HELPER_ACK_MAIN_STILL_ALIVE"
+                            : "HELPER_NO_ONCREATE_ACK";
+                    CelikomModeSwitchTrace.record(own, "RESTART_WATCHDOG",
+                            true, false, -1L, -1L, outcome);
+                } catch (RuntimeException ignored) {
+                    // A watchdog must never interrupt the approved audio.
+                }
+            }, 3000L);
             return "OWN_FOREGROUND_RESTART_REQUESTED";
         } catch (RuntimeException failure) {
             cancel(activity);
