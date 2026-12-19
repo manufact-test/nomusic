@@ -34,6 +34,8 @@ def analyze(dexes):
     methods_return_string_from_spec=0
     field_owner_counts={}
     method_count=0
+    candidates={}
+    factory_invokers={}
     for dex in dexes:
         for cls in range(dex.class_count):
             at=dex.class_offset+cls*32
@@ -46,10 +48,30 @@ def analyze(dexes):
                 constructor_count+=1
             if not off:continue
             method_count+=1
+            candidate="LUC2;" in signature and signature.endswith(")Ljava/lang/String;")
+            shape={"key_reads":0,"uri_reads":0,"uri_to_string":0,
+                   "null_checks":0,"returns":0,"instructions":0}
             for _pc,op,words in audit.instructions(dex,off):
+                if candidate:
+                    shape["instructions"]+=1
+                    if 0x38<=op<=0x3d:shape["null_checks"]+=1
+                    if op==0x11:shape["returns"]+=1
+                if op in audit.INVOKES and len(words)>=2:
+                    try:
+                        callee=dex.method(words[1])
+                        if "LUC2;" in callee[2] and callee[2].endswith(")Ljava/lang/String;"):
+                            key=callee
+                            factory_invokers[key]=factory_invokers.get(key,0)+1
+                        if candidate and callee[0]=="Landroid/net/Uri;" and callee[1]=="toString":
+                            shape["uri_to_string"]+=1
+                    except (KeyError,IndexError,ValueError):pass
                 if op not in (0x54,0x5b) or len(words)<2:continue
                 try: field_owner,field_name,field_type=audit.field_id(dex,words[1])
                 except (KeyError,IndexError,ValueError):continue
+                if candidate and op==0x54 and field_owner==UC2:
+                    if field_type=="Landroid/net/Uri;":shape["uri_reads"]+=1
+                    if field_type=="Ljava/lang/String;" and field_name in string_fields:
+                        shape["key_reads"]+=1
                 if field_owner!=UC2 or field_type!="Ljava/lang/String;":continue
                 if field_name not in string_fields:continue
                 if op==0x5b:
@@ -70,8 +92,9 @@ def analyze(dexes):
                         "upstream" if "upstream" in low or "datasource" in low
                         else "download" if "download" in low else "other")
                     field_owner_counts[role]=field_owner_counts.get(role,0)+1
-            if "LUC2;" in signature and signature.endswith(")Ljava/lang/String;"):
+            if candidate:
                 methods_return_string_from_spec+=1
+                candidates[method]=shape
     if constructor_count!=1 or len(string_fields)!=1:
         return {
             "verdict":"UC2_CUSTOM_CACHE_KEY_NOT_UNIQUE_OR_CONSTRUCTOR_DRIFT",
@@ -81,6 +104,17 @@ def analyze(dexes):
             "safe_mode_cache_write_proven":False,
             "selected_track_period_cache_join_proven":False
         }
+    method_shapes=[]
+    for method,shape in sorted(candidates.items()):
+        # Opaque candidate ordinal only: no vendor class/method names.
+        entry=dict(shape)
+        entry["invoke_count"]=factory_invokers.get(method,0)
+        method_shapes.append(entry)
+    verified_candidates=[
+        x for x in method_shapes
+        if x["key_reads"]>=1 and x["uri_reads"]>=1
+           and x["uri_to_string"]>=1 and x["null_checks"]>=1
+    ]
     return {
         "verdict":("UC2_EXACT_STRING_FIELD_CONSUMERS_FOUND_READ_ONLY"
                   if reads else "UC2_KEY_NO_CONSUMERS_READ_ONLY"),
@@ -91,6 +125,10 @@ def analyze(dexes):
         "string_field_iget_consumers_total":reads,
         "consumer_categories":dict(sorted(field_owner_counts.items())),
         "methods_with_UC2_argument_return_string":methods_return_string_from_spec,
+        "candidate_method_shapes":method_shapes,
+        "default_cache_key_function_shape_count":len(verified_candidates),
+        "default_cache_key_function_direct_invoke_count":
+            sum(x["invoke_count"] for x in verified_candidates),
         "signed_dex_count":len(dexes),
         "body_methods_scanned":method_count,
         "mutable_runtime_writes_permitted":False,
