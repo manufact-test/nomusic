@@ -11804,9 +11804,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         ownerNextTrackIntentGeneration++;
         if(context!=null) {
             try {
-                context.getApplicationContext()
+                // A1-464: Start immediately kills this PID via the own helper.
+                // Persist audible mode synchronously BEFORE the process dies.
+                boolean committed=context.getApplicationContext()
                     .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
-                    .edit().putBoolean("manual_stop",stop).apply();
+                    .edit().putBoolean("manual_stop",stop).commit();
+                if(!committed) {
+                    ownerManualRestartRequested=false;
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","MODE_PERSIST",
+                        "FAILED_RESTART_CANCELLED");
+                }
             } catch(RuntimeException ignored) {
                 // Memory intent still applies in this process.
             }
