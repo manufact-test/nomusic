@@ -115,7 +115,8 @@ jobs:
           item_target="$src/PrivateNativeCurrentMediaItemTarget.java"
           child_target="$src/PrivateOriginalChildSourceTarget.java"
           mediaitem_session_target="$src/PrivateMediaItemSessionProducerTarget.java"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target"; do
+          cache_factory_target="$src/PrivateA1480CacheKeyFactoryTarget.java"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
             test ! -e "$target"
           done
           python3 -B -m py_compile \
@@ -136,6 +137,7 @@ jobs:
           python3 -B "$ci/a1_private_current_mediaitem_source_target.py" --xapk "$xapk" --private-java "$item_target"
           python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
           python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
+          python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
           for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target"; do
             test -s "$target"
           done
@@ -162,4 +164,5 @@ jobs:
             "$src"/PrivateNativePlayerPeriodTarget.java \
             "$src"/PrivateNativeCurrentMediaItemTarget.java \
             "$src"/PrivateOriginalChildSourceTarget.java \
-            "$src"/PrivateMediaItemSessionProducerTarget.java
+            "$src"/PrivateMediaItemSessionProducerTarget.java \
+            "$src"/PrivateA1480CacheKeyFactoryTarget.java
