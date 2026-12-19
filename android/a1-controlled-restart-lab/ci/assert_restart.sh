@@ -8,7 +8,7 @@ adb shell am start -n pro.celikom.restartlab/.MainActivity >/dev/null
 sleep 3
 # Sole full-screen Start control. Repeat twice to prove helper-process
 # re-creation, never trust an APK which only survives the FIRST Start.
-for round in 1 2; do
+for round in 1 2 3; do
   adb shell input tap 350 700
   passed=0
   for i in $(seq 1 45); do
