@@ -533,6 +533,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+# A1-469: intentionally changed only FileInfo original fallback, validated by
+# the exact source-hash plus pure JVM tests; private UPDATE_EXISTING only.
+
+
 # A1-405 24025565 version gate revalidated: status CI #50040524592 PASS; source compile #50025030874 PASS; build once.
 
 # A1-437 guarded signed build requires successful new next-track contracts and owner audio review.
