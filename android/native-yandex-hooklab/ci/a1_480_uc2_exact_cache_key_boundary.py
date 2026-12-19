@@ -36,12 +36,25 @@ def analyze(dexes):
     method_count=0
     candidates={}
     factory_invokers={}
+    interface_links={}
     for dex in dexes:
         for cls in range(dex.class_count):
             at=dex.class_offset+cls*32
             if dex.descriptor(dex.u32(at))!=UC2:continue
             string_fields += [name for kind,name,typ in previous.fields_for(dex,cls)
                               if kind=="instance" and typ=="Ljava/lang/String;"]
+        # Decode only declared interface type IDs for bounded UC2 factory candidates.
+        for cls in range(dex.class_count):
+            at=dex.class_offset+cls*32
+            owner=dex.descriptor(dex.u32(at))
+            off_interfaces=dex.u32(at+12)
+            if not off_interfaces:continue
+            if len(owner)>140:continue
+            size=dex.u32(off_interfaces)
+            if size>12:continue
+            interfaces=tuple(dex.descriptor(dex.u16(off_interfaces+4+i*2))
+                             for i in range(size))
+            if interfaces:interface_links[owner]=interfaces
         for method,_flags,off in audit.method_definitions_with_flags(dex):
             owner,name,signature=method
             if owner==UC2 and name=="<init>" and signature==EXPECTED_CONSTRUCTOR:
@@ -109,6 +122,13 @@ def analyze(dexes):
         # Opaque candidate ordinal only: no vendor class/method names.
         entry=dict(shape)
         entry["invoke_count"]=factory_invokers.get(method,0)
+        interfaces=interface_links.get(method[0],())
+        entry["implemented_interface_count"]=len(interfaces)
+        entry["interface_method_calls"]=sum(
+            factory_invokers.get((interface,method[1],method[2]),0)
+            for interface in interfaces)
+        entry["has_cache_named_interface"]=any(
+            "cache" in interface.lower() for interface in interfaces)
         method_shapes.append(entry)
     verified_candidates=[
         x for x in method_shapes
