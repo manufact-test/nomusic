@@ -654,6 +654,28 @@ public final class ExitCallsiteWitness extends XposedModule {
     // code 24025542. Counters are exported on owner tap; no hot-path disk I/O.
     private static final NativeRendererStreamEvidence NATIVE_RENDERER_EVIDENCE =
         new NativeRendererStreamEvidence();
+    // A1-476: passive first positive audio read / exact successful FileInfo URL
+    // correlation. No playback mutation, and no URLs in diagnostic exports.
+    private static final ModeTransitionSourceReadWitness MODE_TRANSITION_READ_WITNESS =
+        new ModeTransitionSourceReadWitness();
+
+    private static String a1476ExactUc2Uri(Object spec) {
+        if(spec==null)return null;
+        try {
+            Field match=null;
+            for(Field candidate:spec.getClass().getDeclaredFields()) {
+                if(candidate.getType()!=android.net.Uri.class
+                        ||java.lang.reflect.Modifier.isStatic(candidate.getModifiers()))
+                    continue;
+                if(match!=null)return null; // ambiguous signed type: UNKNOWN
+                match=candidate;
+            }
+            if(match==null)return null;
+            match.setAccessible(true);
+            Object uri=match.get(spec);
+            return uri instanceof android.net.Uri ? uri.toString() : null;
+        } catch(Throwable ignored) {return null;}
+    }
     // BETA49: only a real signed owner grant can start an off-thread decoder.
     // The existing AudioTrack remains the sole renderer/output clock.
     private static final NativePcmAlternateDecoder OWNER_ALT_PCM =
@@ -5788,6 +5810,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
             FILEINFO_CORRELATION.markDtoPatched(trackId);
+            try {
+                MODE_TRANSITION_READ_WITNESS.successfulDtoPatch(
+                    grant.audioUrl,owner.ownerEpoch());
+            } catch(Throwable ignored) { }
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
             // A successful signed DTO patch is positive proof of an approved
@@ -8582,6 +8608,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),creator[0],
                                         setter==null?null:setter[1]);
                                     if(setter!=null && sourceBound) {
+                                        try {
+                                            MODE_TRANSITION_READ_WITNESS.exactSelectedSource(
+                                                chain.getThisObject(),((Long)setter[0]).longValue());
+                                        } catch(Throwable ignored) { }
                                         // Two original signed nested-Factory
                                         // attestations are the ONLY accepted
                                         // active Exo product relations. This
@@ -8863,6 +8893,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     chain.getThisObject());
                             } catch (Throwable ignored) { }
                             try {
+                                NativeOwnerControlPlane a1476ModeAtOpen=nativeOwnerControl;
+                                long a1476EpochAtOpen=a1476ModeAtOpen==null
+                                    ?-1L:a1476ModeAtOpen.ownerEpoch();
+                                boolean a1476EnabledAtOpen=a1476ModeAtOpen!=null
+                                    &&a1476ModeAtOpen.enabled();
                                 Long alternateLength=null;
                                 try {
                                     Field position=originalUc2PositionField;
@@ -8904,6 +8939,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object result=alternateLength!=null
                                     ?alternateLength
                                     :chain.proceed(); // exactly one publisher original open
+                                try {
+                                    String a1476Open=MODE_TRANSITION_READ_WITNESS.opened(
+                                        chain.getThisObject(),a1476ExactUc2Uri(chain.getArg(0)),
+                                        alternateLength!=null,a1476EpochAtOpen,
+                                        a1476EnabledAtOpen);
+                                    if(a1476Open!=null)
+                                        emit("A1_476_SOURCE_OPEN","EXO_DATASOURCE",a1476Open);
+                                } catch(Throwable ignored) { }
                                 try {
                                     MAINLINE_AUDIT.stageBOpened();
                                      STAGE_B_AUDIO.onExoOpen();
@@ -8983,6 +9026,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     STAGE_B_AUDIO.onExoSourceInstanceRead(
                                         chain.getThisObject(), bytes);
                                 } catch (Throwable ignored) { }
+                                try {
+                                    int a1476Bytes=result instanceof Integer
+                                        ?((Integer)result).intValue():0;
+                                    NativeOwnerControlPlane a1476Control=nativeOwnerControl;
+                                    String a1476Read=MODE_TRANSITION_READ_WITNESS.firstPositiveRead(
+                                        chain.getThisObject(),a1476Bytes,
+                                        alternate!=null && alternate.intValue()>0,
+                                        a1476Control==null?-1L:a1476Control.ownerEpoch(),
+                                        a1476Control!=null&&a1476Control.enabled());
+                                    if(a1476Read!=null)
+                                        emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);
+                                } catch(Throwable ignored) { }
                                 return result;
                             } catch (Throwable failure) {
                                 try { STAGE_B_AUDIO.onExoFailure(); }
