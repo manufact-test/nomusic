@@ -19,6 +19,14 @@
 
 **Caution:** This explains a possible lack of substitution / initial AUTO-ON, but does **not** establish a cause of total silence on original Yandex songs. A1-466 logs include positive auto-start evidence; more than one problem may coexist.
 
+## Additional focused hypothesis — reused in-place patched FileInfo
+
+Static code inspection shows `CelikoFileInfoResponsePatcher.patch(body,url)` mutates the original FileInfo-shaped object **in place**; original field values are only rolled back on a throw during that same patch call. There is no restore of previously patched DTO when a later call has `grant==null` / `NOT_FOUND`, and the ordinary no-grant path simply returns the body untouched. If Yandex reuses or persists an object/serialized FileInfo already carrying a CELIKOM signed URL/marker after an owner Stop/Start or app upgrade, an expired prior URL could remain selected; this is a concrete plausible source of intermittent silence, **not yet proven to occur in HONOR50 runtime**.
+
+Evidence consistent with, but insufficient to prove, reuse: some `CIPHER_MARKER_INIT NO_RECENT_DTO_PATCH` events in bounded log; prior patch events may also have been discarded from bounded trace. Do NOT equate this with proof of cache poisoning.
+
+If one-time Stop migration does NOT restore sound, inspect an **existing read-only FileInfo DTO** before any patch, reporting only safe enums `ALREADY_CELIKOM_URL` / `ORIGINAL_URL` / `UNKNOWN` and grant status, plus the first real open/read outcome for its playback generation. Never log raw URLs or tokens. Only after observing reuse should we consider a minimal original DTO snapshot/restore or a source-safe cache strategy. Do not blanket clear app data or rewrite Cipher/ExoPlayer.
+
 ## Isolated change
 
 - Branch: `fix/android-a1-467-golden-owner-intent-recovery-20261219`, forked directly from immutable GOLDEN `09d8a1e3...`.
