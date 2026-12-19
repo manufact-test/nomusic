@@ -17,6 +17,12 @@
 4. **Persistent cache/DataSpec:** `a1_private_uc2_dataspec_position_contract.py` закрепляет signed original `UC2` offset/length shape, но не доказывает mode-scoped vendor cache key для текущего `DataSpec` на телефоне. Из A1-479 невозможно отличить stale disk cache от повторного vendor source/queue reference. **NO-GO:** нельзя очищать vendor cache целиком или угадывать обфусцированное поле ключа, даже если restart даёт новый pid.
 5. **Альтернативы в том же плеере:** (а) ранний restart/owner bootstrap уже акустически отвергнут; (б) DTO-only restore без exact current source уже отвергнут; (в) next-track/prewarm/timeout не корректирует cache/source join; (г) retained source/period с проверкой строгости допускает read-only наблюдение, но его **write ABI не удостоверен**; (д) отдельный плеер/VPN запрещён владельцем и не рассматривается.
 
+## Дополнительная проверка первичного HONOR 50 файла
+
+Повторно прочитан оригинальный `CELIKOM-A1-Diagnostics-1797708484878.txt` (вместо косвенного пересказа). Строгий выбранный join действительно не готов: у «2010»-направленной `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT` стоят `CURRENT_GATE=MODE0_FIRST_OPEN_SELECTED_CHILD_LATE_DATASOURCE_EXACT_FACTORY_NO_ISSUER_EDITION`, `PUBLISHER_PERIOD_GATE=MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT`, `PUBLISHER_ITEM_GATE=MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION`, `ARM_GATE=DEFERRED_ADMISSION_REJECTED`, `OUTCOME=ORIGINAL_OPEN_RETURNED`. Событие является диагностикой session probe; нельзя автоматически считать его истинным выбранным Track ID «2010» без точного числового join. Файл также содержит `MAINLINE_DIAGNOSTIC_SESSION_GAP TAIL_DROPPED_BYTES_25676_EVENTS_178`, поэтому отсутствующие события не доказывают отсутствие открытия.
+
+Именно отсутствие удостоверенной issuer edition и несовпадение UID являются техническим блокером **write** на этом месте; нельзя снять проверку ради одного удачного лога.
+
 ## Следующий исполнимый этап (без переустановки и без бесполезной APK)
 
 1. **Статическое issuer-signed proof в приватном CI:** из закреплённого XAPK проследить конкретный `FileInfo` request/result и его builder `DataSpec`, определить точное поле `DataSpec.key` и vendor cache `CacheKeyFactory` только при строгом доказательстве method/field CFG + expected semantics. Отдельно удостоверить точный `selected Track/edition/Period UID → MediaSource instance` без случайного prefetch. Старые read-only generator targets уже дают отправную точку.
