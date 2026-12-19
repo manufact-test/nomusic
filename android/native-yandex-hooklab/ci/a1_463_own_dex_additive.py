@@ -5,6 +5,7 @@ clone with its existing owner certificate; ZIP structural proof != runtime proof
 """
 from __future__ import annotations
 from hashlib import sha256
+from copy import copy
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
 import re
@@ -50,7 +51,11 @@ def append_owned_dex(outer_apk: Path, own_dex: bytes, dst_apk: Path,
             raise UnsafeOwnedDex("OWN_DEX_COLLISION")
         with ZipFile(dst_apk, "w") as out:
             for info in entries:
-                out.writestr(info, src.read(info.filename))
+                # zipfile.writestr mutates ZipInfo.header_offset in place.
+                # Passing the original src ZipInfo corrupts src's live index,
+                # making postwrite source parity checks raise BadZipFile on
+                # real 72MB signed GOLDEN-derived archives.
+                out.writestr(copy(info), src.read(info.filename))
             new_info = ZipInfo(dex_name)
             new_info.compress_type = ZIP_STORED
             out.writestr(new_info, own_dex)
