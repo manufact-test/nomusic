@@ -115,7 +115,7 @@ def main():
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
                 for member in archive.infolist():
-                    if re.fullmatch(r"classes[0-9]*\\.dex",member.filename):
+                    if re.fullmatch(r"classes[0-9]*\.dex",member.filename):
                         if member.file_size>audit.DEX_MAX:raise ValueError("DEX_SIZE_BOUND")
                         dexes.append(audit.Dex(archive.read(member.filename)))
         if len(dexes)!=6:raise ValueError("SIGNED_DEX_COUNT_CHANGED")
