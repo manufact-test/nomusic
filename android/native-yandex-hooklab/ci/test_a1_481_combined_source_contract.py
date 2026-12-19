@@ -45,6 +45,7 @@ class A1481Contract(unittest.TestCase):
             "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
             "android/native-yandex-hooklab/ci/test_a1_481_combined_source_contract.py",
             "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
+            "android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py",
             ".github/workflows/android-a1-481-combined-ui-forensic-private.yml",
             "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
             "docs/android/A1-481-IMPLEMENTATION-AND-DEVICE-TEST-20261220.md",
