@@ -54,6 +54,28 @@ public final class ModeTransitionSourceReadWitnessTest {
             "Stop read survives UI flush");
         yes(w.drainForModeBoundary().length==0,"drain exactly once");
 
+        // A1-477: reused Exo object/range must not consume the entire
+        // witness budget before the next song; selecting another generation
+        // or crossing a mode epoch restores a small source-specific allowance.
+        Object repeated=new Object();
+        w.exactSelectedSource(repeated,nativeSelected,17L);
+        int repeatedEmitted=0;
+        for(int i=0;i<20;i++) {
+            if(w.opened(repeated,grant,false,4L,true)!=null)repeatedEmitted++;
+            w.firstPositiveRead(repeated,4,false,4L,true);
+        }
+        yes(repeatedEmitted==3,"three opens per exact source/epoch");
+        String[] compact=w.drainForModeBoundary();
+        yes(compact.length==6,"3 bounded open/read pairs");
+        yes(compact[0].contains("PATCH_1_PATCH_EPOCH_1"),
+            "source URL proves exact prior FileInfo patch without leaking ticket");
+        w.exactSelectedSource(repeated,nativeSelected,18L);
+        yes(w.opened(repeated,grant,false,4L,true)!=null,
+            "new original setter generation resets budget");
+        yes(w.opened(repeated,grant,false,5L,false)!=null,
+            "new mode epoch resets budget");
+        w.drainForModeBoundary();
+
         // Identity, not Object.equals; no event flood under heavy selection.
         Object a=new String("same");
         Object b=new String("same");
