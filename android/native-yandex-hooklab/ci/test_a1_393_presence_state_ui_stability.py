@@ -190,16 +190,16 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("const duplicate=!refreshing&&", render)
         self.assertIn(".includes(presence)", render)
         self.assertIn("effectiveStatus===", render)
-        self.assertIn("suggestButton.disabled=!canSuggest", render)
-        self.assertIn("uploadButton.disabled=!canUpload", render)
+        self.assertIn("suggestButton.disabled=!canOpenStatusPanel", render)
+        self.assertIn("uploadButton.disabled=!canOpenStatusPanel", render)
 
     def test_primary_ctas_are_never_hidden_and_only_disabled_by_permissions(self):
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         render = self.between(js, "function renderCurrentSong", "function accountView")
         self.assertIn("suggestButton.hidden=false", render)
         self.assertIn("uploadButton.hidden=false", render)
-        self.assertIn("suggestButton.disabled=!canSuggest", render)
-        self.assertIn("uploadButton.disabled=!canUpload", render)
+        self.assertIn("suggestButton.disabled=!canOpenStatusPanel", render)
+        self.assertIn("uploadButton.disabled=!canOpenStatusPanel", render)
         self.assertIn("aria-disabled", render)
         self.assertNotIn("suggestButton.hidden=!canSuggest", render)
         self.assertNotIn("uploadButton.hidden=!canUpload", render)
@@ -236,7 +236,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("rememberAdminFor(accountScope,allowed)", snapshot)
         self.assertIn("previousAdmin==null?revealOnce:null", snapshot)
         self.assertIn("revealed.compareAndSet(false,true)", snapshot)
-        self.assertIn('ui.postDelayed(()->{', snapshot)
+        self.assertIn('ui.postDelayed(revealOnce,1800L)', snapshot)
         self.assertIn('previousAdmin==null', snapshot)
         self.assertIn("diagnostics-slot", PANEL)
         mobile_css = PANEL.split("private static final String MOBILE_CSS =", 1)[1].split("private static final String NATIVE_JS =", 1)[0]
