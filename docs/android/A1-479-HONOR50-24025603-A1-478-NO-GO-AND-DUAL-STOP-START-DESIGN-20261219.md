@@ -1,3 +1,5 @@
+> **UPDATE 2026-12-19 — CMDZ execution gate:** [A1-479-CMDZ-EXECUTION-VERDICT-NO-GO-20261219.md](A1-479-CMDZ-EXECUTION-VERDICT-NO-GO-20261219.md) documents the completed code/evidence inspection. A safe common selected-source/cache/decoder handoff was NOT proven; mandatory gate failed **before any behavior patch/build/APK**. Do not present this earlier design/handoff as a verified implementation, do not disable `SOURCE_FIRST_BATCH_READ_ONLY`, and do not send another owner APK based on grants/DTO alone. GOLDEN, Start helper and existing 24025603 recovery remain unchanged.
+
 # CELIKOM A1-479 — A1-478 owner acoustic NO-GO and one unified Stop+Start correction design
 
 Date: **2026-12-19**. Status: **RESEARCH/IMPLEMENTATION PLAN ONLY; NO NEW APK OR AUDIO FIX**. This document is the authoritative successor to A1-477 and A1-478. Preserve immutable GOLDEN audio `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` (v24025593) and already phone-verified A1-474 full helper restart. Never treat a green CI run as audible PASS.
