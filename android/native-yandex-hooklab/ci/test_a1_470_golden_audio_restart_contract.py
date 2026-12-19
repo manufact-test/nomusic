@@ -37,9 +37,12 @@ class GoldenRestartOnly(unittest.TestCase):
         import os
         if os.getenv("GITHUB_REF_NAME") in {
             "experiment/android-a1-476-convergence-source-proof-v24025602-20261219",
-            "experiment/android-a1-477-source-read-export-v24025603-20261219"
+            "experiment/android-a1-477-source-read-export-v24025603-20261219",
+            "experiment/android-a1-478-stop-dto-revoke-v24025603-20261219"
         }:
             allowed.add(str(MOD/"ModeTransitionSourceReadWitness.java"))
+        if os.getenv("GITHUB_REF_NAME") == "experiment/android-a1-478-stop-dto-revoke-v24025603-20261219":
+            allowed.add(str(MOD/"ModeTransitionResponseRestore.java"))
         self.assertEqual(diff,allowed)
     def test_a1_471_diagnostic_contract(self):
         w=java("ExitCallsiteWitness.java")
