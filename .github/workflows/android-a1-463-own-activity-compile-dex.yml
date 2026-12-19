@@ -1,0 +1,76 @@
+name: CELIKOM A1-463 own host Activity compile and DEX proof
+on:
+  push:
+    branches:
+      - experiment/android-a1-trampoline-feasibility-20261219
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.java'
+      - '.github/workflows/android-a1-463-own-activity-compile-dex.yml'
+permissions:
+  contents: read
+jobs:
+  own-class-only:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Compile only the own secondary-process Activity, no vendor source
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          own="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.java"
+          mkdir -p "$RUNNER_TEMP/a1-463/classes" "$RUNNER_TEMP/a1-463/dex"
+          javac --release 17 -encoding UTF-8 \
+            -cp "$ANDROID_SDK_ROOT/platforms/android-35/android.jar" \
+            -d "$RUNNER_TEMP/a1-463/classes" "$own"
+          class="$RUNNER_TEMP/a1-463/classes/pro/celikom/a1exitwitness/CelikomRestartTrampolineActivity.class"
+          test -s "$class"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/d8" \
+            --lib "$ANDROID_SDK_ROOT/platforms/android-35/android.jar" \
+            --min-api 29 --output "$RUNNER_TEMP/a1-463/dex" \
+            "$RUNNER_TEMP/a1-463/classes/pro/celikom/a1exitwitness/"*.class
+          test -s "$RUNNER_TEMP/a1-463/dex/classes.dex"
+          grep -a -q 'CelikomRestartTrampolineActivity' "$RUNNER_TEMP/a1-463/dex/classes.dex"
+          echo "A1_463_OWN_FOREGROUND_ACTIVITY_DEX_COMPILED"
+      - name: Verify own host manifest + one DEX add without changing original ZIP entries
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/a1-463" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          from zipfile import ZipFile
+          sys.path.insert(0,'android/native-yandex-hooklab/ci')
+          from a1_463_host_trampoline_manifest import append_restart_activity
+          from a1_463_own_dex_additive import append_owned_dex
+          base=Path(sys.argv[1])
+          before=base/'outer-before.apk'
+          after=base/'outer-after.apk'
+          with ZipFile(before,'w') as archive:
+              archive.writestr('classes.dex',b'dex\\n035\\0'+b'BASE')
+              archive.writestr('assets/lspatch/origin.apk',b'UNCHANGED_SIGNED_PUBLISHER')
+              archive.writestr('assets/lspatch/modules/owner.apk',b'UNCHANGED_OWNER_MODULE')
+          own=(base/'dex/classes.dex').read_bytes()
+          name=append_owned_dex(before,own,after,expected_sha256=hashlib.sha256(own).hexdigest())
+          assert name=='classes2.dex'
+          manifest=b'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pro.celikom.yandex.nativeclonelab"><application/></manifest>'
+          patched=append_restart_activity(manifest,base_split=True)
+          assert b'CelikomRestartTrampolineActivity' in patched
+          with ZipFile(before) as src, ZipFile(after) as dst:
+              assert dst.read('assets/lspatch/origin.apk')==src.read('assets/lspatch/origin.apk')
+              assert dst.read('classes.dex')==src.read('classes.dex')
+              assert dst.read(name)==own
+          print('A1_463_OWN_HOST_COMPONENT_STRUCTURAL_PROOF_PASS_NO_PRODUCT_APK')
+          PY
+      - name: Delete own synthetic DEX and package bytes
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/a1-463"
+          echo "A1_463_NO_BINARY_PUBLISHED"
