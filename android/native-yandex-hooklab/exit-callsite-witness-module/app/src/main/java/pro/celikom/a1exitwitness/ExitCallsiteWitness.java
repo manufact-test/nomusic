@@ -750,8 +750,15 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     @Override public void onPackageLoaded(PackageLoadedParam param) {
         if (!PACKAGE.equals(param.getPackageName())) return;
-        // Exact prior ordering for *every* clone process; do not alter routing
-        // or native startup behavior while adding passive Passport diagnostics.
+        // A1-474: the auxiliary process must NOT arm vendor hooks. LSPatch's
+        // Activity ClassLoader resolves only its inner origin APK. Use the
+        // framework Activity already visible on the boot classpath and run
+        // exclusively this owner module's validated restart callback.
+        if (isOwnRestartHelperProcess()) {
+            installOwnFrameworkRestartHelperHook();
+            return;
+        }
+        // Exact prior ordering for every NON-helper clone process.
         installOnboardingWriterWitness();
         installOwnedResourceRouteTrial();
         installCloneAccountTypeBridge();
@@ -765,11 +772,183 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     @Override public void onPackageReady(PackageReadyParam param) {
         if (!PACKAGE.equals(param.getPackageName())) return;
+        if (isOwnRestartHelperProcess()) return; // A1-474: isolated helper
         installCloneAccountTypeBridge();
         if (isPassportProcess()) armPassport();
         else if (PACKAGE.equals(Application.getProcessName())) arm();
     }
 
+
+    // A1-474: only an Android framework class can be resolved from the
+    // LSPatch-origin ClassLoader that Android uses for manifest components.
+    // The restart algorithm remains in this already-loaded owner Xposed module.
+    private static boolean isOwnRestartHelperProcess() {
+        return (PACKAGE + ":celikom_restart").equals(Application.getProcessName());
+    }
+
+    private boolean ownFrameworkRestartHookInstalled;
+
+    private synchronized void installOwnFrameworkRestartHelperHook() {
+        if (ownFrameworkRestartHookInstalled || !isOwnRestartHelperProcess()) return;
+        try {
+            Method onCreate = Activity.class.getDeclaredMethod("onCreate", Bundle.class);
+            onCreate.setAccessible(true);
+            hook(onCreate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    Object original = chain.proceed(); // never suppress framework lifecycle
+                    Object current = chain.getThisObject();
+                    if (current instanceof Activity
+                            && current.getClass() == Activity.class
+                            && isOwnRestartHelperProcess()) {
+                        try {
+                            onOwnFrameworkHelperCreated((Activity) current);
+                        } catch (Throwable ignored) {
+                            // Fail-closed: no unverified MAIN process may be killed.
+                        }
+                    }
+                    return original;
+                });
+            ownFrameworkRestartHookInstalled = true;
+        } catch (Throwable ignored) {
+            // The MAIN watchdog reports missing acknowledgement. No fallback
+            // to a vendor component or class not present in the origin loader.
+        }
+    }
+
+    private static void noteOwnFrameworkHelper(Activity activity, String step) {
+        if (activity == null || !isOwnRestartHelperProcess()) return;
+        try {
+            String safe = step == null ? "UNKNOWN" :
+                    step.replaceAll("[^A-Z0-9_]", "_");
+            String line = "event=CELIKOM_MODE_SWITCH;origin=OWN_HELPER;stage=" + safe
+                    + ";wall_ms=" + System.currentTimeMillis()
+                    + ";elapsed_ms=" + android.os.SystemClock.elapsedRealtime()
+                    + ";pid=" + android.os.Process.myPid()
+                    + ";task_id=" + activity.getTaskId()
+                    + ";main_mode_stop=" + activity.getSharedPreferences(
+                        "celikom_next_track_buttons_v1", Context.MODE_PRIVATE)
+                        .getBoolean("manual_stop", false)
+                    + ";thread=MAIN\n";
+            try (FileOutputStream stream = new FileOutputStream(
+                    new File(activity.getFilesDir(),
+                        "celikom_mode_switch_trace_v1.log"), true)) {
+                stream.write(line.getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static void onOwnFrameworkHelperCreated(Activity activity) {
+        if (!isOwnRestartHelperProcess() || activity.getClass() != Activity.class
+                || !PACKAGE.equals(activity.getPackageName())) return;
+        Intent intent = activity.getIntent();
+        if (intent == null) { activity.finish(); return; }
+        final int mainPid = intent.getIntExtra("main_pid", -1);
+        final long token = intent.getLongExtra("restart_nonce", 0L);
+        if (mainPid <= 1 || mainPid == android.os.Process.myPid() || token <= 0L) {
+            noteOwnFrameworkHelper(activity, "ABORT_IDENTITY_REJECTED");
+            activity.finish();
+            return;
+        }
+        android.content.SharedPreferences prefs = activity.getSharedPreferences(
+                "celikom_restart_trial_v1", Context.MODE_PRIVATE);
+        if (prefs.getLong("requested_token", -1L) != token
+                || prefs.getLong("authorized_token", -1L) != token
+                || prefs.getLong("consumed_token", -1L) == token) {
+            noteOwnFrameworkHelper(activity, "ABORT_ONESHOT_AUTHORIZATION_REJECTED");
+            activity.finish();
+            return;
+        }
+        if (!prefs.edit().putLong("helper_ack_token", token).commit()) {
+            noteOwnFrameworkHelper(activity, "ABORT_ACK_COMMIT_REJECTED");
+            activity.finish();
+            return;
+        }
+        noteOwnFrameworkHelper(activity, "HELPER_ONCREATE_ACK");
+        TextView message = new TextView(activity);
+        message.setText("Перезапуск CELIKOM…");
+        message.setTextSize(18f);
+        message.setPadding(24, 48, 24, 24);
+        activity.setContentView(message);
+        new android.os.Handler(Looper.getMainLooper()).postDelayed(
+                () -> performOwnFrameworkHelperRestart(activity, mainPid, token), 300L);
+    }
+
+    private static void performOwnFrameworkHelperRestart(
+            Activity activity, int mainPid, long token) {
+        if (activity == null || activity.isFinishing()
+                || !isOwnRestartHelperProcess()
+                || mainPid <= 1 || mainPid == android.os.Process.myPid()) return;
+        android.content.SharedPreferences prefs = activity.getSharedPreferences(
+                "celikom_restart_trial_v1", Context.MODE_PRIVATE);
+        if (prefs.getLong("requested_token", -1L) != token
+                || prefs.getLong("authorized_token", -1L) != token
+                || prefs.getLong("consumed_token", -1L) == token) {
+            noteOwnFrameworkHelper(activity, "ABORT_ONESHOT_AUTHORIZATION_REJECTED");
+            activity.finish();
+            return;
+        }
+        ActivityManager am = (ActivityManager) activity.getSystemService(
+                Context.ACTIVITY_SERVICE);
+        List<ActivityManager.RunningAppProcessInfo> running =
+                am == null ? null : am.getRunningAppProcesses();
+        int exactMainCount = 0;
+        if (running != null) {
+            for (ActivityManager.RunningAppProcessInfo info : running) {
+                if (info != null && info.pid == mainPid
+                        && info.uid == android.os.Process.myUid()
+                        && PACKAGE.equals(info.processName)) exactMainCount++;
+            }
+        }
+        noteOwnFrameworkHelper(activity,
+                exactMainCount == 1 ? "MAIN_PID_VERIFIED" : "MAIN_PID_REJECTED");
+        if (exactMainCount != 1) {
+            activity.finish(); // fail-closed, never terminate an ambiguous PID
+            return;
+        }
+        Intent launcher = activity.getPackageManager()
+                .getLaunchIntentForPackage(PACKAGE);
+        if (launcher == null || !prefs.edit()
+                .putLong("consumed_token", token).commit()) {
+            noteOwnFrameworkHelper(activity, "ABORT_LAUNCHER_OR_CONSUME");
+            activity.finish();
+            return;
+        }
+        try {
+            noteOwnFrameworkHelper(activity, "MAIN_TERMINATION_REQUESTED");
+            android.os.Process.killProcess(mainPid);
+            final int helperPid = android.os.Process.myPid();
+            android.os.Handler handler = new android.os.Handler(Looper.getMainLooper());
+            handler.postDelayed(() -> {
+                if (!isOwnRestartHelperProcess()
+                        || android.os.Process.myPid() != helperPid) return;
+                try {
+                    launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    activity.startActivity(launcher);
+                    noteOwnFrameworkHelper(activity, "LAUNCHER_START_ACTIVITY_RETURNED");
+                    handler.postDelayed(() -> {
+                        if (isOwnRestartHelperProcess()
+                                && android.os.Process.myPid() == helperPid) {
+                            noteOwnFrameworkHelper(activity,
+                                    "HELPER_FINISH_AFTER_RELAUNCH");
+                            activity.finish();
+                            android.os.Process.killProcess(helperPid);
+                        }
+                    }, 1400L);
+                } catch (RuntimeException failed) {
+                    noteOwnFrameworkHelper(activity, "USER_LAUNCH_REQUIRED");
+                    TextView fallback = new TextView(activity);
+                    fallback.setText("Не удалось автоматически открыть CELIKOM.");
+                    activity.setContentView(fallback);
+                    // No destructive retry; user can open app manually.
+                }
+            }, 600L);
+        } catch (RuntimeException failed) {
+            noteOwnFrameworkHelper(activity, "ABORT_MAIN_TERMINATION_REJECTED");
+            activity.finish();
+        }
+    }
 
     /**
      * Clone-owned account compatibility. Android's real AccountManager
