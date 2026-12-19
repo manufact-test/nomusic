@@ -57,7 +57,7 @@ from ci.a1_463_own_dex_additive import append_owned_dex, UnsafeOwnedDex
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
 BRANCH="recovery/android-a1-437-next-track-safe-buttons-20261218"
 RESTART_TRIAL=(os.getenv("CELIKOM_A1_RESTART_TRIAL")=="1")
-RESTART_BRANCH="experiment/android-a1-470-golden-24025593-stop-start-restart-20261219"
+RESTART_BRANCH="experiment/android-a1-471-switch-diagnostic-v24025596-20261219"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
