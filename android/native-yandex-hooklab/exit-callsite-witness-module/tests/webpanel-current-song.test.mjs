@@ -542,6 +542,8 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       "HTTP-derived metadata must reach the embedded JS renderer");
     assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
     assert.equal(actualHttpUI.q("[data-version-status]").textContent,
+      data.signed===false ? "Войдите, чтобы проверить версию песни CELIKOM" :
+      data.versionStatusRefreshing===true ? "Проверяем наличие версии CELIKOM…" :
       data.versionStatus === "approved" ? "Версия песни CELIKOM доступна" :
       ["pending","none"].includes(data.versionStatus) ? "Версия песни CELIKOM недоступна" :
       "Не удалось проверить наличие версии CELIKOM", "catalogue presence must be independent of playback");
