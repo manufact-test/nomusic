@@ -60,6 +60,21 @@ public final class CelikomRestartTrampolineActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // Durable onCreate proof from the actual OWN helper process; a request
+        // from MAIN is never counted as helper activation.
+        try {
+            if ((getPackageName() + ":celikom_restart").equals(
+                    android.app.Application.getProcessName())) {
+                long nonce = getIntent().getLongExtra("restart_nonce", 0L);
+                if (nonce > 0L) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putLong("helper_ack_token", nonce).commit();
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Diagnostics must not change restart semantics.
+        }
+        note("HELPER_ONCREATE_ACK");
         TextView message = new TextView(this);
         message.setText("Перезапуск CELIKOM…");
         message.setTextSize(18f);
