@@ -9,6 +9,9 @@ permissions:
   contents: read
 jobs:
   signed-manifest-topology:
+    # Draft release reads require push-level token visibility; no writes executed.
+    permissions:
+      contents: write
     if: github.repository == 'manufact-test/nomusic'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
