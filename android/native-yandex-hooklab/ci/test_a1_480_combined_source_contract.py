@@ -62,6 +62,8 @@ class CombinedSource(unittest.TestCase):
         self.assertIn("installA1480ExactAudioCacheKeyFactory(loader);",src)
         self.assertIn("NativeModeAudioCacheKeyScope.scopedKey(",src)
         self.assertIn("NativeFileInfoUrlCapture.exactOriginalUrls(body)",src)
+        self.assertIn("ownerManualStopped && eligible && playbackRecent",src)
+        self.assertNotIn("ownerManualStopped && recent && playbackRecent",src)
         self.assertIn("requestAfterExplicitAuthorizedStart(",src)
         self.assertIn('requestModeTransition(',src)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true',src)
