@@ -18,12 +18,17 @@ OWNER = (JAVA / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 # Original Git blob hashes from accepted 5ea0544, same as the v85 module.
 FROZEN_V65 = {
     "NativeOwnerControlPlane.java": "8b30cdfb02258f2c87cc09afdbb2cb2fbe0f6021",
-    "CelikoFileInfoResponsePatcher.java": "53bdd1c403a5046f4f1ee9463a6165537072b7f6",
+    # A1-469 deliberately changes ONLY the FileInfo fallback patcher.
+    # Its exact approved candidate blob is pinned separately below.
     "NativeRendererStreamEvidence.java": "3cf2e5a98f3c5aaf8a5837b97840f9e0e22cea8e",
     "NativePublisherTransport.java": "d68df0b82d22dd233e907d93273a85336beb012d",
     # The A1-438 status-only observer gains a strictly scoped UI verification cache.
     # It never creates or authorizes an audio grant.
 }
+
+# A1-469 only. Exact new patcher Git blob, pinned after JVM old-source
+# restoration regression tests passed. No blanket weakening of the freeze.
+A1_469_EXPLICIT_PATCHER_SHA="8f13eabb4271063eb0b325c7fed0a03f16ddc635"
 
 def section(source, begin, end):
     assert source.count(begin) == 1, (begin, source.count(begin))
@@ -47,6 +52,16 @@ class NextTrackOnlyProductContract(unittest.TestCase):
                     ["git", "hash-object", str(JAVA / name)], cwd=ROOT, text=True
                 ).strip()
                 self.assertEqual(old_sha, actual)
+        patched=subprocess.check_output(
+            ["git", "hash-object", str(JAVA / "CelikoFileInfoResponsePatcher.java")],
+            cwd=ROOT, text=True
+        ).strip()
+        self.assertEqual(A1_469_EXPLICIT_PATCHER_SHA,patched,
+            "The original-fallback change must be EXACTLY A1-469, not arbitrary audio edits")
+        patcher=(JAVA / "CelikoFileInfoResponsePatcher.java").read_text(
+            encoding="utf-8")
+        self.assertIn("restorePreviouslyPatched(Object body)",patcher)
+        self.assertIn("MAX_ORIGINAL_SNAPSHOTS=64",patcher)
 
     def test_notification_ui_actions_do_not_control_audio(self):
         notification=(JAVA / "NativeCelikomNotification.java").read_text(encoding="utf-8")
