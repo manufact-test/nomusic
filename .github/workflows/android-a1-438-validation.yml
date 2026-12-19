@@ -160,6 +160,7 @@ jobs:
             "$ci/jvm/NativeP0StartReloadCausalGateTest.java" \
             "$src/NativeOriginalFileInfoUrlOpenWitness.java" \
             "$src/CelikoFileInfoResponsePatcher.java" \
+            "$src/CelikoCipherPassthrough.java" \
             "$ci/jvm/NativeOriginalFileInfoUrlOpenWitnessTest.java"
           java -cp "$classes" pro.celikom.a1exitwitness.NativeP0StartReloadCausalGateTest
           java -cp "$classes" pro.celikom.a1exitwitness.NativeOriginalFileInfoUrlOpenWitnessTest
