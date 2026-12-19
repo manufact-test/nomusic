@@ -56,6 +56,9 @@ final class ModeTransitionSourceReadWitness {
     private final ArrayList<GrantDigest> grants=new ArrayList<>();
     private final ArrayList<Source> sources=new ArrayList<>();
     private final ArrayList<SetterBirth> setterBirths=new ArrayList<>();
+    // Only the UI flushes these events to the existing durable mode timeline.
+    // The audio read/open hooks never perform any filesystem I/O.
+    private final ArrayList<String> pendingControlBoundaryEvidence=new ArrayList<>();
     private long nextSource;
     private long lastEpoch=Long.MIN_VALUE;
     private int epochEvents;
@@ -144,6 +147,20 @@ final class ModeTransitionSourceReadWitness {
 
     private static String mode(boolean enabled) { return enabled?"START":"STOP"; }
 
+    /** UI-only flush before explicit mode switch; bounded by MAX_EVENTS. */
+    synchronized String[] drainForModeBoundary() {
+        String[] result=pendingControlBoundaryEvidence.toArray(new String[0]);
+        pendingControlBoundaryEvidence.clear();
+        return result;
+    }
+
+    private String record(String event,String detail) {
+        String line=event+"_"+detail;
+        if(pendingControlBoundaryEvidence.size()<MAX_EVENTS)
+            pendingControlBoundaryEvidence.add(line);
+        return detail;
+    }
+
     /**
      * Called AFTER a successful original publisher open() or native alternate
      * open(), using the mode captured immediately BEFORE the I/O attempt.
@@ -159,10 +176,10 @@ final class ModeTransitionSourceReadWitness {
         source.kind=nativeAlternate || exactlyPatched(actualUc2Uri)
             ?"CELIKOM":"UNKNOWN";
         if(!permit(ownerEpoch))return null;
-        return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
+        return record("OPEN","SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+mode(ownerEnabled)+"_EPOCH_"+ownerEpoch
             +"_BIRTH_EPOCH_"+source.setterBirthEpoch+"_KIND_"+source.kind
-            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
     }
 
     /** Called only for a positive actual byte read; reports each open once. */
@@ -174,12 +191,12 @@ final class ModeTransitionSourceReadWitness {
         source.readObserved=true;
         String kind=nativeAlternate?"CELIKOM":source.kind;
         if(!permit(observedEpoch))return null;
-        return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
+        return record("READ","SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+(source.openObserved?mode(source.openedEnabled):"UNKNOWN")
             +"_OPEN_EPOCH_"+source.openedEpoch
             +"_BIRTH_EPOCH_"+source.setterBirthEpoch
             +"_READ_"+mode(ownerEnabled)+"_READ_EPOCH_"+observedEpoch
             +"_KIND_"+kind
-            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
     }
 }
