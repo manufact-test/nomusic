@@ -31,3 +31,7 @@ Required CI: A1-483 frozen-source contract, old host-manifest/own DEX tests, Jav
 ## Single owner-private signed build request
 
 Validated branch-only source/contract tests succeeded on GitHub Actions run 50549722087 (validation job success; build job skipped without release tag). The next exact source commit requests ONE signed v24025609 package through the A1-483 build-only gate. Any final artifact must be checked against BUILD-PROVENANCE.json; this note is not a claim that the APK or HONOR 50 checks succeeded.
+
+## CI release result — A1-483 v24025609
+
+One signed private owner UPDATE_EXISTING APK successfully built by run [50549840110](https://github.com/manufact-test/nomusic/actions/runs/50549840110), artifact [17334856987](https://github.com/manufact-test/nomusic/actions/runs/50549840110/artifacts/17334856987). Both CI jobs SUCCESS, compiled Java/JS/HTTP tests SUCCESS, packaged actual framework hook DEX markers SUCCESS. Exact APK source SHA `1a13046846ac17565fcec9ba0bcad87d50a1de76`; APK `CELIKOM-A1-483-24025609-STATUS-RUNTIME-COVER.apk`; SHA256 `4c0679c1e58bfc249a1c026aa295e3b07e6a8e90448492eac699b1c5e8e687dc`, 72 081 446 bytes; owner cert SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. ZIP with exactly one APK, provenance, SHA256SUMS and README independently checked. Source baseline and audio protected unchanged. **HONOR 50 owner native UI/audio tests still PENDING**; do not claim phone GO before reports.
