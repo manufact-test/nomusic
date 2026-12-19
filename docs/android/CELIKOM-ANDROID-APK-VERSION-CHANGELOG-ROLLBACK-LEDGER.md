@@ -305,3 +305,39 @@ HONOR 50 Start первые 3 песни:
 **Rollback:** восстановить целую цепочку exact source commit v24025606 `be6cc6dce0892acc8a96a43faab969100c956c49` (или protected GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`) и выпустить **новый** APK versionCode выше установленного с тем же постоянным owner certificate, только `UPDATE_EXISTING`; нет uninstall/downgrade/clear data/vendor cache wipe. Нельзя называть откатом старую APK с меньшим versionCode.
 
 **Журнал версий на момент передачи обновлён, новые APK/CI/подписи/аудиофайлы НЕ создавались.** Любой следующий чат обязан продолжать именно этот ledger, не начинать новый и не стирать историю.
+
+
+## A1-481 — РЕАЛИЗАЦИЯ И ПРЕДСБОРОЧНАЯ ЗАПИСЬ v24025607 (20.12.2026)
+
+**Статус перед запуском:** исходники и статические/DOM проверки подготовлены; `APK SHA-256`, `artifact ID` и фактический `BUILD-PROVENANCE.json` пока **неизвестны** и должны быть заполнены только по результатам реальной сборки. **Не считать телефонный звук проверенным.**
+
+**Версия:** A1-481, `versionCode=24025607` (в первых 100 последних GitHub Actions artifacts совпадающих имён `24025607` не обнаружено; конкретная CI assembly и version gate должны дополнительно подтвердить свободный код). Новый artifact: `CELIKOM-A1-481-24025607-UI-FORENSIC-STOP-START.apk`. `UPDATE_EXISTING` с сертификатом владельца SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+
+**Точные исходники:**
+- Установленная APK v24025606: `be6cc6dce0892acc8a96a43faab969100c956c49`. Protected audio GOLDEN: `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`.
+- Полная база актуальной документации и исходников A1-480: `43204f7e548223ce0686a9b7b5d05f72c9814e5e`. Новая ветка `work/android-a1-481-ui-forensic-stop-start-20261220` **создана точно из этой HEAD**.
+- Полный implementation checkpoint **до обновления самого ledger:** `df0e2d1485a8021774f05a4b4b1c39ae585ac414`. Точный source commit будущей APK берётся только из `BUILD-PROVENANCE.json`, не из этого checkpoint.
+
+**Добавлены:**
+- `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeA1481ForensicJournal.java` — приватный bounded cross-process журнал до 18 событий и 5500 символов, version/launch/switch ordinal, helper generation, первые три UI-selected hashed identities, все недоказанные audio joins строго `UNPROVEN`.
+- `android/native-yandex-hooklab/ci/test_a1_481_combined_source_contract.py` — независимый byte-exact защитный контракт v24025606 и GOLDEN, узкий whitelist.
+- `.github/workflows/android-a1-481-combined-ui-forensic-private.yml` — отдельный private signed `UPDATE_EXISTING` pinned-XAPK workflow с точным 24025607 и branch gate.
+- `docs/android/A1-481-IMPLEMENTATION-AND-DEVICE-TEST-20261220.md` — доказательные границы и отдельный сценарий HONOR 50 cold/warm.
+
+**Изменены:**
+- `NativeCelikomWebPanel.java`: `ORIGINAL_HTML` длинный rights label → «Подтверждаю права на этот аудиофайл.»; `MOBILE_CSS` узкий перенос только `data-file-name`; `NATIVE_JS.renderCurrentSong` disabled при pending/approved → свободное открытие статуса и отдельный запрет final submit; нижний `versionLabel` от присутствия → neutral `audioSourceProof`/playback indicator (`UNPROVEN` по умолчанию); `snapshot` 60s UI admin TTL/late callbacks → same sealed-session verified display + per-panel serial/epoch/scope checks и fresh `auth/me` revalidation; UI-visible/hidden trace; `publishSongState` → только bounded selected snapshot без audio write.
+- `ExitCallsiteWitness.java`: add-only `mainLaunch`, helper-authorized `mode boundary`, owner export journal and admin UI trace. Существующие хуки FileInfo/Cipher/renderer, source-first gates, mode switch и GOLDEN оставлены.
+- `android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs`: embedded JS syntax, opens/duplicate cards, neutral source, Unicode filename/rights CSS, signed+verified admin display/logout/no flicker.
+- `android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py`: add-only **одна** точная пара `(A1_481_BRANCH, 24025607)`; все прежние exact gates и запрет fresh install сохранены.
+- Этот постоянный `...ROLLBACK-LEDGER.md` — добавление записи; предыдущие записи не изменены.
+
+**Удалённых файлов: НЕТ.** Все имена/типы изменённых файлов отслеживать через:
+`https://github.com/manufact-test/nomusic/compare/43204f7e548223ce0686a9b7b5d05f72c9814e5e...work/android-a1-481-ui-forensic-stop-start-20261220`
+
+**Намеренно неизменно:** все девять protected GOLDEN Java аудиоклассов, `NativeModeAudioCacheKeyScope`, `NativeFileInfoUrlCapture`, `ModeTransitionSourceReadWitness`, `CelikomModeBootstrapLease`, `CelikomOwnedRestartRequest`, `NativeOwnerControlPlane`, `NativeCurrentSong`, `NativeCustomerUpload`, оригинальный Yandex player/MediaSession/queue/cache, signed issuer XAPK, upload API/модерация, auth и privacy. Никаких новых аудио policy/codec/cache writes, второго плеера или очистки данных.
+
+**Регрессии/непроверенное:** промежуточные CI `50541475993`, `50541531703`, `50541585463` — `validate-private-target-generators=success` на соответствующих промежуточных source commits; полная CI final source ещё ожидает запуска. Android compiler/pinned signed APK и GOLDEN checksum должны подтверждаться новым run. HONOR 50 STOP/START и «2010» **не проверены** новым кодом; проблемная задержка «2010» остаётся неустановленной. Новый forensic не может доказать Period/edition→decoder: отсутствие источника никогда не называется ORIGINAL.
+
+**Полный rollback без удаления данных:** для возврата к исходникам v24025606 использовать `43204f7e548223ce0686a9b7b5d05f72c9814e5e` как полный checkout A1-480 (или код установленной APK `be6cc6dce0892acc8a96a43faab969100c956c49`); удалить/ревертнуть **только** перечисленные выше новые файлы/правки A1-481, не трогать пользовательскую память и vendor-cache, проверить девять GOLDEN/сертификат, выпустить новую owner-signed APK с `versionCode > 24025607` (не устанавливать старый downgrade), установить поверх существующей через `UPDATE_EXISTING` с неизменным package name/cert. При несовпадении signer или rejected update не удалять приложение. Для GOLDEN audio исходный SHA `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` служит защитной эталонной базой, не разрешением откатить пользовательские данные.
+
+**После CI:** дописать фактический `source_commit`, run URL, artifact ID, точное APK имя, APK SHA256 и cert SHA256, результаты всех jobs, что осталось `NOT TESTED`. Ни один green CI не заменяет акустическую проверку HONOR 50.
