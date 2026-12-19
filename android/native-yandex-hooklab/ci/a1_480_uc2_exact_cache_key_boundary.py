@@ -36,6 +36,7 @@ def analyze(dexes):
     method_count=0
     candidates={}
     factory_invokers={}
+    factory_callers={}
     interface_links={}
     for dex in dexes:
         for cls in range(dex.class_count):
@@ -75,6 +76,8 @@ def analyze(dexes):
                         if "LUC2;" in callee[2] and callee[2].endswith(")Ljava/lang/String;"):
                             key=callee
                             factory_invokers[key]=factory_invokers.get(key,0)+1
+                            callers=factory_callers.setdefault(key,[])
+                            if len(callers)<256:callers.append(method)
                         if candidate and callee[0]=="Landroid/net/Uri;" and callee[1]=="toString":
                             shape["uri_to_string"]+=1
                     except (KeyError,IndexError,ValueError):pass
@@ -127,6 +130,15 @@ def analyze(dexes):
         entry["interface_method_calls"]=sum(
             factory_invokers.get((interface,method[1],method[2]),0)
             for interface in interfaces)
+        callsites=[caller for interface in interfaces
+                   for caller in factory_callers.get(
+                       (interface,method[1],method[2]),())]
+        entry["interface_callers_with_dataspec_open_signature"]=sum(
+            caller[2]=="(LUC2;)J" for caller in callsites)
+        entry["interface_callers_with_dataspec_argument"]=sum(
+            "LUC2;" in caller[2] for caller in callsites)
+        entry["interface_callers_from_cache_named_owner"]=sum(
+            "cache" in caller[0].lower() for caller in callsites)
         entry["has_cache_named_interface"]=any(
             "cache" in interface.lower() for interface in interfaces)
         method_shapes.append(entry)
