@@ -129,7 +129,8 @@ final class NativeA1481ForensicJournal {
                 "playing".equals(playback)?"PLAYING":
                 "buffering".equals(playback)?"BUFFERING":"UNKNOWN";
             String event=stamp("stage=SELECTED_UI_SNAPSHOT;selected_vs_prefetch=UI_SELECTED_ONLY"
-                +";first_open_after_switch="+(ordinal==1?"YES":"NO")
+                +";first_selected_snapshot_after_switch="+(ordinal==1?"YES":"NO")
+                +";first_datasource_open_after_switch=UNPROVEN"
                 +";selected_ordinal="+ordinal+";track_fingerprint="+digest
                 +";issuer_track_id="+(publisherId==null||publisherId.isEmpty()?"UNPROVEN":"HASHED_ONLY")
                 +";issuer_edition=UNPROVEN;period_uid=UNPROVEN"
