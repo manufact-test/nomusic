@@ -21,6 +21,20 @@ for round in 1 2; do
     sleep 1
   done
   if [ "$passed" -ne 1 ]; then
+    # Synthetic-only bounded event summary; no vendor or owner data.
+    python3 - "$RUNNER_TEMP/celikom-restart-lab-log.txt" <<'PY'
+from pathlib import Path
+import sys
+lines=Path(sys.argv[1]).read_text(errors="replace").splitlines()
+allowed=("MAIN_READY","START_CLICK","HELPER_CREATED","MAIN_KILL_REQUESTED",
+         "MAIN_RELAUNCH_REQUESTED","HELPER_ABORT")
+filtered=[line.split("CELIKOM_RESTART_LAB:",1)[1].strip()
+    for line in lines if "CELIKOM_RESTART_LAB:" in line
+    and any(event in line for event in allowed)]
+for i,row in enumerate(filtered[:20]):
+    print(f"A1_464_SYNTHETIC_LIFECYCLE_EVENT_{i} {row[:170]}")
+print("A1_464_SYNTHETIC_LIFECYCLE_EVENT_COUNT",len(filtered))
+PY
     # Synthetic log only; report fixed enum without dumping raw logcat.
     python3 android/a1-controlled-restart-lab/ci/verify_log.py \
       "$RUNNER_TEMP/celikom-restart-lab-log.txt" "$round"
