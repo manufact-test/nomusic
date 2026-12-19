@@ -23,8 +23,20 @@ final class CelikomOwnedRestartRequest {
 
     static String requestAfterExplicitAuthorizedStart(Activity activity,
             boolean userPressedStart, boolean signedOwnerEnabled) {
-        if (activity == null || !userPressedStart || !signedOwnerEnabled)
-            return "NOT_EXPLICIT_AUTHORIZED_START";
+        long generation=activity==null?0L:activity.getSharedPreferences(
+            "celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
+            .getLong("mode_generation",0L);
+        return requestModeTransition(activity,userPressedStart,true,
+            signedOwnerEnabled,generation);
+    }
+
+    /** Explicit foreground user transition only. STOP never requires a live
+     * owner entitlement; START requires successful server activation first. */
+    static String requestModeTransition(Activity activity, boolean userPressed,
+            boolean targetStart, boolean signedOwnerEnabled, long generation) {
+        if (activity == null || !userPressed
+                || targetStart && !signedOwnerEnabled || generation<=0L)
+            return "NOT_EXPLICIT_AUTHORIZED_TRANSITION";
         if (!PACKAGE.equals(activity.getPackageName())
                 || !PACKAGE.equals(Application.getProcessName())
                 || activity.isFinishing() || activity.getWindow() == null
@@ -34,6 +46,14 @@ final class CelikomOwnedRestartRequest {
         Intent helper = new Intent().setClassName(PACKAGE, TARGET);
         if (activity.getPackageManager().resolveActivity(helper, 0) == null)
             return "OWN_HELPER_NOT_REGISTERED";
+        // Persist the mode and generation synchronously before exposing the
+        // helper. It must not be possible to kill MAIN with ambiguous mode.
+        SharedPreferences modePrefs=activity.getSharedPreferences(
+            "celikom_next_track_buttons_v1",Context.MODE_PRIVATE);
+        if (!modePrefs.edit()
+                .putBoolean("manual_stop",!targetStart)
+                .putLong("mode_generation",generation).commit())
+            return "MODE_PERSIST_FAILED";
         long nonce = new SecureRandom().nextLong() & Long.MAX_VALUE;
         if (nonce <= 0L) return "NONCE_UNAVAILABLE";
         SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -44,7 +64,9 @@ final class CelikomOwnedRestartRequest {
                 .putLong("requested_at_wall_ms", requestWallMs)
                 .putInt("requested_main_pid", requestPid)
                 .putLong("requested_token", nonce)
-                .putLong("authorized_token", nonce).commit())
+                .putLong("authorized_token", nonce)
+                .putString("requested_mode",targetStart?"START":"STOP")
+                .putLong("requested_generation",generation).commit())
             return "ONE_SHOT_PERSIST_FAILED";
         helper.putExtra("main_pid", Process.myPid());
         helper.putExtra("restart_nonce", nonce);
@@ -80,7 +102,8 @@ final class CelikomOwnedRestartRequest {
         if (context == null) return;
         try {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .remove("requested_token").remove("authorized_token").commit();
+                    .remove("requested_token").remove("authorized_token")
+                    .remove("requested_mode").remove("requested_generation").commit();
         } catch (RuntimeException ignored) {
             // Fail-open: no new destructive request is initiated here.
         }
