@@ -32,6 +32,8 @@ class HostManifestPatchTests(unittest.TestCase):
         self.assertEqual(b[-1].get(ANDROID + "name"), ACTIVITY)
         self.assertEqual(b[-1].get(ANDROID + "process"), PROCESS)
         self.assertEqual(b[-1].get(ANDROID + "exported"), "false")
+        self.assertEqual(b[-1].get(ANDROID + "theme"),
+                         "@android:style/Theme.Material.NoActionBar")
 
     def test_not_own_clone_rejected(self):
         with self.assertRaises(UnsafeManifest):
