@@ -11842,6 +11842,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
         }
         if(ownerManualLoginInFlight || ownerStartRequiresLogin) {
+            ownerManualRestartRequested=false; // never replay after later login
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
@@ -11853,6 +11854,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         if(!control.hasSession()) {
+            ownerManualRestartRequested=false;
             ownerAutoStartStatus="НЕТ СЕССИИ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","NO_SESSION");
@@ -11860,6 +11862,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         long now=System.currentTimeMillis();
         if(ownerAutoStartInFlight || now<ownerAutoStartRetryAfterMs) {
+            ownerManualRestartRequested=false; // no delayed surprise restarts
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
@@ -11884,6 +11887,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     return;
                 }
                 ownerAutoStartInFlight=false;
+                if(!"enabled".equals(code))ownerManualRestartRequested=false;
                 // A failed refresh may already have rotated the token on the
                 // server. Never automatically replay it from an activity resume.
                 ownerStartRequiresLogin="login_required".equals(code)
