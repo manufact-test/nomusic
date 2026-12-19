@@ -43,6 +43,7 @@ class CombinedSource(unittest.TestCase):
             "android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py",
             ".github/workflows/android-a1-480-upload-preflight-check.yml",
             ".github/workflows/android-a1-480-upload-native-compile-only.yml",
+            ".github/workflows/android-a1-480-signed-cache-audit-only.yml",
             "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
             "docs/android/A1-480-SOURCE-BOUNDARY-TECHNICAL-NO-GO-20261219.md",
             "docs/android/A1-480-SINGLE-YANDEX-PLAYER-STOP-START-HANDOFF-20261219.md",
