@@ -881,6 +881,78 @@ public final class ExitCallsiteWitness extends XposedModule {
             && at>0L && now>=at && now-at<=CelikomModeBootstrapLease.MAX_AGE_MS;
     }
 
+
+    /**
+     * A1-483: the runtime component is Android's own Activity, NOT the
+     * standalone host-Dex CelikomRestartTrampolineActivity. This is the only
+     * visual cover actually reached through the installed LSPatch helper hook.
+     * Do not change any restart authorization, PID, delay or launch operation.
+     */
+    private static void showOwnFrameworkRestartCover(Activity activity,String mode) {
+        final int bg=android.graphics.Color.rgb(11,16,19);
+        final int mint=android.graphics.Color.rgb(93,219,179);
+        final int fg=android.graphics.Color.rgb(239,246,244);
+        final float density=activity.getResources().getDisplayMetrics().density;
+        final android.view.Window window=activity.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg));
+        window.setStatusBarColor(bg);
+        window.setNavigationBarColor(bg);
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        android.widget.FrameLayout root=new android.widget.FrameLayout(activity);
+        root.setBackgroundColor(bg);
+        android.widget.LinearLayout column=new android.widget.LinearLayout(activity);
+        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+        column.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad=Math.round(28*density);
+        column.setPadding(pad,pad,pad,pad);
+        TextView brand=new TextView(activity);
+        brand.setText("●  CELIKOM");
+        brand.setTextSize(26f);
+        brand.setTypeface(null,android.graphics.Typeface.BOLD);
+        brand.setTextColor(mint);
+        brand.setGravity(android.view.Gravity.CENTER);
+        column.addView(brand);
+        TextView title=new TextView(activity);
+        title.setText("STOP".equals(mode)
+            ?"Возвращаем оригинальный звук":"Включаем CELIKOM");
+        title.setTextSize(20f);
+        title.setTextColor(fg);
+        title.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams titleLayout=
+            new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLayout.topMargin=Math.round(32*density);
+        column.addView(title,titleLayout);
+        android.widget.ProgressBar spinner=new android.widget.ProgressBar(activity);
+        spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(mint));
+        android.widget.LinearLayout.LayoutParams spinLayout=
+            new android.widget.LinearLayout.LayoutParams(
+                Math.round(42*density),Math.round(42*density));
+        spinLayout.topMargin=Math.round(28*density);
+        column.addView(spinner,spinLayout);
+        TextView status=new TextView(activity);
+        status.setText("Обновляем воспроизведение…");
+        status.setTextSize(15f);
+        status.setTextColor(android.graphics.Color.rgb(171,194,187));
+        status.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams statusLayout=
+            new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusLayout.topMargin=Math.round(18*density);
+        column.addView(status,statusLayout);
+        android.widget.FrameLayout.LayoutParams center=
+            new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER);
+        root.addView(column,center);
+        activity.setContentView(root);
+        noteOwnFrameworkHelper(activity,"BRANDED_RESTART_COVER_SHOWN");
+    }
+
     private static void onOwnFrameworkHelperCreated(Activity activity) {
         if (!isOwnRestartHelperProcess() || activity.getClass() != Activity.class
                 || !PACKAGE.equals(activity.getPackageName())) return;
@@ -915,11 +987,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         noteOwnFrameworkHelper(activity, "HELPER_ONCREATE_ACK");
         NativeA1481ForensicJournal.authorizedModeBoundary(activity,
             prefs.getString("requested_mode",""),prefs.getLong("requested_generation",0L));
-        TextView message = new TextView(activity);
-        message.setText("Перезапуск CELIKOM…");
-        message.setTextSize(18f);
-        message.setPadding(24, 48, 24, 24);
-        activity.setContentView(message);
+        // This live framework hook owns the visible cover. Keep the 300ms
+        // restart scheduling below even if OEM UI rendering throws.
+        noteOwnFrameworkHelper(activity,"A1483_COVER_RENDER_ENTER");
+        try {
+            showOwnFrameworkRestartCover(activity,prefs.getString("requested_mode",""));
+        } catch (Throwable visualFailure) {
+            noteOwnFrameworkHelper(activity,"A1483_COVER_RENDER_FAILED");
+            TextView fallback=new TextView(activity);
+            fallback.setText("Обновляем CELIKOM…");
+            fallback.setTextSize(18f);
+            fallback.setPadding(24,48,24,24);
+            activity.setContentView(fallback);
+        }
         new android.os.Handler(Looper.getMainLooper()).postDelayed(
                 () -> performOwnFrameworkHelperRestart(activity, mainPid, token), 300L);
     }
