@@ -3,6 +3,7 @@ package pro.celikom.a1exitwitness;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.net.URI;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -54,6 +55,88 @@ final class CelikoFileInfoResponsePatcher {
         }
     }
 
+    // A1-469: when the vendor reuses one response DTO, Stop / NOT_FOUND must
+    // restore its original fields instead of returning a stale CELIKOM URL.
+    // Identity, not equals(): two distinct FileInfo DTOs may compare equal.
+    // Bounded to avoid retaining an unbounded vendor playback object graph.
+    private static final int MAX_ORIGINAL_SNAPSHOTS=64;
+    private static final IdentityHashMap<Object,List<SavedField>> savedOriginals=
+        new IdentityHashMap<>();
+    private static final ArrayDeque<Object> savedOrder=new ArrayDeque<>();
+
+    private static final class SavedField {
+        final Field field;
+        final Object before;
+        final Object patched;
+        SavedField(Field field,Object before,Object patched) {
+            this.field=field;
+            this.before=before;
+            this.patched=patched instanceof List<?>
+                ?new ArrayList<Object>((List<?>)patched):patched;
+        }
+        boolean stillPatched(Object owner) throws IllegalAccessException {
+            // Compare list contents rather than mutable list identity.
+            Object current=field.get(owner);
+            return java.util.Objects.equals(current,patched);
+        }
+    }
+
+    private static void forget(Object info) {
+        savedOriginals.remove(info);
+        for(java.util.Iterator<Object> it=savedOrder.iterator();it.hasNext();) {
+            if(it.next()==info) { it.remove(); break; }
+        }
+    }
+
+    /**
+     * Only restores an object this *process* actually patched, and only if
+     * every patched field still contains our own value. If Yandex has changed
+     * the object since then, never overwrite its new legitimate fields.
+     * Returning zero is the normal unchanged-original fallback.
+     */
+    static synchronized int restorePreviouslyPatched(Object body) {
+        if(body==null || savedOriginals.isEmpty())return 0;
+        List<Object> candidates=new ArrayList<>();
+        find(body,0,candidates,new IdentityHashMap<Object,Boolean>());
+        int restored=0;
+        for(Object info:candidates) {
+            List<SavedField> saved=savedOriginals.get(info);
+            if(saved==null)continue;
+            boolean ourValues=true;
+            for(SavedField field:saved) {
+                try { if(!field.stillPatched(info)) { ourValues=false;break; } }
+                catch(Throwable failure) { ourValues=false;break; }
+            }
+            if(ourValues) {
+                boolean ok=true;
+                for(int i=saved.size()-1;i>=0;i--) {
+                    SavedField f=saved.get(i);
+                    try { f.field.set(info,f.before); }
+                    catch(Throwable failure) { ok=false; }
+                }
+                if(ok)restored++;
+            }
+            forget(info);
+        }
+        return restored;
+    }
+
+    private static void rememberSuccessfulPatch(Object info,List<Change> changes)
+            throws IllegalAccessException {
+        List<SavedField> saved=new ArrayList<>(changes.size());
+        for(Change c:changes)
+            saved.add(new SavedField(c.field,c.before,c.field.get(info)));
+        // A reissued response may be patched with a newly signed URL.
+        // Never keep a snapshot of the *previous CELIKOM patch* as original.
+        forget(info);
+        savedOriginals.put(info,saved);
+        savedOrder.addLast(info);
+        while(savedOrder.size()>MAX_ORIGINAL_SNAPSHOTS) {
+            Object oldest=savedOrder.removeFirst();
+            savedOriginals.remove(oldest);
+        }
+    }
+
     private CelikoFileInfoResponsePatcher() {}
 
     static boolean hasFileInfoCandidate(Object body) {
@@ -63,8 +146,11 @@ final class CelikoFileInfoResponsePatcher {
         return !candidates.isEmpty();
     }
 
-    static Result patch(Object body,String replacementUrl) {
+    static synchronized Result patch(Object body,String replacementUrl) {
         if(body==null || !isCelikoAudioUrl(replacementUrl))return Result.none();
+        // If the same DTO is reissued with a new grant, first recover the true
+        // original fields so the next snapshot cannot inherit a prior ticket.
+        restorePreviouslyPatched(body);
         List<Object> candidates=new ArrayList<>();
         find(body,0,candidates,new IdentityHashMap<Object,Boolean>());
         int objects=0,urlLists=0,urlFields=0,codecs=0,keys=0,bitrates=0;
@@ -182,6 +268,7 @@ final class CelikoFileInfoResponsePatcher {
                 changed.add(new Change(field,info,field.get(info)));
                 field.set(info,Integer.valueOf(320));
             }
+            rememberSuccessfulPatch(info,changed);
         } catch(Throwable failure) {
             for(int i=changed.size()-1;i>=0;i--) {
                 Change change=changed.get(i);
