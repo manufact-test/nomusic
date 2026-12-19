@@ -40,6 +40,7 @@ class CombinedSource(unittest.TestCase):
             "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeUploadDurationPolicyTest.java",
             "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
             "android/native-yandex-hooklab/ci/test_a1_480_combined_source_contract.py",
+            "android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py",
             ".github/workflows/android-a1-480-upload-preflight-check.yml",
             ".github/workflows/android-a1-480-upload-native-compile-only.yml",
             "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
