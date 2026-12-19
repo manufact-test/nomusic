@@ -58,6 +58,7 @@ from ci.a1_463_own_dex_additive import append_owned_dex, UnsafeOwnedDex
 BRANCH="recovery/android-a1-437-next-track-safe-buttons-20261218"
 RESTART_TRIAL=(os.getenv("CELIKOM_A1_RESTART_TRIAL")=="1")
 RESTART_BRANCH="experiment/android-a1-471-switch-diagnostic-v24025596-20261219"
+A1_472_RESTART_BRANCH="experiment/android-a1-472-switch-restart-forensics-v24025598-20261219"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -758,7 +759,10 @@ def _finite_service_snapshot(package):
 def run(xapk):
     build_only=os.getenv("CELIKOM_A1_BUILD_ONLY")=="1"
     if RESTART_TRIAL and (not build_only or
-            os.getenv("GITHUB_REF_NAME")!=RESTART_BRANCH or
+            (os.getenv("GITHUB_REF_NAME"),int(VERSION)) not in (
+                (RESTART_BRANCH, 24025596),
+                (A1_472_RESTART_BRANCH, 24025598),
+            ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
             os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL")!="0"):
