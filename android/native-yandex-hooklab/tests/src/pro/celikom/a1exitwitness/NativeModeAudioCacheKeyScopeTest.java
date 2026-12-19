@@ -35,6 +35,10 @@ public final class NativeModeAudioCacheKeyScopeTest {
         NativeModeAudioCacheKeyScope.remember(signed,"2010",true,2,1500);
         String start=NativeModeAudioCacheKeyScope.scopedKey(signed,key,true,2,1501);
         distinct(stop,start);
+        // Same factory called directly or nested through a second issuer
+        // wrapper: one exact mode namespace, not a second hash.
+        equal(start,NativeModeAudioCacheKeyScope.scopedKey(signed,start,true,2,1502));
+        equal(stop,NativeModeAudioCacheKeyScope.scopedKey(original,stop,false,2,1502));
         NativeModeAudioCacheKeyScope.remember(renewed,"2010",true,2,1600);
         equal(start,NativeModeAudioCacheKeyScope.scopedKey(renewed,key,true,2,1601));
         NativeModeAudioCacheKeyScope.remember(changed,"2010",true,2,1650);
