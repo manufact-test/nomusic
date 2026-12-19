@@ -32,6 +32,7 @@ import java.util.Set;
 final class NativeCelikomWebPanel {
     interface Commands {
         void start();
+        default void startFromOwnerTap() {start();} // direct UI only
         void stop();
         void restore();
         void exportDiagnostics();
@@ -823,7 +824,7 @@ final class NativeCelikomWebPanel {
                     send("mode-error",json("message","Войдите в аккаунт CELIKOM."));
                     return;
                 }
-                commands.start();
+                commands.startFromOwnerTap();
                 final long startAction=++manualModeActionGeneration;
                 ui.postDelayed(()->pollManualStartMode(startAction,0),500L);
                 ui.postDelayed(this::snapshot,1300L);
