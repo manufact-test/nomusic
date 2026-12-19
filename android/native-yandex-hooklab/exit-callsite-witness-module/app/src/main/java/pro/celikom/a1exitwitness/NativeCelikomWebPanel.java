@@ -105,6 +105,8 @@ final class NativeCelikomWebPanel {
     private NativeCurrentSong.Snapshot chosenSong;
     private String validatedReferralCode;
     private boolean uploadBusy;
+    private volatile boolean inspectingFile;
+    private volatile long fileInspectionGeneration;
     private boolean suggestionBusy;
     private long suggestionPresenceGeneration;
     private boolean pageReady;
@@ -1003,7 +1005,7 @@ final class NativeCelikomWebPanel {
                     json("allowed",config!=null && config.optBoolean("upload_enabled"))));
                 return;
             case "choose-file":
-                if(!control.hasSession()||uploadBusy)return;
+                if(!control.hasSession()||uploadBusy||inspectingFile)return;
                 NativeCurrentSong.Snapshot pinned=songState.snapshot();
                 final String pickerPublisherId=publisherForAction(pinned);
                 boolean existingGrant=pickerPublisherId!=null
@@ -1026,7 +1028,7 @@ final class NativeCelikomWebPanel {
                 try {
                     NativeCustomerUpload.Metadata metadata=new NativeCustomerUpload.Metadata(
                         pickerPublisherId,pinned.artist,pinned.title,pinned.album,
-                        pinned.durationText(),d.optBoolean("rights",false));
+                        pinned.durationText(),true); // No POST until rights checked on Submit.
                     NativeCustomerFilePicker.launch(activity,metadata,control,uri->{
                         boolean grantArrived=matchesPublisherForAction(pinned,pickerPublisherId)
                             &&(control.hasFreshFileInfoGrant(
@@ -1045,10 +1047,57 @@ final class NativeCelikomWebPanel {
                                 "Песня изменилась во время выбора файла. Выберите версию заново."));
                             return;
                         }
-                        chosenUri=uri;
-                        chosenMetadata=metadata;
-                        chosenSong=pinned;
-                        send("file",json("ok",true,"name",displayName(uri)));
+                        // Verify file bytes/type/duration off the UI thread.
+                        final long generation=++fileInspectionGeneration;
+                        final long pickerEpoch=control.ownerEpoch();
+                        inspectingFile=true;
+                        chosenUri=null;
+                        chosenMetadata=null;
+                        chosenSong=null;
+                        send("file-progress",json("stage","checking","percent",0));
+                        new Thread(()->{
+                            NativeCustomerUpload.Inspection inspected=null;
+                            String failure=null;
+                            try {
+                                inspected=NativeCustomerUpload.inspect(activity,uri,
+                                    NativeCustomerUpload.durationMs(pinned.durationText()),
+                                    ()->generation==fileInspectionGeneration
+                                        &&pickerEpoch==control.ownerEpoch()
+                                        &&songState.same(pinned,true),
+                                    (stage,percent)->ui.post(()->{
+                                        if(generation==fileInspectionGeneration
+                                                &&pickerEpoch==control.ownerEpoch())
+                                            send("file-progress",json("stage",stage,
+                                                "percent",percent));
+                                    }));
+                            }catch(Exception error) {
+                                failure=error.getMessage();
+                            }
+                            final NativeCustomerUpload.Inspection answer=inspected;
+                            final String problem=failure;
+                            ui.post(()->{
+                                if(generation!=fileInspectionGeneration)return;
+                                inspectingFile=false;
+                                if(pickerEpoch!=control.ownerEpoch()
+                                        ||!songState.same(pinned,true)
+                                        ||!canUploadWindow(pinned)) {
+                                    send("file",json("ok",false,"message",
+                                        "Песня или аккаунт изменились. Выберите файл заново."));
+                                    return;
+                                }
+                                if(answer==null||!answer.accepted) {
+                                    send("file",json("ok",false,"message",
+                                        answer!=null?answer.message:
+                                            describeUpload(problem)));
+                                    return;
+                                }
+                                chosenUri=uri;
+                                chosenMetadata=metadata;
+                                chosenSong=pinned;
+                                send("file",json("ok",true,"name",displayName(uri),
+                                    "message",answer.message));
+                            });
+                        },"celikom-upload-preflight").start();
                     });
                 }catch(IllegalArgumentException invalid) {
                     send("file",json("ok",false));
@@ -1064,8 +1113,22 @@ final class NativeCelikomWebPanel {
                 }
                 return;
             case "upload-submit":
-                if(uploadBusy||chosenUri==null||chosenMetadata==null||chosenSong==null)return;
-                if(!control.hasSession())return;
+                if(!d.optBoolean("rights",false)) {
+                    send("upload",json("status","rights_required",
+                        "message","Подтвердите права на аудиофайл перед отправкой."));
+                    return;
+                }
+                if(uploadBusy||inspectingFile||chosenUri==null
+                        ||chosenMetadata==null||chosenSong==null) {
+                    send("upload",json("status","file_required",
+                        "message","Выберите файл и дождитесь проверки его длительности."));
+                    return;
+                }
+                if(!control.hasSession()) {
+                    send("upload",json("status","login_required",
+                        "message","Войдите в CELIKOM перед отправкой."));
+                    return;
+                }
                 final NativeCurrentSong.Snapshot pinnedUpload=chosenSong;
                 final String uploadPublisherId=chosenMetadata.trackId;
                 final long uploadOwnerEpoch=control.ownerEpoch();
@@ -1090,6 +1153,7 @@ final class NativeCelikomWebPanel {
                     return;
                 }
                 uploadBusy=true;
+                send("upload-progress",json("stage","preparing","percent",0));
                 final Uri chosen=chosenUri;
                 final NativeCustomerUpload.Metadata metadata=chosenMetadata;
                 control.customerUpload(activity,chosen,metadata,
@@ -1100,6 +1164,11 @@ final class NativeCelikomWebPanel {
                             uploadPublisherId,pinnedUpload.revision)
                         &&!control.hasVerifiedCurrentTrackReplacement(uploadPublisherId)
                         &&!songState.hasSignedGrantApproval(pinnedUpload,control.ownerEpoch()),
+                    (stage,percent)->ui.post(()->{
+                        if(uploadBusy&&uploadOwnerEpoch==control.ownerEpoch()
+                                &&songState.same(pinnedUpload,true))
+                            send("upload-progress",json("stage",stage,"percent",percent));
+                    }),
                     (result,error)->{
                     uploadBusy=false;
                     chosenUri=null;
