@@ -1,0 +1,24 @@
+name: CELIKOM A1-463 own host restart manifest contract only
+on:
+  push:
+    branches:
+      - experiment/android-a1-trampoline-feasibility-20261219
+    paths:
+      - 'android/native-yandex-hooklab/ci/a1_463_host_trampoline_manifest.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_463_host_trampoline_manifest.py'
+      - '.github/workflows/android-a1-463-own-host-manifest-static.yml'
+permissions:
+  contents: read
+jobs:
+  own-host-manifest-static:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
+          echo "A1_463_OWN_HOST_MANIFEST_ADDITIVE_CONTRACT_PASS_NO_APK"
