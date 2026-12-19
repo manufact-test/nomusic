@@ -6,6 +6,7 @@ name: CELIKOM A1-464 own-process shadow Stop explicit Start private candidate
 # A1-464 safety final: no stale Start-after-login intent, wrong-process abort cannot kill MAIN.
 # A1-464 real GOLDEN ZIP parity fix: copy ZipInfo before adding host classesN.dex.
 # Persisted Stop survives login; repeated Start is a no-op until an explicit Stop->Start transition.
+# A1-464 regression assertions updated to forbid auto-login stop override after manual-only Start refactor.
 on:
   push:
     branches:
