@@ -199,3 +199,10 @@ HONOR 50 Start первые 3 песни:
 
 **Реальный rollback всей версии:** вернуть исходники и workflows exact installed v24025604 `d46c52eb596ace7f8b0ddcede789cf4580443a0a` (включая подписанный pinned publisher XAPK, собственный host DEX/trampoline, Keystore), либо исходный GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` для безусловного аудио; **исходный versionCode понижать нельзя**, для обновления поверх установленного устройства понадобится НОВЫЙ повышенный versionCode с **тем же** owner signer, `UPDATE_EXISTING`. Никакого uninstall / clear data / blanket vendor cache wipe. В момент создания APK ДОПОЛНИТЬ здесь **фактический** commit, artifact ID, SHA256 APK, issuer cert SHA256, exact filename, CI URL, набор tests и незавершённых проверок. После телефона отдельно записать вердикт Start, Stop, первые 3 трека, «2010», seek/repeat, очередь, оригинал, тишину.
 
+
+### v24025605 — owner-authorized private build trigger, не выдавать за акустический GO
+
+Комбинированная A1-480 validation CI на `aedfcbdb4995d7b194a35c2ca29c0cedbd3758e6`, run `50535681446`: SUCCESS. UI CI run `50535681441`: SUCCESS. Issuer-pinned generated `PrivateA1480CacheKeyFactoryTarget.java` audit run `50535193308`: SUCCESS. Предыдущий standalone native compile run и build-only validations остаются независимо от реальной APK; производственный A1-480 workflow сам должен сгенерировать ephemeral private targets и скомпилировать в одной упаковке. **Commit этой записи (с маркером) запускает сборку, но ещё не подтверждает её успех; после результата обязательно внести exact source_commit и APK SHA256.**
+
+**Файл APK запланирован:** `CELIKOM-A1-480-24025605-SIGNED-CACHE-STOP-START-UPLOAD.apk`. Состав: Stop/Start через оригинальный Yandex player (A1-479 verified process restart + новый ограниченный cache-key результата), mobile upload UI с проверкой длительности/прав и двумя прогрессами. **Owner-only `UPDATE_EXISTING`**, все предыдущие установки и данные сохраняются. **Не используй apk от другого commit; не обновляй описание после build задним числом.**
+
