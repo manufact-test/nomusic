@@ -1,0 +1,40 @@
+name: CELIKOM A1-480 pinned-issuer cache-key audit (NO APK)
+on:
+  push:
+    branches:
+      - work/android-a1-480-upload-ui-and-single-player-20261219
+    paths:
+      - '.github/workflows/android-a1-480-signed-cache-audit-only.yml'
+      - 'android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py'
+  workflow_dispatch:
+permissions:
+  contents: write # Existing PRIVATE draft release asset requires this scope.
+jobs:
+  audit-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install original publisher verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+      - name: Obtain exact private signed issuer XAPK (no file upload)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-signed"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-signed" --clobber
+          f="$RUNNER_TEMP/celikom-signed/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          echo "8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053  $f" | sha256sum --check
+      - name: Inspect exact DataSpec cache-key field/consumers without source write
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py --xapk "$RUNNER_TEMP/celikom-signed/yandex-music-2025-10-4-120-1gpr.xapk"
