@@ -1,6 +1,6 @@
 # A1-479 / v24025604 — single-APK Stop + Start process-mode experiment
 
-Status: **SOURCE CHANGES MADE; CI AND HONOR 50 AUDIO NOT YET CERTIFIED**. No release, no auto-publish.
+**FINAL STATUS (updated 19.12.2026):** signed CI **PASS**, HONOR 50 **ACOUSTIC NO-GO**. Stop and Start restart + early bootstrap worked, but first-track sound remains delayed. No release or auto-publish. Read [A1-479-HONOR50-24025604-ACOUSTIC-NO-GO-20261219.md](A1-479-HONOR50-24025604-ACOUSTIC-NO-GO-20261219.md), then [A1-480 next-chat executable handoff](A1-480-SINGLE-YANDEX-PLAYER-STOP-START-HANDOFF-20261219.md). The owner **rejects a second player**, keep the single native Yandex player.
 
 ## Goal
 
@@ -49,4 +49,8 @@ No modifications to `CelikoFileInfoResponsePatcher`, `CelikoCipherPassthrough`, 
 
 ## Version acceptance receipt
 
-Version: `24025604`. Build source SHA: **pending actual build**. Workflow run: **pending**. APK SHA256: **pending**. HONOR 50: **NOT TESTED**. Decision: **EXPERIMENTAL ONLY**.
+Version: `24025604`. Build source SHA: `d46c52eb596ace7f8b0ddcede789cf4580443a0a`. Workflow run: [50528025076](https://github.com/manufact-test/nomusic/actions/runs/50528025076), completed **success**. Artifact ID `17325534246`, APK `CELIKOM-A1-479-24025604-EARLY-STOP-START.apk`. APK SHA256 `693e4e7e807e11ca9a6691d50982f9fe88210da1aca63cd8801946414c1c13fe`. Private persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode **UPDATE_EXISTING**.
+
+**HONOR 50 verdict: NO-GO**, from owner diagnosis `CELIKOM-A1-Diagnostics-1797708484878.txt`: Stop original only after many songs; Start CELIKOM only after many songs; "2010" worse. Fresh STOP and START MAIN processes verified; early `OWNER_BOOTSTRAP=EARLY_START_READY` and `SERVER_RECHECK=VERIFIED`; neither sufficient for selected audible source. See linked acoustic report.
+
+**No new APK produced by the 19.12.2026 handoff/documentation update.** Further changes require a **new version row** in the [per-version rollback ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md), before any next signed build, preserving both the exact APK commit and the full `base→head` diff. Do not copy the failed `24025604` source paths as a proven fix.
