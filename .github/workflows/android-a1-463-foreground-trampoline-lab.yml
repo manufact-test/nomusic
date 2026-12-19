@@ -31,6 +31,12 @@ jobs:
           set -euo pipefail
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
           gradle -p android/a1-controlled-restart-lab :app:assembleDebug --no-daemon --no-build-cache
+      - name: Enable KVM hardware acceleration
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo "A1_463_INFRA_KVM_UNAVAILABLE"; exit 1; }
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
       - name: Run Android 12 UI-originated process restart without publishing APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -39,7 +45,8 @@ jobs:
           arch: x86_64
           profile: pixel_4
           disable-animations: true
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 240
+          disable-linux-hw-accel: false
           script: bash android/a1-controlled-restart-lab/ci/assert_restart.sh
       - name: Remove synthetic build outputs
         if: always()
