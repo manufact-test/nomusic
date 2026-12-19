@@ -140,7 +140,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_479_mode_bootstrap_contract.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_480_combined_source_contract.py -v
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           echo "A1_480_COMPLETE_NATIVE_JAVA_COMPILE_PASS_NO_APK"
       - name: Remove ephemeral signed-private source target Java
