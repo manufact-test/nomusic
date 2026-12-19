@@ -11472,19 +11472,23 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void startFromOwnerTap() {
-                    // No restart for login/registration auto-start. Only the
-                    // explicit user tap arms the one-shot foreground helper.
-                    ownerManualRestartRequested=true;
+                    // ONLY the explicit user Start changes a persisted Stop
+                    // into audible mode. A repeated Start while already active
+                    // must not unnecessarily kill music or reset its queue.
+                    boolean switchingFromStop=ownerManualStopped;
+                    setNextTrackManualStop(activity,false);
+                    ownerManualRestartRequested=switchingFromStop;
                     start();
                 }
                 @Override public void start() {
-                    // Start changes permission for NEW sources only. Existing
-                    // player/decoder, MediaPeriod and original position stay intact.
-                    setNextTrackManualStop(activity,false);
+                    // Called after login/verification as well. Never silently
+                    // override a manually stopped original-audio mode.
+                    // Backend signed prefetch remains independently enabled.
                     ownerManualStartSong=null;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
-                    ownerAutoStartStatus=control.enabled()?"ВКЛ":"ПРОВЕРКА";
+                    ownerAutoStartStatus=ownerManualStopped?"ВЫКЛ"
+                        :control.audibleEnabled()?"ВКЛ":"ПРОВЕРКА";
                     syncCustomerSongState();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
