@@ -42,6 +42,7 @@ class CombinedSource(unittest.TestCase):
             "android/native-yandex-hooklab/ci/test_a1_480_combined_source_contract.py",
             "android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py",
             "android/native-yandex-hooklab/ci/a1_480_private_exact_cache_factory_target.py",
+            "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
             "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java",
             "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeModeAudioCacheKeyScope.java",
             "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeFileInfoUrlCapture.java",
@@ -57,6 +58,14 @@ class CombinedSource(unittest.TestCase):
             "docs/android/A1-479-HONOR50-24025604-ACOUSTIC-NO-GO-20261219.md",
         }
         self.assertFalse(changed-allow,"Unreviewed source changed: "+repr(changed-allow))
+    def test_owner_packer_allows_only_this_version_and_update_existing(self):
+        packer=(ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
+        self.assertIn('A1_480_RESTART_BRANCH="work/android-a1-480-upload-ui-and-single-player-20261219"',packer)
+        self.assertIn("(A1_480_RESTART_BRANCH, 24025606)",packer)
+        self.assertNotIn("(A1_480_RESTART_BRANCH, 24025605)",packer)
+        self.assertIn('os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL")!="0"',packer)
+        self.assertIn('os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic"',packer)
+        self.assertIn("not build_only",packer)
     def test_two_buttons_remain_one_modeswitch(self):
         src=(JAVA/"ExitCallsiteWitness.java").read_text(encoding="utf-8")
         self.assertIn("installA1480ExactAudioCacheKeyFactory(loader);",src)
