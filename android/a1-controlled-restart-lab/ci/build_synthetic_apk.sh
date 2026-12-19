@@ -39,7 +39,7 @@ with ZipFile(out) as packaged:
     assert packaged.testzip() is None
     assert packaged.read("classes.dex")[:4]==b"dex\n"
     assert b"TrampolineActivity" in packaged.read("classes2.dex")
-    assert packaged.read("classes2.dex")[:4]==b"dex\\n"
+    assert packaged.read("classes2.dex")[:4]==b"dex\n"
 PY
 "$tools/zipalign" -f -p 4 "$work/with-dex.apk" "$work/aligned.apk"
 keytool -genkeypair -noprompt -storetype PKCS12 \
