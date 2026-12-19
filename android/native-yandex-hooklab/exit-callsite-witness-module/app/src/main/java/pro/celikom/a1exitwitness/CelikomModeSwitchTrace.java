@@ -64,6 +64,15 @@ final class CelikomModeSwitchTrace {
      * replacement and is included in the owner's diagnostic export.
      */
     static void recordSourceEvidenceAtModeTap(Context context,String[] events) {
+        recordSourceEvidence(context,events,"OWN_UI_MODE_BOUNDARY");
+    }
+
+    /** A1-477: capture new MAIN process readings BEFORE snapshot is exported. */
+    static void recordSourceEvidenceAtExport(Context context,String[] events) {
+        recordSourceEvidence(context,events,"OWN_UI_EXPORT");
+    }
+
+    private static void recordSourceEvidence(Context context,String[] events,String origin) {
         if(context==null || events==null || events.length==0)return;
         try {
             Context own=context.getApplicationContext();
@@ -82,7 +91,7 @@ final class CelikomModeSwitchTrace {
                                 ||!event.matches("[A-Z0-9_-]+"))continue;
                         if(++retained>128)break;
                         String line="event=A1_476_DURABLE_SOURCE_READ"
-                            +";origin=OWN_UI_MODE_BOUNDARY;error="+event
+                            +";origin="+origin+";error="+event
                             +";wall_ms="+System.currentTimeMillis()
                             +";pid="+Process.myPid()+";thread=MAIN";
                         out.write((line+"\n").getBytes(StandardCharsets.UTF_8));
