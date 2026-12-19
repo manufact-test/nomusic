@@ -686,8 +686,8 @@ assert.ok(script.includes('if(data.status==="pending")'),
 
 
 // Mobile-only text must not inherit obsolete desktop guidance or auto-hyphens.
-const htmlLiteral=javaSource.match(/private static final String ORIGINAL_HTML = ("(?:\\\\.|[^"\\\\])*");/s);
-const cssLiteral=javaSource.match(/private static final String MOBILE_CSS = ("(?:\\\\.|[^"\\\\])*");/s);
+const htmlLiteral=javaSource.match(/private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s);
+const cssLiteral=javaSource.match(/private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");/s);
 assert.ok(htmlLiteral&&cssLiteral);
 const nativeHtml=JSON.parse(htmlLiteral[1]), mobileCss=JSON.parse(cssLiteral[1]);
 assert.ok(!nativeHtml.includes("Новые версии публикуются после ручной проверки"));
