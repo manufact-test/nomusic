@@ -13,7 +13,7 @@ import java.util.Arrays;
  * the private directory so the other process can read the previous inode.
  */
 final class DiagnosticFileSnapshot {
-    enum Section { MAIN, PASSPORT }
+    enum Section { MAIN, PASSPORT, MODE }
     private enum State { OK, MISSING, IO_ERROR, SHORT_READ }
     private final State state;
     private final byte[] retained;
