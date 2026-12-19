@@ -150,3 +150,23 @@ HONOR 50 Start первые 3 песни:
 
 **Rollback:** поскольку **нет APK**, установленное v24025604 и данные пользователя не затронуты. Для отката исходников этой ветки — взять неизменный `d46c52eb596ace7f8b0ddcede789cf4580443a0a` как точный installed baseline или `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` для GOLDEN; копировать нужную полную сборочную цепочку и собирать подписанную owner UPDATE_EXISTING только с versionCode выше установленного. Никакого uninstall / downgrade / clear data.
 
+
+
+## A1-480 продолжение — cache-key исследование, сборочная диагностика (19.12.2026)
+
+**Предварительный кандидат:** `v24025605` — только *зарезервирован для возможной единой Stop+Start APK*. **Сейчас APK НЕТ, versionCode внутри собранного APK НЕ изменён.** Нельзя считать 24025605 выпущенным. Установленный на HONOR 50 `v24025604` source commit `d46c52eb596ace7f8b0ddcede789cf4580443a0a`. База кода рабочей ветки `6827056e0b4d5e92d2874aa9c08c267739d6ccf8`; protected GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`.
+
+**Причина продолжения:** установленная APK уже перезапускает MAIN и выполняет раннее Start. Устаревшие audio bytes вероятно читаются из mode-unspecific Yandex cache / неактуального DataSpec. Это **гипотеза**, пока не подтверждены cache-key и first open текущей песни. Снимать edition/period gate или очищать кеш запрещено.
+
+**Новые файлы и прямые изменения:**
+- `android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py` — новый только read-only приватный DEX-анализ подписанного publisher XAPK: проверяет уникальное поле `UC2 DataSpec`, число чтений его String-кандидата, конструктор и классы-потребители; имена полей/контент/URL наружу не пишет, не устанавливает runtime hooks.
+- `android/native-yandex-hooklab/ci/test_a1_480_combined_source_contract.py` — новый независимый A1-480 gate: защищённые GOLDEN Java byte-for-byte, основной audio source неизменен от baseline, только перечисленные изменённые Android UI/CI файлы. **Важно:** исторический `test_a1_479_mode_bootstrap_contract.py` использовал whitelist только A1-479 и не должен применяться ко всем новым файлам.
+- `.github/workflows/android-a1-480-upload-native-compile-only.yml` — полная компиляция только после генерации ephemeral publisher ABI; перед ней read-only UC2 audit. Перенос аудита после установки pinned `aapt`/`apksigner`, иначе signed verifier даёт `ANDROID_SDK_TOOLS_UNAVAILABLE` (ошибка конфигурации CI, не аудио).
+- `.github/workflows/android-a1-480-fast-java-compile-no-apk.yml` — **удалён**: старый быстрый CI не генерировал приватный `PrivateMediaItemSessionProducerTarget.java` и закономерно не мог скомпилировать `ExitCallsiteWitness`; такой CI был ложным красным.
+- Сохранены предшествующие файлы мобильной загрузки версии (перечислены выше), **GOLDEN и ранний Stop/Start source не тронуты**.
+
+**Известные workflow результаты до этого checkpoint:** `50532720721` UI upload PASS; `50532720846` compile FAIL из-за отсутствующего сгенерированного приватного класса в неправильном «fast compile»; `50532720766` FAIL из-за исторического narrow A1-479 whitelist; `50534319667` FAIL из-за порядка запуска signed-audit до установки Android SDK tools. Эти сборки не создавали APK и не связаны с телефоном.
+
+**Дальнейший gate:** получить позитивный результат signed DataSpec cache-key analysis и полный native source compile, затем доказать, что mode-specific key соответствует *реальному* `CacheDataSource` в одном плеере. Отрицательный или неуникальный результат — жёсткий NO-GO для изменений ключа. Только после этого возможны симметричный Stop+Start cache-key isolation, тесты, единая owner-signed private APK. Секреты, данные пользователя и cached content не очищать.
+
+**Rollback:** исходный код `v24025604` коммит `d46c52eb596ace7f8b0ddcede789cf4580443a0a`, защищённый GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`. Данная работа не генерировала APK, установленный телефон и его данные не изменились; будущий аварийный owner UPDATE_EXISTING обязан иметь signer предыдущей версии и новый повышенный versionCode, никакого uninstall/clear data.
