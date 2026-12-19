@@ -54,6 +54,9 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertIn("if(!ownerManualRestartRequested || ownerManualStopped || control==null",hook)
         self.assertIn("ownerManualRestartRequested=false;",hook)
         self.assertIn("requestAfterExplicitAuthorizedStart(",hook)
+        self.assertIn("ownerManualRestartRequested=false; // never replay after later login",hook)
+        self.assertIn("ownerManualRestartRequested=false; // no delayed surprise restarts",hook)
+        self.assertIn('if(!"enabled".equals(code))ownerManualRestartRequested=false;',hook)
         self.assertIn("maybeRestartAfterExplicitManualStart(activity,control);",hook)
 
     def test_helper_targets_only_exact_own_main_pid(self):
