@@ -1,5 +1,6 @@
 name: CELIKOM A1-464 own-process shadow Stop explicit Start private candidate
 # Explicit owner-authorized single private build attempt; no public release.
+# A1-464 final-source retry supersedes any earlier candidate lacking final host DEX gate.
 on:
   push:
     branches:
