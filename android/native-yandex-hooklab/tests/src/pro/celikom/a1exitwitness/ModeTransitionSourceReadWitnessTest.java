@@ -44,6 +44,16 @@ public final class ModeTransitionSourceReadWitnessTest {
         yes(w.firstPositiveRead(alternate,7,true,2L,false).contains("KIND_CELIKOM"),
                 "native alternate positive read");
 
+        // DataSource hooks never write disk. Explicit UI mode taps drain
+        // bounded first-open/read evidence before old MAIN PID is terminated.
+        String[] durable=w.drainForModeBoundary();
+        yes(durable.length>=6,"bounded mode-tap evidence");
+        yes(durable[0].startsWith("OPEN_SRC_"),"first source open retained");
+        yes(java.util.Arrays.stream(durable).anyMatch(x ->
+            x.startsWith("READ_") && x.contains("READ_STOP_READ_EPOCH_2")),
+            "Stop read survives UI flush");
+        yes(w.drainForModeBoundary().length==0,"drain exactly once");
+
         // Identity, not Object.equals; no event flood under heavy selection.
         Object a=new String("same");
         Object b=new String("same");
