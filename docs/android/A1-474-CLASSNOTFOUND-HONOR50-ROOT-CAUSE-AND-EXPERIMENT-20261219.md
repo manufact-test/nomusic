@@ -41,3 +41,11 @@ A1-474 signed build workflow: `.github/workflows/android-a1-474-framework-restar
 4. Export CELIKOM diagnosis. ADB crash log only if actual system crash recurs; no more repeated full setup for owner.
 
 The experimental process/classloader fix is *independent* from the shared Stop/Start source-lifetime hypothesis.
+
+## Completed CI and verified signed files (2026-12-19)
+
+**A1-474 trial 24025600:** GitHub Actions run [50513531155](https://github.com/manufact-test/nomusic/actions/runs/50513531155) both `validate-private-target-generators=SUCCESS` and `build-and-deliver=SUCCESS`. Provenance source `1760e7681bab1c7a54ab90a8a02cb1961dbb3d4c`; APK `CELIKOM-A1-474-24025600-STOP-START-RESTART-TEST.apk` size `72052774`, SHA256 `425a389c023c743bc5d68355083669f12e95ce82142f7aec9e8d69a095c16533`. Artifact 17319614333. Package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, installer mode `UPDATE_EXISTING`. Actual APK ZIP has `AndroidManifest.xml` UTF-16LE `android.app.Activity` and `:celikom_restart`; old `CelikomRestartTrampolineActivity` **absent from signed host manifest**. Embedded single Xposed module DEX contains `installOwnFrameworkRestartHelperHook`, `HELPER_ONCREATE_ACK`, `MAIN_PID_VERIFIED`. This checks packing only, **not HONOR 50 runtime**.
+
+**GOLDEN recovery 24025601:** Independent recovery branch from pre-experiment v24025599: GitHub Actions run [50513624415](https://github.com/manufact-test/nomusic/actions/runs/50513624415) both jobs `SUCCESS`. Provenance source `258f0d32819af8bbdb2240ebc96fe1f6dddd1da1`; APK `CELIKOM-A1-474-RECOVERY-24025601-GOLDEN-RECOVERY.apk`, size `72028140`, SHA256 `436d726a41a93f048c3b0f8a5bf9c52b122e1a82b154727bb7fe173c2f654d64`. Artifact 17320332305. Signer and package match trial; `UPDATE_EXISTING`; original single `classes.dex`, no A1-474 helper. Exact protected audio sources verified unchanged from immutable GOLDEN.
+
+Both ZIP artifacts passed CRC verification; both APKs passed CRC verification and CI signature/provenance checks. Neither app was installed or listened to in CI; `native_runtime_tested=false`. Do not describe Stop or Start as acoustically resolved until user retests actual HONOR 50.
