@@ -138,7 +138,7 @@ jobs:
           python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
           python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
           python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target"; do
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
             test -s "$target"
           done
           grep -q "ITEM_LOGICAL_ID" "$item_target"
