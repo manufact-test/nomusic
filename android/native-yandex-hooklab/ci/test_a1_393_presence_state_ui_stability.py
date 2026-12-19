@@ -190,16 +190,16 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn("const duplicate=!refreshing&&", render)
         self.assertIn(".includes(presence)", render)
         self.assertIn("effectiveStatus===", render)
-        self.assertIn("suggestButton.disabled=!canOpenStatusPanel", render)
-        self.assertIn("uploadButton.disabled=!canOpenStatusPanel", render)
+        self.assertIn("suggestButton.disabled=!canOpenSuggest", render)
+        self.assertIn("uploadButton.disabled=!canOpenUpload", render)
 
     def test_primary_ctas_are_never_hidden_and_only_disabled_by_permissions(self):
         js = PANEL.split("private static final String NATIVE_JS =", 1)[1]
         render = self.between(js, "function renderCurrentSong", "function accountView")
         self.assertIn("suggestButton.hidden=false", render)
         self.assertIn("uploadButton.hidden=false", render)
-        self.assertIn("suggestButton.disabled=!canOpenStatusPanel", render)
-        self.assertIn("uploadButton.disabled=!canOpenStatusPanel", render)
+        self.assertIn("suggestButton.disabled=!canOpenSuggest", render)
+        self.assertIn("uploadButton.disabled=!canOpenUpload", render)
         self.assertIn("aria-disabled", render)
         self.assertNotIn("suggestButton.hidden=!canSuggest", render)
         self.assertNotIn("uploadButton.hidden=!canUpload", render)
