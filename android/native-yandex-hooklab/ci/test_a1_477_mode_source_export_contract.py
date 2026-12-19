@@ -23,7 +23,7 @@ class ModeSourceExportContract(unittest.TestCase):
         trace=source("CelikomModeSwitchTrace.java")
         method=witness.split(
             "private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin)",1
-        )[1].split("private ",1)[0]
+        )[1].split("    /** Network-worker bridge",1)[0]
         self.assertIn("recordSourceEvidenceAtExport(", method)
         self.assertIn("MODE_TRANSITION_READ_WITNESS.drainForModeBoundary()",method)
         self.assertLess(method.index("recordSourceEvidenceAtExport("),
@@ -60,7 +60,7 @@ class ModeSourceExportContract(unittest.TestCase):
                 if name.startswith("CelikomOwnedRestart") or name.startswith("CelikomRestart"):
                     old=subprocess.check_output(
                         ["git","show",
-                         "experiment/android-a1-476-convergence-source-proof-v24025602-20261219:"
+                         "76f05ec0e764198517a8205562d797482c2ea468:"
                          + str((MOD/name).relative_to(ROOT))],
                         cwd=ROOT)
                 else:
