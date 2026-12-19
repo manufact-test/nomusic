@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""A1-470 source parity: preserve signed GOLDEN 24025593 audio, restart-only trial."""
+import unittest
+import subprocess
+from pathlib import Path
+BASE="8bd2a7cc278f32ded8a262bb14a4026bf42847b7"
+ROOT=Path(__file__).resolve().parents[3]
+MOD=Path("android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness")
+CI=Path("android/native-yandex-hooklab/ci")
+def java(name):
+    return (ROOT/MOD/name).read_text(encoding="utf-8")
+class GoldenRestartOnly(unittest.TestCase):
+    def test_exact_v24025593_audio_untouched(self):
+        for name in ("CelikoFileInfoResponsePatcher.java","NativeOwnerControlPlane.java",
+                     "CelikoCipherPassthrough.java","FileInfoGrantCache.java",
+                     "NativeFileInfoReplacementPolicy.java","FckResponseConstructorContract.java",
+                     "FckResponseBodyContract.java","FileInfoPlaybackCorrelation.java",
+                     "NativeRendererStreamEvidence.java","NativePublisherTransport.java"):
+            with self.subTest(name=name):
+                original=subprocess.check_output(
+                    ["git","show",f"{BASE}:{MOD/name}"],cwd=ROOT)
+                self.assertEqual((ROOT/MOD/name).read_bytes(),original)
+        self.assertIn("MAX_ORIGINAL_SNAPSHOTS=64",java("CelikoFileInfoResponsePatcher.java"))
+        self.assertIn("restorePreviouslyPatched(Object body)",java("CelikoFileInfoResponsePatcher.java"))
+        self.assertNotIn("audibleRequested",java("NativeOwnerControlPlane.java"))
+    def test_only_four_approved_java_files_changed(self):
+        diff=set(subprocess.check_output(
+            ["git","diff","--name-only",BASE,"HEAD","--",str(MOD)],
+            cwd=ROOT,text=True).splitlines())
+        self.assertEqual(diff,{str(MOD/n) for n in
+            ("ExitCallsiteWitness.java","NativeCelikomWebPanel.java",
+             "CelikomOwnedRestartRequest.java","CelikomRestartTrampolineActivity.java")})
+    def test_only_direct_tap_triggers_restart(self):
+        w,p=java("ExitCallsiteWitness.java"),java("NativeCelikomWebPanel.java")
+        self.assertIn("ownerManualRestartRequested=ownerManualStopped;",w)
+        self.assertIn("CelikomOwnedRestartRequest.cancel(activity);",w)
+        self.assertIn("NEXT_TRACK_ONLY_PLAYER_UNTOUCHED",w)
+        self.assertIn("control.stop();",w)
+        self.assertIn("if(!ownerManualRestartRequested || ownerManualStopped || control==null",w)
+        self.assertIn("|| !control.enabled())return;",w)
+        self.assertIn('.edit().putBoolean("manual_stop",false).commit();',w)
+        self.assertIn("MODE_PERSIST_FAILED_NO_RESTART",w)
+        self.assertIn("maybeRestartAfterExplicitManualStart(activity,control);",w)
+        self.assertIn('if("enabled".equals(code))\n                maybeRestartAfterExplicitManualStart(activity,control);',w)
+        self.assertNotIn("audibleRequested",w)
+        self.assertNotIn("requestAudible(",w)
+        self.assertEqual(w.count("CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)"),2)
+        self.assertIn("default void startFromOwnerTap() {start();}",p)
+        self.assertEqual(p.count("commands.startFromOwnerTap();"),1)
+        self.assertEqual(p.count("commands.start();"),2)
+    def test_own_activity_identity_one_shot(self):
+        a,r=java("CelikomRestartTrampolineActivity.java"),java("CelikomOwnedRestartRequest.java")
+        for term in ('info.uid == Process.myUid()','pkg.equals(info.processName)',
+                     'consumed_token','Process.killProcess(mainPid);','Process.killProcess(helperPid);'):
+            self.assertIn(term,a)
+        self.assertIn("authorized_token",r)
+        self.assertIn("activity.getWindow().getDecorView().isShown()",r)
+        self.assertNotIn("forceStopPackage",a+r)
+    def test_additive_packer_branch_locked(self):
+        s=(ROOT/CI/"owner_2025_lspatch2_namespaced_clone_arm13.py").read_text()
+        self.assertIn('RESTART_BRANCH="experiment/android-a1-470-golden-24025593-stop-start-restart-20261219"',s)
+        self.assertIn("int(VERSION)<=24025593",s)
+        self.assertIn("append_restart_activity(changed,base_split=True)",s)
+        self.assertIn("append_owned_dex(single,owned_dex.read_bytes(),unsigned",s)
+        self.assertIn("A1_463_SIGNED_OUTER_OR_VENDOR_MEMBER_DRIFT",s)
+if __name__=="__main__":
+    unittest.main()
