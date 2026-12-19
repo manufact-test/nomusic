@@ -549,8 +549,22 @@ def a1_463_append_signed_own_host_dex(single,work,key):
     if manifest.returncode:
         stop("A1_463_SIGNED_MANIFEST_DUMP_UNAVAILABLE")
     component="pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity"
-    if (manifest.stdout.count(component)!=1 or
-            manifest.stdout.count(":celikom_restart")!=1):
+    # aapt xmltree prints both a typed string AND "(Raw: \"...\")"
+    # on ONE attribute line. Counting substring occurrences would reject a
+    # correctly registered single Activity (observed in Android aapt format).
+    rows=manifest.stdout.splitlines()
+    name_attributes=[line for line in rows
+                     if "A: android:name(" in line and component in line]
+    process_attributes=[line for line in rows
+                        if "A: android:process(" in line
+                        and ":celikom_restart" in line]
+    print("A1_463_SIGNED_HELPER_XMLTREE_ATTRIBUTE_COUNTS "+json.dumps({
+        "name_attribute_rows":len(name_attributes),
+        "process_attribute_rows":len(process_attributes),
+        "name_substring_occurrences":manifest.stdout.count(component),
+        "process_substring_occurrences":manifest.stdout.count(":celikom_restart"),
+        "raw_manifest_logged":False},sort_keys=True),flush=True)
+    if len(name_attributes)!=1 or len(process_attributes)!=1:
         stop("A1_463_OWN_HELPER_NOT_REGISTERED_IN_SIGNED_HOST")
     print("A1_463_SIGNED_OUTER_HELPER_COMPONENT_AND_DEX_VERIFIED",flush=True)
     return aligned,dex_slot
