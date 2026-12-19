@@ -118,6 +118,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
     private void abort(String reason) {
         Log.w(TAG, "ABORT_" + reason);
         finish();
+        handler.postDelayed(() -> Process.killProcess(Process.myPid()), 400L);
     }
 
     /** User action remains available if an OEM blocks the automatic relaunch. */
@@ -134,6 +135,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             try {
                 startActivity(launcher);
                 finish();
+                handler.postDelayed(() -> Process.killProcess(Process.myPid()), 1200L);
             } catch (RuntimeException ignored) {
                 Log.w(TAG, "USER_LAUNCH_FAILED");
             }
