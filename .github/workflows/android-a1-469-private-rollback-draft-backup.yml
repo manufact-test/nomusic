@@ -1,0 +1,58 @@
+name: CELIKOM A1-469 UNPUBLISHED exact signed APK rollback draft backup
+on:
+  push:
+    branches:
+      - fix/android-a1-469-fileinfo-original-fallback-20261219
+    paths:
+      - .github/workflows/android-a1-469-private-rollback-draft-backup.yml
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  archive-exact-signed-apk-as-draft:
+    if: github.ref_name == 'fix/android-a1-469-fileinfo-original-fallback-20261219'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and hash-verify the exact tested signed 24025593 binary
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/owner-rollback"
+          gh run download 50494787239 -R manufact-test/nomusic -n celikom-a1-469-24025593-fileinfo-fallback-private -D "$RUNNER_TEMP/owner-rollback"
+          apk="$RUNNER_TEMP/owner-rollback/CELIKOM-A1-469-24025593-FILEINFO-FALLBACK-TEST.apk"
+          test -s "$apk"
+          printf '%s  %s\n' '58f67088c4f074f1935e9b727f724eff006504ae99248576ca9f64e7a9bba298' "$apk" | sha256sum --check
+          python3 - "$RUNNER_TEMP/owner-rollback/BUILD-PROVENANCE.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert str(p["version_code"])=="24025593"
+          assert p["install_mode"]=="UPDATE_EXISTING"
+          assert p["package_name"]=="pro.celikom.yandex.nativeclonelab"
+          assert p["owner_signer_verified"] is True
+          assert p["apk_sha256"]=="58f67088c4f074f1935e9b727f724eff006504ae99248576ca9f64e7a9bba298"
+          print("A1_469_EXACT_SIGNED_APK_AND_PROVENANCE_VERIFIED")
+          PY
+      - name: Create DRAFT only; never publish or promote
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="celikom-a1-469-v24025593-honor50-audio-rollback"
+          if gh release view "$tag" -R manufact-test/nomusic >/dev/null 2>&1; then
+            echo "Draft tag already exists; leave untouched"
+          else
+            gh release create "$tag" \
+              "$RUNNER_TEMP/owner-rollback/CELIKOM-A1-469-24025593-FILEINFO-FALLBACK-TEST.apk" \
+              -R manufact-test/nomusic \
+              --draft \
+              --target 8bd2a7cc278f32ded8a262bb14a4026bf42847b7 \
+              --title "UNPUBLISHED rollback — CELIKOM Android 24025593 owner multitrack audio" \
+              --notes "PRIVATE DRAFT, NEVER PUBLISH WITHOUT OWNER PERMISSION. Owner confirmed several CELIKOM songs audible and switching normally BEFORE and AFTER a Stop/Start attempt. Stop still FAILS to switch actual audible source, so this is a RECOVERED AUDIO BASELINE, NOT A FULL WORKING START/STOP RELEASE. Verified APK SHA256: 58f67088c4f074f1935e9b727f724eff006504ae99248576ca9f64e7a9bba298. Exact original source/build commit 8bd2a7cc278f32ded8a262bb14a4026bf42847b7. UPDATE_EXISTING only; do not uninstall or clear app data."
+          fi
+          gh release view "$tag" -R manufact-test/nomusic --json isDraft,assets,tagName,url \
+            --jq 'if .isDraft and (.assets | length)==1 then "CELIKOM_A1_469_DRAFT_UNPUBLISHED_EXACT_APK_BACKUP_OK " + .url else error("not a single-asset unpublished draft") end'
