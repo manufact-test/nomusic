@@ -72,6 +72,8 @@ final class NativeA1481ForensicJournal {
                 .putLong("seen_generation",updated?-1:p.getLong("seen_generation",-1))
                 .putInt("selected_after_switch",updated?0:p.getInt("selected_after_switch",0))
                 .putString("last_selected",updated?"":p.getString("last_selected",""))
+                .putString("last_catalogue",updated?"":p.getString("last_catalogue",""))
+                .putBoolean("last_identity_verified",updated?false:p.getBoolean("last_identity_verified",false))
                 .putString("events",append(updated?"":p.getString("events",""),event))
                 .commit(); // process may be restarted soon; not an audio thread
         } catch(Throwable ignored) { }
@@ -92,6 +94,8 @@ final class NativeA1481ForensicJournal {
                 .putLong("switch_ordinal",ordinal)
                 .putInt("selected_after_switch",0)
                 .putString("last_selected","")
+                .putString("last_catalogue","")
+                .putBoolean("last_identity_verified",false)
                 .putString("events",append(p.getString("events",""),event))
                 .commit();
         } catch(Throwable ignored) { }
@@ -107,14 +111,21 @@ final class NativeA1481ForensicJournal {
             return result.toString();
         }catch(Exception failure){return "";}
     }
+    private static String catalogue(String status) {
+        if("approved".equals(status))return "APPROVED";
+        if("pending".equals(status))return "PENDING";
+        if("none".equals(status))return "NONE";
+        if("checking".equals(status))return "CHECKING";
+        return "UNKNOWN";
+    }
     static synchronized void selectedUiSnapshot(Context context,String mediaId,String publisherId,
-            long ownerEpoch,long revision,String playback,boolean enabled) {
+            long ownerEpoch,long revision,String playback,boolean enabled,
+            String catalogueStatus,boolean verifiedIdentity,boolean freshFileInfoGrant) {
         if(context==null||mediaId==null||mediaId.isEmpty())return;
         try {
             SharedPreferences p=prefs(context);
             if(p.getLong("switch_ordinal",0)<1)return;
             int ordinal=p.getInt("selected_after_switch",0);
-            if(ordinal>=3)return;
             String salt=p.getString("salt","");
             if(salt.isEmpty()){
                 byte[] random=new byte[16];new SecureRandom().nextBytes(random);
@@ -122,29 +133,44 @@ final class NativeA1481ForensicJournal {
                 for(byte b:random)hex.append(String.format(Locale.ROOT,"%02x",b&255));
                 salt=hex.toString();
             }
-            String digest=fingerprint(salt,mediaId,publisherId);
-            if(digest.isEmpty()||digest.equals(p.getString("last_selected","")))return;
-            ordinal++;
+            // Only selected MediaSession ID participates in track identity.
+            // Publisher ID may arrive later; never count that as another song.
+            String digest=fingerprint(salt,mediaId,"");
+            if(digest.isEmpty())return;
+            boolean firstForSong=!digest.equals(p.getString("last_selected",""));
+            if(firstForSong&&ordinal>=3)return;
+            String observedStatus=catalogue(catalogueStatus);
+            boolean statusChanged=!observedStatus.equals(p.getString("last_catalogue",""));
+            boolean becameVerified=verifiedIdentity&&!p.getBoolean("last_identity_verified",false);
+            if(!firstForSong&&!becameVerified&&!statusChanged)return;
             String safePlayback="paused".equals(playback)?"PAUSED":
                 "playing".equals(playback)?"PLAYING":
                 "buffering".equals(playback)?"BUFFERING":"UNKNOWN";
-            String event=stamp("stage=SELECTED_UI_SNAPSHOT;selected_vs_prefetch=UI_SELECTED_ONLY"
-                +";first_selected_snapshot_after_switch="+(ordinal==1?"YES":"NO")
+            String stage=firstForSong?"SELECTED_UI_SNAPSHOT":"SELECTED_CATALOGUE_UPDATE";
+            if(firstForSong)ordinal++;
+            String event=stamp("stage="+stage
+                +";selected_vs_prefetch=UI_SELECTED_ONLY"
+                +";first_selected_snapshot_after_switch="+(firstForSong&&ordinal==1?"YES":"NO")
                 +";first_datasource_open_after_switch=UNPROVEN"
                 +";selected_ordinal="+ordinal+";track_fingerprint="+digest
-                +";issuer_track_id="+(publisherId==null||publisherId.isEmpty()?"UNPROVEN":"HASHED_ONLY")
+                +";issuer_track_id="+(verifiedIdentity?"VERIFIED_CATALOGUE":"UNPROVEN")
                 +";issuer_edition=UNPROVEN;period_uid=UNPROVEN"
-                +";fileinfo_signed_grant=UNJOINED;cachekey_factory=UNJOINED"
-                +";datasource_open_read=UNJOINED;decoder_binding=UNJOINED"
+                +";catalogue_status="+observedStatus
+                +";current_fileinfo_grant_observed="+(freshFileInfoGrant?"YES":"NO")
+                +";fileinfo_to_decoder_join=UNPROVEN"
+                +";cachekey_factory=UNJOINED;datasource_open_read=UNJOINED"
+                +";decoder_binding=UNJOINED"
                 +";mode_intent="+(enabled?"START":"STOP")
                 +";playback="+safePlayback+";owner_epoch="+ownerEpoch
                 +";song_revision="+revision
                 +";verdict=UNPROVEN_NO_SELECTED_SOURCE_TO_DECODER_JOIN");
             p.edit().putString("salt",salt).putString("last_selected",digest)
+                .putString("last_catalogue",observedStatus)
+                .putBoolean("last_identity_verified",verifiedIdentity)
                 .putInt("selected_after_switch",ordinal)
                 .putString("events",append(p.getString("events",""),event))
-                .apply(); // UI snapshot, no decoder/audio callback
-        }catch(Throwable ignored) { }
+                .apply(); // UI snapshot, never a decoder/audio callback
+        } catch(Throwable ignored) { }
     }
     static void export(Context context,OutputStream output) throws IOException {
         if(context==null||output==null)return;
