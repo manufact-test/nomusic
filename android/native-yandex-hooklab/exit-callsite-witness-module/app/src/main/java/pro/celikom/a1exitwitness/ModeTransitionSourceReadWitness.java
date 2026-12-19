@@ -1,0 +1,155 @@
+package pro.celikom.a1exitwitness;
+
+import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+/**
+ * A1-476 passive per-DataSource first-positive-read witness.
+ *
+ * It neither calls the player nor reads bytes. Exact, process-local matching of
+ * a URL from a SUCCESSFULLY patched FileInfo DTO against an opened UC2 Uri is
+ * the only FileInfo-based proof of CELIKOM. Any other URL is UNKNOWN, NEVER
+ * assumed ORIGINAL. The native alternate route is independently positive only
+ * when its own read returned > 0. No URL, track ID, payload or credential is
+ * logged or retained (only ephemeral SHA-256 digests and weak object identity).
+ *
+ * A source setter generation is reported only after the existing exact
+ * player/period/factory witness verifies that same DataSource reference.
+ * Hook failures are fail-open with respect to the publisher, fail-UNKNOWN here.
+ */
+final class ModeTransitionSourceReadWitness {
+    private static final int MAX_SOURCES = 96;
+    private static final int MAX_GRANTS = 64;
+    private static final int MAX_EVENTS = 128;
+    private static final int MAX_EVENTS_PER_EPOCH = 48;
+
+    private static final class GrantDigest {
+        final byte[] digest;
+        final long epoch;
+        GrantDigest(byte[] digest,long epoch) { this.digest=digest; this.epoch=epoch; }
+    }
+
+    private static final class Source {
+        final WeakReference<Object> ref;
+        final long id;
+        long selectionGeneration=-1L;
+        long openedEpoch=-1L;
+        boolean openedEnabled;
+        boolean openObserved;
+        boolean readObserved;
+        String kind="UNKNOWN";
+        Source(Object obj,long id) { this.ref=new WeakReference<>(obj); this.id=id; }
+    }
+
+    private final ArrayList<GrantDigest> grants=new ArrayList<>();
+    private final ArrayList<Source> sources=new ArrayList<>();
+    private long nextSource;
+    private long lastEpoch=Long.MIN_VALUE;
+    private int epochEvents;
+    private int totalEvents;
+
+    private static byte[] digest(String url) {
+        if(url==null || url.length()>2048) return null;
+        try {
+            return MessageDigest.getInstance("SHA-256")
+                .digest(url.getBytes(StandardCharsets.UTF_8));
+        } catch(Throwable failure) { return null; }
+    }
+
+    synchronized void successfulDtoPatch(String url,long epoch) {
+        byte[] value=digest(url);
+        if(value==null) return;
+        for(int i=grants.size()-1;i>=0;i--)
+            if(Arrays.equals(grants.get(i).digest,value)) grants.remove(i);
+        grants.add(new GrantDigest(value,epoch));
+        if(grants.size()>MAX_GRANTS) grants.remove(0);
+    }
+
+    private boolean exactlyPatched(String uri) {
+        byte[] value=digest(uri);
+        if(value==null) return false;
+        for(GrantDigest grant:grants)
+            if(Arrays.equals(grant.digest,value)) return true;
+        return false;
+    }
+
+    private Source find(Object instance) {
+        if(instance==null) return null;
+        for(Source source:sources)
+            if(source.ref.get()==instance) return source;
+        return null;
+    }
+
+    private Source ensure(Object instance) {
+        if(instance==null) return null;
+        Source found=find(instance);
+        if(found!=null)return found;
+        for(int i=sources.size()-1;i>=0;i--)
+            if(sources.get(i).ref.get()==null) sources.remove(i);
+        if(sources.size()>=MAX_SOURCES) sources.remove(0);
+        Source source=new Source(instance,++nextSource);
+        sources.add(source);
+        return source;
+    }
+
+    /** Called only when the existing exact setter + active Factory identity passed. */
+    synchronized void exactSelectedSource(Object dataSource,long setterGeneration) {
+        if(dataSource==null || setterGeneration<0L)return;
+        Source source=ensure(dataSource);
+        if(source!=null)source.selectionGeneration=setterGeneration;
+    }
+
+    private boolean permit(long epoch) {
+        if(epoch!=lastEpoch) {
+            lastEpoch=epoch;
+            epochEvents=0;
+        }
+        if(totalEvents>=MAX_EVENTS || epochEvents>=MAX_EVENTS_PER_EPOCH)
+            return false;
+        totalEvents++;epochEvents++;
+        return true;
+    }
+
+    private static String mode(boolean enabled) { return enabled?"START":"STOP"; }
+
+    /**
+     * Called AFTER a successful original publisher open() or native alternate
+     * open(), using the mode captured immediately BEFORE the I/O attempt.
+     */
+    synchronized String opened(Object dataSource,String actualUc2Uri,
+            boolean nativeAlternate,long ownerEpoch,boolean ownerEnabled) {
+        Source source=ensure(dataSource);
+        if(source==null)return null;
+        source.openObserved=true;
+        source.readObserved=false;
+        source.openedEpoch=ownerEpoch;
+        source.openedEnabled=ownerEnabled;
+        source.kind=nativeAlternate || exactlyPatched(actualUc2Uri)
+            ?"CELIKOM":"UNKNOWN";
+        if(!permit(ownerEpoch))return null;
+        return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
+            +"_OPEN_"+mode(ownerEnabled)+"_EPOCH_"+ownerEpoch
+            +"_KIND_"+source.kind
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
+    }
+
+    /** Called only for a positive actual byte read; reports each open once. */
+    synchronized String firstPositiveRead(Object dataSource,int bytes,
+            boolean nativeAlternate,long observedEpoch,boolean ownerEnabled) {
+        if(dataSource==null || bytes<=0)return null;
+        Source source=ensure(dataSource);
+        if(source==null || source.readObserved)return null;
+        source.readObserved=true;
+        String kind=nativeAlternate?"CELIKOM":source.kind;
+        if(!permit(observedEpoch))return null;
+        return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
+            +"_OPEN_"+(source.openObserved?mode(source.openedEnabled):"UNKNOWN")
+            +"_OPEN_EPOCH_"+source.openedEpoch
+            +"_READ_"+mode(ownerEnabled)+"_READ_EPOCH_"+observedEpoch
+            +"_KIND_"+kind
+            +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
+    }
+}
