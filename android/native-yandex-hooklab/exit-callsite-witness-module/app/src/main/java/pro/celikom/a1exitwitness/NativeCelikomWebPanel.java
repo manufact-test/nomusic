@@ -32,6 +32,8 @@ import java.util.Set;
 final class NativeCelikomWebPanel {
     interface Commands {
         void start();
+        // Explicit UI Start only; login/verify auto-Start never cold restarts.
+        default void startFromOwnerTap() {start();}
         void stop();
         void restore();
         void exportDiagnostics();
@@ -579,7 +581,7 @@ final class NativeCelikomWebPanel {
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
-            "modeEnabled",control.enabled(),
+            "modeEnabled",control.audibleEnabled(),
             "canSuggest",canSuggest,
             "canUpload",canUpload),after,state);
     }
@@ -716,7 +718,7 @@ final class NativeCelikomWebPanel {
             if(afterInitial!=null&&revealed.compareAndSet(false,true))
                 afterInitial.run();
         };
-        send("snapshot",json("signed",control.hasSession(),"enabled",control.enabled()),()->{
+        send("snapshot",json("signed",control.hasSession(),"enabled",control.audibleEnabled()),()->{
             if(!control.hasSession()) {
                 clearCachedAccess();
                 clearAdminDisplay();
@@ -785,7 +787,7 @@ final class NativeCelikomWebPanel {
     private void pollManualStartMode(long action,int attempt) {
         if(action!=manualModeActionGeneration || dialog==null
                 || !dialog.isShowing() || !pageReady)return;
-        boolean active=control.enabled();
+        boolean active=control.audibleEnabled();
         send("mode-state",json("signed",control.hasSession(),"enabled",active));
         if(active)return;
         if(attempt>=6) {
@@ -823,7 +825,7 @@ final class NativeCelikomWebPanel {
                     send("mode-error",json("message","Войдите в аккаунт CELIKOM."));
                     return;
                 }
-                commands.start();
+                commands.startFromOwnerTap();
                 final long startAction=++manualModeActionGeneration;
                 ui.postDelayed(()->pollManualStartMode(startAction,0),500L);
                 ui.postDelayed(this::snapshot,1300L);
