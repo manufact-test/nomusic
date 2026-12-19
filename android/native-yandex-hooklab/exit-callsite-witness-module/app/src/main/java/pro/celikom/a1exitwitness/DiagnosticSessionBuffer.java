@@ -18,10 +18,15 @@ final class DiagnosticSessionBuffer {
     static final int PREFIX_CAP_BYTES = 32 * 1024;
     static final int TAIL_CAP_BYTES = SESSION_CAP_BYTES - PREFIX_CAP_BYTES;
     static final int MAX_LINE_BYTES = 4096;
+    static final int PRIORITY_CAP_BYTES = 96 * 1024;
 
     private final java.io.ByteArrayOutputStream prefix =
         new java.io.ByteArrayOutputStream(PREFIX_CAP_BYTES);
     private final ArrayDeque<byte[]> tail = new ArrayDeque<>();
+    // Independent exact control / FileInfo decisions: immune to noisy session tail eviction.
+    private final ArrayDeque<byte[]> priority = new ArrayDeque<>();
+    private int priorityBytes;
+    private long priorityDropped;
     private int tailBytes;
     private long tailDroppedBytes;
     private long tailDroppedEvents;
@@ -33,6 +38,9 @@ final class DiagnosticSessionBuffer {
     synchronized void start() {
         prefix.reset();
         tail.clear();
+        priority.clear();
+        priorityBytes = 0;
+        priorityDropped = 0L;
         tailBytes = 0;
         tailDroppedBytes = 0L;
         tailDroppedEvents = 0L;
@@ -56,6 +64,14 @@ final class DiagnosticSessionBuffer {
             truncatedEvents++;
         }
 
+        if (priorityEvent(line)) {
+            while (priorityBytes + encoded.length > PRIORITY_CAP_BYTES && !priority.isEmpty()) {
+                priorityBytes -= priority.removeFirst().length;
+                priorityDropped++;
+            }
+            priority.addLast(encoded);
+            priorityBytes += encoded.length;
+        }
         if (!prefixClosed && prefix.size() + encoded.length <= PREFIX_CAP_BYTES) {
             prefix.write(encoded, 0, encoded.length);
             return;
@@ -91,6 +107,12 @@ final class DiagnosticSessionBuffer {
                 + "_EVENTS_" + tailDroppedEvents + ";thread=OTHER");
         }
         for (byte[] event : tail) output.write(event);
+        line(output, "event=MAINLINE_SWITCH_PRIORITY_SECTION;origin=" + safeSection(section)
+            + ";error=BEGIN_RETAINED_" + priority.size()
+            + "_EVICTED_" + priorityDropped + ";thread=OTHER");
+        for (byte[] event : priority) output.write(event);
+        line(output, "event=MAINLINE_SWITCH_PRIORITY_SECTION;origin=" + safeSection(section)
+            + ";error=END;thread=OTHER");
         line(output, qualityLine(section));
     }
 
@@ -100,11 +122,28 @@ final class DiagnosticSessionBuffer {
             + "_TAIL_BYTES_" + tailBytes
             + "_TAIL_DROPPED_BYTES_" + tailDroppedBytes
             + "_TAIL_DROPPED_EVENTS_" + tailDroppedEvents
+            + "_PRIORITY_EVENTS_" + priority.size()
+            + "_PRIORITY_DROPPED_" + priorityDropped
+            + "_PRIORITY_BYTES_" + priorityBytes
             + "_TRUNCATED_EVENTS_" + truncatedEvents
             + "_TOTAL_EVENTS_" + totalEvents
             + "_TOTAL_INPUT_BYTES_" + totalInputBytes
             + "_SESSION_CAP_BYTES_" + SESSION_CAP_BYTES
             + ";thread=OTHER";
+    }
+
+    private static boolean priorityEvent(String line) {
+        if (line.startsWith("event=CUSTOMER_PUBLISHER_TRANSPORT;")
+                || line.startsWith("event=MAINLINE_OWNER_AUTO_START;")
+                || line.startsWith("event=AUDIO_FCK_REPLACEMENT;")) return true;
+        if (!line.startsWith("event=MAINLINE_PLAYBACK_TRACE;")) return false;
+        return line.contains(";stage=FILEINFO_REQUEST;")
+            || line.contains(";stage=FILEINFO_GRANT;")
+            || line.contains(";stage=DTO_PATCH;")
+            || line.contains(";stage=ORIGINAL_FALLBACK;")
+            || line.contains(";stage=GRANT_CACHE;outcome=HIT;")
+            || line.contains(";stage=GRANT_CACHE;outcome=COMPLETE_ACCEPTED;")
+            || line.contains(";stage=PREFETCH;outcome=OWNER_DISABLED;");
     }
 
     private static void line(OutputStream output, String value) throws IOException {
