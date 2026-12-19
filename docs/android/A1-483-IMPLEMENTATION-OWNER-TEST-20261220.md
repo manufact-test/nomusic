@@ -27,3 +27,7 @@ Required CI: A1-483 frozen-source contract, old host-manifest/own DEX tests, Jav
 **Before phone acceptance:** native runtime UI/cover NOT TESTED; audible mode after new APK NOT TESTED. GitHub CI PASS proves building and code invariants, not physical phone behavior.
 
 **Rollback:** revert only A1-483 changes to accepted A1-482 source, then build *higher* owner-signed versionCode with same package/cert and UPDATE_EXISTING. Never downgrade/uninstall or delete data/cache.
+
+## Single owner-private signed build request
+
+Validated branch-only source/contract tests succeeded on GitHub Actions run 50549722087 (validation job success; build job skipped without release tag). The next exact source commit requests ONE signed v24025609 package through the A1-483 build-only gate. Any final artifact must be checked against BUILD-PROVENANCE.json; this note is not a claim that the APK or HONOR 50 checks succeeded.
