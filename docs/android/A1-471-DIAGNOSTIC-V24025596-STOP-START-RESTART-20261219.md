@@ -25,3 +25,15 @@ For switching: play 2-3 songs; Stop; visit ~5 songs including one previously pla
 
 ## Rollback
 Signed GOLDEN original v24025593 is immutable. Higher-version v24025595 recovery from A1-470 cannot be installed over v24025596. A companion v24025597 recovery is required before user testing. No Store release.
+
+## Owner HONOR 50 A1-471 acceptance results — 2026-12-19 (after APK delivery)
+
+**Actual device:** initial CELIKOM substitution remains audible. Manual Stop needs approximately six/seven visited songs before original consistently takes over; Start needs about two/three visited songs before CELIKOM takes over. **P0 switching NOT ACCEPTED** (non-deterministic acoustic boundary). Do not advertise working instant or next-track switches.
+
+**Raw diagnostic:** `CELIKOM-A1-Diagnostics-1797694684547.txt`, SHA256 `5b415f7c6dbf01d92e9718364ab1f0c0b9e0413bf66e80cef5c03589aae1d333`, 485806 bytes / 3884 lines. Preserved in personal Library `/CELIKOM/Android/Diagnostics/` for the next chat.
+
+**Mode events verified:** Stop 16:35:14.412, control disabled 16:35:14.417 (epoch 1->2); Start 16:36:59.682, enabled by 16:37:00.123 (epoch 2->3), restart requested by 16:37:00.137. All durable mode events from same main PID `29126` without `OWN_HELPER` events; no verified process relaunch. Android exit summary additionally reports `JAVA_CRASH` from family `OTHER_CLONE` within 5 minutes, but family is NOT exact helper process identity, so cause unconfirmed.
+
+**Priority ring worked:** 181 retained, 0 evicted; main log separately dropped 1675 events. Before Stop 7 observed DTO patches; Stop->Start 53 disabled prefetch events, 6 FileInfo requests all returning `FILEINFO_GRANT UNAVAILABLE`, **0 new DTO patches**; after Start 7 DTO patches / 8 requests. These are counts of recorded requests, NOT unique songs or proven audible stream selection. Therefore button control is correct but old queued/vendor-selected sources most likely outlive owner grant epoch; exact source and first audible open remain unproven.
+
+**Next action:** Read [A1-472 forensics and executable handoff](A1-472-HONOR50-24025596-STOP-START-FORENSICS-AND-NEXT-CHAT-HANDOFF-20261219.md). Audit helper process startup/crash before changing code; add targeted per-track source lifecycle attribution; implement safe bounded transition without modifying GOLDEN audio; run private next-version CI and prepare higher-version GOLDEN recovery before testing.
