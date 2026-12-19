@@ -50,6 +50,15 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertEqual(panel.count("commands.start();"),2)
         hook=java("ExitCallsiteWitness.java")
         self.assertIn("@Override public void startFromOwnerTap()",hook)
+        manual = hook.split("@Override public void startFromOwnerTap() {",1)[1].split(
+            "@Override public void start() {",1)[0]
+        auto = hook.split("@Override public void start() {",1)[1].split(
+            "@Override public void stop() {",1)[0]
+        self.assertIn("boolean switchingFromStop=ownerManualStopped;",manual)
+        self.assertIn("setNextTrackManualStop(activity,false);",manual)
+        self.assertIn("ownerManualRestartRequested=switchingFromStop;",manual)
+        self.assertNotIn("setNextTrackManualStop(activity,false);",auto)
+        self.assertIn('ownerManualStopped?"ВЫКЛ"',auto)
         self.assertIn("ownerManualRestartRequested=true;",hook)
         self.assertIn("if(!ownerManualRestartRequested || ownerManualStopped || control==null",hook)
         self.assertIn("ownerManualRestartRequested=false;",hook)
