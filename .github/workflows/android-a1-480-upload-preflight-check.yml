@@ -30,6 +30,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/upload-duration"
           javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/upload-duration" "$src/NativeUploadDurationPolicy.java" "$testsrc/NativeUploadDurationPolicyTest.java"
           java -cp "$RUNNER_TEMP/upload-duration" pro.celikom.a1exitwitness.NativeUploadDurationPolicyTest
+      - name: Verify native Stop and Start exact signed-resource cache namespace in pure JVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/mode-cache-tests"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/mode-cache-tests" \
+            "$src/NativeModeAudioCacheKeyScope.java" \
+            "$src/NativeFileInfoUrlCapture.java" \
+            "$testsrc/NativeModeAudioCacheKeyScopeTest.java" \
+            "$testsrc/NativeFileInfoUrlCaptureTest.java"
+          java -cp "$RUNNER_TEMP/mode-cache-tests" pro.celikom.a1exitwitness.NativeModeAudioCacheKeyScopeTest
+          java -cp "$RUNNER_TEMP/mode-cache-tests" pro.celikom.a1exitwitness.NativeFileInfoUrlCaptureTest
       - name: Native Android upload classes compile against Android 35 API
         shell: bash
         run: |
