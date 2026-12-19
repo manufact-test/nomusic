@@ -203,6 +203,12 @@ jobs:
           set -euo pipefail
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
+          # A1-481 UI refactor changes permitted status *opening*, not issuer/submission gates.
+          # Catch legacy source-shape assertions before the expensive pinned-XAPK assembly.
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
 
       # A1-480 owner delivery gated on independent mode lease and Golden core tests.
   build-and-deliver:
