@@ -23,7 +23,7 @@ class CombinedSource(unittest.TestCase):
                 expected=subprocess.check_output(["git","show",f"{GOLDEN}:{path}"],cwd=ROOT)
                 self.assertEqual((JAVA/name).read_bytes(),expected)
     def test_baseline_audio_source_not_mutated(self):
-        for name in ("ExitCallsiteWitness.java","CelikomModeBootstrapLease.java",
+        for name in ("CelikomModeBootstrapLease.java",
                      "CelikomOwnedRestartRequest.java"):
             with self.subTest(name=name):
                 path=(JAVA/name).relative_to(ROOT)
@@ -42,6 +42,7 @@ class CombinedSource(unittest.TestCase):
             "android/native-yandex-hooklab/ci/test_a1_480_combined_source_contract.py",
             "android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py",
             "android/native-yandex-hooklab/ci/a1_480_private_exact_cache_factory_target.py",
+            "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java",
             "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeModeAudioCacheKeyScope.java",
             "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeFileInfoUrlCapture.java",
             "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeModeAudioCacheKeyScopeTest.java",
@@ -57,6 +58,9 @@ class CombinedSource(unittest.TestCase):
         self.assertFalse(changed-allow,"Unreviewed source changed: "+repr(changed-allow))
     def test_two_buttons_remain_one_modeswitch(self):
         src=(JAVA/"ExitCallsiteWitness.java").read_text(encoding="utf-8")
+        self.assertIn("installA1480ExactAudioCacheKeyFactory(loader);",src)
+        self.assertIn("NativeModeAudioCacheKeyScope.scopedKey(",src)
+        self.assertIn("NativeFileInfoUrlCapture.exactOriginalUrls(body)",src)
         self.assertIn("requestAfterExplicitAuthorizedStart(",src)
         self.assertIn('requestModeTransition(',src)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true',src)
