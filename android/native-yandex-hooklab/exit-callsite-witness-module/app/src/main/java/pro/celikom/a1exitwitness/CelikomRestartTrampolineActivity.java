@@ -110,6 +110,24 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             abort("ONESHOT_AUTHORIZATION_REJECTED");
             return;
         }
+        // A1-479: reject stale, inconsistent START/STOP requests before
+        // terminating the original MAIN process. Host DEX stays standalone.
+        String requestedMode=prefs.getString("requested_mode","");
+        long modeGeneration=prefs.getLong("requested_generation",0L);
+        long requestedAt=prefs.getLong("requested_at_wall_ms",0L);
+        long now=System.currentTimeMillis();
+        SharedPreferences ownerMode=getSharedPreferences(
+            "celikom_next_track_buttons_v1",MODE_PRIVATE);
+        boolean manualStopped=ownerMode.getBoolean("manual_stop",false);
+        if (!(("START".equals(requestedMode) && !manualStopped)
+                    || ("STOP".equals(requestedMode) && manualStopped))
+                || modeGeneration<=0L
+                || modeGeneration!=ownerMode.getLong("mode_generation",-1L)
+                || requestedAt<=0L || now<requestedAt
+                || now-requestedAt>20000L) {
+            abort("MODE_GENERATION_OR_TTL_REJECTED");
+            return;
+        }
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         List<ActivityManager.RunningAppProcessInfo> running =
                 am == null ? null : am.getRunningAppProcesses();
