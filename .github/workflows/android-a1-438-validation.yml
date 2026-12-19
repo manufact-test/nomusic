@@ -40,7 +40,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
-      - 'android/native-yandex-hooklab/ci/test_a1_437_next_track_controls.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_p0_stop_start_current_reselect.py'
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py'
@@ -142,11 +142,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_437_next_track_controls.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_p0_stop_start_current_reselect.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_392_fileinfo_publisher_id_status_buttons.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
+      - name: P0 causal signed reload and original first-open JVM regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          ci=android/native-yandex-hooklab/ci
+          classes="$RUNNER_TEMP/a1-p0-causal-jvm"
+          mkdir -p "$classes"
+          javac --release 17 -encoding UTF-8 -d "$classes" \
+            "$src/NativeP0StartReloadCausalGate.java" \
+            "$ci/jvm/NativeP0StartReloadCausalGateTest.java" \
+            "$src/NativeOriginalFileInfoUrlOpenWitness.java" \
+            "$src/CelikoFileInfoResponsePatcher.java" \
+            "$ci/jvm/NativeOriginalFileInfoUrlOpenWitnessTest.java"
+          java -cp "$classes" pro.celikom.a1exitwitness.NativeP0StartReloadCausalGateTest
+          java -cp "$classes" pro.celikom.a1exitwitness.NativeOriginalFileInfoUrlOpenWitnessTest
       - name: Run A1-405 status, privacy and owner-artifact contracts
         shell: bash
         run: |
