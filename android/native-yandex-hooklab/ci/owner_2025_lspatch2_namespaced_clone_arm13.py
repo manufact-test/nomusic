@@ -51,9 +51,13 @@ from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore, nor
 from ci.a1_405_clone_manifest_version import (
     bump_owned_clone_manifest_version, CloneVersionMismatch
 )
+from ci.a1_463_host_trampoline_manifest import append_restart_activity, UnsafeManifest
+from ci.a1_463_own_dex_additive import append_owned_dex, UnsafeOwnedDex
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
 BRANCH="recovery/android-a1-437-next-track-safe-buttons-20261218"
+RESTART_TRIAL=(os.getenv("CELIKOM_A1_RESTART_TRIAL")=="1")
+RESTART_BRANCH="experiment/android-a1-trampoline-feasibility-20261219"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -390,6 +394,11 @@ def name_one(apk,editor,root,index,keystore):
     # MUST be present under the unique CELIKOM package authority, otherwise
     # getToken's ContentResolver lookup returns null after successful Passport.
     is_base=apk_name(apk).get("split","")==""
+    if RESTART_TRIAL and is_base:
+        try:
+            changed=append_restart_activity(changed,base_split=True)
+        except UnsafeManifest:
+            stop("A1_463_OWN_COMPONENT_MANIFEST_REJECTED")
     if stats["passport_sdk_own_provider_components_seen"]!=(3 if is_base else 0):
         stop("PASSPORT_OWN_PROVIDER_COMPONENT_SET_MISMATCH")
     manifest.write_bytes(changed)
@@ -492,6 +501,59 @@ def merge_publisher_input_lspatch_clone_splits(renamed, editor, work, key):
                       "consumer_release":False},sort_keys=True))
     return aligned
 
+
+
+
+def a1_463_append_signed_own_host_dex(single,work,key):
+    """Opt-in only: additional OWN host DEX, original code/assets byte-identical.
+
+    This is exclusively the final combined CLONE after all original Yandex
+    split merge parity checks. Never applies to publisher or embedded origin.
+    """
+    if not RESTART_TRIAL:
+        stop("A1_463_NOT_OPTED_IN")
+    owned_dex=Path(os.getenv("CELIKOM_A1_RESTART_OWN_HOST_DEX_PATH","")).resolve()
+    runner=Path(os.getenv("RUNNER_TEMP","/nonexistent")).resolve()
+    expected=os.getenv("CELIKOM_A1_RESTART_OWN_HOST_DEX_SHA256","").strip().lower()
+    if (not owned_dex.is_file() or owned_dex.is_symlink() or
+            runner not in owned_dex.parents or not re.fullmatch(r"[a-f0-9]{64}",expected)):
+        stop("A1_463_OWN_DEX_EPHEMERAL_HASH_REQUIRED")
+    unsigned=work/"a1-463-own-dex-unresigned.apk"
+    try:
+        dex_slot=append_owned_dex(single,owned_dex.read_bytes(),unsigned,
+                                   expected_sha256=expected)
+    except (UnsafeOwnedDex,OSError,zipfile.BadZipFile,ValueError):
+        stop("A1_463_OWN_DEX_ADDITIVE_REJECTED")
+    aligned=work/"a1-463-own-dex-aligned.apk"
+    if cmd([lab_sdk_tool("zipalign"),"-f","-p","4",str(unsigned),str(aligned)],
+           timeout=120).returncode:
+        stop("A1_463_OWN_DEX_ZIPALIGN_FAILED")
+    resign_own(aligned,key)
+    with zipfile.ZipFile(single) as before,zipfile.ZipFile(aligned) as after:
+        if (after.testzip() is not None or dex_slot not in after.namelist() or
+                digest_bytes(after.read(dex_slot))!=expected):
+            stop("A1_463_ADDED_OWN_DEX_MISMATCH")
+        # Only known signer metadata is allowed to be re-generated. Original
+        # vendor origin/module resources/native/shared libs stay byte-identical.
+        for name in before.namelist():
+            if name.startswith("META-INF/"):
+                continue
+            if name not in after.namelist() or before.read(name)!=after.read(name):
+                stop("A1_463_SIGNED_OUTER_OR_VENDOR_MEMBER_DRIFT")
+    meta=apk_name(aligned)
+    if (meta.get("name")!=DEST or meta.get("versionCode")!=VERSION or
+            meta.get("split","")):
+        stop("A1_463_SIGNED_CLONE_IDENTITY_DRIFT")
+    manifest=cmd(["aapt","dump","xmltree",str(aligned),"AndroidManifest.xml"],
+                 timeout=100)
+    if manifest.returncode:
+        stop("A1_463_SIGNED_MANIFEST_DUMP_UNAVAILABLE")
+    component="pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity"
+    if (manifest.stdout.count(component)!=1 or
+            manifest.stdout.count(":celikom_restart")!=1):
+        stop("A1_463_OWN_HELPER_NOT_REGISTERED_IN_SIGNED_HOST")
+    print("A1_463_SIGNED_OUTER_HELPER_COMPONENT_AND_DEX_VERIFIED",flush=True)
+    return aligned,dex_slot
 
 # Exact original vendor master-key initialization gate on a clean Android13.
 # Parse only the one finite CELIKOM enum, never expose raw logcat/token data.
@@ -681,6 +743,12 @@ def _finite_service_snapshot(package):
 
 def run(xapk):
     build_only=os.getenv("CELIKOM_A1_BUILD_ONLY")=="1"
+    if RESTART_TRIAL and (not build_only or
+            os.getenv("GITHUB_REF_NAME")!=RESTART_BRANCH or
+            os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
+            int(VERSION)<=24025589 or
+            os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL")!="0"):
+        stop("A1_463_EXPERIMENT_BRANCH_BUILD_ONLY_VERSION_AND_UPDATE_REQUIRED")
     if not build_only:
         require_guest()
     with tempfile.TemporaryDirectory(prefix="celikom-2025-namespaced-lspatch2-") as tmp:
@@ -738,6 +806,10 @@ def run(xapk):
             stop("METRICA_DETAIL_ORIGINAL_COMPONENTS_NOT_PRESERVED")
         single=merge_publisher_input_lspatch_clone_splits(
             renamed,editor,work,work/"unique-own-key.jks")
+        own_restart_dex_slot=None
+        if RESTART_TRIAL:
+            single,own_restart_dex_slot=a1_463_append_signed_own_host_dex(
+                single,work,work/"unique-own-key.jks")
         firebase_resource_parity=_firebase_resource_table_parity(publisher_base[0],single)
         namespace_trial=os.getenv("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL")=="1"
         own_signing_entries_updated=0
@@ -781,6 +853,8 @@ def run(xapk):
             stop("OWNER_INSTALL_MODE_NOT_AUTHORIZED")
         report={
             "verified_publisher_source_splits":16,
+            "a1_463_own_host_restart_trial":RESTART_TRIAL,
+            "a1_463_own_host_restart_dex_slot":own_restart_dex_slot,
             "firebase_resource_table_parity":firebase_resource_parity,
             "firebase_resource_table_after":firebase_resource_after,
             "resource_namespace_trial_only":namespace_trial,
