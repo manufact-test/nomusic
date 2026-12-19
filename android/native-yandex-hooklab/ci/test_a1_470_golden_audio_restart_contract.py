@@ -27,11 +27,19 @@ class GoldenRestartOnly(unittest.TestCase):
         diff=set(subprocess.check_output(
             ["git","diff","--name-only",BASE,"HEAD","--",str(MOD)],
             cwd=ROOT,text=True).splitlines())
-        self.assertEqual(diff,{str(MOD/n) for n in
+        allowed={str(MOD/n) for n in
             ("ExitCallsiteWitness.java","NativeCelikomWebPanel.java",
              "CelikomOwnedRestartRequest.java","CelikomRestartTrampolineActivity.java",
              "CelikomModeSwitchTrace.java","DiagnosticSessionBuffer.java",
-             "DiagnosticFileSnapshot.java")})
+             "DiagnosticFileSnapshot.java")}
+        # A1-476: allow exactly one new passive diagnostic class, in this
+        # experiment branch only. GOLDEN protected audio classes are immutable.
+        import os
+        if os.getenv("GITHUB_REF_NAME")==(
+            "experiment/android-a1-476-convergence-source-proof-v24025602-20261219"
+        ):
+            allowed.add(str(MOD/"ModeTransitionSourceReadWitness.java"))
+        self.assertEqual(diff,allowed)
     def test_a1_471_diagnostic_contract(self):
         w=java("ExitCallsiteWitness.java")
         d=java("DiagnosticSessionBuffer.java")
