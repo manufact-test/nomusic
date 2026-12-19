@@ -5837,7 +5837,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             // A1-480: after restoring an original-only 2xx FileInfo DTO,
             // record exactly its audio URLs for STOP-scoped cache keys.
             // Never mutate publisher response, selected source or cache data.
-            if(ownerManualStopped && recent && playbackRecent) {
+            // Audio FileInfo request (not the UI status join) is the
+            // authenticated playback scope: the same predicate is used by
+            // MAINLINE-1 eligibility. UI may be late after a fresh restart.
+            if(ownerManualStopped && eligible && playbackRecent) {
                 long modeGeneration=ownerNextTrackIntentGeneration;
                 long observed=android.os.SystemClock.elapsedRealtime();
                 for(String originalUrl:NativeFileInfoUrlCapture.exactOriginalUrls(body))
