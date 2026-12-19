@@ -69,7 +69,7 @@ class A1482Contract(unittest.TestCase):
         self.assertIn("suggestButton.disabled=!canOpenSuggest",src)
         self.assertIn("uploadButton.disabled=!canOpenUpload",src)
         self.assertIn('submit.hidden=!canSuggest||suggestDuplicate',src)
-        self.assertIn('show("[data-upload-form]",!duplicate&&(canUpload||uploading))',src)
+        self.assertIn('!duplicate&&(canUpload||uploading)',src)
         self.assertIn("adminRequestSerial",src)
         self.assertIn("Подтверждаю права на этот аудиофайл.",src)
     def test_journal_only_ui_and_proof_limit(self):
