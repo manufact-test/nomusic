@@ -538,6 +538,10 @@ final class NativeCelikomWebPanel {
         if(publisherTrackId==null&&song!=null)
             publisherTrackId=windowPresence.publisherForStatus(
                 song.id,state.revision,state.ownerEpoch);
+        // Bounded first-three selected UI snapshots only; not a decoder proof.
+        if(song!=null)NativeA1481ForensicJournal.selectedUiSnapshot(activity,
+            song.id,publisherTrackId,state.ownerEpoch,state.revision,
+            state.playbackStatus,control.enabled());
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
         boolean refreshing=presence.refreshing;
