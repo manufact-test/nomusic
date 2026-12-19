@@ -722,3 +722,34 @@ const htmlRights=JSON.parse(htmlLiteral[1]);
 assert.match(htmlRights,/Подтверждаю права на этот аудиофайл\./);
 assert.ok(!htmlRights.includes("Подтверждаю, что имею необходимые права"));
 console.log("A1_481_DUPLICATE_STATUS_FILENAME_RIGHTS_PLAYBACK_PASS");
+
+// A1-481: admin visibility is a verified server-role state, not an auth shortcut.
+const adminSnippet=script.slice(script.indexOf("let adminRoleVerified=false;"),
+  script.indexOf("\nfunction setUploadProgress",script.indexOf("let adminRoleVerified=false;")));
+assert.match(adminSnippet,/signed&&adminRoleVerified/);
+const adminHarness=new Function([
+  "let signed=false;",
+  "let adminRoleVerified=false;",
+  "const button={hidden:true};const events=[];",
+  "const q=()=>button;const show=(_,visible)=>{button.hidden=!visible;};",
+  "const send=(name,data)=>events.push({name,data});",
+  adminSnippet.replace('let adminRoleVerified=false;', ''),
+  "return {button,events,setSigned:v=>signed=v,setRole:v=>adminRoleVerified=v,renderAdminRole};"
+].join("\n"))();
+adminHarness.renderAdminRole("FIRST_OPEN");
+assert.equal(adminHarness.button.hidden,true);
+adminHarness.setSigned(true);
+adminHarness.renderAdminRole("AUTH_ONLY");
+assert.equal(adminHarness.button.hidden,true,"signed in alone cannot grant admin UI");
+adminHarness.setRole(true);
+adminHarness.renderAdminRole("SERVER_VERIFIED");
+assert.equal(adminHarness.button.hidden,false);
+adminHarness.renderAdminRole("REOPEN_ALREADY_VERIFIED");
+assert.equal(adminHarness.events.length,1,"duplicate verified state must not flicker");
+adminHarness.setSigned(false);
+adminHarness.renderAdminRole("SIGNED_OUT");
+assert.equal(adminHarness.button.hidden,true);
+assert.equal(adminHarness.events.length,2);
+assert.match(javaSource,/currentAdminRequest\(adminSerial,ownerEpoch,accountScope\)/);
+assert.equal(javaSource.includes('age<60_000L'),false);
+console.log("A1_481_ADMIN_SERVER_VERIFIED_VISIBILITY_PASS");
