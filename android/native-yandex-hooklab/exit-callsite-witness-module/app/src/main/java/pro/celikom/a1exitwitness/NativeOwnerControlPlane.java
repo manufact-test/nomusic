@@ -645,7 +645,8 @@ final class NativeOwnerControlPlane {
         main.postDelayed(()->{
             if(generation==epoch.get() && bootstrapRecheckPending) {
                 stop();
-                ExitCallsiteWitness.emit("OWNER_BOOTSTRAP","RECHECK","TIMED_OUT_DISABLED");
+                ExitCallsiteWitness.emitFileInfoCorrelation("BOOTSTRAP",
+                    "SERVER_RECHECK","TIMED_OUT_DISABLED");
             }
         },20000L);
         return true;
