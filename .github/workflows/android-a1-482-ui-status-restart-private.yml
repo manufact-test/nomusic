@@ -202,6 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_status_trace_contract.py -v
           # A1-482 UI refactor changes permitted status *opening*, not issuer/submission gates.
           # Catch legacy source-shape assertions before the expensive pinned-XAPK assembly.
