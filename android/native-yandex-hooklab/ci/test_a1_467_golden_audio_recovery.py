@@ -39,7 +39,7 @@ class A1467GoldenRecoveryContract(unittest.TestCase):
         patch = git("diff", "--unified=3", BASE, "--", str(MAIN))
         hunks = [s for s in patch.splitlines() if s.startswith("@@")]
         self.assertEqual(len(hunks), 1, "Only the manual Stop preference migration may change")
-        self.assertIn("loadNextTrackManualStop", patch)
+        self.assertIn("owner_auto_on_reset_24025592", patch)
         self.assertNotIn("processFckFileInfoResponse", patch)
         self.assertNotIn("CelikoFileInfoResponsePatcher.patch", patch)
         self.assertNotIn("grantForFileInfoResponse", patch)
