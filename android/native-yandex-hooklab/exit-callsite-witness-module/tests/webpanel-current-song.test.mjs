@@ -97,8 +97,10 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
   const upload = target.q("[data-action=add]");
   assert.equal(suggest.hidden, false, "suggest CTA must remain visible");
   assert.equal(upload.hidden, false, "upload CTA must remain visible");
-  assert.equal(suggest.disabled, suggestDisabled, "suggest CTA state must match this song snapshot");
-  assert.equal(upload.disabled, uploadDisabled, "upload CTA state must match this song snapshot");
+  // A1-481: opening a status card is independent of permission to resubmit.
+  const canOpen = !!target.state.hasTrack && target.state.signed === true;
+  assert.equal(suggest.disabled, !canOpen, "suggest status panel must open for a signed current track");
+  assert.equal(upload.disabled, !canOpen, "upload status panel must open for a signed current track");
   assert.equal(suggest.dataset.version, version);
   assert.equal(upload.dataset.version, version);
 };
@@ -184,8 +186,8 @@ for (const status of ["none", "pending", "approved"]) {
   }));
   assert.equal(
     refreshingUi.q("[data-version-status]").textContent,
-    "Проверяем наличие версии CELIKOM…",
-    "refreshing must replace every stale status label"
+    "Источник звука уточняется",
+    "refreshing presence must not leak into playback indicator"
   );
   assertButtons(true, true, "checking", refreshingUi);
   assert.equal(refreshingUi.q("[data-suggest-result]").hidden, true,
@@ -207,7 +209,7 @@ refreshingUi.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(refreshingUi.q("[data-version-status]").textContent, "На проверке");
+assert.equal(refreshingUi.q("[data-version-status]").textContent, "Источник звука уточняется");
 assertButtons(true, true, "pending", refreshingUi);
 assert.equal(refreshingUi.q("[data-suggest-result]").hidden, false,
   "fresh PENDING restores the duplicate suggestion result");
@@ -461,8 +463,8 @@ identityPending.renderCurrentSong(payload({
 }));
 assert.equal(
   identityPending.q("[data-version-status]").textContent,
-  "Определяем песню для проверки версии CELIKOM…",
-  "missing exact Publisher ID is a neutral identity-wait state"
+  "Источник звука уточняется",
+  "unproven current decoder source must be described neutrally"
 );
 assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
 assertButtons(true, true, "unknown", identityPending);
@@ -481,8 +483,8 @@ notIndexed.renderCurrentSong(payload({
 }));
 assert.equal(
   notIndexed.q("[data-version-status]").textContent,
-  "Не удалось проверить версию песни CELIKOM",
-  "NOT_INDEXED must reuse the existing CELIKOM lookup-error label"
+  "Источник звука уточняется",
+  "catalogue errors must remain separate from playback source"
 );
 assertButtons(true, true, "unknown", notIndexed);
 
@@ -532,8 +534,10 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       data.title + (data.artist ? " — " + data.artist : ""),
       "HTTP-derived metadata must reach the embedded JS renderer");
     assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
-    assert.equal(actualHttpUI.q("[data-version-status]").textContent.startsWith(data.versionLabel),
-      true, "HTTP-derived status label must reach the actual renderer");
+    assert.equal(actualHttpUI.q("[data-version-status]").textContent,
+      data.playbackStatus === "paused" ? "Пауза · источник звука уточняется" :
+      data.playbackStatus === "buffering" ? "Загрузка · источник звука уточняется" :
+      "Источник звука уточняется", "catalogue must not masquerade as audio");
   }
   assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
   assert.equal(actualHttpUI.state.trackId, "9902",
@@ -597,7 +601,7 @@ requestUi.q("[data-upload-panel]").hidden=true;
 requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
   connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
 requestUi.setSuggestionStatus("pending");
-assert.equal(requestUi.q("[data-version-status]").textContent,"Версия ещё не загружена");
+assert.equal(requestUi.q("[data-version-status]").textContent,"Источник звука уточняется");
 assert.equal(requestUi.q("[data-action=add]").disabled,false,
   "An already requested song must still accept a real audio upload");
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
@@ -612,8 +616,9 @@ const typographicCSS = JSON.parse(javaSource.match(
 )[1]);
 assert.match(typographicCSS, /-webkit-hyphens:auto/);
 assert.match(typographicCSS, /overflow-wrap:break-word/);
-assert.equal(typographicCSS.includes("overflow-wrap:anywhere"), false,
-  "Mobile custom selector must not slice Russian words arbitrarily");
+assert.match(typographicCSS, /\.upload-panel \[data-file-name\]\{[^}]*overflow-wrap:anywhere!important/,
+  "only filename allows splitting underscore chains");
+assert.match(typographicCSS, /\.upload-panel label\.upload-rights\{gap:7px!important\}/);
 assert.equal(script.includes("Проверяем, не предложена ли песня ранее"), false);
 assert.equal(script.includes("Спасибо! Предложение отправлено."), false);
 const silentUi = buildRenderer();
@@ -694,3 +699,26 @@ assert.ok(!nativeHtml.includes("Новые версии публикуются �
 assert.match(mobileCss,/hyphens:none!important/);
 assert.match(nativeHtml,/data-upload-duration/);
 assert.match(nativeHtml,/data-upload-progress/);
+
+// A1-481: duplicate status panels stay readable but never offer final submit.
+const duplicateUi=buildRenderer();
+duplicateUi.q("[data-suggest-panel]").hidden=false;
+duplicateUi.q("[data-upload-panel]").hidden=false;
+for(const [n,status] of ["pending","approved"].entries()){
+ duplicateUi.renderCurrentSong(payload({stateSequence:n+1,versionStatus:status,
+  versionLabel:"Этот текст модерации никогда не должен быть нижним статусом",
+  canSuggest:false,canUpload:false}));
+ assert.equal(duplicateUi.q("[data-action=suggest]").disabled,false);
+ assert.equal(duplicateUi.q("[data-action=add]").disabled,false);
+ assert.equal(duplicateUi.q("[data-suggest-result]").hidden,false);
+ assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
+ assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
+ assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
+ assert.equal(duplicateUi.q("[data-version-status]").textContent,"Источник звука уточняется");
+ assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,
+  status==="approved"?"Версия уже доступна":"Версия уже на проверке");
+}
+const htmlRights=JSON.parse(htmlLiteral[1]);
+assert.match(htmlRights,/Подтверждаю права на этот аудиофайл\./);
+assert.ok(!htmlRights.includes("Подтверждаю, что имею необходимые права"));
+console.log("A1_481_DUPLICATE_STATUS_FILENAME_RIGHTS_PLAYBACK_PASS");
