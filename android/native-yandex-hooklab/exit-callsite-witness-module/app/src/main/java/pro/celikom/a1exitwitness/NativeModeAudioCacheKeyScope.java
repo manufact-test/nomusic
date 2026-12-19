@@ -53,6 +53,9 @@ final class NativeModeAudioCacheKeyScope {
             boolean enabled,long ownerEpoch,long now) {
         if(originalKey==null||originalKey.isEmpty()||originalKey.length()>4096
                 ||ownerEpoch<0||now<0)return originalKey;
+        // Two issuer-attested factories may nest. A key already scoped by
+        // this exact module is FINAL: never hash it again on a wrapper call.
+        if(originalKey.startsWith(PREFIX))return originalKey;
         byte[] uri=hash(exactUri);
         if(uri==null)return originalKey;
         expire(now);
