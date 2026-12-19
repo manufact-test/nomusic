@@ -32,6 +32,8 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertIn("owner.grantForFileInfoResponse(trackId)",src)
         self.assertIn("private volatile boolean ownerManualStopped;",src)
         self.assertIn("loadNextTrackManualStop((Context)earlyContext);",src)
+        self.assertIn('.edit().putBoolean("manual_stop",stop).commit();',src)
+        self.assertIn("FAILED_RESTART_CANCELLED",src)
 
     def test_manual_stop_does_not_revoke_authenticated_engine(self):
         src=java("ExitCallsiteWitness.java")
