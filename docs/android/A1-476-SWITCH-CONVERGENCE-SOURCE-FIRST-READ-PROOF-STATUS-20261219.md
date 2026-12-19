@@ -39,3 +39,22 @@ Branch: `experiment/android-a1-476-convergence-source-proof-v24025602-20261219`.
 ## Build and conclusion
 
 Build runs and hash are recorded separately after GitHub CI finishes. No artifact should be described as signed, downloadable, or stable until its verification succeeds. **There is no owner acoustic result for A1-476**. This branch is a precisely bounded diagnostic advancement, not a fully achieved Stop/Start convergence fix.
+
+## Verified signed candidate (A1-476 v24025602)
+
+- CI run: [50517114733](https://github.com/manufact-test/nomusic/actions/runs/50517114733), both validation and build-and-deliver **SUCCESS**.
+- Exact built-source commit: `76f05ec0e764198517a8205562d797482c2ea468` (later branch commits are tests/docs, not a different APK).
+- Signed APK: `CELIKOM-A1-476-24025602-STOP-START-RESTART-TEST.apk` (72,052,774 bytes), SHA-256 `ae4ed59522b74b8bb0199de3cfab3ae45a0f15526d793fa848230e19d2acdd1d`.
+- Artifact: [17322000889](https://github.com/manufact-test/nomusic/actions/runs/50517114733/artifacts/17322000889). Contains the APK and build provenance. Embedded module DEX was independently inspected and includes `ModeTransitionSourceReadWitness`, `A1_476_FIRST_POSITIVE_READ`, `A1_476_DURABLE_SOURCE_READ` and the existing framework restart helper.
+- Package: `pro.celikom.yandex.nativeclonelab`; versionCode `24025602`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING` only. Native runtime/acoustic status **NOT TESTED**.
+- The previous CI run 50516912014 was also green but is an earlier code revision; owner should use artifact **17322000889** only, never confuse builds with same versionCode.
+
+### One-time recovery only; do not keep regenerating GOLDEN
+
+- Recovery v24025603 CI run [50516792217](https://github.com/manufact-test/nomusic/actions/runs/50516792217): both jobs **SUCCESS**, artifact [17321209078](https://github.com/manufact-test/nomusic/actions/runs/50516792217/artifacts/17321209078).
+- Signed recovery APK SHA-256 `8e2a386ad38425d0d54ac6f50d7941ce902e0f95febfd8cce7deab8ef4ab0ccc`, 72,028,140 bytes; signer/package match original. This is a rollback file, not a repair and not a new GOLDEN.
+- **Do not produce yet another GOLDEN/recovery version for A1-476.** Preserve this signed artifact. If the owner installs a new experiment with a version higher than 24025603, its rollback plan must be explicitly reassessed before the new APK, not silently multiply recovery builds.
+
+### Next actual development gate
+
+Use the single owner run on 24025602 to contrast exact source-birth vs open/read mode epochs on Stop and after true Start PID change. In particular correlate bounded `A1_476_DURABLE_SOURCE_READ` events with `STOP_TAP`/`START_TAP` and Exo first-positive-read events; count UNKNOWN honestly. If the observation shows pre-switch source objects bound to post-switch read after Stop, look for a strictly scoped safe next-selection refresh (no `stop()` or queue purge); if Start shows new sources born before owner grant/activation, isolate the startup order before touching FileInfo logic. Without the single-source join this remains NO-GO, and green CI is not evidence that the actual audible problem is fixed.
