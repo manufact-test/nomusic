@@ -544,7 +544,7 @@ jobs:
           apk="$bundle/CELIKOM-A1-405-HONOR50-20261214.apk"
           test -s "$apk"
           python3 - "$apk" "$RUNNER_TEMP/a1-405-build-report.json" <<'PY'
-          import json, pathlib, re, subprocess, sys
+          import io, json, pathlib, re, subprocess, sys
           from zipfile import ZipFile
           apk=pathlib.Path(sys.argv[1])
           report=json.loads([x for x in pathlib.Path(sys.argv[2]).read_text().splitlines() if x.strip()][-1])
@@ -568,9 +568,20 @@ jobs:
                    if b"CelikomRestartTrampolineActivity" in z.read(name)]
               assert own==[slot], (own,slot)
               assert "assets/lspatch/origin.apk" in z.namelist()
-              assert len([n for n in z.namelist() if
-                         n.startswith("assets/lspatch/modules/") and n.endswith(".apk")])==1
-          print("A1_464_FINAL_OWNER_SIGNED_HOST_ACTIVITY_AND_DEX_GATE_PASS")
+              modules=[n for n in z.namelist()
+                       if n.startswith("assets/lspatch/modules/") and n.endswith(".apk")]
+              assert len(modules)==1, "XPOSED_MODULE_MISSING_OR_DUPLICATED"
+              with ZipFile(io.BytesIO(z.read(modules[0]))) as own_module:
+                  assert own_module.testzip() is None
+                  module_dex=b"".join(own_module.read(n) for n in own_module.namelist()
+                      if re.fullmatch(r"classes(?:[0-9]+)?\\.dex",n))
+                  for token in (b"ExitCallsiteWitness",
+                                b"A1483_COVER_RENDER_ENTER",
+                                b"BRANDED_RESTART_COVER_SHOWN",
+                                b"A1483_COVER_RENDER_FAILED",
+                                b"NativeCelikomWebPanel"):
+                      assert token in module_dex, ("REAL_FRAMEWORK_HELPER_MODULE_MISSING",token)
+          print("A1_483_FINAL_OWNER_SIGNED_ACTUAL_FRAMEWORK_HOOK_AND_DEX_GATE_PASS")
           PY
 
       - name: Verify produced APK without relying on broken Redroid guest
