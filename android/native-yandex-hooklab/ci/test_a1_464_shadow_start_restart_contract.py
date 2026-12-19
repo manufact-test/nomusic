@@ -34,6 +34,10 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertIn("loadNextTrackManualStop((Context)earlyContext);",src)
         self.assertIn('.edit().putBoolean("manual_stop",stop).commit();',src)
         self.assertIn("FAILED_RESTART_CANCELLED",src)
+        failed_persist = src.split("if(!committed) {",1)[1].split("\n                }",1)[0]
+        self.assertIn("ownerManualRestartRequested=false;",failed_persist)
+        self.assertIn("ownerManualStopped=true;",failed_persist)
+        self.assertIn("nativeOwnerControl.requestAudible(false);",failed_persist)
 
     def test_manual_stop_does_not_revoke_authenticated_engine(self):
         src=java("ExitCallsiteWitness.java")
@@ -54,9 +58,10 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
             "@Override public void start() {",1)[0]
         auto = hook.split("@Override public void start() {",1)[1].split(
             "@Override public void stop() {",1)[0]
-        self.assertIn("boolean switchingFromStop=ownerManualStopped;",manual)
+        self.assertIn("ownerManualRestartRequested=ownerManualStopped;",manual)
         self.assertIn("setNextTrackManualStop(activity,false);",manual)
-        self.assertIn("ownerManualRestartRequested=switchingFromStop;",manual)
+        self.assertLess(manual.index("ownerManualRestartRequested=ownerManualStopped;"),
+                        manual.index("setNextTrackManualStop(activity,false);"))
         self.assertNotIn("setNextTrackManualStop(activity,false);",auto)
         self.assertIn('ownerManualStopped?"ВЫКЛ"',auto)
         self.assertIn("if(!ownerManualRestartRequested || ownerManualStopped || control==null",hook)
