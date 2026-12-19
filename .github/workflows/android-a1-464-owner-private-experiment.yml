@@ -400,7 +400,7 @@ jobs:
           report=json.loads([x for x in pathlib.Path(sys.argv[2]).read_text().splitlines() if x.strip()][-1])
           assert report.get("a1_463_own_host_restart_trial") is True
           slot=report.get("a1_463_own_host_restart_dex_slot")
-          assert re.fullmatch(r"classes[0-9]+\\.dex",slot or ""), "OWN_DEX_SLOT_MISSING"
+          assert re.fullmatch(r"classes[0-9]+\.dex",slot or ""), "OWN_DEX_SLOT_MISSING"
           manifest=subprocess.check_output(
               ["aapt","dump","xmltree",str(apk),"AndroidManifest.xml"],text=True)
           assert manifest.count("pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity")==1
@@ -408,7 +408,7 @@ jobs:
           with ZipFile(apk) as z:
               assert z.testzip() is None
               dex=[name for name in z.namelist()
-                   if re.fullmatch(r"classes(?:[0-9]+)?\\.dex",name)]
+                   if re.fullmatch(r"classes(?:[0-9]+)?\.dex",name)]
               own=[name for name in dex
                    if b"CelikomRestartTrampolineActivity" in z.read(name)]
               assert own==[slot], (own,slot)
