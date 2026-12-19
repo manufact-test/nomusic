@@ -3,6 +3,7 @@ name: CELIKOM A1-464 own-process shadow Stop explicit Start private candidate
 # A1-464 final-source retry supersedes any earlier candidate lacking final host DEX gate.
 # A1-464 corrected helper compile + authenticated shadow audio gate + durable restart nonce.
 # Final regex gate correction: match exactly one own classesN.dex in the signed clone.
+# A1-464 safety final: no stale Start-after-login intent, wrong-process abort cannot kill MAIN.
 on:
   push:
     branches:
