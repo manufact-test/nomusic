@@ -129,7 +129,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerAutoStartInFlight;
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
-    private boolean ownerManualStopped;
+    // A1-463: readable on the Retrofit background response path.
+    private volatile boolean ownerManualStopped;
+    private boolean ownerManualRestartRequested;
     // Explicit, per-install next-track mode preference. Never read old
     // button-era manual_stop keys from failed A1-406/A1-407 builds.
     private boolean ownerNextTrackStopLoaded;
@@ -2981,6 +2983,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if (earlyContext instanceof Context) {
                                 ClassLoader earlyLoader =
                                     ((Context) earlyContext).getClassLoader();
+                                // Load persisted Stop before any early FileInfo callback
+                                // can observe an uninitialized audible mode.
+                                loadNextTrackManualStop((Context)earlyContext);
                                 if (earlyLoader != null) {
                                     cloneAppClassLoader = earlyLoader;
                                     installPublisherTrackIdProxyWitness(earlyLoader);
@@ -4816,7 +4821,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 .preferMp3ForOwnedFileInfo(
                                                     known.exactApiMethod,values,
                                                     known.trackArgumentIndex,
-                                                    owner!=null&&owner.enabled(),
+                                                    owner!=null&&owner.audibleEnabled(),
                                                     known.originalFileInfoApi))
                                             NativeTrackIdBetaPolicy.mark(
                                                 NativeTrackIdBetaPolicy.Step
@@ -11466,6 +11471,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Never invalidate a verified status just for tapping a notification.
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
+                @Override public void startFromOwnerTap() {
+                    // No restart for login/registration auto-start. Only the
+                    // explicit user tap arms the one-shot foreground helper.
+                    ownerManualRestartRequested=true;
+                    start();
+                }
                 @Override public void start() {
                     // Start changes permission for NEW sources only. Existing
                     // player/decoder, MediaPeriod and original position stay intact.
@@ -11502,7 +11513,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerManualRestartSourceTicket=null;
                         ownerManualStopVerified=false;
                     }
-                    control.stop();
+                    // Keep the authorized engine and signed prefetch warm.
+                    // The independent audible gate guarantees ORIGINAL DTO.
+                    CelikomOwnedRestartRequest.cancel(activity);
+                    control.requestAudible(false);
+                    if(!control.enabled())autoStartOwnerIfSession(activity);
                     ownerAutoStartStatus="ВЫКЛ";
                     syncCustomerSongState();
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
@@ -11753,6 +11768,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             STAGE_B_AUDIO.setAuthenticatedPublisherTrackPrefetch(
                 nativeOwnerControl::warmFileInfoGrantFromPublisherTrackId);
         }
+        loadNextTrackManualStop(context);
+        nativeOwnerControl.requestAudible(!ownerManualStopped);
         return nativeOwnerControl;
     }
     private synchronized void loadNextTrackManualStop(Context context) {
@@ -11779,6 +11796,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void setNextTrackManualStop(Context context,boolean stop) {
         loadNextTrackManualStop(context);
         ownerManualStopped=stop;
+        if(stop)ownerManualRestartRequested=false;
+        if(nativeOwnerControl!=null)nativeOwnerControl.requestAudible(!stop);
         ownerNextTrackIntentGeneration++;
         if(context!=null) {
             try {
@@ -11791,24 +11810,36 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /** A1-463: only an explicit Start tap, after server-verified activation. */
+    private void maybeRestartAfterExplicitManualStart(
+            Activity activity,NativeOwnerControlPlane control) {
+        if(!ownerManualRestartRequested || ownerManualStopped || control==null
+                || !control.audibleEnabled())return;
+        ownerManualRestartRequested=false; // never replay an activity resume
+        String result=CelikomOwnedRestartRequest.requestAfterExplicitAuthorizedStart(
+            activity,true,true);
+        emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_RESTART",result);
+    }
+
     private synchronized void autoStartOwnerIfSession(Activity activity) {
         if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
         loadNextTrackManualStop(activity);
         NativeOwnerControlPlane control=ownerControl(activity);
         if(ownerManualStopped) {
+            // SHADOW READY: authenticated engine and signed TrackId prefetch may
+            // run, but audible FileInfo DTO replacement stays strictly disabled.
             ownerAutoStartStatus="ВЫКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-            return;
         }
         if(ownerManualLoginInFlight || ownerStartRequiresLogin) {
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
         if(control.enabled()) {
-            ownerAutoStartStatus="ВКЛ";
+            ownerAutoStartStatus=ownerManualStopped?"ВЫКЛ":"ВКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
-            // No current-song reselect; this UI only arms future tracks.
+            maybeRestartAfterExplicitManualStart(activity,control);
             return;
         }
         if(!control.hasSession()) {
@@ -11837,7 +11868,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"activation_failed".equals(code)?"СБОЙ АКТИВАЦИИ"
                 :"ОШИБКА";
             synchronized(ExitCallsiteWitness.this) {
-                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
+                if(ownerNextTrackIntentGeneration!=nextTrackIntent) {
                     emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
                         "SUPERSEDED_BY_NEWER_OWNER_INTENT");
                     return;
@@ -11847,7 +11878,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // server. Never automatically replay it from an activity resume.
                 ownerStartRequiresLogin="login_required".equals(code)
                     || "refresh_failed".equals(code);
-                ownerAutoStartStatus=status;
+                ownerAutoStartStatus=ownerManualStopped&&"enabled".equals(code)?"ВЫКЛ":status;
                 ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
                     :System.currentTimeMillis()+15000L;
             }
@@ -11902,7 +11933,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             } else {
                 ownerManualStartSong=null;
             }
-            updateDiagnosticButtonStatus(activity,status);
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            if("enabled".equals(code))
+                maybeRestartAfterExplicitManualStart(activity,control);
             String event="enabled".equals(code)?"ENABLED"
                 :"login_required".equals(code)?"LOGIN_REQUIRED"
                 :"not_entitled".equals(code)?"NOT_ENTITLED"
