@@ -27,7 +27,6 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
-      - '.github/workflows/android-a1-464-owner-build-only.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_464_shadow_start_restart_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_463_host_trampoline_manifest.py'
       - 'android/native-yandex-hooklab/ci/a1_463_own_dex_additive.py'
@@ -107,7 +106,6 @@ jobs:
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
       CELIKOM_A1_RESTART_TRIAL: '1'
-      CELIKOM_A1_RESTART_OWN_HOST_DEX_PATH: '${{ runner.temp }}/a1-464-host-dex/classes.dex'
       CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: '1'
       CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
       CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
@@ -367,6 +365,7 @@ jobs:
           dex="$RUNNER_TEMP/a1-464-host-dex/classes.dex"
           test -s "$dex"
           grep -a -q 'CelikomRestartTrampolineActivity' "$dex"
+          echo "CELIKOM_A1_RESTART_OWN_HOST_DEX_PATH=$dex" >> "$GITHUB_ENV"
           echo "CELIKOM_A1_RESTART_OWN_HOST_DEX_SHA256=$(sha256sum "$dex" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           echo "A1_464_OWN_HOST_DEX_PINNED_NO_VENDOR_CHANGE"
 
