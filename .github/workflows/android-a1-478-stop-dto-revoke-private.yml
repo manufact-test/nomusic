@@ -1,3 +1,4 @@
+# A1-478 owner-authorized build: [build-only-a1-478]
 name: CELIKOM A1-478 bounded Stop DTO revoke signed UPDATE v24025603
 on:
   push:
