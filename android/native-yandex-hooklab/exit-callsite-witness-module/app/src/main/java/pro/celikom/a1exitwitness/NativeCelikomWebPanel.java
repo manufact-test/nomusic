@@ -1289,15 +1289,17 @@ final class NativeCelikomWebPanel {
     }
 
     private static String describeUpload(String status) {
-        if("upload_too_large".equals(status))return "Файл превышает лимит сервера.";
+        if("upload_too_large".equals(status))return "Файл больше 30\u00a0МиБ. Выберите файл меньшего размера.";
         if("mp3_required".equals(status)||"audio_format_required".equals(status)
-                ||"invalid_audio".equals(status))return "Выберите MP3 или M4A.";
+                ||"invalid_audio".equals(status)||"invalid_mp3".equals(status))
+            return "Не удалось проверить аудиофайл. Выберите настоящий MP3 или M4A (AAC).";
         if("uploads_disabled".equals(status))return "Приём файлов отключён.";
         if("access_denied".equals(status))return "Нужен действующий доступ CELIKOM.";
         if("track_conflict".equals(status)||"track_pending".equals(status))
             return "Версия уже есть или ожидает модерации.";
         if("track_changed".equals(status))return "Текущая песня изменилась. Выберите файл заново.";
-        if("file_permission_denied".equals(status))return "Не удалось прочитать файл.";
+        if("file_permission_denied".equals(status)||"file_unavailable".equals(status))
+            return "Не удалось прочитать файл. Разрешите доступ или выберите другой.";
         if("rate_limited".equals(status))return "Лимит загрузок исчерпан.";
         if("login_required".equals(status))return "Войдите в CELIKOM.";
         if("cancelled".equals(status))return "Загрузка отменена после смены аккаунта.";
