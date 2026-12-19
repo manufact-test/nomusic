@@ -2635,8 +2635,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if (candidate instanceof Application) {
                             if (isPassportProcess())
                                 preparePassportDiagnostics((Application) candidate);
-                            else
+                            else {
+                                // A1-479: restore an explicitly authorized mode
+                                // before publisher Application.onCreate(), not at
+                                // the much later Activity.onResume() boundary.
+                                bootstrapOwnerModeBeforeApplication((Application) candidate);
                                 prepareOwnerDiagnostics((Application) candidate);
+                            }
                             emit("APP_INSTALL_WINDOW", "CLONE",
                                 cloneInstallAge((Application) candidate));
                         }
@@ -9632,6 +9637,56 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /** A1-479: consume an OWN helper-authorized, one-time local mode handoff.
+     * This hook is called before the original publisher Application.onCreate().
+     * It never performs network I/O, touches vendor player/queue or removes
+     * cached songs. The server already approved START in the previous process.
+     */
+    private synchronized void bootstrapOwnerModeBeforeApplication(Application app) {
+        if(app==null || !PACKAGE.equals(app.getPackageName())
+                || !PACKAGE.equals(Application.getProcessName()))return;
+        try {
+            loadNextTrackManualStop(app);
+            android.content.SharedPreferences restart=app.getSharedPreferences(
+                "celikom_restart_trial_v1",Context.MODE_PRIVATE);
+            long token=restart.getLong("requested_token",-1L);
+            if(token<=0L)return; // ordinary app launch; GOLDEN behavior unchanged
+            String mode=restart.getString("requested_mode","");
+            boolean ownerHasSession="START".equals(mode) && ownerControl(app).hasSession();
+            CelikomModeBootstrapLease.Verdict verdict=CelikomModeBootstrapLease.inspect(
+                token,restart.getLong("authorized_token",-1L),
+                restart.getLong("consumed_token",-1L),
+                restart.getLong("bootstrapped_token",-1L),
+                restart.getLong("requested_at_wall_ms",0L),System.currentTimeMillis(),
+                restart.getLong("requested_generation",0L),
+                app.getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
+                    .getLong("mode_generation",0L),
+                restart.getInt("requested_main_pid",-1),android.os.Process.myPid(),
+                mode,ownerManualStopped,ownerHasSession);
+            if(verdict!=CelikomModeBootstrapLease.Verdict.ACCEPT_START
+                    &&verdict!=CelikomModeBootstrapLease.Verdict.ACCEPT_STOP) {
+                emit("OWNER_BOOTSTRAP","MODE_HANDOFF",verdict.name());
+                return;
+            }
+            // Consume BEFORE enabling any grants. If the process dies after
+            // this point, a later ordinary launch must not replay old authority.
+            if(!restart.edit().putLong("bootstrapped_token",token).commit()) {
+                emit("OWNER_BOOTSTRAP","MODE_HANDOFF","CONSUME_COMMIT_FAILED");
+                return;
+            }
+            if(verdict==CelikomModeBootstrapLease.Verdict.ACCEPT_START) {
+                boolean ready=ownerControl(app).bootstrapAfterAuthorizedRestart();
+                emit("OWNER_BOOTSTRAP","MODE_HANDOFF",
+                    ready?"EARLY_START_READY":"START_REJECTED");
+            } else {
+                // STOP is persisted and owner never becomes enabled here.
+                emit("OWNER_BOOTSTRAP","MODE_HANDOFF","EARLY_STOP_READY");
+            }
+        } catch(Throwable failure) {
+            emit("OWNER_BOOTSTRAP","MODE_HANDOFF","FAILED_CLOSED");
+        }
+    }
+
     private synchronized void prepareOwnerDiagnostics(Application app) {
         if (app == null || !PACKAGE.equals(app.getPackageName())) return;
         try {
@@ -11832,6 +11887,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
                         "NEXT_TRACK_ONLY_PLAYER_UNTOUCHED");
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                    // A1-479: revoke prepared CELIKOM sources by terminating
+                    // only our OWN verified MAIN process through the same
+                    // already proven restart helper used for manual Start.
+                    String outcome=CelikomOwnedRestartRequest.requestModeTransition(
+                        activity,true,false,false,ownerNextTrackIntentGeneration);
+                    CelikomModeSwitchTrace.record(activity,"STOP_RESTART_REQUEST",
+                        control.enabled(),ownerManualStopped,control.ownerEpoch(),
+                        ownerNextTrackIntentGeneration,outcome);
+                    emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_STOP_RESTART",outcome);
                 }
                 @Override public void restore() {
                     NativeCurrentSong.Snapshot pinnedSnapshot=CURRENT_CUSTOMER_SONG.snapshot();
@@ -12107,6 +12171,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             } else {
                 ownerManualStopped=prefs.getBoolean("manual_stop",false);
             }
+            ownerNextTrackIntentGeneration=Math.max(ownerNextTrackIntentGeneration,
+                prefs.getLong("mode_generation",0L));
         } catch(RuntimeException ignored) {
             // In-memory default is enabled; never replay an obsolete v67 preference.
         }
@@ -12125,7 +12191,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             try {
                 context.getApplicationContext()
                     .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
-                    .edit().putBoolean("manual_stop",stop).apply();
+                    .edit().putBoolean("manual_stop",stop)
+                    .putLong("mode_generation",ownerNextTrackIntentGeneration).apply();
             } catch(RuntimeException ignored) {
                 // Memory intent still applies in this process.
             }
@@ -12142,7 +12209,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             persisted=activity!=null && activity.getSharedPreferences(
                 "celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
-                .edit().putBoolean("manual_stop",false).commit();
+                .edit().putBoolean("manual_stop",false)
+                    .putLong("mode_generation",ownerNextTrackIntentGeneration).commit();
         } catch(RuntimeException ignored) {
             // Fail closed: never kill MAIN with uncertain saved audio intent.
         }
@@ -12176,6 +12244,31 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(ownerManualLoginInFlight || ownerStartRequiresLogin) {
             ownerManualRestartRequested=false; // login must never replay Start
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            return;
+        }
+        if(control.needsBootstrapRecheck()) {
+            // The one-shot lease restored local permissions BEFORE vendor
+            // Application startup; re-check the SAME authorized session on
+            // our worker without clearing newly warming FileInfo grants.
+            if(ownerAutoStartInFlight)return;
+            ownerAutoStartInFlight=true;
+            final long intent=ownerNextTrackIntentGeneration;
+            ownerAutoStartStatus="ПРОВЕРКА";
+            updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            control.recheckBootstrappedStart(code->{
+                synchronized(ExitCallsiteWitness.this) {
+                    if(ownerManualStopped || ownerNextTrackIntentGeneration!=intent)
+                        return; // newer Stop/Start takes precedence
+                    ownerAutoStartInFlight=false;
+                    ownerAutoStartStatus="enabled".equals(code)?"ВКЛ":"ОШИБКА";
+                    ownerStartRequiresLogin="login_required".equals(code);
+                    ownerAutoStartRetryAfterMs="enabled".equals(code)?0L:
+                        System.currentTimeMillis()+15000L;
+                }
+                emit("OWNER_BOOTSTRAP","SERVER_RECHECK",
+                    "enabled".equals(code)?"VERIFIED":"REJECTED");
+                updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+            });
             return;
         }
         if(control.enabled()) {
