@@ -10339,25 +10339,51 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("PREVIOUS_EXIT_INFO", "ANDROID", "SERVICE_UNAVAILABLE");
                 return;
             }
+            // Scan a bounded wider history for our EXACT own helper identity:
+            // OTHER_CLONE is not proof of a restart-helper crash.
             List<ApplicationExitInfo> exits =
-                manager.getHistoricalProcessExitReasons(PACKAGE, 0, 4);
+                manager.getHistoricalProcessExitReasons(PACKAGE, 0, 12);
             if (exits == null || exits.isEmpty()) {
                 emit("PREVIOUS_EXIT_INFO", "ANDROID", "NONE");
+                emit("OWN_HELPER_EXIT_IDENTITY", "HISTORY", "NOT_FOUND");
                 return;
             }
+            long requestWallMs = context.getSharedPreferences(
+                "celikom_restart_trial_v1", Context.MODE_PRIVATE)
+                .getLong("requested_at_wall_ms", 0L);
+            boolean exactHelperSeen = false;
             int count = 0;
             for (ApplicationExitInfo info : exits) {
-                if (info == null || count++ >= 4) continue;
+                if (info == null) continue;
                 String process = info.getProcessName();
+                boolean exactHelper = (PACKAGE + ":celikom_restart").equals(process);
                 String family = PASSPORT_PROCESS.equals(process) ? "PASSPORT"
-                    : PACKAGE.equals(process) ? "MAIN" : "OTHER_CLONE";
+                    : PACKAGE.equals(process) ? "MAIN"
+                    : exactHelper ? "OWN_RESTART_HELPER" : "OTHER_CLONE";
                 String reason = exitReasonCategory(info.getReason());
+                if (exactHelper && !exactHelperSeen) {
+                    exactHelperSeen = true;
+                    // Sanitized local PID and bounded time correlation, no stack,
+                    // exception text, URLs, track IDs, or credentials.
+                    emit("OWN_HELPER_EXIT_IDENTITY", "EXACT_HELPER",
+                        "PID_" + info.getPid());
+                    emit("OWN_HELPER_EXIT_REASON", "EXACT_HELPER", reason);
+                    long delta = info.getTimestamp() - requestWallMs;
+                    String join = requestWallMs <= 0L ? "NO_REQUEST_TIME"
+                        : delta < -1000L ? "EXIT_BEFORE_REQUEST"
+                        : delta <= 90000L ? "EXIT_WITHIN_90S_OF_REQUEST"
+                        : "EXIT_AFTER_90S_OF_REQUEST";
+                    emit("OWN_HELPER_EXIT_REQUEST_JOIN", "EXACT_HELPER", join);
+                }
+                if (count++ >= 4) continue;
                 emit("PREVIOUS_PROCESS_EXIT", "ANDROID_EXIT_INFO", reason);
                 emit("EXIT_PROCESS_FAMILY", family, reason);
                 long age = System.currentTimeMillis() - info.getTimestamp();
                 emit("EXIT_RECENCY", family,
                     age >= 0 && age <= 300000L ? "WITHIN_FIVE_MINUTES" : "OLDER");
             }
+            if (!exactHelperSeen)
+                emit("OWN_HELPER_EXIT_IDENTITY", "HISTORY", "NOT_FOUND_TOP_12");
         } catch (Throwable ignored) {
             emit("PREVIOUS_EXIT_INFO", "ANDROID", "UNAVAILABLE");
         }
