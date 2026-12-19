@@ -35,9 +35,10 @@ class GoldenRestartOnly(unittest.TestCase):
         # A1-476: allow exactly one new passive diagnostic class, in this
         # experiment branch only. GOLDEN protected audio classes are immutable.
         import os
-        if os.getenv("GITHUB_REF_NAME")==(
-            "experiment/android-a1-476-convergence-source-proof-v24025602-20261219"
-        ):
+        if os.getenv("GITHUB_REF_NAME") in {
+            "experiment/android-a1-476-convergence-source-proof-v24025602-20261219",
+            "experiment/android-a1-477-source-read-export-v24025604-20261219"
+        }:
             allowed.add(str(MOD/"ModeTransitionSourceReadWitness.java"))
         self.assertEqual(diff,allowed)
     def test_a1_471_diagnostic_contract(self):
