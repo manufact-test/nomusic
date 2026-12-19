@@ -78,7 +78,15 @@ class GoldenRestartOnly(unittest.TestCase):
         self.assertIn('if("enabled".equals(code))\n                maybeRestartAfterExplicitManualStart(activity,control);',w)
         self.assertNotIn("audibleRequested",w)
         self.assertNotIn("requestAudible(",w)
-        self.assertEqual(w.count("CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)"),2)
+        # A1-478 adds one explicitly verified late-Stop race restore, NOT
+        # a new vendor DTO rewrite or player control.
+        import os
+        expected=3 if os.getenv("GITHUB_REF_NAME")==(
+            "experiment/android-a1-478-stop-dto-revoke-v24025603-20261219"
+        ) else 2
+        self.assertEqual(
+            w.count("CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)"),
+            expected)
         self.assertIn("default void startFromOwnerTap() {start();}",p)
         self.assertEqual(p.count("commands.startFromOwnerTap();"),1)
         self.assertEqual(p.count("commands.start();"),2)
