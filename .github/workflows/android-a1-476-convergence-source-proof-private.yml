@@ -36,6 +36,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_463_host_trampoline_manifest.py'
       - 'android/native-yandex-hooklab/ci/test_a1_463_own_dex_additive.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/CelikoFileInfoResponsePatcherTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/ModeTransitionSourceReadWitnessTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_437_next_track_controls.py'
       - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
       - 'android/native-yandex-hooklab/ci/test_lca9_tca_birth_origin.py'
