@@ -356,13 +356,13 @@ jobs:
           sdk="${ANDROID_SDK_ROOT:?}"
           test -s "$sdk/platforms/android-35/android.jar"
           mkdir -p "$RUNNER_TEMP/a1-464-host-classes" "$RUNNER_TEMP/a1-464-host-dex"
-          javac --release 17 -encoding UTF-8 \\
-            -cp "$sdk/platforms/android-35/android.jar" \\
-            -d "$RUNNER_TEMP/a1-464-host-classes" \\
+          javac --release 17 -encoding UTF-8 \
+            -cp "$sdk/platforms/android-35/android.jar" \
+            -d "$RUNNER_TEMP/a1-464-host-classes" \
             "$src/CelikomRestartTrampolineActivity.java"
-          "$sdk/build-tools/35.0.0/d8" --min-api 29 \\
-            --lib "$sdk/platforms/android-35/android.jar" \\
-            --output "$RUNNER_TEMP/a1-464-host-dex" \\
+          "$sdk/build-tools/35.0.0/d8" --min-api 29 \
+            --lib "$sdk/platforms/android-35/android.jar" \
+            --output "$RUNNER_TEMP/a1-464-host-dex" \
             "$RUNNER_TEMP/a1-464-host-classes/pro/celikom/a1exitwitness/"*.class
           dex="$RUNNER_TEMP/a1-464-host-dex/classes.dex"
           test -s "$dex"
