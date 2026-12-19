@@ -87,7 +87,7 @@ public final class TrampolineActivity extends Activity {
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 startActivity(returnToMain); // Secondary Activity stays visible.
                 Log.i(TAG, "MAIN_RELAUNCH_REQUESTED");
-                handler.postDelayed(this::finish, 1200L);
+                handler.postDelayed(() -> { finish(); Process.killProcess(Process.myPid()); }, 1200L);
             } catch (RuntimeException failure) {
                 abort("RELAUNCH_DENIED");
             }
@@ -97,5 +97,6 @@ public final class TrampolineActivity extends Activity {
     private void abort(String reason) {
         Log.e(TAG, "HELPER_ABORT " + reason);
         finish();
+        handler.postDelayed(() -> Process.killProcess(Process.myPid()), 400L);
     }
 }
