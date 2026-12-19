@@ -11796,6 +11796,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void setNextTrackManualStop(Context context,boolean stop) {
         loadNextTrackManualStop(context);
         ownerManualStopped=stop;
+        // Intent supersedes an in-flight owner start; a new request can now
+        // supersede the old auth epoch instead of being stuck in ПРОВЕРКА.
+        ownerAutoStartInFlight=false;
         if(stop)ownerManualRestartRequested=false;
         if(nativeOwnerControl!=null)nativeOwnerControl.requestAudible(!stop);
         ownerNextTrackIntentGeneration++;
