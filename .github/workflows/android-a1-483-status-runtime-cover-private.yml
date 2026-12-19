@@ -574,7 +574,7 @@ jobs:
               with ZipFile(io.BytesIO(z.read(modules[0]))) as own_module:
                   assert own_module.testzip() is None
                   module_dex=b"".join(own_module.read(n) for n in own_module.namelist()
-                      if re.fullmatch(r"classes(?:[0-9]+)?\\.dex",n))
+                      if re.fullmatch(r"classes(?:[0-9]+)?\.dex",n))
                   for token in (b"ExitCallsiteWitness",
                                 b"A1483_COVER_RENDER_ENTER",
                                 b"BRANDED_RESTART_COVER_SHOWN",
