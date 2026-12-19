@@ -913,6 +913,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         noteOwnFrameworkHelper(activity, "HELPER_ONCREATE_ACK");
+        NativeA1481ForensicJournal.authorizedModeBoundary(activity,
+            prefs.getString("requested_mode",""),prefs.getLong("requested_generation",0L));
         TextView message = new TextView(activity);
         message.setText("Перезапуск CELIKOM…");
         message.setTextSize(18f);
@@ -9819,6 +9821,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             Context appContext = app.getApplicationContext();
             activateDiagnosticContext(appContext == null ? app : appContext);
+            NativeA1481ForensicJournal.mainLaunch(app);
             observeOriginalPassportDecryptOutcome(app);
             preinitializeOriginalMasterKeyIfFresh(app);
             emit("DIAGNOSTIC_CAPTURE", "LOCAL_FILE", "READY");
@@ -13082,6 +13085,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             try (OutputStream output = resolver.openOutputStream(target, "w")) {
                 if (output == null) throw new IOException("DOWNLOAD_STREAM_UNAVAILABLE");
                 MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN");
+                NativeA1481ForensicJournal.export(context,output);
                 output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
                     + "error=BEGIN;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 DiagnosticFileSnapshot.read(new File(context.getFilesDir(),
@@ -13357,6 +13361,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
+    }
+
+    // UI-only boolean visibility trace; never logs a role token/account.
+    static void emitA1481AdminDisplay(boolean visible,String reason) {
+        String safe=reason==null?"UNKNOWN":reason.replaceAll("[^A-Z_]","_");
+        emit("A1_481_ADMIN_UI",visible?"BUTTON_VISIBLE":"BUTTON_HIDDEN",safe);
     }
 
     private static void emit(String event, String origin, String error) {
