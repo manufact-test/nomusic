@@ -12,6 +12,14 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import java.util.List;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -31,6 +39,62 @@ public final class CelikomRestartTrampolineActivity extends Activity {
     private static final String PREFS = "celikom_restart_trial_v1";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean began;
+    private static final int PANEL_DARK=Color.rgb(11,16,19);
+    private static final int PANEL_MINT=Color.rgb(93,219,179);
+    private static final int PANEL_TEXT=Color.rgb(239,246,244);
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+
+    /** This activity has a separate PID and remains alive while MAIN restarts.
+     * Only the visual cover changes; no player/cache/restart timings change. */
+    private void showRestartCover(){
+        getWindow().setBackgroundDrawable(new ColorDrawable(PANEL_DARK));
+        getWindow().setStatusBarColor(PANEL_DARK);
+        getWindow().setNavigationBarColor(PANEL_DARK);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(PANEL_DARK);
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.setPadding(dp(28),dp(30),dp(28),dp(30));
+        TextView brand=new TextView(this);
+        brand.setText("●  CELIKOM");
+        brand.setTextColor(PANEL_MINT);
+        brand.setTextSize(26f);
+        brand.setGravity(Gravity.CENTER);
+        brand.setTypeface(null,android.graphics.Typeface.BOLD);
+        content.addView(brand);
+        TextView heading=new TextView(this);
+        String mode=getSharedPreferences(PREFS,MODE_PRIVATE).getString("requested_mode","");
+        heading.setText("STOP".equals(mode)?"Возвращаем оригинальный звук":"Включаем CELIKOM");
+        heading.setTextSize(20f);
+        heading.setTextColor(PANEL_TEXT);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams headLayout=new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);
+        headLayout.topMargin=dp(32);
+        content.addView(heading,headLayout);
+        ProgressBar spinner=new ProgressBar(this);
+        spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(PANEL_MINT));
+        LinearLayout.LayoutParams spinnerLayout=new LinearLayout.LayoutParams(dp(42),dp(42));
+        spinnerLayout.topMargin=dp(28);
+        content.addView(spinner,spinnerLayout);
+        TextView status=new TextView(this);
+        status.setText("Обновляем воспроизведение…");
+        status.setTextSize(15f);
+        status.setTextColor(Color.rgb(171,194,187));
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams statusLayout=new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusLayout.topMargin=dp(18);
+        content.addView(status,statusLayout);
+        FrameLayout.LayoutParams centered=new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER);
+        root.addView(content,centered);
+        setContentView(root);
+        note("BRANDED_RESTART_COVER_SHOWN");
+    }
 
     // Own HOST DEX cannot depend on the nested module classloader.
     // Append only finite enum events to the same private diagnostic file.
@@ -75,11 +139,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             // Diagnostics must not change restart semantics.
         }
         note("HELPER_ONCREATE_ACK");
-        TextView message = new TextView(this);
-        message.setText("Перезапуск CELIKOM…");
-        message.setTextSize(18f);
-        message.setPadding(24, 48, 24, 24);
-        setContentView(message);
+        showRestartCover();
         Log.i(TAG, "HELPER_CREATED");
         note("HELPER_CREATED");
     }
@@ -219,11 +279,18 @@ public final class CelikomRestartTrampolineActivity extends Activity {
         Log.w(TAG, "USER_LAUNCH_REQUIRED");
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(26),dp(25),dp(26),dp(25));
+        content.setBackgroundColor(PANEL_DARK);
         TextView label = new TextView(this);
-        label.setText("Нажмите, чтобы открыть CELIKOM.");
-        label.setPadding(24, 48, 24, 24);
+        label.setText("Автоматический возврат не удался. Откройте Яндекс Музыку.");
+        label.setTextColor(PANEL_TEXT);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(dp(6),dp(16),dp(6),dp(20));
         Button open = new Button(this);
-        open.setText("Открыть CELIKOM");
+        open.setText("Открыть Яндекс Музыку");
+        open.setTextColor(PANEL_DARK);
+        open.setBackgroundTintList(ColorStateList.valueOf(PANEL_MINT));
         open.setOnClickListener(v -> {
             try {
                 startActivity(launcher);
