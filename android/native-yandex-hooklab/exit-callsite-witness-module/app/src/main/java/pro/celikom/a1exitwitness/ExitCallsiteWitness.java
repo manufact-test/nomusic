@@ -130,6 +130,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean ownerManualLoginInFlight;
     private boolean accountMenuOpening;
     private boolean ownerManualStopped;
+    private volatile boolean ownerManualRestartRequested; // A1-470: explicit Start only
     // Explicit, per-install next-track mode preference. Never read old
     // button-era manual_stop keys from failed A1-406/A1-407 builds.
     private boolean ownerNextTrackStopLoaded;
@@ -11475,6 +11476,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Never invalidate a verified status just for tapping a notification.
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
+                @Override public void startFromOwnerTap() {
+                    ownerManualRestartRequested=ownerManualStopped;
+                    start();
+                }
                 @Override public void start() {
                     // Start changes permission for NEW sources only. Existing
                     // player/decoder, MediaPeriod and original position stay intact.
@@ -11490,6 +11495,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
+                    // Stop cancels any in-flight own-process restart.
+                    ownerManualRestartRequested=false;
+                    CelikomOwnedRestartRequest.cancel(activity);
                     // Stop wins over pending owner activation and affects the
                     // NEXT FileInfo request, never Yandex Player.stop()/Pause.
                     // An already prepared CELIKOM stream can continue until
@@ -11805,6 +11813,30 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /** A1-470: only explicit Start after Stop may restart our OWN MAIN process. */
+    private void maybeRestartAfterExplicitManualStart(
+            Activity activity,NativeOwnerControlPlane control) {
+        if(!ownerManualRestartRequested || ownerManualStopped || control==null
+                || !control.enabled())return;
+        ownerManualRestartRequested=false; // consume before every side effect
+        boolean persisted=false;
+        try {
+            persisted=activity!=null && activity.getSharedPreferences(
+                "celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
+                .edit().putBoolean("manual_stop",false).commit();
+        } catch(RuntimeException ignored) {
+            // Fail closed: never kill MAIN with uncertain saved audio intent.
+        }
+        if(!persisted) {
+            emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_RESTART",
+                "MODE_PERSIST_FAILED_NO_RESTART");
+            return;
+        }
+        String outcome=CelikomOwnedRestartRequest.requestAfterExplicitAuthorizedStart(
+            activity,true,true);
+        emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_RESTART",outcome);
+    }
+
     private synchronized void autoStartOwnerIfSession(Activity activity) {
         if(activity==null || !PACKAGE.equals(activity.getPackageName()))return;
         loadNextTrackManualStop(activity);
@@ -11815,6 +11847,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             return;
         }
         if(ownerManualLoginInFlight || ownerStartRequiresLogin) {
+            ownerManualRestartRequested=false; // login must never replay Start
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
@@ -11822,10 +11855,12 @@ public final class ExitCallsiteWitness extends XposedModule {
             ownerAutoStartStatus="ВКЛ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","ALREADY_ENABLED");
-            // No current-song reselect; this UI only arms future tracks.
+            // Explicit Stop->Start only; never restart on ordinary resume.
+            maybeRestartAfterExplicitManualStart(activity,control);
             return;
         }
         if(!control.hasSession()) {
+            ownerManualRestartRequested=false;
             ownerAutoStartStatus="НЕТ СЕССИИ";
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION","NO_SESSION");
@@ -11833,6 +11868,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         long now=System.currentTimeMillis();
         if(ownerAutoStartInFlight || now<ownerAutoStartRetryAfterMs) {
+            ownerManualRestartRequested=false; // no delayed surprise restarts
             updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
             return;
         }
@@ -11917,6 +11953,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualStartSong=null;
             }
             updateDiagnosticButtonStatus(activity,status);
+            if("enabled".equals(code))
+                maybeRestartAfterExplicitManualStart(activity,control);
+            else ownerManualRestartRequested=false;
             String event="enabled".equals(code)?"ENABLED"
                 :"login_required".equals(code)?"LOGIN_REQUIRED"
                 :"not_entitled".equals(code)?"NOT_ENTITLED"
