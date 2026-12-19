@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/android-a1-480-signed-cache-audit-only.yml'
       - 'android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py'
+      - 'android/native-yandex-hooklab/ci/a1_480_private_exact_cache_factory_target.py'
   workflow_dispatch:
 permissions:
   contents: write # Existing PRIVATE draft release asset requires this scope.
@@ -38,3 +39,15 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py --xapk "$RUNNER_TEMP/celikom-signed/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Require two exact signed implementation ABI targets, never publish names
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/PrivateA1480CacheKeyFactoryTarget.java"
+          python3 -B android/native-yandex-hooklab/ci/a1_480_private_exact_cache_factory_target.py \
+            --xapk "$RUNNER_TEMP/celikom-signed/yandex-music-2025-10-4-120-1gpr.xapk" \
+            --private-java "$out"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP" "$out"
+          rm -f "$out"
+          echo A1_480_PRIVATE_CACHE_FACTORY_GENERATOR_COMPILE_PASS
