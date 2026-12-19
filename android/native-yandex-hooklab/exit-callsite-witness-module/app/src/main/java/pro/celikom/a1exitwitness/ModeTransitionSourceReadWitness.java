@@ -32,10 +32,19 @@ final class ModeTransitionSourceReadWitness {
         GrantDigest(byte[] digest,long epoch) { this.digest=digest; this.epoch=epoch; }
     }
 
+    private static final class SetterBirth {
+        final WeakReference<Object> source;
+        final long epoch;
+        SetterBirth(Object source,long epoch) {
+            this.source=new WeakReference<>(source);this.epoch=epoch;
+        }
+    }
+
     private static final class Source {
         final WeakReference<Object> ref;
         final long id;
         long selectionGeneration=-1L;
+        long setterBirthEpoch=-1L;
         long openedEpoch=-1L;
         boolean openedEnabled;
         boolean openObserved;
@@ -46,6 +55,7 @@ final class ModeTransitionSourceReadWitness {
 
     private final ArrayList<GrantDigest> grants=new ArrayList<>();
     private final ArrayList<Source> sources=new ArrayList<>();
+    private final ArrayList<SetterBirth> setterBirths=new ArrayList<>();
     private long nextSource;
     private long lastEpoch=Long.MIN_VALUE;
     private int epochEvents;
@@ -95,11 +105,30 @@ final class ModeTransitionSourceReadWitness {
         return source;
     }
 
-    /** Called only when the existing exact setter + active Factory identity passed. */
-    synchronized void exactSelectedSource(Object dataSource,long setterGeneration) {
-        if(dataSource==null || setterGeneration<0L)return;
+    /** Capture first SUCCESSFUL publisher source setter, not object creation. */
+    synchronized void successfulPublisherSourceSetter(Object nativeSource,long epoch) {
+        if(nativeSource==null)return;
+        for(SetterBirth birth:setterBirths)
+            if(birth.source.get()==nativeSource)return;
+        for(int i=setterBirths.size()-1;i>=0;i--)
+            if(setterBirths.get(i).source.get()==null)setterBirths.remove(i);
+        if(setterBirths.size()>=MAX_SOURCES)setterBirths.remove(0);
+        setterBirths.add(new SetterBirth(nativeSource,epoch));
+    }
+
+    /** Called only when existing exact setter + active Factory identity passed. */
+    synchronized void exactSelectedSource(Object dataSource,Object nativeSource,
+            long setterGeneration) {
+        if(dataSource==null || nativeSource==null || setterGeneration<0L)return;
         Source source=ensure(dataSource);
-        if(source!=null)source.selectionGeneration=setterGeneration;
+        if(source==null)return;
+        source.selectionGeneration=setterGeneration;
+        source.setterBirthEpoch=-1L;
+        for(SetterBirth birth:setterBirths)
+            if(birth.source.get()==nativeSource) {
+                source.setterBirthEpoch=birth.epoch;
+                break;
+            }
     }
 
     private boolean permit(long epoch) {
@@ -132,7 +161,7 @@ final class ModeTransitionSourceReadWitness {
         if(!permit(ownerEpoch))return null;
         return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+mode(ownerEnabled)+"_EPOCH_"+ownerEpoch
-            +"_KIND_"+source.kind
+            +"_BIRTH_EPOCH_"+source.setterBirthEpoch+"_KIND_"+source.kind
             +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
     }
 
@@ -148,6 +177,7 @@ final class ModeTransitionSourceReadWitness {
         return "SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+(source.openObserved?mode(source.openedEnabled):"UNKNOWN")
             +"_OPEN_EPOCH_"+source.openedEpoch
+            +"_BIRTH_EPOCH_"+source.setterBirthEpoch
             +"_READ_"+mode(ownerEnabled)+"_READ_EPOCH_"+observedEpoch
             +"_KIND_"+kind
             +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND");
