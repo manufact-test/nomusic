@@ -384,6 +384,38 @@ jobs:
       # could be installed. Do not mask an infra boot failure as an app failure.
       # Deliver one verified signed UPDATE_EXISTING APK; owner runtime gate is
       # explicitly NOT TESTED until the actual HONOR 50 acceptance.
+      - name: A1-464 mandatory final signed helper+DEX+source provenance gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
+          apk="$bundle/CELIKOM-A1-405-HONOR50-20261214.apk"
+          test -s "$apk"
+          python3 - "$apk" "$RUNNER_TEMP/a1-405-build-report.json" <<'PY'
+          import json, pathlib, re, subprocess, sys
+          from zipfile import ZipFile
+          apk=pathlib.Path(sys.argv[1])
+          report=json.loads([x for x in pathlib.Path(sys.argv[2]).read_text().splitlines() if x.strip()][-1])
+          assert report.get("a1_463_own_host_restart_trial") is True
+          slot=report.get("a1_463_own_host_restart_dex_slot")
+          assert re.fullmatch(r"classes[0-9]+\\.dex",slot or ""), "OWN_DEX_SLOT_MISSING"
+          manifest=subprocess.check_output(
+              ["aapt","dump","xmltree",str(apk),"AndroidManifest.xml"],text=True)
+          assert manifest.count("pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity")==1
+          assert manifest.count(":celikom_restart")==1
+          with ZipFile(apk) as z:
+              assert z.testzip() is None
+              dex=[name for name in z.namelist()
+                   if re.fullmatch(r"classes(?:[0-9]+)?\\.dex",name)]
+              own=[name for name in dex
+                   if b"CelikomRestartTrampolineActivity" in z.read(name)]
+              assert own==[slot], (own,slot)
+              assert "assets/lspatch/origin.apk" in z.namelist()
+              assert len([n for n in z.namelist() if
+                         n.startswith("assets/lspatch/modules/") and n.endswith(".apk")])==1
+          print("A1_464_FINAL_OWNER_SIGNED_HOST_ACTIVITY_AND_DEX_GATE_PASS")
+          PY
+
       - name: Verify produced APK without relying on broken Redroid guest
         shell: bash
         run: |
