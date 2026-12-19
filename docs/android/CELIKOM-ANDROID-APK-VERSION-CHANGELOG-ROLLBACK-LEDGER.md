@@ -482,3 +482,7 @@ PROTECTION: 17 A1-482 protected audio files and GOLDEN 9 byte exact, unused Celi
 CI / artifact / source SHA / APK SHA256 / cert actual verdict: PENDING until genuine signed GitHub Actions run. OWNER HONOR 50: NOT TESTED; no claim of runtime or sound GO until manual acceptance. In case CI fails: NO-GO, no APK passed off as working.
 
 ROLLBACK: revert ONLY A1-483 paths to accepted source 4b1a06825256d4b7e2e295021b95e5e1d175d768; issue a NEW higher owner-signed versionCode for UPDATE_EXISTING. Never downgrade to A1-480, uninstall, clear data/cache or change certificate.
+
+### A1-483 — единственный owner-private build-only запуск
+
+После PASS в validation-only run 50549722087, source/manifest/embedded module checks закреплены. Следующий коммит только документации инициирует один signed BUILD v24025609 через заранее согласованный branch/version allowlist. До чтения фактического artifact и provenance все SHA256/APK/owner-runtime поля остаются UNVERIFIED. Версия 24025608 остаётся текущей принятой до отдельной телефонной проверки.
