@@ -586,7 +586,7 @@ final class NativeCelikomWebPanel {
             "versionStatus",displayedStatus,
             "versionStatusRefreshing",refreshing,
             "statusIdentityVerified",identityVerified,
-            "versionLabel",presence.label(control.hasSession()),
+            "versionLabel",availabilityLabel(control.hasSession(),displayedStatus,refreshing),
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
@@ -606,6 +606,22 @@ final class NativeCelikomWebPanel {
             state.song==null?0L:state.song.durationMs,
             catalogueStatusSessionScope());
         if(!observed)windowPresence.refresh();
+    }
+
+    /**
+     * A1-483: restore the A1-480 native catalogue-label contract for the
+     * exact selected track. This field is for presence only; moderation details
+     * stay inside verified Upload/Suggest cards, not under the song.
+     * Also keeps older JS renderers safe if Android preserves a WebView page.
+     */
+    private static String availabilityLabel(boolean signed,String status,boolean refreshing) {
+        if(!signed)return "Войдите, чтобы проверить версию песни CELIKOM";
+        if(refreshing||"checking".equals(status))
+            return "Проверяем наличие версии CELIKOM…";
+        if("approved".equals(status))return "Версия песни CELIKOM доступна";
+        if("pending".equals(status)||"none".equals(status))
+            return "Версия песни CELIKOM недоступна";
+        return "Не удалось проверить наличие версии CELIKOM";
     }
 
     private String windowVersionStatus(NativeCurrentSong.State state,
