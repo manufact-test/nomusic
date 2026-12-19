@@ -520,6 +520,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private volatile Field originalUc2UriOffsetField;
     private static final NativeExoAlternateByteRoute NATIVE_ALT_EXO_BYTES=
         new NativeExoAlternateByteRoute();
+    // A1-451: diagnostic-only signed FileInfo original URL -> first-open URI.
+    // No grants, URL strings, or source changes pass through this observer.
+    private static final NativeOriginalFileInfoUrlOpenWitness
+        ORIGINAL_FILEINFO_URL_OPEN_WITNESS=new NativeOriginalFileInfoUrlOpenWitness();
+    private final java.util.concurrent.atomic.AtomicInteger
+        originalFileInfoUrlOpenObservations=new java.util.concurrent.atomic.AtomicInteger();
     private boolean exactExoDataReadWitnessReady;
     private boolean exactExoDataCloseWitnessReady;
     private boolean nativeTrackAlbumHookAttempted;
@@ -5526,6 +5532,25 @@ public final class ExitCallsiteWitness extends XposedModule {
             && hasRecentPlaybackFileInfoRequestTrackId(trackId);
         boolean eligible = FckResponseConstructorContract.eligibleForAudioReplacement(
             trackId, playbackRecent, responseCode, bodyCategory);
+        // A1-451: snapshot ORIGINAL FileInfo URL lists before any DTO rewrite.
+        // Exact Retrofit @Query track correlation and issuer 2xx are required;
+        // never infer selected/current source or export the URLs.
+        if(eligible && recent && body!=null) {
+            try {
+                NativeOwnerControlPlane auditOwner=nativeOwnerControl;
+                if(auditOwner!=null) {
+                    String category=ORIGINAL_FILEINFO_URL_OPEN_WITNESS
+                        .observeOriginalFileInfo(
+                            trackId,CelikoFileInfoResponsePatcher
+                                .originalUrlCandidates(body),
+                            true,responseCode,auditOwner.ownerEpoch(),
+                            auditOwner.enabled(),
+                            android.os.SystemClock.elapsedRealtime());
+                    if(count<=64)
+                        emit("A1_451_ORIGINAL_FILEINFO_URL","ORIGINAL_RESPONSE",category);
+                }
+            }catch(Throwable ignored) { /* Original response stays intact. */ }
+        }
         if(count<=32)emit("AUDIO_FCK_PLAYBACK_REQUEST","ORIGINAL_FILEINFO_API",
             playbackRecent?"MATCHED":"MISSING_OR_EXPIRED");
         PublisherFileInfoRevisionJoin.Context responseJoinContext=recent
@@ -5598,6 +5623,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         CelikoFileInfoResponsePatcher.Result patch =
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
+            recordPublisherStartDtoPatch(trackId,grant.audioUrl,exactRequest);
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             emitFileInfoCorrelation(trackId,"DTO_PATCH","APPLIED");
             fckFileInfoReplacementEvents.incrementAndGet();
@@ -5629,6 +5655,47 @@ public final class ExitCallsiteWitness extends XposedModule {
             fckProcessedRawResponses.remove(oldest);
         }
         return true;
+    }
+
+    /**
+     * A1-451: read the single vendor UC2 Uri instance field, if unique.
+     * Raw URLs remain RAM-only; no vendor/response/source fields are written.
+     */
+    private static String originalUc2TransportUrl(Object spec) {
+        if(spec==null)return null;
+        android.net.Uri one=null;
+        int matches=0;
+        for(Class<?> type=spec.getClass();type!=null&&type!=Object.class;
+                type=type.getSuperclass()) {
+            for(java.lang.reflect.Field field:type.getDeclaredFields()) {
+                if(field.getType()!=android.net.Uri.class
+                        ||java.lang.reflect.Modifier.isStatic(
+                            field.getModifiers()))continue;
+                matches++;
+                if(matches>1)return null;
+                try {
+                    field.setAccessible(true);
+                    one=(android.net.Uri)field.get(spec);
+                }catch(Throwable rejected) {return null;}
+            }
+        }
+        return matches==1 && one!=null?one.toString():null;
+    }
+
+    private void observeOriginalUrlBeforeFirstOpen(Object source,Object spec) {
+        try {
+            NativeOwnerControlPlane owner=nativeOwnerControl;
+            if(owner==null)return;
+            String transportUrl=originalUc2TransportUrl(spec);
+            String category=ORIGINAL_FILEINFO_URL_OPEN_WITNESS
+                .observeOriginalFirstOpen(
+                    source,transportUrl,
+                    owner.ownerEpoch(),owner.enabled(),
+                    android.os.SystemClock.elapsedRealtime());
+            recordPublisherStartSignedFirstOpen(source,transportUrl,category);
+            if(originalFileInfoUrlOpenObservations.incrementAndGet()<=64)
+                emit("A1_451_ORIGINAL_FILEINFO_URL","FIRST_OPEN",category);
+        }catch(Throwable ignored) { /* Must never change publisher open(). */ }
     }
 
     private static String fckRawResponseUrlText(Object rawResponse) {
@@ -6989,15 +7056,27 @@ public final class ExitCallsiteWitness extends XposedModule {
         final NativeOwnerControlPlane control;
         final android.media.session.MediaSession selectedSession;
         final NativePublisherTransport.ReloadTicket reloadTicket;
-        boolean positionSeekRequested;
+        final String publisherTrackId,mediaId,callbackName;
+        final long ownerEpoch,armedAtMs;
+        boolean callbackSeen,fileInfoRequestSeen,dtoPatched,signedUrlFirstOpened;
+        long callbackAtMs,fileInfoRequestAtMs,dtoPatchedAtMs;
+        long sourceGenerationAtDtoPatch=-1L;
+        // Exact signed URL stays RAM-only inside this bounded pending attempt.
+        // Never export it to telemetry or persistent state.
+        String signedAudioUrl;
         String lastSourceResult="WAITING_NEW_SOURCE_SETTER";
         PublisherStartAttempt(NativeCurrentSong.Snapshot pinned,
                 NativeRendererStreamEvidence.FreshPublisherSourceTicket sourceTicket,
                 NativeOwnerControlPlane control,
                 android.media.session.MediaSession selectedSession,
-                NativePublisherTransport.ReloadTicket reloadTicket) {
+                NativePublisherTransport.ReloadTicket reloadTicket,
+                String publisherTrackId) {
             this.pinned=pinned;this.sourceTicket=sourceTicket;this.control=control;
             this.selectedSession=selectedSession;this.reloadTicket=reloadTicket;
+            this.publisherTrackId=publisherTrackId;mediaId=reloadTicket.mediaId();
+            callbackName=reloadTicket.callbackName();
+            ownerEpoch=control.ownerEpoch();
+            armedAtMs=android.os.SystemClock.elapsedRealtime();
         }
     }
     private static final class PublisherRestoreAttempt {
@@ -7333,6 +7412,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         String trackId=NativeYandexTrackLink.trackId(mediaId);
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(ownerRestoreLock) {
+            PublisherStartAttempt start=ownerPublisherStartAttempt;
+            if(start!=null && !start.callbackSeen
+                    &&start.selectedSession==session
+                    &&start.callbackName.equals(methodName)
+                    &&start.mediaId.equals(mediaId)
+                    &&start.pinned.id.equals(trackId)
+                    &&start.control.enabled()
+                    &&start.ownerEpoch==start.control.ownerEpoch()
+                    &&now>=start.armedAtMs) {
+                start.callbackSeen=true;
+                start.callbackAtMs=now;
+            }
             PublisherRestoreAttempt attempt=ownerRestoreAttempt;
             if(attempt==null||attempt.finished||attempt.callbackSeen
                     ||attempt.selectedSession!=session
@@ -7349,6 +7440,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(trackId==null)return;
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(ownerRestoreLock) {
+            PublisherStartAttempt start=ownerPublisherStartAttempt;
+            if(start!=null && start.callbackSeen
+                    &&start.publisherTrackId.equals(trackId)
+                    &&start.control.enabled()
+                    &&start.ownerEpoch==start.control.ownerEpoch()
+                    &&now>=start.callbackAtMs) {
+                start.fileInfoRequestSeen=true;
+                if(start.fileInfoRequestAtMs==0L)
+                    start.fileInfoRequestAtMs=now;
+            }
             PublisherRestoreAttempt attempt=ownerRestoreAttempt;
             if(attempt==null||attempt.finished||!attempt.callbackSeen
                     ||!attempt.pinned.id.equals(trackId)
@@ -7383,6 +7484,52 @@ public final class ExitCallsiteWitness extends XposedModule {
                 attempt.fileInfoResponseAtMs=now;
                 attempt.sourceGenerationAtFileInfoResponse=sourceGenerationAtResponse;
             }
+        }
+    }
+
+    /** Evidence for the exact NEW request, not the Stop-era cached DTO.
+     * The grant was checked by the owner at the response boundary and the
+     * request owner epoch must still match the active Start attempt. */
+    private void recordPublisherStartDtoPatch(String trackId,String signedAudioUrl,
+            NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request request) {
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null || !owner.enabled() || request==null
+                ||request.ownerEpoch!=owner.ownerEpoch()
+                ||trackId==null ||signedAudioUrl==null)return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        long sourceGeneration=NATIVE_RENDERER_EVIDENCE.currentOriginalSourceGeneration();
+        synchronized(ownerRestoreLock) {
+            PublisherStartAttempt attempt=ownerPublisherStartAttempt;
+            if(attempt==null || !attempt.callbackSeen
+                    ||!attempt.fileInfoRequestSeen || attempt.dtoPatched
+                    ||!attempt.publisherTrackId.equals(trackId)
+                    ||attempt.control!=owner ||attempt.ownerEpoch!=owner.ownerEpoch()
+                    ||now<attempt.fileInfoRequestAtMs)return;
+            attempt.dtoPatched=true;
+            attempt.dtoPatchedAtMs=now;
+            attempt.sourceGenerationAtDtoPatch=sourceGeneration;
+            attempt.signedAudioUrl=signedAudioUrl;
+        }
+    }
+
+    /** The first open must reference the SAME signed URL as the new DTO.
+     * Later opens of a preexisting original DataSource are never accepted. */
+    private void recordPublisherStartSignedFirstOpen(Object source,String url,
+            String originalFirstOpenVerdict) {
+        if(source==null ||url==null
+                ||"SOURCE_ALREADY_OPEN_ATTEMPTED".equals(originalFirstOpenVerdict)
+                ||"FIRST_OPEN_LEDGER_SATURATED".equals(originalFirstOpenVerdict))
+            return;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null || !owner.enabled())return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(ownerRestoreLock) {
+            PublisherStartAttempt attempt=ownerPublisherStartAttempt;
+            if(attempt==null ||!attempt.dtoPatched ||attempt.signedUrlFirstOpened
+                    ||attempt.control!=owner ||attempt.ownerEpoch!=owner.ownerEpoch()
+                    ||now<attempt.dtoPatchedAtMs
+                    ||!url.equals(attempt.signedAudioUrl))return;
+            attempt.signedUrlFirstOpened=true;
         }
     }
 
@@ -7456,7 +7603,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         ownerAutoStartStatus=success?"ВКЛ":"ОШИБКА";
         syncCustomerSongState();
         emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-            success?"FRESH_CELIKOM_SOURCE_AND_POSITION_VERIFIED":reason);
+            success?"FRESH_SIGNED_SOURCE_CHAIN_AWAITING_ACOUSTIC_CHECK":reason);
         if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed()) {
             if(!success)Toast.makeText(activity,
                 "Не удалось подтвердить запуск версии CELIKOM",
@@ -7465,61 +7612,61 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /**
+     * A reselect is NOT proven by a signed grant or a new Player generation:
+     * cached Stop-era original FileInfo can still produce AAC. Require the
+     * exact publisher callback -> NEW FileInfo request -> patched DTO ->
+     * matching signed URL's FIRST DataSource open -> newly selected source.
+     * Position seek is intentionally optional: the owner permits a restart.
+     */
     private void schedulePublisherStartVerification(
             Activity activity,PublisherStartAttempt attempt,int remaining) {
         new android.os.Handler(Looper.getMainLooper()).postDelayed(()->{
             synchronized(ownerRestoreLock) {
                 if(ownerPublisherStartAttempt!=attempt)return;
             }
-            if(ownerManualStopped||!attempt.control.enabled()) {
-                finishPublisherStartAttempt(activity,attempt,false,
-                    "OWNER_DISABLED_DURING_START");
-                return;
-            }
+            boolean active=!ownerManualStopped && attempt.control.enabled();
+            boolean sameEpoch=attempt.control.ownerEpoch()==attempt.ownerEpoch;
             NativeCurrentSong.Snapshot current=CURRENT_CUSTOMER_SONG.snapshot();
-            if(current!=null&&!sameCustomerSongSnapshot(attempt.pinned,current)) {
-                finishPublisherStartAttempt(activity,attempt,false,
-                    "CURRENT_TRACK_REVISION_CHANGED_DURING_START");
-                return;
+            boolean sameSong=current!=null
+                &&sameCustomerSongSnapshot(attempt.pinned,current);
+            boolean callback,request,patch,firstOpen;
+            long generationAtPatch;
+            synchronized(ownerRestoreLock) {
+                callback=attempt.callbackSeen;
+                request=attempt.fileInfoRequestSeen;
+                patch=attempt.dtoPatched;
+                firstOpen=attempt.signedUrlFirstOpened;
+                generationAtPatch=attempt.sourceGenerationAtDtoPatch;
             }
-            NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
-            String source=NATIVE_RENDERER_EVIDENCE
-                .verifyFreshPublisherSourceReload(attempt.sourceTicket);
+            String source="WAITING_NEW_SIGNED_DTO";
+            if(active && sameEpoch && patch && generationAtPatch>=0L) {
+                NATIVE_RENDERER_EVIDENCE.refreshLatePublisherTrackIdEvidence();
+                source=NATIVE_RENDERER_EVIDENCE.verifyFreshPublisherSourceReload(
+                    attempt.sourceTicket,generationAtPatch);
+            }
             attempt.lastSourceResult=source;
-            boolean approved=attempt.control.hasFreshFileInfoGrant(
-                attempt.pinned.id,attempt.pinned.revision)
-                ||attempt.control.hasVerifiedCurrentTrackReplacement(attempt.pinned.id);
-            if("FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source)
-                    &&approved&&sameCustomerSongSnapshot(attempt.pinned,current)) {
-                if(!attempt.positionSeekRequested) {
-                    String seek=attempt.reloadTicket.seekToOriginalPosition();
-                    if(!"ORIGINAL_POSITION_SEEK_REQUESTED".equals(seek)) {
-                        finishPublisherStartAttempt(activity,attempt,false,
-                            "ORIGINAL_POSITION_RESTORE_FAILED_"+seek);
-                        return;
-                    }
-                    attempt.positionSeekRequested=true;
-                    schedulePublisherStartVerification(activity,attempt,8);
-                    return;
-                }
-                if(attempt.reloadTicket.isOriginalPositionRestored(
-                        attempt.selectedSession,attempt.pinned)) {
-                    finishPublisherStartAttempt(activity,attempt,true,source);
-                    return;
-                }
-                if(remaining<=1) {
-                    finishPublisherStartAttempt(activity,attempt,false,
-                        "ORIGINAL_POSITION_NOT_RESTORED");
-                    return;
-                }
+            boolean selected="FRESH_SOURCE_CURRENT_TRACK_SELECTED".equals(source);
+            // Revalidate the exact issuer Track ID with THIS owner, never the
+            // MediaSession display ID or a grant from a previous epoch.
+            boolean approved=active&&sameEpoch&&attempt.control
+                .hasVerifiedCurrentTrackReplacement(attempt.publisherTrackId);
+            String verdict=NativeP0StartReloadCausalGate.verdict(
+                active&&approved,sameEpoch,sameSong,callback,request,
+                patch,firstOpen,selected);
+            if("FRESH_SIGNED_SOURCE_CHAIN_VERIFIED".equals(verdict)) {
+                // Source selection has been observed, but sound is confirmed
+                // only by the owner on the private HONOR 50 diagnostic APK.
+                finishPublisherStartAttempt(activity,attempt,true,
+                    "SOURCE_CHAIN_VERIFIED_AUDIO_UNCONFIRMED");
+                return;
             }
             if(remaining>1) {
                 schedulePublisherStartVerification(activity,attempt,remaining-1);
                 return;
             }
             finishPublisherStartAttempt(activity,attempt,false,
-                "FRESH_CELIKOM_SOURCE_NOT_VERIFIED_"+source
-                    +(approved?"":"_NO_APPROVED_REPLACEMENT"));
+                "FRESH_CELIKOM_RELOAD_NOT_VERIFIED_"+verdict+"_"+source);
         },250L);
     }
 
@@ -8672,6 +8819,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
+                                observeOriginalUrlBeforeFirstOpen(
+                                    chain.getThisObject(),chain.getArg(0));
                             } catch (Throwable ignored) { }
                             try {
                                 Long alternateLength=null;
@@ -8960,6 +9109,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
+                                observeOriginalUrlBeforeFirstOpen(
+                                    chain.getThisObject(),chain.getArg(0));
                             } catch(Throwable ignored) { }
                             Object result;
                             try {
@@ -11467,18 +11618,28 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void start() {
-                    // Start changes permission for NEW sources only. Existing
-                    // player/decoder, MediaPeriod and original position stay intact.
+                    // Explicit Start may safely reselect the exact current song
+                    // after signed authorization. Next-track fallback remains
+                    // unchanged if the selected publisher API cannot reprepare.
+                    NativeCurrentSong.Snapshot pressed=CURRENT_CUSTOMER_SONG.snapshot();
                     setNextTrackManualStop(activity,false);
-                    ownerManualStartSong=null;
+                    synchronized(ownerRestoreLock) {
+                        // Each later explicit intent supersedes earlier reselect
+                        // verification; never let a stale Start certify sound.
+                        ownerPublisherStartAttempt=null;
+                    }
+                    ownerManualStartSong=pressed;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
                     ownerAutoStartStatus=control.enabled()?"ВКЛ":"ПРОВЕРКА";
                     syncCustomerSongState();
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                        "NEXT_TRACK_ONLY_NO_CURRENT_PLAYER_RESELECT");
-                    autoStartOwnerIfSession(activity);
+                        "EXACT_CURRENT_RESELECT_IF_VERIFIED");
+                    if(control.enabled()) {
+                        if(pressed!=null)
+                            requestManualCurrentTrackStart(activity,control,pressed);
+                    } else autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
                     // Stop wins over pending owner activation and affects the
@@ -11836,20 +11997,42 @@ public final class ExitCallsiteWitness extends XposedModule {
                 :"refresh_failed".equals(code)?"СБОЙ СЕССИИ"
                 :"activation_failed".equals(code)?"СБОЙ АКТИВАЦИИ"
                 :"ОШИБКА";
+            boolean superseded;
             synchronized(ExitCallsiteWitness.this) {
-                if(ownerManualStopped||ownerNextTrackIntentGeneration!=nextTrackIntent) {
-                    emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
-                        "SUPERSEDED_BY_NEWER_OWNER_INTENT");
-                    return;
-                }
+                superseded=ownerManualStopped
+                    ||ownerNextTrackIntentGeneration!=nextTrackIntent;
+                // A newer manual Start could have arrived while activation
+                // was in flight. Do not retain a stuck inFlight latch.
                 ownerAutoStartInFlight=false;
-                // A failed refresh may already have rotated the token on the
-                // server. Never automatically replay it from an activity resume.
-                ownerStartRequiresLogin="login_required".equals(code)
-                    || "refresh_failed".equals(code);
-                ownerAutoStartStatus=status;
-                ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
-                    :System.currentTimeMillis()+15000L;
+                if(!superseded) {
+                    // A failed refresh may already have rotated the token on
+                    // the server. Never replay it from activity resume.
+                    ownerStartRequiresLogin="login_required".equals(code)
+                        || "refresh_failed".equals(code);
+                    ownerAutoStartStatus=status;
+                    ownerAutoStartRetryAfterMs="ВКЛ".equals(status)?0L
+                        :System.currentTimeMillis()+15000L;
+                }
+            }
+            if(superseded) {
+                emit("MAINLINE_OWNER_AUTO_START","CELIKOM_SESSION",
+                    "SUPERSEDED_BY_NEWER_OWNER_INTENT");
+                if(!ownerManualStopped) {
+                    // The newer Start was coalesced behind the in-flight
+                    // activation. If that activation succeeded, honor the
+                    // latest pin; otherwise make one new bounded attempt.
+                    if(control.enabled()) {
+                        ownerAutoStartStatus="ВКЛ";
+                        updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                        NativeCurrentSong.Snapshot latest=ownerManualStartSong;
+                        if(latest!=null)
+                            requestManualCurrentTrackStart(activity,control,latest);
+                    } else {
+                        ownerAutoStartRetryAfterMs=0L;
+                        autoStartOwnerIfSession(activity);
+                    }
+                }
+                return;
             }
             if("enabled".equals(code)) {
                 // Capture the exact user-pinned snapshot before any replay. On
@@ -11897,8 +12080,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                         :currentSnapshotMismatch(currentPin);
                     emit("AUDIO_FCK_CREATOR_PREFETCH","EXACT_CURRENT_SOURCE",reason);
                 }
-                // The exact current creator warmup above preserves the accepted
-                // automatic audio route; no forced reselect/seek on current song.
+                // Automatic activation keeps the existing future-track route.
+                // Manual Start also tries the signed current-source reselect;
+                // it is independently bounded and never changes raw bytes
+                // inside an already opened decoder.
+                if(pinCurrent && manual!=null)
+                    requestManualCurrentTrackStart(activity,control,manual);
             } else {
                 ownerManualStartSong=null;
             }
@@ -11923,6 +12110,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Activity activity,NativeOwnerControlPlane control,
             NativeCurrentSong.Snapshot manual) {
         if(manual==null)return;
+        final long requestedIntent=ownerNextTrackIntentGeneration;
         if(ownerManualStopped||!control.enabled()) {
             if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                 ownerManualStartSong=null;
@@ -11965,6 +12153,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         emit("AUDIO_FCK_CREATOR_PREFETCH","MANUAL_START_EXACT_SOURCE",
             prefetched>0?"REPLAYED":"NO_MATCHING_CREATOR_KEY");
         control.whenCurrentTrackAudioReady(exactPublisherTrackId,ready->{
+            if(requestedIntent!=ownerNextTrackIntentGeneration) {
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "SUPERSEDED_BY_NEWER_MODE_INTENT");
+                return;
+            }
             if(ownerManualStopped||!control.enabled()) {
                 if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
                     ownerManualStartSong=null;
@@ -12025,7 +12218,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .armFreshPublisherSourceReload(exactPublisherTrackId);
             if(reloadSession==null)reloadSession=selectedPublisherMediaSession();
             if(reloadTicket==null||!reloadTicket.canDispatch())
-                reloadTicket=NativePublisherTransport.prepareRestore(
+                reloadTicket=NativePublisherTransport.prepareReselect(
                     (android.media.session.MediaSession)reloadSession,manual);
             if(!reloadTicket.available()||!reloadTicket.canDispatch()
                     ||reloadTicket.callbackName()==null
@@ -12044,23 +12237,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                     updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
                 return;
             }
-            String requested=reloadTicket.dispatchOnce();
-            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
-            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
-                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
-            if(!dispatched) {
-                if(sameCustomerSongSnapshot(ownerManualStartSong,manual))
-                    ownerManualStartSong=null;
-                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
-                    "EXACT_RESELECT_FAILED_"+requested);
-                ownerAutoStartStatus="ОШИБКА";
-                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
-                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
-                return;
-            }
+            // Arm BEFORE dispatch: the publisher MediaSession callback can
+            // synchronously request FileInfo and create a fresh DataSource.
+            // Armed attempts are cancelled by Stop, Next or newer Start.
             PublisherStartAttempt attempt=new PublisherStartAttempt(
                 manual,sourceTicket,control,
-                (android.media.session.MediaSession)reloadSession,reloadTicket);
+                (android.media.session.MediaSession)reloadSession,reloadTicket,
+                exactPublisherTrackId);
             synchronized(ownerRestoreLock) {
                 ownerManualStartSong=null;
                 ownerManualRestartTicket=null;
@@ -12070,6 +12253,32 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ownerManualRestartSourceTicket=null;
                 ownerManualStopVerified=false;
                 ownerPublisherStartAttempt=attempt;
+            }
+            if(requestedIntent!=ownerNextTrackIntentGeneration
+                    ||ownerManualStopped||!control.enabled()) {
+                synchronized(ownerRestoreLock) {
+                    if(ownerPublisherStartAttempt==attempt)
+                        ownerPublisherStartAttempt=null;
+                }
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "RESELECT_CANCELLED_BY_NEWER_INTENT");
+                return;
+            }
+            String requested=reloadTicket.dispatchOnce();
+            emitFileInfoCorrelation(manual.id,"START_FRESH_RELOAD",requested);
+            boolean dispatched="REPREPARE_REQUESTED".equals(requested)
+                ||"PREPARE_AND_PLAY_REQUESTED".equals(requested);
+            if(!dispatched) {
+                synchronized(ownerRestoreLock) {
+                    if(ownerPublisherStartAttempt==attempt)
+                        ownerPublisherStartAttempt=null;
+                }
+                emit("CUSTOMER_PUBLISHER_TRANSPORT","START",
+                    "EXACT_RESELECT_FAILED_"+requested);
+                ownerAutoStartStatus="ОШИБКА";
+                if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed())
+                    updateDiagnosticButtonStatus(activity,ownerAutoStartStatus);
+                return;
             }
             ownerAutoStartStatus="ЗАПУСК";
             emit("CUSTOMER_PUBLISHER_TRANSPORT","START",

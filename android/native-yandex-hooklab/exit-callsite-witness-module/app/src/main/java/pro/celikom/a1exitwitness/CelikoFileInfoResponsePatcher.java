@@ -63,6 +63,38 @@ final class CelikoFileInfoResponsePatcher {
         return !candidates.isEmpty();
     }
 
+    /**
+     * A1-451: inspect the ORIGINAL FileInfo URL-list members before rewriting.
+     * RAM-only, bounded, and never authorizes or modifies any audio bytes.
+     * A source URL must still match exactly on the first DataSource.open().
+     */
+    static List<String> originalUrlCandidates(Object body) {
+        if(body==null)return Collections.emptyList();
+        List<Object> candidates=new ArrayList<>();
+        find(body,0,candidates,new IdentityHashMap<Object,Boolean>());
+        if(candidates.isEmpty() || candidates.size()>4)
+            return Collections.emptyList();
+        List<String> urls=new ArrayList<>();
+        Set<String> seen=new HashSet<>();
+        for(Object info:candidates) {
+            for(Field field:fields(info.getClass())) {
+                try {
+                    Object value=field.get(info);
+                    if(!(value instanceof List<?>) || !isUrlList((List<?>)value))
+                        continue;
+                    for(Object candidate:(List<?>)value) {
+                        String url=(String)candidate;
+                        if(!NativeOriginalFileInfoUrlOpenWitness.acceptableOriginalUrl(url)
+                                || urls.size()>=16)
+                            return Collections.emptyList();
+                        if(seen.add(url))urls.add(url);
+                    }
+                }catch(Throwable ignored) {return Collections.emptyList();}
+            }
+        }
+        return urls;
+    }
+
     static Result patch(Object body,String replacementUrl) {
         if(body==null || !isCelikoAudioUrl(replacementUrl))return Result.none();
         List<Object> candidates=new ArrayList<>();
