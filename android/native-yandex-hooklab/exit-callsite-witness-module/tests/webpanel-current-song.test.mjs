@@ -97,10 +97,15 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
   const upload = target.q("[data-action=add]");
   assert.equal(suggest.hidden, false, "suggest CTA must remain visible");
   assert.equal(upload.hidden, false, "upload CTA must remain visible");
-  // A1-481: opening a status card is independent of permission to resubmit.
-  const canOpen = !!target.state.hasTrack && target.state.signed === true;
-  assert.equal(suggest.disabled, !canOpen, "suggest status panel must open for a signed current track");
-  assert.equal(upload.disabled, !canOpen, "upload status panel must open for a signed current track");
+  // A1-482: a verified catalogue identity or real submit grant is required.
+  const state=target.state;
+  const verified=!!state.hasTrack&&state.signed===true
+    &&state.statusIdentityVerified===true
+    &&["pending","approved"].includes(state.versionStatus)&&!state.versionStatusRefreshing;
+  assert.equal(suggest.disabled, !(state.canSuggest&&state.signed||verified),
+    "suggest must not open solely because any track title is visible");
+  assert.equal(upload.disabled, !(state.canUpload&&state.signed||verified),
+    "upload must not open solely because any track title is visible");
   assert.equal(suggest.dataset.version, version);
   assert.equal(upload.dataset.version, version);
 };
@@ -186,8 +191,8 @@ for (const status of ["none", "pending", "approved"]) {
   }));
   assert.equal(
     refreshingUi.q("[data-version-status]").textContent,
-    "Источник звука уточняется",
-    "refreshing presence must not leak into playback indicator"
+    "Проверяем наличие версии CELIKOM…",
+    "refreshing must suppress a stale catalogue answer"
   );
   assertButtons(true, true, "checking", refreshingUi);
   assert.equal(refreshingUi.q("[data-suggest-result]").hidden, true,
@@ -209,7 +214,7 @@ refreshingUi.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(refreshingUi.q("[data-version-status]").textContent, "Источник звука уточняется");
+assert.equal(refreshingUi.q("[data-version-status]").textContent, "Версия песни CELIKOM недоступна");
 assertButtons(true, true, "pending", refreshingUi);
 assert.equal(refreshingUi.q("[data-suggest-result]").hidden, false,
   "fresh PENDING restores the duplicate suggestion result");
@@ -463,8 +468,8 @@ identityPending.renderCurrentSong(payload({
 }));
 assert.equal(
   identityPending.q("[data-version-status]").textContent,
-  "Источник звука уточняется",
-  "unproven current decoder source must be described neutrally"
+  "Не удалось проверить наличие версии CELIKOM",
+  "unknown catalogue status is not a decoder-source claim"
 );
 assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
 assertButtons(true, true, "unknown", identityPending);
@@ -483,8 +488,8 @@ notIndexed.renderCurrentSong(payload({
 }));
 assert.equal(
   notIndexed.q("[data-version-status]").textContent,
-  "Источник звука уточняется",
-  "catalogue errors must remain separate from playback source"
+  "Не удалось проверить наличие версии CELIKOM",
+  "unknown catalogue status must show an error"
 );
 assertButtons(true, true, "unknown", notIndexed);
 
@@ -535,9 +540,9 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       "HTTP-derived metadata must reach the embedded JS renderer");
     assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
     assert.equal(actualHttpUI.q("[data-version-status]").textContent,
-      data.playbackStatus === "paused" ? "Пауза · источник звука уточняется" :
-      data.playbackStatus === "buffering" ? "Загрузка · источник звука уточняется" :
-      "Источник звука уточняется", "catalogue must not masquerade as audio");
+      data.versionStatus === "approved" ? "Версия песни CELIKOM доступна" :
+      ["pending","none"].includes(data.versionStatus) ? "Версия песни CELIKOM недоступна" :
+      "Не удалось проверить наличие версии CELIKOM", "catalogue presence must be independent of playback");
   }
   assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
   assert.equal(actualHttpUI.state.trackId, "9902",
@@ -601,7 +606,7 @@ requestUi.q("[data-upload-panel]").hidden=true;
 requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
   connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
 requestUi.setSuggestionStatus("pending");
-assert.equal(requestUi.q("[data-version-status]").textContent,"Источник звука уточняется");
+assert.equal(requestUi.q("[data-version-status]").textContent,"Версия песни CELIKOM недоступна");
 assert.equal(requestUi.q("[data-action=add]").disabled,false,
   "An already requested song must still accept a real audio upload");
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
@@ -707,14 +712,15 @@ duplicateUi.q("[data-upload-panel]").hidden=false;
 for(const [n,status] of ["pending","approved"].entries()){
  duplicateUi.renderCurrentSong(payload({stateSequence:n+1,versionStatus:status,
   versionLabel:"Этот текст модерации никогда не должен быть нижним статусом",
-  canSuggest:false,canUpload:false}));
+  statusIdentityVerified:true,canSuggest:false,canUpload:false}));
  assert.equal(duplicateUi.q("[data-action=suggest]").disabled,false);
  assert.equal(duplicateUi.q("[data-action=add]").disabled,false);
  assert.equal(duplicateUi.q("[data-suggest-result]").hidden,false);
  assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
  assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
  assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
- assert.equal(duplicateUi.q("[data-version-status]").textContent,"Источник звука уточняется");
+ assert.equal(duplicateUi.q("[data-version-status]").textContent,
+  status==="approved"?"Версия песни CELIKOM доступна":"Версия песни CELIKOM недоступна");
  assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,
   status==="approved"?"Версия уже доступна":"Версия уже на проверке");
 }
@@ -753,3 +759,20 @@ assert.equal(adminHarness.events.length,2);
 assert.match(javaSource,/currentAdminRequest\(adminSerial,ownerEpoch,accountScope\)/);
 assert.equal(javaSource.includes('age<60_000L'),false);
 console.log("A1_481_ADMIN_SERVER_VERIFIED_VISIBILITY_PASS");
+
+// A1-482: title-only must not unlock an unverified status.
+const unverified=buildRenderer();
+unverified.renderCurrentSong(payload({hasTrack:true,canSuggest:false,canUpload:false,
+ versionStatus:"approved",statusIdentityVerified:false}));
+assert.equal(unverified.q("[data-action=suggest]").disabled,true);
+assert.equal(unverified.q("[data-action=add]").disabled,true);
+unverified.renderCurrentSong(payload({hasTrack:true,canSuggest:false,canUpload:false,
+ versionStatus:"approved",statusIdentityVerified:true,stateSequence:2}));
+assert.equal(unverified.q("[data-action=suggest]").disabled,false);
+assert.equal(unverified.q("[data-action=add]").disabled,false);
+assert.equal(script.includes("Источник звука уточняется"),false);
+assert.ok(script.includes("canOpenSuggest=canSuggest||canViewExisting"));
+assert.ok(script.includes("canOpenUpload=canUpload||canViewExisting"));
+assert.ok(!script.includes("canOpenStatusPanel=hasTrack&&allowedSigned"));
+assert.match(javaSource,/windowPresence\.matchesPublisher\(song\.id,publisherTrackId/);
+console.log("A1_482_CATALOGUE_STATUS_PER_SONG_AND_VERIFIED_CTA_PASS");
