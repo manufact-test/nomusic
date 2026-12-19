@@ -8,6 +8,8 @@ permissions:
   contents: read
 jobs:
   compile-only:
+    permissions:
+      contents: write # Read private draft source asset; workflow performs no repository writes/releases.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
