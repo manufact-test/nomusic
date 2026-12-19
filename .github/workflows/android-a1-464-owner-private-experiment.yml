@@ -8,6 +8,7 @@ name: CELIKOM A1-464 own-process shadow Stop explicit Start private candidate
 # Persisted Stop survives login; repeated Start is a no-op until an explicit Stop->Start transition.
 # A1-464 regression assertions updated to forbid auto-login stop override after manual-only Start refactor.
 # A1-464 durable mode commit fail-closed and all unit gates PASS; final private owner signed candidate.
+# A1-464 aapt fix: typed+Raw both appear on one XML attribute; require exact helper ATTRIBUTE ROW.
 on:
   push:
     branches:
