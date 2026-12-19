@@ -1,3 +1,5 @@
+> **UPDATE 2026-12-19 — CMDZ execution gate:** [A1-479-CMDZ-EXECUTION-VERDICT-NO-GO-20261219.md](A1-479-CMDZ-EXECUTION-VERDICT-NO-GO-20261219.md) documents the completed code/evidence inspection. A safe common selected-source/cache/decoder handoff was NOT proven; mandatory gate failed **before any behavior patch/build/APK**. Do not present this earlier design/handoff as a verified implementation, do not disable `SOURCE_FIRST_BATCH_READ_ONLY`, and do not send another owner APK based on grants/DTO alone. GOLDEN, Start helper and existing 24025603 recovery remain unchanged.
+
 # CELIKOM Android — CMDZ: первое сообщение и обязательное техническое задание следующему чату
 Дата: 2026-12-19. Статус: подготовлено для самостоятельной реализации; НОВЫЙ APK НЕ СОБРАН, P0 NO-GO.
 
