@@ -57,6 +57,43 @@ final class CelikomModeSwitchTrace {
         }
     }
 
+    /**
+     * A1-476 UI-only bulk flush of in-RAM first-source/positive-read enums.
+     * Called on manual Stop/Start tap, NEVER in an Exo audio callback.
+     * The same private, bounded mode file already survives Start's full PID
+     * replacement and is included in the owner's diagnostic export.
+     */
+    static void recordSourceEvidenceAtModeTap(Context context,String[] events) {
+        if(context==null || events==null || events.length==0)return;
+        try {
+            Context own=context.getApplicationContext();
+            if(own==null
+                    || !"pro.celikom.yandex.nativeclonelab".equals(own.getPackageName())
+                    || !"pro.celikom.yandex.nativeclonelab".equals(
+                        android.app.Application.getProcessName()))return;
+            synchronized(LOCK) {
+                File file=new File(own.getFilesDir(),FILE_NAME);
+                if(file.exists() && file.length()>ROTATE_AT_BYTES)
+                    DiagnosticFileSnapshot.rotate(file,32*1024);
+                try(FileOutputStream out=new FileOutputStream(file,true)) {
+                    int retained=0;
+                    for(String event:events) {
+                        if(event==null || event.length()>190
+                                ||!event.matches("[A-Z0-9_\\-]+"))continue;
+                        if(++retained>128)break;
+                        String line="event=A1_476_DURABLE_SOURCE_READ"
+                            +";origin=OWN_UI_MODE_BOUNDARY;error="+event
+                            +";wall_ms="+System.currentTimeMillis()
+                            +";pid="+Process.myPid()+";thread=MAIN";
+                        out.write((line+"\\n").getBytes(StandardCharsets.UTF_8));
+                    }
+                }
+            }
+        } catch(Exception ignored) {
+            // Diagnostics may never block playback or mode transitions.
+        }
+    }
+
     private static String safe(String value) {
         if (value == null) return "UNKNOWN";
         String clean = value.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_]", "_");
