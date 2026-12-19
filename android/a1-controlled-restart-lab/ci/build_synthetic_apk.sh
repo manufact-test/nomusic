@@ -7,32 +7,39 @@ sdk="${ANDROID_SDK_ROOT:?ANDROID_SDK_ROOT_REQUIRED}"
 platform="$sdk/platforms/android-35/android.jar"
 tools="$sdk/build-tools/35.0.0"
 work="${RUNNER_TEMP:?RUNNER_TEMP_REQUIRED}/a1-463-sdk-only"
-mkdir -p "$work/classes" "$work/dex"
+mkdir -p "$work/classes" "$work/dex-main" "$work/dex-helper"
 test -s "$platform"
 for binary in aapt2 d8 zipalign apksigner; do test -x "$tools/$binary"; done
 javac --release 17 -encoding UTF-8 -cp "$platform" -d "$work/classes" \
   "$src/java/pro/celikom/restartlab/MainActivity.java" \
   "$src/java/pro/celikom/restartlab/TrampolineActivity.java"
-"$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" \
-  "$work/classes/pro/celikom/restartlab/"*.class
-test -s "$work/dex/classes.dex"
+# Split own trampoline into an ADDITIONAL classes2.dex like the real clone.
+"$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex-main" \
+  "$work/classes/pro/celikom/restartlab/MainActivity.class"
+"$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex-helper" \
+  "$work/classes/pro/celikom/restartlab/TrampolineActivity.class"
+test -s "$work/dex-main/classes.dex"
+test -s "$work/dex-helper/classes.dex"
 "$tools/aapt2" link --manifest "$src/AndroidManifest.xml" -I "$platform" \
   --min-sdk-version 29 --target-sdk-version 33 \
   -o "$work/resources.apk"
-python3 - "$work/resources.apk" "$work/dex/classes.dex" "$work/with-dex.apk" <<'PY'
+python3 - "$work/resources.apk" "$work/dex-main/classes.dex" "$work/dex-helper/classes.dex" "$work/with-dex.apk" <<'PY'
 import sys
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
-res,dex,out=map(Path,sys.argv[1:])
+res,main,helper,out=map(Path,sys.argv[1:])
 with ZipFile(res) as src, ZipFile(out,"w") as dst:
     for info in src.infolist():
         dst.writestr(info, src.read(info.filename))
-    info=ZipInfo("classes.dex")
-    info.compress_type=ZIP_STORED
-    dst.writestr(info,dex.read_bytes())
+    for name,payload in (("classes.dex",main),("classes2.dex",helper)):
+        info=ZipInfo(name)
+        info.compress_type=ZIP_STORED
+        dst.writestr(info,payload.read_bytes())
 with ZipFile(out) as packaged:
     assert packaged.testzip() is None
     assert packaged.read("classes.dex")[:4]==b"dex\n"
+    assert b"TrampolineActivity" in packaged.read("classes2.dex")
+    assert b"TrampolineActivity" not in packaged.read("classes.dex")
 PY
 "$tools/zipalign" -f -p 4 "$work/with-dex.apk" "$work/aligned.apk"
 keytool -genkeypair -noprompt -storetype PKCS12 \
@@ -45,4 +52,4 @@ keytool -genkeypair -noprompt -storetype PKCS12 \
 "$tools/apksigner" verify --verbose "$work/signed.apk" >/dev/null
 mkdir -p android/a1-controlled-restart-lab/app/build/outputs/apk/debug
 cp "$work/signed.apk" android/a1-controlled-restart-lab/app/build/outputs/apk/debug/app-debug.apk
-echo "A1_463_SYNTHETIC_SDK_ONLY_APK_BUILT_NO_GRADLE_NO_OWNER_SIGNING"
+echo "A1_463_SYNTHETIC_MULTIDEX_HELPER_SDK_ONLY_APK_BUILT"
