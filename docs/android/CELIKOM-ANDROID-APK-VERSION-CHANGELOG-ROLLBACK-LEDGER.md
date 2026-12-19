@@ -206,3 +206,21 @@ HONOR 50 Start первые 3 песни:
 
 **Файл APK запланирован:** `CELIKOM-A1-480-24025605-SIGNED-CACHE-STOP-START-UPLOAD.apk`. Состав: Stop/Start через оригинальный Yandex player (A1-479 verified process restart + новый ограниченный cache-key результата), mobile upload UI с проверкой длительности/прав и двумя прогрессами. **Owner-only `UPDATE_EXISTING`**, все предыдущие установки и данные сохраняются. **Не используй apk от другого commit; не обновляй описание после build задним числом.**
 
+
+### v24025605 — внутренний RC, НЕ ОТДАВАТЬ ПОЛЬЗОВАТЕЛЮ
+
+**Важно:** ранее запущенный owner-private workflow run `50535794132` был зафиксирован source commit `af06b08215e91de8018bf029c35f56ac968b1af6` ещё до дополнительного idempotence/STOP-UI-race исправления. Этот артефакт **считается SUPERSEDED/NO DELIVERY, даже если подписанный APK успешно скомпилируется**. Не передавать владельцу v24025605. История остаётся в Actions с точным исходным SHA/файлом; после завершения записать фактический APK SHA либо ошибку. Не делать тихой перезаписи под тем же номером.
+
+### v24025606 — единственный окончательный кандидат для владельца (A1-480)
+
+**Ожидаемая APK:** `CELIKOM-A1-480-24025606-SIGNED-CACHE-STOP-START-UPLOAD.apk`. Основа — весь набор A1-480 v24025605 выше **плюс**:
+- `NativeModeAudioCacheKeyScope.java`: `scopedKey()` теперь возвращает уже помеченный `celikom-a1-mode-cache-v1-...` ключ без повторного SHA256 — два вложенных подписанных key-factory метода не могут создать два разных ключа для одного ресурса.
+- `NativeModeAudioCacheKeyScopeTest.java`: два новых JVM assertions на повторный Stop и Start ключ и nested factories.
+- `ExitCallsiteWitness.java`: для **Stop** регистрация исходного FileInfo URL теперь требует `ownerManualStopped && eligible && playbackRecent`, то есть подтверждённый playback FileInfo request/2xx/trackID, **но не зависит от возможного запаздывающего UI-коррелятора `recent`**. В критических первых песнях нельзя ждать загрузки UI. Оригинальная обработка FileInfo/декодер не изменена.
+- `test_a1_480_combined_source_contract.py`: гарантирует неизменность protected GOLDEN и отдельный проверенный guard Stop provenance.
+- `.github/workflows/android-a1-480-combined-stop-start-private.yml`: bumped versionCode/output filename/provenance from 24025605 to **24025606**; единственная owner-delivery APK после проверок.
+
+**Финальная v24025606 ещё не выпущена, не установлена, не имеет SHA256 или подтверждённого звука.** Исторический v24025605 RC нельзя установить и тестировать вместо неё. Риски: если exact URL не дойдёт до cache factory (redirect/disk hit), исходный key останется без изменений; unknown audio возвращает оригинальный ключ. Настольное расширение и сервер не менялись. Вся система на HONOR 50 проверяется как новая экспериментальная единая сборка (Stop/Start, 2010, первые треки, upload).
+
+**Rollback:** исходный установленный v24025604 `d46c52eb596ace7f8b0ddcede789cf4580443a0a`, GOLDEN `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`; после установки новой версии восстановление возможно только новым UPDATE_EXISTING с тем же owner signer и **большим** versionCode, никогда через удаление данных.
+
