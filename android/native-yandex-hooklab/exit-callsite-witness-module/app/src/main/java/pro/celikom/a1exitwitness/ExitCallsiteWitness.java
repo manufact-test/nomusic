@@ -11746,6 +11746,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void startFromOwnerTap() {
+                    // Flush audio-side read evidence only on explicit UI tap.
+                    // No disk I/O or playback mutation inside data-source hooks.
+                    CelikomModeSwitchTrace.recordSourceEvidenceAtModeTap(
+                        activity,MODE_TRANSITION_READ_WITNESS.drainForModeBoundary());
                     CelikomModeSwitchTrace.record(activity,"START_TAP",control.enabled(),
                         ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
                         "EXPLICIT");
@@ -11770,6 +11774,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
+                    // Flush audio-side read evidence only on explicit UI tap.
+                    // No disk I/O or playback mutation inside data-source hooks.
+                    CelikomModeSwitchTrace.recordSourceEvidenceAtModeTap(
+                        activity,MODE_TRANSITION_READ_WITNESS.drainForModeBoundary());
                     CelikomModeSwitchTrace.record(activity,"STOP_TAP",control.enabled(),
                         ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
                         "EXPLICIT");
