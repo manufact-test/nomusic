@@ -70,3 +70,11 @@ HONOR 50 Start первые 3 песни:
 Решение GO / NO-GO:
 Точный rollback commit и список файлов:
 ```
+
+## Сборка-кандидат 24025604 — контрольная запись
+
+- **Заказана:** одна приватная подписанная APK `CELIKOM-A1-479-24025604-EARLY-STOP-START.apk`, UPDATE_EXISTING, только для владельца.
+- **CI:** `.github/workflows/android-a1-479-early-mode-bootstrap-private.yml`, запуск из коммита с меткой `[build-only-a1-479]`.
+- **Проверки:** исходные тесты и signing/manifest/build provenance обязаны завершиться до выдачи APK; телефонный звук не проверен до установки.
+- **GitHub artifact, хеш и статус:** взять из *реально выполненного* run и `BUILD-PROVENANCE.json`/ `SHA256SUMS.txt`, не проставлять заранее.
+- **Возврат к предыдущему коду:** `9e6a8368dc8958ba25e91a69d39a7fe65ea398b1`. К аудио GOLDEN: `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`.
