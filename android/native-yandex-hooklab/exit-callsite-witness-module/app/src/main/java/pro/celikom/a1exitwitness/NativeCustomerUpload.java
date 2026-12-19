@@ -3,6 +3,9 @@ package pro.celikom.a1exitwitness;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import org.json.JSONObject;
@@ -26,9 +29,110 @@ import javax.net.ssl.HttpsURLConnection;
  * No signing, local music player or publisher TrackId guessing.
  */
 final class NativeCustomerUpload {
-    static final long HARD_LIMIT = 32L * 1024L * 1024L;
+    static final long HARD_LIMIT = 30L * 1024L * 1024L; // Desktop upload limit: 30 MiB.
     static final String ORIGIN = "https://api.celikom.com";
     private NativeCustomerUpload() {}
+
+    interface Progress {
+        void changed(String stage,int percent);
+    }
+    static final class Inspection {
+        final boolean accepted;
+        final String message;
+        Inspection(boolean accepted,String message) {
+            this.accepted=accepted;this.message=message;
+        }
+    }
+
+    /**
+     * A file is selected before the rights declaration. Verify real media
+     * type, bounded size and duration on a worker; never POST here. The
+     * visible green success means preflight only, NOT moderator approval.
+     */
+    static Inspection inspect(Context context,Uri selected,long originalDurationMs,
+            BooleanSupplier stillCurrent,Progress progress) throws IOException {
+        AudioType type=permittedSize(context,selected,HARD_LIMIT);
+        if(stillCurrent==null || !stillCurrent.getAsBoolean())
+            throw new IOException("cancelled");
+        long count=0;
+        long declaredLength=-1;
+        try(Cursor cursor=context.getContentResolver().query(selected,
+                new String[]{OpenableColumns.SIZE},null,null,null)) {
+            if(cursor!=null && cursor.moveToFirst()) {
+                int col=cursor.getColumnIndex(OpenableColumns.SIZE);
+                if(col>=0 && !cursor.isNull(col))declaredLength=cursor.getLong(col);
+            }
+        } catch(SecurityException failure) {
+            throw new IOException("file_permission_denied");
+        }
+        if(declaredLength>HARD_LIMIT)throw new IOException("upload_too_large");
+        if(progress!=null)progress.changed("checking",0);
+        int lastStep=-1;
+        try(InputStream input=context.getContentResolver().openInputStream(selected)) {
+            if(input==null)throw new IOException("file_unavailable");
+            byte[] buf=new byte[32768];
+            for(int n;(n=input.read(buf))!=-1;) {
+                if(n<=0)continue;
+                if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
+                count+=n;
+                if(count>HARD_LIMIT)throw new IOException("upload_too_large");
+                if(declaredLength>0) {
+                    int percent=(int)Math.min(100,count*100/declaredLength);
+                    int step=percent/5;
+                    if(step>lastStep) {
+                        lastStep=step;
+                        if(progress!=null)progress.changed("checking",percent);
+                    }
+                }
+            }
+        } catch(SecurityException failure) {
+            throw new IOException("file_permission_denied");
+        }
+        if(count<1024)throw new IOException("invalid_audio");
+        if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
+
+        MediaExtractor extractor=new MediaExtractor();
+        long audioMs=-1L;
+        try {
+            extractor.setDataSource(context,selected,null);
+            int audioTracks=0;
+            for(int i=0;i<extractor.getTrackCount();i++) {
+                MediaFormat format=extractor.getTrackFormat(i);
+                String mime=format.getString(MediaFormat.KEY_MIME);
+                if(mime!=null && mime.startsWith("video/"))
+                    throw new IOException("invalid_audio");
+                if(mime==null || !mime.startsWith("audio/"))continue;
+                if(++audioTracks!=1
+                        || ("mp3".equals(type.extension) && !mime.equals("audio/mpeg"))
+                        || ("m4a".equals(type.extension) && !mime.equals("audio/mp4a-latm")))
+                    throw new IOException("invalid_audio");
+                if(format.containsKey(MediaFormat.KEY_DURATION))
+                    audioMs=format.getLong(MediaFormat.KEY_DURATION)/1000L;
+            }
+            if(audioTracks!=1)throw new IOException("invalid_audio");
+        } catch(RuntimeException failure) {
+            throw new IOException("invalid_audio",failure);
+        } finally {
+            extractor.release();
+        }
+        if(audioMs<1000) {
+            MediaMetadataRetriever retriever=new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(context,selected);
+                String raw=retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                if(raw!=null)audioMs=Long.parseLong(raw);
+            } catch(RuntimeException failure) {
+                throw new IOException("invalid_audio",failure);
+            } finally {
+                retriever.release();
+            }
+        }
+        if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
+        NativeUploadDurationPolicy.Verdict verdict=
+            NativeUploadDurationPolicy.evaluate(originalDurationMs,audioMs);
+        if(progress!=null)progress.changed("checking",100);
+        return new Inspection(verdict.accepted,verdict.message);
+    }
 
     static final class Metadata {
         final String trackId, artist, title, album, durationMs, requestId;
@@ -121,6 +225,12 @@ final class NativeCustomerUpload {
     /** Explicit file picker returns a transient URI; private spool always removed. */
     static JSONObject send(Context context,Uri selected,Metadata metadata,
             String accessToken,long configuredLimit,BooleanSupplier stillCurrent) throws Exception {
+        return send(context,selected,metadata,accessToken,configuredLimit,stillCurrent,null);
+    }
+
+    static JSONObject send(Context context,Uri selected,Metadata metadata,
+            String accessToken,long configuredLimit,BooleanSupplier stillCurrent,
+            Progress progress) throws Exception {
         if(context==null || metadata==null || accessToken==null
                 || !accessToken.matches("[a-f0-9]{64}"))
             throw new IOException("invalid_session");
@@ -158,14 +268,15 @@ final class NativeCustomerUpload {
             if(bytes<1024)throw new IOException("invalid_mp3");
             if(temp.length()!=bytes)throw new IOException("file_unavailable");
             if(!stillCurrent.getAsBoolean())throw new IOException("cancelled");
-            return post(temp,bytes,metadata,accessToken,type);
+            if(progress!=null)progress.changed("transfer",0);
+            return post(temp,bytes,metadata,accessToken,type,progress);
         }finally {
             if(temp.exists() && !temp.delete())temp.deleteOnExit();
         }
     }
 
     private static JSONObject post(File temp,long size,Metadata meta,
-            String token,AudioType type) throws Exception {
+            String token,AudioType type,Progress progress) throws Exception {
         String boundary="celikom-"+UUID.randomUUID();
         StringBuilder fields=new StringBuilder();
         fields.append(field(boundary,"service","yandex"));
@@ -204,10 +315,22 @@ final class NativeCustomerUpload {
                 InputStream audio=new FileInputStream(temp)) {
                 out.write(prefix);
                 byte[] chunk=new byte[32768];
+                long transmitted=0L;
+                int lastStep=-1;
                 for(int count;(count=audio.read(chunk))!=-1;) {
-                    if(count>0)out.write(chunk,0,count);
+                    if(count>0) {
+                        out.write(chunk,0,count);
+                        transmitted+=count;
+                        int percent=(int)Math.min(100,transmitted*100/size);
+                        int step=percent/5;
+                        if(progress!=null && step>lastStep) {
+                            lastStep=step;
+                            progress.changed("transfer",percent);
+                        }
+                    }
                 }
                 out.write(suffix);
+                if(progress!=null)progress.changed("server_wait",100);
             }
             int status=c.getResponseCode();
             if(status!=202)throw new IOException(httpError(status));
