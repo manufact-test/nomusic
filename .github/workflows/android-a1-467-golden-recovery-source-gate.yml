@@ -1,0 +1,26 @@
+name: A1-467 GOLDEN audio-source parity and Stop-state recovery
+on:
+  push:
+    branches:
+      - fix/android-a1-467-golden-owner-intent-recovery-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden-recovery-readonly-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source-scope / original playback fallback unchanged
+        run: |
+          python3 -B -m unittest -v \
+            android/native-yandex-hooklab/ci/test_a1_467_golden_audio_recovery.py
+      - name: Report A1-467 scope only (no APK)
+        run: |
+          echo "A1_467_GOLDEN_AUDIO_FILES_IDENTICAL"
+          echo "A1_467_PERSISTED_STOP_AUTO_ON_RESET_ONCE"
+          echo "A1_467_NO_APK_AND_NO_HONOR50_RUNTIME_VERDICT"
