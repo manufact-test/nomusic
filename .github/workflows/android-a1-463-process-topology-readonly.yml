@@ -1,0 +1,61 @@
+name: CELIKOM A1-463 publisher-signed process topology read-only
+on:
+  push:
+    branches:
+      - experiment/android-a1-trampoline-feasibility-20261219
+    paths:
+      - '.github/workflows/android-a1-463-process-topology-readonly.yml'
+permissions:
+  contents: read
+jobs:
+  signed-manifest-topology:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch exact pinned XAPK from existing private draft (ephemeral)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/a1-463-topology"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'yandex-music-2025-10-4-120-1gpr.xapk' \
+            --dir "$RUNNER_TEMP/a1-463-topology" --clobber >/dev/null
+          xapk="$RUNNER_TEMP/a1-463-topology/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c '%s' "$xapk")" = 45961661
+          test "$(sha256sum "$xapk" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Read signed main manifest component/process counters only
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=android/native-yandex-hooklab
+          python3 - "$RUNNER_TEMP/a1-463-topology" <<'PY'
+          import json,sys
+          from pathlib import Path
+          from clone_native_splits_arsclib_ephemeral import download_editor
+          from ci.a1_private_process_topology import inspect
+          directory=Path(sys.argv[1])
+          editor=directory/'pinned-editor.jar'
+          download_editor(editor)
+          stats=inspect(directory/'yandex-music-2025-10-4-120-1gpr.xapk',editor)
+          for key in ('services','service_separate_process','media_named_services',
+              'media_named_separate_process','media_named_main_process',
+              'secondary_explicit_player_process','secondary_explicit_passport_process',
+              'manifests_inspected','splits_in_original_xapk'):
+              assert key in stats
+          assert stats['services']>0 and stats['manifests_inspected']==1
+          print('A1_463_SIGNED_ORIGINAL_PROCESS_TOPOLOGY '+json.dumps(stats,sort_keys=True))
+          PY
+      - name: Remove private source from runner
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/a1-463-topology"
+          echo "A1_463_PRIVATE_XAPK_REMOVED_NO_APK_PUBLISHED"
