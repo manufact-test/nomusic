@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ const literalMatch = javaSource.match(
 assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
 
 const script = JSON.parse(literalMatch[1]);
+new Script(script, { filename: "native-celikom-panel.js" });
 const startup = script.slice(script.lastIndexOf('accountView("login");'));
 assert.equal(startup.includes('send("refresh-song")'), false,
   "WebPanel startup must hydrate the current snapshot without a presence request");
@@ -681,3 +683,14 @@ assert.ok(script.includes('if(event==="upload-progress")'),
   "second progress bar must show actual transfer");
 assert.ok(script.includes('if(data.status==="pending")'),
   "success must be acknowledged by server response only");
+
+
+// Mobile-only text must not inherit obsolete desktop guidance or auto-hyphens.
+const htmlLiteral=javaSource.match(/private static final String ORIGINAL_HTML = ("(?:\\\\.|[^"\\\\])*");/s);
+const cssLiteral=javaSource.match(/private static final String MOBILE_CSS = ("(?:\\\\.|[^"\\\\])*");/s);
+assert.ok(htmlLiteral&&cssLiteral);
+const nativeHtml=JSON.parse(htmlLiteral[1]), mobileCss=JSON.parse(cssLiteral[1]);
+assert.ok(!nativeHtml.includes("Новые версии публикуются после ручной проверки"));
+assert.match(mobileCss,/hyphens:none!important/);
+assert.match(nativeHtml,/data-upload-duration/);
+assert.match(nativeHtml,/data-upload-progress/);
