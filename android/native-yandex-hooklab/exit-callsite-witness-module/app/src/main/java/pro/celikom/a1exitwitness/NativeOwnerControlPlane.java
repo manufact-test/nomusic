@@ -634,7 +634,21 @@ final class NativeOwnerControlPlane {
     }
     boolean enabled() {return enabled;}
     boolean audibleEnabled() {return enabled && audibleRequested;}
-    void requestAudible(boolean requested) {audibleRequested=requested;}
+    void requestAudible(boolean requested) {
+        final boolean wasAudible=audibleRequested;
+        audibleRequested=requested;
+        if(!enabled || wasAudible==requested)return;
+        // The signed-grant cache and authenticated network worker are SHADOW
+        // READY, but no alternate source may arm during Stop. The existing
+        // bridge stop is the GOLDEN way to suppress new native audio routes.
+        if(requested) {
+            bridge.startForAuthenticatedOwner();
+        } else {
+            bridge.stopForAuthenticatedOwner();
+            Native120LiveChildFactory120.invalidate();
+            ExitCallsiteWitness.revokeOwnerDecodedAudio();
+        }
+    }
     long ownerEpoch() {return epoch.get();}
     private void reply(Status callback,String code,long generation) {
         if(callback==null)return;
@@ -1347,7 +1361,9 @@ final class NativeOwnerControlPlane {
             // server response, never merely because a token was saved locally.
             main.post(()->{
                 if(g==epoch.get() && !enabled) {
-                    bridge.startForAuthenticatedOwner();
+                    // Server authorization can prepare the grant cache under
+                    // Stop without activating a native alternate audio route.
+                    if(audibleRequested)bridge.startForAuthenticatedOwner();
                     enabled=true;
                     NativeTrackIdBetaPolicy.mark(
                         NativeTrackIdBetaPolicy.Step.OWNER_ENABLED);
