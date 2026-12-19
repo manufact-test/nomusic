@@ -5573,6 +5573,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         // it must NEVER veto an approved audio DTO. Signed grant, owner epoch,
         // response shape, HTTP status and original request trackId still gate.
         if (!eligible || body == null) {
+            // A1-469: if this exact response DTO was patched earlier in the
+            // same process, return the actual publisher fields, never an old
+            // CELIKOM signed URL. Unseen DTOs remain completely untouched.
+            if(body!=null && CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)
+                emitFileInfoCorrelation(trackId,"ORIGINAL_FALLBACK","REUSED_DTO_RESTORED");
             if(recent)emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE",
                 body==null?"BODY_NULL_ORIGINAL_FALLBACK":"NOT_ELIGIBLE");
             return;
@@ -5581,6 +5586,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant =
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
+            // No CELIKOM version, expired grant or manual Stop must never
+            // return a FileInfo object still carrying our prior signed URL.
+            if(CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body)>0)
+                emitFileInfoCorrelation(trackId,"ORIGINAL_FALLBACK","REUSED_DTO_RESTORED");
             if(joined)recordPublisherOriginalFileInfoResponse(
                 trackId,eligible,recent,body!=null,responseCode);
             emitFileInfoCorrelation(trackId,"FILEINFO_GRANT","UNAVAILABLE");
