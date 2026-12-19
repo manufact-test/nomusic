@@ -1,0 +1,49 @@
+name: CELIKOM A1-463 isolated Android12 foreground restart experiment
+on:
+  push:
+    branches:
+      - experiment/android-a1-trampoline-feasibility-20261219
+    paths:
+      - 'android/a1-controlled-restart-lab/**'
+      - '.github/workflows/android-a1-463-foreground-trampoline-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-restart-only:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - uses: android-actions/setup-android@v4
+      - name: Compile synthetic helper-process APK (NO Yandex or owner signing)
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          gradle -p android/a1-controlled-restart-lab :app:assembleDebug --no-daemon --no-build-cache
+      - name: Run Android 12 UI-originated process restart without publishing APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash android/a1-controlled-restart-lab/ci/assert_restart.sh
+      - name: Remove synthetic build outputs
+        if: always()
+        run: |
+          rm -rf android/a1-controlled-restart-lab/app/build
+          rm -f "$RUNNER_TEMP/celikom-restart-lab-log.txt"
+          echo "A1_463_NO_APK_PUBLISHED_NO_VENDOR_CONTENT"

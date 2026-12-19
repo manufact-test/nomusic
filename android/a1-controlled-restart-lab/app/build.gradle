@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'pro.celikom.restartlab'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'pro.celikom.restartlab'
+        minSdk 29
+        targetSdk 33
+        versionCode 1
+        versionName 'a1-463-process-only'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
