@@ -63,6 +63,7 @@ A1_474_RESTART_BRANCH="experiment/android-a1-474-framework-activity-restart-v240
 A1_476_RESTART_BRANCH="experiment/android-a1-476-convergence-source-proof-v24025602-20261219"
 A1_477_RESTART_BRANCH="experiment/android-a1-477-source-read-export-v24025603-20261219"
 A1_478_RESTART_BRANCH="experiment/android-a1-478-stop-dto-revoke-v24025603-20261219"
+A1_479_RESTART_BRANCH="experiment/android-a1-479-early-mode-bootstrap-v24025604-20261219"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -770,6 +771,7 @@ def run(xapk):
                 (A1_476_RESTART_BRANCH, 24025602),
                 (A1_477_RESTART_BRANCH, 24025603),
                 (A1_478_RESTART_BRANCH, 24025603),
+                (A1_479_RESTART_BRANCH, 24025604),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
