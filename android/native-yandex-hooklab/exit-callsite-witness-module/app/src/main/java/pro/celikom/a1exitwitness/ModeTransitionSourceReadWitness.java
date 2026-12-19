@@ -29,7 +29,10 @@ final class ModeTransitionSourceReadWitness {
     private static final class GrantDigest {
         final byte[] digest;
         final long epoch;
-        GrantDigest(byte[] digest,long epoch) { this.digest=digest; this.epoch=epoch; }
+        final long ordinal;
+        GrantDigest(byte[] digest,long epoch,long ordinal) {
+            this.digest=digest; this.epoch=epoch;this.ordinal=ordinal;
+        }
     }
 
     private static final class SetterBirth {
@@ -50,6 +53,12 @@ final class ModeTransitionSourceReadWitness {
         boolean openObserved;
         boolean readObserved;
         String kind="UNKNOWN";
+        long patchOrdinal;
+        long patchEpoch=-1L;
+        long lastRecordedEpoch=Long.MIN_VALUE;
+        long lastRecordedGeneration=Long.MIN_VALUE;
+        int recordedOpens;
+        boolean recordThisOpen;
         Source(Object obj,long id) { this.ref=new WeakReference<>(obj); this.id=id; }
     }
 
@@ -60,6 +69,7 @@ final class ModeTransitionSourceReadWitness {
     // The audio read/open hooks never perform any filesystem I/O.
     private final ArrayList<String> pendingControlBoundaryEvidence=new ArrayList<>();
     private long nextSource;
+    private long nextPatch;
     private long lastEpoch=Long.MIN_VALUE;
     private int epochEvents;
     private int totalEvents;
@@ -77,16 +87,16 @@ final class ModeTransitionSourceReadWitness {
         if(value==null) return;
         for(int i=grants.size()-1;i>=0;i--)
             if(Arrays.equals(grants.get(i).digest,value)) grants.remove(i);
-        grants.add(new GrantDigest(value,epoch));
+        grants.add(new GrantDigest(value,epoch,++nextPatch));
         if(grants.size()>MAX_GRANTS) grants.remove(0);
     }
 
-    private boolean exactlyPatched(String uri) {
+    private GrantDigest exactlyPatched(String uri) {
         byte[] value=digest(uri);
-        if(value==null) return false;
+        if(value==null) return null;
         for(GrantDigest grant:grants)
-            if(Arrays.equals(grant.digest,value)) return true;
-        return false;
+            if(Arrays.equals(grant.digest,value)) return grant;
+        return null;
     }
 
     private Source find(Object instance) {
@@ -173,12 +183,28 @@ final class ModeTransitionSourceReadWitness {
         source.readObserved=false;
         source.openedEpoch=ownerEpoch;
         source.openedEnabled=ownerEnabled;
-        source.kind=nativeAlternate || exactlyPatched(actualUc2Uri)
-            ?"CELIKOM":"UNKNOWN";
-        if(!permit(ownerEpoch))return null;
+        GrantDigest exact=nativeAlternate?null:exactlyPatched(actualUc2Uri);
+        source.kind=nativeAlternate || exact!=null?"CELIKOM":"UNKNOWN";
+        source.patchOrdinal=exact==null?0L:exact.ordinal;
+        source.patchEpoch=exact==null?-1L:exact.epoch;
+        // A1-477: Exo repeatedly opens the same source/range. Before this
+        // change it consumed the bounded 48-event epoch budget on a single
+        // item, hiding later songs. Keep up to 3 open/read pairs per exact
+        // source, setter generation and mode epoch, without suppressing a
+        // genuine mode boundary or a new selection.
+        if(source.lastRecordedEpoch!=ownerEpoch
+                ||source.lastRecordedGeneration!=source.selectionGeneration) {
+            source.lastRecordedEpoch=ownerEpoch;
+            source.lastRecordedGeneration=source.selectionGeneration;
+            source.recordedOpens=0;
+        }
+        source.recordThisOpen=source.recordedOpens<3;
+        if(!source.recordThisOpen || !permit(ownerEpoch))return null;
+        source.recordedOpens++;
         return record("OPEN","SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+mode(ownerEnabled)+"_EPOCH_"+ownerEpoch
             +"_BIRTH_EPOCH_"+source.setterBirthEpoch+"_KIND_"+source.kind
+            +"_PATCH_"+source.patchOrdinal+"_PATCH_EPOCH_"+source.patchEpoch
             +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
     }
 
@@ -190,13 +216,14 @@ final class ModeTransitionSourceReadWitness {
         if(source==null || source.readObserved)return null;
         source.readObserved=true;
         String kind=nativeAlternate?"CELIKOM":source.kind;
-        if(!permit(observedEpoch))return null;
+        if(!source.recordThisOpen || !permit(observedEpoch))return null;
         return record("READ","SRC_"+source.id+"_SEL_"+source.selectionGeneration
             +"_OPEN_"+(source.openObserved?mode(source.openedEnabled):"UNKNOWN")
             +"_OPEN_EPOCH_"+source.openedEpoch
             +"_BIRTH_EPOCH_"+source.setterBirthEpoch
             +"_READ_"+mode(ownerEnabled)+"_READ_EPOCH_"+observedEpoch
             +"_KIND_"+kind
+            +"_PATCH_"+source.patchOrdinal+"_PATCH_EPOCH_"+source.patchEpoch
             +"_JOIN_"+(source.selectionGeneration>=0L?"EXACT":"UNBOUND"));
     }
 }
