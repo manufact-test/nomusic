@@ -87,7 +87,7 @@ class A1483Contract(unittest.TestCase):
         ):
             # On helper method, original next anchor is onOwnFrameworkHelperCreated.
             if "verifiedOwnFramework" in a:
-                exact=lambda source: source[source.index(a):source.index("\\n    }",source.index(a))+6]
+                exact=lambda source: source[source.index(a):source.index("\n    }",source.index(a))+6]
                 self.assertEqual(exact(before),exact(now))
             else:
                 self.assertEqual(block(before,a,b),block(now,a,b))
