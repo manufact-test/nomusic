@@ -11472,11 +11472,17 @@ public final class ExitCallsiteWitness extends XposedModule {
         NativeOwnerControlPlane control=ownerControl(activity);
         loadNextTrackManualStop(activity);
         syncCustomerSongState();
+        CelikomModeSwitchTrace.record(activity,"PANEL_OPEN",control.enabled(),
+            ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+            "BUTTON_STATE_SNAPSHOT");
         // Native panel/entry form performs its own scoped catalogue check.
         // Never invalidate a verified status just for tapping a notification.
         boolean opened=NativeCelikomWebPanel.show(activity,control,
             CURRENT_CUSTOMER_SONG,new NativeCelikomWebPanel.Commands() {
                 @Override public void startFromOwnerTap() {
+                    CelikomModeSwitchTrace.record(activity,"START_TAP",control.enabled(),
+                        ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+                        "EXPLICIT");
                     ownerManualRestartRequested=ownerManualStopped;
                     start();
                 }
@@ -11484,6 +11490,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // Start changes permission for NEW sources only. Existing
                     // player/decoder, MediaPeriod and original position stay intact.
                     setNextTrackManualStop(activity,false);
+                    CelikomModeSwitchTrace.record(activity,"START_MODE_APPLIED",control.enabled(),
+                        ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+                        ownerManualRestartRequested?"RESTART_PENDING":"NO_RESTART");
                     ownerManualStartSong=null;
                     ownerStartRequiresLogin=false;
                     ownerAutoStartRetryAfterMs=0L;
@@ -11495,6 +11504,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     autoStartOwnerIfSession(activity);
                 }
                 @Override public void stop() {
+                    CelikomModeSwitchTrace.record(activity,"STOP_TAP",control.enabled(),
+                        ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+                        "EXPLICIT");
                     // Stop cancels any in-flight own-process restart.
                     ownerManualRestartRequested=false;
                     CelikomOwnedRestartRequest.cancel(activity);
@@ -11520,6 +11532,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerManualStopVerified=false;
                     }
                     control.stop();
+                    CelikomModeSwitchTrace.record(activity,"STOP_CONTROL_COMMITTED",
+                        control.enabled(),ownerManualStopped,control.ownerEpoch(),
+                        ownerNextTrackIntentGeneration,"NO_CURRENT_PLAYER_RESELECT");
                     ownerAutoStartStatus="ВЫКЛ";
                     syncCustomerSongState();
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","STOP",
@@ -11796,6 +11811,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(RuntimeException ignored) {
             // In-memory default is enabled; never replay an obsolete v67 preference.
         }
+        NativeOwnerControlPlane observed=nativeOwnerControl;
+        CelikomModeSwitchTrace.record(context,"PROCESS_MODE_LOADED",
+            observed!=null&&observed.enabled(),ownerManualStopped,
+            observed==null?-1L:observed.ownerEpoch(),ownerNextTrackIntentGeneration,
+            "PRIVATE_PREF");
     }
 
     private synchronized void setNextTrackManualStop(Context context,boolean stop) {
@@ -11828,12 +11848,20 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Fail closed: never kill MAIN with uncertain saved audio intent.
         }
         if(!persisted) {
+            CelikomModeSwitchTrace.record(activity,"RESTART_GATE",control.enabled(),
+                ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+                "MODE_PERSIST_FAILED");
             emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_RESTART",
                 "MODE_PERSIST_FAILED_NO_RESTART");
             return;
         }
+        CelikomModeSwitchTrace.record(activity,"RESTART_GATE",control.enabled(),
+            ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,
+            "PERSISTED_AND_AUTHORIZED");
         String outcome=CelikomOwnedRestartRequest.requestAfterExplicitAuthorizedStart(
             activity,true,true);
+        CelikomModeSwitchTrace.record(activity,"RESTART_REQUEST",control.enabled(),
+            ownerManualStopped,control.ownerEpoch(),ownerNextTrackIntentGeneration,outcome);
         emit("CUSTOMER_PUBLISHER_TRANSPORT","OWN_FOREGROUND_RESTART",outcome);
     }
 
@@ -12535,6 +12563,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             try (OutputStream output = resolver.openOutputStream(target, "w")) {
                 if (output == null) throw new IOException("DOWNLOAD_STREAM_UNAVAILABLE");
                 MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN");
+                output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
+                    + "error=BEGIN;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                DiagnosticFileSnapshot.read(new File(context.getFilesDir(),
+                    CelikomModeSwitchTrace.FILE_NAME),128*1024)
+                    .write(output,DiagnosticFileSnapshot.Section.MODE);
+                output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
+                    + "error=END;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 output.write(("event=DIAGNOSTIC_EXPORT_QUALITY;origin=MAIN_PROCESS_LOCAL;"
                     + "error=WRITE_FAILURES_" + diagnosticWriteFailures.get()
                     + "_CONTEXT_BUFFERED_" + PENDING_DIAGNOSTIC_EVENTS.bufferedCount()
@@ -12792,6 +12827,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";elapsed_ms="+elapsed
             +";stage="+safeDiagnosticToken(stage)
             +";outcome="+safeDiagnosticToken(outcome)+";thread="+thread;
+        // A1-471: read-only, lock-free state on selected audio decisions.
+        // Never consult disk, block, mutate an audio grant or change a player.
+        if("DTO_PATCH".equals(stage)||"FILEINFO_GRANT".equals(stage)
+                ||"FILEINFO_REQUEST".equals(stage)||"GRANT_CACHE".equals(stage)
+                ||"PREFETCH".equals(stage)) {
+            NativeOwnerControlPlane observed=nativeOwnerControl;
+            line+=";owner_enabled="+(observed!=null&&observed.enabled()?"YES":"NO")
+                +";owner_epoch="+(observed==null?-1L:observed.ownerEpoch());
+        }
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
     }
