@@ -37,7 +37,7 @@ class GoldenRestartOnly(unittest.TestCase):
         import os
         if os.getenv("GITHUB_REF_NAME") in {
             "experiment/android-a1-476-convergence-source-proof-v24025602-20261219",
-            "experiment/android-a1-477-source-read-export-v24025604-20261219"
+            "experiment/android-a1-477-source-read-export-v24025603-20261219"
         }:
             allowed.add(str(MOD/"ModeTransitionSourceReadWitness.java"))
         self.assertEqual(diff,allowed)
