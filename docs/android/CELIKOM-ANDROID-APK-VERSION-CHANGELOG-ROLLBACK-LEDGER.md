@@ -341,3 +341,20 @@ HONOR 50 Start первые 3 песни:
 **Полный rollback без удаления данных:** для возврата к исходникам v24025606 использовать `43204f7e548223ce0686a9b7b5d05f72c9814e5e` как полный checkout A1-480 (или код установленной APK `be6cc6dce0892acc8a96a43faab969100c956c49`); удалить/ревертнуть **только** перечисленные выше новые файлы/правки A1-481, не трогать пользовательскую память и vendor-cache, проверить девять GOLDEN/сертификат, выпустить новую owner-signed APK с `versionCode > 24025607` (не устанавливать старый downgrade), установить поверх существующей через `UPDATE_EXISTING` с неизменным package name/cert. При несовпадении signer или rejected update не удалять приложение. Для GOLDEN audio исходный SHA `8bd2a7cc278f32ded8a262bb14a4026bf42847b7` служит защитной эталонной базой, не разрешением откатить пользовательские данные.
 
 **После CI:** дописать фактический `source_commit`, run URL, artifact ID, точное APK имя, APK SHA256 и cert SHA256, результаты всех jobs, что осталось `NOT TESTED`. Ни один green CI не заменяет акустическую проверку HONOR 50.
+
+
+### A1-481 — исправление CI регрессии ДО создания APK (20.12.2026)
+
+**Первый signed-build запуск** `50541673231` на source `4d9226ec396c021b773e40be24946b0e1730081e` завершился **FAILURE до подписи/упаковки APK**, на `Run current-song status and identity regression gates` (job `155950832460`). **Никакого APK/артефакта версии 24025607 этот запуск НЕ создал.** Причина: тесты A1-393/A1-397 старой эпохи ожидали `suggestButton.disabled=!canSuggest` и `uploadButton.disabled=!canUpload` после `pending/approved`, что теперь прямо противоречит разрешённому просмотру зеленой карточки; тест A1-393 также фиксировал устаревшую форму `ui.postDelayed(()->{...`, хотя теперь безопасное раскрытие делается `ui.postDelayed(revealOnce,1800L)`. Android Gradle `assembleDebug` в этом запуске был **BUILD SUCCESSFUL**, а новые embedded JS tests прошли, проблема в старых Python source-shape assertions.
+
+**Для корректного прохода внесены три дополнительных точно контролируемых изменения:**
+- `android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py` — `disabled=!canSuggest/canUpload` → `disabled=!canOpenStatusPanel`, ожидание асинхронного UI `postDelayed(revealOnce,1800L)`; final submit `canSuggest/canUpload` осталось неизменным.
+- `android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py` — только две устаревшие статические проверки `disabled` → `!canOpenStatusPanel`. Строгий issuer publisher identity/action gate не менялся.
+- `.github/workflows/android-a1-481-combined-ui-forensic-private.yml` — эти и соседние A1-392/A1-396 static source tests добавлены в ранний validate-only job, чтобы не проходить полный pinned signed XAPK build при устаревших gate expectations.
+- `android/native-yandex-hooklab/ci/test_a1_481_combined_source_contract.py` — whitelist дополнен двумя названными исходниками статических тестов, по-прежнему не допускает других аудиоизменений.
+
+**Отдельная финальная проверка после этих исправлений:** GitHub Actions `50542214925`, коммит `db60b5f9daba818545c90662ed08fd4f343dabc5`: `validate-private-target-generators=SUCCESS`; `build-and-deliver=SKIPPED` ожидаемо без тега сборки. Старые промежуточные failing runs до whitelist актуальными доказательствами не считать.
+
+**Новый подготовленный для единственного APK source checkpoint:** `db60b5f9daba818545c90662ed08fd4f343dabc5` (до этой ledger записи). Плановый повторный owner-private build **только** потому, что первая попытка не дошла до подписи/создания APK: прежний code `24025607` по-прежнему свободен. Замена/добавление новых цифровых версий не выполнялась. `BUILD-PROVENANCE.json` нового запуска будет единственным источником истины для source commit/artifact/cert/apk hash; до его фактической проверки НЕ называть версию готовой.
+
+**После успешной сборки:** дополнить ledger настоящими source commit/run/artifact ID и двумя SHA256, затем акустический тест HONOR 50 остаётся обязательным. Rollback без удаления данных описан в предсборочной записи выше.
