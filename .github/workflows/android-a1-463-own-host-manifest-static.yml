@@ -6,6 +6,8 @@ on:
     paths:
       - 'android/native-yandex-hooklab/ci/a1_463_host_trampoline_manifest.py'
       - 'android/native-yandex-hooklab/ci/test_a1_463_host_trampoline_manifest.py'
+      - 'android/native-yandex-hooklab/ci/a1_463_own_dex_additive.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_463_own_dex_additive.py'
       - '.github/workflows/android-a1-463-own-host-manifest-static.yml'
 permissions:
   contents: read
@@ -21,4 +23,5 @@ jobs:
       - run: |
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
-          echo "A1_463_OWN_HOST_MANIFEST_ADDITIVE_CONTRACT_PASS_NO_APK"
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_own_dex_additive.py -v
+          echo "A1_463_OWN_HOST_MANIFEST_AND_DEX_ADDITIVE_CONTRACT_PASS_NO_APK"
