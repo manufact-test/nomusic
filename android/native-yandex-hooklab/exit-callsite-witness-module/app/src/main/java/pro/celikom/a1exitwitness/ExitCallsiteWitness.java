@@ -4053,6 +4053,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {NATIVE_RENDERER_EVIDENCE.onNativePlayerSourceSetter(
                                 originalSource);}
                             catch(Throwable ignored) { }
+                            try {
+                                NativeOwnerControlPlane a1476Control=nativeOwnerControl;
+                                MODE_TRANSITION_READ_WITNESS.successfulPublisherSourceSetter(
+                                    originalSource,a1476Control==null?-1L:a1476Control.ownerEpoch());
+                            } catch(Throwable ignored) { }
                             return result;
                         } finally {
                             try {NATIVE_RENDERER_EVIDENCE.finishEarlyOriginalSourceSet(
@@ -8610,7 +8615,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     if(setter!=null && sourceBound) {
                                         try {
                                             MODE_TRANSITION_READ_WITNESS.exactSelectedSource(
-                                                chain.getThisObject(),((Long)setter[0]).longValue());
+                                                chain.getThisObject(),setter[1],
+                                                ((Long)setter[0]).longValue());
                                         } catch(Throwable ignored) { }
                                         // Two original signed nested-Factory
                                         // attestations are the ONLY accepted
