@@ -13,6 +13,9 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.List;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * A1-463 opt-in, OWN Android component for the outer CELIKOM clone.
@@ -29,6 +32,32 @@ public final class CelikomRestartTrampolineActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean began;
 
+    // Own HOST DEX cannot depend on the nested module classloader.
+    // Append only finite enum events to the same private diagnostic file.
+    private void note(String step) {
+        try {
+            if (!(getPackageName() + ":celikom_restart").equals(
+                    android.app.Application.getProcessName())) return;
+            String value=step==null?"UNKNOWN":step.replaceAll("[^A-Z0-9_]","_");
+            String line="event=CELIKOM_MODE_SWITCH"
+                +";origin=OWN_HELPER;stage="+value
+                +";wall_ms="+System.currentTimeMillis()
+                +";elapsed_ms="+android.os.SystemClock.elapsedRealtime()
+                +";pid="+Process.myPid()
+                +";task_id="+getTaskId()
+                +";main_mode_stop="+getSharedPreferences(
+                    "celikom_next_track_buttons_v1",MODE_PRIVATE)
+                    .getBoolean("manual_stop",false)
+                +";thread=MAIN";
+            try(FileOutputStream out=new FileOutputStream(
+                    new File(getFilesDir(),"celikom_mode_switch_trace_v1.log"),true)) {
+                out.write((line+"\n").getBytes(StandardCharsets.UTF_8));
+            }
+        } catch(Exception ignored) {
+            // Diagnostics must not interrupt own-process relaunch.
+        }
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         TextView message = new TextView(this);
@@ -37,10 +66,12 @@ public final class CelikomRestartTrampolineActivity extends Activity {
         message.setPadding(24, 48, 24, 24);
         setContentView(message);
         Log.i(TAG, "HELPER_CREATED");
+        note("HELPER_CREATED");
     }
 
     @Override public void onResume() {
         super.onResume();
+        note("HELPER_RESUMED");
         if (began) return;
         began = true;
         handler.postDelayed(this::restartOnce, 300L);
@@ -77,6 +108,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
                 }
             }
         }
+        note(exactMainCount==1?"MAIN_PID_VERIFIED":"MAIN_PID_REJECTED");
         if (exactMainCount != 1) {
             abort("VERIFIED_MAIN_PID_REQUIRED");
             return;
@@ -91,6 +123,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
             return;
         }
         try {
+            note("MAIN_TERMINATION_REQUESTED");
             Log.i(TAG, "VERIFIED_MAIN_TERMINATION_REQUESTED");
             Process.killProcess(mainPid);
             handler.postDelayed(() -> {
@@ -99,8 +132,10 @@ public final class CelikomRestartTrampolineActivity extends Activity {
                             | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     startActivity(launcher);
+                    note("LAUNCHER_START_ACTIVITY_RETURNED");
                     Log.i(TAG, "FOREGROUND_RELAUNCH_REQUESTED");
                     handler.postDelayed(() -> {
+                        note("HELPER_FINISH_AFTER_RELAUNCH");
                         finish();
                         // Terminate only the verified helper, never main.
                         terminateOnlyVerifiedHelper(0L);
@@ -129,13 +164,25 @@ public final class CelikomRestartTrampolineActivity extends Activity {
     }
 
     private void abort(String reason) {
+        note("ABORT_"+reason);
         Log.w(TAG, "ABORT_" + reason);
         finish();
         terminateOnlyVerifiedHelper(400L);
     }
 
+    @Override public void onPause() {
+        note("HELPER_PAUSED");
+        super.onPause();
+    }
+
+    @Override public void onStop() {
+        note("HELPER_STOPPED");
+        super.onStop();
+    }
+
     /** User action remains available if an OEM blocks the automatic relaunch. */
     private void showManualLaunchFallback(Intent launcher) {
+        note("USER_LAUNCH_REQUIRED");
         Log.w(TAG, "USER_LAUNCH_REQUIRED");
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -147,6 +194,7 @@ public final class CelikomRestartTrampolineActivity extends Activity {
         open.setOnClickListener(v -> {
             try {
                 startActivity(launcher);
+                note("USER_LAUNCH_RETURNED");
                 finish();
                 terminateOnlyVerifiedHelper(1200L);
             } catch (RuntimeException ignored) {
