@@ -1311,6 +1311,14 @@ final class NativeOwnerControlPlane {
     void customerUpload(android.content.Context context,android.net.Uri uri,
             NativeCustomerUpload.Metadata metadata,
             java.util.function.BooleanSupplier stillCurrent,CustomerData callback) {
+        customerUpload(context,uri,metadata,stillCurrent,null,callback);
+    }
+
+    /** Progress is display-only, tied to the same owner epoch and song. */
+    void customerUpload(android.content.Context context,android.net.Uri uri,
+            NativeCustomerUpload.Metadata metadata,
+            java.util.function.BooleanSupplier stillCurrent,
+            NativeCustomerUpload.Progress progress,CustomerData callback) {
         final long generation=epoch.get();
         final android.content.Context app=context.getApplicationContext();
         customerNetwork.execute(()->{
@@ -1335,7 +1343,12 @@ final class NativeOwnerControlPlane {
                             error="cancelled";
                         else payload=NativeCustomerUpload.send(app,uri,metadata,token,configured,
                             ()->generation==epoch.get()
-                                &&(stillCurrent==null||stillCurrent.getAsBoolean()));
+                                &&(stillCurrent==null||stillCurrent.getAsBoolean()),
+                            (stage,percent)->{
+                                if(progress!=null && generation==epoch.get()
+                                        &&(stillCurrent==null||stillCurrent.getAsBoolean()))
+                                    progress.changed(stage,percent);
+                            });
                     }
                 }
             } catch(Exception failure) {
@@ -1344,7 +1357,7 @@ final class NativeOwnerControlPlane {
                         && failure.getMessage()!=null
                         && java.util.Arrays.asList("invalid_file","mp3_required",
                             "audio_format_required","file_permission_denied","upload_too_large",
-                            "invalid_mp3","file_unavailable","uploads_disabled","access_denied",
+                            "invalid_mp3","invalid_audio","file_unavailable","uploads_disabled","access_denied",
                             "track_pending","rate_limited","upload_failed",
                             "invalid_upload_metadata","cancelled").contains(failure.getMessage()))
                     error=failure.getMessage();
