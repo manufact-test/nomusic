@@ -2,6 +2,8 @@
 
 Date: 2026-12-19.
 
+> **OWNER TEST UPDATE, 2026-12-19:** v24025591 signed GOLDEN-source recovery is **NOT a stable functional restoration**. HONOR 50 owner confirms intermittent/no playback, including silence on first song and some subsequent songs; others play. Investigate audio baseline before Stop/Start. Exact diagnostics saved to personal Library `/CELIKOM/Android/Diagnostics/CELIKOM-A1-Diagnostics-1797683671748.txt` (SHA256 `02849c9cb3a33f5fed07f5fe82091b352e60b823af3c381ed51e5ff056130e22`). See [A1-466 detailed handoff](A1-466-GOLDEN-24025591-HONOR50-INTERMITTENT-PLAYBACK-20261219.md). The CI BUILD PASS and exact-source parity remain true; **earlier "owner audio untested" is superseded by owner FAIL**.
+
 ## Owner failure being recovered
 
 Private A1-464 v24025590 initial ON sounded ORIGINAL instead of CELIKOM. HONOR 50
