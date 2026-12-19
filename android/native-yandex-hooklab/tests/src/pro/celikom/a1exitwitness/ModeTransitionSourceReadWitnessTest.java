@@ -10,11 +10,13 @@ public final class ModeTransitionSourceReadWitnessTest {
         String grant="https://api.celikom.com/api/v1/audio/2010?ticket=never-export-this";
         w.successfulDtoPatch(grant,1L);
         Object selected=new Object();
-        w.exactSelectedSource(selected,17L);
+        Object nativeSelected=new Object();
+        w.successfulPublisherSourceSetter(nativeSelected,1L);
+        w.exactSelectedSource(selected,nativeSelected,17L);
         String opened=w.opened(selected,grant,false,1L,true);
         yes(opened!=null && opened.contains("SEL_17") &&
                 opened.contains("KIND_CELIKOM") &&
-                opened.contains("JOIN_EXACT"),"approved exact source open");
+                opened.contains("JOIN_EXACT") && opened.contains("BIRTH_EPOCH_1"),"approved exact source open");
         yes(w.firstPositiveRead(selected,0,false,1L,true)==null,"no zero-byte proof");
         String read=w.firstPositiveRead(selected,32,false,1L,true);
         yes(read!=null && read.contains("KIND_CELIKOM"),"positive owner-url read");
@@ -45,7 +47,7 @@ public final class ModeTransitionSourceReadWitnessTest {
         // Identity, not Object.equals; no event flood under heavy selection.
         Object a=new String("same");
         Object b=new String("same");
-        w.exactSelectedSource(a,33L);
+        w.exactSelectedSource(a,new Object(),33L);
         yes(w.opened(b,null,false,2L,false).contains("JOIN_UNBOUND"),
                 "distinct equal sources not joined");
         int seen=0;
