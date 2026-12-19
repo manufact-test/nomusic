@@ -11988,6 +11988,13 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void exportDiagnosticReport(Activity activity,boolean serverVerifiedAdmin) {
         if(!serverVerifiedAdmin || activity==null) return;
         try {
+            // A1-477: Start kills the old MAIN process; A1-476 persisted its
+            // pre-restart observations, but post-restart first reads stayed
+            // only in RAM and truncated logcat. Persist them now, on the
+            // owner export UI thread, BEFORE the private mode file snapshot.
+            // Never do disk I/O, block or modify audio in Exo callbacks.
+            CelikomModeSwitchTrace.recordSourceEvidenceAtExport(
+                activity,MODE_TRANSITION_READ_WITNESS.drainForModeBoundary());
             emit("DIAGNOSTIC_EXPORT","DOWNLOADS","REQUESTED");
             // Owner can export while a specific My Wave song is still playing.
             // This preserves the exact privacy-safe revision/ID-bound state in
