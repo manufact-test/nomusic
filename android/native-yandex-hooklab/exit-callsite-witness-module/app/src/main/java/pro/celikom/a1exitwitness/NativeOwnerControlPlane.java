@@ -55,6 +55,9 @@ final class NativeOwnerControlPlane {
     private final AtomicLong epoch=new AtomicLong();
     private final AtomicLong latestPrefetch=new AtomicLong();
     private volatile boolean enabled;
+    // Only a freshly server-authorized, single-use, short-lived restart lease
+    // may set this. Revalidation never runs on Android application startup.
+    private volatile boolean bootstrapRecheckPending;
     private volatile String ownerSessionId;
     private volatile String verifiedAccountEmail = "";
     private static final class WarmGrant {
@@ -623,6 +626,81 @@ final class NativeOwnerControlPlane {
         return !session.read().optString("refresh_token").isEmpty();
     }
     boolean enabled() {return enabled;}
+    boolean needsBootstrapRecheck() {return bootstrapRecheckPending && enabled;}
+
+    /**
+     * A1-479: local-only restoration of an explicitly authorized recent START.
+     * Caller MUST first consume the matching one-time, helper-verified private
+     * lease. No network, vendor player/cache access, tokens or unsigned URL.
+     * Every audio URL remains subject to a fresh server resolve+signed grant.
+     */
+    boolean bootstrapAfterAuthorizedRestart() {
+        if(enabled || !hasSession())return false;
+        final long generation=epoch.incrementAndGet();
+        bootstrapRecheckPending=true;
+        bridge.startForAuthenticatedOwner();
+        enabled=true;
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_ENABLED);
+        // Bounded authority, not indefinite permission from a stored boolean.
+        main.postDelayed(()->{
+            if(generation==epoch.get() && bootstrapRecheckPending) {
+                stop();
+                ExitCallsiteWitness.emit("OWNER_BOOTSTRAP","RECHECK","TIMED_OUT_DISABLED");
+            }
+        },20000L);
+        return true;
+    }
+
+    /** Re-check server entitlement on the existing worker without invalidating
+     * just-bootstrapped signed-grant prefetch or incrementing its generation.
+     * Any failure => CELIKOM disabled, original Yandex remains available. */
+    void recheckBootstrappedStart(Status callback) {
+        final long generation=epoch.get();
+        if(!bootstrapRecheckPending || !enabled) {
+            reply(callback,"bootstrap_unavailable",generation);
+            return;
+        }
+        network.execute(()->{
+            String result;
+            String verifiedSid=null;
+            try {
+                if(generation!=epoch.get() || !enabled)
+                    throw new IOException("owner_changed");
+                if(!hasSession())throw new SessionRequired();
+                JSONObject config=request("config",null,null);
+                if(config.optInt("api_version")!=1 || config.optBoolean("maintenance",true)
+                        ||config.optJSONObject("features")==null
+                        ||!config.getJSONObject("features").optBoolean("replacements")
+                        ||config.optJSONObject("incident")!=null
+                          &&config.optJSONObject("incident").optBoolean("active"))
+                    result="service_unavailable";
+                else {
+                    String bearer=access(generation);
+                    JSONObject activated=request("auth/activate",new JSONObject(),bearer);
+                    JSONObject entitlement=activated.optJSONObject("entitlement");
+                    if(entitlement==null || !entitlement.optBoolean("allowed"))
+                        result="not_entitled";
+                    else {
+                        try {verifiedSid=currentOwnerSessionId(generation);}
+                        catch(Exception ignored) {verifiedSid=null;}
+                        result="enabled";
+                    }
+                }
+            } catch(Exception failure) {
+                result=sessionRejected(failure)?"login_required":"activation_failed";
+            }
+            final String outcome=result;
+            final String sid=verifiedSid;
+            main.post(()->{
+                if(generation!=epoch.get() || !bootstrapRecheckPending)return;
+                bootstrapRecheckPending=false;
+                if("enabled".equals(outcome) && enabled)
+                    ownerSessionId=sid;
+                else stop();
+                if(callback!=null)callback.done(outcome);
+            });
+        });
+    }
     long ownerEpoch() {return epoch.get();}
     private void reply(Status callback,String code,long generation) {
         if(callback==null)return;
@@ -1346,6 +1424,7 @@ final class NativeOwnerControlPlane {
     }
     void stop() {
         epoch.incrementAndGet();
+        bootstrapRecheckPending=false;
         clearWarmPrefetchState();
         ownerSessionId=null;
         verifiedAccountEmail="";
