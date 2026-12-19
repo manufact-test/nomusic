@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 wanted=int(sys.argv[2]) if len(sys.argv)>2 else 1
-if wanted not in (1,2):
+if wanted not in (1,2,3):
     raise SystemExit("A1_464_UNSUPPORTED_RESTART_COUNT")
 log=Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace")
 lines=[line.split("CELIKOM_RESTART_LAB:",1)[-1].strip()
