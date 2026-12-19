@@ -99,7 +99,13 @@ public final class CelikomRestartTrampolineActivity extends Activity {
                             | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     startActivity(launcher);
                     Log.i(TAG, "FOREGROUND_RELAUNCH_REQUESTED");
-                    handler.postDelayed(this::finish, 1400L);
+                    handler.postDelayed(() -> {
+                        finish();
+                        // A cached helper process can retain an old
+                        // SharedPreferences snapshot across later Start taps.
+                        // Exit ONLY our auxiliary PID after main has relaunched.
+                        Process.killProcess(Process.myPid());
+                    }, 1400L);
                 } catch (RuntimeException failed) {
                     showManualLaunchFallback(launcher);
                 }
