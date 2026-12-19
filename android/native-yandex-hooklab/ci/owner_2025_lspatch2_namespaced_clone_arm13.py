@@ -549,7 +549,7 @@ def a1_463_append_signed_own_host_dex(single,work,key):
                  timeout=100)
     if manifest.returncode:
         stop("A1_463_SIGNED_MANIFEST_DUMP_UNAVAILABLE")
-    component="pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity"
+    component="android.app.Activity"
     # aapt xmltree prints both a typed string AND "(Raw: \"...\")"
     # on ONE attribute line. Counting substring occurrences would reject a
     # correctly registered single Activity (observed in Android aapt format).
