@@ -59,6 +59,7 @@ BRANCH="recovery/android-a1-437-next-track-safe-buttons-20261218"
 RESTART_TRIAL=(os.getenv("CELIKOM_A1_RESTART_TRIAL")=="1")
 RESTART_BRANCH="experiment/android-a1-471-switch-diagnostic-v24025596-20261219"
 A1_472_RESTART_BRANCH="experiment/android-a1-472-switch-restart-forensics-v24025598-20261219"
+A1_474_RESTART_BRANCH="experiment/android-a1-474-framework-activity-restart-v24025600-20261219"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -762,6 +763,7 @@ def run(xapk):
             (os.getenv("GITHUB_REF_NAME"),int(VERSION)) not in (
                 (RESTART_BRANCH, 24025596),
                 (A1_472_RESTART_BRANCH, 24025598),
+                (A1_474_RESTART_BRANCH, 24025600),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
