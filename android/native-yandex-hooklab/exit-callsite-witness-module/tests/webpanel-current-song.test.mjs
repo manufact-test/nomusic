@@ -102,9 +102,11 @@ const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) =>
   const verified=!!state.hasTrack&&state.signed===true
     &&state.statusIdentityVerified===true
     &&["pending","approved"].includes(state.versionStatus)&&!state.versionStatusRefreshing;
-  assert.equal(suggest.disabled, !(state.canSuggest&&state.signed||verified),
+  assert.equal(suggest.disabled, !(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canSuggest&&state.signed||verified),
     "suggest must not open solely because any track title is visible");
-  assert.equal(upload.disabled, !(state.canUpload&&state.signed||verified),
+  assert.equal(upload.disabled, !(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canUpload&&state.signed||verified),
     "upload must not open solely because any track title is visible");
   assert.equal(suggest.dataset.version, version);
   assert.equal(upload.dataset.version, version);
