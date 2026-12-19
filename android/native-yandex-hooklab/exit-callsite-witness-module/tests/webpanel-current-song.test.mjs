@@ -667,4 +667,10 @@ assert.equal(supportHarness.q("[data-support-song-fields]").hidden,false);
 supportHarness.q("[data-support-description]").value="Другая категория";
 supportHarness.fire("[data-support-category]");
 assert.equal(supportHarness.q("[data-support-description]").value,"");
+// The audio/diagnostic attachment remains automatic, but the redundant
+// customer-facing grey explanatory paragraph must not reappear.
+assert.equal(javaSource.includes("Песня и техническая диагностика приложатся автоматически."),false,
+  "Song support should not show the internal automatic-attachment hint");
+assert.ok(javaSource.includes("data-support-song-fields"),
+  "The song-specific support fields must remain available");
 console.log("A1_443_SUPPORT_DRAFT_CHANGE_AND_ERROR_FEEDBACK_PASS");
