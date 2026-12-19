@@ -8,7 +8,9 @@ from xml.etree import ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 PKG = "pro.celikom.yandex.nativeclonelab"
-ACTIVITY = "pro.celikom.a1exitwitness.CelikomRestartTrampolineActivity"
+# The LSPatch-origin ClassLoader cannot see extra host DEX classes.
+# Android framework Activity is bootclasspath-visible; own module hook handles it.
+ACTIVITY = "android.app.Activity"
 PROCESS = ":celikom_restart"
 
 
