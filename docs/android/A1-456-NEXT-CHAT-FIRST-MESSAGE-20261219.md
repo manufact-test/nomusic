@@ -4,16 +4,16 @@
 
 **ОБЯЗАТЕЛЬНО прочитай полностью, до любых изменений:**
 
-**Новую решающую передачу:** [A1-456: 24025589 FAIL → 24025588 GOLDEN](A1-456-24025589-REJECTED-24025588-GOLDEN-ROLLBACK-HANDOFF-20261219.md).
+**Новую решающую передачу:** [A1-456: 24025589 FAIL → 24025588 GOLDEN](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-456-24025589-REJECTED-24025588-GOLDEN-ROLLBACK-HANDOFF-20261219.md).
 
 **И старые (это НЕ опционально):**
-- [A1-405 HISTORY AND REGRESSION LEDGER](A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md) — вся история ложных NONE и аудио, попытки восстановления и ошибки.
-- [A1-405 FALSE NONE root-cause](A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md) и [owner false-NONE evidence](A1-405-OWNER-24025564-FALSE-NONE-EVIDENCE-20261217.md).
-- [A1-405 три статусные стратегии](A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md).
-- [A1-438 Stop/Start failure](A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md) и [три уже согласованные аудиостратегии](A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md).
-- [A1-436 24025585 earlier Start/reprepare failed proof](A1-436-24025585-HONOR50-OWNER-AUDIO-OBSERVED-STOP-START-FORENSICS-20261218.md).
+- [A1-405 HISTORY AND REGRESSION LEDGER](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-405-HISTORY-AND-REGRESSION-LEDGER-20261217.md) — вся история ложных NONE и аудио, попытки восстановления и ошибки.
+- [A1-405 FALSE NONE root-cause](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-405-24025564-READONLY-CAUSE-AND-SAFETY-BOUNDARY-20261217.md) и [owner false-NONE evidence](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-405-OWNER-24025564-FALSE-NONE-EVIDENCE-20261217.md).
+- [A1-405 три статусные стратегии](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-405-STATUS-ONLY-THREE-VARIANTS-20261216.md).
+- [A1-438 Stop/Start failure](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-438-24025586-OWNER-FAIL-START-RECOVERY-AND-PANEL-FLICKER-DZ-20261218.md) и [три уже согласованные аудиостратегии](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-438-THREE-SOURCE-STRATEGIES-ITERATIVE-RESEARCH-20261218.md).
+- [A1-436 24025585 earlier Start/reprepare failed proof](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-436-24025585-HONOR50-OWNER-AUDIO-OBSERVED-STOP-START-FORENSICS-20261218.md).
 - [A1-P0 experimental 24025589](https://github.com/manufact-test/nomusic/blob/experiment/android-a1-stop-start-p0-20261219/docs/android/A1-P0-STOP-START-EXPERIMENTAL-IMPLEMENTATION-HANDOFF-20261219.md).
-- [Основная UI-передача](A1-MAIN-UI-NEXT-CHAT-HANDOFF-20261219.md).
+- [Основная UI-передача](https://github.com/manufact-test/nomusic/blob/integration/android-a1-main-app-fixes-20261219/docs/android/A1-MAIN-UI-NEXT-CHAT-HANDOFF-20261219.md).
 
 **ЗАМОРОЖЕН ПОЛНЫЙ GOLDEN v24025588:**
 - GitHub `manufact-test/nomusic`.
