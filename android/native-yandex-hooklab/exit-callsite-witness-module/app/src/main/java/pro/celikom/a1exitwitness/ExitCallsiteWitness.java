@@ -658,6 +658,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     // correlation. No playback mutation, and no URLs in diagnostic exports.
     private static final ModeTransitionSourceReadWitness MODE_TRANSITION_READ_WITNESS =
         new ModeTransitionSourceReadWitness();
+    // A1-478: only exact own FileInfo DTOs, weak and bounded. No Exo mutations.
+    private static final ModeTransitionResponseRestore MODE_TRANSITION_RESPONSE_RESTORE =
+        new ModeTransitionResponseRestore();
 
     private static String a1476ExactUc2Uri(Object spec) {
         if(spec==null)return null;
@@ -5811,9 +5814,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Mark only after the correlated DTO and signed CELIKOM grant are present.
         if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
 
+        // A1-478: an in-flight FileInfo response may race an explicit Stop.
+        // Capture the exact authorized epoch and recheck AFTER patch, too.
+        final long patchOwnerEpoch=owner.ownerEpoch();
         CelikoFileInfoResponsePatcher.Result patch =
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
         if (patch.applied) {
+            MODE_TRANSITION_RESPONSE_RESTORE.noteSuccessfulPatch(body);
+            if(!owner.enabled() || owner.ownerEpoch()!=patchOwnerEpoch) {
+                int revoked=CelikoFileInfoResponsePatcher.restorePreviouslyPatched(body);
+                emitFileInfoCorrelation(trackId,"STOP_RACE_RESTORE",
+                    revoked>0?"PATCHED_DTO_REVOKED":"NOT_APPLICABLE");
+                return;
+            }
             FILEINFO_CORRELATION.markDtoPatched(trackId);
             try {
                 MODE_TRANSITION_READ_WITNESS.successfulDtoPatch(
@@ -11806,6 +11819,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         ownerManualStopVerified=false;
                     }
                     control.stop();
+                    // A1-478: restore only vendor DTO fields our own signed
+                    // FileInfo patcher changed, without touching live Exo.
+                    int restored=MODE_TRANSITION_RESPONSE_RESTORE.restoreAtStop();
+                    emit("AUDIO_FILEINFO_MODE_REVOKE","OWNER_STOP",
+                        restored>0?"PATCHED_DTO_RESTORED":"NO_RETAINED_DTO");
                     CelikomModeSwitchTrace.record(activity,"STOP_CONTROL_COMMITTED",
                         control.enabled(),ownerManualStopped,control.ownerEpoch(),
                         ownerNextTrackIntentGeneration,"NO_CURRENT_PLAYER_RESELECT");
