@@ -801,7 +801,7 @@ final class NativeCelikomWebPanel {
     }
 
     private void dispatch(String action,JSONObject d) {
-        boolean initialConfig="config".equals(action);
+        boolean initialConfig="config".equals(action)||"admin-ui".equals(action);
         boolean initialActionBridge=initialActionDispatchAllowed
             &&("upload-config".equals(action)||"refresh-song-force".equals(action));
         if(web==null||dialog==null
@@ -1203,7 +1203,10 @@ final class NativeCelikomWebPanel {
             case "diagnostics":
                 control.checkDiagnosticAccess(status->{
                     if("diagnostics_allowed".equals(status))commands.exportDiagnostics();
-                    else send("admin",json("allowed",false));
+                    else {
+                        rememberAdminFor(catalogueStatusSessionScope(),false);
+                        send("admin",json("allowed",false));
+                    }
                 });
                 return;
             case "admin-check": {
