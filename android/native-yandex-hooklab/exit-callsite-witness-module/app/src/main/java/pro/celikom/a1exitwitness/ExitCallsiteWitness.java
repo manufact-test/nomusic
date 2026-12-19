@@ -11761,13 +11761,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             android.content.SharedPreferences prefs=context.getApplicationContext()
                 .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE);
-            // Owner-authorized one-time return to the historical AUTO-ON mode
-            // when upgrading from 24025586. Later manual Stop remains persistent.
-            // This changes intent only, never the active Yandex song or source.
-            if(!prefs.getBoolean("owner_auto_on_reset_24025587",false)) {
+            // A1-467: after the rejected v24025590 Start/Stop experiment the
+            // same private preference can still contain a persisted manual Stop.
+            // Restoring GOLDEN source bytes does NOT reset Android app data.
+            // Restore the owner-requested AUTO-ON audio baseline exactly once.
+            // This changes only the CELIKOM button preference: no Yandex
+            // player/queue/source, credentials or other application data change.
+            // Later manual Stop remains persistent across ordinary relaunches.
+            if(!prefs.getBoolean("owner_auto_on_reset_24025592",false)) {
                 ownerManualStopped=false;
                 prefs.edit().putBoolean("manual_stop",false)
-                    .putBoolean("owner_auto_on_reset_24025587",true).apply();
+                    .putBoolean("owner_auto_on_reset_24025587",true)
+                    .putBoolean("owner_auto_on_reset_24025592",true).commit();
             } else {
                 ownerManualStopped=prefs.getBoolean("manual_stop",false);
             }
