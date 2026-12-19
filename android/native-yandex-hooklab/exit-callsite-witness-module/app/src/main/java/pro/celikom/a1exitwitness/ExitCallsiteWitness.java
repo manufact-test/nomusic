@@ -11475,9 +11475,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     // ONLY the explicit user Start changes a persisted Stop
                     // into audible mode. A repeated Start while already active
                     // must not unnecessarily kill music or reset its queue.
-                    boolean switchingFromStop=ownerManualStopped;
+                    ownerManualRestartRequested=ownerManualStopped;
+                    // setNextTrackManualStop may clear the request when durable
+                    // mode storage fails; never re-arm after that failure.
                     setNextTrackManualStop(activity,false);
-                    ownerManualRestartRequested=switchingFromStop;
                     start();
                 }
                 @Override public void start() {
@@ -11814,7 +11815,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .getSharedPreferences("celikom_next_track_buttons_v1",Context.MODE_PRIVATE)
                     .edit().putBoolean("manual_stop",stop).commit();
                 if(!committed) {
+                    // Failure to store the user's Start must NEVER arm audio
+                    // or kill MAIN. Keep the existing Stop policy in memory.
                     ownerManualRestartRequested=false;
+                    ownerManualStopped=true;
+                    if(nativeOwnerControl!=null)
+                        nativeOwnerControl.requestAudible(false);
                     emit("CUSTOMER_PUBLISHER_TRANSPORT","MODE_PERSIST",
                         "FAILED_RESTART_CANCELLED");
                 }
