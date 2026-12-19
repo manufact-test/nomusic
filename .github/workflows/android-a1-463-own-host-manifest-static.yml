@@ -8,6 +8,10 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_463_host_trampoline_manifest.py'
       - 'android/native-yandex-hooklab/ci/a1_463_own_dex_additive.py'
       - 'android/native-yandex-hooklab/ci/test_a1_463_own_dex_additive.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_464_shadow_start_restart_contract.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - '.github/workflows/android-a1-463-own-host-manifest-static.yml'
 permissions:
   contents: read
@@ -24,4 +28,5 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_own_dex_additive.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_464_shadow_start_restart_contract.py -v
           echo "A1_463_OWN_HOST_MANIFEST_AND_DEX_ADDITIVE_CONTRACT_PASS_NO_APK"
