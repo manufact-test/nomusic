@@ -122,13 +122,13 @@ final class DiagnosticSessionBuffer {
             + "_TAIL_BYTES_" + tailBytes
             + "_TAIL_DROPPED_BYTES_" + tailDroppedBytes
             + "_TAIL_DROPPED_EVENTS_" + tailDroppedEvents
-            + "_PRIORITY_EVENTS_" + priority.size()
-            + "_PRIORITY_DROPPED_" + priorityDropped
-            + "_PRIORITY_BYTES_" + priorityBytes
             + "_TRUNCATED_EVENTS_" + truncatedEvents
             + "_TOTAL_EVENTS_" + totalEvents
             + "_TOTAL_INPUT_BYTES_" + totalInputBytes
             + "_SESSION_CAP_BYTES_" + SESSION_CAP_BYTES
+            + "_PRIORITY_EVENTS_" + priority.size()
+            + "_PRIORITY_DROPPED_" + priorityDropped
+            + "_PRIORITY_BYTES_" + priorityBytes
             + ";thread=OTHER";
     }
 
