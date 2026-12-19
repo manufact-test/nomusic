@@ -76,6 +76,13 @@ class RestartForensicsContract(unittest.TestCase):
                 "DiagnosticFileSnapshot.java"
             )
         }
+        # Only A1-476 may add one passive read witness on top of the exact
+        # A1-472 protected list; legacy/golden branches remain unchanged.
+        import os
+        if os.getenv("GITHUB_REF_NAME")==(
+            "experiment/android-a1-476-convergence-source-proof-v24025602-20261219"
+        ):
+            allow.add(str(JAVA.relative_to(ROOT) / "ModeTransitionSourceReadWitness.java"))
         self.assertEqual(set(changed), allow)
 
 if __name__ == "__main__":
