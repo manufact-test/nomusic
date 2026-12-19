@@ -31,7 +31,7 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
-          python3 -B -m unittest discover -s "$ci" -p test_a1_437_next_track_controls.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_p0_stop_start_current_reselect.py -v
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -45,7 +45,8 @@ jobs:
       # A1-437 owner delivery gated on independent source and UI tests.
   build-and-deliver:
     needs: validate-private-target-generators
-    if: ${{ github.ref_name == 'integration/android-a1-main-app-fixes-20261219' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-main]')) }}
+    # Disabled: there is exactly ONE owner APK output, the protected x64 encrypted channel.
+    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
