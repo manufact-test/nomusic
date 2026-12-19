@@ -807,9 +807,6 @@ def run(xapk):
         single=merge_publisher_input_lspatch_clone_splits(
             renamed,editor,work,work/"unique-own-key.jks")
         own_restart_dex_slot=None
-        if RESTART_TRIAL:
-            single,own_restart_dex_slot=a1_463_append_signed_own_host_dex(
-                single,work,work/"unique-own-key.jks")
         firebase_resource_parity=_firebase_resource_table_parity(publisher_base[0],single)
         namespace_trial=os.getenv("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL")=="1"
         own_signing_entries_updated=0
@@ -819,6 +816,11 @@ def run(xapk):
         passport_trial=os.getenv("CELIKOM_A1_PASSPORT_SYNC_TRIAL")=="1"
         if passport_trial:
             single=_repair_only_owned_passport_sync(single,work,work/"unique-own-key.jks")
+        # Host DEX must be the LAST mutation after namespace and Passport
+        # resource passes; those passes may rebuild the outer archive.
+        if RESTART_TRIAL:
+            single,own_restart_dex_slot=a1_463_append_signed_own_host_dex(
+                single,work,work/"unique-own-key.jks")
         firebase_resource_after=_firebase_resource_table_parity(publisher_base[0],single)
         with zipfile.ZipFile(single) as packaged:
             own_modules=[name for name in packaged.namelist()
