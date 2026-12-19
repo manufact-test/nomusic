@@ -19,8 +19,9 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         SharedPreferences prefs = getSharedPreferences("synthetic_state", MODE_PRIVATE);
         int count = prefs.getInt("launch_count", 0) + 1;
-        if (!prefs.edit().putInt("launch_count", count)
-                .putString("queue_marker", "preserved").commit()) {
+        SharedPreferences.Editor editor = prefs.edit().putInt("launch_count", count);
+        if (count == 1) editor.putString("queue_marker", "preserved");
+        if (!editor.commit()) {
             throw new IllegalStateException("LAB_PERSIST_FAILED");
         }
         Log.i(TAG, "MAIN_READY pid=" + Process.myPid() + " count=" + count
