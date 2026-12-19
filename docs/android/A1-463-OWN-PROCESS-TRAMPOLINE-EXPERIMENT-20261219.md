@@ -14,6 +14,12 @@
 - `ci/a1_463_own_dex_additive.py` допускает **ровно один** дополнительный own `classesN.dex` в отдельную output копию ZIP, только по точному SHA256 и размеру, сохраняя все старые entries включая LSPatch embedded origin/module и существующие DEX без изменения bytes. Output ещё должен быть zipaligned и пересигнирован прежним owner signing key после полноценной структурной проверки. **Не запускать этим generic helper на publisher XAPK либо GOLDEN.**
 - 6 manifest positive/negative + 5 ownDEX negative/positive tests локально PASS; [CI #50479596223](https://github.com/manufact-test/nomusic/actions/runs/50479596223) **SUCCESS**. Это additive XML/ZIP contract, **не доказательство загрузки Activity в настоящем CELIKOM и не signed APK**.
 
+
+## Signed original process topology — real read-only CI PASS
+- [CI #50479822079](https://github.com/manufact-test/nomusic/actions/runs/50479822079) SUCCESS: exact pinned 16-split publisher XAPK, original base manifest; only finite aggregate counters logged, original binary removed from runner.
+- Original services total **32**; media-named services **3**, all **DEFAULT/MAIN**; media-named separate **0**; explicit separate player process **0**; other separately declared services **2**. No application-level explicit main process. Therefore a MAIN process restart is a **grounded first target**, not blind multi-PID killing; however one manifest alone does not prove all runtime decoder/network state is in MAIN.
+- First attempt #50479765871 failed **only** because a read-only GITHUB_TOKEN cannot access the existing draft release. Same read-only script passed after matching existing project workflow `contents:write` for draft visibility; **no release modified, no APK published**.
+
 ## До хозяинского APK остаются именно причинные доказательства
 1. Android 12 standalone experiment: separate visible helper successfully relaunches main with new PID (а не только compile). Если emulator/tool infra failed, отличить инфраструктуру от логики, не выдавать зелёную компиляцию за PASS.
 2. Outer clone experimental build must separately prove own host dex class resolvable through its actual LSPatch classloaders and one additional process launches without crashing original Yandex Application/Passport/MediaSession. Понадобится отдельный opt-in build path, exact artifact parity и original baseline verified: **не переписывать GOLDEN builder по умолчанию**.
