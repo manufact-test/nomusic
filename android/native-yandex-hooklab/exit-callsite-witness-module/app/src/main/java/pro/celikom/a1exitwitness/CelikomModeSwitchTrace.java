@@ -79,13 +79,13 @@ final class CelikomModeSwitchTrace {
                     int retained=0;
                     for(String event:events) {
                         if(event==null || event.length()>190
-                                ||!event.matches("[A-Z0-9_\\-]+"))continue;
+                                ||!event.matches("[A-Z0-9_-]+"))continue;
                         if(++retained>128)break;
                         String line="event=A1_476_DURABLE_SOURCE_READ"
                             +";origin=OWN_UI_MODE_BOUNDARY;error="+event
                             +";wall_ms="+System.currentTimeMillis()
                             +";pid="+Process.myPid()+";thread=MAIN";
-                        out.write((line+"\\n").getBytes(StandardCharsets.UTF_8));
+                        out.write((line+"\n").getBytes(StandardCharsets.UTF_8));
                     }
                 }
             }
