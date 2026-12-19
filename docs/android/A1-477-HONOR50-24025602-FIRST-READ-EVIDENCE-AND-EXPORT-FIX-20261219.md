@@ -32,3 +32,13 @@ Branch: `experiment/android-a1-477-source-read-export-v24025603-20261219`.
 If CI creates a signed A1-477 APK, install it over 24025602 without clearing data, verify the existing full Start restart, listen to ~5–10 fresh selected songs after each Stop and Start and record *actual audio* per selection. Export diagnostic **after Start** to capture `A1_476_DURABLE_SOURCE_READ;origin=OWN_UI_EXPORT`. Correlate source selection generation, birth/open/read owner epochs, exact owner patch ordinal and the owner's observed correct/wrong audio. This should distinguish stale source reuse, new unknown vendor stream and fileinfo patched actual byte consumption.
 
 **NO-GO** to a speculative intervention in previously prepared sources until a specific selection+open+first-positive-read+owner-heard-sound mismatch is demonstrable. The user's immediate goal is audible Stop/Start convergence; an approved build-only diagnostic repair alone does not achieve that.
+
+## Verified signed build — A1-477 experimental owner APK
+
+- Both GitHub Actions jobs **SUCCESS**: [run 50519533892](https://github.com/manufact-test/nomusic/actions/runs/50519533892), signed private owner-only artifact [17322811012](https://github.com/manufact-test/nomusic/actions/runs/50519533892/artifacts/17322811012).
+- Build source commit: `d3de00c3eb0edb69568c563c54f5d9a6aa537dc9`; the later commits in this documentation are not a different APK.
+- Signed update-existing only APK filename: `CELIKOM-A1-477-24025603-STOP-START-RESTART-TEST.apk`.
+- Size: **72,056,870 bytes**. APK SHA-256: `e66c25cc82d39b0d7e516d14462ee23e440d8df899b91a84dbe7952cbef73674`. ZIP archive digest `2e20d14c6cd4a4a86fbb5381a697747ef4e45d53131cc650b6df7650d3aba886`.
+- Verified build provenance: `source_version_code=24025603`, package `pro.celikom.yandex.nativeclonelab`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, owner signer verified and `UPDATE_EXISTING`. Native runtime and actual owner hearing **NOT TESTED**.
+- Independent inspection of delivered APK found embedded LSPatch module `assets/lspatch/modules/pro.celikom.a1exitwitness.apk`, with `classes3.dex` containing the witness, `OWN_UI_EXPORT`, `A1_476_DURABLE_SOURCE_READ`, `PATCH_EPOCH_`, export hook and the unchanged Start helper. This is presence evidence, **not acoustic confirmation**.
+- A1-477 is NOT a new GOLDEN and NOT a confirmed audible repair. Historical GOLDEN 24025593 (commit `8bd2a7cc278f32ded8a262bb14a4026bf42847b7`) and previous v24025600 working full-restart experiment remain untouched. Existing signed Recovery 24025603 unchanged.
