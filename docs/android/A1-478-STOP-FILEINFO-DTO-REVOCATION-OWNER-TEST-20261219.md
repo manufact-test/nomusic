@@ -42,3 +42,12 @@ CI: `.github/workflows/android-a1-478-stop-dto-revoke-private.yml`, with strict 
 ## Root-cause follow-up
 
 Only if A1-478 fails the acoustic Stop test: this suggests the retained DTO field is not enough. Keep A1-477 witness and investigate exact signed publisher source/MediaSource cache selection, not unrelated generic reflection or broad cache deletion. Do not make more *diagnostics-only* APKs. Next actual behavioral approach requires a correctly identified and narrowly invalidatable cache entry or safe first-selected-source boundary. No blind forced stop/seek/queue purge.
+
+## Final signed build proof — 2026-12-19
+
+- GitHub Actions run **50521991045**: both `validate-private-target-generators` and `build-and-deliver` **SUCCESS**. Signed artifact **17323785852**. Workflow artifact inherited the previous packaging label `celikom-a1-477-24025603-restart-private`, but provenance proves **A1-478 source branch and commit**, not reissue of A1-477.
+- Exact APK build source commit **`b4eb639b31fbb489fa21c923a9ab5811d29b4117`**. Local owner-facing filename **`CELIKOM-A1-478-24025603-STOP-DTOS-TEST.apk`** (outer artifact ZIP contains old auto-generated filename `CELIKOM-A1-477-24025603-STOP-START-RESTART-TEST.apk`; same exact APK bytes). **APK SHA256 `8b300cbe8739e91c4af2c1a7261fc9fbfc2d2dd3f9a6ab6aae5fc373c42f6ccb`**, size **72,056,870 bytes**. Artifact ZIP SHA256 `fa1d70aff9be37dc55bdc05a1ee2fa2b07a72d05dbf59967f399e0ea06e05cf6`.
+- Build provenance explicitly: package `pro.celikom.yandex.nativeclonelab`, source and installed versionCode `24025603`, owner signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, owner signer verified, `UPDATE_EXISTING`, product release false, native runtime and acoustic listening **not tested**.
+- Independently extracted the signed outer APK's `assets/lspatch/modules/pro.celikom.a1exitwitness.apk`: embedded DEX contains **`ModeTransitionResponseRestore`**, **`AUDIO_FILEINFO_MODE_REVOKE`**, **`STOP_RACE_RESTORE`**, and the existing unchanged `CelikomOwnedRestartRequest` / bounded first-read witness. This verifies new source was packaged (not phone behavior).
+- Previous A1-477 APK SHA256 `e66c25cc82d39b0d7e516d14462ee23e440d8df899b91a84dbe7952cbef73674` differs. Independently archived GOLDEN Recovery 24025603 SHA256 `8e2a386ad38425d0d54ac6f50d7941ce902e0f95febfd8cce7deab8ef4ab0ccc` remains intact.
+- Owner phone test remains pending; do not mark P0 resolved from CI.
