@@ -862,6 +862,25 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable ignored) { }
     }
 
+    /** A1-479: enforce mode/generation/TTL in the ACTUAL framework helper
+     * used by the installed clone (host Activity DEX is not the launcher). */
+    private static boolean verifiedOwnFrameworkTransition(
+            Activity activity,android.content.SharedPreferences prefs) {
+        if(activity==null || prefs==null)return false;
+        String mode=prefs.getString("requested_mode","");
+        long generation=prefs.getLong("requested_generation",0L);
+        long at=prefs.getLong("requested_at_wall_ms",0L);
+        long now=System.currentTimeMillis();
+        android.content.SharedPreferences intent=activity.getSharedPreferences(
+            "celikom_next_track_buttons_v1",Context.MODE_PRIVATE);
+        boolean stopped=intent.getBoolean("manual_stop",false);
+        return (("START".equals(mode) && !stopped)
+                ||("STOP".equals(mode) && stopped))
+            && generation>0L
+            && generation==intent.getLong("mode_generation",-1L)
+            && at>0L && now>=at && now-at<=CelikomModeBootstrapLease.MAX_AGE_MS;
+    }
+
     private static void onOwnFrameworkHelperCreated(Activity activity) {
         if (!isOwnRestartHelperProcess() || activity.getClass() != Activity.class
                 || !PACKAGE.equals(activity.getPackageName())) return;
@@ -880,6 +899,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 || prefs.getLong("authorized_token", -1L) != token
                 || prefs.getLong("consumed_token", -1L) == token) {
             noteOwnFrameworkHelper(activity, "ABORT_ONESHOT_AUTHORIZATION_REJECTED");
+            activity.finish();
+            return;
+        }
+        if (!verifiedOwnFrameworkTransition(activity,prefs)) {
+            noteOwnFrameworkHelper(activity,"ABORT_MODE_GENERATION_OR_TTL_REJECTED");
             activity.finish();
             return;
         }
@@ -909,6 +933,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 || prefs.getLong("authorized_token", -1L) != token
                 || prefs.getLong("consumed_token", -1L) == token) {
             noteOwnFrameworkHelper(activity, "ABORT_ONESHOT_AUTHORIZATION_REJECTED");
+            activity.finish();
+            return;
+        }
+        if (!verifiedOwnFrameworkTransition(activity,prefs)) {
+            noteOwnFrameworkHelper(activity,"ABORT_MODE_GENERATION_OR_TTL_REJECTED");
             activity.finish();
             return;
         }
