@@ -16,6 +16,10 @@ class ManualStopStartSafetyContracts(unittest.TestCase):
         self.assertIn("private volatile boolean audibleRequested = true;",src)
         self.assertIn("boolean audibleEnabled() {return enabled && audibleRequested;}",src)
         self.assertIn("void requestAudible(boolean requested)",src)
+        self.assertIn("if(requested) {\n            bridge.startForAuthenticatedOwner();",src)
+        self.assertIn("bridge.stopForAuthenticatedOwner();",src)
+        self.assertIn("Native120LiveChildFactory120.invalidate();",src)
+        self.assertIn("if(audibleRequested)bridge.startForAuthenticatedOwner();",src)
         grant=src.split("NativeGrantContract.Grant grantForFileInfoResponse(",1)[1]
         self.assertLess(grant.index("if(!audibleRequested)"),
                         grant.index("fileInfoGrantCache.get("))
