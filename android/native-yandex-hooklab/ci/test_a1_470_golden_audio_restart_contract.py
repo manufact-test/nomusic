@@ -23,13 +23,35 @@ class GoldenRestartOnly(unittest.TestCase):
         self.assertIn("MAX_ORIGINAL_SNAPSHOTS=64",java("CelikoFileInfoResponsePatcher.java"))
         self.assertIn("restorePreviouslyPatched(Object body)",java("CelikoFileInfoResponsePatcher.java"))
         self.assertNotIn("audibleRequested",java("NativeOwnerControlPlane.java"))
-    def test_only_four_approved_java_files_changed(self):
+    def test_only_approved_ui_and_diagnostic_java_files_changed(self):
         diff=set(subprocess.check_output(
             ["git","diff","--name-only",BASE,"HEAD","--",str(MOD)],
             cwd=ROOT,text=True).splitlines())
         self.assertEqual(diff,{str(MOD/n) for n in
             ("ExitCallsiteWitness.java","NativeCelikomWebPanel.java",
-             "CelikomOwnedRestartRequest.java","CelikomRestartTrampolineActivity.java")})
+             "CelikomOwnedRestartRequest.java","CelikomRestartTrampolineActivity.java",
+             "CelikomModeSwitchTrace.java","DiagnosticSessionBuffer.java",
+             "DiagnosticFileSnapshot.java")})
+    def test_a1_471_diagnostic_contract(self):
+        w=java("ExitCallsiteWitness.java")
+        d=java("DiagnosticSessionBuffer.java")
+        h=java("CelikomRestartTrampolineActivity.java")
+        m=java("CelikomModeSwitchTrace.java")
+        for stage in ("START_TAP","START_MODE_APPLIED","STOP_TAP",
+                      "STOP_CONTROL_COMMITTED","RESTART_GATE","RESTART_REQUEST",
+                      "PROCESS_MODE_LOADED","PANEL_OPEN"):
+            self.assertIn('"' + stage + '"',w)
+        self.assertIn("MAINLINE_SWITCH_PRIORITY_SECTION",d)
+        self.assertIn("PRIORITY_CAP_BYTES = 96 * 1024",d)
+        self.assertIn("MODE_SWITCH_DURABLE_SECTION",w)
+        self.assertIn("DiagnosticFileSnapshot.Section.MODE",w)
+        self.assertIn("MAIN_TERMINATION_REQUESTED",h)
+        self.assertIn("LAUNCHER_START_ACTIVITY_RETURNED",h)
+        self.assertIn("main_mode_stop=",h)
+        self.assertIn("celikom_mode_switch_trace_v1.log",m)
+        self.assertNotIn("Cipher.doFinal",m+h+d)
+        self.assertNotIn("audibleRequested",w)
+
     def test_only_direct_tap_triggers_restart(self):
         w,p=java("ExitCallsiteWitness.java"),java("NativeCelikomWebPanel.java")
         self.assertIn("ownerManualRestartRequested=ownerManualStopped;",w)
@@ -58,7 +80,7 @@ class GoldenRestartOnly(unittest.TestCase):
         self.assertNotIn("forceStopPackage",a+r)
     def test_additive_packer_branch_locked(self):
         s=(ROOT/CI/"owner_2025_lspatch2_namespaced_clone_arm13.py").read_text()
-        self.assertIn('RESTART_BRANCH="experiment/android-a1-470-golden-24025593-stop-start-restart-20261219"',s)
+        self.assertIn('RESTART_BRANCH="experiment/android-a1-471-switch-diagnostic-v24025596-20261219"',s)
         self.assertIn("int(VERSION)<=24025593",s)
         self.assertIn("append_restart_activity(changed,base_split=True)",s)
         self.assertIn("append_owned_dex(single,owned_dex.read_bytes(),unsigned",s)
