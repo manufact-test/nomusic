@@ -36,6 +36,9 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_472_restart_forensics_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_477_mode_source_export_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_488_status.py'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/ci/a1_480_private_exact_cache_factory_target.py'
       - 'android/native-yandex-hooklab/ci/a1_480_uc2_exact_cache_key_boundary.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeModeAudioCacheKeyScopeTest.java'
@@ -628,7 +631,7 @@ jobs:
           # Correct the legacy historical README before owner download.
           {
              echo "CELIKOM A1-491 v24025616 — ТОЛЬКО КАНДИДАТ для проверки на HONOR 50. GOLDEN A1-487 v24025613 не меняли. Исправлен ложный NONE при непроверенном числовом MediaSession ID; добавлена проверка каталога Floki с пустым альбомом. Музыку и Stop/Start не меняли."
-            echo "Проверка 0: установить ТОЛЬКО поверх v24025614 (либо GOLDEN v24025613), без удаления приложения или очистки данных."
+            echo "Проверка 0: установить ТОЛЬКО поверх v24025615, v24025614 либо GOLDEN v24025613, без удаления приложения или очистки данных."
             echo "Проверка 0а: существующая одобренная песня (Три слова — Татем) — в шторке нет Предложить и Загрузить; в панели обе кнопки заблокированы."
              echo "A1-491: проверить «Всем берегам» (ID 48591944 уже APPROVED на Floki), «Ау», «Хлоп-Хлоп», две версии «Крылья» и настоящую отсутствующую песню. UNKNOWN не должен разрешать повторную загрузку; контрольные Stop/Start без изменения аудио."
             echo "Обязательно проверить отдельно две разные Крылья, другие редакции, песню без CELIKOM в Моей волне, 12 быстрых A→B→A, шторку и Stop/Start. Если одна существующая версия отображается как NONE — NO-GO, откатить статусный patch, GOLDEN не изменять."
