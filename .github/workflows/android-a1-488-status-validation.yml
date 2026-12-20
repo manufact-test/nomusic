@@ -1,0 +1,74 @@
+name: CELIKOM A1-488 status-only Java regressions and frozen owner audio gate
+on:
+  push:
+    branches:
+      - investigate/android-a1-488-false-none-root-cause-20261220
+    paths:
+      - .github/workflows/android-a1-488-status-validation.yml
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java
+      - android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java
+      - android/native-yandex-hooklab/ci/test_a1_488_status.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-source-and-jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: A1-488 exact golden inheritance and protected file-set gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=f54cb32711ae50d95a9e7706f433f9d68b318bf5
+          test "$(git merge-base "$base" HEAD)" = "$base"
+          python3 - <<'PY'
+          import subprocess
+          base="f54cb32711ae50d95a9e7706f433f9d68b318bf5"
+          changed=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
+          allowed={
+              ".github/workflows/android-a1-488-catalogue-readonly.yml",
+              ".github/workflows/android-a1-488-status-validation.yml",
+              "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java",
+              "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java",
+              "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
+              "android/native-yandex-hooklab/ci/test_a1_488_status.py",
+              "docs/android/A1-488-EXACT-DIFF-AND-ROLLBACK-PROTOCOL-20261220.md",
+              "docs/android/A1-488-ROOT-CAUSE-RESEARCH-20261220.md",
+          }
+          unknown=changed-allowed
+          if unknown: raise SystemExit("UNAUTHORIZED_CHANGE="+repr(sorted(unknown)))
+          assert len(changed)>=5, changed
+          print("A1_488_GOLDEN_INHERITED_FROZEN_AUDIO_PASS")
+          print("A1_488_CHANGED_PATHS="+",".join(sorted(changed)))
+          PY
+      - name: Compile real status source with complete existing JVM integration contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/a1-488-classes"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/a1-488-classes" \
+            "$src/NativeYandexTrackLink.java" \
+            "$src/NativeWindowSongPresence.java" \
+            "$testsrc/NativeWindowSongPresenceTest.java"
+          java -cp "$RUNNER_TEMP/a1-488-classes" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          echo A1_488_REAL_JAVA_STATUS_JVM_PASS
+      - name: Check existing A1 status+notification integration and A1-488 source contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+          if test -f android/native-yandex-hooklab/ci/test_a1_488_status.py; then
+            python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          fi
+          echo A1_488_EXISTING_INTEGRATION_PASS
