@@ -1,6 +1,6 @@
 # CELIKOM — minimum Android module build inputs
 
-**Source review, not approved for distribution.** Source snapshot: `912db04859785b414d94b40e32ced8d468d28e3a`; binary reference: CELIKOM Android versionCode `24025620`, SHA-256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`.
+**Source review, not approved for distribution.** The source snapshot is tracked internally and is deliberately not identified here by the development repository commit. Binary reference: CELIKOM Android versionCode `24025620`, SHA-256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`.
 
 ## Inputs
 
