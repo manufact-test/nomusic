@@ -15,6 +15,47 @@ void Test(bool condition, string message)
     if (!condition) throw new Exception("W15_TEST_FAILED: " + message);
 }
 
+// Shared-account bonus contract: optional fields, independent carry, immutable server totals.
+{
+    JsonElement BonusJson(string json) => JsonSerializer.Deserialize<JsonElement>(json);
+    var full = BonusJson("""
+        {"earned_contributions":15,"earned_discount_percent":30,"available_discount_percent":20,
+         "carried_discount_percent":10,"combined_available_discount_percent":40,"combined_monthly_cap_percent":40,
+         "friend_rewards":{"qualified_count":6,"percent_per_friend":5,"earned_discount_percent":55,
+         "available_discount_percent":20,"carried_discount_percent":35}}
+        """);
+    var view = AccountBonusPresentation.Build(full);
+    Test(view.Songs.Contains("30\u202f%") && view.Songs.Contains("10\u202f%") &&
+         !view.Songs.Contains("55\u202f%"), "W223 songs keep their own earned and carried balances");
+    Test(view.Friends.Contains("55\u202f%") && view.Friends.Contains("35\u202f%") &&
+         !view.Friends.Contains("30\u202f%"), "W223 friends use server historical totals, not count times current rate");
+    Test(view.Total.Contains("40\u202f%") && view.Songs.Split('\n').Length == 3 &&
+         view.Friends.Split('\n').Length == 3, "W223 separate month/carry rows and combined cap40");
+    var zero = AccountBonusPresentation.Build(BonusJson("""
+        {"earned_contributions":0,"earned_discount_percent":0,"available_discount_percent":0,
+         "carried_discount_percent":0,"combined_available_discount_percent":0,"combined_monthly_cap_percent":40,
+         "friend_rewards":{"earned_discount_percent":0,"available_discount_percent":0,"carried_discount_percent":0}}
+        """));
+    Test(zero.Songs.Contains("после одобрения") && zero.Friends.Contains("0\u202f%") &&
+         zero.Total.Contains("0\u202f%"), "W223 confirmed empty balances display without phantom awards");
+    var legacy = AccountBonusPresentation.Build(BonusJson("""
+        {"earned_contributions":1,"earned_discount_percent":2,"available_discount_percent":2,"carried_discount_percent":0}
+        """));
+    Test(legacy.Friends.Contains("пока недоступны") && !legacy.Friends.Contains("0%") &&
+         legacy.Total.Length == 0, "W223 legacy missing friend fields are unknown, not a confirmed zero");
+    foreach (var bad in new[] {
+        full.GetRawText().Replace("\"carried_discount_percent\":35", "\"carried_discount_percent\":34"),
+        full.GetRawText().Replace("\"combined_available_discount_percent\":40", "\"combined_available_discount_percent\":39"),
+        full.GetRawText().Replace("\"available_discount_percent\":20", "\"available_discount_percent\":21"),
+        full.GetRawText().Replace("\"earned_discount_percent\":55", "\"earned_discount_percent\":-1") })
+    {
+        bool rejected = false;
+        try { AccountBonusPresentation.Build(BonusJson(bad)); }
+        catch (FormatException) { rejected = true; }
+        Test(rejected, "W223 malformed totals/caps cannot replace a confirmed account display");
+    }
+}
+
 byte[] Concat(params byte[][] parts)
 {
     var result = new byte[parts.Sum(part => part.Length)];

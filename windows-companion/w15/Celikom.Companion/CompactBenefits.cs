@@ -10,6 +10,8 @@ public sealed partial class MainWindow
     private readonly PopupButton _compactBenefitsToggle = new();
     private readonly Label _compactBenefitsProgress = new();
     private readonly Label _compactBenefitsRewards = new();
+    private readonly Label _compactBenefitsFriends = new();
+    private readonly Label _compactBenefitsTotal = new();
     private readonly Label _compactBenefitsCode = new();
     private readonly Label _compactBenefitsMessage = new();
     private readonly PopupButton _compactBenefitsAction = new();
@@ -39,7 +41,7 @@ public sealed partial class MainWindow
         _compactBenefitsToggle.Font = new Font("Segoe UI", 8.5F);
         foreach (var label in new[]
         {
-            _compactBenefitsProgress, _compactBenefitsRewards,
+            _compactBenefitsProgress, _compactBenefitsRewards, _compactBenefitsFriends, _compactBenefitsTotal,
             _compactBenefitsCode, _compactBenefitsMessage
         })
         {
@@ -52,7 +54,7 @@ public sealed partial class MainWindow
         _compactBenefitsMessage.ForeColor = Accent;
         SetupMainButton(_compactBenefitsAction, "Создать код приглашения", CompactBenefitsActionAsync);
         foreach (Control child in new Control[] {
-            _compactBenefitsToggle, _compactBenefitsProgress, _compactBenefitsRewards,
+            _compactBenefitsToggle, _compactBenefitsProgress, _compactBenefitsRewards, _compactBenefitsFriends, _compactBenefitsTotal,
             _compactBenefitsCode, _compactBenefitsMessage, _compactBenefitsAction
         }) _compactAccountBody.Controls.Add(child);
     }
@@ -99,6 +101,8 @@ public sealed partial class MainWindow
             if (referralsAvailable) refs = await _api.GetReferralsAsync();
             if (rewardsAvailable) rewards = await _api.GetRewardsAsync();
             if (!SameAccount()) return;
+            // Validate and prepare before changing any visible account data.
+            var bonusView = rewardsAvailable ? AccountBonusPresentation.Build(rewards) : new AccountBonusView("", "", "");
             _compactBenefitsAvailable = referralsAvailable || rewardsAvailable;
             _compactReferralsEnabled = referralsAvailable;
             _compactBenefitsCodeValue = JsonText(refs, "code");
@@ -107,19 +111,11 @@ public sealed partial class MainWindow
                     _compactBenefitsCodeValue, "^[A-F0-9]{32}$"))
                 _compactBenefitsCodeValue = "";
             _compactBenefitsProgress.Text = referralsAvailable
-                ? "Зарегистрировались по коду: " + ReadCount(refs, "registered_count") +
-                  ". Бонусы за оплату пока недоступны."
+                ? "Зарегистрировались по коду: " + ReadCount(refs, "registered_count") + "."
                 : "";
-            var earned = ReadCount(rewards, "earned_contributions");
-            var available = ReadCount(rewards, "available_discount_percent");
-            var carry = ReadCount(rewards, "carried_discount_percent");
-            _compactBenefitsRewards.Text = rewardsAvailable
-                ? earned > 0 ? "За одобренные песни: " +
-                    ReadCount(rewards, "earned_discount_percent") +
-                    "%. Доступно для будущей оплаты: " + available + "%." +
-                    (carry > 0 ? " На следующие месяцы: " + carry + "%." : "")
-                : "Загрузите версию песни — бонус появится после одобрения."
-                : "";
+            _compactBenefitsRewards.Text = bonusView.Songs;
+            _compactBenefitsFriends.Text = bonusView.Friends;
+            _compactBenefitsTotal.Text = bonusView.Total;
             _compactBenefitsCode.Text = _compactBenefitsCodeValue.Length > 0
                 ? _compactBenefitsCodeValue : "";
             _compactBenefitsAction.Text = _compactBenefitsCodeValue.Length > 0
@@ -198,6 +194,8 @@ public sealed partial class MainWindow
         _compactBenefitsCodeValue = "";
         _compactBenefitsProgress.Text = "";
         _compactBenefitsRewards.Text = "";
+        _compactBenefitsFriends.Text = "";
+        _compactBenefitsTotal.Text = "";
         _compactBenefitsCode.Text = "";
         _compactBenefitsMessage.Text = "";
         _compactBenefitsToggle.Text = "▸ Бонусы и друзья";
@@ -206,18 +204,26 @@ public sealed partial class MainWindow
     private void HideCompactBenefits()
     {
         foreach (var control in new Control[] {
-            _compactBenefitsToggle, _compactBenefitsProgress, _compactBenefitsRewards,
+            _compactBenefitsToggle, _compactBenefitsProgress, _compactBenefitsRewards, _compactBenefitsFriends, _compactBenefitsTotal,
             _compactBenefitsCode, _compactBenefitsMessage, _compactBenefitsAction
         }) control.Visible = false;
     }
+
+    private Label[] BonusLabels() => new[] { _compactBenefitsProgress, _compactBenefitsRewards,
+        _compactBenefitsFriends, _compactBenefitsTotal };
+
+    private static int BonusLabelHeight(Label label, int width) => Math.Max(22,
+        TextRenderer.MeasureText(label.Text, label.Font, new Size(Math.Max(110, width), int.MaxValue),
+            TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height + 6);
 
     private int CompactBenefitsHeight()
     {
         if (!_compactBenefitsAvailable) return 0;
         int height = 36;
         if (!_compactBenefitsOpen) return height;
-        if (_compactBenefitsProgress.Text.Length != 0) height += 56;
-        if (_compactBenefitsRewards.Text.Length != 0) height += 58;
+        var width = Math.Max(190, _compactScroll.ClientSize.Width - 36) - 24;
+        foreach (var label in BonusLabels())
+            if (label.Text.Length != 0) height += BonusLabelHeight(label, width) + 8;
         if (_compactBenefitsCodeValue.Length != 0) height += 30;
         if (_compactReferralsEnabled) height += 46;
         if (_compactBenefitsMessage.Text.Length != 0) height += 38;
@@ -231,15 +237,12 @@ public sealed partial class MainWindow
         Place(_compactBenefitsToggle, _compactAccountBody, 0, y, width, 33);
         y += 36;
         if (!_compactBenefitsOpen) return;
-        if (_compactBenefitsProgress.Text.Length != 0)
+        foreach (var label in BonusLabels())
         {
-            Place(_compactBenefitsProgress, _compactAccountBody, 0, y, width, 53);
-            y += 56;
-        }
-        if (_compactBenefitsRewards.Text.Length != 0)
-        {
-            Place(_compactBenefitsRewards, _compactAccountBody, 0, y, width, 55);
-            y += 58;
+            if (label.Text.Length == 0) continue;
+            var height = BonusLabelHeight(label, width);
+            Place(label, _compactAccountBody, 0, y, width, height);
+            y += height + 8;
         }
         if (_compactBenefitsCodeValue.Length != 0)
         {
