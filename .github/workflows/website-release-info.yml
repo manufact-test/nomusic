@@ -4,12 +4,16 @@ on:
     branches: [main]
     paths:
       - 'website/app/src/WindowsReleaseInfo.php'
+      - 'website/app/src/AndroidReleaseInfo.php'
+      - 'website/tests/AndroidReleaseInfoTest.php'
       - 'website/app/src/CmsV10OwnerMotion.php'
       - 'website/tests/WindowsReleaseInfoTest.php'
       - '.github/workflows/website-release-info.yml'
   pull_request:
     paths:
       - 'website/app/src/WindowsReleaseInfo.php'
+      - 'website/app/src/AndroidReleaseInfo.php'
+      - 'website/tests/AndroidReleaseInfoTest.php'
       - 'website/app/src/CmsV10OwnerMotion.php'
       - 'website/tests/WindowsReleaseInfoTest.php'
       - '.github/workflows/website-release-info.yml'
@@ -30,6 +34,8 @@ jobs:
           coverage: none
       - run: |
           php -l website/app/src/WindowsReleaseInfo.php
+          php -l website/app/src/AndroidReleaseInfo.php
+          php website/tests/AndroidReleaseInfoTest.php
           php -l website/app/src/CmsV10OwnerMotion.php
           php website/tests/WindowsReleaseInfoTest.php
           python3 website/tests/Stage3MarkupTest.py
