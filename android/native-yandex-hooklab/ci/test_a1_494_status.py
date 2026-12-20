@@ -84,7 +84,7 @@ class A1494(unittest.TestCase):
         self.assertNotIn("A1_493_BRANCH",old(
             "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").decode())
         builder=current("android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").decode()
-        self.assertIn('(A1_493_BRANCH, 24025619),',builder)
+        self.assertIn('(A1_494_BRANCH, 24025619),',builder)
 
     def test_compaction_no_loss_of_errors(self):
         buffer=current(SRC+"DiagnosticSessionBuffer.java").decode()
