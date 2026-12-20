@@ -369,7 +369,7 @@ def main():
     lockfd=os.open(PRIVATE/".release.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        folders=list(SPOOL.iterdir())
+        folders=[entry for entry in SPOOL.iterdir() if entry.name!="receipts"]
         require(len(folders)<=16,"SPOOL_TOO_MANY")
         for folder in folders:
             require(LABEL.fullmatch(folder.name) is not None,"UNEXPECTED_SPOOL_MEMBER")
