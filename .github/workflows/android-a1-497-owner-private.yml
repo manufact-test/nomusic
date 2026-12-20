@@ -827,3 +827,6 @@ jobs:
 # A1-437: explicit branch lock and native control regression gate; no Store or app rollout.
 
 # One owner-private 24025586 after #50346952039 PASS; do not infer acoustic PASS. [A1-437]
+
+# A1-497 24025623: isolated owner-mode updater test, existing GOLD audio/StopStart frozen.
+# Full OTA requires the separate owner-only Floki feed and physical HONOR 50 QA; no public promotion.
