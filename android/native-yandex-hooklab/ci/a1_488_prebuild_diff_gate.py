@@ -66,10 +66,10 @@ def main(out):
 
     # The protected remote ref must not move, even if a candidate builds.
     if os.getenv("GITHUB_ACTIONS"):
-        ref=run("git","ls-remote","--heads","origin",
-            "golden/android-a1-v24025613-a1-487-owner-accepted-20261220")
-        line=ref.stdout.decode().splitlines()
-        if len(line)!=1 or line[0].split()[0]!=BASE:fail("GOLDEN moved/unreadable")
+        remote="refs/remotes/origin/golden/android-a1-v24025613-a1-487-owner-accepted-20261220"
+        ref=run("git","show-ref","--verify","--hash",remote,check=False)
+        if ref.returncode or ref.stdout.decode().strip()!=BASE:
+            fail("GOLDEN branch not preserved at exact source")
 
     tracked = get("diff","--name-only",BASE,head).splitlines()
     if not tracked or set(tracked)-ALLOWED or not REQUIRED.issubset(set(tracked)):
@@ -98,15 +98,9 @@ def main(out):
         newblob=get("rev-parse",f"{head}:{path}") if new is not None else None
         status=("ADDED" if old is None else "DELETED" if new is None
                 else "MODIFIED")
-        if old is not None and oldblob!=get("hash-object","--stdin",cwd=ROOT) if False else False:
-            fail("unreachable")
-        if old is not None and run("git","hash-object","--stdin",check=True).returncode!=0:
-            fail("hash service")
         # Each Git ID must independently hash the raw complete old/new blob.
         for b,oid in ((old,oldblob),(new,newblob)):
             if b is None:continue
-            hashed=run("git","hash-object","--stdin",check=True)
-            # subprocess input support is used below in a direct deterministic check.
             hashed=subprocess.run(["git","hash-object","--stdin"],cwd=ROOT,
                 input=b,stdout=subprocess.PIPE,check=True).stdout.decode().strip()
             if hashed!=oid:fail("blob corruption "+path)
