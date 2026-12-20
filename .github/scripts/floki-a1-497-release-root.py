@@ -23,7 +23,6 @@ PRIVATE=Path("/srv/celikom-releases/private/android-a1")
 OWNER=Path("/srv/celikom-releases/owner-downloads")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
-APPROVAL_TOKENS=SPOOL.parent/".celikom-a1-497-approvals"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 BASIC=Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
@@ -303,26 +302,14 @@ def approved():
     return a
 
 def check_real_github_approval(a, expected_source_commit):
-    # A GitHub deploy key can mirror Git objects but cannot authenticate REST approvals.
-    # An owner-approved protected job provides its own short-lived Actions read token
-    # only while it waits on Floki; this root process independently queries GitHub.
+    # Only the existing owner-authorized Floki maintenance transport can pass
+    # a fresh GitHub Actions token into this one root invocation (never on disk).
+    # systemd timer has no token and must fail closed on a pending approval.
     run_id=a["approval_run"]
-    parent=APPROVAL_TOKENS.lstat()
-    spool=SPOOL.lstat()
-    require(stat.S_ISDIR(parent.st_mode) and parent.st_uid==spool.st_uid
-            and stat.S_IMODE(parent.st_mode)==0o700,"APPROVAL_TOKEN_DIRECTORY")
-    token_path=APPROVAL_TOKENS/f"a1-{run_id}.token"
-    fd=os.open(token_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
-    try:
-        ts=os.fstat(fd)
-        require(stat.S_ISREG(ts.st_mode) and ts.st_uid==spool.st_uid
-                and stat.S_IMODE(ts.st_mode)==0o600 and 16<=ts.st_size<=512,
-                "APPROVAL_TOKEN_FILE")
-        token=os.read(fd,513).decode("ascii")
-        require(len(token)==ts.st_size and
-                re.fullmatch(r"[a-zA-Z0-9_]+",token) is not None,
-                "APPROVAL_TOKEN_FORMAT")
-    finally:os.close(fd)
+    token=os.environ.get("CELIKOM_A1_GH_READ_TOKEN","")
+    require(16<=len(token)<=512 and
+            re.fullmatch(r"[a-zA-Z0-9_]+",token) is not None,
+            "AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED")
     base="https://api.github.com/repos/manufact-test/nomusic"
     opener=urllib.request.build_opener(NoRedirect())
     def github_json(path):
@@ -378,6 +365,25 @@ def check_real_github_approval(a, expected_source_commit):
             "GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN")
     print("A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED",run_id)
 
+def verify_root_owner_receipt(m,origin):
+    code,h=m["versionCode"],m["apkSha256"]
+    path=SPOOL/"receipts"/f"a1-{code}-{h}.json"
+    receipt,_=exact_json(path,0,4096)
+    require(type(receipt) is dict and set(receipt)=={
+        "schema","channel","https_verified","version_code","sha256",
+        "size","source_run","source_commit"} and
+        receipt["schema"]==1 and receipt["channel"]=="owner-only"
+        and receipt["https_verified"] is True
+        and receipt["version_code"]==code and receipt["sha256"]==h
+        and receipt["size"]==m["sizeBytes"]
+        and receipt["source_run"]==origin["source_run"]
+        and receipt["source_commit"]==origin["source_commit"],
+        "ROOT_OWNER_HTTPS_RECEIPT_REQUIRED")
+    # Repeat the actual Basic-protected 401/200 + byte-for-byte HTTPS check
+    # at the moment of promotion; a runner cannot supply this proof.
+    owner_https_check(m)
+    print("A1_497_ROOT_ORIGIN_PRIVATE_HTTPS_RECEIPT_REVERIFIED",code,h)
+
 def promote(a):
     code,h=a["version_code"],a["sha256"]
     manifest_path=PRIVATE/f"manifest-{code}-{h}.json"
@@ -397,6 +403,8 @@ def promote(a):
             if old["https_verified"] is True:
                 print("A1_497_STABLE_ALREADY_ACCEPTED",code,h)
                 return
+    # Never trust a runner-origin receipt or an approval marker alone.
+    verify_root_owner_receipt(m,origin)
     # Before any public file, ask GitHub itself for the approved deployment.
     check_real_github_approval(a, origin["source_commit"])
     public_apk=PUBLIC/"versions"/f"{code}-{h}.apk"
