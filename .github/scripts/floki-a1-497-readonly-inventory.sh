@@ -88,3 +88,10 @@ done
 if test -f /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk; then
   sha256sum /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk | awk '{print "A1_497_PRIVATE_OWNER_LATEST_SHA256="$1}'
 fi
+
+echo A1_497_SITE_INSTALL_BLOCKER_INVENTORY
+for cmd in getfacl setfacl runuser php; do if command -v "$cmd" >/dev/null; then echo "A1_497_CMD_PRESENT $cmd"; else echo "A1_497_CMD_MISSING $cmd"; fi; done
+MIRROR=/home/celikom-mirror/github-mirror.git
+SOURCE=1e7d3a20ca6a74b46cd1865d89e5912e5d0e45ad
+if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}"; then echo A1_497_SITE_SOURCE_PRESENT; else echo A1_497_SITE_SOURCE_MISSING; fi
+if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220; then echo A1_497_SITE_SOURCE_TRUSTED; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
