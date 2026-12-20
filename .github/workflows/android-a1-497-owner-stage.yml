@@ -31,7 +31,7 @@ jobs:
           p='.github/release/android-a1-497-owner-stage.json'
           data=json.load(open(p))
           assert set(data)=={'schema','channel','run_id','attempt','source_commit','apk_sha256','version_code'},'REQUEST_FIELDS'
-          assert data['schema']==1 and data['channel']=='owner-only' and data['version_code']==24025622
+          assert data['schema']==1 and data['channel']=='owner-only' and 24025622<=data['version_code']<=24025799
           assert type(data['run_id']) is int and data['run_id']>0 and data['attempt']==1
           assert re.fullmatch(r'[0-9a-f]{40}',data['source_commit'])
           assert re.fullmatch(r'[0-9a-f]{64}',data['apk_sha256'])
@@ -46,13 +46,14 @@ jobs:
           assert run['head_repository']['full_name']=='manufact-test/nomusic','SOURCE_REPO_INVALID'
           assert run['path'].split('@')[0]=='.github/workflows/android-a1-497-owner-private.yml','SOURCE_WORKFLOW_INVALID'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              for field in ('run_id','apk_sha256','source_commit'):
+              for field in ('run_id','apk_sha256','source_commit','version_code'):
                   f.write(f"{field}={data[field]}\n")
+              f.write('owner_artifact=celikom-a1-497-'+str(data['version_code'])+'-update-center-owner-test-private\n')
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025622-update-center-owner-test-private
+          name: ${{ steps.source.outputs.owner_artifact }}
           path: ${{ runner.temp }}/exact-a1-497-owner
           run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ github.token }}
@@ -68,7 +69,7 @@ jobs:
           sdk="${ANDROID_HOME:?}/build-tools/36.0.0"
           sdkmanager 'build-tools;36.0.0' >/dev/null
           bundle="$RUNNER_TEMP/exact-a1-497-owner"
-          apk="$bundle/CELIKOM-A1-497-24025622-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$bundle/CELIKOM-A1-497-${{ steps.source.outputs.version_code }}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk" && test -s "$bundle/BUILD-PROVENANCE.json"
           python3 .github/scripts/android-a1-497-release-contract.py \
             --apk "$apk" --provenance "$bundle/BUILD-PROVENANCE.json" \
@@ -80,7 +81,7 @@ jobs:
           cat "$RUNNER_TEMP/a1-stable-UNPUBLISHED.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-24025622-exact-unpublished-ota-metadata
+          name: celikom-a1-497-${{ steps.source.outputs.version_code }}-exact-unpublished-ota-metadata
           path: ${{ runner.temp }}/a1-stable-UNPUBLISHED.json
           retention-days: 30
           if-no-files-found: error
