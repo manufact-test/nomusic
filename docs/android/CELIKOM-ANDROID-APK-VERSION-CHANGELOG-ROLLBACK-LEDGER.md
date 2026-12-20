@@ -597,3 +597,5 @@ A1-486 source and validation-only CI run 50612343701 passed; authorized exactly 
 - `android/native-yandex-hooklab/ci/test_a1_487_notification_benefits_contract.py` freezes exact `544df477` source and allowlist. Signer allowlist adds only `(A1_487_BRANCH,24025613)`. Dedicated `.github/workflows/android-a1-487-notification-benefits-private.yml` validates before its separately token-triggered owner-signed build.
 
 **Build status at creation:** source prepared; tests and actual APK pending. This ledger entry MUST be updated with real source SHA, CI run ID, artifact ID, APK SHA256 and owner acceptance status once verified. Until HONOR 50 accepts, **v24025612 remains current GOLDEN**. Acceptance instructions `docs/android/A1-487-NOTIFICATION-BENEFITS-OWNER-TEST-20261220.md`.
+
+**Build authorization:** A1-487 read-only source-validation CI run 50617899098 PASS; authorized ONE owner-signed 24025613 UPDATE_EXISTING APK; signer and exact SHA/artifact must be verified before delivery. No GOLDEN promotion until HONOR 50 owner testing.
