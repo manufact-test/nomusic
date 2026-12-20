@@ -210,8 +210,8 @@ public sealed partial class MainWindow
         }) control.Visible = false;
     }
 
-    private Label[] BonusLabels() => new[] { _compactBenefitsProgress, _compactBenefitsRewards,
-        _compactBenefitsFriends, _compactBenefitsTotal };
+    private Label[] BonusLabels() => new[] { _compactBenefitsRewards, _compactBenefitsFriends,
+        _compactBenefitsTotal, _compactBenefitsProgress };
 
     private static int BonusLabelHeight(Label label, int width) => Math.Max(22,
         TextRenderer.MeasureText(label.Text, label.Font, new Size(Math.Max(110, width), int.MaxValue),

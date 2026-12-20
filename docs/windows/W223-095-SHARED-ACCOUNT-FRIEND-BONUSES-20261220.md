@@ -67,3 +67,23 @@ Requested publication50613813432 (workflow_dispatch), reusing owner50613281588.
 Review/run URL:https://github.com/manufact-test/nomusic/actions/runs/50613813432.
 At this checkpoint prepare is running, publication not yet live. Await existing
 windows-stable-production approval; observe the SAME run after approval.
+
+## Owner text correction — supersedes first unpublished candidate
+
+Owner supplied extension screenshot and requested complete equivalent wording.
+Old promotion50613813432 CANCELLED before stage/publication, via exact-run
+cancellation workflow. Public latest remains.94. Do NOT approve/reuse old.95
+owner50613281588 for this final request. Version.95 has never been public; next
+owner build revision4 supersedes its earlier private-only artifacts.
+
+Final UI retains all screenshot lines, including `Срок скидки начнётся с оплаты.`
+Songs/friends each show earned,current,carry even at confirmed zero; zero-song
+call to contribute remains below those rows. Friend text explains qualification
+on first confirmed payment. Combined section explains40% total, independent20%
+category ceilings and indefinite carry. Windows order matches extension:
+songs,friends,total,registration count,code/actions. Every label wraps with measured
+height. No hardcoded per-award song rate is invented: API exposes server-earned
+amounts and shared commercial category ceilings. Current friend rule may differ
+from historical earned credit; totals never reconstructed from counts.
+Additional assertion checks full explanations; expected622 W15 /39Supervisor.
+All exact-source checks and independent package verification must run again.

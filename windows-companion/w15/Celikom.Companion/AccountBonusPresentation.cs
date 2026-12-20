@@ -15,9 +15,9 @@ public static class AccountBonusPresentation
         var available = Count(rewards, "available_discount_percent");
         var carry = Count(rewards, "carried_discount_percent");
         if (available > 20) throw new FormatException("Invalid song bonus cap");
-        var songs = contributions > 0
-            ? Rows("За одобренные песни", earned, available, carry)
-            : "Загрузите версию песни — бонус появится после одобрения.";
+        var songs = Rows("За одобренные песни", earned, available, carry)
+            + "\nСрок скидки начнётся с оплаты.";
+        if (contributions == 0) songs += "\nЗагрузите версию песни — бонус появится после одобрения.";
         // Missing optional fields mean an older service, never a confirmed zero balance.
         if (!rewards.TryGetProperty("friend_rewards", out var friends))
             return new(Typeset(songs), "Данные о бонусах за друзей пока недоступны.", "");
@@ -29,8 +29,11 @@ public static class AccountBonusPresentation
         var total = Count(rewards, "combined_available_discount_percent");
         if (total != available + friendAvailable || Count(rewards, "combined_monthly_cap_percent") != 40)
             throw new FormatException("Invalid combined bonus balance");
-        return new(Typeset(songs), Typeset(Rows("За приглашённых друзей", friendEarned, friendAvailable, friendCarry)),
-            Typeset($"Всего на этот месяц: {total}% (максимум 40%)."));
+        return new(Typeset(songs), Typeset(Rows("За приглашённых друзей", friendEarned, friendAvailable, friendCarry)
+                + "\nБонус за друга начисляется после его первой подтверждённой оплаты."),
+            Typeset($"Всего на этот месяц: {total}% (максимум 40%)."
+                + "\nЗа песни и за друзей — до 20% в месяц отдельно."
+                + "\nОстаток переносится на следующие месяцы и не сгорает до использования."));
     }
 
     private static string Rows(string title, int earned, int available, int carry) =>

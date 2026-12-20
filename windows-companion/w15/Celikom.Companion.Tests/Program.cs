@@ -29,8 +29,12 @@ void Test(bool condition, string message)
          !view.Songs.Contains("55\u202f%"), "W223 songs keep their own earned and carried balances");
     Test(view.Friends.Contains("55\u202f%") && view.Friends.Contains("35\u202f%") &&
          !view.Friends.Contains("30\u202f%"), "W223 friends use server historical totals, not count times current rate");
-    Test(view.Total.Contains("40\u202f%") && view.Songs.Split('\n').Length == 3 &&
-         view.Friends.Split('\n').Length == 3, "W223 separate month/carry rows and combined cap40");
+    Test(view.Total.Contains("40\u202f%") && view.Songs.Split('\n').Length == 4 &&
+         view.Friends.Split('\n').Length == 4, "W223 separate month/carry rows and combined cap40");
+    Test(view.Songs.Contains("Срок скидки начнётся с\u00a0оплаты") &&
+         view.Friends.Contains("первой подтверждённой оплаты") &&
+         view.Total.Contains("до\u00a020\u202f%") && view.Total.Contains("не\u00a0сгорает"),
+         "W223 full extension-style explanation includes payment start, friend qualification, separate caps and indefinite carry");
     var zero = AccountBonusPresentation.Build(BonusJson("""
         {"earned_contributions":0,"earned_discount_percent":0,"available_discount_percent":0,
          "carried_discount_percent":0,"combined_available_discount_percent":0,"combined_monthly_cap_percent":40,
