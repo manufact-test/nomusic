@@ -160,7 +160,7 @@ class A1ReleaseTests(unittest.TestCase):
                 else:result=run
                 return Reply(url,result)
         with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":
-                     "test_private_github_actions_token_12345"}):
+                     "test.private-github_actions_token_12345"}):
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
                 root.check_real_github_approval(marker,source_commit)
                 wrong=[{"state":"approved","user":{"login":"not-manufact-test"},
@@ -175,6 +175,14 @@ class A1ReleaseTests(unittest.TestCase):
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
                 with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
                         root.check_real_github_approval(marker,source_commit)
+    def test_root_rejects_control_characters_in_github_token(self):
+        marker={"version_code":24025626,"sha256":"a"*64,"source_run":50672518214,
+                "approval_run":50684355573,"owner_accepted":True}
+        for token in ("bad-token-with-newline\\n", "bad-token-with-carriage\\r"):
+            with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":token}):
+                with self.assertRaisesRegex(RuntimeError,"AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED"):
+                    root.check_real_github_approval(marker,"f"*40)
+
     def test_spool_copy_and_tamper(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
