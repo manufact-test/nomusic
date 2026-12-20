@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/android-a1-496-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_496_prebuild_gate.py'
+      - 'tools/android-native-gate1/**'
       - '.github/workflows/android-a1-496-update-center-check.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
