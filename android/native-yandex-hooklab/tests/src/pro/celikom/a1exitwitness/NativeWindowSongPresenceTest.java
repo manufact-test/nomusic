@@ -673,7 +673,7 @@ public final class NativeWindowSongPresenceTest {
 
         // A1-489: actual HONOR 50 v24025614 took 24 serial HTTP attempts
         // over ~3544 ms for «Крылья (Другая версия)». Preserve the same
-        // full 24-candidate strict-edition proof, but in four in-flight
+        // full 24-candidate strict-edition proof, but in six in-flight
         // status-only reads instead of blocking the UI on 24 serial reads.
         final java.util.ArrayList<AsyncMetadataRequest> asyncRequests=
             new java.util.ArrayList<>();
@@ -694,8 +694,8 @@ public final class NativeWindowSongPresenceTest {
                     "Холодно",284400)),
             "A1-489 exact displayed tuple remains the first status query");
         asyncRequests.get(0).done(null,"unknown","not_indexed");
-        check(asyncRequests.size()==5,
-            "A1-489 raw NOT_INDEXED begins exactly four bounded status probes");
+        check(asyncRequests.size()==7,
+            "A1-489 raw NOT_INDEXED begins exactly six bounded status probes");
         final String matchingEdition=NativeWindowSongPresence.metadataStatusPath(
             "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","Холодно",284400);
         int waves=0;
@@ -704,8 +704,8 @@ public final class NativeWindowSongPresenceTest {
             java.util.ArrayList<AsyncMetadataRequest> wave=new java.util.ArrayList<>();
             for(AsyncMetadataRequest request:asyncRequests)
                 if(!request.delivered)wave.add(request);
-            check(!wave.isEmpty()&&wave.size()<=4,
-                "A1-489 never sends more than four HTTP metadata reads in flight");
+            check(!wave.isEmpty()&&wave.size()<=6,
+                "A1-489 never sends more than six HTTP metadata reads in flight");
             // Reverse-order callbacks ensure success is not tied to FIFO.
             java.util.Collections.reverse(wave);
             for(AsyncMetadataRequest request:wave) {
@@ -716,7 +716,7 @@ public final class NativeWindowSongPresenceTest {
                 int pending=0;
                 for(AsyncMetadataRequest outstanding:asyncRequests)
                     if(!outstanding.delivered)pending++;
-                check(pending<=4,"A1-489 bounded async fanout remains <=4");
+                check(pending<=6,"A1-489 bounded async fanout remains <=6");
             }
             waves++;
         }
@@ -726,8 +726,8 @@ public final class NativeWindowSongPresenceTest {
                 &&"".equals(asyncResult[2]),
             "A1-489 24 unordered responses must retain ONE approved exact edition");
         check(asyncRequests.size()==krilyaPaths.length
-                &&asyncRequests.size()>=20&&waves<=8,
-            "A1-489 24 metadata requests complete in no more than eight virtual waves");
+                &&asyncRequests.size()>=20&&waves<=5,
+            "A1-489 24 metadata requests complete in no more than five virtual waves");
         check(!java.util.Arrays.asList(krilyaPaths).contains(
             NativeWindowSongPresence.metadataStatusPath(
                 "Крылья","SLIMUS, Ай-Q","Мимими",272700)),
