@@ -127,3 +127,10 @@ No rebuild, no old.95 artifact reuse. Ordinary in-app.94->.95 is available.
 Website three text labels.94->.95 queued using pinned old/new file hashes,
 atomic replace/private backup/PHP syntax+render validation. Download URL unchanged.
 Owner installed visual/clipboard acceptance is still pending actual update.
+
+Website label deployment50637542504 SUCCESS fromec7520c01ec8e79f736f248e633855e2eb993549.
+Pinned atomic source.94->.95 replacement and live PHP render verify all three
+.95 labels with same stable download URL PASS. Runtime file newSHA
+ae864fa098e1f131f423e9095ecef51540db07f1b23419d2bfdbd7e68c33656b.
+Published Windows.95/42 and website labels now agree. Next check is owner's
+normal in-app update and visual/copy confirmation; no physical acceptance yet.
