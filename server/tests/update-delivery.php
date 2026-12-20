@@ -31,6 +31,14 @@ try {
         expect($r['stage']==='success'&&(int)$r['revision']===4&&(int)$r['failures']===1&&$r['last_failure']==='NETWORK_UNAVAILABLE','late failure cannot replace acknowledged success');
         $html=(new UpdateDeliveryAdminView($pdo))->render(['target'=>'0.24.88','update_kind'=>'celikom']);
         expect(str_contains($html,'Установилось после повторной попытки')&&str_contains($html,$device)&&str_contains($html,$other)&&str_contains($html,'NETWORK_UNAVAILABLE'),'admin identifies recovered and failed devices separately');
+        $pdo->prepare('UPDATE update_deliveries SET last_contact_at=UTC_TIMESTAMP()-INTERVAL 31 MINUTE WHERE user_id=? AND installation_id=?')->execute([$user,$device]);
+        $silentHtml=(new UpdateDeliveryAdminView($pdo))->render(['target'=>'0.24.88','update_kind'=>'celikom']);
+        expect(str_contains($silentHtml,'Установилось после повторной попытки<br><small>Последний отчёт более 30 минут назад</small>'),
+            'Old report is separate information and cannot undo verified installation');
+        expect(!str_contains($silentHtml,'Нет связи'),'No claim of a network outage from an old account report');
+        $service->receive($session,$success);
+        $freshHtml=(new UpdateDeliveryAdminView($pdo))->render(['target'=>'0.24.88','update_kind'=>'celikom']);
+        expect(!str_contains($freshHtml,'Последний отчёт более 30 минут назад'),'New report clears stale note');
         $newTarget=[...$success,'identity'=>str_repeat('b',64),'target'=>'0.24.89','current'=>'0.24.89.0','revision'=>1];
         $service->receive($session,$newTarget);
         $newHtml=(new UpdateDeliveryAdminView($pdo))->render(['update_kind'=>'celikom']);

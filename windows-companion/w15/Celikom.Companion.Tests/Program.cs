@@ -15,6 +15,8 @@ void Test(bool condition, string message)
     if (!condition) throw new Exception("W15_TEST_FAILED: " + message);
 }
 
+AccountUiRegressionTests.Run(Test);
+
 // Shared-account bonus contract: optional fields, independent carry, immutable server totals.
 {
     JsonElement BonusJson(string json) => JsonSerializer.Deserialize<JsonElement>(json);

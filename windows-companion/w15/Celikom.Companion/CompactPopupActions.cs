@@ -580,7 +580,7 @@ public sealed partial class MainWindow
     {
         if (ex is ApiFailure e) return e.Category switch
         {
-            "INVALID_CREDENTIALS" => "Проверь email и пароль.",
+            "INVALID_CREDENTIALS" => AccountFeedbackPresentation.InvalidCredentials,
             "EMAIL_VERIFICATION_REQUIRED" => "Подтверди почту кодом из письма.",
             "INVALID_SESSION" => "Сессия истекла. Войди повторно.",
             "RATE_LIMITED" => "Слишком много попыток. Попробуй позже.",
@@ -612,8 +612,11 @@ public sealed partial class MainWindow
     private async void CompactAccountSubmitAsync(object? sender, EventArgs e)
     {
         if (_loggingIn) return;
+        _compactPasswordInput.HidePassword();
+        _compactNewPasswordInput.HidePassword();
         _loggingIn = true;
         _login.Enabled = false;
+        AccountFeedbackPresentation.Apply(_compactAccountMessage, "", false);
         var mode = _compactAccountMode;
         var email = _email.Text.Trim();
         var password = _password.Text;
@@ -642,7 +645,7 @@ public sealed partial class MainWindow
             {
                 if (password.Length < 12)
                 {
-                    _compactAccountMessage.Text = "Пароль должен содержать минимум 12 символов.";
+                    AccountFeedbackPresentation.Apply(_compactAccountMessage, "Пароль должен содержать минимум 12 символов.", true);
                     return;
                 }
                 var response = await _api.RegisterAsync(_origin.Text.Trim(), email, password);
@@ -683,7 +686,7 @@ public sealed partial class MainWindow
             {
                 if (_compactNewPassword.Text.Length < 12)
                 {
-                    _compactAccountMessage.Text = "Новый пароль: минимум 12 символов.";
+                    AccountFeedbackPresentation.Apply(_compactAccountMessage, "Новый пароль: минимум 12 символов.", true);
                     return;
                 }
                 await _api.ResetPasswordAsync(_compactPendingEmail ?? email,
@@ -694,7 +697,7 @@ public sealed partial class MainWindow
                 _compactAccountMessage.Text = "Пароль изменён. Войди с новым паролем.";
             }
         }
-        catch (Exception ex) { _compactAccountMessage.Text = DescribeAccountError(ex); }
+        catch (Exception ex) { AccountFeedbackPresentation.Apply(_compactAccountMessage, DescribeAccountError(ex), true); }
         finally
         {
             _loggingIn = false;
