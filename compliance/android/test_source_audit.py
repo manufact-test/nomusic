@@ -33,7 +33,14 @@ class SourceAuditTests(unittest.TestCase):
         candidate = audit.ROOT / "public-source-export"
         self.assertEqual(audit.check_export(candidate), [])
         self.assertIn("RELEASE_NOT_APPROVED", audit.release_gate(candidate))
-        self.assertIn("CORRESPONDING_SOURCE_FILES_MISSING", audit.release_gate(candidate))
+        self.assertIn("BUILD_SCRIPTS_MISSING", audit.release_gate(candidate))
+
+    def test_module_xposed_resources_are_text(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "java_init.list").write_text("pro.celikom.a1exitwitness.ExitCallsiteWitness", encoding="utf-8")
+            (root / "module.prop").write_text("minApiVersion=102", encoding="utf-8")
+            self.assertEqual(audit.check_export(root), [])
 
     def test_secrets_and_repository_metadata_blocked(self):
         with tempfile.TemporaryDirectory() as d:
