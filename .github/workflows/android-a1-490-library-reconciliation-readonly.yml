@@ -1,0 +1,149 @@
+name: CELIKOM A1-490 production library reconciliation READ ONLY
+on:
+  push:
+    branches:
+      - work/android-a1-490-library-audit-readonly-20261220
+    paths:
+      - .github/workflows/android-a1-490-library-reconciliation-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Aggregate production SQL and physical inventory without any data writes
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-490-library-audit-readonly-20261220"
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+          chmod 600 "$dir/key" "$dir/known_hosts"
+          ssh -T -p 65002 -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=15 u235811320@92.113.19.189 '/opt/alt/php83/usr/bin/php' <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors', '0');
+          try {
+              $root='/home/u235811320/domains/darkred-camel-588676.hostingersite.com';
+              $app=$root.'/celikom';
+              $release=realpath($app.'/current');
+              if (!is_string($release) || !str_starts_with($release,$app.'/releases/')
+                  || !is_file($release.'/bootstrap.php') || !is_file($release.'/config/app.php')) {
+                  throw new RuntimeException('unexpected_release');
+              }
+              require $release.'/bootstrap.php';
+              $config=require $release.'/config/app.php';
+              if (($config['environment']??null)!=='production'||!($config['api_enabled']??false)) {
+                  throw new RuntimeException('wrong_environment');
+              }
+              $pdo=\Celikom\Database\Connection::open($config);
+              $pdo->exec('START TRANSACTION READ ONLY');
+              function emitRows(string $tag, \PDO $pdo, string $sql): void {
+                  $rows=$pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+                  echo 'A1_490_'.$tag.'='.json_encode($rows, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+              }
+              emitRows('TOTALS',$pdo,"SELECT (SELECT COUNT(*) FROM tracks) AS all_tracks,
+                  (SELECT COUNT(*) FROM tracks WHERE service='yandex') AS yandex_tracks,
+                  (SELECT COUNT(*) FROM track_replacements) AS all_replacements,
+                  (SELECT COUNT(*) FROM audio_assets) AS all_assets,
+                  (SELECT COUNT(*) FROM upload_submissions) AS all_submissions,
+                  (SELECT COUNT(*) FROM track_requests) AS all_requests,
+                  (SELECT COUNT(*) FROM audit_log) AS all_audit_events,
+                  (SELECT COUNT(*) FROM track_replacements r JOIN tracks t ON t.id=r.track_id JOIN audio_assets a ON a.id=r.audio_asset_id) AS admin_uploads_unfiltered,
+                  (SELECT COUNT(DISTINCT track_id) FROM track_replacements) AS distinct_tracks_with_versions,
+                  (SELECT COUNT(DISTINCT audio_asset_id) FROM track_replacements) AS distinct_assets_in_versions,
+                  (SELECT COUNT(*) FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id WHERE r.id IS NULL) AS tracks_without_versions,
+                  (SELECT COUNT(*) FROM audio_assets a LEFT JOIN track_replacements r ON r.audio_asset_id=a.id WHERE r.id IS NULL) AS assets_without_versions");
+              emitRows('TRACKS_BY_SERVICE',$pdo,"SELECT service,COUNT(*) AS tracks,COUNT(DISTINCT service_track_id) AS publisher_ids,COUNT(DISTINCT title,artist) AS title_artist_pairs,MIN(created_at) AS earliest,MAX(created_at) AS latest FROM tracks GROUP BY service ORDER BY tracks DESC");
+              emitRows('VERSIONS_BY_STATUS',$pdo,"SELECT t.service,r.status,r.is_active,(r.disabled_at IS NULL) AS not_disabled,COUNT(*) AS versions,COUNT(DISTINCT r.track_id) AS tracks,COUNT(DISTINCT r.audio_asset_id) AS assets FROM track_replacements r JOIN tracks t ON t.id=r.track_id GROUP BY t.service,r.status,r.is_active,(r.disabled_at IS NULL) ORDER BY t.service,r.status,r.is_active");
+              emitRows('ASSETS_BY_DRIVER',$pdo,"SELECT storage_driver,mime_type,COUNT(*) AS assets,SUM(size_bytes) AS bytes,MIN(created_at) AS earliest,MAX(created_at) AS latest FROM audio_assets GROUP BY storage_driver,mime_type ORDER BY assets DESC");
+              emitRows('SUBMISSION_STATUS',$pdo,"SELECT r.status,r.is_active,COUNT(*) AS submissions,COUNT(DISTINCT u.replacement_id) AS distinct_versions,COUNT(DISTINCT u.service_track_id) AS distinct_publisher_ids FROM upload_submissions u JOIN track_replacements r ON r.id=u.replacement_id GROUP BY r.status,r.is_active ORDER BY submissions DESC");
+              emitRows('REQUEST_STATUS',$pdo,"SELECT status,COUNT(*) AS requests,COUNT(DISTINCT service,service_track_id) AS distinct_publisher_ids FROM track_requests GROUP BY status ORDER BY requests DESC");
+              emitRows('TOP_IMPORT_DATES',$pdo,"SELECT 'tracks' AS entity,DATE(created_at) AS day,COUNT(*) AS n FROM tracks GROUP BY DATE(created_at) UNION ALL SELECT 'replacements',DATE(created_at),COUNT(*) FROM track_replacements GROUP BY DATE(created_at) UNION ALL SELECT 'assets',DATE(created_at),COUNT(*) FROM audio_assets GROUP BY DATE(created_at) UNION ALL SELECT 'submissions',DATE(created_at),COUNT(*) FROM upload_submissions GROUP BY DATE(created_at) ORDER BY n DESC LIMIT 50");
+              emitRows('AUDIT_ACTIONS',$pdo,"SELECT action,COUNT(*) AS n FROM audit_log GROUP BY action ORDER BY n DESC LIMIT 30");
+              emitRows('BERG_NAME_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                  r.id AS replacement_id,r.status,r.is_active,r.disabled_at,a.id AS asset_id,a.mime_type
+                  FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                  WHERE t.title LIKE '%берег%' OR t.title LIKE '%бериг%' OR t.title LIKE '%Всем%' OR t.service_track_id IN ('48591944','48591942','48591945','48591943')
+                  ORDER BY t.id DESC,r.id DESC LIMIT 80");
+              emitRows('BERG_DURATION_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                  r.id AS replacement_id,r.status,r.is_active,r.disabled_at,a.id AS asset_id,a.mime_type
+                  FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                  WHERE t.duration_ms BETWEEN 301000 AND 305000
+                  ORDER BY t.id DESC,r.id DESC LIMIT 80");
+              emitRows('SHORT_NONE_DURATION_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,r.status,r.is_active
+                  FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
+                  WHERE t.service='yandex' AND t.duration_ms BETWEEN 114000 AND 117000
+                  ORDER BY t.id DESC LIMIT 35");
+              emitRows('UNREGISTERED_SUBMISSION_IDS',$pdo,"SELECT u.service,COUNT(DISTINCT u.service_track_id) AS missing_publisher_ids,COUNT(*) AS submissions
+                  FROM upload_submissions u LEFT JOIN tracks t ON t.service=u.service AND t.service_track_id=u.service_track_id
+                  WHERE t.id IS NULL GROUP BY u.service");
+              emitRows('TRACK_ASSET_MISMATCHES',$pdo,"SELECT COUNT(*) AS all_versions,
+                  SUM(CASE WHEN ABS(CAST(a.duration_ms AS SIGNED)-CAST(t.duration_ms AS SIGNED))>1500 THEN 1 ELSE 0 END) AS mismatches_over_1500ms,
+                  SUM(CASE WHEN r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL AND ABS(CAST(a.duration_ms AS SIGNED)-CAST(t.duration_ms AS SIGNED))>1500 THEN 1 ELSE 0 END) AS active_approved_mismatches
+                  FROM track_replacements r JOIN tracks t ON t.id=r.track_id JOIN audio_assets a ON a.id=r.audio_asset_id");
+              $assets=$pdo->query("SELECT storage_driver,storage_key,size_bytes FROM audio_assets")->fetchAll(\PDO::FETCH_ASSOC);
+              $pdo->exec('ROLLBACK');
+              $storageRoot=realpath((string)($config['storage_path']??''));
+              $objectStats=['root_available'=>$storageRoot!==false,'registered_assets'=>count($assets),'local_assets'=>0,'existing'=>0,'missing'=>0,'size_mismatch'=>0,'unsafe_key'=>0,'unsupported_storage_driver'=>0];
+              $knownKeys=[];
+              if ($storageRoot!==false) {
+                  foreach ($assets as $asset) {
+                      if ($asset['storage_driver']!=='local') {$objectStats['unsupported_storage_driver']++;continue;}
+                      $objectStats['local_assets']++;
+                      $key=(string)$asset['storage_key'];
+                      if (!preg_match('~^[A-Za-z0-9][A-Za-z0-9._/-]{0,240}$~D',$key) ||
+                          str_contains('/'.$key.'/','/../') || str_contains('/'.$key.'/','/./') || str_contains($key,'//')) {
+                          $objectStats['unsafe_key']++;continue;
+                      }
+                      $parts=explode('/',$key);
+                      $path=$storageRoot;
+                      $safe=true;
+                      foreach ($parts as $part) { $path.='/'.$part;if (is_link($path)) {$safe=false;break;} }
+                      if (!$safe) {$objectStats['unsafe_key']++;continue;}
+                      $knownKeys[$key]=true;
+                      if (!is_file($path)) {$objectStats['missing']++;continue;}
+                      $objectStats['existing']++;
+                      $size=@filesize($path);
+                      if ($size===false || $size!==(int)$asset['size_bytes']) $objectStats['size_mismatch']++;
+                  }
+                  $objectStats['physical_media_objects']=0;
+                  $objectStats['physical_unregistered_media_objects']=0;
+                  $objectStats['physical_media_bytes']=0;
+                  $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($storageRoot,\FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::LEAVES_ONLY);
+                  foreach ($iterator as $file) {
+                      if (!$file->isFile()||$file->isLink())continue;
+                      $extension=strtolower(pathinfo($file->getFilename(),PATHINFO_EXTENSION));
+                      if (!in_array($extension,['mp3','m4a','wav','mp4'],true))continue;
+                      $objectStats['physical_media_objects']++;
+                      $objectStats['physical_media_bytes']+=$file->getSize();
+                      $relative=substr($file->getPathname(),strlen($storageRoot)+1);
+                      if (!isset($knownKeys[$relative]))$objectStats['physical_unregistered_media_objects']++;
+                  }
+                  $staging=realpath(dirname($storageRoot).'/staging');
+                  $objectStats['staging_available']=$staging!==false;
+                  $objectStats['staging_media_files']=0;
+                  if ($staging!==false && is_dir($staging)) {
+                      foreach(new DirectoryIterator($staging) as $entry) {
+                          if(!$entry->isFile()||$entry->isLink())continue;
+                          if(in_array(strtolower(pathinfo($entry->getFilename(),PATHINFO_EXTENSION)),['mp3','m4a','wav','mp4'],true))$objectStats['staging_media_files']++;
+                      }
+                  }
+              }
+              echo 'A1_490_PHYSICAL_ASSETS='.json_encode($objectStats,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
+              echo "A1_490_PRODUCTION_READ_ONLY_COMPLETE\n";
+          } catch (\Throwable $e) {
+              fwrite(STDERR,"A1_490_PRODUCTION_READ_ONLY_FAILED code=".preg_replace('/[^A-Za-z0-9]/','',(string)$e->getCode())."\n");
+              exit(1);
+          }
+          PHP
