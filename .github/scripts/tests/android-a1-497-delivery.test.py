@@ -4,6 +4,7 @@ import base64
 import importlib.util
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -128,27 +129,21 @@ class A1ReleaseTests(unittest.TestCase):
                         json.dumps(self.request).encode()).decode()}
                 else:result=run
                 return Reply(url,result)
-        with tempfile.TemporaryDirectory() as temp:
-            home=Path(temp)
-            spool=home/"spool";spool.mkdir(mode=0o700)
-            tokens=home/"approval";tokens.mkdir(mode=0o700)
-            token_file=tokens/"a1-123456789.token"
-            token_file.write_text("test_private_github_actions_token_12345")
-            token_file.chmod(0o600)
-            with patch.object(root,"SPOOL",spool),patch.object(root,"APPROVAL_TOKENS",tokens):
-                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
-                    root.check_real_github_approval(marker,source_commit)
+        with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":
+                     "test_private_github_actions_token_12345"}):
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
+                root.check_real_github_approval(marker,source_commit)
                 wrong=[{"state":"approved","user":{"login":"not-manufact-test"},
                         "environments":[{"name":"android-stable-production"}]}]
-                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(wrong)):
-                    with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(wrong)):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
                         root.check_real_github_approval(marker,source_commit)
-                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
-                    with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
                         root.check_real_github_approval(marker,source_commit)
                 wrong_request=dict(requested,sha256="b"*64)
-                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
-                    with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
                         root.check_real_github_approval(marker,source_commit)
     def test_spool_copy_and_tamper(self):
         with tempfile.TemporaryDirectory() as d:
