@@ -41,3 +41,15 @@
 6. Регрессия: один экземпляр панели, корректный чекбокс прав, GOLDEN-статусы и карточки, существующая подмена и Stop/Start работают как в v24025612.
 
 **Сборку не объявлять GOLDEN без явной оценки владельца.** Даже PASS CI не является проверкой звука на HONOR 50. История — `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`. План большой отдельной проблемы ложных `none` — `docs/android/A1-487-OWNER-3-FALSE-NONE-NOTIFICATION-CTA-FORENSICS-20261220.md` из предыдущей ветки; нельзя самовольно чинить его в A1-487.
+
+
+## Фактический результат подписанной сборки (20.12.2026)
+
+- **CI PASS**: GitHub Actions run `50617971590` — оба job (`validate-private-target-generators` и `build-and-deliver`) SUCCESS. Приватный artifact ID `17363071586`, имя `celikom-a1-487-24025613-notification-benefits-private` (временное хранение до 03.01.2027).
+- **APK:** `CELIKOM-A1-487-24025613-NOTIFICATION-BENEFITS.apk`, размер **72 085 542 байта**; SHA256 `d7ab512df614768cd59b0efea5dad50452ce7b545b6d52e4b7014b0eac8b2ebe`. ZIP артефакта извлечён; CRC PASS; контрольная сумма APK независимо пересчитана и совпала с `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`.
+- **Точный source commit выпущенной APK:** `f54cb32711ae50d95a9e7706f433f9d68b318bf5`. Более поздние фиксации документации не входят в APK.
+- Пакет `pro.celikom.yandex.nativeclonelab`, `versionCode 24025613`, `owner_signer_verified=true`, сертификат SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `install_mode=UPDATE_EXISTING`.
+- **Реальная приёмка на HONOR 50 ПОКА ОЖИДАЕТСЯ.** Ни зелёная CI, ни успешная подпись не доказывают, что Android шторка и звук в конкретном устройстве испытаны. **A1-486 остаётся текущей GOLDEN**, новая A1-487 — только кандидат.
+- Историческая строка из вложенного legacy README-A1-405-RU.txt относится к старым восстановительным проверкам и не должна заменять этот документ и GOLDEN статусную таблицу.
+
+**Если обнаружен регресс:** остановить тест, сохранить диагностику, **не удалять данные для downgrade**. Исправлять только notification/copy в новой более высокой vCode, не переписывать принятый audio core.
