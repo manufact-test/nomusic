@@ -6,7 +6,7 @@ let binary=process.env.CELIKOM_BROWSER_BINARY;
 if(!binary)throw Error('Explicit Chrome for Testing binary required for installed workspace regression');
 await access(binary);
 const directory=await mkdtemp(join(tmpdir(),'celikom-workspace-')),runtime=join(directory,'runtime');
-let browser;const sockets=[];
+let browser;const sockets=[];let currentStep='setup';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function check(value,label){if(!value)throw Error('Workspace: '+label)}
 async function until(test,label){for(let i=0;i<100;i++){const value=await test();if(value)return value;await pause(100)}throw Error('Workspace timeout: '+label)}
@@ -15,9 +15,9 @@ async function connect(url){
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Workspace connect timeout')),5000);socket.onopen=()=>{clearTimeout(timer);resolve()};socket.onerror=()=>{clearTimeout(timer);reject(Error('Workspace connect failed'))};});
  let id=0;const pending=new Map();
  socket.onmessage=event=>{const m=JSON.parse(event.data),p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result)};
- return (method,params={})=>new Promise((resolve,reject)=>{const seq=++id,timer=setTimeout(()=>{pending.delete(seq);reject(Error('Workspace RPC timeout '+method))},10000);pending.set(seq,{resolve,reject,timer});socket.send(JSON.stringify({id:seq,method,params}));});
+ return (method,params={})=>new Promise((resolve,reject)=>{const seq=++id,timer=setTimeout(()=>{pending.delete(seq);reject(Error('Workspace RPC timeout '+method+' at '+currentStep))},10000);pending.set(seq,{resolve,reject,timer});socket.send(JSON.stringify({id:seq,method,params}));});
 }
-async function evaluate(call,expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('Workspace evaluation: '+r.exceptionDetails.text+' '+(r.exceptionDetails.exception?.description||''));return r.result.value}
+async function evaluate(call,expression){currentStep=expression.slice(0,160);const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('Workspace evaluation: '+r.exceptionDetails.text+' '+(r.exceptionDetails.exception?.description||''));return r.result.value}
 try{
  await cp('extension/dist/unpacked',runtime,{recursive:true});
  const manifest=JSON.parse(await readFile(join(runtime,'manifest.json'),'utf8'));
@@ -52,7 +52,7 @@ try{
    else reply({ok:true,tickets:[]});
   }else reply({ok:true});return false;
  });`);
- browser=spawn(binary,['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+join(directory,'profile'),'--disable-extensions-except='+runtime,'--load-extension='+runtime,'about:blank'],{stdio:['ignore','ignore','pipe']});browser.stderr.resume();
+ browser=spawn(binary,['--headless=new','--no-sandbox','--disable-gpu','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--remote-debugging-port=0','--user-data-dir='+join(directory,'profile'),'--disable-extensions-except='+runtime,'--load-extension='+runtime,'about:blank'],{stdio:['ignore','ignore','pipe']});browser.stderr.resume();
  const port=await until(async()=>{try{return (await readFile(join(directory,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]}catch{return null}},'debug port');
  const targets=()=>fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());
  const worker=await until(async()=> (await targets()).find(t=>t.type==='service_worker'&&t.url.endsWith('/background/workspace-fixture.js')),'installed extension worker');
@@ -64,22 +64,22 @@ try{
  await workerCall('Page.navigate',{url:extensionOrigin+'/fixture-harness.html'});
  await until(()=>evaluate(workerCall,"typeof globalThis.fixtureOpen==='function'"),'extension harness initialized');
  const open=()=>evaluate(workerCall,'globalThis.fixtureOpen()');
- const first=await open();
+ const first=await open();console.log('Workspace native: opened extension window');
  async function page(){const t=await until(async()=> (await targets()).find(t=>t.type==='page'&&t.url===extensionOrigin+'/popup/popup.html'),'workspace page');return connect(t.webSocketDebuggerUrl)}
  let ui=await page();
- await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]')?.dataset.authScreen==='login'`),'auth ready');
+ await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]')?.dataset.authScreen==='login'`),'auth ready');console.log('Workspace native: account ready');
  await evaluate(ui,`document.querySelector('[data-auth-panel]').open=true;document.querySelector('[data-auth-mode]').click();document.querySelector('[data-auth-email]').value='fixture@example.invalid';document.querySelector('[data-auth-password]').value='workspace-private-password';document.querySelector('[data-auth-referral]').value='A'.repeat(32);window.fixtureMarker='same-document';true`);
  await until(()=>evaluate(ui,`!document.querySelector('[data-auth-referral-field]').hidden`),'referral field');
  check(await evaluate(ui,`(()=>{const t=document.querySelector('[data-auth-referral-field] span').getBoundingClientRect(),i=document.querySelector('[data-auth-referral]').getBoundingClientRect();return i.top>=t.bottom+6})()`),'referral label above input');
  const away=await evaluate(workerCall,`chrome.windows.create({url:chrome.runtime.getURL('fixture-away.html'),type:'normal',focused:true}).then(w=>w.id)`);
  await evaluate(workerCall,'globalThis.fixtureRestart()');check(await open()===first,'worker restart reuses the same window');
- check(await evaluate(ui,`window.fixtureMarker==='same-document'&&document.querySelector('[data-auth-panel]').dataset.authScreen==='register'&&document.querySelector('[data-auth-password]').value==='workspace-private-password'&&document.querySelector('[data-auth-referral]').value==='A'.repeat(32)`),'registration retains step, password and referral while copying elsewhere');
+ check(await evaluate(ui,`window.fixtureMarker==='same-document'&&document.querySelector('[data-auth-panel]').dataset.authScreen==='register'&&document.querySelector('[data-auth-password]').value==='workspace-private-password'&&document.querySelector('[data-auth-referral]').value==='A'.repeat(32)`),'registration retains step, password and referral while copying elsewhere');console.log('Workspace native: registration retained after focus switch');
  check(await evaluate(workerCall,"chrome.runtime.sendMessage({type:'fixture-stats'}).then(c=>c.register===0)"),'focus restoration never submits registration');
  await evaluate(ui,`document.querySelector('[data-auth-form]').requestSubmit();true`);
  await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]').dataset.authScreen==='verify'`),'verification step');
  await evaluate(workerCall,`chrome.windows.remove(${first})`);await open();ui=await page();
  await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]').dataset.authScreen==='verify'`),'pending verification after explicit close');
- check(await evaluate(ui,`(()=>{const n=document.querySelector('[data-auth-note]');return n.textContent.includes('\\nДля\\u00a0повторной')&&n.textContent.includes('с\\u00a0паролем')&&getComputedStyle(n).whiteSpace==='pre-line'})()`),'verification new line and Russian typography');
+ check(await evaluate(ui,`(()=>{const n=document.querySelector('[data-auth-note]');return n.textContent.includes('\\nДля\\u00a0повторной')&&n.textContent.includes('с\\u00a0паролем')&&getComputedStyle(n).whiteSpace==='pre-line'})()`),'verification new line and Russian typography');console.log('Workspace native: verification typography and referral geometry pass');
  check(await evaluate(workerCall,`Promise.all([chrome.storage.local.get(null),chrome.storage.session.get(null)]).then(s=>!JSON.stringify(s).includes('workspace-private-password'))`),'password never persisted');
  await evaluate(ui,`document.querySelector('[data-auth-code]').value='123456';document.querySelector('[data-auth-verify-form]').requestSubmit();true`);
  await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]').dataset.authScreen==='signed'`),'signed screen');

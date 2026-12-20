@@ -45,3 +45,12 @@ audio, recovery and all589 tests. Run workspace first so its result is independe
 of that media fixture. Its driver is now an owned extension page importing the
 production helper, avoiding cold worker debug-context availability; fixture worker
 only supplies isolated fake auth/network responses. No production code change.
+
+Third artifact run50650261391 reached the installed fixture but timed out in a
+Runtime.evaluate call. Generic full CI on that source passed including audio and
+all589 tests. Add a precise fixture step to the timeout and disable background
+renderer/timer throttling ONLY in the test driver (focus moves away from that
+driver as part of the test). No runtime/UI code changes. If the installed native
+fixture remains unavailable, do not claim PASS or repair Chrome indefinitely;
+report the limitation and use owner Brave acceptance alongside passed generic
+CI, native popup checks and window lifecycle unit coverage.
