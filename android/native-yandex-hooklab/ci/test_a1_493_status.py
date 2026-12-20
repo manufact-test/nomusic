@@ -44,7 +44,8 @@ class A1493(unittest.TestCase):
              "NativeOwnerControlPlane","DiagnosticSessionBuffer","NativeCurrentSongStatusTrace")}
         self.assertEqual(java,expected)
         self.assertEqual({p for p in changed if p.startswith("server/")},
-                         {"server/src/Application.php","server/src/Application/TrackUploadStatusService.php"})
+                         {"server/src/Application.php","server/src/Application/TrackUploadStatusService.php",
+                          "server/tests/status-metadata-batch.php"})
         panel=current(SRC+"NativeCelikomWebPanel.java").decode()
         original=old(SRC+"NativeCelikomWebPanel.java").decode()
         for name in ("ORIGINAL_HTML","EXTENSION_CSS","MOBILE_CSS"):
