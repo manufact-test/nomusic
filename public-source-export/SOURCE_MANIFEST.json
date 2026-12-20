@@ -49,7 +49,6 @@
     }
   },
   "blockers": [
-    "REVIEW_PSEUDONYMOUS_ADMIN_EMAIL_DIGESTS_IN_SHIPPED_MODULE",
     "VERIFY_EIGHT_GENERATED_JAVA_TARGETS",
     "VERIFY_REQUIRED_SOURCE_GENERATOR_DEPS_AND_INPUTS",
     "VERIFY_ANDROID_MODULE_REBUILD_AND_PACKAGING",
@@ -77,6 +76,9 @@
     "admin_email_sha256_allowlist_in_compiled_module": true,
     "admin_digests_are_potentially_linkable": true,
     "publication_privacy_approved": false,
-    "source_to_binary_consistency_required": true
+    "source_to_binary_consistency_required": true,
+    "admin_digest_values_in_export": false,
+    "private_diagnostic_admin_hash_build_parameter": "CELIKOM_ADMIN_DIAGNOSTIC_EMAIL_SHA256",
+    "admin_digest_values_are_private_deployment_configuration": true
   }
 }
