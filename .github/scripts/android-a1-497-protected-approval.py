@@ -135,6 +135,13 @@ def record(r,token):
           os.environ.get("GITHUB_EVENT_NAME")=="push","UNTRUSTED_EVENT")
     verify_source(r,token)
     verify_environment(token)
+    run_id=os.environ.get("GITHUB_RUN_ID","")
+    check(run_id.isdigit() and int(run_id)>0,"PROTECTED_RUN_ID")
+    approvals=api(f"/repos/{REPO}/actions/runs/{run_id}/approvals",token)
+    check(type(approvals) is list and any(
+        item.get("state")=="approved" and
+        any(e.get("name")==ENVIRONMENT for e in item.get("environments",[]))
+        for item in approvals),"OWNER_PROTECTED_DEPLOYMENT_APPROVAL_NOT_RECORDED")
     path=Path("/home/runner/celikom-a1-497-spool/receipts")/(
         f'a1-{r["version_code"]}-{r["sha256"]}.json')
     receipt=verify_receipt(path,r)
