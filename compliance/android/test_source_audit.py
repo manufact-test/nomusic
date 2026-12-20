@@ -31,7 +31,10 @@ class SourceAuditTests(unittest.TestCase):
 
     def test_export_candidate_is_not_a_release(self):
         candidate = audit.ROOT / "public-source-export"
-        self.assertEqual(audit.check_export(candidate), [])
+        failures = audit.check_export(candidate)
+        for failure in failures:
+            print("PUBLIC_EXPORT_HYGIENE_BLOCKER:" + failure)
+        self.assertEqual(failures, [])
         self.assertIn("RELEASE_NOT_APPROVED", audit.release_gate(candidate))
         self.assertIn("CORRESPONDING_SOURCE_NOT_VERIFIED", audit.release_gate(candidate))
 
