@@ -46,7 +46,7 @@ jobs:
                   || !($config['api_enabled'] ?? false)) throw new RuntimeException('wrong_environment');
               $pdo = Celikom\Database\Connection::open($config);
               $pdo->exec('START TRANSACTION READ ONLY');
-              $sql = "SELECT t.service_track_id,t.service_album_id,t.title,t.artist,t.album,t.duration_ms,
+              $sql = "SELECT t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
                    r.status,r.is_active,r.disabled_at
                    FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
                    WHERE t.service='yandex' AND (
@@ -63,7 +63,7 @@ jobs:
                   echo 'A1_488_CATALOGUE ',json_encode($row,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),"\n";
               echo "A1_488_READ_ONLY_COMPLETE\n";
           } catch (Throwable $e) {
-              fwrite(STDERR,"A1_488_READ_ONLY_FAILED (details withheld)\n");
+              fwrite(STDERR,"A1_488_READ_ONLY_FAILED code=" . preg_replace("/[^0-9A-Za-z]/","", (string)$e->getCode()) . "\n");
               exit(1);
           }
           PHP
