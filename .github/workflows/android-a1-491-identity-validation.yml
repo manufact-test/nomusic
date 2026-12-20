@@ -7,6 +7,8 @@ on:
       - '.github/workflows/android-a1-491-identity-validation.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/ci/test_a1_488_status.py'
   workflow_dispatch:
 permissions:
