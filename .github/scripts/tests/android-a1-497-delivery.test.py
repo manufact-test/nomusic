@@ -75,7 +75,7 @@ class A1ReleaseTests(unittest.TestCase):
             self.assertIsNone(root.approved())
         marker={"schema":1,"channel":"stable","approved":{
             "version_code":24025622,"sha256":"a"*64,"source_run":50664336133,
-            "owner_accepted":True}}
+            "approval_run":123456789,"owner_accepted":True}}
         with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
                 returncode=0,stdout=json.dumps(marker).encode())):
             self.assertEqual(root.approved()["sha256"],"a"*64)
