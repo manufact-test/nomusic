@@ -540,7 +540,9 @@ final class NativeCelikomWebPanel {
                 song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
-        boolean refreshing=presence.refreshing;
+        boolean refreshing=presence.refreshing
+            &&!"approved".equals(displayedStatus)
+            &&!"pending".equals(displayedStatus);
         boolean identityVerified=song!=null&&publisherTrackId!=null
             &&windowPresence.matchesPublisher(song.id,publisherTrackId,
                 state.revision,state.ownerEpoch);
@@ -586,7 +588,8 @@ final class NativeCelikomWebPanel {
             "versionStatus",displayedStatus,
             "versionStatusRefreshing",refreshing,
             "statusIdentityVerified",identityVerified,
-            "versionLabel",presence.label(control.hasSession()),
+            "versionLabel",new NativeWindowSongPresence.View(
+                displayedStatus,refreshing,presence.error).label(control.hasSession()),
             "connectionStatus",state.connectionStatus,
             "playbackStatus",state.playbackStatus,
             "connectionLabel",state.connectionLabel(),
@@ -610,9 +613,17 @@ final class NativeCelikomWebPanel {
 
     private String windowVersionStatus(NativeCurrentSong.State state,
             NativeWindowSongPresence.View presence) {
-        // The catalogue observer alone owns the visible status. Signed audio
-        // grants are safety signals, not an alternative approved source.
-        return presence.status;
+        // The working source-bound Publisher status or accepted signed grant
+        // for THIS selected revision beats an independent metadata/numeric miss.
+        boolean selected=state!=null&&state.song!=null&&state.signedIn
+            &&state.revision==state.song.revision
+            &&state.ownerEpoch==control.ownerEpoch();
+        return NativeWindowSongPresence.selectedVersionStatus(
+            presence.status,state==null?"unknown":state.versionStatus,
+            selected&&state.hasPublisherIdentity()
+                &&!state.versionStatusRefreshing,
+            selected&&songState.hasSignedGrantApproval(
+                state.song,state.ownerEpoch));
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
