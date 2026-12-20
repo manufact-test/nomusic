@@ -295,12 +295,49 @@ def approved():
             and data["schema"]==1 and data["channel"]=="stable","APPROVAL_SCHEMA")
     a=data["approved"]
     if a is None:return None
-    require(type(a) is dict and set(a)=={"version_code","sha256","source_run","owner_accepted"}
+    require(type(a) is dict and set(a)=={"version_code","sha256","source_run","approval_run","owner_accepted"}
             and a["owner_accepted"] is True and
+            type(a["approval_run"]) is int and a["approval_run"]>0 and
             type(a["version_code"]) is int and a["version_code"]>=24025622 and
             type(a["sha256"]) is str and SHA.fullmatch(a["sha256"]) is not None and
             type(a["source_run"]) is int and a["source_run"]>0,"APPROVAL_FIELDS")
     return a
+
+def check_real_github_approval(a):
+    # A direct commit of an "approved" JSON file is not an approval event.
+    # Require GitHub's own public deployment review record for this exact run.
+    run_id=a["approval_run"]
+    base="https://api.github.com/repos/manufact-test/nomusic/actions/runs/"+str(run_id)
+    opener=urllib.request.build_opener(NoRedirect())
+    def github_json(url):
+        request=urllib.request.Request(url,headers={
+            "User-Agent":"CELIKOM-A1-Root-Protected-Approval-Audit",
+            "Accept":"application/vnd.github+json",
+            "X-GitHub-Api-Version":"2022-11-28"})
+        with opener.open(request,timeout=25) as response:
+            require(response.status==200 and response.geturl()==url,
+                    "GITHUB_APPROVAL_API_RESPONSE")
+            raw=response.read(32769)
+            require(len(raw)<=32768,"GITHUB_APPROVAL_API_OVERSIZE")
+            return json.loads(raw)
+    run=github_json(base)
+    require(type(run) is dict
+            and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
+            and run.get("head_branch")=="feature/android-main-update-center-20261220"
+            and str(run.get("path","")).split("@")[0]==
+                ".github/workflows/android-a1-497-protected-promotion.yml"
+            and run.get("event")=="push"
+            and run.get("status") in ("in_progress","completed")
+            and run.get("conclusion") not in ("failure","cancelled"),
+            "GITHUB_APPROVAL_SOURCE")
+    events=github_json(base+"/approvals")
+    require(type(events) is list and any(
+        item.get("state")=="approved"
+        and (item.get("user") or {}).get("login")=="manufact-test"
+        and any(env.get("name")=="android-stable-production"
+                for env in item.get("environments",[]))
+        for item in events),"GITHUB_OWNER_APPROVAL_NOT_FOUND")
+    print("A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED",run_id)
 
 def promote(a):
     code,h=a["version_code"],a["sha256"]
@@ -321,6 +358,8 @@ def promote(a):
             if old["https_verified"] is True:
                 print("A1_497_STABLE_ALREADY_ACCEPTED",code,h)
                 return
+    # Before any public file, ask GitHub itself for the approved deployment.
+    check_real_github_approval(a)
     public_apk=PUBLIC/"versions"/f"{code}-{h}.apk"
     fsynced_copy(apk,public_apk,0)
     # Verify immutable HTTPS bytes BEFORE exposing new stable feed.
