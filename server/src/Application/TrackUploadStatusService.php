@@ -86,15 +86,15 @@ final class TrackUploadStatusService
     {
         if ($service !== 'yandex' || strlen($encoded) > 7800
             || !preg_match('/^[A-Za-z0-9_-]{1,7800}$/D', $encoded)) {
-            throw new \\InvalidArgumentException('invalid_metadata');
+            throw new \InvalidArgumentException('invalid_metadata');
         }
         $decoded = base64_decode(strtr($encoded, '-_', '+/'), true);
         if (!is_string($decoded) || strlen($decoded) > 5800 || $decoded === '') {
-            throw new \\InvalidArgumentException('invalid_metadata');
+            throw new \InvalidArgumentException('invalid_metadata');
         }
         $lines = explode("\n", $decoded);
         if (count($lines) < 2 || count($lines) > 36) {
-            throw new \\InvalidArgumentException('invalid_metadata');
+            throw new \InvalidArgumentException('invalid_metadata');
         }
         $seen = [];
         $matched = null;
@@ -102,7 +102,7 @@ final class TrackUploadStatusService
         foreach ($lines as $line) {
             $prefix = 'tracks/version-status-by-metadata?';
             if (!str_starts_with($line, $prefix) || isset($seen[$line])) {
-                throw new \\InvalidArgumentException('invalid_metadata');
+                throw new \InvalidArgumentException('invalid_metadata');
             }
             $seen[$line] = true;
             parse_str(substr($line, strlen($prefix)), $candidate);
@@ -115,7 +115,7 @@ final class TrackUploadStatusService
                 || !is_string($candidate['album'] ?? null)
                 || !is_string($candidate['duration_ms'] ?? null)
                 || !preg_match('/^[1-9][0-9]{3,7}$/D', $candidate['duration_ms'])) {
-                throw new \\InvalidArgumentException('invalid_metadata');
+                throw new \InvalidArgumentException('invalid_metadata');
             }
             $answer = $this->resolveMetadata('yandex', $candidate['title'],
                 $candidate['artist'], $candidate['album'],
