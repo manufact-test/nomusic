@@ -272,7 +272,7 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("media-session-5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
-        check("Не удалось сопоставить песню с каталогом CELIKOM".equals(fallback.view().label(true)),
+        check("Песня пока не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
             "NOT_INDEXED must describe a catalogue miss, not a network error or verified NONE");
         check(!NativeWindowSongPresence.allowsSuggest(status(fallback),
                 fallback.view().refreshing,true,true,false,true,false,false),
@@ -388,13 +388,15 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("12346",null,109,2,true,"Чужая песня","Артист","Альбом",185000);
         checking(numeric);
         numericReplies.get(1).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(numeric))&&!numeric.view().refreshing
-                &&numericQueries.isEmpty()
-                &&numeric.publisherForStatus("12346",109,2)==null,
-            "NOT_INDEXED must not query an untrusted numeric MediaSession ID");
-        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),false,
-                true,true,false,true,false,false),
-            "Unknown publisher identity must block new upload/suggestion CTA");
+        check("checking".equals(status(numeric))&&numericQueries.size()==1
+                &&"12346".equals(numericQueries.get(0).publisherId),
+            "GOLDEN: only final metadata NOT_INDEXED triggers current Yandex track ID lookup");
+        numericQueries.get(0).done("none");
+        check("none".equals(status(numeric))
+                &&"12346".equals(numeric.publisherForStatus("12346",109,2))
+                &&NativeWindowSongPresence.allowsSuggest(status(numeric),false,
+                    true,true,false,true,true,false),
+            "GOLDEN: real absent My Wave song shows NONE and activates Suggest/Upload");
 
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
@@ -422,16 +424,25 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("42498648",null,110,2,true,
             "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
         numericReplies.get(2).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(numeric))&&numericQueries.isEmpty(),
-            "Display ID 42498648 is not authoritative without source or catalogue proof");
+        check("checking".equals(status(numeric))&&numericQueries.size()==2
+                &&"42498648".equals(numericQueries.get(1).publisherId),
+            "GOLDEN: definitive miss queries current displayed numeric ID only");
+        numericQueries.get(1).done("approved");
+        check("approved".equals(status(numeric))
+                &&!NativeWindowSongPresence.allowsSuggest(status(numeric),false,
+                    true,true,false,true,true,false),
+            "Existing version remains approved and both buttons stay locked");
 
         numeric.observe("12347",null,111,2,true,
             "Другая песня","Артист","Альбом",163360);
         numericReplies.get(3).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(numeric))&&numericQueries.isEmpty()
-                &&numeric.publisherForStatus("12347",111,2)==null,
-            "Repeated NOT_INDEXED results must remain UNKNOWN across song revisions");
-
+        check("checking".equals(status(numeric))&&numericQueries.size()==3
+                &&"12347".equals(numericQueries.get(2).publisherId),
+            "GOLDEN: new song ID gets its own fresh verified status");
+        numericQueries.get(2).done("none");
+        check("none".equals(status(numeric))
+                &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
+            "Repeated NOT_INDEXED does not retain prior song approval");
 
         // A1-405: resolve any two-credit order using only the already-shown
         // metadata and the catalogue's unique-row response, not MediaSession ID.
@@ -839,17 +850,20 @@ public final class NativeWindowSongPresenceTest {
                 ownerResolved.view().refreshing,true,true,false,true,true,false),
             "Approved remaster must keep both CTA buttons disabled");
 
-        // Refresh must re-run metadata; no numeric MediaSession fallback.
+        // A1-494: refresh repeats metadata before using GOLDEN fallback.
         int numericMetadataBefore=numericReplies.size();
         int numericExactBefore=numericQueries.size();
         numeric.refresh();
         check(numericReplies.size()==numericMetadataBefore+1
                 &&numericQueries.size()==numericExactBefore,
-            "Fallback refresh must re-run metadata first, not query numeric ID directly");
+            "Refresh must first rerun canonical metadata, not query numeric ID directly");
         numericReplies.get(numericReplies.size()-1).done(null,"unknown","not_indexed");
-        check(numericQueries.size()==numericExactBefore
-                &&"unknown".equals(status(numeric)),
-            "Refreshed metadata miss remains UNKNOWN without publisher proof");
+        check(numericQueries.size()==numericExactBefore+1
+                &&"12347".equals(numericQueries.get(numericExactBefore).publisherId),
+            "After metadata NOT_INDEXED the same current Yandex ID is checked");
+        numericQueries.get(numericExactBefore).done("none");
+        check("none".equals(status(numeric)),
+            "Refresh of the same absent song restores verified NONE");
 
         // A1-438: a fresh C popup must reuse a verified same-account status,
         // even after only the owner mode epoch changes. Different sessions,
