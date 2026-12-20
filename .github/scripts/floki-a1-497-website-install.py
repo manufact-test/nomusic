@@ -77,7 +77,8 @@ def apply(source):
     # Pre-approval website preparation may use the audited A1 feature branch:
     # its Android link remains disabled until root-accepted stable metadata exists.
     # After approval the same surgically reviewed files can be merged to main.
-    git("merge-base","--is-ancestor",BASE,source)
+    # The reviewed live CMS baseline is a separate website history; validate its exact bytes below.
+    git("cat-file","-e",BASE+"^{commit}")
     trusted=False
     for branch in ("refs/heads/main",
                    "refs/heads/feature/android-main-update-center-20261220"):
