@@ -31,6 +31,36 @@ jobs:
           for unit in celikom-android-a1-497.timer celikom-android-customer-stable.timer celikom-android-stable-owner.timer celikom-windows-signed-root-consumer.timer; do
             echo "A1_497_TIMER $unit $(systemctl is-active "$unit" 2>/dev/null || true)"
           done
+      - name: Identify actual CI runner mapping and root-origin signed receipt without changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "A1_497_RUNNER_EFFECTIVE_UID=$(id -u)"
+          for candidate in /home/runner /srv/celikom/ci-runner/runner /home/runner/celikom-a1-497-spool/receipts /srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts; do
+            if test -e "$candidate"; then
+              stat -c "A1_497_CI_MOUNT_PATH %n uid=%u mode=%a type=%F" "$candidate"
+            else
+              echo "A1_497_CI_MOUNT_MISSING $candidate"
+            fi
+          done
+          python3 - <<'PY'
+          import json,os,pathlib,stat
+          stem='a1-24025626-7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78.json'
+          for directory in ['/home/runner/celikom-a1-497-spool/receipts','/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts']:
+              f=pathlib.Path(directory)/stem
+              if not f.exists():
+                  print('A1_497_CI_ROOT_RECEIPT_NOT_MOUNTED',directory)
+                  continue
+              parent=f.parent.lstat()
+              s=f.lstat()
+              print('A1_497_CI_ROOT_RECEIPT_FILE',directory,'uid',s.st_uid,'parentuid',parent.st_uid,'mode',oct(stat.S_IMODE(s.st_mode)))
+              try:
+                  d=json.loads(f.read_bytes())
+                  assert d['sha256']=='7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78'
+                  assert d['https_verified'] is True and d['version_code']==24025626
+                  print('A1_497_CI_RECEIPT_BYTES_MATCH_ROOT',directory)
+              except Exception as e: print('A1_497_CI_RECEIPT_READ_FAILED',directory,type(e).__name__)
+          PY
       - name: Public read-only status codes
         shell: bash
         run: |
