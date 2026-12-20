@@ -538,7 +538,7 @@ label.inline-check{min-height:44px}
 <div class="cms-stat"><strong><?=$published===null?'—':'№'.(int)$published?></strong><span>Версия сайта</span></div>
 <div class="cms-stat"><strong><?=count($faqItems)?></strong><span>Вопросов FAQ</span></div>
 </div>
-<?php $androidOwnerCode=(new \\Celikom\\Website\\AndroidOwnerReleaseInfo())->version(); ?>
+<?php $androidOwnerCode=(new \Celikom\Website\AndroidOwnerReleaseInfo())->version(); ?>
 <div class="cms-block-label">Android · закрытая тестовая сборка</div>
 <p class="muted">Отдельно от основной версии. <?= $androidOwnerCode===null?'Новая тестовая APK ещё не подготовлена на сервере.':'Доступна проверенная APK версии '.cmsEscape($androidOwnerCode).'.' ?></p>
 <?php if ($androidOwnerCode!==null): ?>
