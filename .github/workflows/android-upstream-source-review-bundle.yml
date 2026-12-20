@@ -22,26 +22,28 @@ jobs:
           set -euo pipefail
           python3 compliance/android/source_audit.py --check-export public-source-export
           bash -n public-source-export/tools/build-lspatch-source-bundle.sh
-      - name: Verify the lean source set, generator syntax and binary exclusions
+      - name: Verify only minimal patch framework review files are exported
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import ast
-          root=Path("public-source-export/src/celikom-module")
-          module_java=list((root/"app/src/main/java").rglob("*.java"))
-          generated_py=list((root/"generated-tools").rglob("*.py"))
-          abi_java=list((root/"signed120abi/src/main/java").rglob("*.java"))
-          for p in (root).rglob("*.py"):
-              ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
-          assert len(module_java)==83, ("SHIPPED_MODULE_SOURCE_DRIFT",len(module_java))
-          assert len(generated_py)==35, ("GENERATOR_DEPENDENCY_CLOSURE_DRIFT",len(generated_py))
-          assert len(abi_java)==6, ("COMPILE_ONLY_ABI_SOURCE_DRIFT",len(abi_java))
-          assert not any(p.suffix.lower() in (".apk",".dex",".jar",".keystore",".jks",".p12") for p in root.rglob("*") if p.is_file())
-          entries=(root/"app/src/main/resources/META-INF/xposed/java_init.list").read_text().splitlines()
-          assert entries == ["pro.celikom.a1exitwitness.ExitCallsiteWitness","pro.celikom.yandex.nativehooklab.NativeHookEntry"]
-          print("LEAN_SOURCE_SET_VERIFIED: 83 JAVA + 35 GENERATOR PY + 6 ABI SHAPES; NOT LEGAL RELEASE")
+          import json
+          root=Path("public-source-export")
+          expected={
+              "README.md", "SOURCE_MANIFEST.json", "UPSTREAM_SOURCES.md",
+              "THIRD_PARTY_NOTICES.md", "CELIKOM_RIGHTS_AND_BRAND_NOTICE.md",
+              "LICENSES/GPL-3.0.txt", "LICENSES/Apache-2.0.txt",
+              "tools/build-lspatch-source-bundle.sh"
+          }
+          actual={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
+          assert actual==expected, {"unexpected":sorted(actual-expected),"missing":sorted(expected-actual)}
+          assert not any(p.suffix in (".java",".py",".apk",".jar",".dex",".keystore",".jks") for p in root.rglob("*") if p.is_file())
+          manifest=json.loads((root/"SOURCE_MANIFEST.json").read_text())
+          assert manifest["release_gate"]=="BLOCK"
+          assert manifest["module_license_scope"]=="UNRESOLVED"
+          assert manifest["celikom_module"]["source_in_candidate"] is False
+          print("PATCH_SOURCE_REVIEW_SCOPE_ONLY_NOT_COMPLETE_GPL_RELEASE")
           PY
       - name: Fetch exact upstream GPL source and pinned nested dependencies
         shell: bash

@@ -29,17 +29,13 @@ class SourceAuditTests(unittest.TestCase):
             self.assertTrue(any("LOCAL_HOME_PATH_IN_EXPORT" in s for s in failures))
             self.assertTrue(any("OLD_DEVELOPMENT_SOURCE_COMMIT_IN_EXPORT" in s for s in failures))
 
-    def test_admin_identity_is_deployment_configuration_not_source(self):
-        module = audit.ROOT / (
-            "public-source-export/src/celikom-module/app/src/main/java/"
-            "pro/celikom/a1exitwitness/NativeDiagnosticAccess.java")
-        gradle = audit.ROOT / (
-            "public-source-export/src/celikom-module/app/build.gradle.kts")
-        source = module.read_text(encoding="utf-8")
-        self.assertIn("BuildConfig.ADMIN_DIAGNOSTIC_EMAIL_SHA256", source)
-        self.assertNotRegex(source, r'"[a-f0-9]{64}"')
-        self.assertIn("CELIKOM_ADMIN_DIAGNOSTIC_EMAIL_SHA256",
-                      gradle.read_text(encoding="utf-8"))
+    def test_private_module_not_in_public_patch_candidate(self):
+        root = audit.ROOT / "public-source-export"
+        self.assertFalse((root / "src").exists())
+        self.assertFalse((root / "build").exists())
+        self.assertFalse(list(root.rglob("*.java")))
+        self.assertFalse(list(root.rglob("*.py")))
+        self.assertEqual(audit.check_export(root), [])
 
     def test_company_identity_blocked_even_split(self):
         with tempfile.TemporaryDirectory() as d:

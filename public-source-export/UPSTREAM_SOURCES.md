@@ -1,30 +1,28 @@
-# Pinned upstream sources
+# Exact pinned upstream source revisions
 
-The following source repositories are **external projects**, not CELIKOM-authored source.
+| Component | Repository | Source revision | Licensing |
+| --- | --- | --- | --- |
+| LSPatch v1.2-487 | https://github.com/JingMatrix/LSPatch | `0dc50f42503711b14f5e2bb217c2bdd6321ce5be` | GPLv3 |
+| Vector core | https://github.com/JingMatrix/Vector | `e00c5c5038bbcc14e0b382ab893301d6993e6989` | GPLv3 |
 
-| Component | Source revision | Status |
-| --- | --- | --- |
-| LSPatch | https://github.com/JingMatrix/LSPatch/tree/0dc50f42503711b14f5e2bb217c2bdd6321ce5be | GPLv3; matching source referenced, not bundled; includes nested `core` submodule |\n| Vector core | https://github.com/JingMatrix/Vector/tree/e00c5c5038bbcc14e0b382ab893301d6993e6989 | GPLv3; matching submodule version confirmed from real APK and LSPatch pinned tree |
-| libxposed API | https://github.com/libxposed/api | Apache-2.0; precise dependency revision still to pin |
+LSPatch contains Vector as a Git submodule. Vector contains the following pinned nested Git submodules:
 
-**Upstream archive generator:** `tools/build-lspatch-source-bundle.sh` recursively fetches pinned source revisions. It is not a build recipe for the CELIKOM combined APK. **Not a build recipe.** The current folder does not contain a complete reproducible source-to-APK build process, our module's corresponding source, publisher-origin rights, or a full matching source bundle. Pinned upstream URLs are evidence of provenance, not a blanket substitute for distribution obligations.
-
-See the exact GPLv3 source distribution requirements at https://www.gnu.org/licenses/gpl-3.0.html#section6 .
-
-### LSPatch core dependency snapshot
-
-The pinned Vector revision has nine nested Git submodules (exact source revisions; licenses/packaging still to audit):
-
-| Source path | Pinned commit |
+| Vector path | Pinned commit |
 | --- | --- |
-| external/lsplant | `49d2e5641dfb222e24cd1fc0e9968a5a00496baa` |
-| external/dobby | `05a09ac6807a6bb1726350e40ea4b127c1c79809` |
-| external/fmt | `21d4cc15c8a2a3536aab5623258ba3b3dae573ce` |
-| external/xz-embedded | `ae63ae3a36ed01724674e8f3d750dc47bf125410` |
-| external/lsplt | `9df80d48ac9084d614c2c81a52614ed78a434a9d` |
-| services/libxposed | `3318940876192e29cf6ab07637e899e22a87ebf0` |
-| xposed/libxposed | `39cac0845771547c9c67a3e3ce255af110a54a0e` |
-| external/apache/commons-lang | `e66ad3dd2e8538e24940d97179c960a60dd25495` |
-| external/axml/manifest-editor | `c238e28f3a1a0275c38945aa4f646b065d3f5889` |
+| `external/lsplant` | `49d2e5641dfb222e24cd1fc0e9968a5a00496baa` |
+| `external/dobby` | `05a09ac6807a6bb1726350e40ea4b127c1c79809` |
+| `external/fmt` | `21d4cc15c8a2a3536aab5623258ba3b3dae573ce` |
+| `external/xz-embedded` | `ae63ae3a36ed01724674e8f3d750dc47bf125410` |
+| `external/lsplt` | `9df80d48ac9084d614c2c81a52614ed78a434a9d` |
+| `services/libxposed` | `3318940876192e29cf6ab07637e899e22a87ebf0` |
+| `xposed/libxposed` | `39cac0845771547c9c67a3e3ce255af110a54a0e` |
+| `external/apache/commons-lang` | `e66ad3dd2e8538e24940d97179c960a60dd25495` |
+| `external/axml/manifest-editor` | `c238e28f3a1a0275c38945aa4f646b065d3f5889` |
 
-Exact commit pinning prevents silently replacing the underlying published core version. It does **not** substitute for checking each component's applicable license and retaining its notices.
+For the pinned complete upstream source archive and original build files, run:
+
+```sh
+bash tools/build-lspatch-source-bundle.sh ./source-archives
+```
+
+The generated `lspatch-v1.2-487-upstream-source.tar.gz` must be included in the eventual appropriate source delivery, or complete equivalent access must be offered as required by GPLv3. **Pointers and scripts by themselves are not a completed source delivery.** The current review folder is deliberately not release-approved.

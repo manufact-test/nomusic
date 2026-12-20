@@ -1,24 +1,16 @@
-# Third-party notices and exact upstream provenance
+# Third-party copyright and license notices
 
-## JingMatrix/LSPatch — GNU General Public License, version 3
+## JingMatrix / LSPatch
 
-- Upstream: https://github.com/JingMatrix/LSPatch
-- Exact source commit: `0dc50f42503711b14f5e2bb217c2bdd6321ce5be`, tag `v1.2`, application version `v1.2-487`.
-- Build tool JAR SHA-256: `d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165`.
-- Embedded core: https://github.com/JingMatrix/Vector/tree/e00c5c5038bbcc14e0b382ab893301d6993e6989
-- Complete GPLv3 license: `LICENSES/GPL-3.0.txt`.
-- Retain the exact source and its nested dependency notices and copyrights. The source-review bundle fetches pinned upstream revisions and does not change them.
+- Project: https://github.com/JingMatrix/LSPatch
+- Version: v1.2-487; exact commit: `0dc50f42503711b14f5e2bb217c2bdd6321ce5be`.
+- License: GNU GPL version 3. Full text: `LICENSES/GPL-3.0.txt`.
+- Embedded core source: JingMatrix / Vector at `e00c5c5038bbcc14e0b382ab893301d6993e6989`.
 
-## libxposed/api — Apache License 2.0
+## Vector and nested dependencies
 
-- Upstream: https://github.com/libxposed/api
-- Declared API dependency: `io.github.libxposed:api:102.0.0`.
-- Dependency mode: `compileOnly`.
-- License: `LICENSES/Apache-2.0.txt`.
-- Runtime/packaging scope of transitive components must be verified before an actual release.
+The pinned Vector tree includes third-party submodules, including lsplant, dobby, fmt, xz-embedded, lsplt, libxposed, commons-lang, and manifest-editor. Their original notices, copyright statements, licenses, and build metadata must remain intact in the upstream source archive. Individual submodule license classification is under final review.
 
-## Source and rights limits
+`LICENSES/Apache-2.0.txt` is provided for applicable Apache-licensed dependencies; inclusion of that license text does not replace the original per-component notices.
 
-The candidate does not include CELIKOM-owned Java module source, proprietary host code, signing keys or private server source. Its GPL combined-work scope and full Corresponding Source status are unresolved; **do not present this upstream-only review folder as complete GPL compliance**.
-
-Third-party authors retain all copyright notices. Their licenses do not grant rights to redistribute the proprietary host application included in the product.
+This directory is a **review candidate**, not an assertion that all required Corresponding Source has already been delivered.

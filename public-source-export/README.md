@@ -1,31 +1,25 @@
-# CELIKOM — Android source disclosures
+# CELIKOM — LSPatch / Vector source materials
 
-**PREPARATION ONLY · NOT READY FOR PUBLIC RELEASE**
+**Review candidate only — not approved for public release.**
 
-This folder is a review candidate, **not** the complete Corresponding Source for a distributed Android APK. Do not copy it to a public repository and claim GPL compliance until the missing source, licensing scope and upstream application redistribution rights are resolved.
+This directory is intentionally restricted to the GPLv3-licensed patch framework and necessary upstream source information. It is not a copy of the CELIKOM development repository or a complete CELIKOM client source tree.
 
-## Contents
+## Included
 
-- `LICENSES/`: verbatim GPLv3 and Apache-2.0 license texts for applicable upstream projects.
-- `THIRD_PARTY_NOTICES.md`: attribution and exact upstream provenance.
-- `CELIKOM_RIGHTS_AND_BRAND_NOTICE.md`: CELIKOM original authorship, protected brand and independent proprietary assets; no restriction on GPL-covered code.
-- `UPSTREAM_SOURCES.md`: pinned upstream source links; pointers are not a replacement for a complete deliverable.
-- `SOURCE_MANIFEST.json`: explicit release status and remaining blockers.
+- LSPatch v1.2-487 and Vector core: exact revisions in `UPSTREAM_SOURCES.md`.
+- Complete license texts and attribution in `LICENSES/` and `THIRD_PARTY_NOTICES.md`.
+- `tools/build-lspatch-source-bundle.sh`: obtains the pinned upstream tree, recursively includes nested source dependencies and original build materials, checks revisions, and creates a source archive.
+- CELIKOM original documentation copyright and trademark notice.
+- `SOURCE_MANIFEST.json`: explicit review status.
 
-This folder deliberately has **no proprietary host APK, credentials, server business logic, or previous Git history**.
+The upstream source archive is generated separately by the review workflow; **it is not contained in this Git directory**. The script and links alone are not a substitute for delivering the complete matching Corresponding Source to recipients when required by GPLv3.
 
-The review tree now includes **83 Java source files present in the shipped module**, 6 compile-only interface declarations, 4 module manifest/resources, initial independent Gradle build inputs and the **35-script local dependency closure** of the eight ephemeral generated Java classes. It excludes five uncompiled historical Java experiments. The eight generated output files are not included as source, and the original signed-input generation and wrapping steps are not yet independently proven reproducible. Therefore **this is NOT yet the complete Corresponding Source**.
+## Excluded from this candidate
 
-The downloadable review archive (prepared by GitHub Actions) additionally includes the pinned upstream LSPatch/Vector source tree and nested dependencies. The GitHub folder only contains the upstream source archive generator, not the upstream tarball itself.
+Independently authored CELIKOM Android-module code, module-specific generators, private build infrastructure, service code, assets, credentials, signing keys, application binaries, and development history are excluded. Their absence is a scoped review decision, **not** a settled determination that GPLv3 excludes the embedded module.
 
-## Release rule
+## Before distribution
 
-The matching source must be available to recipients as required by the applicable license **when** the corresponding binary is distributed. A clean public repository alone does not grant third-party redistribution rights or guarantee legal compliance.
+Determine the actual GPL combined-work boundary, verify whether additional CELIKOM source or build/install scripts are required, complete all nested dependency license notices, provide the real matching source archive, and align the source with the released binary. The release gate stays **BLOCK** until those checks are done and the owner explicitly approves release.
 
-© 2026 CELIKOM for original content in this documentation. Third-party rights remain with their respective authors.
-
-## Privacy and scope
-
-The export contains no development Git history, distributor personal name, company address, signing material, account credentials, payment code, server code, music catalog or original proprietary APK. Third-party author notices are preserved as required.
-
-**Do not treat this draft as a complete GPL disclosure.** The Java and generator files are staged for review; generated inputs, build reproducibility and exact source-to-binary mapping must be verified before an actual release.
+© 2026 CELIKOM for original documentation. All third-party copyright and GPL rights are preserved.

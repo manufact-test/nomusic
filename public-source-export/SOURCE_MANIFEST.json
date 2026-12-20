@@ -1,84 +1,43 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "product": "CELIKOM Android",
-  "lifecycle": "PREPARED_FOR_REVIEW_NOT_FOR_PUBLICATION",
+  "scope": "LSPATCH_VECTOR_GPL_SOURCE_REVIEW_ONLY",
+  "lifecycle": "SCOPED_CANDIDATE_NOT_FOR_PUBLICATION",
   "publication_authorized": false,
-  "corresponding_source_complete": false,
-  "binary_redistribution_rights_verified": false,
-  "prepared_at": "2026-12-20",
-  "reference_accepted_android_version_code": 24025620,
-  "reference_accepted_android_apk_sha256": "aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee",
-  "source_version_alignment": "PARTIAL_JAVA_DEX_CLASSES_VERIFIED",
-  "source": {
-    "lspatch": {
-      "revision": "0dc50f42503711b14f5e2bb217c2bdd6321ce5be",
-      "build_jar_sha256": "d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165",
-      "included_license": true,
-      "full_source_bundled": false,
-      "core_commit": "e00c5c5038bbcc14e0b382ab893301d6993e6989",
-      "core_nested_dependency_source_review": "PENDING",
-      "full_source_in_GitHub_source_folder": false,
-      "upstream_archive_generated_in_review_zip": true
-    },
-    "libxposed": {
-      "version": "102.0.0",
-      "full_source_bundled": false
-    },
-    "celikom_android_module": {
-      "included": true,
-      "scope": "CONSERVATIVE_GPL_COMBINED_WORK_REVIEW",
-      "source_java_regular_count": 83,
-      "module_resources_count": 4,
-      "compile_only_abi_stub_count": 6,
-      "generated_java_class_producers": 8,
-      "generator_dependency_source_count": 35,
-      "generated_java_outputs_included": false,
-      "exact_rebuild_verified": false,
-      "nonshipped_java_experiments_excluded": 5
-    },
-    "build_and_install_scripts": {
-      "included": true,
-      "scope": "PARTIAL_MODULE_BUILD_ONLY",
-      "module_gradle_inputs": true,
-      "own_classfile_postprocessor": true,
-      "full_packaging_and_installation_verified": false
-    },
-    "proprietary_host_application": {
-      "included": false,
-      "rights": "NOT_VERIFIED"
-    }
-  },
-  "blockers": [
-    "VERIFY_EIGHT_GENERATED_JAVA_TARGETS",
-    "VERIFY_REQUIRED_SOURCE_GENERATOR_DEPS_AND_INPUTS",
-    "VERIFY_ANDROID_MODULE_REBUILD_AND_PACKAGING",
-    "DETERMINE_FULL_GPL_CORRESPONDING_SOURCE",
-    "CHECK_REAL_PACKAGED_APK",
-    "REVIEW_COMBINED_WORK_SCOPE",
-    "VERIFY_PUBLISHER_REDISTRIBUTION_RIGHTS",
-    "SET_EXACT_RELEASE_BUILD_SOURCE",
-    "REVIEW_HISTORICAL_COMPETITOR_CODE_PROVENANCE",
-    "VERIFY_SOURCE_TO_BINARY_MATCH"
-  ],
   "release_gate": "BLOCK",
-  "observed_signed_apk": {
-    "sha256": "aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee",
-    "version_code": 24025620,
-    "contains_lspatch_loader": true,
-    "contains_vector_core": true,
-    "contains_owned_hook_module": true,
-    "contains_proprietary_host": true,
-    "source_audit_verified": true,
-    "corresponding_source_complete": false
+  "corresponding_source_complete": false,
+  "reference_android_version_code": 24025620,
+  "reference_apk_sha256": "aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee",
+  "source_version_alignment": "PARTIAL",
+  "lspatch": {
+    "version": "v1.2-487",
+    "source_commit": "0dc50f42503711b14f5e2bb217c2bdd6321ce5be",
+    "vector_commit": "e00c5c5038bbcc14e0b382ab893301d6993e6989",
+    "full_source_in_candidate_directory": false,
+    "full_source_fetched_by_review_workflow": true,
+    "nested_dependency_license_review": "PENDING"
   },
+  "celikom_module": {
+    "license_scope": "UNRESOLVED",
+    "source_in_candidate": false,
+    "generated_classes_in_candidate": false,
+    "private_module_source_preserved_in_development_repository": true
+  },
+  "module_license_scope": "UNRESOLVED",
+  "upstream_full_source_delivered": false,
+  "required_build_install_materials_verified": false,
   "privacy_review": {
-    "direct_owner_names_emails_addresses_in_export": "NONE_DETECTED_BY_AUTOMATED_SCAN",
-    "admin_email_sha256_allowlist_in_compiled_module": true,
-    "admin_digests_are_potentially_linkable": true,
-    "publication_privacy_approved": false,
-    "source_to_binary_consistency_required": true,
-    "admin_digest_values_in_export": false,
-    "private_diagnostic_admin_hash_build_parameter": "CELIKOM_ADMIN_DIAGNOSTIC_EMAIL_SHA256",
-    "admin_digest_values_are_private_deployment_configuration": true
-  }
+    "direct_identifiers_automated_check": "REQUIRED",
+    "publication_privacy_approved": false
+  },
+  "pending": [
+    "DETERMINE_GPL_COMBINED_WORK_SCOPE",
+    "VERIFY_NO_REQUIRED_MODIFIED_UPSTREAM_COMPONENTS",
+    "VERIFY_CORRESPONDING_SOURCE_BUILD_INSTALL_SCRIPTS",
+    "AUDIT_NESTED_UPSTREAM_LICENSE_NOTICES",
+    "ATTACH_MATCHING_UPSTREAM_SOURCE_ARCHIVE",
+    "ALIGN_TO_FINAL_DISTRIBUTED_VERSION",
+    "COMPLETE_PRIVACY_REVIEW",
+    "OWNER_RELEASE_APPROVAL"
+  ]
 }

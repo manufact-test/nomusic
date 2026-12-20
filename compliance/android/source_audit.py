@@ -133,18 +133,20 @@ def release_gate(directory: Path) -> list[str]:
         failures.append("RELEASE_NOT_APPROVED")
     if manifest.get("corresponding_source_complete") is not True:
         failures.append("CORRESPONDING_SOURCE_NOT_VERIFIED")
-    if manifest.get("binary_redistribution_rights_verified") is not True:
-        failures.append("BINARY_REDISTRIBUTION_RIGHTS_UNVERIFIED")
+    if manifest.get("module_license_scope") not in ("INDEPENDENT_CONFIRMED", "COMBINED_SOURCE_INCLUDED"):
+        failures.append("MODULE_LICENSE_SCOPE_UNRESOLVED")
     if manifest.get("source_version_alignment") != "VERIFIED":
         failures.append("SOURCE_BINARY_VERSION_MISMATCH")
+    if manifest.get("upstream_full_source_delivered") is not True:
+        failures.append("UPSTREAM_SOURCE_DELIVERY_NOT_VERIFIED")
+    if manifest.get("required_build_install_materials_verified") is not True:
+        failures.append("REQUIRED_BUILD_INSTALL_MATERIALS_NOT_VERIFIED")
     if not (directory / "THIRD_PARTY_NOTICES.md").is_file() or not (directory / "LICENSES/GPL-3.0.txt").is_file():
         failures.append("REQUIRED_LICENSE_NOTICES_MISSING")
-    source_dir = directory / "src"
-    if not source_dir.is_dir() or not any(p.is_file() for p in source_dir.rglob("*")):
-        failures.append("CORRESPONDING_SOURCE_FILES_MISSING")
-    build_dir = directory / "build"
-    if not build_dir.is_dir() or not any(p.is_file() for p in build_dir.rglob("*")):
-        failures.append("BUILD_SCRIPTS_MISSING")
+    if manifest.get("module_license_scope") == "COMBINED_SOURCE_INCLUDED":
+        source_dir = directory / "src"
+        if not source_dir.is_dir() or not any(p.is_file() for p in source_dir.rglob("*")):
+            failures.append("COMBINED_MODULE_SOURCE_FILES_MISSING")
     return failures
 
 
