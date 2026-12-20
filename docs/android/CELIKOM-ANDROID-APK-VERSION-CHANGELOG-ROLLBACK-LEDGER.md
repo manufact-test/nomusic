@@ -1,5 +1,17 @@
 # CELIKOM Android — непрерывный журнал версий, изменений и откатов
 
+## АКТУАЛЬНО НА 20.12.2026: A1-497 / 24025625 — владелец установил исправленную тестовую APK, OTA ещё НЕ подключён
+**Текущая MAIN/GOLD остаётся 24025620** (owner-approved). У владельца на HONOR 50 — **тестовая 24025625**, успешно установленная поверх предыдущей. Он подтвердил, что приложение и обычная кнопка «Обновления» выглядят нормально, а сообщение «пока не готово» ожидаемо. Это PRELIMINARY UI/INSTALL GO, **не** успешный реальный OTA, не полный audio-regression GO и не разрешение на публичный релиз.
+
+**24025625:** source commit `7247e8676ff50e56be699b326f5c5cc898ec4220`, branch `feature/android-main-update-center-20261220`, build run `50670239400` SUCCESS, ZIP artifact `17383488280`, APK SHA-256 `88b66319e9c9b4fe012416e3231ca6d7166043125f93577bf013abf7a0e84721`, size 72097830 B, installer `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `50670270469` source UI/security CI SUCCESS. Artifact ZIP и отдельно скачанная тестовая APK дают одинаковые exact bytes/hash и совпадают с `BUILD-PROVENANCE.json`.
+
+**Изменение относительно 24025623/24025624:** полностью убраны приватные/test обновления, ввод логина и пароля из Android Update Center. Теперь единственный stable endpoint `/updates/android/a1-stable.json`; отдельные тестовые APK скачиваются вручную. Исходники: `NativeOwnerUpdateCenter.java` и `NativeCelikomWebPanel.java`; version allowlist, `a1_497_prebuild_gate.py`, single-channel regression test и owner-private build workflow. Аудио/StopStart/база не менялись. Source-safe revert — вернуть предыдущий commit/ветку или точный принятой 24025620 для сборки с **новым повышенным** versionCode; обычный downgrade установленного Android поверх более нового невозможен без потери данных.
+
+**Следующая одна работа:** подключить сайт + серверный protected stable promotion и доказать реальный `24025625 → >24025625` OTA с **одним owner GitHub approval**. Не использовать закрытый in-app OTA 24025623→24025624, который владелец явно отменил; старый stage selector 24025624 требует правки до деплоя. Полное [ДЗ A1-497](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md), [root/QA runbook](CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md). Production НЕ выпускали; PR #158 draft, main не менялся.
+
+---
+
+
 ## АКТУАЛЬНО НА 20.12.2026: A1-496 / 24025621 — предварительно принята владельцем, OTA НЕ закрыт
 **Читать прежде исторических «АКТУАЛЬНО», GOLDEN и BETA ниже.** MAIN/GOLD Android: owner-approved A1-495 **24025620**, main promotion checkpoint `1426f28f42dc5dfd0e06289ce752ad2d208d573e`, accepted APK SHA256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`. Rollback/main source: exact signed original `912db04859785b414d94b40e32ced8d468d28e3a`, repo archive branch `archive/android-a1-495-v24025620-owner-accepted-source-20261220`. Системное понижение versionCode поверх более новой сборки невозможно — это история безопасности, не готовая OTA rollback-функция.
 
