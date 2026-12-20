@@ -762,3 +762,14 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Benefits UX rejected:** Android currently has nested `За песни` and `За друзей` collapsibles inside `Бонусы и друзья`; must show all text directly on opening outer section. Remove invented `Оплата пока недоступна` and `Бонусы за оплату пока недоступны` from Android copy; restore exactly approved extension presentation without finance changes.
 - Diagnostics evidence: `WINDOW_STATUS_PAYLOAD CTA_S0_U0` for UNKNOWN/not_indexed rows, actual `METADATA_HTTP_RESULT FAILED HTTP_404` and `UNKNOWN NOT_INDEXED` in initial/Stop/Start; there are also `CTA_S1_U1` for some verified NONE, demonstrating the issue is not missing HTML buttons. Mainline dropped events=0 and compaction active. Full test matrix/rollback constraints in [A1-494 handoff](A1-494-24025618-NOGO-RESTORE-MY-WAVE-BEFORE-CATALOGUE-AND-BENEFITS-HANDOFF-20261220.md).
 - **Next:** A1-494 dedicated handoff, no additional Android/backend code changes and **no APK produced in this chat**. Candidate versionCode `24025619` only after complete validated changes; update-existing/same owner cert; GOLDEN A1-487 `f54cb32711ae50d95a9e7706f433f9d68b318bf5` and last limited-success A1-491 `07544c3df993e0ed7f02bf7a690a422f62880fd7` remain untouched. Background work, Update Center, licensing/public GitHub deferred.
+
+
+### A1-494 — OWNER CORRECTION: ONE TASK ONLY (20.12.2026)
+
+**Это последнее и единственно действующее решение владельца для следующего чата; оно отменяет предыдущую многозадачную передачу A1-494.**
+
+**Задача №1 — восстановить прежний работающий механизм «Моей волны»** (как он работал несколько версий назад): вернуть правильный текст и функциональность «Загрузить версию» и «Предложить песню» для треков, на которые ещё не загружена версия CELIKOM, включая поведение при «Старт» и «Стоп». Не писать новые тексты или выдумывать новый путь: найти старую реально рабочую реализацию и вернуть её. A1-493 / 24025618 остаётся owner NO-GO. Исторический факт NO-GO не переписывать.
+
+**Все остальные задачи — не в текущем ДЗ.** Следующий чат не занимается ими, пока владелец отдельно не поручит.
+
+**Единственное действующее ДЗ:** [A1-494-ONE-TASK-RESTORE-MY-WAVE-20261220.md](A1-494-ONE-TASK-RESTORE-MY-WAVE-20261220.md). Предыдущий handoff с дополнительными пунктами аннулирован и перенаправлен на этот документ. Только документация; код и APK в этой передаче не менялись.
