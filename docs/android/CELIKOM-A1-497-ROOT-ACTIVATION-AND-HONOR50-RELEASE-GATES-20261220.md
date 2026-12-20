@@ -1,3 +1,30 @@
+# A1-497 — LIVE FLOKI ACTIVATED (21.12.2026), PRODUCTION GATED
+
+**Считать этот блок приоритетным перед исторической частью ниже.** Сервер и сайт реально установлены в **owner-private режиме**; production stable/OTA нет.
+
+## Конкретные свидетельства
+- Floki remote audit [50675237378](https://github.com/manufact-test/nomusic/actions/runs/50675237378) SUCCESS; live deep audit [50675366337](https://github.com/manufact-test/nomusic/actions/runs/50675366337) SUCCESS. Связь через уже согласованный `FLOKI_DEPLOY_CONNECTION` + SSH `maintenance`, shebang строго `#!/bin/bash`; root payload выполняется лишь через existing `floki-deploy` gate.
+- APK `24025626` уже в live spool `/srv/celikom/ci-runner/runner/celikom-a1-497-spool`, signed SHA `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`; root verification+immutable owner manual APK [50679262338](https://github.com/manufact-test/nomusic/actions/runs/50679262338) SUCCESS, `celikom-android-a1-497.timer` active. Site deploy [50679732779](https://github.com/manufact-test/nomusic/actions/runs/50679732779) SUCCESS, PHP live CMS before/after render PASS. `/updates/android/a1-stable.json` 404, manual owner latest 401 unauthenticated, Windows stable 200. Никакого customer release/approval не совершено.
+- Во время сервера требовались два узких preflight исправления: Nginx Basic-защита главной даёт `401` на несуществующий feed, корректный fail-closed; baseline PHP сайта существует отдельно от Android-ветки и сравнивается по live checksum, а не ложной Git ancestry. Подготовленные source fixes в feature: `.github/scripts/floki-a1-497-install.sh` (commit `c3a35caa34033bc9d5f887051056f7178895ca99`), `.github/scripts/floki-a1-497-website-install.py` (commit `306d5fe924aaa5f926c0fece0aa71d690499bfc6`). Первый root-run из pinned старого commit с verified minimal patch; CI safety pass `50678379464`. На сервере использован скрипт PHP с exact reviewed one-line patch; исходник feature теперь содержит то же исправление.
+- Nginx owner Basic credentials хранятся отдельно в root secrets, не выводились в CI logs. Использована существующая сторона Windows root/SSH без изменения маршрутов Windows; старые Android timers не переустанавливались. ACL `u:celikom-site:--x` для `owner-downloads` нужен для чтения private JSON в CMS, но не открывает private APK публично. `acl` утилита была установлена на Floki.
+- После завершения разовая команда `main:.github/deploy/floki-maintenance-request.sh` возвращена к безопасному no-op в commit `c134723b42cc5ec8f884f7ca74e0b18f8a5965ed`.
+
+## До GitHub approval — обязательные технические задачи
+1. **Исправить реальный `celikom-mirror-sync.service` FAILED**, не трогая Windows: root `approved()` берёт owner-accepted marker из mirror `/home/celikom-mirror/github-mirror.git`, который не синхронизируется. Не объявлять публикацию готовой, если root ещё не сможет безопасно увидеть принятую main запись.
+2. **Исправить проверку защищённого receipt**: Floki `floki-a1-497-release-root.py` пишет `/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/a1-24025626-<SHA>.json` как root; `android-a1-497-protected-approval.py` на `celikom-ci-smoke-only` ищет `/home/runner/celikom-a1-497-spool/receipts`. Это разные машины/файловые области. Нужен **авторизованный root-origin receipt**, строго проверенный по signed hash/source/private HTTPS, без доверия к runner-фальшивке. Проверить права на весь путь (runner parent 0700), не ослаблять проверку.
+3. **Доказать независимое GitHub approval** на root после публикации: `check_real_github_approval()` использует anonymous API для private GitHub, потенциально недоступно. Разработать авторизованный узкий read-only способ сверки run ID, `state=approved`, reviewer `manufact-test`, environment `android-stable-production`, source SHA; никаких внешних токенов в Git/логи и никакого "достаточно JSON".
+4. **Настроить protected environment** GitHub `android-stable-production`: required reviewer `manufact-test`, разрешённая feature branch, проверить реальное ожидание `Review deployments`. Точка входа: https://github.com/manufact-test/nomusic/settings/environments . У owner спрашивать подтверждение только когда подготовлены mirror+receipt+HTTPS+workflow; потом дать прямой URL на конкретный awaiting run. `promotion-request.json` ДО этого не создавать.
+5. Повторно проверить внешний доступ: protected owner manual APK без Basic = 401, с Basic = 200 + ровно тот же SHA; `a1-stable.json` 404 до approval; Windows stable 200; корректное живое отображение Android-кнопки (preapproval disabled), admin owner manual link. PHP CMS render проверен в live Action, браузерный визуальный тест — нет.
+6. Создать одну точную request и провести один owner GitHub approval; затем root публикует immutable+generic APK и stable JSON, внешний SHA/size check, обычное OTA `24025625 → 24025626` на HONOR 50, затем QA сохранения данных, аккаунта, аудио, Stop/Start, «Моей волны». Только после реальной приёмки обсуждать MAIN/merge/ledger финал.
+
+## Не перепутать
+- Android MAIN/GOLD remains `24025620`; HONOR 50 installed `24025625`; v26 лишь проверенный подписанный будущий OTA-target. НЕ устанавливать v26 вручную до OTA.
+- Предыдущие записи об отсутствии Floki root/site — **ИСТОРИЧЕСКИЕ**. Существующий root timer и сайт теперь реальны; `celikom-mirror-sync.service` failed и GH approval/receipt остаются критическими незакрытыми пунктами.
+
+---
+
+## Исходный runbook от 20.12.2026 — сохранён для истории
+
 # CELIKOM A1-497 — сервер, сайт, подписанный Android release и HONOR 50: ACTUAL RUNBOOK
 **Актуально 20.12.2026 после установки владельцем v24025625. Старый private OTA 24025623→24025624 ОТМЕНЁН.**
 **MAIN/GOLD = 24025620. Test на HONOR 50 = 24025625. Production OTA ещё НЕ подключён.**
