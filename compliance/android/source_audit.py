@@ -29,7 +29,7 @@ WATCH = (
 )
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".java", ".kt", ".kts", ".xml",
                  ".py", ".sh", ".gradle", ".properties", ".yml", ".yaml",
-                 ".toml", ".c", ".h", ".patch", ".diff", ".license"}
+                 ".toml", ".c", ".h", ".patch", ".diff", ".license", ".list", ".prop"}
 IDENTITY_PATTERN = re.compile(r"manufactory|manufact[\\s._/-]*test|\\bmanufact\\b|мануфакт", re.IGNORECASE)
 
 
@@ -96,6 +96,12 @@ def check_export(directory: Path) -> list[str]:
             continue
         if IDENTITY_PATTERN.search(content) or IDENTITY_PATTERN.search(rel.as_posix()):
             failures.append(f"COMPANY_IDENTITY_IN_EXPORT:{rel}")
+        if rel.parts and rel.parts[0] == "src":
+            if re.search(r"(?i)([a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,})", content):
+                failures.append(f"EMAIL_ADDRESS_IN_OWN_SOURCE:{rel}")
+            if re.search(r"(?i)(https?://[^\\s'\"<>]*?(?:manufactory|manufact-test)[^\\s'\"<>]*)", content):
+                failures.append(f"DEVELOPMENT_REPOSITORY_URL_IN_SOURCE:{rel}")
+
         if re.search(r"(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", content):
             failures.append(f"SECRET_PATTERN_IN_EXPORT:{rel}")
     return failures
