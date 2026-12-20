@@ -127,7 +127,9 @@ def record(r,token):
         (item.get("user") or {}).get("login")=="manufact-test" and
         any(e.get("name")==ENVIRONMENT for e in item.get("environments",[]))
         for item in approvals),"OWNER_PROTECTED_DEPLOYMENT_APPROVAL_NOT_RECORDED")
-    # The receipt stays on Floki: the root publisher verifies its root UID,\n    # exact source/hash and fresh Basic-protected HTTPS before public release.\n    wanted=approval_record(r)
+    # The receipt stays on Floki: the root publisher verifies its root UID,
+    # exact source/hash and fresh Basic-protected HTTPS before public release.
+    wanted=approval_record(r)
     old,sha=get_approval(token)
     check_monotonic(old,wanted)
     if old==wanted:
