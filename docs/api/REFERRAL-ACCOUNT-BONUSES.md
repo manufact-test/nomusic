@@ -46,31 +46,28 @@ award calculation. Extension shows friend bonuses separately BELOW song bonuses,
 with separate credited/current-month/carry rows. Apply Russian typography and
 remove the stale last sentence about payment being unavailable.
 
-## Verified implementation gap at this checkpoint
+## Deployed shared implementation — 20 December 2026
 
-Live config read on20December: referrals=false, rewards=true. ReferralService
-implements immutable account attribution but summary returns qualified_count0,
-qualification_available=false/reward_available=false/discount_active=false.
-There is no first-paid award hook. Song RewardService aggregates only upload
-rewards. The real billing provider is not registered in Application. Therefore
-friend bonuses are NOT yet working; typography/source0.4.110 alone is not delivery.
+Server source2c684f97a5e0353e31d16ddae735ee7afcf69553 is live. Referral attribution
+is enabled; reward/auth/entitlement and other feature flags are unchanged. Existing
+song policy confirmed enabled2%/20%. Migration023 seeds friend policy10%/20% and
+preserves later versions. The read-only friend summary projects trusted positive,
+non-revoked billing payments matched to subscription entitlement and verified
+accounts. Duplicate notifications and repeat payments do not multiply a friend's
+credit; refunds/chargebacks remove the corresponding qualifying evidence.
 
-Extension's old auth-broker requires false qualification and zero qualified_count;
-new positive data requires a compatible additional summary or versioned API,
-not silently breaking old installed clients. Windows CelikomApi.cs uses the same
-signed referrals/rewards/code endpoints. Current Android APK UI was not audited;
-main's Android handoff is historical and its active branch is separate.
+New optional /rewards summary fields are implemented and covered by isolated
+PHP/MySQL tests, including historical policy changes and owner/CSRF isolation.
+Legacy /referrals qualification fields remain compatible with installed older
+clients. Extension0.4.110 displays the new separate rows; private owner HTTPS
+receipt verified. Android/Windows code and installed UI builds are untouched.
+Their separate chats should use the exact API contract below, not old3/50/12 rules.
 
-Next implementation must preserve legacy contracts, add shared friend credits and
-separate summaries, connect only trusted first-paid evidence, and test duplicates,
-multiple friends/carry, source caps, reversals, multiple devices and isolation.
-Real-price redemption/payment integration and actual installed-client UI must be
-verified before claiming all three clients ready. No fabricated real payment.
-Production rollout needs current backup/isolated restore and append-only migration.
-No runtime server changes, financial grants or production DB queries occurred
-while identifying this gap. Owner release remains0.4.109;0.4.110 source is staged,
-not delivered. No customer/Store publication authorized.
-
+Actual paid provider/checkout/redemption is NOT activated by this work. Existing
+WebhookService evidence is the trusted qualification source; genuine live first
+payment acceptance remains pending provider integration. No synthetic production
+payments, accounts, balance grants or historical backfill were created. Fixture
+proof is not a claim that a real paid checkout has been accepted.
 
 ## Editable friend rules (owner confirmation, 20 December 2026)
 

@@ -1,3 +1,24 @@
+Latest extension checkpoint: **0.4.110**,20 December2026.
+Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.110.zip
+Read CELIKOM-EXTENSION-110-BENEFITS-TYPOGRAPHY-20261220.md and
+../api/REFERRAL-ACCOUNT-BONUSES.md first. Authoritative owner rule: songs2%/cap20,
+friends10% after first actual paid confirmation/cap20, combined40, independent
+indefinite carry. No3friends/50%/12months; no two-invitation limit. Editable friend
+rate/cap affects NEW awards only; immutable policy versions preserve old credit.
+Server source2c684f9 is deployed with migration023 and referral attribution enabled.
+Admin has separate song/friend settings and collapsed account histories. Existing
+song policy2/20 confirmed. Runtime CRUD privileges/auth unchanged. Fresh encrypted
+snapshot restored independently before mutation; no production test users/payments.
+582 tests/full PHP/MySQL CI and exact-source native Chrome PASS. Spool attempt2,
+private owner approval and authenticated HTTPS byte/hash verification PASS.
+Android/Windows source/UI untouched: hand their chats the shared API contract for
+new optional friend_rewards/combined fields and separate rows. Live provider and
+actual discount redemption remain separate/not activated; real first-payment
+acceptance not claimed. Preserve0.4.109 audio. Owner0.4.110 UI/listening acceptance
+pending; no customer/Store/public-stable release. Mirror fetch updates reviewed main
+but service returns nonzero afterward; deployment independently enforced required
+main ancestry/hashes/approval. This is not a claim that mirror service was repaired.
+
 Latest extension checkpoint: **0.4.109**, 18 December 2026.
 Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.109.zip
 Read `CELIKOM-EXTENSION-109-INITIAL-TRANSFER-RECOVERY-20261218.md` first. Owner

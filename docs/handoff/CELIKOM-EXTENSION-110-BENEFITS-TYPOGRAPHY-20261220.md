@@ -1,3 +1,53 @@
+# Delivered checkpoint — 20 December 2026
+
+CELIKOM Extension0.4.110 — shared account bonus rules and admin grouping
+Source2c684f97a5e0353e31d16ddae735ee7afcf69553.
+Songs2%/20%; friends10%/20% after first actual paid confirmation; total40%.
+Independent indefinite carry; no two-invitation limit. Editable friend rate/cap
+appends immutable versions, preserving old first-payment rates and caps.
+Admin owner+CSRF+optimistic version; independent collapsed settings/history;
+friend-only accounts included;25-item pagination in each history.
+Extension uses separate typographic song/friend/current/carry rows. Removed
+stale payment-unavailable sentence. Audio, Android and Windows code unchanged.
+Shared optional /rewards fields documented in docs/api/REFERRAL-ACCOUNT-BONUSES.md.
+Legacy /referrals response remains backward compatible with installed clients.
+582 tests/build/manifest/security PASS. Full PHP8.3/MySQL8 CI50610264162 job156164808519
+PASS including seven friend integration cases and admin permissions/settings.
+Extension native build50610264169 attempt2 job156165676448 PASS; attempt1 native
+MSE playback fixture failed, retried once without changing runtime/test code.
+Full CI's native decoded-media and popup UI also passed for this exact source.
+ZIP2519059 bytes SHA256aa2de3e42273cc0171c3dd4f36d16d8f0d2b19dbee4cab7c171b4e61709494a9.
+Backend deployed source2c684f9 through maintenance50611324621 job156168117627.
+Independent spool attempt2 verified. Fresh encrypted API database snapshot restored
+in a network-isolated disposable MariaDB container,45 tables, before mutation.
+Migration023 applied through existing administrative DB socket; runtime CRUD-only
+rights unchanged. Existing song policy confirmed enabled2%/20%,version5.
+Only FEATURE_REFERRAL_ATTRIBUTION enabled; other public feature flags identical.
+Anonymous account endpoints remain401. No production users/payments/grants created.
+Root-private encrypted snapshot, file/env rollback copies and receipt retained.
+Mirror service returns nonzero after fetching reviewed main; no service repair or
+trust-gate weakening: operation independently requires reviewed main ancestry,
+pinned source hashes and trusted spool receipt. Two earlier attempts stopped on
+mirror exit; one snapshot attempt stopped on runtime CREATE denial before files
+changed. Corrected deployment uses existing admin socket without broader grants.
+Private owner approval989d9e09eb5840f9758a8b63519b333169c8fa89.
+Delivery50611476035 job156168587019 PASS; trusted current-owner receipt matches
+source/run/attempt/size/hash, owner-only channel and https_verified=true. Both
+versioned and latest HTTPS URLs return401 anonymously and authenticated200 with
+exact byte/hash match. Owner URL:
+https://celikom.com/downloads/extension/celikom-extension-0.4.110.zip
+No customer/Store/public-stable publication; public_stable remainsnull.
+Owner's installed UI/listening acceptance for0.4.110 is still pending.
+Previous owner0.4.109 source21174517c26798f483eb7999fc9434af2dda9b48 remains rollback
+ZIP. Shared backend file/env rollback copies are private; additive migration023
+must remain rather than dropping account/policy history on rollback.
+Payment provider/checkout/redemption are not activated in this release. First real
+payment acceptance remains pending actual provider integration; fixture tests
+are not claims of a live payment. Windows/Android UI changes belong to their chats.
+
+
+## Historical implementation checkpoints (superseded by delivery above)
+
 ## Current candidate — editable friend rules and grouped admin history
 
 20 December 2026: owner confirmed editable friend percent/monthly cap, ONLY for
