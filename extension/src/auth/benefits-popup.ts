@@ -1,4 +1,9 @@
-// Account screen only. Opening a panel never creates an invitation code.
+/* Account screen only. Opening a panel never creates an invitation code. */
+function typeset(text) {
+  return text.replace(/(\d)[ \u00a0\u202f]*%/g, "$1\u202f%")
+    .replace(/ +— +/g, "\u00a0— ")
+    .replace(/(^|\s)(в|к|с|у|о|и|а|во|со|об|от|до|за|на|по|из|не|ни|для|без|при|вы) +(?=\S)/giu, "$1$2\u00a0");
+}
 export function initBenefitsPanel(send) {
   const root = document.querySelector("[data-benefits-panel]");
   if (!root) return { signed: () => {} };
@@ -15,9 +20,9 @@ export function initBenefitsPanel(send) {
     q("create").hidden = !data.referrals_available || Boolean(code);
     q("copy").hidden = !code;
     q("share").hidden = !code || typeof globalThis.navigator?.share !== "function";
-    q("progress").textContent = data.referrals_available
-      ? "Зарегистрировались по коду: " + ref.registered_count + ". Бонусы за оплату пока недоступны."
-      : "Подписка и приглашения пока недоступны.";
+    q("progress").textContent = typeset(data.referrals_available
+      ? "Зарегистрировались по коду: " + ref.registered_count + "."
+      : "Подписка и приглашения пока недоступны.");
     const rewards = data.rewards;
     const rewardNode = q("rewards");
     rewardNode.hidden = !showRewards;
@@ -26,7 +31,8 @@ export function initBenefitsPanel(send) {
         ? "Вы получили за одобренные песни: " + rewards.earned_discount_percent + "%. Бонус для будущей оплаты в этом месяце: " + rewards.available_discount_percent + "%."
         : "Загрузите версию песни. После одобрения бонус начислится автоматически.";
       if (rewards.carried_discount_percent > 0) rewardNode.textContent += " Сохранено для следующих месяцев: " + rewards.carried_discount_percent + "% — бонусы не потеряются.";
-      if (rewards.earned_contributions) rewardNode.textContent += " Срок скидки начнётся с оплаты. Оплата пока недоступна.";
+      if (rewards.earned_contributions) rewardNode.textContent += " Срок скидки начнётся с оплаты.";
+      rewardNode.textContent = typeset(rewardNode.textContent);
     } else rewardNode.textContent = "";
     q("progress").hidden = !data.referrals_available;
     note("");

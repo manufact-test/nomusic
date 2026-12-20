@@ -26,7 +26,7 @@ test("Stage12 account screen requires an explicit code action and does not promi
     fx.root.open = true; fx.root.handlers.toggle(); await tick();
     assert.deepEqual(calls, ["benefits"]);
     assert.equal(fx.nodes.get("create").hidden, false);
-    assert.match(fx.nodes.get("progress").textContent, /Зарегистрировались по коду: 2/);
+    assert.match(fx.nodes.get("progress").textContent, /Зарегистрировались по\u00a0коду: 2/);
     assert.equal(fx.nodes.get("note").hidden, true);
     fx.root.handlers.toggle(); await tick(); assert.deepEqual(calls, ["benefits"], "reopening does not refetch or flash loading text");
     fx.nodes.get("create").handlers.click(); await tick();
@@ -53,7 +53,7 @@ test("disabled benefits show one explanation without duplicate access or inactiv
   try {
     const panel = initBenefitsPanel(async () => ({ ok: true, referrals_available: false, referrals: null }));
     panel.signed(true); await tick();
-    assert.equal(fx.nodes.get("progress").textContent, "Подписка и приглашения пока недоступны.");
+    assert.equal(fx.nodes.get("progress").textContent, "Подписка и\u00a0приглашения пока недоступны.");
     assert.equal(fx.root.hidden, true, "no empty section when all features are unavailable");
     for (const key of ["code", "note", "create", "copy", "share"]) assert.equal(fx.nodes.get(key).hidden, true);
   } finally { globalThis.document = previous; }
@@ -66,10 +66,10 @@ test("automatic rewards show credited and carried percentages without promising 
       rewards_available: true, rewards: { earned_contributions: 7, earned_discount_percent: 21, available_discount_percent: 20, carried_discount_percent: 1 } }));
     panel.signed(true); await tick();
     assert.equal(fx.root.hidden, false); assert.equal(fx.nodes.get("progress").hidden, true);
-    assert.match(fx.nodes.get("rewards").textContent, /21%/);
-    assert.match(fx.nodes.get("rewards").textContent, /месяце: 20%/);
-    assert.match(fx.nodes.get("rewards").textContent, /следующих месяцев: 1%/);
-    assert.match(fx.nodes.get("rewards").textContent, /Срок скидки начнётся с оплаты/);
+    assert.match(fx.nodes.get("rewards").textContent, /21\u202f%/);
+    assert.match(fx.nodes.get("rewards").textContent, /месяце: 20\u202f%/);
+    assert.match(fx.nodes.get("rewards").textContent, /следующих месяцев: 1\u202f%/);
+    assert.match(fx.nodes.get("rewards").textContent, /Срок скидки начнётся с\u00a0оплаты/);
     for (const key of ["create", "copy", "share"]) assert.equal(fx.nodes.get(key).hidden, true);
     panel.signed(false); assert.equal(fx.nodes.get("rewards").textContent, ""); assert.equal(fx.root.hidden, true);
   } finally { globalThis.document = previous; }
