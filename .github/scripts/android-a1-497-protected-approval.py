@@ -98,10 +98,13 @@ def verify_receipt(path,r):
         "OWNER_PRIVATE_HTTPS_NOT_VERIFIED")
     return receipt
 
-def approval_record(request):
+def approval_record(request,approval_run=None):
+    if approval_run is None: approval_run=os.environ.get("GITHUB_RUN_ID","")
+    check(str(approval_run).isdigit() and int(approval_run)>0,"PROTECTED_RUN_ID")
     return {"schema":1,"channel":"stable","approved":{
         "version_code":request["version_code"],"sha256":request["sha256"],
-        "source_run":request["source_run"],"owner_accepted":True}}
+        "source_run":request["source_run"],"approval_run":int(approval_run),
+        "owner_accepted":True}}
 
 def get_approval(token):
     try:
@@ -140,6 +143,7 @@ def record(r,token):
     approvals=api(f"/repos/{REPO}/actions/runs/{run_id}/approvals",token)
     check(type(approvals) is list and any(
         item.get("state")=="approved" and
+        (item.get("user") or {}).get("login")=="manufact-test" and
         any(e.get("name")==ENVIRONMENT for e in item.get("environments",[]))
         for item in approvals),"OWNER_PROTECTED_DEPLOYMENT_APPROVAL_NOT_RECORDED")
     path=Path("/home/runner/celikom-a1-497-spool/receipts")/(
