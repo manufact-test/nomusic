@@ -17,6 +17,8 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import java.util.function.Supplier;
+import org.json.JSONObject;
 
 /**
  * Separate silent CELIKOM status notification. It never creates or controls a
@@ -34,15 +36,61 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     private final Context targetContext;
     private final NativeCurrentSong songState;
+    private final Supplier<NativeOwnerControlPlane> ownerSupplier;
+    private final NativeWindowSongPresence catalogue;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final NotificationManager manager;
     private final Icon smallIcon;
     private volatile boolean active;
+    private volatile boolean closed;
 
-    NativeCelikomNotification(Context app,NativeCurrentSong songState) {
+    NativeCelikomNotification(Context app,NativeCurrentSong songState,
+            Supplier<NativeOwnerControlPlane> ownerSupplier) {
         Context target=app==null?null:app.getApplicationContext();
         targetContext=target==null?app:target;
         this.songState=songState;
+        this.ownerSupplier=ownerSupplier;
+        // Notification uses the SAME status-only catalogue rules as the panel,
+        // but has its own lifecycle because the panel can be closed.
+        // No player/decoder/FileInfo or Start/Stop access is introduced.
+        this.catalogue=new NativeWindowSongPresence(
+            new NativeWindowSongPresence.Provider() {
+                @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                    NativeOwnerControlPlane owner=currentOwner();
+                    if(owner==null||!owner.hasSession()) {
+                        reply.done(null,"login_required");return;
+                    }
+                    owner.customerGet("tracks/version-status?service=yandex&track_id="+id,
+                        (data,error)->reply.done(data==null?null:
+                            NativeWindowSongPresence.exactCatalogueStatus(
+                                data.optString("status",""),data.optString("request_status",""),
+                                data.optString("state","")),error));
+                }
+                @Override public void resolve(String title,String artist,String album,
+                        long durationMs,NativeWindowSongPresence.MetadataReply reply) {
+                    NativeWindowSongPresence.resolveMetadata((path,response)->{
+                        NativeOwnerControlPlane owner=currentOwner();
+                        if(owner==null||!owner.hasSession()) {
+                            response.done(null,null,"login_required");return;
+                        }
+                        owner.customerGet(path,(data,error)->{
+                            String status=data==null?null:
+                                NativeWindowSongPresence.exactCatalogueStatus(
+                                    data.optString("status",""),
+                                    data.optString("request_status",""),
+                                    data.optString("state",""));
+                            String lookupError=error==null?"":error;
+                            if(data==null&&lookupError.isEmpty())
+                                lookupError="network_or_response_error";
+                            else if("unknown".equals(status)&&lookupError.isEmpty())
+                                lookupError=data.optString("reason","identity_pending");
+                            response.done(data==null?null:data.optString("track_id",""),
+                                status,lookupError);
+                        });
+                    },title,artist,album,durationMs,reply);
+                }
+            },
+            ()->main.post(()->update(songState==null?null:songState.state())));
         manager=targetContext==null?null
             :(NotificationManager)targetContext.getSystemService(Context.NOTIFICATION_SERVICE);
         smallIcon=makeSmallIcon();
@@ -75,20 +123,60 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
 
     @Override public void onChanged(NativeCurrentSong.State state) {
         if(state!=null&&state.song!=null)active=true;
-        main.post(()->update(state));
+        // Use the latest snapshot; queued observer callbacks must not resurrect
+        // previous-track actions in Android's persistent notification.
+        main.post(()->update(songState==null?null:songState.state()));
+    }
+
+    private NativeOwnerControlPlane currentOwner() {
+        try {return ownerSupplier==null?null:ownerSupplier.get();}
+        catch(RuntimeException unavailable) {return null;}
+    }
+
+    /** Fail closed until catalogue status and ID for this exact revision are verified. */
+    static boolean showActions(NativeCurrentSong.State state,
+            NativeWindowSongPresence.View view,boolean exactMatch,
+            boolean conflictingGrant,boolean currentOwner) {
+        return state!=null&&state.song!=null&&view!=null
+            &&NativeWindowSongPresence.allowsSuggest(
+                view.status,view.refreshing,state.song.canSuggest(),
+                state.signedIn,state.sessionSuspended,currentOwner,
+                exactMatch,conflictingGrant);
     }
 
     private void update(NativeCurrentSong.State state) {
-        if(state==null||targetContext==null||manager==null)return;
+        if(closed||targetContext==null||manager==null||songState==null)return;
+        state=songState.state();
+        if(state==null)return;
         // Keep the exact selected Yandex song visible even when CELIKOM is
         // disabled, so the owner can distinguish "Отключено" from "Пауза".
         // Yandex's own player notification stays under Yandex's control.
         if(state.song==null) {
             active=false;
+            catalogue.observe(null,null,state.revision,state.ownerEpoch,false);
             try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
             return;
         }
         if(!active||!permissionGranted())return;
+        NativeOwnerControlPlane owner=currentOwner();
+        boolean session=state.signedIn&&owner!=null&&owner.hasSession();
+        String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;
+        catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
+            session,state.song.title,state.song.artist,state.song.album,
+            state.song.durationMs);
+        NativeWindowSongPresence.View view=catalogue.view();
+        String catalogueId=catalogue.publisherForStatus(
+            state.song.id,state.song.revision,state.ownerEpoch);
+        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
+            state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
+        boolean positiveEvidence="approved".equals(state.versionStatus)
+            ||"pending".equals(state.versionStatus)
+            ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
+            ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
+                exact,state.song.revision)
+                ||owner.hasVerifiedCurrentTrackReplacement(exact));
+        boolean actions=showActions(state,view,matched,positiveEvidence,
+            session&&owner.ownerEpoch()==state.ownerEpoch);
         ensureChannel();
 
         String content=state.song==null?"Текущая песня не определена":state.song.display();
@@ -113,15 +201,15 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
 
-        // Show actions for a signed-in selected song even while catalogue status
-        // is being resolved or the request is already pending. The panel rechecks
-        // the exact track, session and server permissions before any operation.
-        if(state.song!=null && state.signedIn && !state.sessionSuspended) {
+        // Only a verified NONE may display actions. Approved, pending, checking,
+        // unknown and stale identity must not show buttons in the shade.
+        // The panel still rechecks the exact song and server gates on tap.
+        if(actions) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
                 smallIcon,"Предложить",action).build());
         }
-        if(state.song!=null && state.signedIn && !state.sessionSuspended) {
+        if(actions&&state.song.canUpload()) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
             if(action!=null)builder.addAction(new Notification.Action.Builder(
                 smallIcon,"Загрузить",action).build());
@@ -178,6 +266,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
     }
 
     void close() {
+        closed=true;
+        catalogue.close();
         if(songState!=null)songState.removeObserver(this);
         if(manager!=null)try {manager.cancel(NOTIFICATION_ID);}catch(Throwable ignored) {}
     }
