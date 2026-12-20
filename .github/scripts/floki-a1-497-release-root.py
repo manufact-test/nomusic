@@ -23,6 +23,7 @@ PRIVATE=Path("/srv/celikom-releases/private/android-a1")
 OWNER=Path("/srv/celikom-releases/owner-downloads")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
+APPROVAL_TOKENS=SPOOL.parent/".celikom-a1-497-approvals"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 BASIC=Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
@@ -302,23 +303,42 @@ def approved():
     return a
 
 def check_real_github_approval(a):
-    # A direct commit of an "approved" JSON file is not an approval event.
-    # Require GitHub's own public deployment review record for this exact run.
+    # A GitHub deploy key can mirror Git objects but cannot authenticate REST approvals.
+    # An owner-approved protected job provides its own short-lived Actions read token
+    # only while it waits on Floki; this root process independently queries GitHub.
     run_id=a["approval_run"]
-    base="https://api.github.com/repos/manufact-test/nomusic/actions/runs/"+str(run_id)
+    parent=APPROVAL_TOKENS.lstat()
+    spool=SPOOL.lstat()
+    require(stat.S_ISDIR(parent.st_mode) and parent.st_uid==spool.st_uid
+            and stat.S_IMODE(parent.st_mode)==0o700,"APPROVAL_TOKEN_DIRECTORY")
+    token_path=APPROVAL_TOKENS/f"a1-{run_id}.token"
+    fd=os.open(token_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    try:
+        ts=os.fstat(fd)
+        require(stat.S_ISREG(ts.st_mode) and ts.st_uid==spool.st_uid
+                and stat.S_IMODE(ts.st_mode)==0o600 and 16<=ts.st_size<=512,
+                "APPROVAL_TOKEN_FILE")
+        token=os.read(fd,513).decode("ascii")
+        require(len(token)==ts.st_size and
+                re.fullmatch(r"[a-zA-Z0-9_]+",token) is not None,
+                "APPROVAL_TOKEN_FORMAT")
+    finally:os.close(fd)
+    base="https://api.github.com/repos/manufact-test/nomusic"
     opener=urllib.request.build_opener(NoRedirect())
-    def github_json(url):
+    def github_json(path):
+        url=base+path
         request=urllib.request.Request(url,headers={
+            "Authorization":"Bearer "+token,
             "User-Agent":"CELIKOM-A1-Root-Protected-Approval-Audit",
             "Accept":"application/vnd.github+json",
             "X-GitHub-Api-Version":"2022-11-28"})
-        with opener.open(request,timeout=25) as response:
+        with opener.open(request,timeout=30) as response:
             require(response.status==200 and response.geturl()==url,
                     "GITHUB_APPROVAL_API_RESPONSE")
             raw=response.read(32769)
             require(len(raw)<=32768,"GITHUB_APPROVAL_API_OVERSIZE")
             return json.loads(raw)
-    run=github_json(base)
+    run=github_json("/actions/runs/"+str(run_id))
     require(type(run) is dict
             and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
             and run.get("head_branch")=="feature/android-main-update-center-20261220"
@@ -326,15 +346,35 @@ def check_real_github_approval(a):
                 ".github/workflows/android-a1-497-protected-promotion.yml"
             and run.get("event")=="push"
             and run.get("status") in ("in_progress","completed")
-            and run.get("conclusion") not in ("failure","cancelled"),
+            and run.get("conclusion") not in ("failure","cancelled")
+            and re.fullmatch(r"[a-f0-9]{40}",str(run.get("head_sha",""))) is not None,
             "GITHUB_APPROVAL_SOURCE")
-    events=github_json(base+"/approvals")
+    events=github_json("/actions/runs/"+str(run_id)+"/approvals")
     require(type(events) is list and any(
         item.get("state")=="approved"
         and (item.get("user") or {}).get("login")=="manufact-test"
         and any(env.get("name")=="android-stable-production"
                 for env in item.get("environments",[]))
         for item in events),"GITHUB_OWNER_APPROVAL_NOT_FOUND")
+    env=github_json("/environments/android-stable-production")
+    require(any(rule.get("type")=="required_reviewers"
+                and any(reviewer.get("type")=="User"
+                        and (reviewer.get("reviewer") or {}).get("login")=="manufact-test"
+                        for reviewer in rule.get("reviewers",[]))
+                for rule in env.get("protection_rules",[])),
+            "GITHUB_OWNER_REVIEW_RULE_MISSING")
+    request=github_json("/contents/.github/release/android-a1-497-promotion-request.json?ref="+run["head_sha"])
+    require(request.get("encoding")=="base64" and
+            type(request.get("content")) is str,"GITHUB_APPROVAL_REQUEST_MISSING")
+    raw=base64.b64decode(request["content"])
+    require(len(raw)<4096,"GITHUB_APPROVAL_REQUEST_OVERSIZE")
+    pinned=json.loads(raw)
+    require(type(pinned) is dict and pinned.get("schema")==1
+            and pinned.get("channel")=="stable" and pinned.get("publish") is True
+            and pinned.get("version_code")==a["version_code"]
+            and pinned.get("sha256")==a["sha256"]
+            and pinned.get("source_run")==a["source_run"],
+            "GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN")
     print("A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED",run_id)
 
 def promote(a):
