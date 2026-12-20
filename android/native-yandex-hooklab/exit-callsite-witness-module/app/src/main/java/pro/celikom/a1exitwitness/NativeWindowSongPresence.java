@@ -53,7 +53,7 @@ final class NativeWindowSongPresence {
             // a network failure and NOT a verified NONE. Never imply that the
             // replacement definitely does not exist when identity is unproven.
             if("not_indexed".equalsIgnoreCase(error))
-                return "Песня пока не найдена в каталоге CELIKOM";
+                return "Не удалось сопоставить песню с каталогом CELIKOM";
             return "Не удалось проверить версию песни CELIKOM";
         }
     }
@@ -66,13 +66,13 @@ final class NativeWindowSongPresence {
     private static final java.util.LinkedHashMap<String,Verified> VERIFIED =
         new java.util.LinkedHashMap<String,Verified>(32,0.75f,true);
     private static final class Verified {
-        final String status,metadataId,fallbackId;
+        final String status,metadataId;
         final boolean pending;
         final long atMs;
-        Verified(String status,String metadataId,String fallbackId,
+        Verified(String status,String metadataId,
                 boolean pending,long atMs) {
             this.status=status;this.metadataId=metadataId;
-            this.fallbackId=fallbackId;this.pending=pending;this.atMs=atMs;
+            this.pending=pending;this.atMs=atMs;
         }
     }
     private static String keyPart(String value) {
@@ -100,10 +100,9 @@ final class NativeWindowSongPresence {
     }
     private void rememberVerifiedLocked() {
         if(cacheKey==null||view.refreshing||!valid(view.status)
-                ||exactTrackId==null&&metadataTrackId==null
-                    &&currentTrackFallbackId==null)return;
+                ||exactTrackId==null&&metadataTrackId==null)return;
         Verified entry=new Verified(view.status,metadataTrackId,
-            currentTrackFallbackId,localPending,System.currentTimeMillis());
+            localPending,System.currentTimeMillis());
         synchronized(VERIFIED_LOCK) {
             VERIFIED.put(cacheKey,entry);
             while(VERIFIED.size()>VERIFIED_STATUS_MAX)
@@ -114,7 +113,7 @@ final class NativeWindowSongPresence {
     private final Provider provider;
     private final Runnable changed;
     private String cacheScope,cacheKey;
-    private String songId,exactTrackId,metadataTrackId,currentTrackFallbackId;
+    private String songId,exactTrackId,metadataTrackId;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
@@ -144,7 +143,7 @@ final class NativeWindowSongPresence {
             String accountScope) {
         // Keep the exact source-bound Publisher ID as the first choice.
         // Otherwise resolve the already-displayed metadata against the catalogue;
-        // only a definitive NOT_INDEXED result may fall back to the current Yandex ID.
+        // an unresolved MediaSession ID never proves publisher identity.
         String id=displayedId==null?null:displayedId.trim();
         if(id!=null&&id.isEmpty())id=null;
         String exact=NativeYandexTrackLink.trackId(publisherId);
@@ -184,7 +183,6 @@ final class NativeWindowSongPresence {
             cacheHit=existing!=null;
             if(cacheHit) {
                 metadataTrackId=existing.metadataId;
-                currentTrackFallbackId=existing.fallbackId;
                 localPending=existing.pending;
                 view=new View(existing.status,false,"");
             } else {
@@ -215,11 +213,9 @@ final class NativeWindowSongPresence {
         synchronized(this) {
             if(closed)return;
             request=++generation;
-            // A previous numeric fallback proves only status for that numeric ID,
-            // not that it still names the current edition. Always retry metadata
-            // first on refresh so newly catalogued aliases can replace it.
+            // Re-resolve the selected metadata; an unverified MediaSession number
+            // must never become an actionable publisher ID.
             publisherId=exactTrackId;
-            currentTrackFallbackId=null;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
             metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
@@ -250,11 +246,10 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** Exact Publisher, metadata-resolved, or NOT_INDEXED current-song ID for status/actions; never audio. */
+    /** Only source-bound or uniquely catalogued Publisher ID is actionable. */
     synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
         if(!matches(displayedId,revision,ownerEpoch))return null;
-        return exactTrackId!=null?exactTrackId:
-            metadataTrackId!=null?metadataTrackId:currentTrackFallbackId;
+        return exactTrackId!=null?exactTrackId:metadataTrackId;
     }
 
     synchronized boolean matchesPublisher(String displayedId,String publisherId,
@@ -322,23 +317,13 @@ final class NativeWindowSongPresence {
 
     private void applyMetadata(long request,String publisherId,String status,String error) {
         boolean notify;
-        String currentTrackFallback=null;
         synchronized(this) {
-            if(closed||!signedIn||request!=generation||exactTrackId!=null
-                    ||currentTrackFallbackId!=null)return;
+            if(closed||!signedIn||request!=generation||exactTrackId!=null)return;
             String candidate=NativeYandexTrackLink.trackId(publisherId);
-            if(candidate==null&&"not_indexed".equalsIgnoreCase(error)) {
-                // Metadata is already the first choice: preserve a unique
-                // catalogue match (including APPROVED/PENDING). Only when the
-                // server confirms NOT_INDEXED do we use the canonical Yandex
-                // track ID already carried by this exact current-song snapshot.
-                currentTrackFallback=NativeYandexTrackLink.trackId(songId);
-            }
-            if(currentTrackFallback!=null) {
-                currentTrackFallbackId=currentTrackFallback;
-                metadataTrackId=null;
-                view=new View("checking",true,"");
-            }else if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
+            // A numeric MediaSession ID can be 1 even when the Yandex
+            // publisher ID is completely different. Unknown means UNKNOWN:
+            // never query the displayed ID or enable duplicate upload CTAs.
+            if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
                 metadataTrackId=null;
                 view=localPending?new View("pending",false,"")
                     :new View("unknown",false,error!=null&&!error.isEmpty()
@@ -353,7 +338,7 @@ final class NativeWindowSongPresence {
             notify=true;
         }
         if(notify)changed.run();
-        if(currentTrackFallback!=null)query(request,currentTrackFallback);
+        // No numeric MediaSession fallback. Only new publisher proof may query again.
     }
 
     /** Status-only URL, shared verbatim by Android and the JVM HTTP-fixture tests. */
@@ -434,7 +419,24 @@ final class NativeWindowSongPresence {
                 spaceCandidates++;
             }
         }
+        // Legacy imports on the canonical Floki catalogue sometimes stored
+        // album="" even though Yandex presents a named album. Try an exact
+        // title+complete credits+duration match with empty catalogue album
+        // only for edition-neutral display titles, never suffix-labelled
+        // live/remix/remaster/alternate editions. Conflicting candidate IDs
+        // still fail closed in MetadataFanout.
+        if(album!=null&&!album.trim().isEmpty()
+                &&safeUnqualifiedDisplayTitle(title))
+            addMetadataForArtistOrders(paths,title,artist,"",durationMs);
         return paths.toArray(new String[0]);
+    }
+
+    private static boolean safeUnqualifiedDisplayTitle(String title) {
+        if(title==null||title.trim().isEmpty())return false;
+        String lower=title.toLowerCase(java.util.Locale.ROOT);
+        // Edition modifiers cannot inherit a legacy, albumless version.
+        return !lower.matches(".*\\\\([^)]*(?:live|remix|remaster|acoustic|demo|version|версия|лайв|микс)[^)]*\\\\).*")
+            && !lower.matches(".*(?:\\\\b(?:live|remix|remastered|acoustic)\\\\b|\\\\b(?:лайв|ремикс|версия)\\\\b).*");
     }
 
     private static void addMetadataForArtistOrders(LinkedHashSet<String> paths,
