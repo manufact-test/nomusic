@@ -13,3 +13,9 @@
 - Только затем ровно одна owner-private signed APK `24025619`, сертификат SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
 - На HONOR 50: отсутствующая песня в «Моей волне» — две рабочие CTA при Старт/Стоп, APPROVED/pending — без ложных CTA; первые треки без лишнего 404, две «Крылья» отдельно; бонусы с фактическими числами и без вложенных блоков.
 - Журнал `CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`. Build SHA/CI/artifact/APK SHA заполнять только по факту.
+
+## CI перед единственной сборкой
+- Commit исходников и тестов: `600b8b56ec298068865eeffb584c28b481955a6c`.
+- Validation run [50649179286](https://github.com/manufact-test/nomusic/actions/runs/50649179286) — **success**.
+- Private prebuild validation run [50649179340](https://github.com/manufact-test/nomusic/actions/runs/50649179340) — **success**, APK build step на этом запуске был skipped (как и требовалось).
+- Следующий commit только фиксирует разрешение на **одну** подписанную candidate APK 24025619; исходники уже прошли gates. Не считать телефонный acceptance пройденным.
