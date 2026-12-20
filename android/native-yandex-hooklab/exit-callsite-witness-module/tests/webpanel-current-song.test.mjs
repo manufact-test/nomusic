@@ -56,6 +56,7 @@ const buildRenderer = new Function([
   "  canSuggest: false, canUpload: false",
   "};",
   "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
+  "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
   "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
   "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\", suggestionSubmitting = false, suggestionFailure = \"\";",
   "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
@@ -63,6 +64,7 @@ const buildRenderer = new Function([
   rendererSource,
   "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
   "setSuggestionStatus(status) { suggestionRequestKey=suggestionIdentity();suggestionRequestState=status;renderCurrentSong(currentSongState); },",
+  "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
   "get state() { return currentSongState; } };"
 ].join("\n"));
 
@@ -193,7 +195,7 @@ for (const status of ["none", "pending", "approved"]) {
   }));
   assert.equal(
     refreshingUi.q("[data-version-status]").textContent,
-    "Проверяем наличие версии CELIKOM…",
+    "Играет оригинал Яндекса",
     "refreshing must suppress a stale catalogue answer"
   );
   assertButtons(true, true, "checking", refreshingUi);
@@ -216,7 +218,7 @@ refreshingUi.renderCurrentSong(payload({
   canSuggest: true,
   canUpload: true
 }));
-assert.equal(refreshingUi.q("[data-version-status]").textContent, "Версия песни CELIKOM недоступна");
+assert.equal(refreshingUi.q("[data-version-status]").textContent, "Играет оригинал Яндекса");
 assertButtons(true, true, "pending", refreshingUi);
 assert.equal(refreshingUi.q("[data-suggest-result]").hidden, false,
   "fresh PENDING restores the duplicate suggestion result");
@@ -470,7 +472,7 @@ identityPending.renderCurrentSong(payload({
 }));
 assert.equal(
   identityPending.q("[data-version-status]").textContent,
-  "Не удалось проверить наличие версии CELIKOM",
+  "Играет оригинал Яндекса",
   "unknown catalogue status is not a decoder-source claim"
 );
 assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
@@ -490,7 +492,7 @@ notIndexed.renderCurrentSong(payload({
 }));
 assert.equal(
   notIndexed.q("[data-version-status]").textContent,
-  "Не удалось проверить наличие версии CELIKOM",
+  "Играет оригинал Яндекса",
   "unknown catalogue status must show an error"
 );
 assertButtons(true, true, "unknown", notIndexed);
@@ -541,12 +543,12 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       data.title + (data.artist ? " — " + data.artist : ""),
       "HTTP-derived metadata must reach the embedded JS renderer");
     assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
-    assert.equal(actualHttpUI.q("[data-version-status]").textContent,
-      data.signed===false ? "Войдите, чтобы проверить версию песни CELIKOM" :
-      data.versionStatusRefreshing===true ? "Проверяем наличие версии CELIKOM…" :
-      data.versionStatus === "approved" ? "Версия песни CELIKOM доступна" :
-      ["pending","none"].includes(data.versionStatus) ? "Версия песни CELIKOM недоступна" :
-      "Не удалось проверить наличие версии CELIKOM", "catalogue presence must be independent of playback");
+    assert.match(actualHttpUI.q("[data-version-status]").textContent,
+      /оригинал Яндекса|Режим CELIKOM|Связь с Яндекс|Подключаем CELIKOM/,
+      "playback mode must not depend on catalogue");
+    assert.doesNotMatch(actualHttpUI.q("[data-version-status]").textContent,
+      /Версия песни CELIKOM|на проверке|модераци|Источник звука уточняется/i,
+      "moderation/catalogue copy must never bleed into playback row");
   }
   assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
   assert.equal(actualHttpUI.state.trackId, "9902",
@@ -610,7 +612,7 @@ requestUi.q("[data-upload-panel]").hidden=true;
 requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
   connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
 requestUi.setSuggestionStatus("pending");
-assert.equal(requestUi.q("[data-version-status]").textContent,"Версия песни CELIKOM недоступна");
+assert.equal(requestUi.q("[data-version-status]").textContent,"Играет оригинал Яндекса");
 assert.equal(requestUi.q("[data-action=add]").disabled,false,
   "An already requested song must still accept a real audio upload");
 assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
@@ -723,8 +725,8 @@ for(const [n,status] of ["pending","approved"].entries()){
  assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
  assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
  assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
- assert.equal(duplicateUi.q("[data-version-status]").textContent,
-  status==="approved"?"Версия песни CELIKOM доступна":"Версия песни CELIKOM недоступна");
+ assert.equal(duplicateUi.q("[data-version-status]").textContent,"Играет оригинал Яндекса");
+ assert.doesNotMatch(duplicateUi.q("[data-version-status]").textContent,/версии|модерации|на проверке/i);
  assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,
   status==="approved"?"Версия уже доступна":"Версия уже на проверке");
 }
@@ -780,3 +782,33 @@ assert.ok(script.includes("canOpenUpload=canUpload||canViewExisting"));
 assert.ok(!script.includes("canOpenStatusPanel=hasTrack&&allowedSigned"));
 assert.match(javaSource,/windowPresence\.matchesPublisher\(song\.id,publisherTrackId/);
 console.log("A1_482_CATALOGUE_STATUS_PER_SONG_AND_VERIFIED_CTA_PASS");
+
+// A1-484: visible row must be playback mode, not the catalogue.
+const modeUi=buildRenderer();
+modeUi.q("[data-upload-panel]").hidden=true;
+modeUi.q("[data-suggest-panel]").hidden=true;
+modeUi.renderCurrentSong(payload({modeEnabled:true,versionStatus:"none",stateSequence:1}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Режим CELIKOM включён · воспроизведение идёт");
+modeUi.renderCurrentSong(payload({modeEnabled:true,versionStatus:"approved",stateSequence:2}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Режим CELIKOM включён · воспроизведение идёт");
+modeUi.renderCurrentSong(payload({modeEnabled:false,versionStatus:"pending",stateSequence:3}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Играет оригинал Яндекса");
+const accepted=buildRenderer();
+accepted.q("[data-upload-panel]").hidden=false;
+accepted.q("[data-suggest-panel]").hidden=false;
+const submitted=payload({versionStatus:"pending",statusIdentityVerified:false,canSuggest:false,canUpload:false,stateSequence:1});
+accepted.renderCurrentSong(submitted);
+assert.equal(accepted.q("[data-action=add]").disabled,true);
+const uploadKey=[submitted.id,submitted.trackId,submitted.revision,submitted.ownerEpoch].join("|");
+accepted.setAcceptedUploadIdentity(uploadKey);
+accepted.renderCurrentSong(submitted);
+assert.equal(accepted.q("[data-action=add]").disabled,false);
+assert.equal(accepted.q("[data-upload-result]").hidden,false);
+assert.equal(accepted.q("[data-upload-form]").hidden,true);
+assert.equal(accepted.q("[data-suggest-submit]").hidden,true);
+accepted.renderCurrentSong({...submitted,id:"different-media-session",stateSequence:2});
+assert.equal(accepted.q("[data-action=add]").disabled,true);
+assert.equal(accepted.q("[data-action=suggest]").disabled,true);
+assert.ok(script.includes("uploadingIdentity=suggestionIdentity()"));
+assert.ok(script.includes("acceptedUploadIdentity=uploadingIdentity"));
+console.log("A1_484_PLAYBACK_MODE_AND_ACCEPTED_UPLOAD_CARD_PASS");
