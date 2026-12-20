@@ -13,3 +13,13 @@ After complete matching sources, license review, source-to-APK comparison and or
 7. Actual public transfer is manual and requires owner review. No automatic public git push.
 
 The `SOURCE_MANIFEST.json` in this candidate still says `release_gate: BLOCK`, as it should.
+
+## Preparing the LSPatch upstream source archive
+
+On a trusted local machine with Git and tar, run:
+
+```bash
+bash public-source-export/tools/build-lspatch-source-bundle.sh ./source-archives
+```
+
+This downloads the pinned upstream LSPatch repository, recursively fetches its pinned Vector core and dependencies, checks the exact commits, and produces an upstream source tarball with its SHA256. The script does **not** export CELIKOM proprietary code, does not contact the CELIKOM server, and never publishes to GitHub. All actual source rights, build prerequisites, downstream license notices and source-to-binary completeness still need review; a tarball alone is not final compliance.
