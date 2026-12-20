@@ -580,6 +580,69 @@ public final class NativeWindowSongPresenceTest {
                     "Кокаин","Не будите спящих","",226920)),
             "Edition qualifier without year must not lose album certainty");
 
+        // A1-488: read-only production data proved that these two exact
+        // approved CELIKOM rows exist even though Yandex may display an album
+        // for the single and a different-edition suffix for the triple credit.
+        final String[] auPaths=NativeWindowSongPresence.metadataStatusPaths(
+            "Ау","10AGE, Ramil'","Ау",180872);
+        check(java.util.Arrays.asList(auPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Ау","10AGE, Ramil'","",180872)),
+            "A1-488: same-title single with legacy empty catalogue album resolves");
+        final String[] krilyaPaths=NativeWindowSongPresence.metadataStatusPaths(
+            "Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ",
+            "Холодно",284400);
+        check(java.util.Arrays.asList(krilyaPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","Холодно",284400)),
+            "A1-488: edition suffix must preserve exact album, all credits and duration");
+        check(!java.util.Arrays.asList(krilyaPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Крылья","SLIMUS, Ай-Q","Мимими",272700)),
+            "A1-488: second distinct approved Крылья cannot be merged with other edition");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Крылья (Live)","SLIMUS, Ай-Q, IGNAT BEATZ",
+            "Холодно",284400)).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","Холодно",284400)),
+            "A1-488: Live must not be silently reclassified as the album edition");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ",
+            "",284400)).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","",284400)),
+            "A1-488: edition suffix cannot be stripped when display album is unknown");
+
+        // A1-488: owner FileInfo knows the correct approved version BEFORE
+        // the independent UI lookup. A late numeric false NONE must not override
+        // that source-bound or signed-current-song positive evidence.
+        check("approved".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "none","approved",true,false)),
+            "A1-488: exact selected Publisher APPROVED overrides numeric fallback NONE");
+        check("approved".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "none","unknown",false,true)),
+            "A1-488: selected signed grant overrides missing metadata and numeric NONE");
+        check("pending".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "none","pending",true,false)),
+            "A1-488: exact current pending cannot reopen an upload");
+        check("none".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "none","approved",false,false)),
+            "A1-488: UNBOUND approved from another song cannot leak into My Wave NONE");
+        check("none".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "none","unknown",false,false)),
+            "A1-488: verified genuinely missing track remains actionable NONE");
+        check("checking".equals(NativeWindowSongPresence.selectedVersionStatus(
+            "checking","approved",false,false)),
+            "A1-488: unbound stale source approval never alters in-flight status");
+        check(!NativeWindowSongPresence.allowsSuggest(
+                NativeWindowSongPresence.selectedVersionStatus(
+                    "none","approved",true,false),false,true,true,false,true,true,false),
+            "A1-488: both actions remain locked on approved existing version");
+        check(NativeWindowSongPresence.allowsSuggest(
+                NativeWindowSongPresence.selectedVersionStatus(
+                    "none","unknown",false,false),false,true,true,false,true,true,false),
+            "A1-488: checked My Wave NONE retains existing contribution CTA semantics");
+
         final int[] ownerAliasedFallback={0};
         NativeWindowSongPresence.Provider ownerAliases=new NativeWindowSongPresence.Provider() {
             @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
