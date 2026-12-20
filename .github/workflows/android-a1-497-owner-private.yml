@@ -833,3 +833,5 @@ jobs:
 
 # A1-497 24025624: version-only private OTA install target from already validated owner-mode client.
 # Exactly one signed owner artifact; no customer publication, no Android audio changes.
+
+# 24025624 CI rebuild trigger only; previously signed 24025623 and 24025622 immutable artifacts unaffected.
