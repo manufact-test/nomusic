@@ -2,7 +2,7 @@ name: CELIKOM A1-489 real song catalogue evidence SELECT ONLY
 on:
   push:
     branches:
-      - investigate/android-a1-489-false-none-root-cause-20261220
+      - work/android-a1-489-status-resolution-20261220
     paths:
       - .github/workflows/android-a1-489-catalogue-readonly.yml
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
-          test "$GITHUB_REF" = "refs/heads/investigate/android-a1-489-false-none-root-cause-20261220"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-489-status-resolution-20261220"
           test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
           umask 077
           dir="$(mktemp -d)"
