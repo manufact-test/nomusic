@@ -1,0 +1,49 @@
+name: CELIKOM Android experimental module R8 only (no distribution)
+on:
+  push:
+    branches:
+      - experiment/android-r8-obfuscation-20261220
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
+      - 'android/native-yandex-hooklab/ci/a1_own_mode0_classfile_abi.py'
+      - '.github/workflows/android-r8-module-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-scoped-module-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android 35 platform
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+      - name: Build unchanged baseline module (local only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --stacktrace
+          mkdir -p "$RUNNER_TEMP/r8-compare"
+          cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/r8-compare/baseline.apk"
+      - name: Build opt-in R8 module (local only; never upload or release)
+        env:
+          CELIKOM_A1_R8_OBFUSCATION_TRIAL: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:clean :app:assembleDebug --no-daemon --stacktrace
+          cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/r8-compare/trial.apk"
+      - name: Compare Xposed entries and DEX name exposure
+        run: |
+          python3 android/native-yandex-hooklab/exit-callsite-witness-module/tools/check_r8_trial.py "$RUNNER_TEMP/r8-compare/baseline.apk" "$RUNNER_TEMP/r8-compare/trial.apk"
+          echo "NO_DISTRIBUTION_OR_RUNTIME_APPROVAL"
