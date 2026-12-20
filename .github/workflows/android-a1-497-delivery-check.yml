@@ -5,11 +5,15 @@ on:
     paths:
       - '.github/scripts/floki-a1-497-*'
       - '.github/scripts/tests/android-a1-497-delivery.test.py'
+      - '.github/scripts/android-a1-497-protected-approval.py'
+      - '.github/scripts/tests/android-a1-497-protected-approval.test.py'
       - '.github/workflows/android-a1-497-delivery-check.yml'
   pull_request:
     paths:
       - '.github/scripts/floki-a1-497-*'
       - '.github/scripts/tests/android-a1-497-delivery.test.py'
+      - '.github/scripts/android-a1-497-protected-approval.py'
+      - '.github/scripts/tests/android-a1-497-protected-approval.test.py'
       - '.github/workflows/android-a1-497-delivery-check.yml'
 permissions:
   contents: read
@@ -25,3 +29,4 @@ jobs:
           python3 -m py_compile .github/scripts/floki-a1-497-release-root.py .github/scripts/floki-a1-497-spool.py
           bash -n .github/scripts/floki-a1-497-install.sh
           python3 .github/scripts/tests/android-a1-497-delivery.test.py -v
+          python3 .github/scripts/tests/android-a1-497-protected-approval.test.py -v
