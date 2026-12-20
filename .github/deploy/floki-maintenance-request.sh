@@ -13,6 +13,10 @@ git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$S
 systemctl is-active --quiet celikom-android-a1-497.timer
 [[ -f "$OWNER/a1-owner.json" && -f "$OWNER/CELIKOM-A1-owner-latest.apk" ]]
 [[ ! -e /srv/celikom-releases/public/android-a1-stable/a1-stable.json ]]
+# Ubuntu image lacks the small standard ACL utility; install only this package.
+if ! command -v getfacl >/dev/null || ! command -v setfacl >/dev/null; then
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends acl
+fi
 command -v getfacl >/dev/null
 command -v setfacl >/dev/null
 tmp=$(mktemp -d /root/celikom-a1-497-site.XXXXXXXX)
