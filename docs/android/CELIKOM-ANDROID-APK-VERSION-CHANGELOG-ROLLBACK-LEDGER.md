@@ -581,3 +581,19 @@ Owner HONOR 50 accepted source `d0aa52bb6c83cb83f820fa8b4172aa3b33eb4806`, exact
 ### A1-486 owner-private build request
 
 A1-486 source and validation-only CI run 50612343701 passed; authorized exactly one v24025612 signed owner-private build, UPDATE_EXISTING only. No acceptance or APK hash assumed before actual artifact verification.
+
+
+### A1-487 — notification actions and customer wording, v24025613 candidate (20.12.2026)
+
+**Owner-authorized scope:** isolated quick fixes only; long-running false-NONE/metadata/duplicate bug intentionally deferred to next task. **Accepted prior GOLDEN v24025612** at `golden/android-a1-v24025612-a1-486-accepted-20261220` source `544df47796842040001b95eec92c65f5df743568`, APK SHA256 `71d5feda8977d6f98836ca2ef103a49904628ecff745251c8fde8e42fed599bc`. Previous owner GOLDEN v24025611 kept separately.
+
+**Working branch:** `work/android-a1-487-notification-benefits-copy-20261220`. **Target v24025613**, package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, owner-signed private UPDATE_EXISTING only; **NO uninstall, clear-data, downgrade**.
+
+**Runtime source delta:**
+- `NativeCelikomNotification.java`: notification read-only `NativeWindowSongPresence` observer. Actions only when `none` is confirmed for exact revision/owner and after signed-grant evidence guard; hide on `approved/pending/unknown/checking`, stale or sign-out. No local player. The existing metadata resolver *including numeric fallback*, which may yield false NONE, is unchanged pending the next major issue.
+- `ExitCallsiteWitness.java`: **exactly one constructor invocation** gains `()->nativeOwnerControl` for notification-only GET access; **all other original bytes identical to GOLDEN**. Audio, StopStart, restart, original player, FileInfo/Cipher/cache/decode unaffected.
+- `NativeCelikomWebPanel.java`: only JavaScript UI text: remove payment-in-development phrases and referral unavailability statements, retain actual server values and the valid discount-time explanation.
+- `NativeWindowSongPresence.java`, `NativeCurrentSong.java`, `NativeOwnerControlPlane.java`, all other Java components, PHP server, Windows, installed Yandex vendor bytes unchanged.
+- `android/native-yandex-hooklab/ci/test_a1_487_notification_benefits_contract.py` freezes exact `544df477` source and allowlist. Signer allowlist adds only `(A1_487_BRANCH,24025613)`. Dedicated `.github/workflows/android-a1-487-notification-benefits-private.yml` validates before its separately token-triggered owner-signed build.
+
+**Build status at creation:** source prepared; tests and actual APK pending. This ledger entry MUST be updated with real source SHA, CI run ID, artifact ID, APK SHA256 and owner acceptance status once verified. Until HONOR 50 accepts, **v24025612 remains current GOLDEN**. Acceptance instructions `docs/android/A1-487-NOTIFICATION-BENEFITS-OWNER-TEST-20261220.md`.
