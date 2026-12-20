@@ -182,7 +182,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("numeric-three-artists","Ансамбль","В, А, Б","Альбом",185000,
                 "approved","9201",true,false,false),
             new Case("32100","Новая песня","Второй, Первый","Новый альбом",210000,
-                "unknown",null,true,false,false),
+                "none","32100",true,false,true),
             new Case("floki-legacy-album","Всем берегам","CENTR, Баста","Баста+",303010,
                 "approved","48591944",true,false,false),
             new Case("floki-legacy-live","Всем берегам (Live)","CENTR, Баста","Баста+",303010,

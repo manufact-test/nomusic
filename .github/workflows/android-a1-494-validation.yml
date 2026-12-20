@@ -14,6 +14,8 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       - 'android/native-yandex-hooklab/ci/a1_494_prebuild_diff_gate.py'
       - 'android/native-yandex-hooklab/ci/test_a1_494_status.py'
