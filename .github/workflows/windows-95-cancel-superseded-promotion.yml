@@ -1,0 +1,34 @@
+name: CELIKOM Windows95 cancel superseded pending promotion
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-95-cancel-superseded-promotion.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel-old-pending:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Cancel exact unpublished promotion superseded by owner text correction
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo=manufact-test/nomusic
+          run=50613813432
+          gh api "repos/$repo/actions/runs/$run" --jq '[.id,.head_sha,.event,.path] | @tsv' |
+            grep -Fx "$run"$'\tdd09c2eeb40e8961e0a563aa1ca105f5a7a8ad76\tworkflow_dispatch\t.github/workflows/windows-stable-signed-release.yml'
+          gh api "repos/$repo/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name | contains("stage")) | select(.conclusion=="success")] | length' | grep -Fx 0
+          gh api -X POST "repos/$repo/actions/runs/$run/cancel"
+          for attempt in $(seq 1 24); do
+            result=$(gh api "repos/$repo/actions/runs/$run" --jq '[.status,.conclusion] | @tsv')
+            if [[ "$result" == $'completed\tcancelled' ]]; then
+              echo 'WINDOWS95_SUPERSEDED_PENDING_PROMOTION_CANCELLED' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
