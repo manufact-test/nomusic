@@ -1,6 +1,10 @@
 name: CELIKOM A1-497 signed owner APK private Floki spool (no public deploy)
-# Disabled until new signed v24025626 identity is pinned.
+# Only an exact signed/reverified candidate selector update starts this non-public job.
 on:
+  push:
+    branches: [feature/android-main-update-center-20261220]
+    paths:
+      - '.github/release/android-a1-497-floki-stage.json'
   workflow_dispatch:
 permissions:
   contents: read
