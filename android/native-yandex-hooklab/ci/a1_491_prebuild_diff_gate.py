@@ -34,6 +34,8 @@ ALLOWED={
     JAVA+"NativeCelikomWebPanel.java",
     JAVA+"NativeWindowSongPresence.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java",
+    "android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py",
     "android/native-yandex-hooklab/ci/test_a1_488_status.py",
     "android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py",
     "android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py",
