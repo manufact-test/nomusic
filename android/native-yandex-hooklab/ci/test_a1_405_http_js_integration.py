@@ -124,11 +124,14 @@ class Fixture(BaseHTTPRequestHandler):
 def main():
     owner_source = (JAVA_DIR / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
     panel_source = (JAVA_DIR / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
-    must("NativeWindowSongPresence.resolveMetadata(" in panel_source
-         or "NativeWindowSongPresence.resolveMetadataBatched(" in panel_source,
-         "Production WebPanel does not call the shared canonical metadata resolver")
-    must("control.customerGet(path,(data,error)->{" in panel_source and "},trace);" in panel_source,
-         "Production WebPanel does not use customerGet with traced callback")
+    background_source=(JAVA_DIR / "NativeCelikomBackgroundPresence.java").read_text(
+        encoding="utf-8")
+    must("windowPresence=background.presence()" in panel_source
+         and "NativeWindowSongPresence.resolveMetadata(" in background_source,
+         "Production WebPanel must receive the application-scoped canonical resolver")
+    must("control.customerGet(path,(data,error)->{" in background_source
+         and "},trace);" in background_source,
+         "Background presence must use the existing traced customerGet")
     allowlist = owner_source[owner_source.index("private static boolean customerGetAllowed"):
                              owner_source.index("private void customerReply(",owner_source.index(
                                  "private static boolean customerGetAllowed"))]
