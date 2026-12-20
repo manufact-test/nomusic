@@ -52,10 +52,17 @@ public final class DiagnosticSessionBufferTest {
             compact.append("event=METRICA_API;origin=API_GET_REPORTER;error=ENTER;thread=OTHER");
             compact.append("event=METRICA_API;origin=API_GET_REPORTER;error=RETURN;thread=OTHER");
             compact.append("event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE;thread=OTHER");
+            compact.append("event=METRICA_API;origin=API_REPORT_EVENT;error=ENTER;thread=MAIN");
+            compact.append("event=METRICA_API;origin=API_REPORT_EVENT;error=RETURN;thread=MAIN");
+            compact.append("event=REPORTER_CALL;origin=REPORTER_EVENT;error=ENTER;thread=MAIN");
+            compact.append("event=REPORTER_CALL;origin=REPORTER_EVENT;error=RETURN;thread=MAIN");
+            compact.append("event=OWN_RES_ROUTE;origin=CLONE;error=LATE_ALREADY_CACHED;thread=MAIN");
         }
         compact.append("event=CELIKOM_SONG_STATUS_TRACE;stage=METADATA_RESOLUTION;outcome=APPROVED;reason=UNIQUE;thread=MAIN");
         compact.append("event=CELIKOM_MODE_SWITCH;origin=OWNER;error=START;thread=MAIN");
         compact.append("event=METRICA_EXCEPTION;origin=SDK;error=FAILURE;thread=MAIN");
+        compact.append("event=MAINLINE_PLAYBACK_TRACE;corr=COLDTEST;seq=1;elapsed_ms=1000;stage=PREFETCH;outcome=REQUESTED;thread=MAIN");
+        compact.append("event=MAINLINE_PLAYBACK_TRACE;corr=COLDTEST;seq=26;elapsed_ms=2810;stage=AUDIOTRACK_PLAY;outcome=UNIQUE_RECENT_CODEC;thread=OTHER");
         ByteArrayOutputStream compactOut = new ByteArrayOutputStream();
         compact.writeTo(compactOut, "MAIN");
         String compactText = new String(compactOut.toByteArray(), StandardCharsets.UTF_8);
@@ -68,6 +75,12 @@ public final class DiagnosticSessionBufferTest {
         check(compactText.contains("_COMPACTED_EVENTS_")
                 && compactText.contains("origin=METRICA_API;error=SUPPRESSED_"),
             "SUPPRESSION_TRANSPARENT_IN_OWNER_EXPORT");
+        check(compactText.contains("origin=REPORTER_CALL;error=SUPPRESSED_")
+                && compactText.contains("origin=OWN_RES_ROUTE;error=SUPPRESSED_"),
+            "A1_493_REPORTER_AND_ROUTING_NOISE_COUNTS");
+        check(compactText.contains("corr=COLDTEST;seq=1;elapsed_ms=1000")
+                && compactText.contains("corr=COLDTEST;seq=26;elapsed_ms=2810"),
+            "A1_493_COLD_PIPELINE_EVENTS_RETAINED");
         DiagnosticSessionBuffer utf8 = new DiagnosticSessionBuffer();
         utf8.start();
         utf8.append("event=UTF8;origin=TEST;error="+"я".repeat(2200)+";thread=OTHER");
