@@ -552,65 +552,112 @@ final class NativeWindowSongPresence {
      * reordered artist credits. All normalized variants must agree on one catalogue
      * ID and status; conflicting or ambiguous results stay UNKNOWN.
      */
+    /**
+     * A1-489: only the RAW exact tuple is a single authoritative reply.
+     * Canonical/artist/edition variants must still be cross-checked against
+     * each other so two distinct Yandex editions never inherit approval.
+     * Previously up to 24 SERIAL HTTP reads added several seconds on «Крылья».
+     * Bounded status-only fanout avoids that UI delay, with no audio hook,
+     * writable endpoint, source identity, or approval semantics changed.
+     */
     static void resolveMetadata(MetadataTransport transport,String title,String artist,
             String album,long durationMs,MetadataReply reply) {
         Objects.requireNonNull(transport);
         Objects.requireNonNull(reply);
-        resolveMetadataPath(transport,
-            metadataStatusPaths(title,artist,album,durationMs),0,null,null,reply);
+        new MetadataFanout(transport,
+            metadataStatusPaths(title,artist,album,durationMs),reply).start();
     }
 
-    private static void resolveMetadataPath(MetadataTransport transport,String[] paths,
-            int index,String matchedId,String matchedStatus,MetadataReply reply) {
-        if(index>=paths.length) {
-            if(matchedId!=null)reply.done(matchedId,matchedStatus,"");
-            else reply.done(null,"unknown","not_indexed");
-            return;
+    private static final int METADATA_MAX_INFLIGHT=4;
+
+    private static final class MetadataFanout {
+        final MetadataTransport transport;
+        final String[] paths;
+        final MetadataReply reply;
+        int nextIndex=1;
+        int pending;
+        boolean finished;
+        String matchingId;
+        String matchingStatus;
+
+        MetadataFanout(MetadataTransport transport,String[] paths,MetadataReply reply) {
+            this.transport=transport;this.paths=paths;this.reply=reply;
         }
-        try {
-            transport.get(paths[index],(publisherId,status,error)->{
+
+        void start() {request(0);}
+
+        private void request(int index) {
+            synchronized(this) {
+                if(finished)return;
+            }
+            try {
+                transport.get(paths[index],(publisherId,status,error)->
+                    received(index,publisherId,status,error));
+            }catch(RuntimeException failure) {
+                received(index,null,null,"network_or_response_error");
+            }
+        }
+
+        private void received(int index,String publisherId,String status,String error) {
+            java.util.ArrayList<Integer> launch=new java.util.ArrayList<>(METADATA_MAX_INFLIGHT);
+            boolean deliver=false;
+            String answerId=null,answerStatus=null,answerError="";
+            synchronized(this) {
+                if(finished)return;
+                if(index>0)--pending;
                 String failure=error==null?"":error;
-                if("not_indexed".equals(failure)&&"unknown".equals(status)) {
-                    resolveMetadataPath(transport,paths,index+1,
-                        matchedId,matchedStatus,reply);
-                    return;
+                boolean missing="not_indexed".equals(failure)
+                    &&"unknown".equals(status);
+                if(!missing) {
+                    if(!failure.isEmpty()) {
+                        finished=true;
+                        answerStatus="unknown".equals(status)?"unknown":null;
+                        answerError=failure;
+                    }else if("unknown".equals(status)) {
+                        finished=true;answerStatus="unknown";
+                        answerError="identity_pending";
+                    }else if(!valid(status)) {
+                        finished=true;answerStatus="unknown";
+                        answerError="invalid_status";
+                    }else {
+                        String candidate=NativeYandexTrackLink.trackId(publisherId);
+                        if(candidate==null) {
+                            finished=true;answerStatus="unknown";
+                            answerError="invalid_catalogue_id";
+                        }else if(index==0) {
+                            // Original exact metadata is already authoritative.
+                            finished=true;answerId=candidate;
+                            answerStatus=status;
+                        }else if(matchingId==null) {
+                            matchingId=candidate;matchingStatus=status;
+                        }else if(!matchingId.equals(candidate)
+                                ||!matchingStatus.equals(status)) {
+                            finished=true;answerStatus="unknown";
+                            answerError="ambiguous";
+                        }
+                    }
                 }
-                if(!failure.isEmpty()) {
-                    reply.done(null,"unknown".equals(status)?"unknown":null,failure);
-                    return;
+                if(!finished) {
+                    // After a raw NOT_INDEXED, issue up to four status-only
+                    // probes at once. Responses may arrive in any order.
+                    while(pending<METADATA_MAX_INFLIGHT &&nextIndex<paths.length) {
+                        launch.add(nextIndex++);
+                        ++pending;
+                    }
+                    if(pending==0&&nextIndex>=paths.length) {
+                        finished=true;
+                        answerId=matchingId;
+                        answerStatus=matchingId==null?"unknown":matchingStatus;
+                        answerError=matchingId==null?"not_indexed":"";
+                    }
                 }
-                if("unknown".equals(status)) {
-                    reply.done(null,"unknown","identity_pending");
-                    return;
-                }
-                if(!valid(status)) {
-                    reply.done(null,"unknown","invalid_status");
-                    return;
-                }
-                String candidate=NativeYandexTrackLink.trackId(publisherId);
-                if(candidate==null) {
-                    reply.done(null,"unknown","invalid_catalogue_id");
-                    return;
-                }
-                // A raw exact match is already authoritative. Only fallback
-                // variants need cross-checking against each other.
-                if(index==0) {
-                    reply.done(candidate,status,"");
-                    return;
-                }
-                if(matchedId==null) {
-                    resolveMetadataPath(transport,paths,index+1,candidate,status,reply);
-                    return;
-                }
-                if(!matchedId.equals(candidate)||!matchedStatus.equals(status)) {
-                    reply.done(null,"unknown","ambiguous");
-                    return;
-                }
-                resolveMetadataPath(transport,paths,index+1,
-                    matchedId,matchedStatus,reply);
-            });
-        }catch(RuntimeException failure) {
-            reply.done(null,null,"network_or_response_error");
+                deliver=finished;
+            }
+            if(deliver) {
+                reply.done(answerId,answerStatus,answerError);
+                return;
+            }
+            for(int next:launch)request(next);
         }
     }
 
