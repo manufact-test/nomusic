@@ -467,7 +467,14 @@ def main():
             # Root has verified and retained its own immutable exact copy.
             shutil.rmtree(folder)
         a=approved()
-        if a is not None:promote(a)
+        if a is not None:
+            # Timer is intentionally NOT authorized to expose a public release.
+            # Only the existing owner-controlled maintenance invocation with
+            # temporary authenticated GitHub API access may promote.
+            if (PUBLIC/"accepted.json").exists() or os.environ.get("CELIKOM_A1_GH_READ_TOKEN"):
+                promote(a)
+            else:
+                print("A1_497_APPROVAL_SEEN_WAITING_FOR_AUTHORIZED_ROOT_PROMOTION",a["version_code"])
     finally:os.close(lockfd)
 
 if __name__=="__main__":main()
