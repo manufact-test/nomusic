@@ -208,8 +208,8 @@ jobs:
         env:
           REQUIRE_BROWSER_AUDIO: '1'
         run: |
-          node scripts/test-audio-gain-browser.mjs
           node scripts/test-popup-workspace-browser.mjs
+          node scripts/test-audio-gain-browser.mjs
 
       - name: Clean browser test runtime
         if: always()

@@ -38,3 +38,10 @@ and explicit module-ready polling; production code unchanged. The native script
 now triggers the existing extension workflow when edited. This is test readiness,
 not a reason to change application timing or suppress errors. Preliminary spool
 71dcc5d/build50649513746 is not owner-approved.
+
+Second artifact run50649894794 stopped in the unchanged audio MSE fixture BEFORE
+the new workspace test. Generic full CI on source71dcc5d already passed actual
+audio, recovery and all589 tests. Run workspace first so its result is independent
+of that media fixture. Its driver is now an owned extension page importing the
+production helper, avoiding cold worker debug-context availability; fixture worker
+only supplies isolated fake auth/network responses. No production code change.

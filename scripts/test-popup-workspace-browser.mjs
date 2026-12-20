@@ -25,6 +25,8 @@ try{
  manifest.background.service_worker='background/workspace-fixture.js';manifest.content_scripts=[];manifest.host_permissions=[];manifest.web_accessible_resources=[];
  await writeFile(join(runtime,'manifest.json'),JSON.stringify(manifest));
  await writeFile(join(runtime,'fixture-away.html'),'<!doctype html><title>Copy code fixture</title><p>Another window for copying text.</p>');
+ await writeFile(join(runtime,'fixture-harness.html'),'<!doctype html><title>Workspace fixture</title><script type="module" src="fixture-harness.js"></script>');
+ await writeFile(join(runtime,'fixture-harness.js'),"import {createPopupWorkspace} from './background/popup-workspace.js';let workspace=createPopupWorkspace(chrome);globalThis.fixtureOpen=()=>workspace.open();globalThis.fixtureRestart=()=>{workspace=createPopupWorkspace(chrome)};");
  await writeFile(join(runtime,'fixture-network.js'),`window.fixturePosts=0;window.fetch=async(url,options={})=>{if(options.method==='POST'){window.fixturePosts++;throw Error('Unexpected fixture POST')}return new Response(JSON.stringify(String(url).includes('config.json')?{baseUrl:'https://fixture.example'}:String(url).includes('upload-status')?{status:'none'}:{incident:{service:'yandex',active:false}}),{headers:{'content-type':'application/json'}})};`);
  let html=await readFile(join(runtime,'popup/popup.html'),'utf8');html=html.replace('<script type="module" src="popup.js"></script>','<script src="../fixture-network.js"></script><script type="module" src="popup.js"></script>');
  await writeFile(join(runtime,'popup/popup.html'),html);
@@ -35,13 +37,14 @@ try{
  const state={enabled:false,phase:'STOPPED',bridge:{healthy:true},track:{id:'1944599',confidence:260,metadata:{title:'Fixture song',artist:'Fixture',durationMs:180000}}};
  const entitlement={allowed:true,source:'promo',reason:'promo_active',valid_until:null};
  chrome.runtime.onMessage.addListener((m,s,reply)=>{
-  if(m.type==='CELIKOM_STATUS_GET')reply(state);
+  if(m.type==='fixture-stats')reply(globalThis.fixtureCalls);
+  else if(m.type==='CELIKOM_STATUS_GET')reply(state);
   else if(m.type==='CELIKOM_ADD_TRACK_OPENED')reply({ok:true});
   else if(m.type==='CELIKOM_AUTH'){
    if(m.action==='status')reply({ok:true,available:true,signedIn:signed,user:signed?{email:'fixture@example.invalid'}:undefined});
    else if(m.action==='referral-settings')reply({ok:true,enabled:true});
-   else if(m.action==='register'){fixtureCalls.register++;reply({ok:true,verification_required:true,email:m.email})}
-   else if(m.action==='verify-email'){fixtureCalls.verify++;signed=true;reply({ok:true,user:{email:'fixture@example.invalid'}})}
+   else if(m.action==='register'){globalThis.fixtureCalls.register++;reply({ok:true,verification_required:true,email:m.email})}
+   else if(m.action==='verify-email'){globalThis.fixtureCalls.verify++;signed=true;reply({ok:true,user:{email:'fixture@example.invalid'}})}
    else if(['entitlement','access-preview'].includes(m.action))reply({ok:true,entitlement});
    else if(m.action==='track-status')reply({ok:true,status:'none'});
    else if(m.action==='benefits')reply({ok:true,referrals_available:false,rewards_available:false});
@@ -54,10 +57,13 @@ try{
  const targets=()=>fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());
  const worker=await until(async()=> (await targets()).find(t=>t.type==='service_worker'&&t.url.endsWith('/background/workspace-fixture.js')),'installed extension worker');
  const extensionOrigin=new URL(worker.url).origin==='null'?worker.url.slice(0,worker.url.indexOf('/background/')):new URL(worker.url).origin;
- const workerCall=await connect(worker.webSocketDebuggerUrl);
- await workerCall('Runtime.enable');await workerCall('Runtime.runIfWaitingForDebugger');
- await until(()=>evaluate(workerCall,"typeof globalThis.fixtureOpen==='function'"),'worker module initialized');
- const open=()=>evaluate(workerCall,'fixtureOpen()');
+ // Exercise the real extension APIs from an owned extension page. A worker
+ // target can be advertised before its module's evaluation context is ready.
+ const harness=await until(async()=> (await targets()).find(t=>t.type==='page'),'harness target');
+ const workerCall=await connect(harness.webSocketDebuggerUrl);
+ await workerCall('Page.navigate',{url:extensionOrigin+'/fixture-harness.html'});
+ await until(()=>evaluate(workerCall,"typeof globalThis.fixtureOpen==='function'"),'extension harness initialized');
+ const open=()=>evaluate(workerCall,'globalThis.fixtureOpen()');
  const first=await open();
  async function page(){const t=await until(async()=> (await targets()).find(t=>t.type==='page'&&t.url===extensionOrigin+'/popup/popup.html'),'workspace page');return connect(t.webSocketDebuggerUrl)}
  let ui=await page();
@@ -66,9 +72,9 @@ try{
  await until(()=>evaluate(ui,`!document.querySelector('[data-auth-referral-field]').hidden`),'referral field');
  check(await evaluate(ui,`(()=>{const t=document.querySelector('[data-auth-referral-field] span').getBoundingClientRect(),i=document.querySelector('[data-auth-referral]').getBoundingClientRect();return i.top>=t.bottom+6})()`),'referral label above input');
  const away=await evaluate(workerCall,`chrome.windows.create({url:chrome.runtime.getURL('fixture-away.html'),type:'normal',focused:true}).then(w=>w.id)`);
- await evaluate(workerCall,'fixtureRestart()');check(await open()===first,'worker restart reuses the same window');
+ await evaluate(workerCall,'globalThis.fixtureRestart()');check(await open()===first,'worker restart reuses the same window');
  check(await evaluate(ui,`window.fixtureMarker==='same-document'&&document.querySelector('[data-auth-panel]').dataset.authScreen==='register'&&document.querySelector('[data-auth-password]').value==='workspace-private-password'&&document.querySelector('[data-auth-referral]').value==='A'.repeat(32)`),'registration retains step, password and referral while copying elsewhere');
- check(await evaluate(workerCall,'fixtureCalls.register===0'),'focus restoration never submits registration');
+ check(await evaluate(workerCall,"chrome.runtime.sendMessage({type:'fixture-stats'}).then(c=>c.register===0)"),'focus restoration never submits registration');
  await evaluate(ui,`document.querySelector('[data-auth-form]').requestSubmit();true`);
  await until(()=>evaluate(ui,`document.querySelector('[data-auth-panel]').dataset.authScreen==='verify'`),'verification step');
  await evaluate(workerCall,`chrome.windows.remove(${first})`);await open();ui=await page();
@@ -87,7 +93,7 @@ try{
  check(await evaluate(ui,`window.fixtureMarker==='forms-and-file'&&document.querySelector('[data-upload-file]').files.length===1&&document.querySelector('[data-auth-promo-panel] input').value==='FIXTURE-CODE'&&document.querySelector('[data-support-description]').value==='Unfinished support text'&&!document.querySelector('[data-suggest-panel]').hidden`),'upload file, promo, support and suggestion survive leaving the window');
  check(await evaluate(workerCall,`chrome.windows.getAll({populate:true,windowTypes:['popup']}).then(ws=>ws.filter(w=>w.tabs?.some(t=>t.url===chrome.runtime.getURL('popup/popup.html'))).length===1)`),'exactly one workspace exists');
  check(await evaluate(ui,`!document.querySelector('[data-upload-rights]').checked&&window.fixturePosts===0`),'focus never grants rights or sends a form');
- check(await evaluate(workerCall,'fixtureCalls.register===1&&fixtureCalls.verify===1'),'requests are never repeated on focus');
+ check(await evaluate(workerCall,"chrome.runtime.sendMessage({type:'fixture-stats'}).then(c=>c.register===1&&c.verify===1)"),'requests are never repeated on focus');
  await evaluate(workerCall,`chrome.windows.remove(${id});chrome.windows.remove(${away});true`);
  console.log('Installed Chrome workspace PASS: one window, worker restart, retained registration/password/referral/file/promo/support/suggestion, label geometry, code-note typography and no duplicate submissions');
 }finally{
