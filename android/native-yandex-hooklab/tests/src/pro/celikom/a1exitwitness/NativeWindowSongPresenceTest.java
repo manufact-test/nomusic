@@ -29,6 +29,19 @@ public final class NativeWindowSongPresenceTest {
         int count(){return calls.size();}
     }
 
+    private static final class AsyncMetadataRequest {
+        final String path;
+        final NativeWindowSongPresence.MetadataReply callback;
+        boolean delivered;
+        AsyncMetadataRequest(String path,NativeWindowSongPresence.MetadataReply callback) {
+            this.path=path;this.callback=callback;
+        }
+        void done(String publisher,String status,String error) {
+            if(delivered)throw new AssertionError("Double completion of one HTTP attempt");
+            delivered=true;callback.done(publisher,status,error);
+        }
+    }
+
     private static String status(NativeWindowSongPresence c) {return c.view().status;}
     private static void checking(NativeWindowSongPresence c) {
         check("checking".equals(status(c))&&c.view().refreshing,
@@ -642,6 +655,133 @@ public final class NativeWindowSongPresenceTest {
                 NativeWindowSongPresence.selectedVersionStatus(
                     "none","unknown",false,false),false,true,true,false,true,true,false),
             "A1-488: checked My Wave NONE retains existing contribution CTA semantics");
+
+        // A1-489: actual HONOR 50 v24025614 took 24 serial HTTP attempts
+        // over ~3544 ms for «Крылья (Другая версия)». Preserve the same
+        // full 24-candidate strict-edition proof, but in four in-flight
+        // status-only reads instead of blocking the UI on 24 serial reads.
+        final java.util.ArrayList<AsyncMetadataRequest> asyncRequests=
+            new java.util.ArrayList<>();
+        final int[] asyncReplies={0};
+        final String[] asyncResult={null,null,null};
+        NativeWindowSongPresence.resolveMetadata((path,callback)->
+                asyncRequests.add(new AsyncMetadataRequest(path,callback)),
+            "Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ",
+            "Холодно",284400,(id,result,error)->{
+                asyncReplies[0]++;
+                asyncResult[0]=id;asyncResult[1]=result;asyncResult[2]=error;
+            });
+        check(asyncRequests.size()==1&&asyncReplies[0]==0,
+            "A1-489 only raw exact probe is authorized before canonical fanout");
+        check(asyncRequests.get(0).path.equals(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ",
+                    "Холодно",284400)),
+            "A1-489 exact displayed tuple remains the first status query");
+        asyncRequests.get(0).done(null,"unknown","not_indexed");
+        check(asyncRequests.size()==5,
+            "A1-489 raw NOT_INDEXED begins exactly four bounded status probes");
+        final String matchingEdition=NativeWindowSongPresence.metadataStatusPath(
+            "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","Холодно",284400);
+        int waves=0;
+        int found=0;
+        for(int guard=0;guard<100&&asyncReplies[0]==0;guard++) {
+            java.util.ArrayList<AsyncMetadataRequest> wave=new java.util.ArrayList<>();
+            for(AsyncMetadataRequest request:asyncRequests)
+                if(!request.delivered)wave.add(request);
+            check(!wave.isEmpty()&&wave.size()<=4,
+                "A1-489 never sends more than four HTTP metadata reads in flight");
+            // Reverse-order callbacks ensure success is not tied to FIFO.
+            java.util.Collections.reverse(wave);
+            for(AsyncMetadataRequest request:wave) {
+                if(request.path.equals(matchingEdition)) {
+                    found++;
+                    request.done("50163063","approved","");
+                }else request.done(null,"unknown","not_indexed");
+                int pending=0;
+                for(AsyncMetadataRequest outstanding:asyncRequests)
+                    if(!outstanding.delivered)pending++;
+                check(pending<=4,"A1-489 bounded async fanout remains <=4");
+            }
+            waves++;
+        }
+        check(found==1&&asyncReplies[0]==1
+                &&"50163063".equals(asyncResult[0])
+                &&"approved".equals(asyncResult[1])
+                &&"".equals(asyncResult[2]),
+            "A1-489 24 unordered responses must retain ONE approved exact edition");
+        check(asyncRequests.size()==krilyaPaths.length
+                &&asyncRequests.size()>=20&&waves<=8,
+            "A1-489 24 metadata requests complete in no more than eight virtual waves");
+        check(!java.util.Arrays.asList(krilyaPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Крылья","SLIMUS, Ай-Q","Мимими",272700)),
+            "A1-489 no aliasing across different Крылья album/artist/duration");
+
+        // A conflicting canonical alias must never turn approved or NONE:
+        // two positive responses from different metadata permutations are
+        // ambiguous, including when the callbacks arrive in reverse order.
+        final java.util.ArrayList<AsyncMetadataRequest> ambiguousRequests=
+            new java.util.ArrayList<>();
+        final int[] ambiguousReplies={0};
+        final String[] ambiguousFinal={null,null,null};
+        NativeWindowSongPresence.resolveMetadata((path,callback)->
+                ambiguousRequests.add(new AsyncMetadataRequest(path,callback)),
+            "Несколько исполнителей","А, Б, В","Альбом",185000,
+            (id,result,error)->{
+                ambiguousReplies[0]++;
+                ambiguousFinal[0]=id;
+                ambiguousFinal[1]=result;
+                ambiguousFinal[2]=error;
+            });
+        ambiguousRequests.get(0).done(null,"unknown","not_indexed");
+        check(ambiguousRequests.size()==5,
+            "A1-489 conflicting responses run with bounded four read window");
+        ambiguousRequests.get(2).done("8001","approved","");
+        ambiguousRequests.get(1).done("8002","none","");
+        check(ambiguousReplies[0]==1&&ambiguousFinal[0]==null
+                &&"unknown".equals(ambiguousFinal[1])
+                &&"ambiguous".equals(ambiguousFinal[2]),
+            "A1-489 conflicting edition/artist aliases MUST fail closed");
+        ambiguousRequests.get(3).done(null,"unknown","not_indexed");
+        ambiguousRequests.get(4).done(null,"unknown","not_indexed");
+        check(ambiguousReplies[0]==1,
+            "A1-489 slow callbacks after an ambiguous terminal result cannot replay it");
+
+        // The raw exact result remains immediate, without any extra requests.
+        final java.util.ArrayList<AsyncMetadataRequest> rawRequests=
+            new java.util.ArrayList<>();
+        final int[] rawReplies={0};
+        NativeWindowSongPresence.resolveMetadata((path,callback)->
+                rawRequests.add(new AsyncMetadataRequest(path,callback)),
+            "Точный трек","Автор","Альбом",205000,
+            (id,result,error)->{
+                rawReplies[0]++;
+                check("approved".equals(result)&&"12345".equals(id),
+                    "A1-489 raw exact metadata status is authoritative");
+            });
+        rawRequests.get(0).done("12345","approved","");
+        check(rawRequests.size()==1&&rawReplies[0]==1,
+            "A1-489 exact match must not create parallel or duplicated requests");
+
+        // Transport failure after raw miss must stop with UNKNOWN, not enable
+        // upload; late concurrent responses cannot reopen the callback.
+        final java.util.ArrayList<AsyncMetadataRequest> failureRequests=
+            new java.util.ArrayList<>();
+        final int[] failures={0};
+        NativeWindowSongPresence.resolveMetadata((path,callback)->
+                failureRequests.add(new AsyncMetadataRequest(path,callback)),
+            "Сетевая ошибка","А, Б","Альбом",220000,(id,result,error)->{
+                failures[0]++;
+                check(id==null&&"http_5xx".equals(error),
+                    "A1-489 transport failures must stay fail-closed");
+            });
+        failureRequests.get(0).done(null,"unknown","not_indexed");
+        failureRequests.get(1).done(null,null,"http_5xx");
+        for(int i=2;i<failureRequests.size();i++)
+            failureRequests.get(i).done(null,"unknown","not_indexed");
+        check(failures[0]==1,
+            "A1-489 callback after cancelled asynchronous fanout is delivered once");
 
         final int[] ownerAliasedFallback={0};
         NativeWindowSongPresence.Provider ownerAliases=new NativeWindowSongPresence.Provider() {
