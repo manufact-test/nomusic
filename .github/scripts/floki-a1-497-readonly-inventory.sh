@@ -17,3 +17,49 @@ fi
 for svc in celikom-android-customer-stable.timer celikom-android-stable-owner.timer celikom-windows-signed-root-consumer.timer; do
   printf 'A1_497_REMOTE_TIMER %s %s\n' "$svc" "$(systemctl is-active "$svc" 2>/dev/null || true)"
 done
+
+echo A1_497_DEEP_PREFLIGHT_START
+/usr/sbin/nginx -t >/dev/null 2>&1 && echo A1_497_NGINX_SYNTAX_PASS
+for p in \
+  /srv/celikom/ci-runner/runner \
+  /srv/celikom/ci-runner/runner/celikom-a1-497-spool \
+  /srv/celikom-releases/private \
+  /srv/celikom-releases/private/android-a1 \
+  /srv/celikom-releases/public/android-a1-stable \
+  /root/celikom-secrets \
+  /etc/nginx/celikom-a1-owner.htpasswd \
+  /usr/local/lib/celikom-android-a1/consumer.py \
+  /etc/systemd/system/celikom-android-a1-497.timer \
+  /srv/celikom-site/celikom-private/app/src/CmsV10OwnerMotion.php \
+  /srv/celikom-site/public_html/admin/index.php; do
+  if test -e "$p" || test -L "$p"; then
+    stat -c 'A1_497_GATE path=%n kind=%F owner=%U:%G mode=%a' "$p"
+  else
+    printf 'A1_497_GATE_MISSING path=%s\n' "$p"
+  fi
+done
+conf=/etc/nginx/sites-available/celikom-site-https
+for marker in \
+  '    # END CELIKOM OWNER DOWNLOADS' \
+  'auth_basic "CELIKOM private review";' \
+  'auth_basic_user_file' \
+  'location = /downloads/windows/CELIKOM-Windows-latest.exe'; do
+  if grep -Fq "$marker" "$conf"; then echo A1_497_INSTALL_MARKER_PRESENT; else echo A1_497_INSTALL_MARKER_MISSING; fi
+done
+if test -e /srv/celikom-site/celikom-private/app/src/CmsV10OwnerMotion.php; then
+  sha256sum /srv/celikom-site/celikom-private/app/src/CmsV10OwnerMotion.php | awk '{print "A1_497_LIVE_RENDERER_SHA256="$1}'
+fi
+if test -e /srv/celikom-site/public_html/admin/index.php; then
+  sha256sum /srv/celikom-site/public_html/admin/index.php | awk '{print "A1_497_LIVE_ADMIN_SHA256="$1}'
+fi
+for endpoint in \
+  / \
+  /downloads/android/a1-owner/latest.apk \
+  /updates/android/a1-stable.json \
+  /downloads/windows/CELIKOM-Windows-stable.exe; do
+  code=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "https://celikom.com$endpoint" || true)
+  printf 'A1_497_LOCAL_HTTPS path=%s status=%s\n' "$endpoint" "$code"
+done
+printf 'A1_497_MIRROR_FEATURE_SHA='
+git -c safe.directory=/home/celikom-mirror/github-mirror.git --git-dir=/home/celikom-mirror/github-mirror.git rev-parse --verify refs/heads/feature/android-main-update-center-20261220
+echo A1_497_DEEP_PREFLIGHT_DONE
