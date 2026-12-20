@@ -98,8 +98,17 @@ jobs:
           echo "A1_490_NEW_SOURCE_BYTES=$(wc -c < "$dir/new.json")"
           python3 - "$dir/old.json" "$dir/new.json" <<'PY'
           import json,sys
-          old=json.load(open(sys.argv[1],encoding="utf-8"))
-          new=json.load(open(sys.argv[2],encoding="utf-8"))
+          def read_remote_json(path):
+              raw=open(path,encoding="utf-8").read()
+              # The restricted Floki maintenance shell prints a benign prelude.
+              start=raw.find('[{"yid":')
+              if start<0:
+                  print("A1_490_PARITY_RESPONSE_MISSING_JSON_ARRAY bytes="+str(len(raw)))
+                  raise SystemExit(2)
+              data,_=json.JSONDecoder().raw_decode(raw,start)
+              return data
+          old=read_remote_json(sys.argv[1])
+          new=read_remote_json(sys.argv[2])
           o={str(r["yid"]):r for r in old};n={str(r["yid"]):r for r in new}
           if len(o)!=len(old) or len(n)!=len(new):raise SystemExit("A1_490_PARITY_DUPLICATE_YANDEX_ID_REFUSED")
           common=set(o)&set(n);oldonly=set(o)-set(n);newonly=set(n)-set(o)
