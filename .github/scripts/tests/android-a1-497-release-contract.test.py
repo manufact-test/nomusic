@@ -57,7 +57,7 @@ class ReleaseContractTest(unittest.TestCase):
             result=self.fake_run(args,**kwargs)
             return types.SimpleNamespace(stdout=result.stdout.replace(module.PKG,"pro.celikom.nativeprobe"))
         with patch.object(module.subprocess,"run",side_effect=wrong):
-            with self.assertRaisesRegex(ValueError,"PACKAGE_VERSION"):
+            with self.assertRaisesRegex(ValueError,"WRONG_PACKAGE"):
                 module.verify(self.apk,self.provenance,123,self.sha,"apksigner","aapt")
     def test_wrong_signer(self):
         def wrong(args,**kwargs):
@@ -77,7 +77,7 @@ class ReleaseContractTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):self.verify()
     def test_legacy_version(self):
         self.proof["version_code"]="24025621";self.dump()
-        with self.assertRaisesRegex(ValueError,"PACKAGE_VERSION"):self.verify()
+        with self.assertRaisesRegex(ValueError,"WRONG_PROVENANCE_VERSION"):self.verify()
     def test_corrupted_apk(self):
         self.apk.write_bytes(b"b"*1048576)
         with self.assertRaisesRegex(ValueError,"APK_HASH"):self.verify()
