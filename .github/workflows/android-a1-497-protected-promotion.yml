@@ -51,6 +51,46 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/android-a1-497-protected-approval.py \
             --phase record --request .github/release/android-a1-497-promotion-request.json
+          # Leave the short-lived GITHUB_TOKEN available to root on this same
+          # Floki host only while the independently verified promotion completes.
+          # No long-lived token is created, printed or committed.
+          python3 - <<'PY'
+          import json,os,pathlib,stat,time,secrets
+          req=json.load(open('.github/release/android-a1-497-promotion-request.json'))
+          root=pathlib.Path('/srv/celikom/ci-runner/runner/.celikom-a1-497-approvals')
+          root.mkdir(mode=0o700,exist_ok=True)
+          st=root.lstat()
+          assert stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700
+          run=os.environ['GITHUB_RUN_ID']
+          token=os.environ['GH_TOKEN']
+          assert run.isdecimal() and len(token)>16
+          final=root/('a1-'+run+'.token')
+          temporary=root/('.a1-'+secrets.token_hex(12)+'.tmp')
+          fd=os.open(temporary,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+          try:
+              with os.fdopen(fd,'wb') as stream:
+                  stream.write(token.encode('ascii'))
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              os.replace(temporary,final)
+              accepted=pathlib.Path('/srv/celikom-releases/public/android-a1-stable/accepted.json')
+              for i in range(90):
+                  try:
+                      s=accepted.lstat()
+                      assert stat.S_ISREG(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022
+                      data=json.loads(accepted.read_bytes())
+                      if data.get('https_verified') is True and data.get('versionCode')==req['version_code'] and data.get('sha256')==req['sha256'] and data.get('sourceRun')==req['source_run']:
+                          print('A1_497_ROOT_ACCEPTED_EXACT_OWNER_APPROVED_SHA',req['version_code'],req['sha256'])
+                          break
+                  except FileNotFoundError:
+                      pass
+                  time.sleep(8)
+              else:
+                  raise RuntimeError('A1_497_ROOT_PUBLICATION_NOT_CONFIRMED')
+          finally:
+              final.unlink(missing_ok=True)
+              temporary.unlink(missing_ok=True)
+          PY
           echo "A1_497_PROTECTED_OWNER_APPROVAL_RECORDED_SAME_SIGNED_APK_NO_REBUILD" >> "$GITHUB_STEP_SUMMARY"
   verify-live-stable:
     name: Verify accepted Android A1 stable feed and unchanged signed APK over HTTPS
