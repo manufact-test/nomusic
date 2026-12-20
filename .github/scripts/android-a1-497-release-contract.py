@@ -43,8 +43,10 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
           and proof.get("install_mode")=="UPDATE_EXISTING"
           and proof.get("native_runtime_tested") is False
           and proof.get("product_release") is False,"PROVENANCE_INVALID")
-    check(proof.get("apk")==apk.name and re.fullmatch(
-          r"CELIKOM-A1-497-24025622-[A-Z0-9-]+\.apk",apk.name) is not None,"APK_NAME")
+    match=re.fullmatch(r"CELIKOM-A1-497-(24025[0-9]{3})-UPDATE-CENTER-OWNER-CANDIDATE\.apk",apk.name)
+    check(match is not None and proof.get("apk")==apk.name,"APK_NAME")
+    code=int(match.group(1))
+    check(24025622<=code<=24025799,"VERSION_RANGE")
     size,digest=hash_file(apk)
     check(size==proof.get("apk_size") and
           digest==proof.get("apk_sha256") and digest==sha256,"APK_HASH")
@@ -60,14 +62,13 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
     sdk=re.search(r"(?m)^sdkVersion:'(\d+)'\s*$",badge)
     check(pkg is not None,"AAPT_BADGING_MISSING")
     check(pkg.group(1)==PKG,"WRONG_PACKAGE")
-    check(pkg.group(2)=="24025622","WRONG_VERSION_CODE")
+    check(pkg.group(2)==str(code),"WRONG_VERSION_CODE")
     # Outer clone updates *only* versionCode; the publisher's versionName remains untouched.
     check(0<len(pkg.group(3))<=128,"UPSTREAM_VERSION_NAME_INVALID")
-    check(str(proof.get("version_code"))=="24025622","WRONG_PROVENANCE_VERSION")
-    check(str(proof.get("source_version_code"))=="24025622","WRONG_SOURCE_VERSION")
+    check(str(proof.get("version_code"))==str(code),"WRONG_PROVENANCE_VERSION")
+    check(str(proof.get("source_version_code"))==str(code),"WRONG_SOURCE_VERSION")
     check(sdk is not None and 21<=int(sdk[1])<=35,"MIN_SDK")
     check(hash_file(apk)==(size,digest),"APK_CHANGED_AFTER_VERIFICATION")
-    code=24025622
     return {"schemaVersion":1,"enabled":True,"channel":"stable",
             "packageName":PKG,"signerSha256":CERT,"versionCode":code,
             "versionName":str(code),"sizeBytes":size,"apkSha256":digest,
