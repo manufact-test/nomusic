@@ -1,3 +1,29 @@
+## Owner scope expansion — NOT a completed referral release
+
+Later in this conversation the owner requires WORKING shared-account friend
+bonuses and a separate display below song bonuses, across extension, Windows
+and Android. The earlier text-only scope below is superseded. Source
+`cde0773b89a1bcff15708b73326cccc7aae10dba` is preliminary UI work only; no
+0.4.110 owner approval/download delivery has been performed. Do NOT report
+friend rewards ready or deliver this alone as the requested completed feature.
+
+Issue #13 and docs/decisions/CHECKPOINT-2026-10-11.md specify three distinct
+friends with first verified real payment -> 50% for 12 months/periods.
+Registration/trial/promo are not paid qualification. Issue #12 still records
+the real-payment dependency; the live Application has no provider adapter
+registered. Current feature flags are referrals=false, rewards=true.
+
+Two concrete unanswered business rules were asked through async user input:
+1. Friend 50% with song rewards: maximum of the two, or additive capped at100%?
+2. Each following group of three paid friends adds twelve months, or one reward
+   per account only?
+Do not invent these terms. Continue independent preparation/audit while waiting;
+do not issue/apply financial rewards until terms and trusted payment input exist.
+
+See docs/api/REFERRAL-ACCOUNT-BONUSES.md for verified current and required shared
+contract. No runtime server/client-platform changes beyond the preliminary
+extension typography were made. Working installed owner version remains0.4.109.
+
 # Extension 0.4.110 — benefits typography and referral verification
 
 20 December 2026. Owner asks to verify whether friend bonuses appear in Bonuses
