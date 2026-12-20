@@ -58,11 +58,13 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
                          check=True,capture_output=True,text=True,timeout=100).stdout
     pkg=re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",badge)
     sdk=re.search(r"(?m)^sdkVersion:'(\d+)'\s*$",badge)
-    check(pkg is not None and pkg.group(1)==PKG and
-          pkg.group(2)=="24025622" and
-          re.fullmatch(r"[A-Za-z0-9._-]{1,60}",pkg.group(3)) is not None and
-          str(proof.get("version_code"))=="24025622" and
-          str(proof.get("source_version_code"))=="24025622","PACKAGE_VERSION")
+    check(pkg is not None,"AAPT_BADGING_MISSING")
+    check(pkg.group(1)==PKG,"WRONG_PACKAGE")
+    check(pkg.group(2)=="24025622","WRONG_VERSION_CODE")
+    # Outer clone updates *only* versionCode; the publisher's versionName remains untouched.
+    check(0<len(pkg.group(3))<=128,"UPSTREAM_VERSION_NAME_INVALID")
+    check(str(proof.get("version_code"))=="24025622","WRONG_PROVENANCE_VERSION")
+    check(str(proof.get("source_version_code"))=="24025622","WRONG_SOURCE_VERSION")
     check(sdk is not None and 21<=int(sdk[1])<=35,"MIN_SDK")
     check(hash_file(apk)==(size,digest),"APK_CHANGED_AFTER_VERIFICATION")
     code=24025622
