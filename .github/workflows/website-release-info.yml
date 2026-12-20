@@ -6,6 +6,9 @@ on:
       - 'website/app/src/WindowsReleaseInfo.php'
       - 'website/app/src/AndroidReleaseInfo.php'
       - 'website/tests/AndroidReleaseInfoTest.php'
+      - 'website/app/src/AndroidOwnerReleaseInfo.php'
+      - 'website/tests/AndroidOwnerReleaseInfoTest.php'
+      - 'website/public/admin/index.php'
       - 'website/app/src/CmsV10OwnerMotion.php'
       - 'website/tests/WindowsReleaseInfoTest.php'
       - '.github/workflows/website-release-info.yml'
@@ -14,6 +17,9 @@ on:
       - 'website/app/src/WindowsReleaseInfo.php'
       - 'website/app/src/AndroidReleaseInfo.php'
       - 'website/tests/AndroidReleaseInfoTest.php'
+      - 'website/app/src/AndroidOwnerReleaseInfo.php'
+      - 'website/tests/AndroidOwnerReleaseInfoTest.php'
+      - 'website/public/admin/index.php'
       - 'website/app/src/CmsV10OwnerMotion.php'
       - 'website/tests/WindowsReleaseInfoTest.php'
       - '.github/workflows/website-release-info.yml'
@@ -35,6 +41,9 @@ jobs:
       - run: |
           php -l website/app/src/WindowsReleaseInfo.php
           php -l website/app/src/AndroidReleaseInfo.php
+          php -l website/app/src/AndroidOwnerReleaseInfo.php
+          php -l website/public/admin/index.php
+          php website/tests/AndroidOwnerReleaseInfoTest.php
           php website/tests/AndroidReleaseInfoTest.php
           php -l website/app/src/CmsV10OwnerMotion.php
           php website/tests/WindowsReleaseInfoTest.php
