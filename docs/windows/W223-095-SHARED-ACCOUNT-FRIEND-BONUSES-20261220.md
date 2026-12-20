@@ -61,3 +61,9 @@ Before approval/publicHTTPS proof, public latest stays.94/41 and website labels
 stay.94. After approval observe the SAME publication run through successful public
 HTTPS/full installer hash verification, then update website3version labels and
 ask owner to use ordinary in-app.94->.95 update. Do not rebuild or manual-overlay.
+
+Protected dispatcher50613776486 SUCCESS fromdd09c2eeb40e8961e0a563aa1ca105f5a7a8ad76.
+Requested publication50613813432 (workflow_dispatch), reusing owner50613281588.
+Review/run URL:https://github.com/manufact-test/nomusic/actions/runs/50613813432.
+At this checkpoint prepare is running, publication not yet live. Await existing
+windows-stable-production approval; observe the SAME run after approval.
