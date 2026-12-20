@@ -16,7 +16,9 @@ confirmed account display via existing error handling. Account reset clears all
 three text blocks; existing account epoch rejects late responses after logout.
 Each label measures wrapped text height using the actual account content width,
 and the accordion reserves that same height. Referral generation/copy remain
-explicit user actions. Removed obsolete unconditional payment-unavailable text.
+explicit user actions. Reset also re-enables the code action after account change
+while code creation is pending; a stale response cannot leave the new account
+button disabled. Removed obsolete unconditional payment-unavailable text.
 
 No provider/checkout activation or entitlement/audio/native/restart changes.
 Payment application is owned by shared backend; this UI reports server balances.

@@ -192,6 +192,7 @@ public sealed partial class MainWindow
         _compactBenefitsAvailable = false;
         _compactReferralsEnabled = false;
         _compactBenefitsCodeValue = "";
+        _compactBenefitsAction.Enabled = true;
         _compactBenefitsProgress.Text = "";
         _compactBenefitsRewards.Text = "";
         _compactBenefitsFriends.Text = "";
