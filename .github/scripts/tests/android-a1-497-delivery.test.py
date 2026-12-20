@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""A1-497 fail-closed Android release tests, no network/Floki access."""
+import importlib.util
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import types
+
+ROOT=Path(__file__).resolve().parents[1]
+def load(name,filename):
+    spec=importlib.util.spec_from_file_location(name,ROOT/filename)
+    obj=importlib.util.module_from_spec(spec);spec.loader.exec_module(obj)
+    return obj
+
+root=load("a1497root","floki-a1-497-release-root.py")
+spool=load("a1497spool","floki-a1-497-spool.py")
+
+def fixture():
+    digest="a"*64;code=24025622
+    m={"schemaVersion":1,"enabled":True,"channel":"stable",
+       "packageName":root.PKG,"signerSha256":root.CERT,
+       "versionCode":code,"versionName":str(code),"sizeBytes":1048576,
+       "apkSha256":digest,"minSdk":29,
+       "apkUrl":root.ORIGIN+f"/releases/android/a1/{code}-{digest}.apk",
+       "notesRu":"Обновление CELIKOM"}
+    proof={"schema":1,"distribution_only":True,
+           "source_repository":"manufact-test/nomusic",
+           "source_branch":"feature/android-main-update-center-20261220",
+           "workflow_run_id":50664336133,"workflow_run_attempt":1,
+           "source_commit":"5e3f120d9be58deba6332ab343a5590823ae5671",
+           "owner_signer_verified":True,"owner_signer_sha256":root.CERT,
+           "install_mode":"UPDATE_EXISTING","product_release":False,
+           "source_version_code":str(code),"apk_sha256":digest,
+           "apk_size":m["sizeBytes"],
+           "apk":f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"}
+    return m,proof
+
+class A1ReleaseTests(unittest.TestCase):
+    def test_owner_signed_manifest_accepts_exact_package(self):
+        m,proof=fixture()
+        self.assertEqual(root.validate(m,proof),(24025622,"a"*64,proof["apk"]))
+        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025622,"a"*64))
+    def test_owner_manifest_not_a_stable_feed(self):
+        m,_=fixture()
+        owner=root.make_owner_manifest(m)
+        self.assertEqual(owner["channel"],"owner")
+        self.assertEqual(owner["apkUrl"],f'https://celikom.com/downloads/android/a1-owner/24025622-{"a"*64}.apk')
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):
+            root.validate(owner,fixture()[1])
+    def test_legacy_package_never_accepted(self):
+        m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
+        with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,p,p["apk"])
+    def test_unknown_signer_rejected(self):
+        m,p=fixture();m["signerSha256"]="f"*64
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
+    def test_wrong_immutable_url_rejected(self):
+        m,p=fixture();m["apkUrl"]="https://example.com/evil.apk"
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
+    def test_unsigned_or_public_build_rejected(self):
+        m,p=fixture();p["product_release"]=True
+        with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):root.validate(m,p)
+        with self.assertRaisesRegex(ValueError,"PROVENANCE"):spool.validate(m,p,p["apk"])
+    def test_wrong_source_commit_and_older_code_rejected(self):
+        m,p=fixture();p["source_version_code"]="24025621"
+        with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):root.validate(m,p)
+        m,p=fixture();m["versionCode"]=24025621
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
+    def test_approved_marker_requires_exact_fields(self):
+        with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
+                returncode=0,stdout=json.dumps({"schema":1,"channel":"stable","approved":None}).encode())):
+            self.assertIsNone(root.approved())
+        marker={"schema":1,"channel":"stable","approved":{
+            "version_code":24025622,"sha256":"a"*64,"source_run":50664336133,
+            "owner_accepted":True}}
+        with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
+                returncode=0,stdout=json.dumps(marker).encode())):
+            self.assertEqual(root.approved()["sha256"],"a"*64)
+        marker["approved"]["owner_accepted"]=False
+        with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
+                returncode=0,stdout=json.dumps(marker).encode())):
+            with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
+    def test_spool_copy_and_tamper(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)
+            sp=base/"spool"
+            m,p=fixture()
+            apk=base/p["apk"]
+            apk.write_bytes(b"X"*1048576)
+            digest=hashlib.sha256(apk.read_bytes()).hexdigest()
+            p["apk_sha256"]=digest;m["apkSha256"]=digest
+            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025622-{digest}.apk'
+            man=base/"manifest.json";proof=base/"BUILD-PROVENANCE.json"
+            man.write_text(json.dumps(m));proof.write_text(json.dumps(p))
+            target=spool.stage(apk,man,proof,sp)
+            self.assertTrue((target/apk.name).is_file())
+            self.assertEqual(spool.stage(apk,man,proof,sp),target)
+            apk.write_bytes(b"Y"*1048576)
+            with self.assertRaisesRegex(ValueError,"SIGNED_APK_HASH"):
+                spool.stage(apk,man,proof,sp)
+    def test_no_windows_or_legacy_nginx_mutation(self):
+        installer=(ROOT/"floki-a1-497-install.sh").read_text()
+        self.assertIn("A1-497 ISOLATED OWNER AND STABLE ROUTES",installer)
+        self.assertIn("auth_basic off;",installer)
+        self.assertIn("auth_basic_user_file",installer)
+        self.assertIn("A1_497_UNAPPROVED_STABLE_FEED_VISIBLE",installer)
+        self.assertNotIn("CELIKOM-Windows-stable.exe",installer)
+
+if __name__=="__main__":unittest.main()
