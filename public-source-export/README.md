@@ -16,7 +16,7 @@ The upstream source archive is generated separately by the review workflow; **it
 
 ## Excluded from this candidate
 
-Independently authored CELIKOM Android-module code, module-specific generators, private build infrastructure, service code, assets, credentials, signing keys, application binaries, and development history are excluded. Their absence is a scoped review decision, **not** a settled determination that GPLv3 excludes the embedded module.
+CELIKOM Android-module Java sources, generated sources and related build inputs are **not included in this narrow review candidate**. This is **not a legally approved exclusion**. Based on the actual embedded runtime loading and hook callbacks, the conservative GPL combined-work treatment requires them in a future complete source delivery unless a defensible independent-work determination or applicable additional permission is established. The review candidate **must not be published as a complete GPL disclosure**. Independent service infrastructure, credentials, signing keys, and unrelated development history are not part of this source candidate.
 
 ## Before distribution
 

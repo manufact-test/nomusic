@@ -21,7 +21,11 @@
     "license_scope": "UNRESOLVED",
     "source_in_candidate": false,
     "generated_classes_in_candidate": false,
-    "private_module_source_preserved_in_development_repository": true
+    "private_module_source_preserved_in_development_repository": true,
+    "legal_analysis": "INTEGRATED_PLUGIN_WITH_INTIMATE_RUNTIME_INTERACTION",
+    "conservative_disclosure_assumption": "INCLUDE_CORRESPONDING_MODULE_SOURCE_UNLESS_INDEPENDENCE_PROVEN",
+    "current_missing_source_is_release_blocker": true,
+    "no_linking_exception_verified_for_pinned_lspatch": true
   },
   "module_license_scope": "UNRESOLVED",
   "upstream_full_source_delivered": false,
@@ -31,7 +35,9 @@
     "publication_privacy_approved": false
   },
   "pending": [
-    "DETERMINE_GPL_COMBINED_WORK_SCOPE",
+    "MODULE_SOURCE_REQUIRED_UNDER_CONSERVATIVE_COMBINED_WORK_ANALYSIS",
+    "GENERATED_MODULE_SOURCES_AND_NEEDED_BUILD_INPUTS_UNVERIFIED",
+    "INDEPENDENCE_OR_EXCEPTION_REQUIRES_LEGAL_EVIDENCE",
     "VERIFY_NO_REQUIRED_MODIFIED_UPSTREAM_COMPONENTS",
     "VERIFY_CORRESPONDING_SOURCE_BUILD_INSTALL_SCRIPTS",
     "AUDIT_NESTED_UPSTREAM_LICENSE_NOTICES",

@@ -37,3 +37,26 @@
 По закреплённым исходным коммитам: LSPlant и LSPlt — LGPLv3; fmt — MIT; xz-embedded — permissive ISC-style; Dobby, libxposed/service, libxposed/api, Apache Commons Lang — Apache-2.0; ManifestEditor содержит Apache-2.0 statement в README. Исходный архив сохраняет оригинальные LICENSE/COPYING/NOTICE/README. CI дополнительно проверяет их наличие. Проверка всех вложенных транзитивных notices остаётся перед релизом.
 
 Рекурсивные зависимости LSPlant дополнительно сверены: doxygen-awesome-css (MIT), DexBuilder (LGPLv3), parallel-hashmap (Apache-2.0), соответствующие LICENSE сохраняются в source tarball и проверяются CI.
+
+
+## Итоговая правовая оценка после проверки runtime — 21.12.2026
+
+**Практическое решение: не считать собственный Xposed-модуль исключённым из GPL Corresponding Source.** Для соблюдения GPLv3 без непроверенной трактовки принимаем **консервативную гипотезу единой программы**, пока нет обоснованного заключения о независимости либо применимого дополнительного разрешения от всех необходимых правообладателей.
+
+Основания непосредственно по исходникам:
+1. `share/android/src/main/java/org/lsposed/lspatch/util/ModuleLoader.java` в pinned LSPatch v1.2-487 читает embedded module APK, собирает `ModuleCode` и DEX.
+2. `patch-loader/src/main/java/org/lsposed/lspatch/service/LocalApplicationService.java` извлекает модули из `assets/lspatch/modules` и подаёт их runtime.
+3. `patch-loader/src/main/java/org/lsposed/lspatch/loader/LSPApplication.java` вызывает `Startup.initXposed`, `bootstrapXposed`, `loadModulesAndDeliver` и запускает Xposed lifecycle в одном процессе.
+4. Собственный Java entry `ExitCallsiteWitness extends XposedModule`, использует `XposedInterface`, runtime hooks и объекты приложения. Его отдельная сборка и Apache-2.0 `compileOnly` API не исключают совместное произведение.
+5. Специального linking exception для такой комбинации в проверенном pinned `JingMatrix/LSPatch` LICENSE и README не обнаружено.
+
+Официальные основания:
+- GPLv3 §1 (Corresponding Source: все необходимые исходники, интерфейсы, build/install scripts и связанные модули при тесном взаимодействии), §5 (aggregate только независимых произведений) и §6 (передача object code).
+- GNU GPL FAQ [When are plugins combined?](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins), [GPL and plugins](https://www.gnu.org/licenses/gpl-faq.html#GPLAndPlugins): динамически загружаемые плагины с тесным обменом вызовами и структурами могут составлять единую программу.
+- [SFLC Guide, Concepts and License Mechanics of Copyleft](https://softwarefreedom.org/resources/2014/SFLC-Guide_to_GPL_Compliance_2d_ed.html): юридический тест зависит от закона об авторском праве, нельзя освобождать часть программы от GPL только потому, что она связана динамически.
+
+**Важно:** это оценка риска и консервативное техническое решение, не судебное установление производного произведения. Отдельная Xposed APK по определению не всегда GPL; критичны реализация, совместная доставка и runtime взаимодействие. Полное категорическое освобождение требует подтверждения специалистом по авторскому праву/лицензированию либо явного дополнительного разрешения.
+
+**Последствие для экспортной папки:** удаление 83 Java, 35 Python генераторных файлов, 6 ABI shapes и ресурсов из текущего `public-source-export` является только временным сокращением черновика. Для выбранного **консервативного GPL-пути** они и необходимая воспроизводимая генерация 8 классов/построение модуля должны быть восстановлены в итоговый Corresponding Source после аудита минимально необходимого состава. Нельзя подавать текущие восемь файлов как достаточный исходный комплект. Источник дополнительно не восстанавливается в публичной ветке без решения владельца о раскрытии. `release_gate=BLOCK`.
+
+**Не требуется:** побайтно идентичная подписанная APK или публикация приватных ключей, серверного кода, данных, неиспользуемых экспериментов, предыдущих git-коммитов. Нужна возможность собирать и модифицировать покрытые GPL части из соответствующих исходников.
