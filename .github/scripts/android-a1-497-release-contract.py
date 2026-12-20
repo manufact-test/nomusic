@@ -59,7 +59,8 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
     pkg=re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",badge)
     sdk=re.search(r"(?m)^sdkVersion:'(\d+)'\s*$",badge)
     check(pkg is not None and pkg.group(1)==PKG and
-          pkg.group(2)==pkg.group(3)=="24025622" and
+          pkg.group(2)=="24025622" and
+          re.fullmatch(r"[A-Za-z0-9._-]{1,60}",pkg.group(3)) is not None and
           str(proof.get("version_code"))=="24025622" and
           str(proof.get("source_version_code"))=="24025622","PACKAGE_VERSION")
     check(sdk is not None and 21<=int(sdk[1])<=35,"MIN_SDK")
