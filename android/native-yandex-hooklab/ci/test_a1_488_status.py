@@ -89,6 +89,17 @@ class A1488Source(unittest.TestCase):
             '                (A1_487_BRANCH, 24025613),'
             +chr(10)+'                (A1_488_BRANCH, 24025614),'
         )
+        # A1-489 adds another owner-private version allowlist, without changing
+        # any signing, extraction, mode lease or stock-Yandex packaging path.
+        expected=expected.replace(
+            'A1_488_BRANCH="investigate/android-a1-488-false-none-root-cause-20261220"',
+            'A1_488_BRANCH="investigate/android-a1-488-false-none-root-cause-20261220"'
+            +chr(10)+'A1_489_BRANCH="work/android-a1-489-status-resolution-20261220"'
+        ).replace(
+            '                (A1_488_BRANCH, 24025614),',
+            '                (A1_488_BRANCH, 24025614),'
+            +chr(10)+'                (A1_489_BRANCH, 24025615),'
+        )
         self.assertEqual(revised,expected,"Only owner build branch/version gate can change")
 
     def test_notification_identical_a1_487(self):
