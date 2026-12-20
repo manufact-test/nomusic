@@ -1,3 +1,4 @@
+import { createSessionDraft } from "../popup/session-draft.js";
 import { initPromoPanel } from "./promo-popup.js";
 import { initBenefitsPanel } from "./benefits-popup.js";
 function typesetAuth(text) {
@@ -27,6 +28,19 @@ export function initAuthPanel(send) {
     catch (_) { diagnostic.textContent = "Не удалось скопировать"; }
   });
   let mode = "login", pendingEmail = "", pendingPassword = "", busy = false;
+  const formDraft = createSessionDraft(globalThis.chrome?.storage?.session, "celikom-auth-work-v1");
+  const draftFields = ["email", "password", "referral", "code", "recovery-email", "reset-code", "reset-password"];
+  let draftReady = false, draftEdited = false;
+  function saveWork() {
+    if (!draftReady && !draftEdited) return;
+    if (mode === "signed") { void formDraft.clear(); return; }
+    const fields = Object.fromEntries(draftFields.map(name => [name, (q(name)?.value || "").slice(0, name.includes("password") ? 128 : name.includes("code") ? 6 : 254)]));
+    if (!draftEdited || !Object.values(fields).some(Boolean)) { void formDraft.clear(); return; }
+    void formDraft.write({ mode, fields, pendingEmail, pendingPassword, open: root.open === true });
+  }
+  for (const name of draftFields) q(name)?.addEventListener("input", () => { draftEdited = true; saveWork(); });
+  root.addEventListener("toggle", saveWork);
+
   // The Chrome popup closes when users switch to their mailbox. Keep ONLY the
   // pending email + purpose in extension storage; never persist a password/code.
   const pendingKey = "celikom-auth-pending-email";
@@ -115,7 +129,7 @@ export function initAuthPanel(send) {
   function view(next, user) {
     const previous = mode;
     mode = next;
-    if (next === "signed") delete root.dataset.authRequired;
+    if (next === "signed") { delete root.dataset.authRequired; pendingPassword = ""; for (const name of ["password", "reset-password", "code", "reset-code"]) if (q(name)) q(name).value = ""; }
     if (previous !== next) { benefits.signed(next === "signed"); promos.signed(next === "signed"); }
     if (typeof document.dispatchEvent === "function" && previous !== next) {
       if (previous === "signed") document.dispatchEvent(new Event("celikom-account-logout"));
@@ -140,6 +154,7 @@ export function initAuthPanel(send) {
     }
     if (next !== "login" && next !== "register" && suggestion) suggestion.hidden = true;
     show(next === "signed" ? "Аккаунт подключён. Нажмите «Старт», чтобы начать пользоваться CELIKOM." : "");
+    saveWork();
   }
   const goodEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(v) && v.length <= 254;
   const goodPass = (v) => [...v].length >= 12 && [...v].length <= 128;
@@ -168,10 +183,25 @@ export function initAuthPanel(send) {
     });
   }
   eye(pass, q("eye")); eye(q("reset-password"), q("reset-eye"));
-  void Promise.all([call("status"), loadPending(),
-    mailStore ? mailStore.get(rememberedKey) : Promise.resolve({})]).then(([state, pending, known]) => {
+  const ready = Promise.all([call("status"), loadPending(),
+    mailStore ? mailStore.get(rememberedKey) : Promise.resolve({}), formDraft.read()]).then(([state, pending, known, savedWork]) => {
+    draftReady = true;
     rememberedEmail = goodEmail(known?.[rememberedKey]) ? known[rememberedKey] : "";
+    const restoreWork = () => {
+      if (draftEdited || !savedWork || !["login", "register", "verify", "recovery", "reset"].includes(savedWork.mode) || !savedWork.fields) return false;
+      draftEdited = true;
+      for (const name of draftFields) {
+        const value = savedWork.fields[name];
+        if (q(name) && typeof value === "string" && value.length <= (name.includes("password") ? 128 : 254)) q(name).value = value;
+      }
+      pendingEmail = goodEmail(savedWork.pendingEmail) ? savedWork.pendingEmail : "";
+      pendingPassword = typeof savedWork.pendingPassword === "string" && savedWork.pendingPassword.length <= 128 ? savedWork.pendingPassword : "";
+      view(savedWork.mode); root.open = savedWork.open === true;
+      return true;
+    };
+    if (draftEdited) return;
     if (!state?.available) {
+      if (restoreWork()) return;
       show("Нет связи с сервером аккаунтов. Повторите позже.", "loading");
       return;
     }
@@ -189,6 +219,8 @@ export function initAuthPanel(send) {
       view("signed", state.user);
       q("summary").textContent = "Аккаунт · нет связи";
       show("Сервер CELIKOM временно недоступен. Вход на этом устройстве сохранён.", "loading");
+    } else if (restoreWork()) {
+      // A deliberately edited draft wins over generic pending-email recovery.
     } else if (pending) {
       // After switching to the mailbox, reopen the confirmation panel automatically.
       root.open = true;
@@ -220,7 +252,7 @@ export function initAuthPanel(send) {
     void act(mode, { email: address, password, ...(referral ? { referral_code: referral } : {}) }, async (result) => {
       await remember(address);
       if (result.verification_required) {
-        pendingEmail = address; pendingPassword = password;
+        pendingEmail = address; pendingPassword = password; draftEdited = true;
         await savePending("verify", address);
         pass.value = ""; view("verify"); show("Код отправлен на почту.");
       } else {
@@ -266,6 +298,8 @@ export function initAuthPanel(send) {
     void act("reset-password", { email: pendingEmail, code, new_password: password }, async () => {
       await clearPending();
       q("reset-password").value = ""; email.value = pendingEmail;
+      for (const name of ["password", "reset-password", "code", "reset-code"]) if (q(name)) q(name).value = "";
+      pendingPassword = "";
       view("login"); show("Пароль изменён. Войдите с новым паролем.");
     });
   });
@@ -273,6 +307,9 @@ export function initAuthPanel(send) {
   q("logout").addEventListener("click", () => {
     void act("logout", {}, async () => {
       await clearPending();
+      draftEdited = false; pendingPassword = "";
+      for (const name of draftFields) if (q(name)) q(name).value = "";
+      await formDraft.clear();
       view("login"); show("Вы вышли.");
     });
   });
@@ -280,6 +317,7 @@ export function initAuthPanel(send) {
   q("summary").textContent = previousLabel === "signed" ? "Аккаунт · подключён"
     : previousLabel === "login" ? "Аккаунт · войти" : "Аккаунт";
   return {
+    ready,
     requireLogin() {
       if (mode === "signed") view("login");
       root.open = true;

@@ -42,8 +42,8 @@ const requests = [];
 const statusCalls = [];
 let trackStatusResponder = null;
 const suggestionPosts=[];let suggestionRace=null;
-globalThis.document = { activeElement: null, querySelector: find };
-globalThis.window = { setInterval(fn) { intervals.push(fn); return 1; } };
+globalThis.document = { activeElement: null, querySelector: find, addEventListener() {} };
+globalThis.window = { addEventListener() {}, setInterval(fn) { intervals.push(fn); return 1; } };
 const localValues = {};
 globalThis.chrome = {
   storage: {local: {

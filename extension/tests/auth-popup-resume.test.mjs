@@ -233,3 +233,27 @@ test('signed-in welcome is universal for established, promo, paid and trial acco
   }
  } finally {globalThis.document=oldDocument;globalThis.chrome=oldChrome}
 });
+
+test('edited registration and password survive document recreation without re-sending registration',async()=>{
+ const oldDocument=globalThis.document,oldChrome=globalThis.chrome;
+ const values={};let posts=0;
+ globalThis.chrome={storage:{session:{get:async k=>({[k]:values[k]}),set:async v=>Object.assign(values,v),remove:async k=>{delete values[k]}}}};
+ const send=async({action})=>{if(action==='status')return {available:true,signedIn:false};if(action==='register')posts++;return {ok:true,enabled:true}};
+ try {
+  const first=fakePopup();globalThis.document=first.document;const controller=initAuthPanel(send);await controller.ready;
+  first.nodes.get('panel').open=true;first.nodes.get('mode').fire('click');
+  first.nodes.get('email').value='edited@example.org';first.nodes.get('email').fire('input');
+  first.nodes.get('password').value='draft-password-123';first.nodes.get('password').fire('input');await tick();
+  const reopened=fakePopup();globalThis.document=reopened.document;await initAuthPanel(send).ready;
+  assert.equal(reopened.nodes.get('panel').dataset.authScreen,'register');
+  assert.equal(reopened.nodes.get('password').value,'draft-password-123');
+  assert.equal(reopened.nodes.get('email').value,'edited@example.org');assert.equal(reopened.nodes.get('panel').open,true);assert.equal(posts,0);
+  reopened.nodes.get('logout').fire('click');await tick();assert.equal(values['celikom-auth-work-v1'],undefined);
+ } finally {globalThis.document=oldDocument;globalThis.chrome=oldChrome}
+});
+test('opening empty registration never creates an edited-work draft',async()=>{
+ const oldDocument=globalThis.document,oldChrome=globalThis.chrome;const writes=[];
+ globalThis.chrome={storage:{session:{get:async()=>({}),set:async v=>writes.push(v),remove:async()=>{}}}};
+ try {const fx=fakePopup();globalThis.document=fx.document;await initAuthPanel(async({action})=>action==='status'?{available:true,signedIn:false}:{ok:true}).ready;fx.nodes.get('mode').fire('click');await tick();assert.equal(writes.length,0);}
+ finally{globalThis.document=oldDocument;globalThis.chrome=oldChrome}
+});

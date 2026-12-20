@@ -1,3 +1,5 @@
+import { createSessionDraft } from "./session-draft.js";
+import { popupFileDraft } from "./file-draft.js";
 import { trackState } from "../upload/track-state.js";
 import { startAccessMessage } from "../auth/start-access.js";
 import { initDiagnosticsButton } from "./diagnostics-button.js";
@@ -243,6 +245,7 @@ function setSubmittedView(title: string, note: string): void {
 }
 
 function showSubmitted(title: string, note: string): void {
+  selectedDraftId = ""; void popupFileDraft.clear().catch(() => {}); savePopupWork();
   refreshVersion.invalidate(pinnedTrack?.id);
   if(lastState)void refreshVersion(lastState);
   transitionUploadPanel(() => setSubmittedView(title, note));
@@ -603,6 +606,7 @@ uploadForm?.addEventListener("submit", async (event) => {
         throw new Error(response?.error || "upload_background_unavailable");
       }
       backgroundUploadMode = true;
+      selectedDraftId = ""; void popupFileDraft.clear().catch(() => {}); savePopupWork();
       transferStarted = true;
       uploadAction("cancel");
       uploadProgressVisible(true);
@@ -931,7 +935,7 @@ async function refresh(): Promise<void> {
   } finally { refreshing = false; }
 }
 
-void refresh();
+const initialRefresh = refresh();
 window.setInterval(() => void refresh(), 1000);
 void incidentStatus.refresh();
 window.setInterval(() => void incidentStatus.refresh(), 5000);
@@ -945,4 +949,89 @@ const accountPanel = initAuthPanel(send);
 
 initScrollSpacing();
 
-void initSupport({ send, getState: () => lastState });
+const supportReady = initSupport({ send, getState: () => lastState });
+
+// Restore only deliberately edited work in the original browser action popup.
+const workDraft = createSessionDraft(chrome.storage?.session, "celikom-popup-work-v1");
+const workFields = ["[data-auth-promo-panel] input", "[data-support-description]", "[data-support-kind]", "[data-support-category]"];
+let workEdited = false, workRestoring = false, selectedDraftId = "";
+function savePopupWork(): void {
+  if (!workEdited || workRestoring) return;
+  const values = Object.fromEntries(workFields.map(selector => [selector, (document.querySelector<HTMLInputElement>(selector)?.value || "").slice(0, 2000)]));
+  const hasText = Boolean(values[workFields[0]] || values[workFields[1]]);
+  const authEditing = document.querySelector<HTMLElement>("[data-auth-panel]")?.dataset.authScreen !== "signed" &&
+    ["password", "referral", "code", "recovery-email", "reset-code", "reset-password"].some(name => document.querySelector<HTMLInputElement>("[data-auth-" + name + "]")?.value);
+  if (!hasText && !authEditing && !selectedDraftId) { void workDraft.clear(); return; }
+  void workDraft.write({ values, details: [...document.querySelectorAll("details")].map((node, index) => node.open ? index : -1).filter(index => index >= 0),
+    scroll: window.scrollY, accountScroll: document.querySelector(".account-content")?.scrollTop || 0,
+    upload: pinnedTrack && selectedDraftId && !uploading ? { target: pinnedTrack, fileId: selectedDraftId, rights: uploadRights?.checked === true, open: !uploadPanel?.hidden } : null });
+}
+async function saveSelection(): Promise<void> {
+  if (workRestoring || uploading) return;
+  workEdited = true;
+  const file = uploadFile?.files?.[0], id = file ? crypto.randomUUID() : "";
+  selectedDraftId = "";
+  try {
+    if (file && validAudioSelection(file)) { await popupFileDraft.write(id, file); if (uploadFile?.files?.[0] !== file) return; selectedDraftId = id; }
+    else await popupFileDraft.clear();
+  } catch (_) {}
+  savePopupWork();
+}
+document.addEventListener("input", event => {
+  if (workRestoring || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) return;
+  workEdited = true; savePopupWork();
+}, true);
+document.addEventListener("change", event => {
+  if (event.target === uploadFile) { void saveSelection(); return; }
+  if (!workRestoring) savePopupWork();
+}, true);
+document.addEventListener("toggle", () => savePopupWork(), true);
+document.addEventListener("scroll", () => savePopupWork(), true);
+window.addEventListener("pagehide", savePopupWork);
+document.addEventListener("celikom-account-logout", () => {
+  workEdited = false; selectedDraftId = ""; void workDraft.clear(); void popupFileDraft.clear().catch(() => {});
+});
+async function restorePopupWork(): Promise<void> {
+  const saved = await workDraft.read();
+  await Promise.all([accountPanel?.ready, supportReady, initialRefresh]);
+  if (workEdited) return;
+  if (!saved) { void popupFileDraft.clear().catch(() => {}); return; }
+  workRestoring = true;
+  try {
+    for (const selector of workFields) {
+      const node = document.querySelector<HTMLInputElement>(selector), value = saved.values?.[selector];
+      if (node && typeof value === "string" && value.length <= 2000) {
+        if (node.tagName !== "SELECT" || [...(node as unknown as HTMLSelectElement).options].some(option => option.value === value)) {
+          node.value = value;
+          if (node.tagName === "SELECT") node.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    }
+    for (const [index, node] of [...document.querySelectorAll("details")].entries()) if (Array.isArray(saved.details) && saved.details.includes(index)) node.open = true;
+    const upload = saved.upload;
+    if (upload?.target?.id === lastState?.track?.id && typeof upload.fileId === "string" && !uploading && !opening) {
+      const file = await popupFileDraft.read(upload.fileId);
+      if (file && validAudioSelection(file) && !workEdited) {
+        const current = uploadTargetFromStatus(lastState);
+        if (current?.id === upload.target.id && uploadFile) {
+          pinnedTrack = current; selectedDraftId = upload.fileId;
+          const transfer = new DataTransfer(); transfer.items.add(file); uploadFile.files = transfer.files;
+          if (uploadTrack) uploadTrack.value = current.id;
+          if (uploadRights) uploadRights.checked = upload.rights === true;
+          if (uploadForm) uploadForm.hidden = false;
+          if (uploadResult) uploadResult.hidden = true;
+          if (uploadPanel) uploadPanel.hidden = !upload.open;
+          addTrackButton?.setAttribute("aria-expanded", String(upload.open === true));
+          setPickerState(); uploadAction("submit"); void checkFileDuration();
+        }
+      }
+    }
+    workEdited = true;
+    requestAnimationFrame(() => {
+      const content = document.querySelector(".account-content");
+      if (content && Number.isFinite(saved.accountScroll)) content.scrollTop = Math.max(0, saved.accountScroll);
+      if (Number.isFinite(saved.scroll)) window.scrollTo(0, Math.max(0, saved.scroll));
+    });
+  } catch (_) {} finally { workRestoring = false; }
+}
+void restorePopupWork();
