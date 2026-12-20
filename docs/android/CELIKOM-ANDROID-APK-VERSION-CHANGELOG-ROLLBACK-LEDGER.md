@@ -860,3 +860,11 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 **Поручение следующему чату:** сделать **единственную текущую `main` / GOLD версию** на базе принятого `24025620`, с безопасным сохранением истории и exact rollback. `main` ещё не переключён; SHA старого `main`: `800e0ff343d81986a6a1ca7eeb8a5c9f5a2dbcc2`, ветки разошлись существенно. Нельзя force-reset/push, удалять/переписывать чужую историю, сбивать подпись, модифицировать аудио или выпускать новую APK без отдельной причины. Старый `golden/android-a1-v24025613-a1-487-owner-accepted-20261220` оставить архивной страховкой, **не второй актуальной версией**.
 
 Подробное ДЗ для передачи: `docs/android/CELIKOM-ANDROID-A1-495-OWNER-GO-MAIN-PROMOTION-HANDOFF-20261220.md`. Оставшиеся задачи: Update Center, выпуск APK на сайте, лицензии и отдельный публичный GitHub; весь остальной запуск сайта проверять отдельно.
+
+## A1-497 OTA-only candidate — 20.12.2026 (NOT RELEASED)
+
+- **24025626** signed immutable candidate for the **first real** Android stable OTA install from installed HONOR 50 **24025625**. This is **NOT** the new MAIN/GOLD and must **NOT be manually installed** on that phone before OTA.
+- Private signed Actions source: https://github.com/manufact-test/nomusic/actions/runs/50672518214 — SUCCESS; exact artifact `17384643751`, `celikom-a1-497-24025626-update-center-owner-test-private`; APK name `CELIKOM-A1-497-24025626-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- Source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`. APK SHA-256 `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`; signed APK size **72097830 bytes**; persistent signer fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source scope and signing CI PASS; **no runtime or owner OTA QA**.
+- Staging selector `.github/release/android-a1-497-owner-stage.json` pinned precisely to source run 50672518214 and SHA above; independent verification run https://github.com/manufact-test/nomusic/actions/runs/50673347992 (actual conclusion and metadata artifact must be checked). No rebuild or live deploy involved.
+- Retired v24025624 manual/Floki stage selectors disabled. Floki real root/HTTPS/site, GitHub production reviewer rule, and device OTA acceptance still BLOCKED. Existing MAIN/GOLD **24025620** remains the accepted release; phone remains **24025625**.
