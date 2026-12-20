@@ -17,6 +17,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       - 'android/native-yandex-hooklab/ci/a1_493_prebuild_diff_gate.py'
       - 'android/native-yandex-hooklab/ci/test_a1_493_status.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_493_status_trace_contract.py'
   workflow_dispatch:
 permissions:
   contents: read
