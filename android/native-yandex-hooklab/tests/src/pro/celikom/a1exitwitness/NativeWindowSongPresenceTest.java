@@ -902,10 +902,32 @@ public final class NativeWindowSongPresenceTest {
         check(cachedApi.count()==3&&"checking".equals(status(secondPanel)),
             "A changed Publisher ID must invalidate old NONE and request evidence");
         cachedApi.last().done("pending");
+        // A1-495: a new MediaSession revision caused by screen lock is
+        // NOT a new catalogue edition when Yandex ID+metadata+account are exact.
         secondPanel.observe("same-display","99502",201,17,true,
             "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==3&&"pending".equals(status(secondPanel))
+                &&secondPanel.matchesPublisher("same-display","99502",201,17),
+            "Screen-lock revision change must preserve verified PENDING without HTTP");
+        secondPanel.observe("same-display","99502",201,17,true,
+            "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==3&&"pending".equals(status(secondPanel)),
+            "Pause/resume of the same song must not reset version status");
+        // Even a temporary missing MediaSession must not force a new HTTP
+        // request when the exact original song returns with a new revision.
+        secondPanel.observe(null,null,202,17,true,
+            "","","",0,"owner-session-B");
+        secondPanel.observe("same-display","99502",203,17,true,
+            "Same song","Artist","Album",190000,"owner-session-B");
+        check(cachedApi.count()==3&&"pending".equals(status(secondPanel)),
+            "Lock/unlock with transient absent session reuses the same verified track");
+        secondPanel.observe("same-display","99502",204,17,true,
+            "Same song","Artist","Different edition",190000,"owner-session-B");
         check(cachedApi.count()==4&&"checking".equals(status(secondPanel)),
-            "An edition/revision change must never inherit stale PENDING");
+            "A changed album/edition must require fresh proof, never stale PENDING");
+        cachedApi.last().done("approved");
+        check("approved".equals(status(secondPanel)),
+            "New album obtains own accepted status without changing old edition");
         secondPanel.close();
 
         ownerResolved.close();
