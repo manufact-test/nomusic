@@ -249,6 +249,23 @@ final class Application
                 return Response::json(400, ['error' => 'invalid_metadata']);
             }
         }
+        if ($method === 'GET' && $path === '/api/v1/tracks/version-status-by-metadata-batch') {
+            // A1-493: one authenticated status-only request for bounded exact
+            // metadata variants. Never grants audio, payments or upload rights.
+            if (!($this->config['auth_enabled'] ?? false)) return Response::json(404, ['error' => 'not_found']);
+            $pdo = $this->database();
+            if ((new BearerAuthenticator($pdo))->session($headers) === null)
+                return Response::json(401, ['error' => 'invalid_session']);
+            if (!is_string($query['service'] ?? null)
+                || !is_string($query['candidates'] ?? null))
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            try {
+                return Response::json(200, (new TrackUploadStatusService($pdo))
+                    ->resolveMetadataBatch($query['service'], $query['candidates']));
+            } catch (\InvalidArgumentException) {
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            }
+        }
         if ($method === 'GET' && $path === '/api/v1/tracks/upload-status') {
             // Only moderation presence, no asset or user data. Used to stop duplicate
             // submissions after the popup closes or the browser restarts.
