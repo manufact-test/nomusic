@@ -272,7 +272,7 @@ public final class NativeWindowSongPresenceTest {
         check("unknown".equals(status(fallback))
                 &&fallback.publisherForStatus("media-session-5002",103,1)==null,
             "Missing metadata match MUST NEVER become NONE or enable actions");
-        check("Песня пока не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
+        check("Не удалось сопоставить песню с каталогом CELIKOM".equals(fallback.view().label(true)),
             "NOT_INDEXED must describe a catalogue miss, not a network error or verified NONE");
         check(!NativeWindowSongPresence.allowsSuggest(status(fallback),
                 fallback.view().refreshing,true,true,false,true,false,false),
