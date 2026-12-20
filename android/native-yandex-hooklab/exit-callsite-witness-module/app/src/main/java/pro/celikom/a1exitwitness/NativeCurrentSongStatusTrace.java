@@ -66,10 +66,11 @@ final class NativeCurrentSongStatusTrace {
         if("MEDIASESSION_SNAPSHOT".equals(stage)&&"PUBLISHED".equals(outcome)) {
             key="SNAPSHOT|"+revisionKey+"|"+context.publisherTrackDigest+"|"+safeCode(reason);
         } else if("FILEINFO_BIND".equals(stage)&&"NO_MATCH".equals(outcome)
-                &&"NO_UNIQUE_CANDIDATE".equals(safeCode(reason))) {
+                &&("NO_UNIQUE_CANDIDATE".equals(safeCode(reason))
+                    ||"NO_UNIQUE_CURRENT_REVISION_CANDIDATE".equals(safeCode(reason)))) {
             // Callback repeats use correlationId=0 and collapse to one per revision.
             // A distinct captured request has its own nonzero sequence and is retained.
-            key="FILEINFO_NO_MATCH|"+revisionKey+"|"
+            key="FILEINFO_NO_MATCH|"+revisionKey+"|"+context.publisherTrackDigest+"|"+safeCode(reason)+"|"
                 +(context.correlationId>0L?context.correlationId:0L)+"|"
                 +(context.prefetchProven?"1":"0");
         } else if("PRESENCE_DECISION".equals(stage)&&"SKIPPED".equals(outcome)
