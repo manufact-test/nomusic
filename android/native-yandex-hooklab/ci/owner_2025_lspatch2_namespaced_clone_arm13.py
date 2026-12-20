@@ -70,6 +70,7 @@ A1_480_RESTART_BRANCH="work/android-a1-480-upload-ui-and-single-player-20261219"
 A1_481_BRANCH="work/android-a1-481-ui-forensic-stop-start-20261220"
 A1_482_BRANCH="work/android-a1-482-ui-status-forensics-restart-cover-20261220"
 A1_483_BRANCH="work/android-a1-483-status-runtime-cover-20261220"
+A1_484_BRANCH="work/android-a1-484-restore-playback-status-and-upload-card-20261220"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -782,6 +783,7 @@ def run(xapk):
                 (A1_481_BRANCH, 24025607),
                 (A1_482_BRANCH, 24025608),
                 (A1_483_BRANCH, 24025609),
+                (A1_484_BRANCH, 24025610),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
