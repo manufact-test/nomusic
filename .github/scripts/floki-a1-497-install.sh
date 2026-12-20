@@ -56,7 +56,8 @@ trap cleanup EXIT
 for folder in /srv/celikom-releases/private "$ROOT" "$ROOT/versions" "$PUBLIC" "$PUBLIC/versions"; do
   if [[ -e "$folder" || -L "$folder" ]]; then
     [[ -d "$folder" && ! -L "$folder" && "$(stat -c '%u' "$folder")" == 0 ]]
-    [[ ! "$(stat -c '%a' "$folder")" =~ [2367]$ ]] || exit 3
+    permissions=$(stat -c '%a' "$folder")
+    (( (8#$permissions & 022) == 0 )) || exit 3
   else
     install -d -o root -g root -m 0755 "$folder"
   fi
@@ -64,6 +65,8 @@ done
 # The private tree isn't traversed by Nginx; owner-downloads and public tree already are.
 chmod 0750 "$ROOT" "$ROOT/versions"
 chmod 0755 "$PUBLIC" "$PUBLIC/versions"
+install -d -o root -g root -m 0755 "$SPOOL/receipts"
+[[ "$(stat -c '%u:%a' "$SPOOL/receipts")" == 0:755 ]]
 install -d -o root -g root -m 0755 /usr/local/lib/celikom-android-a1
 install -o root -g root -m 0644 "$source_file" "$DEST"
 python3 - "$REAL" <<'PY'
@@ -141,6 +144,13 @@ finally:
 PY
 nginx -t
 systemctl reload nginx
+# Release routes must be fail-closed before any file is staged.
+for path in /updates/android/a1-owner.json /downloads/android/a1-owner/latest.apk; do
+  code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://celikom.com$path")
+  [[ "$code" == 401 ]] || { echo "A1_497_PRIVATE_ROUTE_NOT_401 $path $code" >&2; exit 1; }
+done
+status=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' https://celikom.com/updates/android/a1-stable.json)
+[[ "$status" == 404 ]] || { echo "A1_497_UNAPPROVED_STABLE_FEED_VISIBLE $status" >&2; exit 1; }
 # Before a signed owner candidate is imported, the public feed must not exist.
 [[ ! -e "$PUBLIC/a1-stable.json" && ! -e "$PUBLIC/accepted.json" ]]
 cat > "$SERVICE" <<'UNIT'
