@@ -1,5 +1,6 @@
 # A1-487 signed private owner-only APK [build-only-a1-495]. GOLDEN text and Windows proposal/upload states, frozen audio/restart.
 # A1-495 owner signing authorization: source validation 50652624952 PASS; prebuild checks 50652624953 PASS; build ONE signed v24025620 APK; HONOR 50 runtime acceptance remains pending.
+# A1-495 source compile correction 30937105: source/JVM/JS and private prebuild PASS 50653486677, 50653486661; no APK from failed Gradle compile; authorize one signed release.
 name: CELIKOM A1-495 account, background status, pause and screen-lock stability v24025620
 on:
   push:
