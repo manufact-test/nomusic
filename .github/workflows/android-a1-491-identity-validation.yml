@@ -9,6 +9,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
       - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_488_status.py'
   workflow_dispatch:
 permissions:
