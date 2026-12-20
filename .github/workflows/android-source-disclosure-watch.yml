@@ -33,6 +33,8 @@ jobs:
           persist-credentials: false
       - name: Validate source scope and public export privacy guard
         run: python3 -m unittest discover -s compliance/android -p 'test_*.py' -v
+      - name: Verify the upstream source archive script syntax (do not download or publish)
+        run: bash -n public-source-export/tools/build-lspatch-source-bundle.sh
       - name: Check CELIKOM public export candidate hygiene only
         run: |
           python3 compliance/android/source_audit.py --check-export public-source-export
