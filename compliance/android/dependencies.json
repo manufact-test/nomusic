@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-20",
+  "scope": "Android source-disclosure inventory only; no shipping approval",
+  "publishable": false,
+  "components": [
+    {
+      "name": "LSPatch",
+      "origin": "https://github.com/JingMatrix/LSPatch",
+      "tag": "v1.2",
+      "tag_commit": "0dc50f42503711b14f5e2bb217c2bdd6321ce5be",
+      "release_asset": "lspatch-v1.2-487-release.jar",
+      "release_sha256": "d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165",
+      "license": "GPL-3.0",
+      "usage": "embedded loader in final Android APK",
+      "disclosure_status": "UNRESOLVED_CORRESPONDING_SOURCE"
+    },
+    {
+      "name": "LibXposed API",
+      "origin": "https://github.com/libxposed/api",
+      "version": "102.0.0",
+      "license": "Apache-2.0",
+      "usage": "compileOnly",
+      "disclosure_status": "VERIFY_NOTICES"
+    },
+    {
+      "name": "FckCensor (possible technique reference)",
+      "origin": "https://github.com/Hazzz895/FckCensor",
+      "observed_commit": "64ccdfc714d780bd1fc4497ff63427443c1b150a",
+      "license_at_observed_revision": "MIT",
+      "usage": "inspiration claimed, exact code lineage unknown",
+      "disclosure_status": "VERIFY_ACTUAL_SOURCE_AND_HISTORICAL_LICENSE"
+    },
+    {
+      "name": "F_ckCensor (possible technique reference)",
+      "origin": "https://github.com/S4YN3X/F_ckCensor",
+      "observed_commit": "35b9fbda6dfd10b1f15e42d6dfd8bfe5e5431deb",
+      "license_at_observed_revision": "MIT",
+      "usage": "inspiration claimed, exact code lineage unknown",
+      "disclosure_status": "VERIFY_ACTUAL_SOURCE_AND_HISTORICAL_LICENSE"
+    },
+    {
+      "name": "Yandex Music original APK",
+      "origin": "publisher distribution (not redistributable under GPL alone)",
+      "license": "proprietary",
+      "usage": "packaged inside rebuilt Android APK",
+      "disclosure_status": "SEPARATE_RIGHTS_REVIEW_REQUIRED"
+    }
+  ],
+  "export_gate": {
+    "legal_scope_approved": false,
+    "source_contents_reviewed": false,
+    "publisher_rights_reviewed": false,
+    "ready_for_publication": false
+  }
+}

@@ -1,0 +1,59 @@
+name: CELIKOM Android source disclosure review (no publication)
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/android-*'
+      - 'fix/android-*'
+      - 'work/android-*'
+    paths:
+      - 'android/native-yandex-hooklab/**'
+      - '.github/workflows/android-a1-*'
+      - 'compliance/android/**'
+      - '.github/workflows/android-source-disclosure-watch.yml'
+  pull_request:
+    paths:
+      - 'android/native-yandex-hooklab/**'
+      - '.github/workflows/android-a1-*'
+      - 'compliance/android/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-disclosure-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate source scope and public export privacy guard
+        run: python3 -m unittest discover -s compliance/android -p 'test_*.py' -v
+      - name: Verify the upstream source archive script syntax (do not download or publish)
+        run: bash -n public-source-export/tools/build-lspatch-source-bundle.sh
+      - name: Check CELIKOM public export candidate hygiene only
+        run: |
+          python3 compliance/android/source_audit.py --check-export public-source-export
+          echo "EXPORT_CANDIDATE_NOT_LEGAL_RELEASE"
+      - name: Inventory runtime generated Java source support (read only)
+        run: python3 compliance/android/generator_dependency_inventory.py
+      - name: Build private source review report
+        run: |
+          python3 compliance/android/source_audit.py --output "$RUNNER_TEMP/android-source-review.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"]) / "android-source-review.json").read_text())
+          assert report["public_export_ready"] is False
+          print("ANDROID_SOURCE_REVIEW_REQUIRED; watched_files=" + str(report["watched_file_count"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celikom-android-source-disclosure-review
+          path: ${{ runner.temp }}/android-source-review.json
+          if-no-files-found: error
+          retention-days: 90
