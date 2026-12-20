@@ -1,0 +1,78 @@
+name: CELIKOM A1-491 canonical Floki status identity regressions
+on:
+  push:
+    branches:
+      - fix/android-a1-491-floki-catalogue-identity-20261220
+    paths:
+      - '.github/workflows/android-a1-491-identity-validation.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_488_status.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-catalogue-identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify immutable GOLDEN and frozen audio/source/StopStart paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=f54cb32711ae50d95a9e7706f433f9d68b318bf5
+          test "$(git merge-base "$base" HEAD)" = "$base"
+          test "$(git rev-parse refs/remotes/origin/golden/android-a1-v24025613-a1-487-owner-accepted-20261220)" = "$base"
+          python3 - <<'PY'
+          import subprocess
+          base="f54cb32711ae50d95a9e7706f433f9d68b318bf5"
+          changed=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
+          bad=[p for p in changed if p.startswith("android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/") and not p.endswith("/NativeWindowSongPresence.java") and not p.endswith("/NativeCelikomWebPanel.java")]
+          if bad: raise SystemExit("A1_491_FROZEN_RUNTIME_CHANGED="+repr(bad))
+          if any(p.startswith(("server/","extension/")) for p in changed):
+              raise SystemExit("A1_491_UNREVIEWED_SERVER_OR_EXTENSION_CHANGE")
+          print("A1_491_FROZEN_OWNER_AUDIO_GOLDEN_PASS")
+          PY
+      - name: Compile real source and run existing JVM regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/a1-491-classes"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/a1-491-classes" \
+            "$src/NativeYandexTrackLink.java" \
+            "$src/NativeWindowSongPresence.java" \
+            "$testsrc/NativeWindowSongPresenceTest.java"
+          java -cp "$RUNNER_TEMP/a1-491-classes" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          echo A1_491_IDENTITY_REAL_JAVA_PASS
+      - name: Verify source guards, Floki origin, A1-487 UI and privacy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path("android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness")
+          net=(root/"NativeOwnerControlPlane.java").read_text()
+          status=(root/"NativeWindowSongPresence.java").read_text()
+          assert '"https://api.celikom.com"' in net
+          assert "hostingersite.com" not in net and "hostinger" not in status.lower()
+          assert "currentTrackFallbackId" not in status
+          assert "safeUnqualifiedDisplayTitle" in status
+          assert "matchesPublisher(" in status
+          assert "return exactTrackId!=null?exactTrackId:metadataTrackId;" in status
+          print("A1_491_CANONICAL_FLOKI_ORIGIN_AND_NO_NUMERIC_FALLBACK_PASS")
+          PY
