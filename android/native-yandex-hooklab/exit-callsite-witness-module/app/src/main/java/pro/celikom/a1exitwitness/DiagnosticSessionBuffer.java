@@ -164,6 +164,17 @@ final class DiagnosticSessionBuffer {
         if (line.startsWith("event=METRICA_API;origin=API_GET_REPORTER;")
                 && (line.contains(";error=ENTER;") || line.contains(";error=RETURN;"))) {
             key = line.substring(0, line.indexOf(";thread="));
+        } else if ((line.startsWith("event=METRICA_API;origin=API_REPORT_EVENT;")
+                || line.startsWith("event=METRICA_API;origin=API_DEVICE_ID;")
+                || line.startsWith("event=REPORTER_CALL;origin=REPORTER_EVENT;"))
+                && (line.contains(";error=ENTER;") || line.contains(";error=RETURN;"))) {
+            // SDK success telemetry is hundreds of identical ENTER/RETURN pairs;
+            // it is not crash evidence, playback or a status-correlation event.
+            key = line.substring(0, line.indexOf(";thread="));
+        } else if (line.startsWith(
+                "event=OWN_RES_ROUTE;origin=CLONE;error=LATE_ALREADY_CACHED;")) {
+            // Stable repeated resource-route witness; keep first and every 64th.
+            key = "event=OWN_RES_ROUTE;origin=CLONE;error=LATE_ALREADY_CACHED";
         } else if (line.startsWith("event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE;")) {
             key = "event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE";
         } else if (line.contains(";error=REGISTERED;")
