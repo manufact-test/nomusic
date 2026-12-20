@@ -82,7 +82,6 @@ class A1484Contract(unittest.TestCase):
             "private String catalogueStatusSessionScope("),
             between(now,"private boolean canSuggestWindow(NativeCurrentSong.State",
             "private String catalogueStatusSessionScope("))
-        )
         self.assertIn("windowPresence.matchesPublisher(song.id,publisherTrackId",now)
     def test_owner_signer_and_update_guard(self):
         f=ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py"
