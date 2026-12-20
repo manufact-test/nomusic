@@ -12,6 +12,7 @@ ALLOWED={
     "android/native-yandex-hooklab/ci/a1_496_update_install_manifest.py",
     "android/native-yandex-hooklab/ci/test_a1_496_update_install_manifest.py",
     "android/native-yandex-hooklab/ci/a1_496_prebuild_gate.py",
+    "android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
 }
 def git(*args):
