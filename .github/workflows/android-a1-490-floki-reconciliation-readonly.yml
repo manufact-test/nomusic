@@ -1,0 +1,158 @@
+name: CELIKOM A1-490 Floki live library reconciliation READ ONLY
+on:
+  push:
+    branches:
+      - work/android-a1-490-library-audit-readonly-20261220
+    paths:
+      - .github/workflows/android-a1-490-floki-reconciliation-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile-floki:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 12
+    steps:
+      - name: Verify Floki production counts and metadata without any writes
+        shell: bash
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-490-library-audit-readonly-20261220"
+          test -n "$FLOKI_DEPLOY_CONNECTION"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$dir/bundle"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$dir/bundle" > "$dir/known_hosts"
+          tail -n +2 "$dir/bundle" > "$dir/key"
+          rm -- "$dir/bundle"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$dir/known_hosts"
+          chmod 600 "$dir/key" "$dir/known_hosts"
+          ssh-keygen -y -P '' -f "$dir/key" >/dev/null
+          ssh -T -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance <<'REMOTE'
+          #!/bin/bash
+          set -euo pipefail
+          [[ "$(id -u)" == 0 ]] || { echo A1_490_READONLY_ROOT_REQUIRED; exit 64; }
+          test -f /srv/celikom/app/staging-20261122/bootstrap.php
+          runuser -u www-data -- php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors','0');
+          try {
+              $app='/srv/celikom/app/staging-20261122';
+              if (realpath($app)!==$app || !is_file($app.'/bootstrap.php') || !is_file($app.'/config/app.php')) throw new RuntimeException('unexpected_app');
+              require $app.'/bootstrap.php';
+              $cfg=require $app.'/config/app.php';
+              if (($cfg['environment']??null)!=='production'||($cfg['storage_driver']??null)!=='local') throw new RuntimeException('unexpected_configuration');
+              $root=realpath((string)$cfg['storage_path']);
+              if ($root!=='/srv/celikom/data/candidate-20261124/audio') throw new RuntimeException('unexpected_storage');
+              $pdo=\Celikom\Database\Connection::open($cfg);
+              if ((string)$pdo->query('SELECT DATABASE()')->fetchColumn()!=='celikom_cutover_20261124') throw new RuntimeException('unexpected_database');
+              $pdo->exec('START TRANSACTION READ ONLY');
+              function emitRows(string $tag, \PDO $pdo, string $sql): void {
+                  $rows=$pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+                  echo 'A1_490_FLOKI_'.$tag.'='.json_encode($rows, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+              }
+              emitRows('TOTALS',$pdo,"SELECT (SELECT COUNT(*) FROM tracks) AS all_tracks,
+                  (SELECT COUNT(*) FROM tracks WHERE service='yandex') AS yandex_tracks,
+                  (SELECT COUNT(*) FROM track_replacements) AS all_replacements,
+                  (SELECT COUNT(*) FROM audio_assets) AS all_assets,
+                  (SELECT COUNT(*) FROM upload_submissions) AS all_submissions,
+                  (SELECT COUNT(*) FROM track_requests) AS all_requests,
+                  (SELECT COUNT(*) FROM bulk_moderation_tombstones) AS tombstones,
+                  (SELECT COUNT(*) FROM track_replacements r JOIN tracks t ON t.id=r.track_id JOIN audio_assets a ON a.id=r.audio_asset_id) AS admin_uploads_unfiltered,
+                  (SELECT COUNT(DISTINCT track_id) FROM track_replacements) AS distinct_tracks_with_versions,
+                  (SELECT COUNT(DISTINCT audio_asset_id) FROM track_replacements) AS distinct_assets_in_versions,
+                  (SELECT COUNT(*) FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id WHERE r.id IS NULL) AS tracks_without_versions,
+                  (SELECT COUNT(*) FROM audio_assets a LEFT JOIN track_replacements r ON r.audio_asset_id=a.id WHERE r.id IS NULL) AS assets_without_versions");
+              emitRows('TRACKS_BY_SERVICE',$pdo,"SELECT service,COUNT(*) AS tracks,COUNT(DISTINCT service_track_id) AS publisher_ids,COUNT(DISTINCT title,artist) AS title_artist_pairs,MIN(created_at) AS earliest,MAX(created_at) AS latest FROM tracks GROUP BY service ORDER BY tracks DESC");
+              emitRows('VERSIONS_BY_STATUS',$pdo,"SELECT t.service,r.status,r.is_active,(r.disabled_at IS NULL) AS not_disabled,COUNT(*) AS versions,COUNT(DISTINCT r.track_id) AS tracks,COUNT(DISTINCT r.audio_asset_id) AS assets FROM track_replacements r JOIN tracks t ON t.id=r.track_id GROUP BY t.service,r.status,r.is_active,(r.disabled_at IS NULL) ORDER BY t.service,r.status,r.is_active");
+              emitRows('ASSETS_BY_DRIVER',$pdo,"SELECT storage_driver,mime_type,COUNT(*) AS assets,SUM(size_bytes) AS bytes,MIN(created_at) AS earliest,MAX(created_at) AS latest FROM audio_assets GROUP BY storage_driver,mime_type ORDER BY assets DESC");
+              emitRows('SUBMISSION_STATUS',$pdo,"SELECT r.status,r.is_active,COUNT(*) AS submissions,COUNT(DISTINCT u.replacement_id) AS distinct_versions FROM upload_submissions u JOIN track_replacements r ON r.id=u.replacement_id GROUP BY r.status,r.is_active ORDER BY submissions DESC");
+              emitRows('TOP_IMPORT_DATES',$pdo,"SELECT 'tracks' AS entity,DATE(created_at) AS day,COUNT(*) AS n FROM tracks GROUP BY DATE(created_at) UNION ALL SELECT 'replacements',DATE(created_at),COUNT(*) FROM track_replacements GROUP BY DATE(created_at) UNION ALL SELECT 'assets',DATE(created_at),COUNT(*) FROM audio_assets GROUP BY DATE(created_at) ORDER BY day DESC,n DESC LIMIT 70");
+              emitRows('BERG_NAME_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                 r.id AS replacement_id,r.status,r.is_active,r.disabled_at,a.id AS asset_id,a.mime_type
+                 FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                 WHERE t.title LIKE '%берег%' OR t.title LIKE '%бериг%' OR t.title LIKE '%Всем%' OR t.service_track_id IN ('48591944','48591942','48591945','48591943')
+                 ORDER BY t.id DESC,r.id DESC LIMIT 80");
+              emitRows('BERG_DURATION_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                 r.id AS replacement_id,r.status,r.is_active,r.disabled_at,a.id AS asset_id,a.mime_type
+                 FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                 WHERE t.duration_ms BETWEEN 301000 AND 305000 ORDER BY t.id DESC,r.id DESC LIMIT 65");
+              emitRows('KNOWN_STATUS_MATCHES',$pdo,"SELECT t.id AS track_db_id,t.service_track_id,t.title,t.artist,t.album,t.duration_ms,
+                 r.status,r.is_active
+                 FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
+                 WHERE t.service='yandex' AND t.service_track_id IN ('144530503','50163063','50163052','42498648','48591944')
+                 ORDER BY t.service_track_id,r.id DESC");
+              emitRows('SHORT_DURATION_MATCHES',$pdo,"SELECT t.service_track_id,t.title,t.artist,t.album,t.duration_ms,r.status,r.is_active
+                 FROM tracks t LEFT JOIN track_replacements r ON r.track_id=t.id
+                 WHERE t.service='yandex' AND t.duration_ms BETWEEN 114000 AND 117000
+                 ORDER BY t.id DESC LIMIT 40");
+              emitRows('BERG_TOMBSTONES',$pdo,"SELECT b.service,b.service_track_id,t.title,t.artist,r.status,r.is_active,
+                 b.replacement_id
+                 FROM bulk_moderation_tombstones b
+                 LEFT JOIN track_replacements r ON r.id=b.replacement_id
+                 LEFT JOIN tracks t ON t.id=r.track_id
+                 WHERE b.service_track_id IN ('48591944','48591942','48591945','48591943')
+                    OR t.title LIKE '%берег%' ORDER BY b.replacement_id DESC LIMIT 40");
+              emitRows('TRACK_ASSET_MISMATCHES',$pdo,"SELECT COUNT(*) AS all_versions,
+                  SUM(CASE WHEN ABS(CAST(a.duration_ms AS SIGNED)-CAST(t.duration_ms AS SIGNED))>1500 THEN 1 ELSE 0 END) AS mismatches_over_1500ms,
+                  SUM(CASE WHEN r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL AND ABS(CAST(a.duration_ms AS SIGNED)-CAST(t.duration_ms AS SIGNED))>1500 THEN 1 ELSE 0 END) AS active_approved_mismatches
+                  FROM track_replacements r JOIN tracks t ON t.id=r.track_id JOIN audio_assets a ON a.id=r.audio_asset_id");
+              $assets=$pdo->query("SELECT storage_driver,storage_key,size_bytes FROM audio_assets")->fetchAll(\PDO::FETCH_ASSOC);
+              $pdo->exec('ROLLBACK');
+              $statistics=['registered_assets'=>count($assets),'local_assets'=>0,'existing'=>0,'missing'=>0,'size_mismatch'=>0,'unsafe_key'=>0,'physical_media_objects'=>0,'physical_unregistered_media_objects'=>0,'physical_media_bytes'=>0];
+              $known=[];
+              foreach ($assets as $asset) {
+                  if ($asset['storage_driver']!=='local')continue;
+                  $statistics['local_assets']++;
+                  $key=(string)$asset['storage_key'];
+                  if (!preg_match('~^[A-Za-z0-9][A-Za-z0-9._/-]{0,240}$~D',$key)||str_contains('/'.$key.'/','/../')||str_contains('/'.$key.'/','/./')||str_contains($key,'//')) {$statistics['unsafe_key']++;continue;}
+                  $path=$root;$safe=true;
+                  foreach(explode('/',$key) as $part) {$path.='/'.$part;if(is_link($path)){$safe=false;break;}}
+                  if (!$safe) {$statistics['unsafe_key']++;continue;}
+                  $known[$key]=true;
+                  if(!is_file($path)){$statistics['missing']++;continue;}
+                  $statistics['existing']++;
+                  $size=@filesize($path);
+                  if($size===false||$size!==(int)$asset['size_bytes'])$statistics['size_mismatch']++;
+              }
+              $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,\FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::LEAVES_ONLY);
+              foreach($iterator as $file) {
+                  if(!$file->isFile()||$file->isLink())continue;
+                  if(!in_array(strtolower(pathinfo($file->getFilename(),PATHINFO_EXTENSION)),['mp3','m4a','wav','mp4'],true))continue;
+                  $statistics['physical_media_objects']++;
+                  $statistics['physical_media_bytes']+=$file->getSize();
+                  $relative=substr($file->getPathname(),strlen($root)+1);
+                  if(!isset($known[$relative]))$statistics['physical_unregistered_media_objects']++;
+              }
+              echo 'A1_490_FLOKI_PHYSICAL_ASSETS='.json_encode($statistics,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
+              $ledger='/srv/celikom/data/celikom-music-import-ledger';
+              $ledgerStats=['ledger_present'=>is_dir($ledger)];
+              foreach(['batches','exceptions','remaining'] as $name){
+                  $path=$ledger.'/'.$name.'.json';
+                  if(!is_file($path)||is_link($path)){$ledgerStats[$name.'_present']=false;continue;}
+                  $a=json_decode((string)file_get_contents($path),true);
+                  $ledgerStats[$name.'_present']=true;
+                  $ledgerStats[$name.'_shape']=is_array($a)?(array_is_list($a)?'list':'object'):'invalid';
+                  $ledgerStats[$name.'_entries']=is_array($a)?count($a):null;
+                  if($name==='batches'&&is_array($a)&&array_is_list($a)){
+                      $ledgerStats['total_imported_count']=array_sum(array_map(static fn($r):int=>(int)($r['imported_count']??0),$a));
+                      $ledgerStats['last_batch_no']=$a?($a[array_key_last($a)]['batch_no']??null):null;
+                  }
+              }
+              echo 'A1_490_FLOKI_IMPORT_LEDGER='.json_encode($ledgerStats,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
+              echo "A1_490_FLOKI_READ_ONLY_COMPLETE\n";
+          } catch (\Throwable $e) {
+              fwrite(STDERR,"A1_490_FLOKI_READ_ONLY_FAILED code=".preg_replace('/[^A-Za-z0-9]/','',(string)$e->getCode())."\n");
+              exit(1);
+          }
+          PHP
+          
+          REMOTE
