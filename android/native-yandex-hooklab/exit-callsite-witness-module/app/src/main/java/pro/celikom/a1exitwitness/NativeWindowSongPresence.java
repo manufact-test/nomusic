@@ -394,6 +394,22 @@ final class NativeWindowSongPresence {
         if(featuredBase!=null)
             addMetadataForArtistOrders(paths,featuredBase,artist,album,durationMs);
 
+        // A single often has its own title as the display album; older CELIKOM
+        // catalogue rows may have no album at all. Preserve FULL title, artist
+        // and duration. Exact titled albums and all edition-specific candidates
+        // remain first and the server still requires one unique row.
+        if(title!=null&&album!=null&&!album.trim().isEmpty()
+                &&title.trim().equals(album.trim()))
+            addMetadataForArtistOrders(paths,title,artist,"",durationMs);
+
+        // An explicitly tagged alternative edition can have its qualifier in
+        // the Yandex display title but NOT in the source catalogue title. Only
+        // probe this edition's unchanged NONEMPTY album, complete artist credits
+        // and duration; do not strip Live/Remix/Acoustic/Remastered tags.
+        String alternateBase=verifiedAlternativeEditionBaseTitle(title,album);
+        if(alternateBase!=null)
+            addMetadataForArtistOrders(paths,alternateBase,artist,album,durationMs);
+
         // A remaster label can be a display edition suffix. Preserve its year
         // and all other title characters. The album can be omitted in a legacy
         // catalogue row, but only for a year-qualified remaster candidate and
@@ -444,6 +460,16 @@ final class NativeWindowSongPresence {
             if(part.trim().equalsIgnoreCase(credited))return base;
         }
         return null;
+    }
+
+    private static String verifiedAlternativeEditionBaseTitle(String title,String album) {
+        if(title==null||album==null||album.trim().isEmpty())return null;
+        java.util.regex.Matcher suffix=java.util.regex.Pattern.compile(
+            "^(.*?)\\s+\\((?i:Другая версия|Альтернативная версия)\\)$")
+            .matcher(title.trim());
+        if(!suffix.matches())return null;
+        String base=suffix.group(1).trim();
+        return base.isEmpty()?null:base;
     }
 
     private static String yearQualifiedRemasterBaseTitle(String title) {
@@ -627,6 +653,23 @@ final class NativeWindowSongPresence {
     /** A proposal request must not masquerade as an uploaded audio version. */
     static String exactCatalogueStatus(String status,String requestStatus,String state) {
         return status; // request_status is queried and shown inside Suggest only.
+    }
+
+    /**
+     * The owner audio path has already verified the current selected song via a
+     * source-bound Publisher ID or signed FileInfo grant. That positive presence
+     * must never be downgraded by the UI's independent metadata/numeric lookup.
+     * This is a read-only status merge: NO player/decoder/source modifications.
+     */
+    static String selectedVersionStatus(String catalogueStatus,
+            String exactPublisherStatus,boolean exactPublisherCurrent,
+            boolean selectedSignedGrant) {
+        if(selectedSignedGrant)return "approved";
+        if(exactPublisherCurrent
+                &&("approved".equals(exactPublisherStatus)
+                    ||"pending".equals(exactPublisherStatus)))
+            return exactPublisherStatus;
+        return catalogueStatus;
     }
 
     /** Single fail-closed CTA predicate used by the real Android status consumer. */
