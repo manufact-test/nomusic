@@ -1,4 +1,4 @@
-name: CELIKOM A1-497 signed owner APK private Floki spool (no public deploy)
+name: CELIKOM A1-497 owner APK isolated CI staging (NOT Floki root)
 # Only an exact signed/reverified candidate selector update starts this non-public job.
 on:
   push:
@@ -98,7 +98,7 @@ jobs:
           python3 -B -m py_compile .github/scripts/floki-a1-497-spool.py
           python3 .github/scripts/floki-a1-497-spool.py \
             --apk "$apk" --manifest "$m" --provenance "$bundle/BUILD-PROVENANCE.json"
-          echo "A1_497_PRIVATE_OWNER_SPOOL_CREATED_NO_PUBLICATION" >> "$GITHUB_STEP_SUMMARY"
+          echo "A1_497_PRIVATE_CI_RUNNER_SPOOL_ONLY_NOT_FLOKI_ROOT_NO_PUBLICATION" >> "$GITHUB_STEP_SUMMARY"
       - name: Erase transient downloaded copy
         if: always()
         shell: bash
