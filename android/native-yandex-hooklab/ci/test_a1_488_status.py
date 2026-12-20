@@ -65,7 +65,9 @@ class A1488Source(unittest.TestCase):
         for name in ("Ау","Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ",
                      "Live","Крылья","My Wave","A1-488"):
             self.assertIn(name,tests)
-        self.assertIn("if(currentTrackFallback!=null)query(request,currentTrackFallback);",presence)
+        self.assertNotIn("currentTrackFallbackId",presence)
+        self.assertIn("safeUnqualifiedDisplayTitle(title)",presence)
+        self.assertIn("metadataTrackId!=null",presence)
 
     def test_a1_487_exact_js_css_cards_and_signer_persist(self):
         old=git("show",f"{BASE}:{WEB}")
