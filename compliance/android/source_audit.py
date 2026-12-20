@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Read-only Android source inventory and public export hygiene check.
+
+This is NOT a legal determination or an automatic GPL source release.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+# Production module, shared hook sources, packaging dependencies, release workflows.
+WATCH = (
+    "android/native-yandex-hooklab/exit-callsite-witness-module/",
+    "android/native-yandex-hooklab/app/src/",
+    "android/native-yandex-hooklab/app/build.gradle.kts",
+    "android/native-yandex-hooklab/authorized-integration/src/",
+    "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
+    "android/native-yandex-hooklab/ci/owner_2025_lspatch2_resigned_native_arm13.py",
+    "android/native-yandex-hooklab/clone_lspatch_loader_zero.py",
+    "android/native-yandex-hooklab/ci/a1_463_own_dex_additive.py",
+    "android/native-yandex-hooklab/ci/a1_463_host_trampoline_manifest.py",
+    ".github/workflows/android-a1-",
+)
+TEXT_SUFFIXES = {".md", ".txt", ".json", ".java", ".kt", ".kts", ".xml",
+                 ".py", ".sh", ".gradle", ".properties", ".yml", ".yaml",
+                 ".toml", ".c", ".h", ".patch", ".diff", ".license"}
+FORBIDDEN_FRAGMENTS = ("".join(("manu", "fact")), "".join(("ману", "факт")))
+
+
+def tracked(path: str) -> bool:
+    return any(path.startswith(prefix) if prefix.endswith(("/", "-"))
+               else path == prefix for prefix in WATCH)
+
+
+def git(args: list[str]) -> bytes:
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def collect() -> list[dict[str, str]]:
+    paths = (name.decode("utf-8") for name in git(["ls-files", "-z"]).split(b"\0") if name)
+    records = []
+    for name in sorted(p for p in paths if tracked(p)):
+        target = ROOT / name
+        if not target.is_file() or target.is_symlink():
+            raise ValueError(f"WATCHED_SOURCE_UNAVAILABLE:{name}")
+        records.append({"path": name, "sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+    if not records:
+        raise ValueError("NO_ANDROID_SOURCES_FOUND")
+    return records
+
+
+def report() -> dict:
+    entries = collect()
+    blob = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return {
+        "schema": 1,
+        "type": "PRIVATE_REVIEW_REPORT_NOT_FOR_EXPORT",
+        "source_commit": git(["rev-parse", "HEAD"]).decode().strip(),
+        "source_fingerprint_sha256": hashlib.sha256(blob).hexdigest(),
+        "watched_file_count": len(entries),
+        "files": entries,
+        "review_status": "REVIEW_REQUIRED",
+        "public_export_ready": False,
+        "note": "The public export must be complete, license-reviewed and approved per binary release.",
+    }
+
+
+def check_export(directory: Path) -> list[str]:
+    failures = []
+    if not directory.is_dir():
+        return ["EXPORT_DIRECTORY_NOT_FOUND"]
+    files = sorted(p for p in directory.rglob("*") if p.is_file() or p.is_symlink())
+    if not files:
+        return ["EXPORT_DIRECTORY_EMPTY"]
+    for path in files:
+        rel = path.relative_to(directory)
+        if path.is_symlink() or any(part in (".git", ".github", "__pycache__") for part in rel.parts):
+            failures.append(f"FORBIDDEN_PATH:{rel}")
+            continue
+        if path.suffix.lower() not in TEXT_SUFFIXES and path.name.lower() not in ("license", "copying", "notice", "makefile"):
+            failures.append(f"UNKNOWN_OR_BINARY_TYPE:{rel}")
+            continue
+        if path.stat().st_size > 2_000_000:
+            failures.append(f"OVERSIZED_EXPORT_FILE:{rel}")
+            continue
+        try:
+            content = path.read_text(encoding="utf-8").lower()
+        except UnicodeError:
+            failures.append(f"NON_UTF8_EXPORT:{rel}")
+            continue
+        collapsed = re.sub(r"[\s_./-]+", "", content)
+        if any(fragment in collapsed for fragment in FORBIDDEN_FRAGMENTS):
+            failures.append(f"COMPANY_IDENTITY_IN_EXPORT:{rel}")
+        if re.search(r"(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", content):
+            failures.append(f"SECRET_PATTERN_IN_EXPORT:{rel}")
+    return failures
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--check-export", type=Path)
+    args = parser.parse_args()
+    if args.check_export is not None:
+        failures = check_export(args.check_export)
+        for failure in failures:
+            print(failure, file=sys.stderr)
+        if failures:
+            return 2
+        print("EXPORT_HYGIENE_OK_LEGAL_SCOPE_NOT_VERIFIED")
+        return 0
+    data = report()
+    payload = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(payload, encoding="utf-8")
+    else:
+        sys.stdout.write(payload)
+    print("SOURCE_DISCLOSURE_REVIEW_REQUIRED", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
