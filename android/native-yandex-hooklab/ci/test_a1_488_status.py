@@ -67,7 +67,7 @@ class A1488Source(unittest.TestCase):
             self.assertIn(name,tests)
         self.assertNotIn("currentTrackFallbackId",presence)
         self.assertIn("safeUnqualifiedDisplayTitle(title)",presence)
-        self.assertIn("metadataTrackId!=null",presence)
+        self.assertIn("return exactTrackId!=null?exactTrackId:metadataTrackId;",presence)
 
     def test_a1_487_exact_js_css_cards_and_signer_persist(self):
         old=git("show",f"{BASE}:{WEB}")
