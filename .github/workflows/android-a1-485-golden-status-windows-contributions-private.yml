@@ -5,7 +5,7 @@ on:
     branches:
       - work/android-a1-485-restore-golden-status-and-window-contribution-rules-20261220
     paths:
-      - '.github/workflows/android-a1-485-ui-status-restart-private.yml'
+      - '.github/workflows/android-a1-485-golden-status-windows-contributions-private.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
@@ -29,7 +29,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
-      - '.github/workflows/android-a1-485-ui-status-restart-private.yml'
+      - '.github/workflows/android-a1-485-golden-status-windows-contributions-private.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_470_golden_audio_restart_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_472_restart_forensics_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_477_mode_source_export_contract.py'
