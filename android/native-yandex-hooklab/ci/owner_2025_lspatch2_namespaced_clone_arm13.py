@@ -74,6 +74,7 @@ A1_484_BRANCH="work/android-a1-484-restore-playback-status-and-upload-card-20261
 A1_485_BRANCH="work/android-a1-485-restore-golden-status-and-window-contribution-rules-20261220"
 A1_486_BRANCH="work/android-a1-486-trial-benefits-rights-20261220"
 A1_487_BRANCH="work/android-a1-487-notification-benefits-copy-20261220"
+A1_488_BRANCH="investigate/android-a1-488-false-none-root-cause-20261220"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -790,6 +791,7 @@ def run(xapk):
                 (A1_485_BRANCH, 24025611),
                 (A1_486_BRANCH, 24025612),
                 (A1_487_BRANCH, 24025613),
+                (A1_488_BRANCH, 24025614),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
