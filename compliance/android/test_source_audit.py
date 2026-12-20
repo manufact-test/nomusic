@@ -18,6 +18,17 @@ class SourceAuditTests(unittest.TestCase):
             (Path(d) / "README.md").write_text("CELIKOM Android Open Source\n", encoding="utf-8")
             self.assertEqual(audit.check_export(Path(d)), [])
 
+    def test_no_local_user_or_old_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "trace.txt").write_text(
+                "Home path /home/runner/work; old source "
+                + "912db04859785b414d94b40e32ced8d468d28e3a", encoding="utf-8"
+            )
+            failures = audit.check_export(root)
+            self.assertTrue(any("LOCAL_HOME_PATH_IN_EXPORT" in s for s in failures))
+            self.assertTrue(any("OLD_DEVELOPMENT_SOURCE_COMMIT_IN_EXPORT" in s for s in failures))
+
     def test_company_identity_blocked_even_split(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "README.md").write_text("manufact-test / company", encoding="utf-8")
