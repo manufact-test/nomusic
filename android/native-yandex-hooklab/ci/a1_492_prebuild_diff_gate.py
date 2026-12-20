@@ -31,7 +31,7 @@ ALLOWED={
     ".github/workflows/android-a1-491-status-validation.yml",
     ".github/workflows/android-a1-491-owner-private.yml",
     ".github/workflows/android-a1-491-identity-validation.yml",
-    "docs/android/A1-492-CANONICAL-FLOKI-STATUS-REPAIR-20261220.md",
+    "docs/android/A1-491-CANONICAL-FLOKI-STATUS-REPAIR-20261220.md",
     JAVA+"NativeCelikomWebPanel.java",
     JAVA+"NativeWindowSongPresence.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
@@ -66,6 +66,7 @@ REQUIRED={
     "android/native-yandex-hooklab/ci/test_a1_488_status.py",
     ".github/workflows/android-a1-488-owner-private.yml",
     ".github/workflows/android-a1-491-owner-private.yml",
+    "android/native-yandex-hooklab/ci/a1_491_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/a1_492_prebuild_diff_gate.py",
 }
 REQUIRED |= {
