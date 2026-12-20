@@ -17,19 +17,21 @@ for p in paths:
   with (gzip.open(p,'rt',errors='replace') if p.suffix=='.gz' else p.open('rt',errors='replace')) as inp:
    for line in inp:
     if route not in line:continue
-    stamp=re.search(r'\\[([^]]+)\\]',line)
-    if stamp:
-     try:when=datetime.datetime.strptime(stamp.group(1),'%d/%b/%Y:%H:%M:%S %z')
-     except ValueError:continue
-     if when<cut:continue
-    else:continue
-    m=re.search(r'"(GET|HEAD) /updates/android/a1-stable\\.json(?:\\?[^ ]*)? HTTP/[0-9.]+" ([0-9]{3})',line)
-    if not m:continue
+    try:
+     stamp_text=line.split('[',1)[1].split(']',1)[0]
+     when=datetime.datetime.strptime(stamp_text,'%d/%b/%Y:%H:%M:%S %z')
+    except (IndexError,ValueError):continue
+    if when<cut:continue
+    method='GET' if ('"GET '+route) in line else ('HEAD' if ('"HEAD '+route) in line else None)
+    if method is None:continue
+    try:status=line.split('"',2)[2].strip().split()[0]
+    except IndexError:continue
+    if status not in ('200','304','400','401','403','404','429','500','502','503','504'):continue
     ip=line.split(' ',1)[0]
     group='SELF' if ip in ('95.133.160.111','127.0.0.1','::1') else 'EXTERNAL'
-    key=(group,m.group(1),m.group(2))
+    key=(group,method,status)
     hits[key]+=1
-    timestamps[key]=max(stamp.group(1),timestamps.get(key,''))
+    timestamps[key]=max(stamp_text,timestamps.get(key,''))
  except (OSError,PermissionError) as e:
   print('A1497_LOG_READ_UNAVAILABLE',p.name,type(e).__name__)
 for key,count in sorted(hits.items()):
