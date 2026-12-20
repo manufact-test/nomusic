@@ -1,67 +1,72 @@
-# Account-level friend bonuses — current gap and required shared contract
+# Shared account bonuses — authoritative owner rule, 20 December 2026
 
-20 December 2026. Owner requires shared-account referral bonuses on all clients,
-shown separately below approved-song rewards in the extension. This is a
-verified gap/task contract, NOT a completed implementation.
+This document supersedes the older three-paid-friends ->50% for12months rule
+in Issue13 and historical Stage12/checkpoint documents. Do not restore it.
+Owner explicitly corrected the commercial rules in the extension conversation
+on20December and then confirmed qualification after the friend's FIRST REAL
+PAYMENT (not registration/email confirmation alone).
 
-## Verified current state
+## Exact accepted amounts, separate caps and indefinite carry
 
-- Public live config: features.referrals=false; features.rewards=true.
-- ReferralService binds one invited account to one referrer transactionally;
-  repeats do not create another attribution; self/second binding are rejected.
-  Attribution uses user_id, not a local installation. It is gated off in live.
-- GET /api/v1/referrals is bearer-scoped to the current user, not query user_id.
-  Current summary: registered_count plus qualified_count=0,
-  qualification_available=false, reward_available=false, discount_active=false.
-- GET /api/v1/rewards is the separate approved-upload ledger/allocations summary.
-  It does not contain friend bonuses. Do not mix friend counts into song totals.
-- Extension auth-broker currently explicitly requires false qualification and
-  zero qualified_count; enabling real positive values without coordinated
-  compatibility work would make this old client reject its benefits response.
-- Windows CelikomApi.cs uses the same signed referrals/rewards/code endpoints.
-  Android active development lives on separate branches; main's Android handoff
-  is historical. No claim that current APK referral display was verified.
-- BillingAdapter is a contract, not a registered real provider. Verified payment
-  webhook/payment ledger foundations exist, but no first-paid referral award
-  hook or refund/chargeback qualification correction is implemented.
-- No production DB query, test-account registration, payment or reward mutation
-  was performed by this audit.
+| Category | One eligible contribution | Per-account calendar-month cap |
+| --- | --- | --- |
+| Approved unique uploaded song | 2% | 20% |
+| Distinct invited friend's first confirmed real payment | 10% | 20% |
 
-## Existing accepted rule
+Both categories add: maximum40% in one month. Their caps are independent: unused
+friend capacity cannot increase the song cap, nor the reverse. More than two
+qualifying friends may be invited/paid in a month; only20% of friend credit is
+applicable that month, the rest waits. There is NO limit of two registrations or
+qualifications, and no loss of credit above the cap. No fixed12-month duration.
 
-Issue #13: registration -> trial -> first confirmed real payment; three
-qualified paid friends -> 50% discount for twelve months/payment periods.
-Registration, promo/forever access and trial alone cannot qualify payment.
-Money confirmation must come from verified provider events; clients cannot
-supply paid/qualified/discount claims.
+Every song adds2%; every distinct qualifying friend adds10%, including friends
+beyond the first pair. Excess is preserved through as many following calendar
+months as needed, independently in each category, until used under those caps.
+Do not silently replace separate20%/20% caps with a shared pool of40%.
 
-## Required implementation, after the missing decisions
+Examples (assuming sufficient future qualifying payment periods):
+-15songs =>30%:20% for one month,10% for the following month.
+-5paid friends =>50%:20%,20%,10% across successive months.
+-Both together =>40%,30%,10% total across those months.
+-Songs30% and friends0% =>20% then10%; never30% in the first month.
 
-- One server-owned policy and idempotent account-level qualification/award
-  ledger, independent of which client registered/invited/paid. No per-device
-  balances or local award calculation.
-- Consume confirmed payment evidence once per distinct invited account, with
-  duplicate/out-of-order notification handling and refund/chargeback correction.
-- Confirm stacking with song rewards and repeat-group behavior with owner.
-  These were asked in chat and remain unanswered at this checkpoint.
-- Version/backward-compatible API summary for counts, eligibility, awarded
-  discount and term. Keep song and friend ledgers separate. Older strict clients
-  must not fail the whole account/rewards panel after schema activation.
-- Extension: separate labelled friend section below song rewards, based only on
-  shared summary. Keep typography and remove the stale payment-unavailable copy.
-- Coordinate actual Windows/Android consumers/builds before claiming all three
-  installed clients display the new states. Preserve their active audio branches.
-- Disposable DB tests: separate clients of same account, duplicate events,
-  three distinct first payments, self/rebinding rejection, refund/chargeback,
-  isolation between accounts and no client financial grants.
-- Before enabling production attribution/qualification: current snapshot and
-  isolated restore check; append-only migrations, preserve accounts/sessions/
-  existing policy/allocations. No fabricated real payment or backfill.
-- No public/Store release authorized here. Do not call mere flag enablement a
-  working financial mechanism; actual payment input remains a separate dependency.
+Existing song awards require actual moderation approval of a new eligible upload,
+not selecting/submitting a file. Historical approved-song ledger, policy values,
+carry allocations, users and access must not be reset or recalculated/backfilled.
+Friend registration, trial, promo/forever access and client assertions are NOT
+real payments. Each distinct invited account earns at most one10% credit from
+its qualifying first confirmed payment; duplicate provider events do not repeat
+it. Trusted provider evidence, reversal handling and account isolation are needed.
 
-## Independent work already complete
+## Owner's requested UI and account scope
 
-Preliminary extension0.4.110 text/typography changes in cde0773b preserve existing
-server values and audio; 580 tests/build/manifest/security pass locally.
-This is not yet a delivered owner release or a working friend-bonus feature.
+One server-owned account balance and ledger apply to extension, Windows and
+Android regardless of which device invited/registered/paid. No local device
+award calculation. Extension shows friend bonuses separately BELOW song bonuses,
+with separate credited/current-month/carry rows. Apply Russian typography and
+remove the stale last sentence about payment being unavailable.
+
+## Verified implementation gap at this checkpoint
+
+Live config read on20December: referrals=false, rewards=true. ReferralService
+implements immutable account attribution but summary returns qualified_count0,
+qualification_available=false/reward_available=false/discount_active=false.
+There is no first-paid award hook. Song RewardService aggregates only upload
+rewards. The real billing provider is not registered in Application. Therefore
+friend bonuses are NOT yet working; typography/source0.4.110 alone is not delivery.
+
+Extension's old auth-broker requires false qualification and zero qualified_count;
+new positive data requires a compatible additional summary or versioned API,
+not silently breaking old installed clients. Windows CelikomApi.cs uses the same
+signed referrals/rewards/code endpoints. Current Android APK UI was not audited;
+main's Android handoff is historical and its active branch is separate.
+
+Next implementation must preserve legacy contracts, add shared friend credits and
+separate summaries, connect only trusted first-paid evidence, and test duplicates,
+multiple friends/carry, source caps, reversals, multiple devices and isolation.
+Real-price redemption/payment integration and actual installed-client UI must be
+verified before claiming all three clients ready. No fabricated real payment.
+Production rollout needs current backup/isolated restore and append-only migration.
+No runtime server changes, financial grants or production DB queries occurred
+while identifying this gap. Owner release remains0.4.109;0.4.110 source is staged,
+not delivered. No customer/Store publication authorized.

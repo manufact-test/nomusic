@@ -1,3 +1,17 @@
+## Authoritative owner correction — 20 December 2026
+
+The owner has now answered the commercial questions. Songs2% each/cap20% per
+month; each distinct friend10% after first real payment/cap20% per month; sum
+up to40%. Indefinite separate carry to following months until used. Additional
+friends continue earning10% each; two is an application cap, not invitation or
+award-count limit. Old three-friends/50%/12months is SUPERSEDED, as are the
+unanswered-question notes below. No remaining question about registration vs
+payment: owner explicitly chose first real payment.
+Read docs/api/REFERRAL-ACCOUNT-BONUSES.md as the current contract. Preserve song
+approval and existing balances; do not backfill or invent a new qualification.
+Friend functionality and actual three-client UI remain unfinished. Preliminary
+0.4.110 UI source has not been delivered; installed owner version is0.4.109.
+
 ## Owner scope expansion — NOT a completed referral release
 
 Later in this conversation the owner requires WORKING shared-account friend
