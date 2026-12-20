@@ -1,3 +1,42 @@
+## Private owner0.4.115 delivered — 20 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.115.zip
+Source14a9b7157d93a64b1852f715ef6fa4244b329780, build50672874815 attempt1.
+2523219bytes; SHA2562481c3f7c42d73ecaec90ac5ff10a76efad9c8d50d7d3bbc7d8977ade403c968.
+Independent trusted spool verification50672982861 / job156361067206 PASS.
+Pinned owner approvalc7a8456cb2922f559932b6cb3b57aadc6caac743.
+Delivery50673338338 / job156362183972 PASS: exact trusted receipt, authorized
+versioned/latest HTTPS200 exact size/hash; independent Work anonymous request401.
+Private owner only; public_stable unchanged; no Store/customer release.
+Owner has NOT yet accepted115.114 is predecessor with reported promo/welcome bugs;
+112 standalone window and113 browser sidebar remain REJECTED presentations.
+
+591 unit/integration tests/build/manifest/security/lint PASS.
+Full source CI50672874757 / job156360743923 SUCCESS, including exact new targeted
+Chrome evidence at20:01:32UTC:
+Native promo recovery PASS: real DOM recreated with partial/focused-empty field,
+account section reopened, no API requests, no welcome on ordinary startup.
+Also actual decoded audio/gain/transitions, popup upload recovery/Stop/Original,
+scroll reflow/no ResizeObserver loop, PHP/MySQL foundation PASS.
+Separate artifact50672874815 passed build/security/checksum/private spool but its
+duplicated official-Chrome native step is still RUNNING as of delivery. Do not
+claim that whole artifact run/native step completed successfully. Native claims
+above are supported by completed full CI source check. Do not repair virtual Chrome
+as part of this task. Old full installed/File lifecycle gap from114 is not newly
+claimed as passed by the targeted promo DOM regression.
+
+Behavior: original action dropdown remains. Promo restores independently from
+song/support startup. Input focus is meaningful work even without text; opening an
+empty disclosure without focusing the field is not. Partial code/open account and
+promo return, no implicit redeem. Late reads cannot replace new typing. Completion
+and logout clear both session and retained snapshot. Generic restore excludes promo.
+Green Start welcome only follows actual login or successful email verification;
+passive account startup/status restoration has no welcome. No trial promise.
+
+Existing114 password/OTP/File/support mechanisms otherwise retained. No change to
+actual trial/access, rewards, playback except version, server mail/auth, Android,
+Windows or customer/Store release. Proton support5624374 still parked.
+
 # Extension0.4.115 — independent promo work and actual-login feedback
 
 Owner rejected0.4.114 green welcome on routine popup reopen and reported promo
