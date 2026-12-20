@@ -23,6 +23,18 @@ class SourceAuditTests(unittest.TestCase):
             (Path(d) / "README.md").write_text("manufact-test / company", encoding="utf-8")
             self.assertTrue(any("COMPANY_IDENTITY" in s for s in audit.check_export(Path(d))))
 
+    def test_normal_legal_language_not_blocked(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "GPL.txt").write_text(
+                "You may manufacture and distribute programs.", encoding="utf-8")
+            self.assertEqual(audit.check_export(Path(d)), [])
+
+    def test_export_candidate_is_not_a_release(self):
+        candidate = audit.ROOT / "public-source-export"
+        self.assertEqual(audit.check_export(candidate), [])
+        self.assertIn("RELEASE_NOT_APPROVED", audit.release_gate(candidate))
+        self.assertIn("CORRESPONDING_SOURCE_FILES_MISSING", audit.release_gate(candidate))
+
     def test_secrets_and_repository_metadata_blocked(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "secret.txt").write_text(

@@ -33,6 +33,10 @@ jobs:
           persist-credentials: false
       - name: Validate source scope and public export privacy guard
         run: python3 -m unittest discover -s compliance/android -p 'test_*.py' -v
+      - name: Check CELIKOM public export candidate hygiene only
+        run: |
+          python3 compliance/android/source_audit.py --check-export public-source-export
+          echo "EXPORT_CANDIDATE_NOT_LEGAL_RELEASE"
       - name: Build private source review report
         run: |
           python3 compliance/android/source_audit.py --output "$RUNNER_TEMP/android-source-review.json"

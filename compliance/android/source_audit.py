@@ -30,7 +30,7 @@ WATCH = (
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".java", ".kt", ".kts", ".xml",
                  ".py", ".sh", ".gradle", ".properties", ".yml", ".yaml",
                  ".toml", ".c", ".h", ".patch", ".diff", ".license"}
-FORBIDDEN_FRAGMENTS = ("".join(("manu", "fact")), "".join(("ману", "факт")))
+IDENTITY_PATTERN = re.compile(r"manufactory|manufact[\\s._/-]*test|\\bmanufact\\b|мануфакт", re.IGNORECASE)
 
 
 def tracked(path: str) -> bool:
@@ -94,11 +94,40 @@ def check_export(directory: Path) -> list[str]:
         except UnicodeError:
             failures.append(f"NON_UTF8_EXPORT:{rel}")
             continue
-        collapsed = re.sub(r"[\s_./-]+", "", content)
-        if any(fragment in collapsed for fragment in FORBIDDEN_FRAGMENTS):
+        if IDENTITY_PATTERN.search(content) or IDENTITY_PATTERN.search(rel.as_posix()):
             failures.append(f"COMPANY_IDENTITY_IN_EXPORT:{rel}")
         if re.search(r"(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", content):
             failures.append(f"SECRET_PATTERN_IN_EXPORT:{rel}")
+    return failures
+
+
+
+def release_gate(directory: Path) -> list[str]:
+    """Fail closed: technical prerequisites only, never a legal opinion."""
+    failures = check_export(directory)
+    manifest_path = directory / "SOURCE_MANIFEST.json"
+    if not manifest_path.is_file():
+        return failures + ["RELEASE_MANIFEST_MISSING"]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeError):
+        return failures + ["RELEASE_MANIFEST_INVALID"]
+    if manifest.get("release_gate") != "PASS":
+        failures.append("RELEASE_NOT_APPROVED")
+    if manifest.get("corresponding_source_complete") is not True:
+        failures.append("CORRESPONDING_SOURCE_NOT_VERIFIED")
+    if manifest.get("binary_redistribution_rights_verified") is not True:
+        failures.append("BINARY_REDISTRIBUTION_RIGHTS_UNVERIFIED")
+    if manifest.get("source_version_alignment") != "VERIFIED":
+        failures.append("SOURCE_BINARY_VERSION_MISMATCH")
+    if not (directory / "THIRD_PARTY_NOTICES.md").is_file() or not (directory / "LICENSES/GPL-3.0.txt").is_file():
+        failures.append("REQUIRED_LICENSE_NOTICES_MISSING")
+    source_dir = directory / "src"
+    if not source_dir.is_dir() or not any(p.is_file() for p in source_dir.rglob("*")):
+        failures.append("CORRESPONDING_SOURCE_FILES_MISSING")
+    build_dir = directory / "build"
+    if not build_dir.is_dir() or not any(p.is_file() for p in build_dir.rglob("*")):
+        failures.append("BUILD_SCRIPTS_MISSING")
     return failures
 
 
@@ -106,7 +135,16 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path)
     parser.add_argument("--check-export", type=Path)
+    parser.add_argument("--release-gate", type=Path)
     args = parser.parse_args()
+    if args.release_gate is not None:
+        failures = release_gate(args.release_gate)
+        if failures:
+            for failure in failures:
+                print(failure, file=sys.stderr)
+            return 3
+        print("TECHNICAL_SOURCE_GATE_PASS_LEGAL_REVIEW_STILL_REQUIRED")
+        return 0
     if args.check_export is not None:
         failures = check_export(args.check_export)
         for failure in failures:
