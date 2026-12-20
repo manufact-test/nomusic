@@ -196,7 +196,9 @@ for path in /downloads/android/a1-owner/latest.apk; do
   [[ "$code" == 401 ]] || { echo "A1_497_PRIVATE_ROUTE_NOT_401 $path $code" >&2; exit 1; }
 done
 status=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' https://celikom.com/updates/android/a1-stable.json)
-[[ "$status" == 404 ]] || { echo "A1_497_UNAPPROVED_STABLE_FEED_VISIBLE $status" >&2; exit 1; }
+# A globally password-protected site may return 401 for a nonexistent file.
+# Neither 401 nor 404 exposes update metadata; root confirms absence below.
+[[ "$status" == 404 || "$status" == 401 ]] || { echo "A1_497_UNAPPROVED_STABLE_FEED_VISIBLE $status" >&2; exit 1; }
 # Before a signed owner candidate is imported, the public feed must not exist.
 [[ ! -e "$PUBLIC/a1-stable.json" && ! -e "$PUBLIC/accepted.json" ]]
 cat > "$SERVICE" <<'UNIT'
