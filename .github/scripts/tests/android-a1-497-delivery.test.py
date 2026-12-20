@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """A1-497 fail-closed Android release tests, no network/Floki access."""
+import base64
 import importlib.util
 import hashlib
 import json
@@ -95,12 +96,18 @@ class A1ReleaseTests(unittest.TestCase):
     def test_root_requires_real_manufact_test_approval_event(self):
         marker={"version_code":24025626,"sha256":"a"*64,"source_run":50666379093,
                 "approval_run":123456789,"owner_accepted":True}
+        source_commit="f"*40
         run={"head_repository":{"full_name":"manufact-test/nomusic"},
              "head_branch":"feature/android-main-update-center-20261220",
              "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/feature/android-main-update-center-20261220",
-             "event":"push","status":"in_progress","conclusion":None}
+             "event":"push","status":"in_progress","conclusion":None,"head_sha":"1"*40}
         approvals=[{"state":"approved","user":{"login":"manufact-test"},
                     "environments":[{"name":"android-stable-production"}]}]
+        environment={"protection_rules":[{"type":"required_reviewers",
+                       "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
+        requested={"schema":1,"channel":"stable","publish":True,
+                   "version_code":marker["version_code"],"sha256":marker["sha256"],
+                   "source_run":marker["source_run"],"source_commit":source_commit}
         class Reply:
             status=200
             def __init__(self,url,body):self.url=url;self.body=body
@@ -109,20 +116,40 @@ class A1ReleaseTests(unittest.TestCase):
             def geturl(self):return self.url
             def read(self,limit):return json.dumps(self.body).encode()[:limit]
         class FakeOpener:
-            def __init__(self,approval):self.approval=approval
+            def __init__(self,approval,request=None):
+                self.approval=approval
+                self.request=request if request is not None else requested
             def open(self,request,timeout=0):
-                return Reply(request.full_url,
-                    self.approval if request.full_url.endswith("/approvals") else run)
-        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
-            root.check_real_github_approval(marker)
-        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(
-            [{"state":"approved","user":{"login":"not-manufact-test"},
-              "environments":[{"name":"android-stable-production"}]}])):
-            with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
-                root.check_real_github_approval(marker)
-        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
-            with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
-                root.check_real_github_approval(marker)
+                url=request.full_url
+                if url.endswith("/approvals"):result=self.approval
+                elif url.endswith("/environments/android-stable-production"):result=environment
+                elif "/contents/.github/release/android-a1-497-promotion-request.json?" in url:
+                    result={"encoding":"base64","content":base64.b64encode(
+                        json.dumps(self.request).encode()).decode()}
+                else:result=run
+                return Reply(url,result)
+        with tempfile.TemporaryDirectory() as temp:
+            home=Path(temp)
+            spool=home/"spool";spool.mkdir(mode=0o700)
+            tokens=home/"approval";tokens.mkdir(mode=0o700)
+            token_file=tokens/"a1-123456789.token"
+            token_file.write_text("test_private_github_actions_token_12345")
+            token_file.chmod(0o600)
+            with patch.object(root,"SPOOL",spool),patch.object(root,"APPROVAL_TOKENS",tokens):
+                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
+                    root.check_real_github_approval(marker,source_commit)
+                wrong=[{"state":"approved","user":{"login":"not-manufact-test"},
+                        "environments":[{"name":"android-stable-production"}]}]
+                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(wrong)):
+                    with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+                        root.check_real_github_approval(marker,source_commit)
+                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
+                    with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+                        root.check_real_github_approval(marker,source_commit)
+                wrong_request=dict(requested,sha256="b"*64)
+                with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
+                    with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
+                        root.check_real_github_approval(marker,source_commit)
     def test_spool_copy_and_tamper(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
