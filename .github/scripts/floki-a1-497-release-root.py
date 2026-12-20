@@ -307,7 +307,7 @@ def check_real_github_approval(a, expected_source_commit):
     # systemd timer has no token and must fail closed on a pending approval.
     run_id=a["approval_run"]
     token=os.environ.get("CELIKOM_A1_GH_READ_TOKEN","")
-    require(re.fullmatch(r"[\\x21-\\x7e]{16,2048}",token) is not None,
+    require(16<=len(token)<=2048 and all(33<=ord(char)<=126 for char in token),
             "AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED")
     base="https://api.github.com/repos/manufact-test/nomusic"
     opener=urllib.request.build_opener(NoRedirect())
