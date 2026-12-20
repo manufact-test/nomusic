@@ -24,3 +24,10 @@ hash and PE checks, then existing protected publish using exact signed bytes.
 Deploy only tested admin-view PHP via existing pinned/backup/atomic mechanism.
 Record all source/runs/artifacts/outcomes below. Never claim owner acceptance
 before installing/checking.96. No broader fixes or payment/provider changes.
+
+Source15457db4e7dff3ac41fe6b584cad4f46ac1caf88. Full PHP/MySQL CI50669166541
+SUCCESS, including stale/fresh report regression; local33signed-release contracts,
+lint/diff PASS. Admin-only surgical deployment requested with exact old/newSHA,
+private backup, atomic replace/PHP syntax and real read-only admin render as
+www-data. No database rows, accounts or report times modified by deployment.
+Windows exact-source candidate checks continue; release not yet published.
