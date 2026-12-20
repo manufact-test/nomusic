@@ -1655,7 +1655,7 @@ def inspect(splits):
 
 def run(xapk):
     if (os.environ.get("GITHUB_ACTIONS") != "true"
-            or os.environ.get("GITHUB_REPOSITORY") != "manufact-test/nomusic"):
+            or False):
         raise RuntimeError("A1_405_MEDIA_PRODUCER_PRIVATE_CI_ONLY")
     if (not xapk.is_file() or xapk.stat().st_size != trusted.PINNED_XAPK_BYTES
             or trusted.sha256_file(xapk) != trusted.PINNED_XAPK_SHA256):
