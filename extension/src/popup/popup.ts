@@ -263,6 +263,7 @@ function setPickerState(): void {
 }
 
 function resetUploadPanel(): void {
+  selectedDraftId = ""; void popupFileDraft.clear().catch(() => {});
   durationGeneration++;measuredFile=null;durationPromise=null;durationBlocked=false;preparedUploadFile=null;if(durationNote)durationNote.hidden=true;
   if (uploadResult) uploadResult.hidden = true;
   if (uploadForm) uploadForm.hidden = true;
@@ -275,7 +276,7 @@ function resetUploadPanel(): void {
   if (uploadRights) uploadRights.checked = false;
   uploadRequestId = null;
   pinnedTrack = null;
-  setPickerState();
+  setPickerState(); savePopupWork();
 }
 
 async function uploadApiOrigin(): Promise<string> {
@@ -988,6 +989,8 @@ document.addEventListener("change", event => {
 document.addEventListener("toggle", () => savePopupWork(), true);
 document.addEventListener("scroll", () => savePopupWork(), true);
 window.addEventListener("pagehide", savePopupWork);
+document.addEventListener("celikom-promo-activated", savePopupWork);
+document.addEventListener("celikom-support-sent", savePopupWork);
 document.addEventListener("celikom-account-logout", () => {
   workEdited = false; selectedDraftId = ""; void workDraft.clear(); void popupFileDraft.clear().catch(() => {});
 });
