@@ -1,1 +1,1 @@
-0.4.115 immediate promo-work restore and welcome only after actual sign-in
+0.4.116 native media causality and explicit promo collapse with45s navigation

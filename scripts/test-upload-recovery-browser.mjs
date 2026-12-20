@@ -45,7 +45,7 @@ try{
   document.body.dataset.recoveryStep='independent promo draft recovery';
   const {initPromoPanel}=await import('../auth/promo-popup.js');
   const promoMemory={},promoStorage={get:async k=>({[k]:promoMemory[k]}),set:async values=>Object.assign(promoMemory,values),remove:async k=>{delete promoMemory[k]}};
-  const promoDocument=()=>{const doc=document.implementation.createHTMLDocument('Disposable promo form');doc.body.innerHTML='<details data-auth-panel><div class="account-content"><details data-auth-promo-panel><summary>Промокод</summary><form><input maxlength="64"><button type="submit">Активировать</button></form><p data-promo-note></p></details></div></details>';return doc};
+  const promoDocument=()=>{const doc=document.implementation.createHTMLDocument('Disposable promo form');doc.body.innerHTML='<details data-auth-panel><summary>Аккаунт</summary><div class="account-content"><details data-auth-promo-panel><summary>Промокод</summary><form><input maxlength="64"><button type="submit">Активировать</button></form><p data-promo-note></p></details></div></details>';return doc};
   let promoRequests=0;
   for(const partial of ['PARTIAL_CODE','']){
    const first=promoDocument(),root=first.querySelector('[data-auth-promo-panel]'),field=root.querySelector('input');
@@ -56,6 +56,20 @@ try{
    next.signed(false);check(!promoMemory['celikom-promo-work-v1'],'logout clears promo draft');
   }
   check(promoRequests===0,'restoration never redeems a promo');
+  for(const action of ['account-close','promo-close','expired','completed']){
+   let stamp=Date.now();const records={},store={get:async k=>({[k]:records[k]}),set:async values=>Object.assign(records,values),remove:async k=>{delete records[k]}};
+   const first=promoDocument(),root=first.querySelector('[data-auth-promo-panel]'),parent=first.querySelector('[data-auth-panel]'),field=root.querySelector('input');
+   const controller=initPromoPanel(async()=>({ok:true}),{document:first,storage:store,now:()=>stamp,window:new EventTarget()});controller.signed(true);await controller.ready;
+   root.open=parent.open=true;field.value='KEEP_PARTIAL';field.dispatchEvent(new Event('input'));
+   if(action==='account-close')parent.querySelector('summary').click();
+   if(action==='promo-close')root.querySelector('summary').click();
+   if(action==='expired')stamp+=45001;
+   if(action==='completed'){root.querySelector('form').dispatchEvent(new Event('submit',{cancelable:true}));await wait(0);}
+   const reopened=promoDocument(),again=initPromoPanel(()=>{throw Error('unexpected redeem')},{document:reopened,storage:store,now:()=>stamp,window:new EventTarget()});again.signed(true);await again.ready;
+   check(!reopened.querySelector('[data-auth-panel]').open&&!reopened.querySelector('[data-auth-promo-panel]').open,'manual close/expiry/completion cannot reopen '+action);
+   check(reopened.querySelector('input').value===(action==='completed'?'':'KEEP_PARTIAL'),'retain only unfinished text '+action);
+  }
+
   document.body.dataset.recoveryStep='separate account bonus rows';
   await until(()=>!q('[data-benefits-friend-rewards]').hidden,'shared friend balance');
   const song=q('[data-benefits-rewards]'),friend=q('[data-benefits-friend-rewards]');
@@ -111,6 +125,14 @@ try{
   stored.enabled=false;for(const fn of storageListeners)fn({enabled:{newValue:false}},'local');await wait(20);
   const stoppedHints=hints.length;window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'));await wait(50);
   check(!controller.engine.enabled&&hints.length===stoppedHints,'native return cannot undo explicit Stop');
+  document.body.dataset.recoveryStep='native original media causal diagnostics';
+  const probe=new Audio();probe.src=new URL('../assets/test-audio.mp3',location.href).href;probe.load();
+  await until(()=>probe.readyState>=2,'native probe ready');await probe.play();probe.pause();probe.load();
+  await until(()=>controller.getDiagnostics().mediaCausality?.some(row=>row.event==='call:pause'),'causal chain exported');
+  const causal=controller.getDiagnostics().mediaCausality;
+  check(causal.some(row=>row.event==='call:play')&&causal.some(row=>row.event==='call:load'),'native play/load caller chain');
+  check(causal.every(row=>!JSON.stringify(row).includes('test-audio.mp3')&&!JSON.stringify(row).includes('file:')),'no raw audio or script URL in causal chain');
+  probe.pause();probe.removeAttribute('src');probe.load();
   controller.destroy();window.__CELIKOM_MAIN_BRIDGE_V1__.destroy();
   document.body.dataset.recoveryResult='pass';
  }catch(e){document.body.dataset.recoveryResult=e.message}})();
@@ -135,6 +157,7 @@ try{
   if(state?.result!=='pass')throw Error('Upload recovery browser: '+(state?.result||'no result at '+state?.step));
   const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(process.cwd(),'dist/layout-proof/upload-recovery.png'),Buffer.from(shot.data,'base64'));
  }finally{socket?.close();browser.kill('SIGTERM');await Promise.race([exited,new Promise(resolve=>setTimeout(resolve,1500))]);}
- console.log('Native promo recovery PASS: real DOM recreated with partial/focused-empty field, account section reopened, no API requests, no welcome on ordinary startup');
+ console.log('Native promo recovery PASS: short return, parent/promo manual collapse,45s expiry, completed activation, no repeated requests or passive welcome');
+ console.log('Native original-media diagnostics PASS: actual audio play/pause/load exported through MAIN/ISOLATED without raw source URLs');
  console.log('Native popup recovery: cancelled picker, another song, pending Start/Stop, stale reply, deadline unlock, fresh retry and actual content online/visible return with Stop/Original preservation PASS');
 }finally{await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

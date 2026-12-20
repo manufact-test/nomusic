@@ -266,6 +266,7 @@
         lastRecoveryHint:this.lastRecoveryHint,
         page: `${location.origin}${location.pathname}`,
         transitionTrace: this.snapshot?.transitionTrace || [],
+        mediaCausality: this.snapshot?.mediaCausality || [],
         recentLog: this.logs.slice(-20)
       };
     }

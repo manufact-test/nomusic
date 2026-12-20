@@ -1011,7 +1011,7 @@ async function restorePopupWork(): Promise<void> {
         }
       }
     }
-    for (const [index, node] of [...document.querySelectorAll("details")].entries()) if (Array.isArray(saved.details) && saved.details.includes(index)) node.open = true;
+    for (const [index, node] of [...document.querySelectorAll("details")].entries()) if (!node.matches("[data-auth-panel],[data-auth-promo-panel]") && Array.isArray(saved.details) && saved.details.includes(index)) node.open = true;
     const upload = saved.upload;
     if (upload?.target?.id === lastState?.track?.id && typeof upload.fileId === "string" && !uploading && !opening) {
       const file = await popupFileDraft.read(upload.fileId);

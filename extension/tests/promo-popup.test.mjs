@@ -64,3 +64,39 @@ test('late draft read cannot replace newly entered promo and success/logout cann
 test('opening empty promo disclosure without entering its field does not save work',async()=>{
  const writes=[];const f=fixture();try{const p=initPromoPanel(async()=>({ok:true}),{storage:{get:async()=>({}),set:async v=>writes.push(v),remove:async()=>{}}});p.signed(true);await p.ready;f.root.open=true;assert.equal(writes.length,0);}finally{f.restore()}
 });
+
+function navigationFixture(storage,clock,readOverride){
+ function node(extra={}){const events={};return {open:false,...extra,events,addEventListener:(name,fn)=>events[name]=fn};}
+ const accountSummary=node(),summary=node(),content=node({scrollTop:0});
+ const account=node({querySelector:q=>q==='summary'?accountSummary:content});
+ const input=node({value:''}),form=node(),button=node(),note=node({textContent:''});
+ const root=node({closest:()=>account,querySelector:q=>q==='summary'?summary:q==='input'?input:q==='form'?form:q==='button'?button:note});
+ const view=node();const doc={querySelector:()=>root,dispatchEvent(){}};
+ const panel=initPromoPanel(async()=>({ok:true}),{document:doc,window:view,storage:readOverride||storage,now:()=>clock.at});
+ return {panel,root,account,input,view,edit(value='PARTIAL'){root.open=account.open=true;input.value=value;input.events.input()},close(which='account'){const n=which==='account'?account:root;(which==='account'?accountSummary:summary).events.click();n.open=false;},submit:()=>form.events.submit({preventDefault(){}})};
+}
+function sessionMemory(){const memory={};return {memory,get:async k=>({[k]:memory[k]}),set:async values=>Object.assign(memory,values),remove:async k=>{delete memory[k]}}}
+test('parent and promo closing clicks win before asynchronous toggle and reopening keeps them closed',async()=>{
+ for(const which of ['account','promo']){
+  const storage=sessionMemory(),clock={at:1000};const f=navigationFixture(storage,clock);f.panel.signed(true);await f.panel.ready;f.edit();f.close(which);
+  const next=navigationFixture(storage,clock);next.panel.signed(true);await next.panel.ready;
+  assert.equal(next.account.open,false);assert.equal(next.root.open,false);assert.equal(next.input.value,'PARTIAL');
+ }
+});
+test('45-second navigation window starts when leaving, while expired navigation retains typed code without unfolding',async()=>{
+ const storage=sessionMemory(),clock={at:1000};const f=navigationFixture(storage,clock);f.panel.signed(true);await f.panel.ready;f.edit();
+ clock.at+=100000;f.view.events.pagehide();clock.at+=44000;
+ const short=navigationFixture(storage,clock);short.panel.signed(true);await short.panel.ready;assert.equal(short.account.open,true);assert.equal(short.root.open,true);
+ clock.at+=2000;const late=navigationFixture(storage,clock);late.panel.signed(true);await late.panel.ready;
+ assert.equal(late.account.open,false);assert.equal(late.root.open,false);assert.equal(late.input.value,'PARTIAL');
+});
+test('successful activation followed by late disclosure events cannot create another reopening draft',async()=>{
+ const storage=sessionMemory(),clock={at:1000};const f=navigationFixture(storage,clock);f.panel.signed(true);await f.panel.ready;f.edit();await f.submit();f.root.events.toggle();
+ const next=navigationFixture(storage,clock);next.panel.signed(true);await next.panel.ready;assert.equal(next.root.open,false);assert.equal(next.account.open,false);assert.equal(next.input.value,'');
+});
+test('manual parent close while draft read is pending cannot be undone by that read',async()=>{
+ const storage=sessionMemory(),clock={at:1000};let finish;
+ const f=navigationFixture(storage,clock,{...storage,get:()=>new Promise(r=>finish=r)});f.panel.signed(true);f.account.open=true;f.close();
+ finish({'celikom-promo-work-v1':{at:1000,value:{at:1000,code:'OLD_CODE',open:true,accountOpen:true}}});await f.panel.ready;
+ assert.equal(f.account.open,false);assert.equal(f.root.open,false);
+});

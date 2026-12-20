@@ -139,7 +139,7 @@ test("YandexMusicAdapter mounts idempotently, follows SPA track changes and full
   assert.equal(adapter.mounted, true);
   assert.equal(intervals.size, 1);
   assert.equal(windowListeners.get("popstate").size, 1);
-  assert.equal(media.listenerBalance, 14);
+  assert.equal(media.listenerBalance, 19);
   assert.notEqual(FakeMedia.prototype.play, originalPlay);
   assert.notEqual(environment.history.pushState, originalPushState);
   assert.equal(snapshots.at(-1).track.id, "155343370");
@@ -179,7 +179,7 @@ test("YandexMusicAdapter mounts idempotently, follows SPA track changes and full
   assert.equal(environment.history.pushState, originalPushState);
 
   adapter.mount(sink);
-  assert.equal(media.listenerBalance, 14);
+  assert.equal(media.listenerBalance, 19);
   media.dispatchEvent(new Event("pause"));
   assert.equal(events.at(-1).type, "PAUSE");
   adapter.unmount();
@@ -653,3 +653,28 @@ test('normal metadata-before-source transition, seek and unloaded resource never
   assert.equal(adapter.getSnapshot().player.resourceRevision,revision+1);
  }finally{adapter.unmount();}
  });
+
+test('native media causality records play/load/pause and buffer history without changing promise or exposing URLs',async()=>{
+ const media=new FakeMedia(),{environment}=createEnvironment(media),adapter=createAdapter(environment);
+ media.buffered={length:1,start:()=>0,end:()=>180};media.src=media.currentSrc='https://stream.example/private-secret?token=credential';
+ const original=FakeMedia.prototype.play;let promise;
+ FakeMedia.prototype.play=function(){promise=Promise.resolve('same');this.paused=false;return promise};
+ try{
+  adapter.mount({onSnapshot(){},onPlayerEvent(){}});
+  const actual=media.play();assert.equal(actual,promise);await actual;media.load();media.pause();media.dispatchEvent(new Event('waiting'));media.dispatchEvent(new Event('playing'));
+  assert(adapter.mediaCausality.some(r=>r.event==='call:load'));assert(adapter.mediaCausality.some(r=>r.event==='event:waiting'));
+  assert.deepEqual(adapter.mediaCausality.find(r=>r.event==='call:load').bufferedMs,[[0,180000]]);
+  assert.equal(/credential|private-secret|stream.example/.test(JSON.stringify(adapter.mediaCausality)),false);
+  for(let i=0;i<100;i++)media.pause();assert.equal(adapter.mediaCausality.length,64);
+  adapter.recordMediaCause=()=>{throw Error('diagnostic failure')};assert.equal(await media.play(),'same');
+ }finally{adapter.unmount();FakeMedia.prototype.play=original}
+});
+test('caller summaries distinguish script families and redact full stack URLs, queries and extension IDs',()=>{
+ const adapter=createAdapter(createEnvironment(new FakeMedia()).environment);
+ const stack='Error\n at capture (chrome-extension://private-id/main-world-bundle.js:5:4)\n at Audio.celikomObservedMediaMethod (chrome-extension://private-id/main-world-bundle.js:8:2)\n at invoke (https://music.yandex.ru/assets/player.js?token=credential:120:8)';
+ const result=adapter.mediaCaller(stack);assert.equal(result[0].hint,'yandex-script');assert.equal(result[0].script,'player.js');
+ assert.equal(/private-id|credential|https|chrome-extension/.test(JSON.stringify(result)),false);
+ assert.equal(adapter.mediaCaller('Error\n at Audio.celikomObservedMediaMethod (chrome-extension://own/main-world-bundle.js:1:1)\n at stopOriginal (chrome-extension://own/main-world-entry.js:9:4)')[0].hint,'celikom-script');
+ assert.equal(adapter.mediaCaller('Error\n at other (chrome-extension://other-id/content.js:1:1)')[0].hint,'other-extension');
+ assert.equal(adapter.mediaCaller('Error\n at native')[0].hint,'unknown');
+});
