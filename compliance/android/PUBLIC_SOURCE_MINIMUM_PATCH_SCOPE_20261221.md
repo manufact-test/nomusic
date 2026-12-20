@@ -31,3 +31,7 @@
 - https://www.gnu.org/licenses/gpl-faq.html#GPLAndPlugins
 - https://softwarefreedom.org/resources/2014/SFLC-Guide_to_GPL_Compliance_2d_ed.pdf
 - https://github.com/JingMatrix/LSPatch/tree/0dc50f42503711b14f5e2bb217c2bdd6321ce5be
+
+## Проверенные лицензии вложенных зависимостей
+
+По закреплённым исходным коммитам: LSPlant и LSPlt — LGPLv3; fmt — MIT; xz-embedded — permissive ISC-style; Dobby, libxposed/service, libxposed/api, Apache Commons Lang — Apache-2.0; ManifestEditor содержит Apache-2.0 statement в README. Исходный архив сохраняет оригинальные LICENSE/COPYING/NOTICE/README. CI дополнительно проверяет их наличие. Проверка всех вложенных транзитивных notices остаётся перед релизом.

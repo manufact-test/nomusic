@@ -1,16 +1,30 @@
 # Third-party copyright and license notices
 
-## JingMatrix / LSPatch
+The exact, unmodified upstream source archives retain original copyright and license notices. Preserve those files in the delivered source archive.
 
-- Project: https://github.com/JingMatrix/LSPatch
-- Version: v1.2-487; exact commit: `0dc50f42503711b14f5e2bb217c2bdd6321ce5be`.
-- License: GNU GPL version 3. Full text: `LICENSES/GPL-3.0.txt`.
-- Embedded core source: JingMatrix / Vector at `e00c5c5038bbcc14e0b382ab893301d6993e6989`.
+## Top-level GPL components
 
-## Vector and nested dependencies
+| Component | Pinned source commit | License |
+| --- | --- | --- |
+| [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch) v1.2-487 | `0dc50f42503711b14f5e2bb217c2bdd6321ce5be` | GPLv3 |
+| [JingMatrix/Vector](https://github.com/JingMatrix/Vector) core | `e00c5c5038bbcc14e0b382ab893301d6993e6989` | GPLv3 |
 
-The pinned Vector tree includes third-party submodules, including lsplant, dobby, fmt, xz-embedded, lsplt, libxposed, commons-lang, and manifest-editor. Their original notices, copyright statements, licenses, and build metadata must remain intact in the upstream source archive. Individual submodule license classification is under final review.
+Full GPLv3 text: `LICENSES/GPL-3.0.txt`.
 
-`LICENSES/Apache-2.0.txt` is provided for applicable Apache-licensed dependencies; inclusion of that license text does not replace the original per-component notices.
+## Exact pinned nested Vector components
 
-This directory is a **review candidate**, not an assertion that all required Corresponding Source has already been delivered.
+| Upstream module | License identified from pinned source | License/notice location in source archive |
+| --- | --- | --- |
+| LSPlant | LGPLv3 | `core/external/lsplant/LICENSE` |
+| Dobby | Apache-2.0 | `core/external/dobby/LICENSE` |
+| fmt | MIT | `core/external/fmt/LICENSE` |
+| xz-embedded | permissive ISC-style | `core/external/xz-embedded/COPYING` |
+| LSPlt | LGPLv3 | `core/external/lsplt/LICENSE` |
+| libxposed/service | Apache-2.0 | `core/services/libxposed/LICENSE` |
+| libxposed/api | Apache-2.0 | `core/xposed/libxposed/LICENSE` |
+| Apache Commons Lang | Apache-2.0 | `core/external/apache/commons-lang/LICENSE.txt` and `NOTICE.txt` |
+| ManifestEditor | Apache-2.0 statement in README | `core/external/axml/manifest-editor/README.md` |
+
+Exact commit pins are specified in `UPSTREAM_SOURCES.md`. Original third-party license texts, additional notices and copyright statements remain within the corresponding pinned source tree. This short index does not replace them. The Apache-2.0 text is also supplied in `LICENSES/Apache-2.0.txt`.
+
+**Review only.** Transitive license completeness, required build/install materials and the GPL combined-work scope still require final review before an approved Corresponding Source delivery.

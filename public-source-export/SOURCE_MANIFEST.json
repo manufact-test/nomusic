@@ -15,7 +15,7 @@
     "vector_commit": "e00c5c5038bbcc14e0b382ab893301d6993e6989",
     "full_source_in_candidate_directory": false,
     "full_source_fetched_by_review_workflow": true,
-    "nested_dependency_license_review": "PENDING"
+    "nested_dependency_license_review": "PINNED_ROOT_LICENSES_CHECKED_TRANSITIVE_REVIEW_PENDING"
   },
   "celikom_module": {
     "license_scope": "UNRESOLVED",
