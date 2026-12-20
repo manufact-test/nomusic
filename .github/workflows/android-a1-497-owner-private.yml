@@ -830,3 +830,6 @@ jobs:
 
 # A1-497 24025624: first real owner-only in-app OTA target, existing GOLD audio/StopStart frozen.
 # Full OTA requires the separate owner-only Floki feed and physical HONOR 50 QA; no public promotion.
+
+# A1-497 24025624: version-only private OTA install target from already validated owner-mode client.
+# Exactly one signed owner artifact; no customer publication, no Android audio changes.
