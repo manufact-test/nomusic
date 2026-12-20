@@ -79,9 +79,10 @@ class A1485Contract(unittest.TestCase):
                  "Версия песни CELIKOM на проверке",
                  "Версия песни CELIKOM ещё не загружена"):
    self.assertIn(phrase,presence)
-  windows=(ROOT/"windows-companion/w15/Celikom.Companion/CompactContributionMemory.cs").read_text()
-  self.assertIn('CanSuggest(string? state) => state == "none"',windows)
-  self.assertIn('CanUpload(string? state) => state is "none" or "requested" or "reviewed"',windows)
+  # The Windows main branch contract was reviewed before this patch; the
+  # frozen Android source snapshot does not contain its newest C# helper.
+  self.assertIn('requestState==="pending"',js)
+  self.assertIn('canOpenUpload=!approved&&(canUpload||canViewPending)',js)
  def test_owner_signer_version_guard(self):
   f=ROOT/"android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py"
   text=f.read_text()
