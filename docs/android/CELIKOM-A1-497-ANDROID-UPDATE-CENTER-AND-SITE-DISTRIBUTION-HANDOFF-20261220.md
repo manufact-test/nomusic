@@ -1,3 +1,16 @@
+# A1-497 — ИТОГОВЫЙ CHECKPOINT 21.12.2026 (ПРИОРИТЕТ)
+
+Floki Android owner-only и сайт уже установлены. Production Android/OTA НЕ опубликованы. PR #158 Draft, HONOR50 v24025625 сохранена для штатного OTA до подписанной v24025626.
+
+- Mirror-sync восстановлен без force-push: две точно закреплённые divergent Android refs Forgejo исключены, остальные refs сверяются. Dry-run и реальный sync SUCCESS 50680922378, повторное SUCCESS 50681965188. Одно промежуточное FAILED 50681784156 было защитой от параллельного изменения GitHub refs во время post-push parity, подробно проверено в 50681899565.
+- Root consumer установлен на Floki точным Git blob 02a9415ab2c1d7456a13f6f50191ef40133adf03. Live service SUCCESS 50681965188. Root-owned receipt подтверждает HTTPS доставку точно 24025626, SHA-256 7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78, размер 72097830, original source run/commit.
+- CI celikom-ci-smoke-only находится в отдельном окружении и не имеет прямого доступа к Floki receipts. Protected CI только фиксирует GitHub-approved marker; root consumer самостоятельно перепроверяет root-owned receipt, private Basic HTTPS 401/200 + полный SHA, сертификат подписи, GitHub review/manufact-test/environment и exact pinned request.
+- Для приватного GitHub API используется временный GITHUB_TOKEN только через прежний floki-deploy SSH maintenance, без нового SSH или постоянного токена. Авторизованный GitHub Actions GET PASS 50681617804; runs, approvals и environments HTTP 200 в 50681687908; environment android-stable-production пока HTTP 404. При отсутствии токена timer НЕ публикует даже при наличии marker. Offline 23 tests PASS 50681856849.
+- Последний live HTTPS preapproval 50681965188: Android stable JSON 404, manual owner latest без Basic 401, Windows stable 200. Нет promotion-request JSON, нет public APK, нет настоящего HONOR50 OTA.
+
+БЛОКЕР: владелец должен настроить android-stable-production с required reviewer manufact-test, разрешённой feature веткой и разрешённым self-review (если тот же пользователь инициирует push): https://github.com/manufact-test/nomusic/settings/environments . Не создавать production promotion request до проверки environment. После реального owner Approve and deploy root публикует ТОЧНО те же подписанные байты, затем HTTPS и HONOR50 OTA QA. PR не merge без согласия.
+
+---
 # A1-497 — АКТУАЛЬНАЯ ПЕРЕДАЧА НА 21.12.2026 (ПРИОРИТЕТ НАД ВСЕМИ СТАРЫМИ РАЗДЕЛАМИ)
 
 **Сервер и сайт ВВЕДЕНЫ В ЭКСПЛУАТАЦИЮ только в закрытом owner-режиме. ПУБЛИЧНОГО Android stable/OTA ещё нет.** Нижележащий исходный документ от 20.12 хранится как история: его утверждения «Floki/site не установлен» более **НЕАКТУАЛЬНЫ**.
