@@ -54,6 +54,7 @@ jobs:
                      OR (t.title LIKE '%Крылья%' AND (t.artist LIKE '%SLIMUS%' OR t.artist LIKE '%Ай-Q%' OR t.artist LIKE '%IGNAT%'))
                      OR (t.title LIKE '%Всем берегам%' AND (t.artist LIKE '%Баста%' OR t.artist LIKE '%CENTR%'))
                      OR (t.title LIKE '%Хлоп%' AND (t.artist LIKE '%GUF%' OR t.artist LIKE '%Птаха%'))
+                     OR t.title LIKE '%берег%' OR t.artist LIKE '%CENTR%' OR t.artist LIKE '%Баста%'
                      OR t.service_track_id IN ('144530503','50163063','50163052','48591944','42498648')
                    ) ORDER BY t.title,t.artist,t.service_track_id,r.status LIMIT 150";
               $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
