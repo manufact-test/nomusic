@@ -52,6 +52,7 @@ from ci.a1_405_clone_manifest_version import (
     bump_owned_clone_manifest_version, CloneVersionMismatch
 )
 from ci.a1_463_host_trampoline_manifest import append_restart_activity, UnsafeManifest
+from ci.a1_496_update_install_manifest import add_update_install_permission, UnsafeUpdateManifest
 from ci.a1_463_own_dex_additive import append_owned_dex, UnsafeOwnedDex
 
 # Scoped native verification: exact signing helper is now restored, no payload allowlist broadened.
@@ -81,6 +82,8 @@ A1_492_BRANCH="fix/android-a1-492-diagnostics-krylya-20261220"
 A1_493_BRANCH="fix/android-a1-493-status-benefits-coldstart-20261220"
 A1_494_BRANCH="fix/android-a1-494-unified-20261220"
 A1_495_BRANCH="fix/android-a1-495-background-status-lifecycle-20261220"
+A1_496_BRANCH="feature/android-main-update-center-20261220"
+UPDATE_CENTER=(os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED")=="1")
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -422,6 +425,13 @@ def name_one(apk,editor,root,index,keystore):
             changed=append_restart_activity(changed,base_split=True)
         except UnsafeManifest:
             stop("A1_463_OWN_COMPONENT_MANIFEST_REJECTED")
+    if UPDATE_CENTER and is_base:
+        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME")==A1_496_BRANCH and int(VERSION)==24025621):
+            stop("A1_496_PERMISSION_BRANCH_VERSION_GUARD")
+        try:
+            changed=add_update_install_permission(changed,base_split=True)
+        except UnsafeUpdateManifest:
+            stop("A1_496_REQUEST_INSTALL_PACKAGES_REJECTED")
     if stats["passport_sdk_own_provider_components_seen"]!=(3 if is_base else 0):
         stop("PASSPORT_OWN_PROVIDER_COMPONENT_SET_MISMATCH")
     manifest.write_bytes(changed)
@@ -804,6 +814,7 @@ def run(xapk):
                 (A1_493_BRANCH, 24025618),
                 (A1_494_BRANCH, 24025619),
                 (A1_495_BRANCH, 24025620),
+                (A1_496_BRANCH, 24025621),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
