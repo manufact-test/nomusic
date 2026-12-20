@@ -87,3 +87,26 @@ amounts and shared commercial category ceilings. Current friend rule may differ
 from historical earned credit; totals never reconstructed from counts.
 Additional assertion checks full explanations; expected622 W15 /39Supervisor.
 All exact-source checks and independent package verification must run again.
+
+## Final full-text candidate verification —20December2026
+
+Source995e75fbc8a0c95d83f19fcb994d707c035af8f9, owner build50635937430 SUCCESS.
+All exact-source checks SUCCESS: CI50635937468, integration50635937503
+(622 W15 /39Supervisor, zero compile warnings/errors), x6450635937858,
+Yandex.12950635937493/.13050635937416/.13250635937491. Local33release tests,
+lint/foundation/security PASS. This supersedes ALL earlier.95 package identities.
+
+Independently downloaded transfer artifact17370211394, outerSHA
+69f06ed0798d476e0b08d56d272d7a68f105c666ad59859c438cd768d3111607.
+Single outer member/six-file inner allowlist, fixed public pin, bothP256 signatures,
+PE.95 identity and complete package size/hash verified. Installer85,164,959bytes,
+SHAa25ce4c0a63fcba2857923b9830f8da419cbd5c858419d209599edaf1e94f544.
+Inner transferSHA8d15e7b1fd4a9464bd9526268024a7d58acb37798fa63ebec5cff65cf1555de3.
+Nativehost+renderer match live.94 exactly (hashes retained above).
+
+Updated protected.95 dispatcher pins final995e75f/source50635937430 only.
+Old publication50613813432 is completed/cancelled, never approved/published.
+Await the new publication run's windows-stable-production review. After approval,
+verify SAME run publicHTTPS/fullEXE success, update website3labels, then ordinary
+in-app.94->.95. Do not approve/reuse old.95 candidates or rebuild signed bytes.
+Owner installed visual/clipboard acceptance remains pending actual update.

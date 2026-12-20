@@ -19,9 +19,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           repo=manufact-test/nomusic
-          owner_run=50613281588
-          source=853c31b91847b4f2b5330184c654a48fc211b9b6
-          for check in 50613281610 50613281684 50613281608 50613281607 50613281600 50613281631; do
+          owner_run=50635937430
+          source=995e75fbc8a0c95d83f19fcb994d707c035af8f9
+          for check in 50635937468 50635937503 50635937858 50635937493 50635937416 50635937491; do
             gh run watch "$check" --repo "$repo" --interval 15 --exit-status
           done
           gh run watch "$owner_run" --repo "$repo" --interval 15 --exit-status
@@ -48,8 +48,8 @@ jobs:
             new=$(gh api "repos/$repo/contents/$path?ref=$GITHUB_SHA" --jq .sha)
             [[ -n "$old" && "$old" == "$new" ]]
           done
-          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '.artifacts[]|select(.id==17361046910)|.digest' |
-            grep -Fx 'sha256:a82d73c260e41ab563ee80473963749a21629da80d61c946beb403fd61f84ff1'
+          gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq '.artifacts[]|select(.id==17370211394)|.digest' |
+            grep -Fx 'sha256:69f06ed0798d476e0b08d56d272d7a68f105c666ad59859c438cd768d3111607'
           for channel in stable transfer; do
             gh api "repos/$repo/actions/runs/$owner_run/artifacts" --jq "[.artifacts[]|select(.expired==false and (.name|startswith(\"CELIKOM-Windows-P256-$channel-0.24.95-\")))]|length" | grep -Fx 1
           done
@@ -60,6 +60,6 @@ jobs:
         run: |
           set -Eeuo pipefail
           gh workflow run windows-stable-signed-release.yml --repo manufact-test/nomusic --ref main \
-            -f version=0.24.95 -f sequence=42 -f reuse_owner_run_id=50613281588 \
+            -f version=0.24.95 -f sequence=42 -f reuse_owner_run_id=50635937430 \
             -f publish_target=floki -F publish_to_production=true
           echo 'W223_EXACT_SIGNED_02495_OWNER_BYTES_DISPATCHED_EXISTING_PRODUCTION_REVIEW_RETAINED' >> "$GITHUB_STEP_SUMMARY"
