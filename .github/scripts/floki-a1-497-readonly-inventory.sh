@@ -70,3 +70,21 @@ for endpoint in /updates/android/a1-stable.json /downloads/windows/CELIKOM-Windo
   code=$(curl -sS --max-time 12 --resolve celikom.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' "https://celikom.com$endpoint" || true)
   printf 'A1_497_LOOPBACK_HTTPS path=%s status=%s\n' "$endpoint" "$code"
 done
+
+echo A1_497_SITE_AND_MIRROR_PREFLIGHT
+BASE=63bbdad596a6255f78f6632d1e3930e0f85583af
+MIRROR=/home/celikom-mirror/github-mirror.git
+if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$BASE^{commit}" 2>/dev/null; then
+  git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show "$BASE:website/public/admin/index.php" | sha256sum | awk '{print "A1_497_REVIEWED_BASELINE_ADMIN_SHA256="$1}'
+fi
+if runuser -u celikom-site -- test -r /srv/celikom-releases/owner-downloads/a1-owner.json; then
+  echo A1_497_SITE_OWNER_METADATA_READABLE
+else
+  echo A1_497_SITE_OWNER_METADATA_NOT_READABLE
+fi
+for target in celikom-mirror-sync.service celikom-android-a1-497.service celikom-android-a1-497.timer; do
+  systemctl show "$target" -p Id -p ActiveState -p Result -p ExecMainStatus --no-pager
+done
+if test -f /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk; then
+  sha256sum /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk | awk '{print "A1_497_PRIVATE_OWNER_LATEST_SHA256="$1}'
+fi
