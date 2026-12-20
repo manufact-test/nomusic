@@ -13,7 +13,7 @@
 ## Репозиторий и статус
 
 - Основная разработка: GitHub `manufact-test/nomusic`.
-- Рабочая ветка аудита: `chore/android-source-license-audit-20261220`, HEAD на момент передачи **`8c0f46e2eba8a57f2bfe50f59d31d6fca1a55f6c`**. Она изменяется независимо от `main`.
+- Рабочая ветка аудита: `chore/android-source-license-audit-20261220`, контрольный коммит перед этим handoff — **`8c0f46e2eba8a57f2bfe50f59d31d6fca1a55f6c`**; актуальный HEAD получить из GitHub. Она изменяется независимо от `main`.
 - Draft PR **#159**: https://github.com/manufact-test/nomusic/pull/159 . **Не сливать в main и не публиковать** без согласования.
 - Только экспортируемая папка для нового чистого репозитория: `public-source-export/`. Сам `compliance/android/` — **внутренние материалы**, целиком в публичный GitHub не переносить.
 - Workflow `.github/workflows/android-upstream-source-review-bundle.yml` собирает отдельный проверочный ZIP, включая pinned upstream исходники, **но не публикует его**. `compliance/android/source_audit.py` — фильтр конфиденциальности и release gate.
