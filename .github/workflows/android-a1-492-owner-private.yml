@@ -7,7 +7,7 @@ on:
     paths:
       - '.github/workflows/android-a1-492-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_492_prebuild_diff_gate.py'
-      - '.github/workflows/android-a1-491-identity-validation.yml'
+      - '.github/workflows/android-a1-492-validation.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
@@ -68,7 +68,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate-private-target-generators:
@@ -763,6 +763,27 @@ jobs:
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
+
+      - name: Expose one standalone signed APK through owner-only draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
+          apk="$bundle/CELIKOM-A1-492-24025617-DIAGNOSTICS-KRYLYA-OWNER-CANDIDATE.apk"
+          test -s "$apk"
+          apksigner verify "$apk"
+          tag="a1-492-24025617-owner-private"
+          # This release remains DRAFT. No product rollout / public release.
+          test -z "$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName --jq '.[] | select(.tagName == "a1-492-24025617-owner-private") | .tagName')"
+          gh release create "$tag" "$apk" \
+            --repo "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" \
+            --title "CELIKOM A1-492 24025617 — owner test only" \
+            --notes "Single signed update-only APK for HONOR 50 owner acceptance. A1-491 tested baseline and A1-487 GOLDEN preserved. Not a public/product release."
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+            --jq '{id,draft,tag_name,assets:[.assets[]|{name,size,browser_download_url}]}'
 
 # A1-477: intentionally changed only FileInfo original fallback, validated by
 # the exact source-hash plus pure JVM tests; private UPDATE_EXISTING only.
