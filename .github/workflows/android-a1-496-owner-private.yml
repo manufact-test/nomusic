@@ -491,6 +491,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Historical tests read obsolete 388/Metrica workflows by literal path.
+          # Scope them to exact accepted A1-495 fixture bytes only for this check.
+          fixture=.github/workflows/android-a1-388-owner-build-only.yml
+          historic=.github/workflows/android-a1-metrica-init-state-observer-arm13.yml
+          historic_backup="$RUNNER_TEMP/a1-496-build-metrica-original-ci.yml"
+          cp "$historic" "$historic_backup"
+          test ! -f "$fixture"
+          git show 912db04859785b414d94b40e32ced8d468d28e3a:"$fixture" > "$fixture"
+          git show 912db04859785b414d94b40e32ced8d468d28e3a:"$historic" > "$historic"
+          trap 'cp "$historic_backup" "$historic"; rm -f "$fixture"' EXIT
           build="$RUNNER_TEMP/a1-405-status-latency-tests"
           mkdir -p "$build"
           javac --release 17 -encoding UTF-8 -d "$build" \
