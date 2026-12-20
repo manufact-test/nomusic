@@ -149,6 +149,18 @@ public final class NativeCurrentSongStatusTraceTest {
         check(traceA.shouldEmit(newRequestNoMatch,"FILEINFO_BIND","NO_MATCH",
                 "NO_UNIQUE_CANDIDATE"),
             "a distinct captured FileInfo request keeps its own NO_MATCH result");
+        check(traceA.shouldEmit(noMatchFirst,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CURRENT_REVISION_CANDIDATE"),
+            "production NO_MATCH is retained");
+        check(!traceA.shouldEmit(noMatchRepeat,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CURRENT_REVISION_CANDIDATE"),
+            "actual production callback-storm reason is deduplicated");
+        NativeCurrentSongStatusTrace.Context changedPublisherNoMatch =
+            new NativeCurrentSongStatusTrace.Context(0L,8L,2L,33L,5L,8L,4L,
+                context.sessionDigest,mediaDigest,publisherDigest,false,1002L);
+        check(traceA.shouldEmit(changedPublisherNoMatch,"FILEINFO_BIND","NO_MATCH",
+                "NO_UNIQUE_CURRENT_REVISION_CANDIDATE"),
+            "publisher identity correction must not be hidden");
         check(traceA.shouldEmit(noIdFirst,"PRESENCE_REQUEST","STARTED",
                 "EXACT_PUBLISHER_ID"),
             "meaningful non-repeat events are never suppressed");
