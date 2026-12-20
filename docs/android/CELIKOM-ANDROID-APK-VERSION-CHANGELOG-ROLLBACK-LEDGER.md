@@ -599,3 +599,31 @@ A1-486 source and validation-only CI run 50612343701 passed; authorized exactly 
 **Build status at creation:** source prepared; tests and actual APK pending. This ledger entry MUST be updated with real source SHA, CI run ID, artifact ID, APK SHA256 and owner acceptance status once verified. Until HONOR 50 accepts, **v24025612 remains current GOLDEN**. Acceptance instructions `docs/android/A1-487-NOTIFICATION-BENEFITS-OWNER-TEST-20261220.md`.
 
 **Build authorization:** A1-487 read-only source-validation CI run 50617899098 PASS; authorized ONE owner-signed 24025613 UPDATE_EXISTING APK; signer and exact SHA/artifact must be verified before delivery. No GOLDEN promotion until HONOR 50 owner testing.
+
+
+## A1-488 — ложный NONE при работающей аудиоподмене; 24025614 owner candidate (20.12.2026)
+
+**СТАТУС: КАНДИДАТ; HONOR 50 ОЖИДАЕТСЯ.** Единственный и неизменный GOLDEN A1-487 24025613 в ветке `golden/android-a1-v24025613-a1-487-owner-accepted-20261220` на точном исходнике `f54cb32711ae50d95a9e7706f433f9d68b318bf5`. Никакие эксперименты не изменяют эту GOLDEN.
+
+**Изолированная кандидатная ветка:** `investigate/android-a1-488-false-none-root-cause-20261220`, начата строго от указанного GOLDEN, target versionCode `24025614`, package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING, только одна приватная signed APK после обязательных проверок. Build run, source_SHA, artifact_ID, APK_SHA256 заносить по факту; пока НЕ ВЫПУЩЕНО.
+
+### Корень, точный существующий сигнал и read-only проверка каталога
+
+В A1-487 `NativeWindowSongPresence.applyMetadata()` после отсутствия exact metadata row (`not_indexed`) выполнял `NativeYandexTrackLink.trackId(songId)` и `tracks/version-status?track_id=...`, получая ошибочный `none` для иначе идентифицированной песни. `NativeCelikomWebPanel.windowVersionStatus()` игнорировал принятые и строго привязанные к текущей песне данные `NativeCurrentSong.state().versionStatus` и `hasSignedGrantApproval()` из **уже работающего** FileInfo/grant аудиомеханизма; статус и CTA основывались только на параллельном каталожном lookup.
+
+Реальная production SQL READ-ONLY, GitHub workflow #50624421904 и #50624481233: «Ау — 10AGE, Ramil'» `144530503`, artist `10AGE, Ramil'`, `album=''`, duration `180872`, APPROVED active; «Крылья» `50163052` SLIMUS, Ай-Q / «Мимими» / `272700`, APPROVED; отдельная «Крылья» `50163063` SLIMUS, Ай-Q, IGNAT BEATZ / «Холодно» / `284400`, APPROVED; «Хлоп-Хлоп» `42498648` GUF, Птаха / «Город дорог» / `163360`, APPROVED. **«Всем берегам — Баста, CENTR» не найдена** ни по названию «берег», ни в Basta/CENTR/ID-кандидатах в ограниченном read-only SELECT; нельзя объявить доказанный exact catalog approved. Сценарий audio-grant-корреляции остаётся owner-device проверкой.
+
+### Точный code scope и ожидания A1-488
+
+1. `NativeWindowSongPresence.java`: общий `selectedVersionStatus(...)` отдаёт приоритет только доказанной current-revision owner-bound положительной аудио/Publisher информации перед ложным независимым `none`, без подмены самой музыки. Остальные статусы/actual `none` остаются прежними. Общие *ограниченные* metadata-кандидаты: название сингла == display album -> дополнительная строгая проверка empty legacy album; строго помеченное «(Другая версия)»/«(Альтернативная версия)» -> сохранение полного набора артистов, album и duration и проверка каталожного названия без суффикса. Нет hardcoded song IDs, не смешивать «Крылья» разных edition.
+2. `NativeCelikomWebPanel.java`: только source-bound current rev/owner-approved сигналы для статуса, версии подписи и CTA; прежние JS, CSS, HTML, согласованные карты, права, поддержка, бонусы A1-487 должны быть byte-identical.
+3. `NativeWindowSongPresenceTest.java`: реально проверенные metadata-варианты, две редакции и My Wave real NONE, stale source/audio evidence, 163+ Java assertions; `test_a1_488_status.py`: точное сравнение frozen Java/JS/CSS/backend с GOLDEN; legacy `test_a1_405_status_trace_contract.py`: изменены только две устаревшие source-string проверки (source-aware status priority и refreshing), сохранив остальную матрицу.
+4. `owner_2025_lspatch2_namespaced_clone_arm13.py`: только additive allowlist новой private branch/version `24025614`. Ни один audio/StopStart/FileInfo/Cipher/decoder/cache/restart helper/signature/signed Yandex источник не меняется.
+5. `.github/workflows/android-a1-488-catalogue-readonly.yml`: SELECT-only real SQL evidence; `.github/workflows/android-a1-488-status-validation.yml`: static, integration/JVM, exact-file and rollback; `.github/workflows/android-a1-488-owner-private.yml`: isolated same signer/private UPDATE_EXISTING workflow, build-stage only from explicit `[build-only-a1-488]` commit; `a1_488_prebuild_diff_gate.py`: fail-closed full-index patch, old/new SHA256/Git blobs, per-file rollback verification on disposable worktree and immutable source manifest.
+6. Документы `A1-488-ROOT-CAUSE-RESEARCH-20261220.md` и `A1-488-EXACT-DIFF-AND-ROLLBACK-PROTOCOL-20261220.md`: scope and exact audit. **Полный фактический diff + точные old/new hashes** должны присутствовать в GitHub Actions artifact и в owner APK bundle, полученных из immutable candidate HEAD. Ни APK, ни hashes не выдумывать заранее.
+
+### Проверка/восстановление
+
+Обязательные PASS: полный `A1_488_DIFF_EVIDENCE_COMPLETE_PASS` до упаковки, Java fixture + HTTP/JS+owner regressions, полный Android Java/Gradle compiler + actual protected-source tests, immutable branch/audio checksum. Отдельно проверяется signed package/version/signer/output SHA256. На HONOR 50 владелец проверяет «Ау», обе «Крылья», «Всем берегам», «Хлоп-Хлоп», 2010, My Wave real missing, A→B→A, panel/shade, Start/Stop. Никакого утверждения `OWNER_GO` без проверки.
+
+**Точечный возврат**: на новой restoration branch от конкретного кандидата вернуть только файл через `git restore --source=f54cb32711ae50d95a9e7706f433f9d68b318bf5 -- <path>` или конкретный hunk через обратный diff; при новом added file `git rm -- <path>`. Для каждого файла проверить оригинальный GOLDEN Git blob + SHA256, остальные файлы не затрагивать. На телефон только новая подписанная версия с большим versionCode, без uninstall и очистки данных. Статус GOLDEN A1-487 не меняется.
