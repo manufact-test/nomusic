@@ -2,7 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.util.ArrayList;
 
-/** Contract regression: metadata match first; canonical current-song ID only after NOT_INDEXED. */
+/** A1-491: only proven publisher identities are actionable; unknown MediaSession IDs fail closed. */
 public final class NativeWindowSongPresenceTest {
     private static int assertions;
     private static void check(boolean value,String message) {
@@ -361,10 +361,8 @@ public final class NativeWindowSongPresenceTest {
                     "","","",0L)),
             "No visible track must not be interpreted as a missing CELIKOM version");
 
-        // The metadata resolver remains first: an existing catalogue row can
-        // map this displayed song to its canonical service_track_id (9109).
-        // If the server definitively says NOT_INDEXED, fall back to the exact
-        // canonical Yandex track ID already carried by this current-song snapshot.
+        // A unique catalogue match is positive proof; a numeric MediaSession
+        // ID alone is NOT proof that this is the same Yandex publisher ID.
         final ArrayList<NativeWindowSongPresence.MetadataReply> numericReplies
             =new ArrayList<>();
         final ArrayList<Pending> numericQueries=new ArrayList<>();
@@ -390,13 +388,13 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("12346",null,109,2,true,"Чужая песня","Артист","Альбом",185000);
         checking(numeric);
         numericReplies.get(1).done(null,"unknown","not_indexed");
-        checking(numeric);
-        check(numericQueries.size()==1&&"12346".equals(numericQueries.get(0).publisherId),
-            "NOT_INDEXED falls back to the already-present canonical current-song ID");
-        numericQueries.get(0).done("none");
-        check("none".equals(status(numeric))
-                &&"12346".equals(numeric.publisherForStatus("12346",109,2)),
-            "A confirmed no-version result enables actions using that same current-song ID");
+        check("unknown".equals(status(numeric))&&!numeric.view().refreshing
+                &&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12346",109,2)==null,
+            "NOT_INDEXED must not query an untrusted numeric MediaSession ID");
+        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),false,
+                true,true,false,true,false,false),
+            "Unknown publisher identity must block new upload/suggestion CTA");
 
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
@@ -424,24 +422,15 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("42498648",null,110,2,true,
             "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
         numericReplies.get(2).done(null,"unknown","not_indexed");
-        checking(numeric);
-        check("42498648".equals(numericQueries.get(1).publisherId),
-            "The existing Yandex ID resolves «Хлоп-хлоп» after strict metadata miss");
-        numericQueries.get(1).done("approved");
-        check("approved".equals(status(numeric))
-                &&numeric.matchesPublisher("42498648","42498648",110,2),
-            "An already-catalogued song stays APPROVED despite artist display order");
+        check("unknown".equals(status(numeric))&&numericQueries.isEmpty(),
+            "Display ID 42498648 is not authoritative without source or catalogue proof");
 
         numeric.observe("12347",null,111,2,true,
             "Другая песня","Артист","Альбом",163360);
         numericReplies.get(3).done(null,"unknown","not_indexed");
-        checking(numeric);
-        check("12347".equals(numericQueries.get(2).publisherId),
-            "A second NOT_INDEXED song uses its own current-song ID, not a prior song ID");
-        numericQueries.get(2).done("none");
-        check("none".equals(status(numeric))
-                &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
-            "Fallback status identity is revision-bound to the exact current song");
+        check("unknown".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12347",111,2)==null,
+            "Repeated NOT_INDEXED results must remain UNKNOWN across song revisions");
 
 
         // A1-405: resolve any two-credit order using only the already-shown
@@ -499,8 +488,8 @@ public final class NativeWindowSongPresenceTest {
                 "Empty/duplicate artist credits must not be permuted");
         }
 
-        // If a song is absent after every valid artist order, preserve the
-        // already-working My Wave exact-ID NONE result and actionable CTA.
+        // If a song is absent after every valid artist order, do not claim
+        // NONE until the independently source-bound Yandex ID is available.
         final int[] missingMetadataRequests={0};
         final ArrayList<String> missingExactIds=new ArrayList<>();
         NativeWindowSongPresence missing=new NativeWindowSongPresence(
@@ -519,13 +508,20 @@ public final class NativeWindowSongPresenceTest {
             },()->{});
         missing.observe("32100",null,121,2,true,
             "Новая песня","Второй, Первый","Новый альбом",210000);
-        check(missingMetadataRequests[0]>=2&&missingExactIds.size()==1
-                &&"32100".equals(missingExactIds.get(0))
+        check(missingMetadataRequests[0]>=2&&missingExactIds.isEmpty()
+                &&"unknown".equals(status(missing)),
+            "Unknown My Wave song must stay UNKNOWN, never actionable NONE");
+        check(!NativeWindowSongPresence.allowsSuggest(status(missing),
+                missing.view().refreshing,true,true,false,true,false,false),
+            "Unknown My Wave must not offer a duplicate upload");
+        missing.observe("32100","981234",122,2,true,
+            "Новая песня","Второй, Первый","Новый альбом",210000);
+        check(missingExactIds.size()==1&&"981234".equals(missingExactIds.get(0))
                 &&"none".equals(status(missing)),
-            "My Wave missing song must retain its exact fallback after all ordered misses");
+            "Independently source-bound My Wave publisher ID may confirm real NONE");
         check(NativeWindowSongPresence.allowsSuggest(status(missing),
                 missing.view().refreshing,true,true,false,true,true,false),
-            "Verified My Wave NONE keeps Suggest/Upload gate available");
+            "Verified source-bound real NONE retains Suggest/Upload");
 
         // Conflicting unique catalogue rows or transport errors are UNKNOWN;
         // never downgrade a known song to an actionable NONE.
@@ -824,8 +820,7 @@ public final class NativeWindowSongPresenceTest {
                 ownerResolved.view().refreshing,true,true,false,true,true,false),
             "Approved remaster must keep both CTA buttons disabled");
 
-        // Refresh must NOT reuse an unproven numeric fallback as if it were the
-        // canonical publisher ID. New catalogue evidence can appear meanwhile.
+        // Refresh must re-run metadata; no numeric MediaSession fallback.
         int numericMetadataBefore=numericReplies.size();
         int numericExactBefore=numericQueries.size();
         numeric.refresh();
@@ -833,12 +828,9 @@ public final class NativeWindowSongPresenceTest {
                 &&numericQueries.size()==numericExactBefore,
             "Fallback refresh must re-run metadata first, not query numeric ID directly");
         numericReplies.get(numericReplies.size()-1).done(null,"unknown","not_indexed");
-        check(numericQueries.size()==numericExactBefore+1
-                &&"12347".equals(numericQueries.get(numericQueries.size()-1).publisherId),
-            "Fallback after refreshed metadata must stay bound to the same song");
-        numericQueries.get(numericQueries.size()-1).done("none");
-        check("none".equals(status(numeric)),
-            "Truly missing My Wave retains actionable NONE after refreshed lookup");
+        check(numericQueries.size()==numericExactBefore
+                &&"unknown".equals(status(numeric)),
+            "Refreshed metadata miss remains UNKNOWN without publisher proof");
 
         // A1-438: a fresh C popup must reuse a verified same-account status,
         // even after only the owner mode epoch changes. Different sessions,
@@ -892,7 +884,7 @@ public final class NativeWindowSongPresenceTest {
             "Closed numeric-song resolver rejects stale ownership");
 
         System.out.println("PASS: "+assertions+" metadata-first status checks, "
-            +"canonical current-song fallback, original labels, A-B-A, My Wave "
+            +"publisher-only CTA, original labels, A-B-A, My Wave "
             +"16 switches, stale callback/owner/logout/close/refresh");
     }
 }
