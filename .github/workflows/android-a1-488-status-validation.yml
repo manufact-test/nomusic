@@ -9,6 +9,10 @@ on:
       - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java
       - android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java
       - android/native-yandex-hooklab/ci/test_a1_488_status.py
+      - android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py
+      - android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py
+      - .github/workflows/android-a1-488-owner-private.yml
+      - docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,6 +45,10 @@ jobs:
               "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java",
               "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
               "android/native-yandex-hooklab/ci/test_a1_488_status.py",
+              "android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py",
+              "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
+              ".github/workflows/android-a1-488-owner-private.yml",
+              "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
               "docs/android/A1-488-EXACT-DIFF-AND-ROLLBACK-PROTOCOL-20261220.md",
               "docs/android/A1-488-ROOT-CAUSE-RESEARCH-20261220.md",
           }
@@ -63,6 +71,14 @@ jobs:
             "$testsrc/NativeWindowSongPresenceTest.java"
           java -cp "$RUNNER_TEMP/a1-488-classes" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
           echo A1_488_REAL_JAVA_STATUS_JVM_PASS
+      - name: A1-488 complete full-patch and surgical rollback manifest gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py
+          python3 -B android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py "$RUNNER_TEMP/a1-488-diff"
+          test -s "$RUNNER_TEMP/a1-488-diff/A1-488-FULL-EXACT-GOLDEN-TO-CANDIDATE.patch"
+          test -s "$RUNNER_TEMP/a1-488-diff/A1-488-EXACT-DIFF-MANIFEST.json"
       - name: Check existing A1 status+notification integration and A1-488 source contract
         shell: bash
         run: |
