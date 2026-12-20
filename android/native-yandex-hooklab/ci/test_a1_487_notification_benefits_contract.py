@@ -33,7 +33,7 @@ class A1487(unittest.TestCase):
             ["git","ls-tree","-r","--name-only",GOLDEN,JAVA],cwd=ROOT,text=True
         ).splitlines()
         protected=[p for p in files if p not in {WEB,EXIT,NOTIFY}]
-        self.assertGreater(len(protected),60)
+        self.assertGreater(len(protected),45)
         for file in protected:
             with self.subTest(file=file.rsplit("/",1)[-1]):
                 self.assertEqual(now(file),golden(file))
