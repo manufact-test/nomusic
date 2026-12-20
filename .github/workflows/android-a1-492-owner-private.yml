@@ -35,7 +35,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_470_golden_audio_restart_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_472_restart_forensics_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_477_mode_source_export_contract.py'
-      - 'android/native-yandex-hooklab/ci/test_a1_488_status.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_492_status.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
       - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_492_prebuild_diff_gate.py
           python3 -B android/native-yandex-hooklab/ci/a1_492_prebuild_diff_gate.py "$RUNNER_TEMP/a1-492-diff"
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status.py
       - uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-491-exact-prebuild-diff
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = 'fix/android-a1-492-diagnostics-krylya-20261220'
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status.py
           # A1-472 exact frozen-source contract superseded ONLY for scoped lifecycle control changes.
           # A1-474 golden frozen-owner contract superseded by explicit A1-480 diff audit.
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
@@ -158,7 +158,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status.py
 
       - name: A1-478 real Stop DTO restore JVM regression
         shell: bash
@@ -398,7 +398,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = 'fix/android-a1-492-diagnostics-krylya-20261220'
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_own_dex_additive.py -v
           echo "A1_469_FILEINFO_ORIGINAL_FALLBACK_JVM_GATE"
@@ -521,7 +521,7 @@ jobs:
         run: |
           set -euo pipefail
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status.py
           echo A1_480_COMBINED_UI_AND_AUDIO_SOURCE_PROTECTION_PASS
 
       - name: Prepare A1-477 own HOST Activity DEX (separate from embedded Xposed module)
