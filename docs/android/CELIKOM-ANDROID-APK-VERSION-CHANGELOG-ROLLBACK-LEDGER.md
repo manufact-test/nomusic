@@ -1,3 +1,12 @@
+## 21.12.2026 — A1-497 SERVER CHECKPOINT / 24025626 OTA TARGET (PUBLIC NO-GO)
+
+Accepted MAIN/GOLD Android 24025620; HONOR50 установлена 24025625, target 24025626 вручную НЕ ставить. Подписанная target APK неизменна: build run 50672518214, source commit 06369db6f999e1c9eec37309dd74d5b6e779b06f, artifact 17384643751, independent verify 50673347992, package pro.celikom.yandex.nativeclonelab, signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, size 72097830, APK SHA256 7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78.
+
+APK не пересобирали, музыкальную систему не меняли. Только серверные gate fixes: mirror-sync PASS, root consumer updated blob 02a9415ab2c1d7456a13f6f50191ef40133adf03 и root HTTPS owner receipt PASS (50681965188), authenticated GitHub Actions API PASS (50681617804, 50681687908), offline root/protected approval 23 tests PASS (50681856849). До GO public Android feed 404, manual owner no-auth 401, Windows stable 200.
+
+НЕ ВЫПУЩЕНО: GitHub protected environment android-stable-production отсутствует (HTTP 404); promotion request отсутствует; owner Approve and deploy не было, public APK/OTA не опубликованы; реальное HONOR50 OTA 24025625 -> 24025626 не выполнялось. PR #158 Draft, main Android accepted 24025620 не менялся. После конфигурации environment следующий шаг — exact signed no-rebuild promotion с единственным owner approval.
+
+---
 # CELIKOM Android — непрерывный журнал версий, изменений и откатов
 
 ## АКТУАЛЬНО НА 20.12.2026: A1-497 / 24025625 — владелец установил исправленную тестовую APK, OTA ещё НЕ подключён
