@@ -32,3 +32,16 @@ This distinguishes an unrelated existing repository CMS baseline discrepancy
 from release-label functionality; do not claim the legacy CMS suite passed.
 Deployment must retain exact old renderer hash, private rollback backup, PHP syntax,
 production service-user read+render verification. Record source/CI/deploy below.
+
+Exact-source dedicated CI50639680075 SUCCESS fromd330c2cbb3ba77a53375450b537723e3b68f1a48:
+11 signed/publication/render/fallback regression cases, PHP8.3 syntax and canonical
+v10 markup PASS. Local lint, diff/YAML and canonical markup PASS. First test run
+correctly exposed the unrelated legacy manifest/template mismatch documented
+above; neither approval hashes nor production CMS/template were changed.
+
+Queued surgical deployment reads the actual approved CMS revision as celikom-site
+BEFORE mutation, checks old rendererSHAae864fa098e1f131f423e9095ecef51540db07f1b23419d2bfdbd7e68c33656b,
+fetches only the two pinned source files from verified main ancestry, stages and
+syntax-checks them, preserves private backup, then validates actual approved CMS
+render and release metadata as the production service user. Rollback restores old
+renderer on postcheck failure. No CMS data, releases, PHP pool or permissions changed.
