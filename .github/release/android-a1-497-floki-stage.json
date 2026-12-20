@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "channel": "owner-only",
+  "version_code": 24025623,
+  "build_run": 50666379093,
+  "verify_run": 50667017109,
+  "source_commit": "7ef9b0b39e15f15ae3459bda913b3e03c8f7f6b3",
+  "apk_sha256": "d1e0a3331ed23a34d00e59bdedfafdcf21ffa57526fa4abc16325fae4a16a253"
+}
