@@ -235,10 +235,13 @@ jobs:
           # Historical static test fixture omitted from the diverged original main.
           # Restore only for this check, never commit/activate the old workflow.
           fixture=.github/workflows/android-a1-388-owner-build-only.yml
-          if test ! -f "$fixture"; then
-            git show 912db04859785b414d94b40e32ced8d468d28e3a:"$fixture" > "$fixture"
-            trap 'rm -f "$fixture"' EXIT
-          fi
+          historic=.github/workflows/android-a1-metrica-init-state-observer-arm13.yml
+          historic_backup="$RUNNER_TEMP/a1-496-metrica-original-ci.yml"
+          cp "$historic" "$historic_backup"
+          test ! -f "$fixture"
+          git show 912db04859785b414d94b40e32ced8d468d28e3a:"$fixture" > "$fixture"
+          git show 912db04859785b414d94b40e32ced8d468d28e3a:"$historic" > "$historic"
+          trap 'cp "$historic_backup" "$historic"; rm -f "$fixture"' EXIT
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
           python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_495_status_trace_contract.py -v
