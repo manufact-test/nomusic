@@ -63,3 +63,10 @@ done
 printf 'A1_497_MIRROR_FEATURE_SHA='
 git -c safe.directory=/home/celikom-mirror/github-mirror.git --git-dir=/home/celikom-mirror/github-mirror.git rev-parse --verify refs/heads/feature/android-main-update-center-20261220
 echo A1_497_DEEP_PREFLIGHT_DONE
+
+echo A1_497_NGINX_ERROR_DIRECTIVES
+sed -n '1,240p' /etc/nginx/sites-available/celikom-site-https | grep -nE '(^|[[:space:]])(error_page|try_files|auth_basic|listen|server_name|root|alias|location)[[:space:]]|location[[:space:]]~' || true
+for endpoint in /updates/android/a1-stable.json /downloads/windows/CELIKOM-Windows-stable.exe; do
+  code=$(curl -sS --max-time 12 --resolve celikom.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' "https://celikom.com$endpoint" || true)
+  printf 'A1_497_LOOPBACK_HTTPS path=%s status=%s\n' "$endpoint" "$code"
+done
