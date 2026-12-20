@@ -581,3 +581,10 @@ Owner HONOR 50 accepted source `d0aa52bb6c83cb83f820fa8b4172aa3b33eb4806`, exact
 ### A1-486 owner-private build request
 
 A1-486 source and validation-only CI run 50612343701 passed; authorized exactly one v24025612 signed owner-private build, UPDATE_EXISTING only. No acceptance or APK hash assumed before actual artifact verification.
+
+
+### A1-486 — actual signed single APK v24025612 / owner runtime PENDING
+
+Actual GitHub Actions run **50612455315**: validation SUCCESS and build-and-deliver SUCCESS. Owner-private artifact **17359989325** (expires 2027-01-03T10:25:38Z), containing exactly one **`CELIKOM-A1-486-24025612-TRIAL-BENEFITS-RIGHTS.apk`** (72,085,542 bytes). APK SHA256 **`71d5feda8977d6f98836ca2ef103a49904628ecff745251c8fde8e42fed599bc`** independently re-hashed from the actual downloaded artifact and matched to BUILD-PROVENANCE.json; ZIP artifact / APK / origin APK / embedded Xposed module CRC PASS. Exact installed-candidate **source SHA `544df47796842040001b95eec92c65f5df743568`**; owner certificate SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, owner_signer_verified=true, `install_mode=UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`; no uninstall/downgrade/cache clearing. CI tests preserve 20 protected Java files and A1-485 GOLDEN song/status/audio behavior; only UI implementation changed. **No HONOR 50 listening/UI test yet; owner acceptance PENDING, GOLDEN A1-485 v24025611 remains current accepted APK.**
+
+Canonical owner-test procedure: `docs/android/A1-486-TRIAL-BENEFITS-RIGHTS-OWNER-TEST-20261220.md`. The legacy historical README inside ZIP incorrectly claims the under-song status is a mode; authoritative behavior is GOLDEN A1-485 statuses. Do not interpret that README line as implemented code. **Rollback**: preserve exact backup A1-485 and its dedicated GOLDEN branch; for another installed version roll back WebPanel only using a NEW higher owner-signed versionCode, never overwrite A1-485 or reinstall/clear data.
