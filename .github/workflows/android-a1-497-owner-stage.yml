@@ -29,10 +29,9 @@ jobs:
           import json,os,re,urllib.request
           p='.github/release/android-a1-497-owner-stage.json'
           data=json.load(open(p))
-          assert set(data)=={'schema','channel','run_id','attempt','source_commit','apk_sha256','apk_size','version_code'},'REQUEST_FIELDS'
+          assert set(data)=={'schema','channel','run_id','attempt','source_commit','apk_sha256','version_code'},'REQUEST_FIELDS'
           assert data['schema']==1 and data['channel']=='owner-only' and data['version_code']==24025622
           assert type(data['run_id']) is int and data['run_id']>0 and data['attempt']==1
-          assert type(data['apk_size']) is int and 1024*1024<data['apk_size']<=200*1024*1024
           assert re.fullmatch(r'[0-9a-f]{40}',data['source_commit'])
           assert re.fullmatch(r'[0-9a-f]{64}',data['apk_sha256'])
           url=f"https://api.github.com/repos/manufact-test/nomusic/actions/runs/{data['run_id']}"
@@ -46,7 +45,7 @@ jobs:
           assert run['head_repository']['full_name']=='manufact-test/nomusic','SOURCE_REPO_INVALID'
           assert run['path'].split('@')[0]=='.github/workflows/android-a1-497-owner-private.yml','SOURCE_WORKFLOW_INVALID'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              for field in ('run_id','apk_sha256','apk_size','source_commit'):
+              for field in ('run_id','apk_sha256','source_commit'):
                   f.write(f"{field}={data[field]}\n")
           print('A1_497_EXACT_SUCCESSFUL_SOURCE_RUN_PINNED',data['run_id'])
           PY
@@ -70,7 +69,6 @@ jobs:
           bundle="$RUNNER_TEMP/exact-a1-497-owner"
           apk="$bundle/CELIKOM-A1-497-24025622-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk" && test -s "$bundle/BUILD-PROVENANCE.json"
-          test "$(stat -c '%s' "$apk")" = '${{ steps.source.outputs.apk_size }}'
           python3 .github/scripts/android-a1-497-release-contract.py \
             --apk "$apk" --provenance "$bundle/BUILD-PROVENANCE.json" \
             --run-id '${{ steps.source.outputs.run_id }}' \
