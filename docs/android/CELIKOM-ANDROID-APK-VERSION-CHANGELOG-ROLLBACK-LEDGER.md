@@ -542,3 +542,15 @@ Validation-only GitHub Actions run 50604832302: SUCCESS (Node real WebPanel and 
 ### A1-485 — validation complete; one owner build requested
 
 GitHub Actions validation-only run 50608626344 SUCCESS, exact mobile JS DOM GOLDEN status + approved-disabled/pending-info/requested-upload PASS; 54 local HTTP->Java->JS, source owner safety and audio/GOLDEN contracts PASS. Commit requests exactly one owner-signed 24025611 UPDATE_EXISTING via existing certificate and one private artifact; CI provenance + APK SHA and owner HONOR 50 listening are pending, not a released/accepted phone runtime yet.
+
+
+### A1-485 — signed private APK VERIFIED / HONOR 50 owner acceptance pending (20.12.2026)
+
+**Exact APK:** CELIKOM-A1-485-24025611-GOLDEN-STATUS-CONTRIBUTIONS.apk, 72,081,446 bytes, independently recomputed SHA256 `3266c39b1dc9cd8b35ccacb9c9bd78b9c03fbde5afbdda3f2f708df198abff3a`, identical to BUILD-PROVENANCE.json and SHA256SUMS.txt. Private artifact ZIP CRC PASS; resulting APK CRC PASS; embedded Xposed module APK CRC PASS.
+**Source:** exact immutable build commit `d0aa52bb6c83cb83f820fa8b4172aa3b33eb4806`, branch `work/android-a1-485-restore-golden-status-and-window-contribution-rules-20261220`. Audio and actual framework restart helper identical to A1-484 accepted build. Only app runtime class modified: `NativeCelikomWebPanel.java`.
+**CI:** GitHub Actions run 50608708520 https://github.com/manufact-test/nomusic/actions/runs/50608708520, validation SUCCESS, build-and-deliver SUCCESS. Exactly one owner-private artifact ID `17359351406`, name `celikom-a1-485-24025611-golden-status-windows-contributions-private`, expires 2027-01-03T09:47:03Z.
+**Identity:** package `pro.celikom.yandex.nativeclonelab`, versionCode `24025611`, owner certificate SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; owner_signer_verified=true, only UPDATE_EXISTING. CI verified package/version and signer.
+**Independent embedded DEX marker audit:** all 3 precise GOLDEN strings found, `Эту песню уже предложили` found, `acceptedUploadIdentity` found, existing branded restart witness `BRANDED_RESTART_COVER_SHOWN` found; invented `Режим CELIKOM включён · воспроизведение идёт` absent.
+**Scope:** approved both top CTA disabled; verified audio pending informational panels, no resubmit; suggestion request pending only Suggest informational, Upload remains enabled when exact version status none; lower status authentic GOLDEN `versionLabel` not mode. Russian nonbreaking spaces in info cards.
+**Important:** this is a signed CI artifact, NOT confirmed successful UI/listening test on HONOR 50. `native_runtime_tested=false`, `audio_tested=false` in provenance. Owner acceptance remains `PENDING`; do NOT mark product release accepted before phone report. Install only over v24025610 without clearing data.
+**Rollback:** revert WebPanel to A1-484 code, reissue APK with versionCode greater than 24025611 and same owner certificate; do NOT uninstall/clear or attempt downgrade.
