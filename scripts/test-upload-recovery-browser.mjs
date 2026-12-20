@@ -28,6 +28,9 @@ try{
   if(m.action==='track-status')return blockVersion?new Promise(()=>{}):{ok:true,status:'none'};
   if(m.action==='status')return {ok:true,available:true,signedIn:true,user:{email:'fixture@example.org'}};
   if(m.action==='entitlement'||m.action==='access-preview')return {ok:true,entitlement:access};
+  if(m.action==='benefits')return {ok:true,referrals_available:false,rewards_available:true,rewards:{issuance_enabled:true,
+   earned_contributions:15,earned_discount_percent:30,available_discount_percent:20,carried_discount_percent:10,
+   combined_available_discount_percent:40,friend_rewards:{earned_discount_percent:50,available_discount_percent:20,carried_discount_percent:30}}};
   if(m.action==='contribution-access')return {ok:true,access_token:'a'.repeat(64)};
   return {ok:true,tickets:[]};
  }},storage:{local:{get:async()=>({}),set:async()=>{},remove:async()=>{}},session:{get:async()=>({}),set:async()=>{},remove:async()=>{}}}};
@@ -37,7 +40,14 @@ try{
   await import('./popup.js');
   const wait=ms=>new Promise(resolve=>nativeTimeout(resolve,ms)),check=(v,m)=>{if(!v)throw Error(m)},q=s=>document.querySelector(s);
   const until=async(test,label)=>{for(let i=0;i<150;i++){if(test())return;await wait(20);}throw Error(label+' / '+q('[data-upload-status]').textContent+' / add='+q('[data-action=add]').textContent);};
-  await wait(30);document.body.dataset.recoveryStep='picker cancel';
+  await wait(30);document.body.dataset.recoveryStep='separate account bonus rows';
+  await until(()=>!q('[data-benefits-friend-rewards]').hidden,'shared friend balance');
+  const song=q('[data-benefits-rewards]'),friend=q('[data-benefits-friend-rewards]');
+  check(song.textContent.split(String.fromCharCode(10)).length===4&&friend.textContent.split(String.fromCharCode(10)).length===3,'separate category rows');
+  check(song.compareDocumentPosition(friend)&Node.DOCUMENT_POSITION_FOLLOWING,'friend balance follows songs');
+  check(getComputedStyle(friend).whiteSpace==='pre-line'&&q('[data-benefits-total]').textContent.includes('40'),'row layout and combined bonus');
+  check(!song.textContent.includes('Оплата пока недоступна'),'stale payment disclaimer removed');
+  document.body.dataset.recoveryStep='picker cancel';
   q('[data-action=add]').click();await until(()=>!q('[data-upload-form]').hidden,'initial form');
   const input=q('[data-upload-file]');check(!q('[data-upload-form]').hidden,'initial form');input.dispatchEvent(new Event('cancel'));
   check(!input.disabled&&!q('[data-action=add]').disabled,'cancel keeps picker available');check(posts===0,'cancel sends no file');
@@ -51,7 +61,10 @@ try{
   check(!q('[data-action=start]').disabled&&q('[data-access-status]').textContent.includes('Проверка не завершена'),'stalled Start timeout unlocks');
   blockStart=false;q('[data-action=start]').click();await until(()=>state.enabled&&q('[data-status]').textContent==='Включён · играет оригинал','fresh Start');check(state.enabled&&q('[data-status]').textContent==='Включён · играет оригинал','fresh Start works');
   state.phase='PREPARING';state.preparation={stage:'loading',elapsedMs:10001};
-  await until(()=>!q('[data-action=start]').disabled&&q('[data-action=start]').textContent==='Повторить'&&q('[data-status]').textContent==='Загружаем аудио…','stalled preparation exposes Retry');
+  await until(()=>q('[data-action=start]').disabled&&q('[data-action=start]').textContent==='Старт'&&q('[data-status]').textContent==='Загружаем аудио…','slow preparation preserves progress');
+  state.phase='ERROR';state.preparation=null;state.replacementError='remote-stream-network';
+  await until(()=>!q('[data-action=start]').disabled&&q('[data-action=start]').textContent==='Повторить','real failure exposes Retry');
+  delete state.replacementError;
   q('[data-action=start]').click();await until(()=>state.phase==='READY'&&q('[data-status]').textContent==='Включён · играет оригинал','manual retry takes effect');
   q('[data-action=stop]').click();await wait(20);
   document.body.dataset.recoveryStep='version timeout';blockVersion=true;state.track.id='1944612';await until(()=>q('[data-version-status]').textContent.includes('Не удалось проверить'),'version timeout');

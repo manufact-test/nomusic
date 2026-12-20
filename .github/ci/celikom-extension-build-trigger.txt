@@ -1,1 +1,1 @@
-extension-0.4.95-owner-upload-cancel-stall-20261127
+0.4.110 shared bonus UI; align native popup check with accepted 0.4.109 non-destructive preparation.
