@@ -577,3 +577,7 @@ Owner HONOR 50 accepted source `d0aa52bb6c83cb83f820fa8b4172aa3b33eb4806`, exact
 **Protected:** exact A1-485 GOLDEN audio/StopStart/owner restart helper and 20 protected Java files, host manifest, Windows, server entitlements/paid gating/rewards/referrals, FileInfo/Cipher/cache/decoder/original Yandex. No installation/uninstall/clear-data/downgrade.
 **Source controls:** `android/native-yandex-hooklab/ci/test_a1_486_trial_benefits_rights_contract.py`, branch/version-only signer allowlist addition in `owner_2025_lspatch2_namespaced_clone_arm13.py`, dedicated `android-a1-486-trial-benefits-rights-private.yml`; owner acceptance instructions in `docs/android/A1-486-TRIAL-BENEFITS-RIGHTS-OWNER-TEST-20261220.md`.
 **Rollback:** maintain accepted GOLDEN branch and exact APK; any further installer APK must monotonically increase versionCode above last installed, same package/cert, restoring only WebPanel if necessary. Never downgrade by clearing/uninstalling.
+
+### A1-486 owner-private build request
+
+A1-486 source and validation-only CI run 50612343701 passed; authorized exactly one v24025612 signed owner-private build, UPDATE_EXISTING only. No acceptance or APK hash assumed before actual artifact verification.
