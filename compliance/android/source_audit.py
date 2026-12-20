@@ -31,6 +31,12 @@ TEXT_SUFFIXES = {".md", ".txt", ".json", ".java", ".kt", ".kts", ".xml",
                  ".py", ".sh", ".gradle", ".properties", ".yml", ".yaml",
                  ".toml", ".c", ".h", ".patch", ".diff", ".license", ".list", ".prop"}
 IDENTITY_PATTERN = re.compile(r"manufactory|manufact[\\s._/-]*test|\\bmanufact\\b|мануфакт", re.IGNORECASE)
+# All public-facing files must be portable and must not identify a local Git
+# user, personal home account, or a development commit in the old repository.
+LOCAL_USER_PATH = re.compile(r"(?i)(?:[a-z]:\\\\(?:users|documents and settings)\\\\[^\\\\\\s/]+|/(?:users|home)/[a-z0-9._-]+/)")
+OLD_PROJECT_COMMIT = re.compile(r"912db04859785b414d94b40e32ced8d468d28e3a")
+EMAIL_ADDRESS = re.compile(r"(?i)\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b")
+
 
 
 def tracked(path: str) -> bool:
@@ -96,8 +102,13 @@ def check_export(directory: Path) -> list[str]:
             continue
         if IDENTITY_PATTERN.search(content) or IDENTITY_PATTERN.search(rel.as_posix()):
             failures.append(f"COMPANY_IDENTITY_IN_EXPORT:{rel}")
+        if LOCAL_USER_PATH.search(content):
+            failures.append(f"LOCAL_HOME_PATH_IN_EXPORT:{rel}")
+        if OLD_PROJECT_COMMIT.search(content):
+            failures.append(f"OLD_DEVELOPMENT_SOURCE_COMMIT_IN_EXPORT:{rel}")
+
         if rel.parts and rel.parts[0] == "src":
-            if re.search(r"(?i)([a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,})", content):
+            if EMAIL_ADDRESS.search(content):
                 failures.append(f"EMAIL_ADDRESS_IN_OWN_SOURCE:{rel}")
             if re.search(r"(?i)(https?://[^\\s'\"<>]*?(?:manufactory|manufact-test)[^\\s'\"<>]*)", content):
                 failures.append(f"DEVELOPMENT_REPOSITORY_URL_IN_SOURCE:{rel}")
