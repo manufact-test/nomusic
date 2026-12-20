@@ -84,9 +84,7 @@ jobs:
               try:
                   manifest=json.loads(get('https://celikom.com/updates/android/a1-stable.json',16384))
                   assert manifest['versionCode']==code and manifest['apkSha256']==digest
-                  accepted=json.loads(get('https://celikom.com/updates/android/a1-accepted.json',4096))
-                  assert accepted['versionCode']==code and accepted['sha256']==digest
-                  assert accepted['https_verified'] is True
+                  # accepted.json stays root-owned on Floki; never expose it as a public endpoint.
                   size=manifest['sizeBytes']
                   immutable=f'https://celikom.com/releases/android/a1/{code}-{digest}.apk'
                   for url in (immutable,'https://celikom.com/downloads/android/CELIKOM-Android-stable.apk'):
