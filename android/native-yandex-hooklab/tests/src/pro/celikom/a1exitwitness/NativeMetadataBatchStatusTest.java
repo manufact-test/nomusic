@@ -22,8 +22,13 @@ public final class NativeMetadataBatchStatusTest {
         int i=path.indexOf("&candidates=");
         ok(i>0,"batch encoding");
         String encoded=path.substring(i+"&candidates=".length());
-        return new String(Base64.getUrlDecoder().decode(encoded),
-            StandardCharsets.UTF_8);
+        try(java.util.zip.GZIPInputStream gzip=new java.util.zip.GZIPInputStream(
+                new java.io.ByteArrayInputStream(
+                    Base64.getUrlDecoder().decode(encoded)))) {
+            return new String(gzip.readAllBytes(),StandardCharsets.UTF_8);
+        }catch(java.io.IOException failure) {
+            throw new AssertionError("bounded gzip batch required",failure);
+        }
     }
     public static void main(String[] args) {
         final String title="Крылья (Другая версия)";
