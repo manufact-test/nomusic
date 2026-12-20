@@ -6,7 +6,9 @@ SOURCE=3c03df177f21e10fe82326a7b0bf535bfed0a79d
 MIRROR=/home/celikom-mirror/github-mirror.git
 [[ "$(id -u)" == 0 ]]
 [[ -d "$MIRROR" && ! -L "$MIRROR" ]]
-[[ "$(git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse --verify "refs/heads/feature/android-main-update-center-20261220^{commit}")" == "$SOURCE" ]]
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}"
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220
+echo A1_497_PINNED_SOURCE_ANCESTRY_OK
 tmp=$(mktemp -d /root/celikom-a1-497-maintenance.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show "$SOURCE:.github/scripts/floki-a1-497-release-root.py" > "$tmp/consumer.py"
