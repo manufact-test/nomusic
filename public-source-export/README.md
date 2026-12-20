@@ -1,11 +1,14 @@
 # CELIKOM — LSPatch / Vector Source
 
-This repository is maintained by **CELIKOM** to identify the third-party patching framework components used in CELIKOM's Android distribution and to provide their upstream source and license information.
+**Official CELIKOM Android — third-party patch framework source information**
 
-**Who develops what:** CELIKOM develops its own product independently. The [LSPatch](https://github.com/JingMatrix/LSPatch) patching framework and [Vector](https://github.com/JingMatrix/Vector) runtime are separate third-party open-source projects developed by their respective upstream contributors, **not by CELIKOM**. CELIKOM is not the official LSPatch or Vector project, and this repository does not imply affiliation with or endorsement by their maintainers.
+This repository is designated by **CELIKOM**, the developer and distributor of the CELIKOM Android product, as the public location for source information, licenses and notices related to the **LSPatch / Vector** components used in CELIKOM Android. It is not a stand-alone product or an unrelated third-party repository.
 
-The contents here describe the framework source and attribution, **not the complete CELIKOM product source code**. The applicable GPLv3 Corresponding Source scope for the distributed combination is subject to a separate compliance review.
+**Authenticity and linkage:** once this repository is published, CELIKOM's official product website/download page must link directly to this repository as its open-source notices/source location. Release information must identify the corresponding CELIKOM Android version and the matching patch-framework source revision. Merely naming a GitHub account “CELIKOM” is not a substitute for that link.
 
+**Third-party authorship:** [LSPatch](https://github.com/JingMatrix/LSPatch) and [Vector](https://github.com/JingMatrix/Vector) are independently developed open-source projects. CELIKOM uses these components; it does not claim to be their original developer, an official project fork, or endorsed by their maintainers.
+
+**Scope:** this repository documents the patch framework only, not the complete CELIKOM Android product source. Whether the distributed combination requires additional Corresponding Source under GPLv3 is subject to a separate compliance review. Nothing here should be interpreted as declaring that review complete.
 
 ## Versions and source
 
