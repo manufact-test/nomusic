@@ -440,8 +440,8 @@ final class NativeWindowSongPresence {
         if(title==null||title.trim().isEmpty())return false;
         String lower=title.toLowerCase(java.util.Locale.ROOT);
         // Edition modifiers cannot inherit a legacy, albumless version.
-        return !lower.matches(".*\\\\([^)]*(?:live|remix|remaster|acoustic|demo|version|версия|лайв|микс)[^)]*\\\\).*")
-            && !lower.matches(".*(?:\\\\b(?:live|remix|remastered|acoustic)\\\\b|\\\\b(?:лайв|ремикс|версия)\\\\b).*");
+        return !lower.matches(".*\\([^)]*(?:live|remix|remaster|acoustic|demo|version|версия|лайв|микс)[^)]*\\).*")
+            && !lower.matches(".*(?:\\b(?:live|remix|remastered|acoustic)\\b|\\b(?:лайв|ремикс|версия)\\b).*");
     }
 
     private static void addMetadataForArtistOrders(LinkedHashSet<String> paths,
