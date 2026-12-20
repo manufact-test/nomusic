@@ -166,13 +166,14 @@ final class NativeCelikomWebPanel {
                     NativeCurrentSongStatusTrace.Context trace=windowStatusTraceContext(null);
                     long requestGeneration=windowPresence.generation();
                     final int[] attempts={0};
-                    NativeWindowSongPresence.resolveMetadata((path,response)->{
+                    NativeWindowSongPresence.resolveMetadataBatched((path,response)->{
                         if(windowPresence.generation()!=requestGeneration) {
                             response.done(null,null,"stale_status_request");
                             return;
                         }
                         int attempt=attempts[0]++;
-                        String queryReason=attempt==0?"DISPLAYED_METADATA":"CANONICAL_RETRY";
+                        String queryReason=path.startsWith("tracks/version-status-by-metadata-batch?")
+                            ?"BATCH_METADATA":attempt==0?"DISPLAYED_METADATA":"CANONICAL_RETRY";
                         ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
                             "METADATA_QUERY_STARTED","STARTED",0L,queryReason);
                         control.customerGet(path,(data,error)->{
