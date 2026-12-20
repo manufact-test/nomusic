@@ -418,9 +418,15 @@ class A1405StatusTraceContractTests(unittest.TestCase):
         self.assertIn("Normalizer.Form.NFD", presence)
         self.assertIn("Character.isSpaceChar(codePoint)", presence)
         self.assertIn("metadataStatusPaths(title,artist,album,durationMs)", presence)
-        self.assertIn('if("not_indexed".equals(failure)&&"unknown".equals(status))', presence)
-        self.assertIn('!matchedId.equals(candidate)||!matchedStatus.equals(status)', presence)
-        self.assertIn('reply.done(null,"unknown","ambiguous")', presence)
+        # A1-489: bounded read-only fanout replaced the historical serial
+        # recursion; all unique candidate statuses still must agree before
+        # enabling a contribution CTA, and NOT_INDEXED still remains UNKNOWN.
+        self.assertIn('boolean missing="not_indexed".equals(failure)', presence)
+        self.assertIn('&&"unknown".equals(status)', presence)
+        self.assertIn('!matchingId.equals(candidate)', presence)
+        self.assertIn('||!matchingStatus.equals(status)', presence)
+        self.assertIn('answerError="ambiguous";', presence)
+        self.assertIn('METADATA_MAX_INFLIGHT=4', presence)
         self.assertIn("NativeWindowSongPresence.resolveMetadata(", runner)
         self.assertIn('new Case("canonical-nfc"', runner)
         self.assertIn('new Case("canonical-whitespace"', runner)
