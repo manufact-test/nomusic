@@ -39,7 +39,7 @@ class ReleaseContractTest(unittest.TestCase):
             return types.SimpleNamespace(stdout="Signer #1 certificate SHA-256 digest: "+module.CERT+
                  "\nVerified using v2 scheme (APK Signature Scheme v2): true\n")
         return types.SimpleNamespace(stdout="package: name='"+module.PKG+
-              "' versionCode='24025622' versionName='24025622'\nsdkVersion:'29'\n")
+              "' versionCode='24025622' versionName='2025.10.4'\nsdkVersion:'29'\n")
     def verify(self):
         with patch.object(module.subprocess,"run",side_effect=self.fake_run):
             return module.verify(self.apk,self.provenance,123,self.sha,"apksigner","aapt")
