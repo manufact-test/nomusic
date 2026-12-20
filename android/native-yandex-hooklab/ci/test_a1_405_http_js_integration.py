@@ -158,7 +158,7 @@ def main():
             must(result.returncode == 0,
                  "Java HTTP integration failed:\n" + result.stderr + "\n" + result.stdout)
             rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-            must(len(rows) == 26, f"Expected 26 status payloads, received {len(rows)}")
+            must(len(rows) == 28, f"Expected 28 status payloads, received {len(rows)}")
             must(not Fixture.errors, "HTTP fixture contract error: " + repr(Fixture.errors))
             statuses = {row["versionStatus"] for row in rows}
             must(statuses == {"approved", "pending", "none", "unknown"},
