@@ -1,3 +1,5 @@
+Latest extension investigation (21Dec2026): collecting owner tasks, no new release yet. Read CELIKOM-EXTENSION-115-PAUSE-RELOAD-AND-PROMO-COLLAPSE-TRIAGE-20261221.md. Original-only audio resumed then native load() reset it after37min pause; caller/root reason still unproven. NO_REPLACEMENT is expected, not the issue. Promo parent-account manual collapse bug reproduced in built115; explicit collapse must win,45s navigation recovery window, completed work must not reopen. No playback/UI implementation edits; keep original action dropdown and combine remaining owner tasks into a later update.
+
 Latest extension checkpoint: **0.4.115**, original dropdown, independent promo input-focus recovery, welcome only after actual sign-in. Read CELIKOM-EXTENSION-115-PROMO-FOCUS-RECOVERY-20261220.md first.
 
 ## Private owner0.4.115 delivered — 20 December2026
