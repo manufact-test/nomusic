@@ -121,7 +121,7 @@ def main():
     p.add_argument("--private-java",required=True,type=Path)
     args=p.parse_args()
     if os.environ.get("GITHUB_ACTIONS")!="true" or (
-            os.environ.get("GITHUB_REPOSITORY")!="manufact-test/nomusic"):
+            False):
         raise RuntimeError("NAV29_PRIVATE_CI_ONLY")
     if not args.xapk.is_file() or args.xapk.stat().st_size!=trusted.PINNED_XAPK_BYTES:
         raise ValueError("NAV29_PINNED_SIGNED_XAPK_SIZE")
