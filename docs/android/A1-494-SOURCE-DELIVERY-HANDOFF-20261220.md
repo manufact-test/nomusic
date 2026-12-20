@@ -19,3 +19,13 @@
 - Validation run [50649179286](https://github.com/manufact-test/nomusic/actions/runs/50649179286) — **success**.
 - Private prebuild validation run [50649179340](https://github.com/manufact-test/nomusic/actions/runs/50649179340) — **success**, APK build step на этом запуске был skipped (как и требовалось).
 - Следующий commit только фиксирует разрешение на **одну** подписанную candidate APK 24025619; исходники уже прошли gates. Не считать телефонный acceptance пройденным.
+
+
+## Результат единственной подписанной сборки 24025619
+
+- **PASS:** https://github.com/manufact-test/nomusic/actions/runs/50649268165/artifacts/17375636778
+- Скомпилированный APK `CELIKOM-A1-494-24025619-RESTORE-WAVE-SPEED-BENEFITS-OWNER-CANDIDATE.apk`: 72 089 638 bytes, SHA256 `02c99cd3ffcfea4829ef07db35c137a424c9a207c204c94841a24c1590f9b336`.
+- CI: A1-494 validation `50649179286` PASS; private prebuild `50649179340` PASS; owner signed release `50649268165` PASS.
+- Подпись совпала с владельцем: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; Android v3 signature; update without deleting user data.
+- **Не GO на телефоне до фактического тестирования.** Проверить в режиме Старт/Стоп отсутствующую песню «Моей волны» и обе кнопки; первый трек без 404, разные «Крылья» не перепутать; «Бонусы и друзья» полностью раскрывается, без выдуманного текста об оплате.
+- В ZIP находится ровно одна APK; локальный SHA256 скачанной APK сверен с BUILD-PROVENANCE.json и SHA256SUMS.txt.

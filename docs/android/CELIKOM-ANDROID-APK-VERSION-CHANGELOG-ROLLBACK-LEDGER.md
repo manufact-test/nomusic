@@ -800,3 +800,15 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Бонусы:** нет вложенных «За песни»/«За друзей», убраны две непрошенные фразы об оплате. Тексты и значения `rewards` + `friend_rewards` + `referrals` согласованы с `extension/src/auth/benefits-popup.ts`; никаких изменений серверных начислений.
 - **Откат:** искать точный исходный commit этого кандидата и full-index patch в `A1-494-EXACT-DIFF-MANIFEST.json` после успешного prebuild gate. Для отката на телефон необходима **новая более высокая** versionCode с прежней owner-подписью — нельзя делать uninstall или downgrade с потерей данных.
 - **Текущий статус:** исходные изменения, проверки и owner-signed build НЕ ПРОВЕДЕНЫ в момент этой записи; GO только после реальных CI/log/receipt, телефонная проверка — отдельно.
+
+
+### A1-494 — реальная подписанная APK и результат CI (20.12.2026)
+
+- **Одна итоговая APK:** `CELIKOM-A1-494-24025619-RESTORE-WAVE-SPEED-BENEFITS-OWNER-CANDIDATE.apk` — 72 089 638 байт, versionCode **24025619**.
+- **APK SHA256:** `02c99cd3ffcfea4829ef07db35c137a424c9a207c204c94841a24c1590f9b336` — локально перепроверен после скачивания GitHub Actions артефакта, совпал с `SHA256SUMS.txt` и логом CI.
+- **Подпись owner v3:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; совпадает с сертификатом установленной ранее версии. **UPDATE_EXISTING**, без удаления приложения и данных.
+- **Source SHA:** `0593c5d8b1b8ccf75b15eed3e4de7087db2c07de`. Изменения сгруппированы в A1-494 unified; GOLDEN A1-487 неизменён.
+- **Прогоны CI:** [validation success](https://github.com/manufact-test/nomusic/actions/runs/50649179286), [prebuild success](https://github.com/manufact-test/nomusic/actions/runs/50649179340), [signed APK workflow success](https://github.com/manufact-test/nomusic/actions/runs/50649268165).
+- **Приватный Actions артефакт:** [скачать ZIP с единственной APK, SHA256SUMS и откатными patch+manifest](https://github.com/manufact-test/nomusic/actions/runs/50649268165/artifacts/17375636778); artifact ID `17375636778`, GitHub Actions run `50649268165`. Внутри ZIP ровно один файл `.apk`.
+- **Статус:** **BUILD PASS / HONOR 50 OWNER TEST PENDING**. Не считать, что на реальном телефоне функциональность всех трёх исправлений уже подтверждена. A1-493 24025618 остаётся NO-GO.
+- **Точечный откат:** полный diff от A1-487 и A1-491 с hashes, состоянием каждого файла находится в `A1-494-EXACT-DIFF-MANIFEST.json` + `A1-494-FULL-EXACT-*.patch` внутри артефакта. Для отката установленной версии необходима новая версия с более высоким versionCode и той же подписью, а не downgrade/uninstall.
