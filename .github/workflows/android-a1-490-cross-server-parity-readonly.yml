@@ -1,0 +1,131 @@
+name: CELIKOM A1-490 exact Hostinger Floki song ID and audio parity READ ONLY
+on:
+  push:
+    branches:
+      - work/android-a1-490-library-audit-readonly-20261220
+    paths:
+      - .github/workflows/android-a1-490-cross-server-parity-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-sources:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 12
+    steps:
+      - name: Compare old and current publisher identities with temporary in-run data only
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-490-library-audit-readonly-20261220"
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS" && test -n "$FLOKI_DEPLOY_CONNECTION"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/oldkey"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/oldknown"
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$dir/newbundle"
+          unset SSH_KEY KNOWN_HOSTS FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$dir/newbundle" > "$dir/newknown"
+          tail -n +2 "$dir/newbundle" > "$dir/newkey"
+          rm -- "$dir/newbundle"
+          chmod 600 "$dir/oldkey" "$dir/oldknown" "$dir/newkey" "$dir/newknown"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$dir/newknown"
+          ssh-keygen -y -P '' -f "$dir/newkey" >/dev/null
+          ssh -T -p 65002 -i "$dir/oldkey" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/oldknown" -o ConnectTimeout=15 u235811320@92.113.19.189 '/opt/alt/php83/usr/bin/php' > "$dir/old.json" <<'OLD_PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors','0');
+          try {
+            $app='/home/u235811320/domains/darkred-camel-588676.hostingersite.com/celikom';
+            $release=realpath($app.'/current');
+            if(!is_string($release)||!str_starts_with($release,$app.'/releases/'))throw new RuntimeException('unexpected_hostinger_release');
+            require $release.'/bootstrap.php';$cfg=require $release.'/config/app.php';
+            if(($cfg['environment']??null)!=='production'||!($cfg['api_enabled']??false))throw new RuntimeException('unexpected_hostinger_env');
+            $pdo=\Celikom\Database\Connection::open($cfg);
+            $pdo->exec('START TRANSACTION READ ONLY');
+            $rows=$pdo->query(<<<'SQL'
+          SELECT t.service_track_id AS yid,t.title,t.artist,t.album,t.duration_ms,
+                 r.id AS active_version_id,a.sha256 AS audio_sha256
+                 FROM tracks t
+                 LEFT JOIN track_replacements r ON r.track_id=t.id AND r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL
+                 LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                 WHERE t.service='yandex' ORDER BY t.service_track_id
+          SQL)->fetchAll(\PDO::FETCH_ASSOC);
+            $pdo->exec('ROLLBACK');
+            echo json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+          } catch(\Throwable) {fwrite(STDERR,"A1_490_OLD_SOURCE_READONLY_FAILED\n");exit(1);}
+          
+          OLD_PHP
+          ssh -T -i "$dir/newkey" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/newknown" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance > "$dir/new.json" <<'FLOKI_SHELL'
+          #!/bin/bash
+          set -euo pipefail
+          [[ "$(id -u)" == 0 ]] || { echo A1_490_READONLY_ROOT_REQUIRED; exit 64; }
+          runuser -u www-data -- php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors','0');
+          try {
+            $app='/srv/celikom/app/staging-20261122';
+            if(realpath($app)!==$app)throw new RuntimeException('unexpected_floki_app');
+            require $app.'/bootstrap.php';$cfg=require $app.'/config/app.php';
+            $pdo=\Celikom\Database\Connection::open($cfg);
+            if((string)$pdo->query('SELECT DATABASE()')->fetchColumn()!=='celikom_cutover_20261124')throw new RuntimeException('unexpected_floki_db');
+            $pdo->exec('START TRANSACTION READ ONLY');
+            $rows=$pdo->query(<<<'SQL'
+          SELECT t.service_track_id AS yid,t.title,t.artist,t.album,t.duration_ms,
+                 r.id AS active_version_id,a.sha256 AS audio_sha256
+                 FROM tracks t
+                 LEFT JOIN track_replacements r ON r.track_id=t.id AND r.status='approved' AND r.is_active=1 AND r.disabled_at IS NULL
+                 LEFT JOIN audio_assets a ON a.id=r.audio_asset_id
+                 WHERE t.service='yandex' ORDER BY t.service_track_id
+          SQL)->fetchAll(\PDO::FETCH_ASSOC);
+            $pdo->exec('ROLLBACK');
+            echo json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+          } catch(\Throwable) {fwrite(STDERR,"A1_490_NEW_SOURCE_READONLY_FAILED\n");exit(1);}
+          
+          PHP
+          
+          FLOKI_SHELL
+          python3 - "$dir/old.json" "$dir/new.json" <<'PY'
+          import json,sys
+          old=json.load(open(sys.argv[1],encoding="utf-8"))
+          new=json.load(open(sys.argv[2],encoding="utf-8"))
+          o={str(r["yid"]):r for r in old};n={str(r["yid"]):r for r in new}
+          if len(o)!=len(old) or len(n)!=len(new):raise SystemExit("A1_490_PARITY_DUPLICATE_YANDEX_ID_REFUSED")
+          common=set(o)&set(n);oldonly=set(o)-set(n);newonly=set(n)-set(o)
+          yes=lambda x: x is not None
+          oldactive={i for i in o if yes(o[i]["active_version_id"])}
+          newactive={i for i in n if yes(n[i]["active_version_id"])}
+          sameasset={i for i in common&oldactive&newactive if o[i]["audio_sha256"]==n[i]["audio_sha256"]}
+          delta=sorted([i for i in common if abs(int(o[i]["duration_ms"])-int(n[i]["duration_ms"]))>1500])
+          stats={
+           "hostinger_unique_yandex_ids":len(o),
+           "floki_unique_yandex_ids":len(n),
+           "intersection":len(common),
+           "old_id_missing_from_floki":len(oldonly),
+           "new_ids_only_on_floki":len(newonly),
+           "hostinger_active":len(oldactive),
+           "hostinger_active_not_active_on_floki":len(oldactive-newactive),
+           "floki_active":len(newactive),
+           "floki_new_only_active":len(newonly&newactive),
+           "both_active_and_identical_audio_sha256":len(sameasset),
+           "both_active_but_changed_audio_sha256":len((common&oldactive&newactive)-sameasset),
+           "title_changed_in_common":sum(o[i]["title"]!=n[i]["title"] for i in common),
+           "artist_changed_in_common":sum(o[i]["artist"]!=n[i]["artist"] for i in common),
+           "album_changed_in_common":sum(o[i]["album"]!=n[i]["album"] for i in common),
+           "duration_diff_over_1500_in_common":len(delta),
+           "berga_id_present_in_hostinger":"48591944" in o,
+           "berga_id_present_in_floki":"48591944" in n,
+          }
+          print("A1_490_CROSS_SERVER_PARITY="+json.dumps(stats,ensure_ascii=False,sort_keys=True,separators=(",",":")))
+          print("A1_490_CROSS_SERVER_READ_ONLY_COMPLETE")
+          
+          PY
