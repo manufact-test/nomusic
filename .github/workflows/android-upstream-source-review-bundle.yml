@@ -58,11 +58,13 @@ jobs:
           cp "$RUNNER_TEMP/upstream/"*.tar.gz "$dest/upstream/"
           cp "$RUNNER_TEMP/upstream/"*.sha256 "$dest/upstream/"
           python3 - "$dest" <<'PY'
-          import json, pathlib, re, sys, tarfile
+          import hashlib, json, pathlib, re, sys, tarfile
           root=pathlib.Path(sys.argv[1])
           manifest=json.loads((root/"SOURCE_MANIFEST.json").read_text())
           assert manifest["release_gate"]=="BLOCK"
           assert manifest["corresponding_source_complete"] is False
+          assert manifest["publication_authorized"] is False
+          assert manifest["privacy_review"]["publication_privacy_approved"] is False
           forbidden=re.compile(r"manufactory|manufact[\s._/-]*test|\bmanufact\b|мануфакт",re.I)
           for p in root.rglob("*"):
               if not p.is_file(): continue
@@ -74,6 +76,11 @@ jobs:
                   if forbidden.search(body): raise SystemExit("PERSONAL_IDENTITY_CONTENT")
           archives=list((root/"upstream").glob("*.tar.gz"))
           assert len(archives)==1
+          checksum_file=archives[0].with_name(archives[0].name+".sha256")
+          digest, filename=checksum_file.read_text("utf-8").strip().split("  ",1)
+          assert filename==archives[0].name, "ABSOLUTE_BUILD_PATH_LEAK"
+          assert digest==hashlib.sha256(archives[0].read_bytes()).hexdigest(), "BAD_UPSTREAM_ARCHIVE_HASH"
+
           with tarfile.open(archives[0],"r:gz") as archive:
               names=archive.getnames()
               assert any(x.endswith("lspatch/.gitmodules") for x in names)
