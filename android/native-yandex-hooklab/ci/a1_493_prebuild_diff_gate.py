@@ -67,6 +67,7 @@ ALLOWED |= {
 ALLOWED |= {
     "server/src/Application.php",
     "server/src/Application/TrackUploadStatusService.php",
+    "server/tests/status-metadata-batch.php",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java",
     "android/native-yandex-hooklab/ci/a1_493_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_493_status.py",
@@ -103,6 +104,7 @@ REQUIRED |= {
 REQUIRED |= {
     "server/src/Application.php",
     "server/src/Application/TrackUploadStatusService.php",
+    "server/tests/status-metadata-batch.php",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java",
     "android/native-yandex-hooklab/ci/a1_493_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_493_status.py",
