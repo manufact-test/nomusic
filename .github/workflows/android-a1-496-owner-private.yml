@@ -255,7 +255,7 @@ jobs:
       # A1-480 owner delivery gated on independent mode lease and Golden core tests.
   build-and-deliver:
     needs: validate-private-target-generators
-    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-495]')) }}
+    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-496]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
