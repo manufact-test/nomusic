@@ -15,13 +15,17 @@ import sys
 import tempfile
 
 BASE="f54cb32711ae50d95a9e7706f433f9d68b318bf5"
-BRANCH="work/android-a1-491-status-resolution-20261220"
+BRANCH="fix/android-a1-491-floki-catalogue-identity-20261220"
 ROOT=Path(__file__).resolve().parents[3]
 JAVA="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
 ALLOWED={
     ".github/workflows/android-a1-488-catalogue-readonly.yml",
     ".github/workflows/android-a1-488-status-validation.yml",
     ".github/workflows/android-a1-488-owner-private.yml",
+    ".github/workflows/android-a1-489-catalogue-readonly.yml",
+    ".github/workflows/android-a1-489-status-validation.yml",
+    ".github/workflows/android-a1-489-owner-private.yml",
+    "android/native-yandex-hooklab/ci/a1_489_prebuild_diff_gate.py",
     ".github/workflows/android-a1-491-catalogue-readonly.yml",
     ".github/workflows/android-a1-491-status-validation.yml",
     ".github/workflows/android-a1-491-owner-private.yml",
