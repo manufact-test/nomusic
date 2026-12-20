@@ -18,7 +18,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           echo "A1_497_AUDIT_USER=$(id -un)"
-          for dir in /srv/celikom-releases /srv/celikom-releases/public /srv/celikom-releases/owner-downloads /srv/celikom-releases/public/windows-customer-stable /srv/celikom-releases/public/android-ota-stable /srv/celikom-releases/public/android-a1-stable /home/runner/celikom-a1-signed-spool /home/runner/celikom-windows-signed-spool /srv/celikom/ci-runner/runner; do
+          for dir in /srv/celikom-releases /srv/celikom-releases/public /srv/celikom-releases/owner-downloads /srv/celikom-releases/public/windows-customer-stable /srv/celikom-releases/public/android-ota-stable /srv/celikom-releases/public/android-a1-stable /srv/celikom-releases/private/android-a1 /srv/celikom-site /srv/celikom-site/public_html /srv/celikom/ci-runner/runner/celikom-a1-497-spool /home/runner/celikom-a1-signed-spool /home/runner/celikom-windows-signed-spool /srv/celikom/ci-runner/runner; do
             if test -e "$dir"; then
               stat -c "A1_497_DIRECTORY %n type=%F uid=%u mode=%a" "$dir"
             else
@@ -28,13 +28,13 @@ jobs:
           if test -r /etc/nginx/sites-enabled/celikom-site-https; then
             grep -E 'CELIKOM.*(ANDROID|WINDOWS|OWNER|STABLE)|location .*\/(downloads|updates|releases)\/(android|windows|a1)' /etc/nginx/sites-enabled/celikom-site-https | sed -E 's#(/root|/home/[^/]+)[^ ;]*#<private-path>#g' | head -60 || true
           fi
-          for unit in celikom-android-customer-stable.timer celikom-android-stable-owner.timer celikom-windows-signed-root-consumer.timer; do
+          for unit in celikom-android-a1-497.timer celikom-android-customer-stable.timer celikom-android-stable-owner.timer celikom-windows-signed-root-consumer.timer; do
             echo "A1_497_TIMER $unit $(systemctl is-active "$unit" 2>/dev/null || true)"
           done
       - name: Public read-only status codes
         shell: bash
         run: |
-          for target in /updates/android/a1-stable.json /releases/android/a1/ /downloads/android/CELIKOM-Android-stable.apk /downloads/windows/CELIKOM-Windows-stable.exe; do
+          for target in /updates/android/a1-stable.json /updates/android/a1-owner.json /downloads/android/a1-owner/latest.apk /releases/android/a1/ /downloads/android/CELIKOM-Android-stable.apk /downloads/windows/CELIKOM-Windows-stable.exe; do
             code=$(curl -sSL --max-redirs 0 --max-time 12 -o /dev/null -w '%{http_code}' "https://celikom.com$target" || true)
             echo "A1_497_HTTPS $target $code"
           done
