@@ -5,6 +5,7 @@ Only a separately installed root-owned service may run this. Runner artifacts
 are DATA, never trusted code. No effects on legacy Android or Windows.
 """
 import base64
+import urllib.error
 import fcntl
 import hashlib
 import json
@@ -23,6 +24,7 @@ OWNER=Path("/srv/celikom-releases/owner-downloads")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
 APPROVAL=".github/release/android-a1-customer-stable.json"
+BASIC=Path("/root/celikom-secrets/celikom-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
 ORIGIN="https://celikom.com"
@@ -210,23 +212,73 @@ def stage_one(folder,runner_uid):
         require(old["versionCode"]<=code,"OWNER_DOWNGRADE")
         if old["versionCode"]==code:
             require(old["apkSha256"]==h,"OWNER_SAME_CODE_CONFLICT")
-    atomic_link(user_apk,OWNER/"CELIKOM-A1-owner-latest.apk")
-    atomic_bytes(current,json_bytes(make_owner_manifest(m)))
-    atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
-    atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
-        "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
-        "sha256":h,"version_code":code}))
-    print("A1_497_ROOT_PRIVATE_OWNER_STAGED",code,h)
+    latest=OWNER/"CELIKOM-A1-owner-latest.apk"
+    prior_link=OWNER/(".a1-owner-prior-"+os.urandom(8).hex())
+    prior_feed=current.read_bytes() if current.exists() else None
+    if latest.exists():os.link(latest,prior_link)
+    try:
+        atomic_link(user_apk,latest)
+        private_manifest=make_owner_manifest(m)
+        atomic_bytes(current,json_bytes(private_manifest))
+        # Never claim private delivery without the real HTTPS 401 + credentialed SHA test.
+        owner_https_check(m,private_manifest)
+        atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
+        atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
+            "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
+            "sha256":h,"version_code":code}))
+        atomic_bytes(SPOOL/"receipts"/f"a1-{code}-{h}.json",json_bytes({
+            "schema":1,"channel":"owner-only","https_verified":True,
+            "version_code":code,"sha256":h,"size":m["sizeBytes"],
+            "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"]}))
+    except BaseException:
+        if prior_link.exists():atomic_link(prior_link,latest)
+        else:latest.unlink(missing_ok=True)
+        if prior_feed is None:current.unlink(missing_ok=True)
+        else:atomic_bytes(current,prior_feed)
+        raise
+    finally:
+        prior_link.unlink(missing_ok=True)
+    print("A1_497_ROOT_PRIVATE_OWNER_STAGED_HTTPS_VERIFIED",code,h)
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*unused):return None
 
-def https_read(url,limit,expected=None):
+def owner_authorization():
+    s=file_info(BASIC,0,min_size=20,max_size=4096)
+    require(stat.S_IMODE(s.st_mode)==0o600,"OWNER_CREDENTIALS_MODE")
+    lines=BASIC.read_text().splitlines()
+    values={}
+    for line in lines:
+        match=re.fullmatch(r"\s*(HTTP Basic username|HTTP Basic password)\s*[:=]\s*(.*?)\s*",line,re.I)
+        if match:values[match[1].lower()]=match[2]
+    require(set(values)=={"http basic username","http basic password"}
+            and all(values.values()),"OWNER_CREDENTIALS")
+    return "Basic "+base64.b64encode(
+        (values["http basic username"]+":"+values["http basic password"]).encode()).decode()
+
+def owner_https_check(m,private_manifest):
+    code,h=m["versionCode"],m["apkSha256"]
+    urls=[
+        f"{ORIGIN}/downloads/android/a1-owner/{code}-{h}.apk",
+        f"{ORIGIN}/downloads/android/a1-owner/latest.apk"]
+    for url in [f"{ORIGIN}/updates/android/a1-owner.json",*urls]:
+        try:
+            https_read(url,4096)
+            require(False,"OWNER_ROUTE_PUBLICLY_VISIBLE")
+        except urllib.error.HTTPError as error:
+            require(error.code==401,"OWNER_ROUTE_NOT_401")
+    require(https_read(f"{ORIGIN}/updates/android/a1-owner.json",16384,private=True)==
+            json_bytes(private_manifest),"OWNER_PRIVATE_FEED_HTTPS")
+    for url in urls: https_read(url,m["sizeBytes"],m["apkSha256"],private=True)
+
+def https_read(url,limit,expected=None,private=False):
     require(url.startswith(ORIGIN+"/") and "\r" not in url and "\n" not in url,"HTTPS_URL")
     opener=urllib.request.build_opener(NoRedirect())
-    request=urllib.request.Request(url,headers={"Accept-Encoding":"identity","User-Agent":"CELIKOM-A1-Root-Publisher"})
+    headers={"Accept-Encoding":"identity","User-Agent":"CELIKOM-A1-Root-Publisher"}
+    if private:headers["Authorization"]=owner_authorization()
+    request=urllib.request.Request(url,headers=headers)
     with opener.open(request,timeout=180) as response:
-        require(response.status==200,"HTTPS_NOT_200")
+        require(response.status==200 and response.geturl()==url,"HTTPS_NOT_200")
         data=response.read(limit+1)
         require(len(data)<=limit,"HTTPS_OVERSIZE")
     if expected is not None: require(hashlib.sha256(data).hexdigest()==expected,"HTTPS_DIGEST")
@@ -313,6 +365,7 @@ def main():
     spool=SPOOL.lstat()
     require(stat.S_ISDIR(spool.st_mode) and spool.st_uid!=0
             and stat.S_IMODE(spool.st_mode)==0o700,"SPOOL_DIRECTORY")
+    directory(SPOOL/"receipts",0,0o755)
     lockfd=os.open(PRIVATE/".release.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)
