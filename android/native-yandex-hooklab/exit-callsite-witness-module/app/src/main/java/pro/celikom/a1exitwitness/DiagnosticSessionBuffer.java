@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * In-memory bounded session log for the MAINLINE-1 playback process.
@@ -14,7 +16,7 @@ import java.util.ArrayDeque;
  * 224 KiB, with an explicit gap record whenever old tail lines are discarded.
  */
 final class DiagnosticSessionBuffer {
-    static final int SESSION_CAP_BYTES = 256 * 1024;
+    static final int SESSION_CAP_BYTES = 512 * 1024;
     static final int PREFIX_CAP_BYTES = 32 * 1024;
     static final int TAIL_CAP_BYTES = SESSION_CAP_BYTES - PREFIX_CAP_BYTES;
     static final int MAX_LINE_BYTES = 4096;
@@ -34,6 +36,10 @@ final class DiagnosticSessionBuffer {
     private long totalEvents;
     private long totalInputBytes;
     private boolean prefixClosed;
+    private final LinkedHashMap<String, Integer> routineSeen = new LinkedHashMap<>();
+    private final LinkedHashMap<String, Long> compactedByFamily = new LinkedHashMap<>();
+    private long compactedEvents;
+    private long compactedBytes;
 
     synchronized void start() {
         prefix.reset();
@@ -48,6 +54,10 @@ final class DiagnosticSessionBuffer {
         totalEvents = 0L;
         totalInputBytes = 0L;
         prefixClosed = false;
+        routineSeen.clear();
+        compactedByFamily.clear();
+        compactedEvents = 0L;
+        compactedBytes = 0L;
         append("event=MAINLINE_DIAGNOSTIC_SESSION;origin=START;error=BOUNDED_PREFIX_AND_TAIL;thread=OTHER");
     }
 
@@ -56,10 +66,14 @@ final class DiagnosticSessionBuffer {
         byte[] encoded = (line + "\n").getBytes(StandardCharsets.UTF_8);
         totalEvents++;
         totalInputBytes += encoded.length;
+        if (compactRoutine(line, encoded.length)) return;
         if (encoded.length > MAX_LINE_BYTES) {
-            byte[] bounded = new byte[MAX_LINE_BYTES];
-            System.arraycopy(encoded, 0, bounded, 0, MAX_LINE_BYTES - 1);
-            bounded[MAX_LINE_BYTES - 1] = '\n';
+            // Never cut a multi-byte UTF-8 code point.
+            int cut = MAX_LINE_BYTES - 1;
+            while (cut > 0 && (encoded[cut] & 0xC0) == 0x80) cut--;
+            byte[] bounded = new byte[cut + 1];
+            System.arraycopy(encoded, 0, bounded, 0, cut);
+            bounded[cut] = '\n';
             encoded = bounded;
             truncatedEvents++;
         }
@@ -113,6 +127,11 @@ final class DiagnosticSessionBuffer {
         for (byte[] event : priority) output.write(event);
         line(output, "event=MAINLINE_SWITCH_PRIORITY_SECTION;origin=" + safeSection(section)
             + ";error=END;thread=OTHER");
+        for (Map.Entry<String, Long> entry : compactedByFamily.entrySet()) {
+            line(output, "event=MAINLINE_DIAGNOSTIC_COMPACT_SUMMARY;origin="
+                + entry.getKey() + ";error=SUPPRESSED_" + entry.getValue()
+                + ";thread=OTHER");
+        }
         line(output, qualityLine(section));
     }
 
@@ -122,6 +141,8 @@ final class DiagnosticSessionBuffer {
             + "_TAIL_BYTES_" + tailBytes
             + "_TAIL_DROPPED_BYTES_" + tailDroppedBytes
             + "_TAIL_DROPPED_EVENTS_" + tailDroppedEvents
+            + "_COMPACTED_EVENTS_" + compactedEvents
+            + "_COMPACTED_BYTES_" + compactedBytes
             + "_TRUNCATED_EVENTS_" + truncatedEvents
             + "_TOTAL_EVENTS_" + totalEvents
             + "_TOTAL_INPUT_BYTES_" + totalInputBytes
@@ -132,7 +153,58 @@ final class DiagnosticSessionBuffer {
             + ";thread=OTHER";
     }
 
+    /**
+     * Only known routine/registration noise is compacted. Song identity,
+     * correlation, HTTP, grant, audio lifecycle and failure events never pass
+     * this filter. The first sample and each 64th routine sample are retained.
+     */
+    private boolean compactRoutine(String line, int encodedBytes) {
+        String key = null;
+        int cadence = 64;
+        if (line.startsWith("event=METRICA_API;origin=API_GET_REPORTER;")
+                && (line.contains(";error=ENTER;") || line.contains(";error=RETURN;"))) {
+            key = line.substring(0, line.indexOf(";thread="));
+        } else if (line.startsWith("event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE;")) {
+            key = "event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE";
+        } else if (line.contains(";error=REGISTERED;")
+                && !line.contains(";corr=") && !line.contains(";revision=")
+                && line.contains(";origin=") && line.contains(";thread=")) {
+            key = line.substring(0, line.indexOf(";thread="));
+            cadence = Integer.MAX_VALUE;
+        }
+        if (key == null || priorityEvent(line)) return false;
+        Integer seen = routineSeen.get(key);
+        if (seen == null && routineSeen.size() >= 128)
+            routineSeen.remove(routineSeen.keySet().iterator().next());
+        int count = seen == null ? 1 : (seen == Integer.MAX_VALUE ? 2 : seen + 1);
+        routineSeen.put(key, count);
+        if (count == 1 || cadence != Integer.MAX_VALUE && count % cadence == 0)
+            return false;
+        compactedEvents++;
+        compactedBytes += encodedBytes;
+        int end = line.indexOf(';');
+        String family = end > 6 ? line.substring(6, end) : "UNKNOWN";
+        compactedByFamily.put(family, compactedByFamily.getOrDefault(family, 0L) + 1L);
+        return true;
+    }
+
     private static boolean priorityEvent(String line) {
+        // Keep owner-critical diagnosis independently from the routine tail.
+        if (line.startsWith("event=CELIKOM_SONG_STATUS_TRACE;")
+                && (line.contains(";stage=METADATA_RESOLUTION;")
+                    || line.contains(";stage=WINDOW_EXACT_RESULT;")
+                    || line.contains(";stage=PRESENCE_CALLBACK;")
+                    || line.contains(";stage=FILEINFO_BIND;")
+                    || line.contains(";stage=METADATA_HTTP_RESULT;")))
+            return true;
+        if (line.startsWith("event=CELIKOM_MODE_SWITCH;")
+                || line.contains(";outcome=FAILED;")
+                || line.contains(";outcome=TIMEOUT;")
+                || line.startsWith("event=METRICA_EXCEPTION;")
+                || line.startsWith("event=FATAL_")
+                || line.startsWith("event=APP_LIFECYCLE;")
+                || line.contains(";stage=PROCESS_RESTART;"))
+            return true;
         if (line.startsWith("event=CUSTOMER_PUBLISHER_TRANSPORT;")
                 || line.startsWith("event=MAINLINE_OWNER_AUTO_START;")
                 || line.startsWith("event=AUDIO_FCK_REPLACEMENT;")) return true;
