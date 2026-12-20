@@ -46,3 +46,14 @@ CI предыдущей версии: run `50608708520`, artifact `17359351406`.
 ## Статус и откат
 
 До настоящего PASS CI и реальной приватной APK НЕ отмечать как собранное или готовое. Даже PASS CI не является приёмкой на HONOR 50. При любом NO-GO **A1-485 v24025611 остаётся принятой рабочей версией**. В случае нового исправленного билда повышать versionCode и откатывать только A1-486 WebPanel, **не** переписывать и не откатывать весь audio/stop-start. Сохранять историю в `CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
+
+
+## Фактическая подписанная APK и результат CI — 20.12.2026
+
+**CI PASS**: GitHub Actions run `50612455315` (validation SUCCESS, build-and-deliver SUCCESS), private artifact ID `17359989325` (expires 2027-01-03T10:25:38Z).
+**Точные байты**: `CELIKOM-A1-486-24025612-TRIAL-BENEFITS-RIGHTS.apk` (72 085 542 байта). SHA256 `71d5feda8977d6f98836ca2ef103a49904628ecff745251c8fde8e42fed599bc`, независимо пересчитанная по скачанному настоящему артефакту, совпадает с `BUILD-PROVENANCE.json`.
+**Source SHA собранной APK**: `544df47796842040001b95eec92c65f5df743568`. Поздние коммиты документации не меняют APK.
+**Пакет** `pro.celikom.yandex.nativeclonelab`; **versionCode** `24025612`; `owner_signer_verified=true`; сертификат SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `install_mode=UPDATE_EXISTING`. Проверки CI включали апк-сигнатуру, версию, защиту audio/restart, Java compilation, реальную JS DOM модель. ZIP артефакта, сама APK, вложенный origin.apk и embedded Xposed module все прошли ZIP CRC. Одна итоговая APK в архиве.
+**HONOR 50 / живое аудио:** НЕ ТЕСТИРОВАНО; owner acceptance PENDING. Не делать заявлений «всё работает на телефоне» до пользовательской проверки.
+
+**Уточнение к вложенному README:** в генерируемом историческом README от A1-485 осталась устаревшая фраза о том, что «строка под песней теперь режим». Это НЕ соответствует принятой A1-485: статусы под песней должны оставаться GOLDEN. Настоящий документ и тест A1-486 являются актуальной инструкцией. README не меняет байты UI-модуля.
