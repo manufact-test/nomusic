@@ -1,11 +1,6 @@
 name: CELIKOM A1-497 exact owner APK prepublication verification
+# Disabled until new signed v24025626 identity is pinned.
 on:
-  push:
-    branches: [feature/android-main-update-center-20261220]
-    paths:
-      - '.github/release/android-a1-497-owner-stage.json'
-      - '.github/scripts/android-a1-497-release-contract.py'
-      - '.github/workflows/android-a1-497-owner-stage.yml'
   workflow_dispatch:
 permissions:
   contents: read

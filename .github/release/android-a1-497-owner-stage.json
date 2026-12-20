@@ -1,9 +1,5 @@
 {
   "schema": 1,
-  "channel": "owner-only",
-  "run_id": 50667241158,
-  "attempt": 1,
-  "source_commit": "ba87c4c7b8e5480dd36bc75cb50c236833c986c7",
-  "apk_sha256": "2203227fcaccf570efcfbf225a231e146098c9b407a65a5ef1b0c49094162f50",
-  "version_code": 24025624
+  "enabled": false,
+  "reason": "Retired v24025624 closed OTA candidate; awaiting signed 24025626 source/run/hash"
 }

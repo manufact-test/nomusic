@@ -203,7 +203,7 @@ def stage_one(folder,runner_uid):
     else:
         require(sha_file(private,0)==(m["sizeBytes"],h),"PRIVATE_CONFLICT")
         verify_apk(private,code,h,m["sizeBytes"])
-    # Private owner route is Basic protected and physically separate from public stable.
+    # Basic protected file downloads for manual owner installation only; no private OTA feed.
     user_apk=OWNER/f"CELIKOM-A1-owner-{code}-{h}.apk"
     fsynced_copy(private,user_apk,0)
     current=OWNER/"a1-owner.json"
@@ -221,7 +221,7 @@ def stage_one(folder,runner_uid):
         private_manifest=make_owner_manifest(m)
         atomic_bytes(current,json_bytes(private_manifest))
         # Never claim private delivery without the real HTTPS 401 + credentialed SHA test.
-        owner_https_check(m,private_manifest)
+        owner_https_check(m)
         atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
         atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
             "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
@@ -256,19 +256,17 @@ def owner_authorization():
     return "Basic "+base64.b64encode(
         (values["http basic username"]+":"+values["http basic password"]).encode()).decode()
 
-def owner_https_check(m,private_manifest):
+def owner_https_check(m):
     code,h=m["versionCode"],m["apkSha256"]
     urls=[
         f"{ORIGIN}/downloads/android/a1-owner/{code}-{h}.apk",
         f"{ORIGIN}/downloads/android/a1-owner/latest.apk"]
-    for url in [f"{ORIGIN}/updates/android/a1-owner.json",*urls]:
+    for url in urls:
         try:
             https_read(url,4096)
             require(False,"OWNER_ROUTE_PUBLICLY_VISIBLE")
         except urllib.error.HTTPError as error:
             require(error.code==401,"OWNER_ROUTE_NOT_401")
-    require(https_read(f"{ORIGIN}/updates/android/a1-owner.json",16384,private=True)==
-            json_bytes(private_manifest),"OWNER_PRIVATE_FEED_HTTPS")
     for url in urls: https_read(url,m["sizeBytes"],m["apkSha256"],private=True)
 
 def https_read(url,limit,expected=None,private=False):

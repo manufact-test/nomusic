@@ -101,136 +101,7 @@ else:
         if os.path.lexists(tmp):os.unlink(tmp)
 hashed=subprocess.run(['/usr/bin/openssl','passwd','-apr1','-stdin'],
     input=(password+'\n').encode(),check=True,capture_output=True,timeout=10).stdout.decode().strip()
-assert hashed.startswith('$apr1
-import os,pathlib,stat,sys,tempfile
-p=pathlib.Path(sys.argv[1])
-s=p.read_text()
-marker="    # END CELIKOM OWNER DOWNLOADS\n"
-start="    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES"
-assert s.count(marker)==1 and start not in s
-assert 'auth_basic "CELIKOM private review";' in s and "auth_basic_user_file" in s
-for route in ("location = /updates/android/a1-stable.json",
-              "location = /updates/android/a1-owner.json",
-              "location = /downloads/android/CELIKOM-Android-stable.apk"):
-    assert route not in s,route
-routes=r'''    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES
-    # Owner endpoints inherit site's existing Basic auth; never disable it.
-    location = /updates/android/a1-owner.json {
-        auth_basic "CELIKOM Android owner test";
-        auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;
-        alias /srv/celikom-releases/owner-downloads/a1-owner.json;
-        default_type application/json;
-        add_header Cache-Control "private, no-store" always;
-        add_header X-Robots-Tag "noindex, nofollow" always;
-        limit_except GET { deny all; }
-    }
-    location ~ "^/downloads/android/a1-owner/(?<celikoma1private>[1-9][0-9]{7,9}-[a-f0-9]{64}\.apk)$" {
-        auth_basic "CELIKOM Android owner test";
-        auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;
-        alias /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-$celikoma1private;
-        default_type application/vnd.android.package-archive;
-        add_header Cache-Control "private, no-store" always;
-        add_header X-Robots-Tag "noindex, nofollow" always;
-        limit_except GET { deny all; }
-    }
-    location = /downloads/android/a1-owner/latest.apk {
-        auth_basic "CELIKOM Android owner test";
-        auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;
-        alias /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk;
-        default_type application/vnd.android.package-archive;
-        add_header Cache-Control "private, no-store" always;
-        add_header X-Robots-Tag "noindex, nofollow" always;
-        limit_except GET { deny all; }
-    }
-    # Stable only: nobody can see an A1 test version at these routes.
-    location = /updates/android/a1-stable.json {
-        auth_basic off;
-        allow all;
-        alias /srv/celikom-releases/public/android-a1-stable/a1-stable.json;
-        default_type application/json;
-        add_header Cache-Control "no-store" always;
-        limit_except GET { deny all; }
-    }
-    location ~ "^/releases/android/a1/(?<celikoma1public>[1-9][0-9]{7,9}-[a-f0-9]{64}\.apk)$" {
-        auth_basic off;
-        allow all;
-        alias /srv/celikom-releases/public/android-a1-stable/versions/$celikoma1public;
-        default_type application/vnd.android.package-archive;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
-        limit_except GET { deny all; }
-    }
-    location = /downloads/android/CELIKOM-Android-stable.apk {
-        auth_basic off;
-        allow all;
-        alias /srv/celikom-releases/public/android-a1-stable/CELIKOM-Android-stable.apk;
-        default_type application/vnd.android.package-archive;
-        add_header Content-Disposition 'attachment; filename="CELIKOM-Android-stable.apk"' always;
-        add_header Cache-Control "no-store" always;
-        limit_except GET { deny all; }
-    }
-'''
-st=p.stat();fd,temporary=tempfile.mkstemp(prefix=".a1-497-nginx-",dir=p.parent)
-try:
-    with os.fdopen(fd,"w") as out:
-        out.write(s.replace(marker,routes+marker))
-        out.flush();os.fsync(out.fileno())
-    os.chown(temporary,st.st_uid,st.st_gid)
-    os.chmod(temporary,stat.S_IMODE(st.st_mode))
-    os.replace(temporary,p)
-finally:
-    if os.path.lexists(temporary):os.unlink(temporary)
-PY
-nginx -t
-systemctl reload nginx
-# Release routes must be fail-closed before any file is staged.
-for path in /updates/android/a1-owner.json /downloads/android/a1-owner/latest.apk; do
-  code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://celikom.com$path")
-  [[ "$code" == 401 ]] || { echo "A1_497_PRIVATE_ROUTE_NOT_401 $path $code" >&2; exit 1; }
-done
-status=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' https://celikom.com/updates/android/a1-stable.json)
-[[ "$status" == 404 ]] || { echo "A1_497_UNAPPROVED_STABLE_FEED_VISIBLE $status" >&2; exit 1; }
-# Before a signed owner candidate is imported, the public feed must not exist.
-[[ ! -e "$PUBLIC/a1-stable.json" && ! -e "$PUBLIC/accepted.json" ]]
-cat > "$SERVICE" <<'UNIT'
-[Unit]
-Description=CELIKOM Android A1 immutable private import and explicitly approved stable promotion
-After=local-fs.target
-[Service]
-Type=oneshot
-User=root
-Group=root
-UMask=0077
-ExecStart=/usr/bin/python3 /usr/local/lib/celikom-android-a1/consumer.py
-TimeoutStartSec=600
-NoNewPrivileges=yes
-PrivateTmp=yes
-ProtectSystem=full
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
-ProtectControlGroups=yes
-RestrictSUIDSGID=yes
-LockPersonality=yes
-UNIT
-cat > "$TIMER" <<'UNIT'
-[Unit]
-Description=CELIKOM Android A1 isolated signed release importer
-[Timer]
-OnBootSec=120s
-OnUnitInactiveSec=120s
-RandomizedDelaySec=15s
-Persistent=yes
-Unit=celikom-android-a1-497.service
-[Install]
-WantedBy=timers.target
-UNIT
-chmod 0644 "$SERVICE" "$TIMER"
-systemctl daemon-reload
-systemctl start celikom-android-a1-497.service
-systemctl enable --now celikom-android-a1-497.timer
-systemctl is-active celikom-android-a1-497.timer
-ready=1
-echo A1_497_PRIVATE_OWNER_AND_APPROVAL_GATED_PUBLIC_ROOT_IMPORTER_READY
-)
+assert hashed.startswith('$apr1$')
 if htpasswd.exists() or htpasswd.is_symlink():
     st=htpasswd.lstat()
     assert stat.S_ISREG(st.st_mode) and st.st_uid==0 and stat.S_IMODE(st.st_mode)==0o640
@@ -257,18 +128,10 @@ start="    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES"
 assert s.count(marker)==1 and start not in s
 assert 'auth_basic "CELIKOM private review";' in s and "auth_basic_user_file" in s
 for route in ("location = /updates/android/a1-stable.json",
-              "location = /updates/android/a1-owner.json",
               "location = /downloads/android/CELIKOM-Android-stable.apk"):
     assert route not in s,route
 routes=r'''    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES
-    # Owner endpoints inherit site's existing Basic auth; never disable it.
-    location = /updates/android/a1-owner.json {
-        alias /srv/celikom-releases/owner-downloads/a1-owner.json;
-        default_type application/json;
-        add_header Cache-Control "private, no-store" always;
-        add_header X-Robots-Tag "noindex, nofollow" always;
-        limit_except GET { deny all; }
-    }
+    # Private manual-download endpoints only; NO Android in-app owner feed.
     location ~ "^/downloads/android/a1-owner/(?<celikoma1private>[1-9][0-9]{7,9}-[a-f0-9]{64}\.apk)$" {
         alias /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-$celikoma1private;
         default_type application/vnd.android.package-archive;
@@ -324,7 +187,7 @@ PY
 nginx -t
 systemctl reload nginx
 # Release routes must be fail-closed before any file is staged.
-for path in /updates/android/a1-owner.json /downloads/android/a1-owner/latest.apk; do
+for path in /downloads/android/a1-owner/latest.apk; do
   code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://celikom.com$path")
   [[ "$code" == 401 ]] || { echo "A1_497_PRIVATE_ROUTE_NOT_401 $path $code" >&2; exit 1; }
 done

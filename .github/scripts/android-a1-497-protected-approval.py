@@ -29,11 +29,12 @@ def parse_request(path):
     data=json.loads(Path(path).read_text(encoding="utf-8"))
     check(type(data) is dict and set(data)=={
         "schema","channel","version_code","sha256","source_run",
-        "source_commit","owner_qa_honor50","publish"},"REQUEST_SCHEMA")
+        "source_commit","baseline_24025625_ui_checked","ota_test_after_promotion","publish"},"REQUEST_SCHEMA")
     check(data["schema"]==1 and data["channel"]=="stable" and
-          data["publish"] is True and data["owner_qa_honor50"] is True and
+          data["publish"] is True and data["baseline_24025625_ui_checked"] is True and
+           data["ota_test_after_promotion"] is True and
           type(data["version_code"]) is int and
-          24025622<=data["version_code"]<=2147483647 and
+          24025626<=data["version_code"]<=2147483647 and
           type(data["source_run"]) is int and data["source_run"]>0 and
           type(data["sha256"]) is str and HEX.fullmatch(data["sha256"]) is not None and
           type(data["source_commit"]) is str and
