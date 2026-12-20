@@ -12,7 +12,13 @@ const textExtensions = new Set([".cjs", ".css", ".html", ".js", ".json", ".md", 
 // silently normalizing the accepted page or weakening the global lint rules.
 const immutableNoFinalNewline = new Map([
   ["website/app/Templates/site-v10.html", "ece0795ff0a007fd41f361af1838837b7efd2d71"],
-  ["website/reference/v10/CELIKOM_SITE_CLEAN_v10_sanitized.html", "609a03b919454d93da1a2c23a302648b55184845"]
+  ["website/reference/v10/CELIKOM_SITE_CLEAN_v10_sanitized.html", "609a03b919454d93da1a2c23a302648b55184845"],
+  // Imported immutable Android A1-495 source files: keep exact owner-accepted bytes.
+  ["android/native-companion/decoded/AndroidManifest.xml", "25694429c1d50b57a4ea7decb10b1880e1f72a98"],
+  ["android/yandex-web-oneclock/app/src/main/AndroidManifest.xml", "ec56e3becb7200cab24bf8676ee85a27f4f49d57"],
+  ["android/yandex-web-oneclock/app/src/main/res/values/strings.xml", "fbeabab591f2204230a0e7797bde21228dadcf54"],
+  ["android/yandex-web-oneclock/app/src/main/res/xml/network_security.xml", "97aaf1dca76fc8e11a8ce8172e16178bd53d3a90"],
+  ["android/yandex-web-oneclock/gradle.properties", "ca684b2b315b6184b34b877edb4d92dc23318c8c"]
 ]);
 // Exact reviewed Git blobs contain only OpenSSH format delimiters and
 // synthetic parser test data, never a credential. Exempt ONLY the PEM
@@ -59,7 +65,7 @@ for (const file of files) {
       .update(`blob ${Buffer.byteLength(source, "utf8")}\0`)
       .update(source, "utf8")
       .digest("hex");
-    if (immutableNoFinalNewline.get(relative) !== exactGitBlob) {
+    if (immutableNoFinalNewline.get(relative.split(path.sep).join("/")) !== exactGitBlob) {
       failures.push(`${relative} has no final newline`);
     }
   }
