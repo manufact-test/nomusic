@@ -18,3 +18,13 @@ repair attempted. Actual native validation must run in existing full CI.
 Candidate not delivered yet. Record exact source, CI/native/spool/owner HTTPS
 proof below before claiming ready. Previous owner0.4.110 remains rollback ZIP.
 No server/Android/Windows or Store/customer publication in this task.
+
+
+Native test correction: source6d2788b CI50636778457 reached the scroll test but
+its virtual-time250ms timer read the previous short-signed layout before the
+animation-frame write. Production fix is unchanged. Scroll regression now runs
+ordinary rendered Chrome frames via the existing local CDP pattern, bounded
+connect/poll/RPC deadlines, screenshot proof and process/profile cleanup.
+Do not change runtime scheduling back to satisfy accelerated fixture clocks.
+Source6d extension artifact50636778473/native decoded audio and independent spool
+50636891729 passed; that preliminary spool is NOT owner-approved.

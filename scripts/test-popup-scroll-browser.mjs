@@ -1,5 +1,5 @@
 import {access,readFile,writeFile,mkdtemp,rm,mkdir} from 'node:fs/promises';
-import {spawnSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -54,7 +54,29 @@ try{
  }catch(e){document.body.dataset.scrollResult=e.message}})();</script></body>`);
  const file=join(directory,'popup.html');await writeFile(file,html);
  await mkdir('dist/layout-proof',{recursive:true});
- const r=spawnSync(binary,['--headless=new','--no-sandbox','--disable-gpu','--window-size=340,600','--virtual-time-budget=7000','--dump-dom','--screenshot='+join(process.cwd(),'dist/layout-proof/popup-scroll.png'),pathToFileURL(file).href],{encoding:'utf8',timeout:30000,maxBuffer:2e6});
- if(r.status!==0||!r.stdout.includes('data-scroll-result="pass"'))throw Error('Popup scroll spacing: '+(r.stdout.match(/data-scroll-result="([^"]*)"/)?.[1]||'no result'));
+ // Use ordinary rendered frames: virtual-time timers can outrun animation
+ // frames and read the previous layout, especially after hiding a long form.
+ const browser=spawn(binary,['--headless=new','--no-sandbox','--disable-gpu','--window-size=340,600','--remote-debugging-port=0','--user-data-dir='+join(directory,'profile'),pathToFileURL(file).href],{stdio:['ignore','ignore','pipe']});
+ browser.stderr.resume();
+ const exited=new Promise(resolve=>browser.once('exit',resolve));
+ let socket;
+ try{
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));let port;
+  for(let i=0;i<100&&!port;i++){try{port=(await readFile(join(directory,'profile','DevToolsActivePort'),'utf8')).split('\n')[0];}catch{}if(!port)await pause(50);}
+  if(!port)throw Error('Popup scroll Chrome debug port unavailable');
+  const pages=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json()),page=pages.find(p=>p.type==='page');
+  if(!page)throw Error('Popup scroll Chrome page unavailable');
+  socket=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Popup scroll Chrome connection timeout')),5000);socket.onopen=()=>{clearTimeout(timer);resolve()};socket.onerror=()=>{clearTimeout(timer);reject(Error('Popup scroll Chrome connection failed'))};});
+  let id=0;const pending=new Map();
+  socket.onmessage=event=>{const m=JSON.parse(event.data),entry=pending.get(m.id);if(!entry)return;pending.delete(m.id);clearTimeout(entry.timer);if(m.error)entry.reject(Error(m.error.message));else entry.resolve(m.result);};
+  const call=(method,params={})=>new Promise((resolve,reject)=>{const seq=++id,timer=setTimeout(()=>{pending.delete(seq);reject(Error('Popup scroll Chrome RPC timeout: '+method))},5000);pending.set(seq,{resolve,reject,timer});socket.send(JSON.stringify({id:seq,method,params}));});
+  let result;
+  for(let i=0;i<200;i++){
+   const r=await call('Runtime.evaluate',{expression:'document.body?.dataset.scrollResult',returnByValue:true});result=r.result.value;if(result)break;await pause(100);
+  }
+  if(result!=='pass')throw Error('Popup scroll spacing: '+(result||'no rendered result'));
+  const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(process.cwd(),'dist/layout-proof/popup-scroll.png'),Buffer.from(shot.data,'base64'));
+ }finally{socket?.close();browser.kill('SIGTERM');await Promise.race([exited,new Promise(r=>setTimeout(r,1500))]);if(browser.exitCode===null)browser.kill('SIGKILL');}
  console.log('Popup scrollbar spacing, repeated reflow and no ResizeObserver loop errors PASS');
-}finally{await rm(directory,{recursive:true,force:true});}
+}finally{await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
