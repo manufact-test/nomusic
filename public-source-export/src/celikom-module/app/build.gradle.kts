@@ -17,7 +17,7 @@ android {
             "INVALID_DIAGNOSTIC_ADMIN_HASH_CONFIGURATION"
         }
         buildConfigField("String", "ADMIN_DIAGNOSTIC_EMAIL_SHA256",
-            "\\\"" + diagnosticDigests + "\\\"")
+            "\"" + diagnosticDigests + "\"")
         buildConfigField("boolean", "OWN_RESOURCE_ROUTE_TRIAL",
             if (System.getenv("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL") == "1") "true" else "false")
     }
