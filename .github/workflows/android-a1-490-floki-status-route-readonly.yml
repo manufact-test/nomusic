@@ -1,0 +1,79 @@
+name: CELIKOM A1-490 Floki exact-status and API route READ ONLY
+on:
+  push:
+    branches:
+      - work/android-a1-490-library-audit-readonly-20261220
+    paths:
+      - .github/workflows/android-a1-490-floki-status-route-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-status-route:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 10
+    steps:
+      - name: Verify public API route without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-490-library-audit-readonly-20261220"
+          echo "A1_490_PUBLIC_DNS_IPV4=$(getent ahostsv4 api.celikom.com | head -n 1 | awk '{print $1}' || true)"
+          echo "A1_490_PUBLIC_HEALTH_STATUS=$(curl --silent --show-error --connect-timeout 10 --max-time 15 --max-redirs 0 -o /dev/null -w '%{http_code};remote_ip=%{remote_ip}' https://api.celikom.com/api/v1/health || true)"
+      - name: Probe exact catalogue status in Floki without altering state
+        shell: bash
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF" = "refs/heads/work/android-a1-490-library-audit-readonly-20261220"
+          test -n "$FLOKI_DEPLOY_CONNECTION"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$dir/bundle"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$dir/bundle" > "$dir/known_hosts"
+          tail -n +2 "$dir/bundle" > "$dir/key"
+          rm -- "$dir/bundle"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$dir/known_hosts"
+          chmod 600 "$dir/key" "$dir/known_hosts"
+          ssh-keygen -y -P '' -f "$dir/key" >/dev/null
+          ssh -T -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance <<'REMOTE'
+          #!/bin/bash
+          set -euo pipefail
+          [[ "$(id -u)" == 0 ]] || { echo A1_490_READONLY_ROOT_REQUIRED; exit 64; }
+          runuser -u www-data -- php <<'PHP'
+          <?php
+          declare(strict_types=1);
+          ini_set('display_errors','0');
+          try {
+              $app='/srv/celikom/app/staging-20261122';
+              if(realpath($app)!==$app || !is_file($app.'/bootstrap.php') || !is_file($app.'/config/app.php'))throw new RuntimeException('unexpected_app');
+              require $app.'/bootstrap.php';
+              $cfg=require $app.'/config/app.php';
+              $pdo=\Celikom\Database\Connection::open($cfg);
+              if((string)$pdo->query('SELECT DATABASE()')->fetchColumn()!=='celikom_cutover_20261124')throw new RuntimeException('unexpected_db');
+              $pdo->exec('START TRANSACTION READ ONLY');
+              $service=new \Celikom\Application\TrackUploadStatusService($pdo);
+              $tests=[
+                'exact_id_state' => $service->state('yandex','48591944'),
+                'exact_id_asset' => ['status'=>($service->get('yandex','48591944')['status']??'not_found')],
+                'metadata_db_exact' => $service->resolveMetadata('yandex','Всем берегам','Баста, CENTR','',303010),
+                'metadata_album_added' => $service->resolveMetadata('yandex','Всем берегам','Баста, CENTR','Баста+',303010),
+                'metadata_artist_reordered' => $service->resolveMetadata('yandex','Всем берегам','CENTR, Баста','',303010),
+                'metadata_title_edition_added' => $service->resolveMetadata('yandex','Всем берегам (Другая версия)','Баста, CENTR','',303010),
+                'untrusted_numeric_fallback_example' => $service->state('yandex','1')
+              ];
+              $pdo->exec('ROLLBACK');
+              foreach($tests as $label=>$value)echo 'A1_490_FLOKI_STATUS_'.$label.'='.json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+              echo "A1_490_FLOKI_STATUS_READ_ONLY_COMPLETE\n";
+          } catch (\Throwable $e) {fwrite(STDERR,"A1_490_FLOKI_STATUS_READ_ONLY_FAILED code=".preg_replace('/[^A-Za-z0-9]/','',(string)$e->getCode())."\n");exit(1);}
+          
+          PHP
+          
+          REMOTE
