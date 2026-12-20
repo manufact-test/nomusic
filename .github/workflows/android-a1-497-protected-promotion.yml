@@ -30,12 +30,12 @@ jobs:
             --phase preflight --request .github/release/android-a1-497-promotion-request.json
           echo A1_497_PRELIMINARY_ONLY_NO_CUSTOMER_RELEASE >> "$GITHUB_STEP_SUMMARY"
   approved-publication:
-    name: Promote exact tested Android A1 APK to public stable (one owner approval)
+    name: Record owner-approved Android A1 SHA for root-only publication (no rebuild)
     needs: verify-owner-request
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
     environment: android-stable-production
-    runs-on: celikom-ci-smoke-only
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     permissions:
       contents: write
       actions: read
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify configured required GitHub owner reviewer and root-owned private HTTPS receipt, then record exact accepted SHA on main
+      - name: Verify owner reviewer and GitHub deployment approval, then record exact SHA on main (root validates receipt separately)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,89 +51,4 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/android-a1-497-protected-approval.py \
             --phase record --request .github/release/android-a1-497-promotion-request.json
-          # Leave the short-lived GITHUB_TOKEN available to root on this same
-          # Floki host only while the independently verified promotion completes.
-          # No long-lived token is created, printed or committed.
-          python3 - <<'PY'
-          import json,os,pathlib,stat,time,secrets
-          req=json.load(open('.github/release/android-a1-497-promotion-request.json'))
-          root=pathlib.Path('/srv/celikom/ci-runner/runner/.celikom-a1-497-approvals')
-          root.mkdir(mode=0o700,exist_ok=True)
-          st=root.lstat()
-          assert stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700
-          run=os.environ['GITHUB_RUN_ID']
-          token=os.environ['GH_TOKEN']
-          assert run.isdecimal() and len(token)>16
-          final=root/('a1-'+run+'.token')
-          temporary=root/('.a1-'+secrets.token_hex(12)+'.tmp')
-          fd=os.open(temporary,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
-          try:
-              with os.fdopen(fd,'wb') as stream:
-                  stream.write(token.encode('ascii'))
-                  stream.flush()
-                  os.fsync(stream.fileno())
-              os.replace(temporary,final)
-              accepted=pathlib.Path('/srv/celikom-releases/public/android-a1-stable/accepted.json')
-              for i in range(90):
-                  try:
-                      s=accepted.lstat()
-                      assert stat.S_ISREG(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022
-                      data=json.loads(accepted.read_bytes())
-                      if data.get('https_verified') is True and data.get('versionCode')==req['version_code'] and data.get('sha256')==req['sha256'] and data.get('sourceRun')==req['source_run']:
-                          print('A1_497_ROOT_ACCEPTED_EXACT_OWNER_APPROVED_SHA',req['version_code'],req['sha256'])
-                          break
-                  except FileNotFoundError:
-                      pass
-                  time.sleep(8)
-              else:
-                  raise RuntimeError('A1_497_ROOT_PUBLICATION_NOT_CONFIRMED')
-          finally:
-              final.unlink(missing_ok=True)
-              temporary.unlink(missing_ok=True)
-          PY
-          echo "A1_497_PROTECTED_OWNER_APPROVAL_RECORDED_SAME_SIGNED_APK_NO_REBUILD" >> "$GITHUB_STEP_SUMMARY"
-  verify-live-stable:
-    name: Verify accepted Android A1 stable feed and unchanged signed APK over HTTPS
-    needs: approved-publication
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify exact owner-accepted public bytes and metadata
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 - <<'PY'
-          import hashlib,json,time,urllib.request
-          p=json.load(open('.github/release/android-a1-497-promotion-request.json'))
-          code=p['version_code'];digest=p['sha256']
-          def get(url,limit):
-              req=urllib.request.Request(url,headers={
-                  'Accept-Encoding':'identity','User-Agent':'CELIKOM-A1-Public-PostApproval'})
-              class NoRedirect(urllib.request.HTTPRedirectHandler):
-                  def redirect_request(self,*unused):return None
-              with urllib.request.build_opener(NoRedirect()).open(req,timeout=60) as r:
-                  assert r.status==200 and r.geturl()==url
-                  result=r.read(limit+1)
-                  assert len(result)<=limit
-                  return result
-          previous=None
-          for i in range(20):
-              try:
-                  manifest=json.loads(get('https://celikom.com/updates/android/a1-stable.json',16384))
-                  assert manifest['versionCode']==code and manifest['apkSha256']==digest
-                  # accepted.json stays root-owned on Floki; never expose it as a public endpoint.
-                  size=manifest['sizeBytes']
-                  immutable=f'https://celikom.com/releases/android/a1/{code}-{digest}.apk'
-                  for url in (immutable,'https://celikom.com/downloads/android/CELIKOM-Android-stable.apk'):
-                      data=get(url,size)
-                      assert len(data)==size and hashlib.sha256(data).hexdigest()==digest
-                  print('A1_497_ACCEPTED_PUBLIC_FEED_AND_BOTH_APK_URLS_PASS',code,digest)
-                  break
-              except Exception as error:
-                  previous=type(error).__name__
-                  if i==19:raise RuntimeError('A1_497_PUBLIC_HTTPS_NOT_VERIFIED_'+previous)
-                  time.sleep(30)
-          PY
+          echo "A1_497_GITHUB_MARKER_RECORDED_PUBLICATION_STILL_ROOT_GATED_NO_REBUILD" >> "$GITHUB_STEP_SUMMARY"
