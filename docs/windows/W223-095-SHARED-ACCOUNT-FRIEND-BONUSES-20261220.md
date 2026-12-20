@@ -116,3 +116,14 @@ Final protected publication50636444522 reuses owner50635937430/source995e75f.
 ONLY current review URL:https://github.com/manufact-test/nomusic/actions/runs/50636444522.
 Prepare running at this checkpoint; publication not yet live. Continue SAME run
 through existing windows-stable-production approval and publicHTTPS success.
+
+## Approved publication —20December2026
+
+Owner approved final50636444522. Stage156246909448 SUCCESS; public customer
+HTTPS156247516351 SUCCESS at14:24:42UTC/17:24:42Moscow. Full publicEXE and
+both manifest signatures matched final source/size/hash. Independent live latest
+returns.95/42 and exact finalSHAa25ce4c0a63fcba2857923b9830f8da419cbd5c858419d209599edaf1e94f544.
+No rebuild, no old.95 artifact reuse. Ordinary in-app.94->.95 is available.
+Website three text labels.94->.95 queued using pinned old/new file hashes,
+atomic replace/private backup/PHP syntax+render validation. Download URL unchanged.
+Owner installed visual/clipboard acceptance is still pending actual update.
