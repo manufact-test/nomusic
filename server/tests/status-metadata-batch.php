@@ -28,7 +28,7 @@ function candidate(string $title,string $artist,string $album,int $duration): st
         .'&duration_ms='.$duration;
 }
 function batch(array $candidates): string {
-    return rtrim(strtr(base64_encode(implode("\n",$candidates)),'+/','-_'),'=');
+    return rtrim(strtr(base64_encode(gzencode(implode("\n",$candidates),6)),'+/','-_'),'=');
 }
 $raw=candidate('Крылья (Другая версия)','SLIMUS, Ай-Q, IGNAT BEATZ','Холодно',284400);
 $matched=candidate('Крылья','SLIMUS, Ай-Q, IGNAT BEATZ','Холодно',284400);
