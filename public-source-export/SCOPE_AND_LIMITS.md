@@ -8,7 +8,11 @@ The accepted APK contains `LSPatch v1.2-487` loader and native libraries. The co
 
 ## CELIKOM module
 
-The CELIKOM module is built separately and embedded as an Xposed APK inside the LSPatch-wrapped host. **Whether the resulting combination requires publication of the CELIKOM module under GPLv3 remains legally unresolved.** A separate archive entry or own copyright notice does not by itself resolve the scope. If it is a GPL-covered combined work, all corresponding module source and necessary build scripts must be released; publishing only selected methods is not compliant.
+The CELIKOM module is built separately and embedded as an Xposed APK inside the LSPatch-wrapped host. **Whether the resulting combination requires publication of the CELIKOM module under GPLv3 remains legally unresolved.** A separate archive entry or copyright notice does not resolve that scope.
+
+For the conservative combined-work option, this review directory now stages **83 compiled Java source files (plus source resources)** and the **35 Python files needed by eight generated Java class producers**. Five uncompiled experiments were excluded. The exported Java and generated tools still require a reproducible build against external pinned inputs; do not claim that they alone satisfy the GPL requirement for all Corresponding Source.
+
+You cannot lawfully omit the FileInfo/replacement logic or substitute nonfunctional stubs for a covered GPL combined work; a source disclosure must give the preferred editable form of the real covered code.
 
 ## Independent proprietary parts
 
