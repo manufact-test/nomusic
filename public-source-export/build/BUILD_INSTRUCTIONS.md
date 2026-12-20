@@ -21,3 +21,24 @@ gradle -p src/celikom-module :app:assembleDebug --no-daemon
 LSPatch v1.2-487, its Vector core and recursively pinned nested sources are in the separate upstream tarball prepared by `tools/build-lspatch-source-bundle.sh`. The external original-app APK is NOT included; GPL licensing of LSPatch does not permit redistributing that third-party binary.
 
 The original signing key, customer data, audio library, backend/payments code, source Git history, internal debugging branches and unrelated scripts are deliberately excluded as separate/non-required assets.
+
+## Private diagnostic administrator configuration
+
+The exact administrator-email SHA-256 allowlist is not part of the public
+source disclosure. `NativeDiagnosticAccess.java` reads an optional
+`BuildConfig.ADMIN_DIAGNOSTIC_EMAIL_SHA256` string. The public Gradle file
+populates it from the private environment variable
+`CELIKOM_ADMIN_DIAGNOSTIC_EMAIL_SHA256`, containing comma-separated lowercase
+64-character SHA-256 fingerprints of admin addresses.
+
+If the variable is omitted, the Android module **compiles** but the
+local-only diagnostic administrator allowlist is empty. This does **not**
+disable the app's separate authenticated server-side role verification.
+No real administrator email or hash is required to build or modify FileInfo,
+music replacement, or playback hooks.
+
+The published source variant separates this nonessential private deployment
+configuration from logic present in the reference APK. It has not yet been
+verified to reconstruct the exact reference object code. This distinction
+must be resolved during the final GPL corresponding-source review; do not
+claim bit-for-bit reproduction.
