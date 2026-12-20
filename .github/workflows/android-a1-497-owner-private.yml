@@ -1,9 +1,9 @@
 # A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
-name: CELIKOM A1-497 next signed Android owner candidate v24025623
+name: CELIKOM A1-497 next signed Android owner candidate v24025624
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025623'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025624'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -272,7 +272,7 @@ jobs:
       # One combined status 24025565 owner candidate after fresh status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
       # 24025564 fixed artist-order; 24025565 adds guarded feat/remaster/legacy metadata matching and metadata-first refresh. AUDIO SOURCE FROZEN.
       # Fresh gates: HTTP/JVM/JS #50025030926 PASS; Android source compile-only #50025030874 PASS; protected diff status-only. Next owner install is 24025565 only.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025623'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025624'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -658,8 +658,8 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$bundle/CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-          apk="$bundle/CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$bundle/CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$bundle/CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_405_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -669,18 +669,18 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$bundle/CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk"
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Correct the legacy historical README before owner download.
           {
-             echo "CELIKOM A1-497 / 24025623 — ТОЛЬКО новый подписанный тестовый кандидат. MAIN/GOLD 24025620 сохранена без изменений."
-             echo "Устанавливать исключительно ПОВЕРХ 24025622 на HONOR 50. Нельзя удалять приложение и очищать данные. Подписант тот же."
+             echo "CELIKOM A1-497 / 24025624 — ТОЛЬКО новый подписанный тестовый кандидат. MAIN/GOLD 24025620 сохранена без изменений."
+             echo "Устанавливать исключительно ПОВЕРХ 24025623 на HONOR 50. Нельзя удалять приложение и очищать данные. Подписант тот же."
              echo "Проверка 1: вход в аккаунт, CELIKOM/оригинал через Start/Stop, Моя волна, статусы песен, пауза, экран блокировки — всё как в принятой 24025620."
              echo "Проверка 2: открыть «Обновления» -> «Проверить обновления». Пока https://celikom.com/updates/android/a1-stable.json не опубликован, должна быть безопасная ошибка без влияния на музыку."
-             echo "Проверка 3: в версии 24025622 введи отдельный тестовый логин и пароль в разделе «Обновления» и скачай эту 24025623 через приватный канал. Публичный stable до финального одобрения не публиковать."
+             echo "Проверка 3: в версии 24025623 введи отдельный тестовый логин и пароль в разделе «Обновления» и скачай эту 24025624 через приватный канал. Публичный stable до финального одобрения не публиковать."
              echo "Проверка 4: ошибка сети, подменённый SHA/сертификат, отказ в разрешении и отмена установки не должны влиять на уже установленную версию."
-             echo "Важно: APK только приватная. Не считать OTA проверенной, пока 24025622 → 24025623 не прошла через проверку, скачивание и системную установку на HONOR 50."
+             echo "Важно: APK только приватная. Не считать OTA проверенной, пока 24025623 → 24025624 не прошла через проверку, скачивание и системную установку на HONOR 50."
              echo "Это НЕ акустически и НЕ сквозным OTA-тестом подтверждённая версия. Пока владелец не подтвердил на HONOR 50, MAIN/GOLD остаётся 24025620."
           } > "$bundle/README-A1-405-RU.tmp"
           mv "$bundle/README-A1-405-RU.tmp" "$bundle/README-A1-405-RU.txt"
@@ -690,7 +690,7 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk = bundle / "CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
@@ -718,7 +718,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025623 and int(version_code) > 24025593
+          assert int(version_code) == 24025624 and int(version_code) > 24025593
 
           receipt = {
               "schema": 1,
@@ -783,12 +783,12 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          test -s "$bundle/CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           python3 - "$bundle" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"], apks
+          assert apks == ["CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -798,7 +798,7 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-24025623-update-center-owner-test-private
+          name: celikom-a1-497-24025624-update-center-owner-test-private
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
@@ -808,7 +808,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-497-24025623-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$bundle/CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk"
           apksigner verify "$apk"
           sha256sum "$apk"
@@ -828,5 +828,5 @@ jobs:
 
 # One owner-private 24025586 after #50346952039 PASS; do not infer acoustic PASS. [A1-437]
 
-# A1-497 24025623: isolated owner-mode updater test, existing GOLD audio/StopStart frozen.
+# A1-497 24025624: first real owner-only in-app OTA target, existing GOLD audio/StopStart frozen.
 # Full OTA requires the separate owner-only Floki feed and physical HONOR 50 QA; no public promotion.
