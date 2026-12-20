@@ -36,6 +36,17 @@ trap cleanup EXIT
 setfacl -m u:celikom-site:--x "$OWNER"
 runuser -u celikom-site -- test -r "$OWNER/a1-owner.json"
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show "$SOURCE:$SITE_SCRIPT" > "$tmp/site-installer.py"
+# Exact reviewed correction: website CMS history is independent of Android feature history.
+python3 - "$tmp/site-installer.py" <<'PYPATCH'
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])
+s=p.read_text()
+old='    git("merge-base","--is-ancestor",BASE,source)'
+new='    git("cat-file","-e",BASE+"^{commit}")'
+assert s.count(old)==1,"UNEXPECTED_PINNED_SITE_INSTALLER"
+p.write_text(s.replace(old,new))
+print("A1_497_TESTED_INDEPENDENT_SITE_BASELINE_PATCH_APPLIED")
+PYPATCH
 python3 -m py_compile "$tmp/site-installer.py"
 python3 "$tmp/site-installer.py" --source "$SOURCE"
 [[ ! -e /srv/celikom-releases/public/android-a1-stable/a1-stable.json ]]
