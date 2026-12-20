@@ -110,3 +110,9 @@ Await the new publication run's windows-stable-production review. After approval
 verify SAME run publicHTTPS/fullEXE success, update website3labels, then ordinary
 in-app.94->.95. Do not approve/reuse old.95 candidates or rebuild signed bytes.
 Owner installed visual/clipboard acceptance remains pending actual update.
+
+Final dispatcher50636413382 SUCCESS fromec222c61fc396632febada05f9063f08255750c0.
+Final protected publication50636444522 reuses owner50635937430/source995e75f.
+ONLY current review URL:https://github.com/manufact-test/nomusic/actions/runs/50636444522.
+Prepare running at this checkpoint; publication not yet live. Continue SAME run
+through existing windows-stable-production approval and publicHTTPS success.
