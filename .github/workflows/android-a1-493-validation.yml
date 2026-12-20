@@ -76,6 +76,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest -v android/native-yandex-hooklab/tests/test_native_event_diagnostic.py
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_492_status_trace_contract.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_493_status_trace_contract.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
