@@ -174,7 +174,26 @@ def stage_one(folder,runner_uid):
     if not private.exists():
         with tempfile.TemporaryDirectory(prefix=".a1-verify-",dir=PRIVATE) as temp:
             snapshot=Path(temp)/"candidate.apk"
-            shutil.copyfile(apk,snapshot)
+            # Open untrusted runner data with O_NOFOLLOW; never follow swapped links.
+            fd=os.open(apk,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            try:
+                entry=os.fstat(fd)
+                require(stat.S_ISREG(entry.st_mode) and entry.st_uid==runner_uid
+                        and entry.st_size==m["sizeBytes"] and not entry.st_mode&0o077,
+                        "UNSAFE_SPOOL_APK")
+                with os.fdopen(fd,"rb") as source,snapshot.open("xb") as target:
+                    fd=-1
+                    hbytes=hashlib.sha256()
+                    total=0
+                    while part:=source.read(1024*1024):
+                        total+=len(part)
+                        require(total<=m["sizeBytes"],"SPOOL_APK_OVERSIZE")
+                        hbytes.update(part)
+                        target.write(part)
+                    target.flush();os.fsync(target.fileno())
+                require(total==m["sizeBytes"] and hbytes.hexdigest()==h,"SNAPSHOT_SHA256")
+            finally:
+                if fd>=0:os.close(fd)
             snapshot.chmod(0o600)
             require(sha_file(snapshot)==(m["sizeBytes"],h),"SNAPSHOT_SHA256")
             verify_apk(snapshot,code,h,m["sizeBytes"])
@@ -194,6 +213,9 @@ def stage_one(folder,runner_uid):
     atomic_link(user_apk,OWNER/"CELIKOM-A1-owner-latest.apk")
     atomic_bytes(current,json_bytes(make_owner_manifest(m)))
     atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
+    atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
+        "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
+        "sha256":h,"version_code":code}))
     print("A1_497_ROOT_PRIVATE_OWNER_STAGED",code,h)
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -232,6 +254,9 @@ def promote(a):
     code,h=a["version_code"],a["sha256"]
     manifest_path=PRIVATE/f"manifest-{code}-{h}.json"
     m,_=exact_json(manifest_path,0)
+    origin,_=exact_json(PRIVATE/f"source-{code}-{h}.json",0,4096)
+    require(origin.get("source_run")==a["source_run"] and origin.get("sha256")==h
+            and origin.get("version_code")==code,"APPROVED_SOURCE_RUN_MISMATCH")
     require(m["versionCode"]==code and m["apkSha256"]==h,"PRIVATE_MANIFEST_MISMATCH")
     apk=PRIVATE/"versions"/f"{code}-{h}.apk"
     require(sha_file(apk,0)==(m["sizeBytes"],h),"PRIVATE_APK_MISMATCH")
