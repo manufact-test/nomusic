@@ -22,6 +22,9 @@ CHECKED_DESCRIPTORS = (
     b"Lpro/celikom/a1exitwitness/ExitCallsiteWitness;",
     b"Lpro/celikom/yandex/nativehooklab/NativeHookEntry;",
     b"Lpro/celikom/a1exitwitness/CelikomRestartTrampolineActivity;",
+    b"LCelikomLocalFB0DataSource120;",
+    b"LCelikomOriginalFB0Factory120;",
+    b"LCelikomMode0SourceFirstChild120;",
 )
 
 def audit(path: Path) -> dict:
