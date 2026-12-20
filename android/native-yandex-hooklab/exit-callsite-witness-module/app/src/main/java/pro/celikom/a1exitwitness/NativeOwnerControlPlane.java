@@ -44,6 +44,10 @@ final class NativeOwnerControlPlane {
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     // Customer uploads/support never occupy the signed audio grant network lane.
     private final ExecutorService customerNetwork=Executors.newFixedThreadPool(2);
+    // Status-only lookups are independent of auth/support and audio grant lanes.
+    // 24 strict edition candidates previously queued through just two workers.
+    // Cap concurrent catalogue probes to six; never relax unique-ID proof.
+    private final ExecutorService metadataStatusNetwork=Executors.newFixedThreadPool(6);
     // FileInfo grants are resolved independently from the legacy source-first worker.
     private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3);
     private final FileInfoGrantCache<NativeGrantContract.Grant> fileInfoGrantCache =
@@ -968,10 +972,12 @@ final class NativeOwnerControlPlane {
         }
         final long generation=epoch.get();
         final long queueEnterAt=android.os.SystemClock.elapsedRealtime();
+        final boolean statusOnly=path.startsWith("tracks/version-status?service=yandex&track_id=")
+            ||path.startsWith("tracks/version-status-by-metadata?service=yandex&");
         if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
             trace,"NETWORK_QUEUE","ENQUEUED",
-            queueEnterAt-trace.startedAtElapsedMs,"CUSTOMER_POOL");
-        customerNetwork.execute(()->{
+            queueEnterAt-trace.startedAtElapsedMs,statusOnly?"STATUS_POOL":"CUSTOMER_POOL");
+        (statusOnly?metadataStatusNetwork:customerNetwork).execute(()->{
             final long workerStartAt=android.os.SystemClock.elapsedRealtime();
             if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
                 trace,"NETWORK_WORKER","STARTED",workerStartAt-queueEnterAt,"POOL_WAIT");
