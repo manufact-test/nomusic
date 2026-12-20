@@ -55,6 +55,8 @@ try{
  const worker=await until(async()=> (await targets()).find(t=>t.type==='service_worker'&&t.url.endsWith('/background/workspace-fixture.js')),'installed extension worker');
  const extensionOrigin=new URL(worker.url).origin==='null'?worker.url.slice(0,worker.url.indexOf('/background/')):new URL(worker.url).origin;
  const workerCall=await connect(worker.webSocketDebuggerUrl);
+ await workerCall('Runtime.enable');await workerCall('Runtime.runIfWaitingForDebugger');
+ await until(()=>evaluate(workerCall,"typeof globalThis.fixtureOpen==='function'"),'worker module initialized');
  const open=()=>evaluate(workerCall,'fixtureOpen()');
  const first=await open();
  async function page(){const t=await until(async()=> (await targets()).find(t=>t.type==='page'&&t.url===extensionOrigin+'/popup/popup.html'),'workspace page');return connect(t.webSocketDebuggerUrl)}

@@ -30,3 +30,11 @@ label geometry, code-note typography, promo/support/suggestion and selected File
 No production network or user account/payment sends from fixtures.
 Candidate pending native/full CI, independent spool and private owner delivery.
 Previous owner0.4.111 remains rollback ZIP. Record exact proofs before delivery.
+
+Native installed fixture correction: source71dcc5d builds/tests/security and actual
+media PASS, but the new installed-extension check evaluated its worker before the
+ES module finished initializing (fixtureOpen undefined). Add Runtime enable/run
+and explicit module-ready polling; production code unchanged. The native script
+now triggers the existing extension workflow when edited. This is test readiness,
+not a reason to change application timing or suppress errors. Preliminary spool
+71dcc5d/build50649513746 is not owner-approved.

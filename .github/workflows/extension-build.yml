@@ -8,6 +8,7 @@ on:
       - '.github/ci/celikom-extension-build-trigger.txt'
       - '.github/workflows/extension-build.yml'
       - 'scripts/test-audio-gain-browser.mjs'
+      - 'scripts/test-popup-workspace-browser.mjs'
       - 'extension/**'
       - 'package.json'
       - 'package-lock.json'
