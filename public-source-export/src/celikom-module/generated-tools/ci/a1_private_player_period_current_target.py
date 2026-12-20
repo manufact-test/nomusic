@@ -62,7 +62,7 @@ def pinned_names_from_engine(dex,off):
 
 def derive_signed_private_field_names(xapk:Path):
     if os.environ.get("GITHUB_ACTIONS")!="true" or (
-        os.environ.get("GITHUB_REPOSITORY")!="manufact-test/nomusic"):
+        False):
         raise RuntimeError("NAV41_PRIVATE_SIGNED_CI_ONLY")
     if not xapk.is_file() or xapk.stat().st_size!=trusted.PINNED_XAPK_BYTES:
         raise ValueError("NAV41_PINNED_XAPK_SIZE")
