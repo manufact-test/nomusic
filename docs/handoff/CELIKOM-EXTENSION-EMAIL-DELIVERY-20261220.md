@@ -40,3 +40,35 @@ https://proton.me/support/smtp-errors
 
 Extension owner version remains0.4.111; no new ZIP or Store submission for this
 read-only investigation. Preserve shared bonus rules and working audio.
+
+## Follow-up after owner's second code request —18:44 Moscow
+
+Read-only audit995c3eace9606330a2a3683961f65beedfecfa33,
+run50645583247 job156275316571 PASS. Owner clarified this is a fresh disposable
+Proton test mailbox, no visible restriction, only Proton internal mail received.
+Do NOT assert new accounts are inherently restricted. Official Proton signup
+documentation says new mailboxes may send/receive immediately.
+
+Latest verification_sent_at15:41:58UTC, expires15:51:58UTC. New Brevo request
+15:41:58UTC got the identical Proton4214.6.0 deferred reply15:42:01UTC.
+Four provider events = two distinct requests and two deferrals, no delivery.
+At15:43:59UTC both messages still lack delivery confirmation.
+Brevo sender domain GET200: verified=true, authenticated=true, brevo_code and
+dmarc_record statuses=true. Configured sender GET200: found=true, active=true.
+Today's account aggregate GET200: requests2, delivered0, blocked0, invalid0,
+hardBounces0, softBounces0, spamReports0. There are NO other messages today to use
+as a control; do not claim other recipients/Proton users work from these counts.
+These checks rule out a disabled sender/unverified-domain configuration, not
+every possible sender reputation or recipient-provider policy cause.
+
+No new sends or account/runtime edits were made by the agent. More code requests
+do not by themselves resolve repeated recipient-provider deferral.
+A concrete Proton support message was prepared in chat using the owner-supplied
+recipient address and these timestamps/SMTP reply; explicit sending approval was
+requested and remains pending. Do not send externally without that approval.
+No support message sent at this checkpoint, and mail delivery is NOT resolved.
+
+Queued UI item3: closing/reopening popup during registration loses current form/
+step while user copies invitation code. Preserve the step plus non-secret draft
+email/invitation input across popup close; do not persist a plaintext password.
+Owner explicitly deferred all three UI corrections until later main tasks.
