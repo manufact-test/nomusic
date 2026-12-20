@@ -6,6 +6,14 @@ SOURCE=c3a35caa34033bc9d5f887051056f7178895ca99
 MIRROR=/home/celikom-mirror/github-mirror.git
 [[ "$(id -u)" == 0 ]]
 [[ -d "$MIRROR" && ! -L "$MIRROR" ]]
+# Existing Floki mirror-sync unit fetches the reviewed GitHub source.
+# If a preceding serialized run finished installing, do not install twice.
+if systemctl is-active --quiet celikom-android-a1-497.timer && \
+   [[ -f /usr/local/lib/celikom-android-a1/consumer.py && -f /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk ]]; then
+  echo A1_497_PRIVATE_FLOKI_ALREADY_ACTIVE
+  exit 0
+fi
+systemctl start celikom-mirror-sync.service
 # The established Floki mirror syncs on its own cadence; do not fetch or bypass it.
 ready=0
 for attempt in $(seq 1 42); do
