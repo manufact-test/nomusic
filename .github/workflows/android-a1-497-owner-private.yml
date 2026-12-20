@@ -774,8 +774,8 @@ jobs:
           test -d "$bundle"
           test -s "$RUNNER_TEMP/a1-497-diff/A1-497-EXACT-SCOPE-PROOF.json"
           cp "$RUNNER_TEMP"/a1-497-diff/* "$bundle/"
-          sha256sum "$bundle"/A1-496-* >> "$bundle/SHA256SUMS.txt"
-          echo A1_496_EVIDENCE_INCLUDED_IN_PRIVATE_APK_ARTIFACT
+          sha256sum "$bundle"/A1-497-* >> "$bundle/SHA256SUMS.txt"
+          echo A1_497_EVIDENCE_INCLUDED_IN_PRIVATE_APK_ARTIFACT
 
       - name: Verify the single combined CELIKOM APK
         shell: bash
