@@ -499,8 +499,8 @@ public final class NativeWindowSongPresenceTest {
                 "Empty/duplicate artist credits must not be permuted");
         }
 
-        // If a song is absent after every valid artist order, do not claim
-        // NONE until the independently source-bound Yandex ID is available.
+        // GOLDEN only: final definitive NOT_INDEXED triggers status-only lookup
+        // of the current numeric Yandex ID; an exact source-bound ID takes priority.
         final int[] missingMetadataRequests={0};
         final ArrayList<String> missingExactIds=new ArrayList<>();
         NativeWindowSongPresence missing=new NativeWindowSongPresence(
@@ -519,17 +519,18 @@ public final class NativeWindowSongPresenceTest {
             },()->{});
         missing.observe("32100",null,121,2,true,
             "Новая песня","Второй, Первый","Новый альбом",210000);
-        check(missingMetadataRequests[0]>=2&&missingExactIds.isEmpty()
-                &&"unknown".equals(status(missing)),
-            "Unknown My Wave song must stay UNKNOWN, never actionable NONE");
-        check(!NativeWindowSongPresence.allowsSuggest(status(missing),
-                missing.view().refreshing,true,true,false,true,false,false),
-            "Unknown My Wave must not offer a duplicate upload");
+        check(missingMetadataRequests[0]>=2&&missingExactIds.size()==1
+                &&"32100".equals(missingExactIds.get(0))
+                &&"none".equals(status(missing)),
+            "GOLDEN My Wave: absent catalogue row checks the current Yandex track ID and returns NONE");
+        check(NativeWindowSongPresence.allowsSuggest(status(missing),
+                missing.view().refreshing,true,true,false,true,true,false),
+            "Verified absent My Wave song activates Suggest and Upload");
         missing.observe("32100","981234",122,2,true,
             "Новая песня","Второй, Первый","Новый альбом",210000);
-        check(missingExactIds.size()==1&&"981234".equals(missingExactIds.get(0))
+        check(missingExactIds.size()==2&&"981234".equals(missingExactIds.get(1))
                 &&"none".equals(status(missing)),
-            "Independently source-bound My Wave publisher ID may confirm real NONE");
+            "New independently source-bound publisher ID takes priority over prior fallback");
         check(NativeWindowSongPresence.allowsSuggest(status(missing),
                 missing.view().refreshing,true,true,false,true,true,false),
             "Verified source-bound real NONE retains Suggest/Upload");
