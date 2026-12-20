@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "product": "CELIKOM Android",
+  "lifecycle": "PREPARED_FOR_REVIEW_NOT_FOR_PUBLICATION",
+  "publication_authorized": false,
+  "corresponding_source_complete": false,
+  "binary_redistribution_rights_verified": false,
+  "prepared_at": "2026-12-20",
+  "reference_accepted_android_version_code": 24025620,
+  "reference_accepted_android_apk_sha256": "aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee",
+  "source_version_alignment": "UNVERIFIED",
+  "source": {
+    "lspatch": {
+      "revision": "0dc50f42503711b14f5e2bb217c2bdd6321ce5be",
+      "build_jar_sha256": "d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165",
+      "included_license": true,
+      "full_source_bundled": false
+    },
+    "libxposed": {
+      "version": "102.0.0",
+      "full_source_bundled": false
+    },
+    "celikom_android_module": {
+      "included": false,
+      "scope": "UNDECIDED"
+    },
+    "build_and_install_scripts": {
+      "included": false,
+      "scope": "UNDECIDED"
+    },
+    "proprietary_host_application": {
+      "included": false,
+      "rights": "NOT_VERIFIED"
+    }
+  },
+  "blockers": [
+    "DETERMINE_FULL_GPL_CORRESPONDING_SOURCE",
+    "CHECK_REAL_PACKAGED_APK",
+    "REVIEW_COMBINED_WORK_SCOPE",
+    "VERIFY_PUBLISHER_REDISTRIBUTION_RIGHTS",
+    "SET_EXACT_RELEASE_BUILD_SOURCE",
+    "REVIEW_HISTORICAL_COMPETITOR_CODE_PROVENANCE",
+    "VERIFY_SOURCE_TO_BINARY_MATCH"
+  ],
+  "release_gate": "BLOCK"
+}
