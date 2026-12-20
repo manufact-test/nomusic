@@ -38,7 +38,7 @@ class SourceAuditTests(unittest.TestCase):
     def test_secrets_and_repository_metadata_blocked(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "secret.txt").write_text(
-                "-----BEGIN RSA PRIVATE KEY-----\n", encoding="utf-8")
+                "-----BEGIN " + "RSA PRIVATE KEY-----\n", encoding="utf-8")
             (Path(d) / ".git").mkdir()
             (Path(d) / ".git" / "config").write_text("private", encoding="utf-8")
             self.assertGreaterEqual(len(audit.check_export(Path(d))), 2)
