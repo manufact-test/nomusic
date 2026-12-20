@@ -89,20 +89,20 @@ jobs:
               assert any(x.endswith("lspatch/LICENSE") for x in names)
               assert any(x.endswith("lspatch/core/LICENSE") for x in names)
               assert any("/core/external/lsplant/" in x for x in names)
-          required_notices={
-              "lspatch/LICENSE", "lspatch/core/LICENSE",
-              "lspatch/core/external/lsplant/LICENSE",
-              "lspatch/core/external/dobby/LICENSE",
-              "lspatch/core/external/fmt/LICENSE",
-              "lspatch/core/external/xz-embedded/COPYING",
-              "lspatch/core/external/lsplt/LICENSE",
-              "lspatch/core/services/libxposed/LICENSE",
-              "lspatch/core/xposed/libxposed/LICENSE",
-              "lspatch/core/external/apache/commons-lang/LICENSE.txt",
-              "lspatch/core/external/apache/commons-lang/NOTICE.txt",
-              "lspatch/core/external/axml/manifest-editor/README.md"
-          }
-          assert required_notices <= set(names), ("MISSING_UPSTREAM_LICENSE_NOTICES",sorted(required_notices-set(names)))
+              required_notices={
+                  "lspatch/LICENSE", "lspatch/core/LICENSE",
+                  "lspatch/core/external/lsplant/LICENSE",
+                  "lspatch/core/external/dobby/LICENSE",
+                  "lspatch/core/external/fmt/LICENSE",
+                  "lspatch/core/external/xz-embedded/COPYING",
+                  "lspatch/core/external/lsplt/LICENSE",
+                  "lspatch/core/services/libxposed/LICENSE",
+                  "lspatch/core/xposed/libxposed/LICENSE",
+                  "lspatch/core/external/apache/commons-lang/LICENSE.txt",
+                  "lspatch/core/external/apache/commons-lang/NOTICE.txt",
+                  "lspatch/core/external/axml/manifest-editor/README.md"
+              }
+              assert required_notices <= set(names), ("MISSING_UPSTREAM_LICENSE_NOTICES",sorted(required_notices-set(names)))
               assert not any("/.git/" in x or x.endswith("/.git") for x in names)
           print("SOURCE_REVIEW_PACKAGE_OK_NOT_GPL_RELEASE")
           PY
