@@ -622,6 +622,25 @@ public final class NativeWindowSongPresenceTest {
                 "Крылья","SLIMUS, Ай-Q, IGNAT BEATZ","",284400)),
             "A1-488: edition suffix cannot be stripped when display album is unknown");
 
+        // A1-491: canonical Floki 48591944 has no stored album, while
+        // Yandex supplies a named album for the SAME title/credits/duration.
+        // This is a last-resort catalogue probe, never a hard-coded Track ID.
+        final String[] bergaPaths=NativeWindowSongPresence.metadataStatusPaths(
+            "Всем берегам","CENTR, Баста","Баста+",303010);
+        check(java.util.Arrays.asList(bergaPaths).contains(
+            NativeWindowSongPresence.metadataStatusPath(
+                "Всем берегам","Баста, CENTR","",303010)),
+            "A1-491: legacy albumless Floki entry is reachable with reordered credits");
+        check(!java.util.Arrays.asList(NativeWindowSongPresence.metadataStatusPaths(
+            "Всем берегам (Live)","CENTR, Баста","Баста+",303010)).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Всем берегам (Live)","Баста, CENTR","",303010)),
+            "A1-491: Live edition cannot fall back to a legacy albumless record");
+        check(!java.util.Arrays.asList(krilyaPaths).contains(
+                NativeWindowSongPresence.metadataStatusPath(
+                    "Крылья (Другая версия)","SLIMUS, Ай-Q, IGNAT BEATZ","",284400)),
+            "A1-491: explicit alternative edition cannot drop album identity");
+
         // A1-488: owner FileInfo knows the correct approved version BEFORE
         // the independent UI lookup. A late numeric false NONE must not override
         // that source-bound or signed-current-song positive evidence.
