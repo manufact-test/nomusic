@@ -302,7 +302,7 @@ def approved():
             type(a["source_run"]) is int and a["source_run"]>0,"APPROVAL_FIELDS")
     return a
 
-def check_real_github_approval(a):
+def check_real_github_approval(a, expected_source_commit):
     # A GitHub deploy key can mirror Git objects but cannot authenticate REST approvals.
     # An owner-approved protected job provides its own short-lived Actions read token
     # only while it waits on Floki; this root process independently queries GitHub.
@@ -373,7 +373,8 @@ def check_real_github_approval(a):
             and pinned.get("channel")=="stable" and pinned.get("publish") is True
             and pinned.get("version_code")==a["version_code"]
             and pinned.get("sha256")==a["sha256"]
-            and pinned.get("source_run")==a["source_run"],
+            and pinned.get("source_run")==a["source_run"]
+            and pinned.get("source_commit")==expected_source_commit,
             "GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN")
     print("A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED",run_id)
 
@@ -397,7 +398,7 @@ def promote(a):
                 print("A1_497_STABLE_ALREADY_ACCEPTED",code,h)
                 return
     # Before any public file, ask GitHub itself for the approved deployment.
-    check_real_github_approval(a)
+    check_real_github_approval(a, origin["source_commit"])
     public_apk=PUBLIC/"versions"/f"{code}-{h}.apk"
     fsynced_copy(apk,public_apk,0)
     # Verify immutable HTTPS bytes BEFORE exposing new stable feed.
