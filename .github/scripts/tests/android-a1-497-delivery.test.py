@@ -114,9 +114,9 @@ class A1ReleaseTests(unittest.TestCase):
         with patch.dict(os.environ,{"GITHUB_REPOSITORY":"manufact-test/nomusic",
                                     "GITHUB_REF_NAME":"feature/android-main-update-center-20261220",
                                     "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ID":"50683904616"}):
-            with patch.object(approval,"verify_source",return_value=None), \\
-                 patch.object(approval,"verify_environment",return_value=None), \\
-                 patch.object(approval,"get_approval",side_effect=lambda token:(stored.get("marker"),None)), \\
+            with patch.object(approval,"verify_source",return_value=None), \
+                 patch.object(approval,"verify_environment",return_value=None), \
+                 patch.object(approval,"get_approval",side_effect=lambda token:(stored.get("marker"),None)), \
                  patch.object(approval,"api",side_effect=api_mock):
                 approval.record(request,"mocked_readonly_token")
                 self.assertEqual(stored["marker"],approval.approval_record(request))
