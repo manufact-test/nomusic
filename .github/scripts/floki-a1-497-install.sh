@@ -131,8 +131,10 @@ for route in ("location = /updates/android/a1-stable.json",
               "location = /downloads/android/CELIKOM-Android-stable.apk"):
     assert route not in s,route
 routes=r'''    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES
-    # Private manual-download endpoints only; NO Android in-app owner feed.
+    # Private manual-download endpoints only; explicit Basic auth; NO in-app owner feed.
     location ~ "^/downloads/android/a1-owner/(?<celikoma1private>[1-9][0-9]{7,9}-[a-f0-9]{64}\.apk)$" {
+        auth_basic "CELIKOM Android manual owner APK";
+        auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;
         alias /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-$celikoma1private;
         default_type application/vnd.android.package-archive;
         add_header Cache-Control "private, no-store" always;
@@ -140,6 +142,8 @@ routes=r'''    # CELIKOM A1-497 ISOLATED OWNER AND STABLE ROUTES
         limit_except GET { deny all; }
     }
     location = /downloads/android/a1-owner/latest.apk {
+        auth_basic "CELIKOM Android manual owner APK";
+        auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;
         alias /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk;
         default_type application/vnd.android.package-archive;
         add_header Cache-Control "private, no-store" always;
