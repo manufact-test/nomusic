@@ -11354,7 +11354,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void ensureCustomerNotification(Context context) {
         if(customerNotification!=null||context==null)return;
         try {
-            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG);
+            customerNotification=new NativeCelikomNotification(context,CURRENT_CUSTOMER_SONG,()->nativeOwnerControl);
         }catch(Throwable ignored) {
             emit("CUSTOMER_NOTIFICATION","INIT","UNAVAILABLE");
         }
