@@ -812,3 +812,8 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Приватный Actions артефакт:** [скачать ZIP с единственной APK, SHA256SUMS и откатными patch+manifest](https://github.com/manufact-test/nomusic/actions/runs/50649268165/artifacts/17375636778); artifact ID `17375636778`, GitHub Actions run `50649268165`. Внутри ZIP ровно один файл `.apk`.
 - **Статус:** **BUILD PASS / HONOR 50 OWNER TEST PENDING**. Не считать, что на реальном телефоне функциональность всех трёх исправлений уже подтверждена. A1-493 24025618 остаётся NO-GO.
 - **Точечный откат:** полный diff от A1-487 и A1-491 с hashes, состоянием каждого файла находится в `A1-494-EXACT-DIFF-MANIFEST.json` + `A1-494-FULL-EXACT-*.patch` внутри артефакта. Для отката установленной версии необходима новая версия с более высоким versionCode и той же подписью, а не downgrade/uninstall.
+
+
+## A1-495 — текущая единая задача (20.12.2026)
+
+**Scope:** универсальный текст аккаунта, фоновый status-only prefetch, стабильность паузы, стабильность блокировки/разблокировки и аудит Android background lifecycle. Отдельная задача скачивания APK на сайте добавлена в backlog. База A1-494 signed 24025619 SHA256 `02c99cd3ffcfea4829ef07db35c137a424c9a207c204c94841a24c1590f9b336`, GOLDEN A1-487 неизменён. Новая кандидатная версия `24025620`, ветка `fix/android-a1-495-background-status-lifecycle-20261220`. Точный build receipt APK, фактические CI и SHA256 заполняются **только после выпуска**. Нет автоматического утверждения, что случайные перезапуски/паузы vendor-приложения исправлены.
