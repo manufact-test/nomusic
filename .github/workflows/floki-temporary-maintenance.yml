@@ -67,6 +67,14 @@ jobs:
             -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20
             -o ClearAllForwardings=yes)
           request=.github/deploy/floki-maintenance-request.sh
+          # A1-497 only: reuse the same pinned SSH maintenance gateway to pass
+          # this job's short-lived GitHub Actions read token directly to root.
+          # The token is never echoed, committed, saved on Floki or passed to Windows paths.
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && grep -Fxq '# A1_497_GH_API_READONLY_APPROVAL_BRIDGE' "$request"; then
+            [[ -n "${GH_TOKEN:-}" ]] || { echo A1497_GITHUB_TOKEN_MISSING; exit 64; }
+            printf '%s' "$GH_TOKEN" > "$tmp/a1-gh-read-token"
+            chmod 600 "$tmp/a1-gh-read-token"
+          fi
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             case "${{ inputs.operation }}" in
               revoke)
@@ -126,5 +134,17 @@ jobs:
             test "$(wc -c < "$payload")" -le 131072
             ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$payload"
           else
-            ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$request"
+            if [[ -f "$tmp/a1-gh-read-token" ]]; then
+              {
+                echo '#!/bin/bash'
+                echo 'set -Eeuo pipefail'
+                printf 'export CELIKOM_A1_GH_READ_TOKEN=%q\n' "$(cat "$tmp/a1-gh-read-token")"
+                tail -n +2 "$request"
+              } > "$tmp/a1-transient-maintenance.sh"
+              chmod 600 "$tmp/a1-transient-maintenance.sh"
+              bash -n "$tmp/a1-transient-maintenance.sh"
+              ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$tmp/a1-transient-maintenance.sh"
+            else
+              ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$request"
+            fi
           fi
