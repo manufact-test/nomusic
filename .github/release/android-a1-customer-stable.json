@@ -1,0 +1,11 @@
+{
+  "approved": {
+    "approval_run": 50684355573,
+    "owner_accepted": true,
+    "sha256": "7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78",
+    "source_run": 50672518214,
+    "version_code": 24025626
+  },
+  "channel": "stable",
+  "schema": 1
+}
