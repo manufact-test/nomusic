@@ -599,3 +599,12 @@ A1-486 source and validation-only CI run 50612343701 passed; authorized exactly 
 **Build status at creation:** source prepared; tests and actual APK pending. This ledger entry MUST be updated with real source SHA, CI run ID, artifact ID, APK SHA256 and owner acceptance status once verified. Until HONOR 50 accepts, **v24025612 remains current GOLDEN**. Acceptance instructions `docs/android/A1-487-NOTIFICATION-BENEFITS-OWNER-TEST-20261220.md`.
 
 **Build authorization:** A1-487 read-only source-validation CI run 50617899098 PASS; authorized ONE owner-signed 24025613 UPDATE_EXISTING APK; signer and exact SHA/artifact must be verified before delivery. No GOLDEN promotion until HONOR 50 owner testing.
+
+
+### A1-487 — verified signed build v24025613, owner test PENDING (20.12.2026)
+
+Actual private CI **50617971590**: validation SUCCESS, build-and-deliver SUCCESS, artifact **17363071586**, private package `celikom-a1-487-24025613-notification-benefits-private` (expires 03.01.2027). One owner APK `CELIKOM-A1-487-24025613-NOTIFICATION-BENEFITS.apk`, **72,085,542 bytes**, **SHA256 `d7ab512df614768cd59b0efea5dad50452ce7b545b6d52e4b7014b0eac8b2ebe`** from independently re-hashed exported artifact and verified `BUILD-PROVENANCE.json`; ZIP CRC PASS. Exact **APK source SHA `f54cb32711ae50d95a9e7706f433f9d68b318bf5`**, later docs commits not compiled. Package `pro.celikom.yandex.nativeclonelab`, **versionCode 24025613**, owner signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, owner_signer_verified=true, **UPDATE_EXISTING only**, no uninstall/downgrade.
+
+**Tests:** source protection vs A1-486 GOLDEN, real mobile DOM, bounded status-resolver guards, original Yandex package integrity, Android compilation, owner signer/cert/manifest verification all PASS in CI. **Owner HONOR 50 runtime / notification / audio acceptance NOT YET RECEIVED**, so **A1-486 v24025612 remains owner-accepted GOLDEN**. User's next testing should verify existing approved song «Три слова» without shade actions, true new song with actions, no stale A→B→A, clean bonus/friends copy, unchanged GOLDEN audio and Stop/Start. Big three-song false-NONE remains deferred.
+
+Source delta and test instructions: `docs/android/A1-487-NOTIFICATION-BENEFITS-OWNER-TEST-20261220.md`. **Rollback point:** accepted A1-486 v24025612 commit `544df477` and dedicated GOLDEN branch; future rollback APK requires higher vCode and same cert, never reset existing app data.
