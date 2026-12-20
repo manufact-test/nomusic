@@ -100,7 +100,10 @@ jobs:
                   "lspatch/core/xposed/libxposed/LICENSE",
                   "lspatch/core/external/apache/commons-lang/LICENSE.txt",
                   "lspatch/core/external/apache/commons-lang/NOTICE.txt",
-                  "lspatch/core/external/axml/manifest-editor/README.md"
+                  "lspatch/core/external/axml/manifest-editor/README.md",
+                  "lspatch/core/external/lsplant/docs/doxygen-awesome-css/LICENSE",
+                  "lspatch/core/external/lsplant/lsplant/src/main/jni/external/dex_builder/LICENSE",
+                  "lspatch/core/external/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap/LICENSE"
               }
               assert required_notices <= set(names), ("MISSING_UPSTREAM_LICENSE_NOTICES",sorted(required_notices-set(names)))
               assert not any("/.git/" in x or x.endswith("/.git") for x in names)

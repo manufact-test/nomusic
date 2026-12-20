@@ -35,3 +35,5 @@
 ## Проверенные лицензии вложенных зависимостей
 
 По закреплённым исходным коммитам: LSPlant и LSPlt — LGPLv3; fmt — MIT; xz-embedded — permissive ISC-style; Dobby, libxposed/service, libxposed/api, Apache Commons Lang — Apache-2.0; ManifestEditor содержит Apache-2.0 statement в README. Исходный архив сохраняет оригинальные LICENSE/COPYING/NOTICE/README. CI дополнительно проверяет их наличие. Проверка всех вложенных транзитивных notices остаётся перед релизом.
+
+Рекурсивные зависимости LSPlant дополнительно сверены: doxygen-awesome-css (MIT), DexBuilder (LGPLv3), parallel-hashmap (Apache-2.0), соответствующие LICENSE сохраняются в source tarball и проверяются CI.
