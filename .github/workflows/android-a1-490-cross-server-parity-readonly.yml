@@ -94,6 +94,8 @@ jobs:
           PHP
           
           FLOKI_SHELL
+          echo "A1_490_OLD_SOURCE_BYTES=$(wc -c < "$dir/old.json")"
+          echo "A1_490_NEW_SOURCE_BYTES=$(wc -c < "$dir/new.json")"
           python3 - "$dir/old.json" "$dir/new.json" <<'PY'
           import json,sys
           old=json.load(open(sys.argv[1],encoding="utf-8"))
