@@ -75,3 +75,17 @@
 
 Rollback аудита — возврат только этой audit-ветки к A1-489 base или revert перечисленных diagnostic-only workflow commits. Файлы текущего Android, API и production БД не изменены. **Никакой новый versionCode/APK не создан, журнал версий не должен выдавать этот аудит за Android-релиз.**
 
+## Дополнительная точная сверка всего набора Yandex Track ID и SHA-256
+
+Workflow `.github/workflows/android-a1-490-cross-server-parity-readonly.yml` проводит только `SELECT` в двух READ ONLY-транзакциях, забирает данные в приватные временные файлы GitHub runner, печатает **только агрегаты**, в конце уничтожает временные данные. Workflow commit `a0b19b6e08bc56cd223823ccb569c7aff39a98d9`; диагностические исправления разбора ответа `36c4193994f6102eb4437c1570c4e7378b33adf5` и `bfd8e9ce002f3c4cc547d9cdde982321a2554226`. Первые два runs 50634413306/50634514396 **FAILED** при парсинге оболочки удалённого maintenance stdout, не из-за SELECT/потери данных. [Успешный окончательный run 50634593328](https://github.com/manufact-test/nomusic/actions/runs/50634593328) завершился `SUCCESS`, маркер `A1_490_CROSS_SERVER_READ_ONLY_COMPLETE`.
+
+- Hostinger уникальных Yandex ID **1540**; Floki **2312**; пересечение **1540**.
+- **Старых ID, отсутствующих на Floki: 0.**
+- **Новых ID только на Floki: 772.**
+- Активных одобренных Hostinger **1539**; **все 1539** присутствуют на Floki и имеют **идентичный SHA-256 аудио**.
+- Старых активных, утративших active-статус на Floki: **0**.
+- Среди общих ID изменённых SHA-256: **0**, title: **0**, artist: **0**, album: **0**, duration с изменением более 1500 мс: **0**.
+- Floki active approved: **2234**, из них новых по отношению к Hostinger **695**. Ещё 77 новых ID не имеют active approved; это НЕ потеря старых ID или автоматически отсутствие физического файла. Причины/архивирование отдельных новых записей надо анализировать по конкретным tombstone/moderation данным, если потребуется.
+- `48591944` отсутствовал на Hostinger и существует на Floki, как approved active.
+
+**Доказательство:** прежняя общая цифра «1540 песен» была SQL-снимком старого Hostinger; 772 дополнительных Yandex ID сейчас реально зарегистрированы на Floki. Не только суммарные числа, но и все сохранённые старые publisher identities + approved audio hashes сверены. Не сводить 2312 catalogue IDs к 2245 загруженным версиям: разные сущности, часть новых catalog entries без текущей active version.
