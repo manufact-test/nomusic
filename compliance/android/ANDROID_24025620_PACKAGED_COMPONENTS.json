@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "evidence_date": "2026-12-20",
+  "report": "Local read-only audit of owner signed A1-495 artifact 17377765560",
+  "product_version_code": 24025620,
+  "apk_size_bytes": 72089638,
+  "apk_sha256": "aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee",
+  "source_commit": "912db04859785b414d94b40e32ced8d468d28e3a",
+  "provenance_signer_cert_sha256": "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf",
+  "observed": {
+    "lspatch_version": "1.2",
+    "lspatch_version_code": 487,
+    "core_commit": "e00c5c5038bbcc14e0b382ab893301d6993e6989",
+    "lspatch_config_signature_bypass_level": 2,
+    "lspatch_config_use_manager": false,
+    "lspatch_config_inject_dex": false,
+    "assets": {
+      "assets/lspatch/loader.dex": {
+        "size_bytes": 3646112,
+        "sha256": "16f544f449bb75e3147886314a5c3f66b0ef7da53e1e07715efbcbd77bbb70ac"
+      },
+      "assets/lspatch/origin.apk": {
+        "size_bytes": 29803070,
+        "sha256": "1d0527a1b63e4d6eab7671258ec42a87e6e36b53e2c1f352c25a5b6f8ffb1b56"
+      },
+      "assets/lspatch/modules/pro.celikom.a1exitwitness.apk": {
+        "size_bytes": 1657270,
+        "sha256": "cbb3a7412bb677dd6b3071599ed18b9fe8fc6e3e0dbaa94be1a192aae132d99b"
+      },
+      "assets/lspatch/so/arm64-v8a/liblspatch.so": {
+        "size_bytes": 477320,
+        "sha256": "2cff54544c166523fae5ae8f522510a4f6bcf189a3d3b02d14087e8d572ffb97"
+      },
+      "assets/lspatch/so/armeabi-v7a/liblspatch.so": {
+        "size_bytes": 313408,
+        "sha256": "b64081ebd118ccb2ff123a2d55477fac665a8bfa83f833e6007f1baa2c6e973c"
+      },
+      "assets/lspatch/so/x86/liblspatch.so": {
+        "size_bytes": 500384,
+        "sha256": "038f023cc83496a08c5a12cc2c009abd93f4456591b3fcf36c8cf8ab5329d651"
+      },
+      "assets/lspatch/so/x86_64/liblspatch.so": {
+        "size_bytes": 504736,
+        "sha256": "0ad971ee6ca57593911fc1a719f5898786edc8bcbdcaa1b91ccb2bb7c0551c18"
+      }
+    },
+    "embedded_module_dex": [
+      {
+        "path": "classes.dex",
+        "class_defs": 25,
+        "size_bytes": 30324
+      },
+      {
+        "path": "classes2.dex",
+        "class_defs": 161,
+        "size_bytes": 239572
+      },
+      {
+        "path": "classes3.dex",
+        "class_defs": 590,
+        "size_bytes": 1381264
+      }
+    ],
+    "embedded_module_class_definitions_total": 776,
+    "owner_accepted_source_inventory": {
+      "module_java_tracked": 55,
+      "shared_hook_java_tracked": 28,
+      "authorized_integration_java_tracked": 5
+    },
+    "note": "Numbers are tracked-source and DEX class definition counts, not a fully mapped source-to-class provenance, and do not establish which modules are GPL-covered."
+  },
+  "verification": {
+    "zip_valid": true,
+    "exact_apk_hash_matches_documented": true,
+    "component_presence": true,
+    "owner_signer_cert_independently_reverified": false,
+    "compiled_class_to_source_lineage_completed": false,
+    "full_licenses_audited": false,
+    "release_legal": false
+  },
+  "no_binary_published_by_audit": true
+}
