@@ -2,12 +2,21 @@
 set -Eeuo pipefail
 umask 077
 # CELIKOM A1-497 Android-only owner-private server activation. No stable approval.
-SOURCE=3c03df177f21e10fe82326a7b0bf535bfed0a79d
+SOURCE=c3a35caa34033bc9d5f887051056f7178895ca99
 MIRROR=/home/celikom-mirror/github-mirror.git
 [[ "$(id -u)" == 0 ]]
 [[ -d "$MIRROR" && ! -L "$MIRROR" ]]
-git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}"
-git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220
+# The established Floki mirror syncs on its own cadence; do not fetch or bypass it.
+ready=0
+for attempt in $(seq 1 42); do
+  if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}" 2>/dev/null && \
+     git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220 2>/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 10
+done
+[[ "$ready" == 1 ]] || { echo A1_497_PINNED_SOURCE_NOT_IN_TRUSTED_MIRROR; exit 1; }
 echo A1_497_PINNED_SOURCE_ANCESTRY_OK
 tmp=$(mktemp -d /root/celikom-a1-497-maintenance.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
