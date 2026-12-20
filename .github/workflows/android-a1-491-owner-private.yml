@@ -6,6 +6,8 @@ on:
       - fix/android-a1-491-floki-catalogue-identity-20261220
     paths:
       - '.github/workflows/android-a1-491-owner-private.yml'
+      - 'android/native-yandex-hooklab/ci/a1_491_prebuild_diff_gate.py'
+      - '.github/workflows/android-a1-491-identity-validation.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
