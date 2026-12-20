@@ -132,7 +132,7 @@ def main():
     allowlist = owner_source[owner_source.index("private static boolean customerGetAllowed"):
                              owner_source.index("private void customerReply(",owner_source.index(
                                  "private static boolean customerGetAllowed"))]
-    route_start = allowlist.index('path.matches("tracks/version-status-by-metadata')
+    route_start = allowlist.rindex('path.matches("tracks/version-status-by-metadata')
     route_end = allowlist.index(");", route_start)
     java_parts = re.findall(r'"([^"]*)"', allowlist[route_start:route_end])
     java_pattern = "".join(java_parts).replace("\\\\", "\\")
