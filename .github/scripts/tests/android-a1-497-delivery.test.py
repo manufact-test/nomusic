@@ -83,6 +83,37 @@ class A1ReleaseTests(unittest.TestCase):
         with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
                 returncode=0,stdout=json.dumps(marker).encode())):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
+    def test_root_requires_real_manufact_test_approval_event(self):
+        marker={"version_code":24025624,"sha256":"a"*64,"source_run":50666379093,
+                "approval_run":123456789,"owner_accepted":True}
+        run={"head_repository":{"full_name":"manufact-test/nomusic"},
+             "head_branch":"feature/android-main-update-center-20261220",
+             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/feature/android-main-update-center-20261220",
+             "event":"push","status":"in_progress","conclusion":None}
+        approvals=[{"state":"approved","user":{"login":"manufact-test"},
+                    "environments":[{"name":"android-stable-production"}]}]
+        class Reply:
+            status=200
+            def __init__(self,url,body):self.url=url;self.body=body
+            def __enter__(self):return self
+            def __exit__(self,*args):return False
+            def geturl(self):return self.url
+            def read(self,limit):return json.dumps(self.body).encode()[:limit]
+        class FakeOpener:
+            def __init__(self,approval):self.approval=approval
+            def open(self,request,timeout=0):
+                return Reply(request.full_url,
+                    self.approval if request.full_url.endswith("/approvals") else run)
+        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
+            root.check_real_github_approval(marker)
+        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(
+            [{"state":"approved","user":{"login":"not-manufact-test"},
+              "environments":[{"name":"android-stable-production"}]}])):
+            with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+                root.check_real_github_approval(marker)
+        with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
+            with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
+                root.check_real_github_approval(marker)
     def test_spool_copy_and_tamper(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
