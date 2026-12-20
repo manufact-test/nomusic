@@ -1,0 +1,52 @@
+name: CELIKOM Android A1-497 external HTTPS feed audit (read-only)
+on:
+  push:
+    branches: [feature/android-main-update-center-20261220]
+    paths:
+      - '.github/workflows/android-a1-497-external-feed-audit.yml'
+permissions:
+  contents: read
+jobs:
+  public-network-readonly:
+    if: github.repository == 'manufact-test/nomusic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compare externally reachable Android stable feed and Windows download over HTTPS
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json,subprocess
+          from urllib.parse import urlparse
+          origin='https://celikom.com'
+          paths=['/updates/android/a1-stable.json',
+                 '/downloads/android/CELIKOM-Android-stable.apk',
+                 '/downloads/windows/CELIKOM-Windows-stable.exe']
+          for path in paths:
+              command=['curl','--silent','--show-error','--location-trusted',
+                  '--max-redirs','0','--connect-timeout','12','--max-time','35',
+                  '--output','/dev/null','--write-out','STATUS=%{http_code} IP=%{remote_ip} TLS=%{ssl_verify_result} REDIRECT=%{redirect_url}',
+                  origin+path]
+              if path.endswith('.apk'):command+=['--head']
+              if path.endswith('.exe'):command+=['--head']
+              result=subprocess.run(command,capture_output=True,text=True,timeout=45)
+              print('A1497_EXTERNAL_HTTPS',path,'exit',result.returncode,
+                    result.stdout[:200],'curl_err',(result.stderr or '')[:350],flush=True)
+          path=paths[0]
+          check=subprocess.run(['curl','--silent','--show-error','--max-redirs','0',
+                  '--connect-timeout','12','--max-time','35','--fail',origin+path],
+                  capture_output=True,text=True,timeout=45)
+          print('A1497_EXTERNAL_MANIFEST_GET_RC',check.returncode,flush=True)
+          if check.returncode==0:
+              data=json.loads(check.stdout)
+              print('A1497_EXTERNAL_MANIFEST_FIELDS',json.dumps({
+                  k:data.get(k) for k in ('schemaVersion','enabled','channel','packageName',
+                      'signerSha256','versionCode','versionName','minSdk','sizeBytes',
+                      'apkSha256','apkUrl')},sort_keys=True),flush=True)
+              assert data.get('versionCode')==24025626 and data.get('channel')=='stable'
+              assert data.get('apkSha256')=='7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78'
+          else:
+              print('A1497_EXTERNAL_NETWORK_UNREACHABLE_FAIL_CLOSED',flush=True)
+              raise SystemExit(2)
+          PY
