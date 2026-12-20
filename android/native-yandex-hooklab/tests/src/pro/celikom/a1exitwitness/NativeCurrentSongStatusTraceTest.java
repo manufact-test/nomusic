@@ -98,7 +98,7 @@ public final class NativeCurrentSongStatusTraceTest {
         String quality=buffer.qualityLine("MAIN");
         check(DiagnosticSessionBuffer.SESSION_CAP_BYTES==512*1024,
             "Diagnostic session cap is bounded at 512 KiB");
-        check(quality.contains("_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_TRUNCATED_EVENTS_0"),
+        check(quality.contains("_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_COMPACTED_EVENTS_0_COMPACTED_BYTES_0_TRUNCATED_EVENTS_0"),
             "Targeted trace volume does not drop or truncate events");
         check(quality.contains("_SESSION_CAP_BYTES_524288"),
             "Exporter reports the retained 512 KiB cap");
@@ -236,7 +236,7 @@ public final class NativeCurrentSongStatusTraceTest {
                     "stage=PRESENCE_CALLBACK;outcome=APPLIED")==12,
             "all presence starts and final results remain visible");
         check(transitionQuality.contains(
-                "_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_TRUNCATED_EVENTS_0"),
+                "_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_COMPACTED_EVENTS_0_COMPACTED_BYTES_0_TRUNCATED_EVENTS_0"),
             "12+ transition trace retains zero diagnostic loss or truncation");
         check(transitionOutput.size()<=DiagnosticSessionBuffer.SESSION_CAP_BYTES+1024,
             "12+ transition diagnostic export stays within the unchanged cap");
