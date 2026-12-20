@@ -62,6 +62,8 @@ if(!str_contains($out,'CELIKOM для Android'))exit(24);
 if(!str_contains($out,'Скачать для Android'))exit(25);
 if(!class_exists(\Celikom\Website\AndroidReleaseInfo::class))exit(26);
 if(!class_exists(\Celikom\Website\AndroidOwnerReleaseInfo::class))exit(27);
+if((new \Celikom\Website\AndroidOwnerReleaseInfo())->version()===null)exit(28);
+if((new \Celikom\Website\AndroidReleaseInfo())->version()!==null)exit(29);
 """
     result=subprocess.run(["/usr/sbin/runuser","-u","celikom-site","--",
         "/usr/bin/php","-r",code],capture_output=True,text=True,timeout=90)
