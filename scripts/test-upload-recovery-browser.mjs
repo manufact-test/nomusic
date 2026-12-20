@@ -40,7 +40,23 @@ try{
   await import('./popup.js');
   const wait=ms=>new Promise(resolve=>nativeTimeout(resolve,ms)),check=(v,m)=>{if(!v)throw Error(m)},q=s=>document.querySelector(s);
   const until=async(test,label)=>{for(let i=0;i<150;i++){if(test())return;await wait(20);}throw Error(label+' / '+q('[data-upload-status]').textContent+' / add='+q('[data-action=add]').textContent);};
-  await wait(30);document.body.dataset.recoveryStep='separate account bonus rows';
+  await wait(30);
+  check(q('[data-auth-note]').hidden&&q('[data-auth-note]').textContent==='','ordinary account startup has no green welcome');
+  document.body.dataset.recoveryStep='independent promo draft recovery';
+  const {initPromoPanel}=await import('../auth/promo-popup.js');
+  const promoMemory={},promoStorage={get:async k=>({[k]:promoMemory[k]}),set:async values=>Object.assign(promoMemory,values),remove:async k=>{delete promoMemory[k]}};
+  const promoDocument=()=>{const doc=document.implementation.createHTMLDocument('Disposable promo form');doc.body.innerHTML='<details data-auth-panel><div class="account-content"><details data-auth-promo-panel><summary>Промокод</summary><form><input maxlength="64"><button type="submit">Активировать</button></form><p data-promo-note></p></details></div></details>';return doc};
+  let promoRequests=0;
+  for(const partial of ['PARTIAL_CODE','']){
+   const first=promoDocument(),root=first.querySelector('[data-auth-promo-panel]'),field=root.querySelector('input');
+   const firstController=initPromoPanel(()=>{promoRequests++;throw Error('unexpected redemption')},{document:first,storage:promoStorage});firstController.signed(true);await firstController.ready;
+   root.open=true;first.querySelector('[data-auth-panel]').open=true;field.dispatchEvent(new Event('focus'));field.value=partial;field.dispatchEvent(new Event('input'));
+   const reopened=promoDocument(),next=initPromoPanel(()=>{promoRequests++;throw Error('unexpected redemption')},{document:reopened,storage:promoStorage});next.signed(true);await next.ready;
+   check(reopened.querySelector('input').value===partial&&reopened.querySelector('[data-auth-promo-panel]').open&&reopened.querySelector('[data-auth-panel]').open,'partial/focused-empty promo restores real DOM independently');
+   next.signed(false);check(!promoMemory['celikom-promo-work-v1'],'logout clears promo draft');
+  }
+  check(promoRequests===0,'restoration never redeems a promo');
+  document.body.dataset.recoveryStep='separate account bonus rows';
   await until(()=>!q('[data-benefits-friend-rewards]').hidden,'shared friend balance');
   const song=q('[data-benefits-rewards]'),friend=q('[data-benefits-friend-rewards]');
   check(song.textContent.split(String.fromCharCode(10)).length===4&&friend.textContent.split(String.fromCharCode(10)).length===3,'separate category rows');
@@ -119,5 +135,6 @@ try{
   if(state?.result!=='pass')throw Error('Upload recovery browser: '+(state?.result||'no result at '+state?.step));
   const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(process.cwd(),'dist/layout-proof/upload-recovery.png'),Buffer.from(shot.data,'base64'));
  }finally{socket?.close();browser.kill('SIGTERM');await Promise.race([exited,new Promise(resolve=>setTimeout(resolve,1500))]);}
+ console.log('Native promo recovery PASS: real DOM recreated with partial/focused-empty field, account section reopened, no API requests, no welcome on ordinary startup');
  console.log('Native popup recovery: cancelled picker, another song, pending Start/Stop, stale reply, deadline unlock, fresh retry and actual content online/visible return with Stop/Original preservation PASS');
 }finally{await rm(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

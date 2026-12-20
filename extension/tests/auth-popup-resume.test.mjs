@@ -220,16 +220,18 @@ test('denied Start opens a red account action immediately; delayed status keeps 
 });
 
 
-test('signed-in welcome is universal for established, promo, paid and trial accounts',async()=>{
- const oldDocument=globalThis.document,oldChrome=globalThis.chrome;
- globalThis.chrome={};
+test('ordinary signed-in startup has no green welcome; real login has neutral one-time feedback',async()=>{
+ const oldDocument=globalThis.document,oldChrome=globalThis.chrome;globalThis.chrome={};
  try {
   for(const source of ['promo','subscription','trial']){
-   const fx=fakePopup();globalThis.document=fx.document;
-   initAuthPanel(async({action})=>action==='status'?{available:true,signedIn:true,user:{email:'a@example.org'},source}:{ok:true});
-   await tick();
-   assert.match(fx.nodes.get('note').textContent.replaceAll('\u00a0',' '),/Аккаунт подключён\. Нажмите «Старт», чтобы начать пользоваться CELIKOM\./);
-   assert.doesNotMatch(fx.nodes.get('note').textContent,/пробн/i);
+   const startup=fakePopup();globalThis.document=startup.document;
+   await initAuthPanel(async({action})=>action==='status'?{available:true,signedIn:true,user:{email:'a@example.org'},source}:{ok:true}).ready;
+   assert.equal(startup.nodes.get('note').textContent,'');assert.equal(startup.nodes.get('note').hidden,true);
+   const login=fakePopup();globalThis.document=login.document;
+   await initAuthPanel(async({action})=>action==='status'?{available:true,signedIn:false}:{ok:true,user:{email:'a@example.org'}}).ready;
+   login.nodes.get('email').value='a@example.org';login.nodes.get('password').value='longpassword123';login.nodes.get('form').fire('submit');await tick();
+   assert.match(login.nodes.get('note').textContent.replaceAll('\u00a0',' '),/Аккаунт подключён\. Нажмите «Старт», чтобы начать пользоваться CELIKOM\./);
+   assert.doesNotMatch(login.nodes.get('note').textContent,/пробн/i);
   }
  } finally {globalThis.document=oldDocument;globalThis.chrome=oldChrome}
 });

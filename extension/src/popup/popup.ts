@@ -954,12 +954,13 @@ const supportReady = initSupport({ send, getState: () => lastState });
 
 // Restore only deliberately edited work in the original browser action popup.
 const workDraft = createSessionDraft(chrome.storage?.session, "celikom-popup-work-v1");
-const workFields = ["[data-auth-promo-panel] input", "[data-support-description]", "[data-support-kind]", "[data-support-category]"];
+// Promo owns its immediate restore; it must not wait for song/support requests.
+const workFields = ["[data-support-description]", "[data-support-kind]", "[data-support-category]"];
 let workEdited = false, workRestoring = false, selectedDraftId = "";
 function savePopupWork(): void {
   if (!workEdited || workRestoring) return;
   const values = Object.fromEntries(workFields.map(selector => [selector, (document.querySelector<HTMLInputElement>(selector)?.value || "").slice(0, 2000)]));
-  const hasText = Boolean(values[workFields[0]] || values[workFields[1]]);
+  const hasText = Boolean(values[workFields[0]]);
   const authEditing = document.querySelector<HTMLElement>("[data-auth-panel]")?.dataset.authScreen !== "signed" &&
     ["password", "referral", "code", "recovery-email", "reset-code", "reset-password"].some(name => document.querySelector<HTMLInputElement>("[data-auth-" + name + "]")?.value);
   if (!hasText && !authEditing && !selectedDraftId) { void workDraft.clear(); return; }

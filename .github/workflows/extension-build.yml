@@ -8,7 +8,7 @@ on:
       - '.github/ci/celikom-extension-build-trigger.txt'
       - '.github/workflows/extension-build.yml'
       - 'scripts/test-audio-gain-browser.mjs'
-      - 'scripts/test-popup-workspace-browser.mjs'
+      - 'scripts/test-upload-recovery-browser.mjs'
       - 'extension/**'
       - 'package.json'
       - 'package-lock.json'
@@ -208,7 +208,7 @@ jobs:
         env:
           REQUIRE_BROWSER_AUDIO: '1'
         run: |
-          node scripts/test-popup-workspace-browser.mjs
+          node scripts/test-upload-recovery-browser.mjs
           node scripts/test-audio-gain-browser.mjs
 
       - name: Clean browser test runtime

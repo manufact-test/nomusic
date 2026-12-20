@@ -153,7 +153,7 @@ export function initAuthPanel(send) {
       if (content) content.scrollTop = 0;
     }
     if (next !== "login" && next !== "register" && suggestion) suggestion.hidden = true;
-    show(next === "signed" ? "Аккаунт подключён. Нажмите «Старт», чтобы начать пользоваться CELIKOM." : "");
+    show();
     saveWork();
   }
   const goodEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(v) && v.length <= 254;
@@ -258,6 +258,7 @@ export function initAuthPanel(send) {
       } else {
         await clearPending();
         pendingPassword = ""; pass.value = ""; view("signed", result.user);
+        show("Аккаунт подключён. Нажмите «Старт», чтобы начать пользоваться CELIKOM.");
       }
     });
   });
@@ -270,6 +271,7 @@ export function initAuthPanel(send) {
       await remember(result.user?.email);
       pendingPassword = ""; q("code").value = "";
       view("signed", result.user);
+      show("Аккаунт подключён. Нажмите «Старт», чтобы начать пользоваться CELIKOM.");
     });
   });
   q("resend").addEventListener("click", () => {
