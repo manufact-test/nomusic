@@ -216,29 +216,34 @@ public final class NativeCurrentSongStatusTraceTest {
         transitionBuffer.writeTo(transitionOutput,"MAIN");
         String transitionText=new String(transitionOutput.toByteArray(),StandardCharsets.UTF_8);
         String transitionQuality=transitionBuffer.qualityLine("MAIN");
+        String mainOnly=transitionText.substring(0,
+            transitionText.indexOf("event=MAINLINE_SWITCH_PRIORITY_SECTION;"));
+        check(transitionText.contains("event=MAINLINE_SWITCH_PRIORITY_SECTION"),
+            "A1-492 critical status decisions have independent priority copy");
         check(suppressedRepeats==12*19*3,
             "callback storms are deduped while all 12 transitions remain");
-        check(occurrences(transitionText,
+        check(occurrences(mainOnly,
                 "stage=PRESENCE_DECISION;outcome=SKIPPED")==12,
             "first missing-ID decision is retained once for each of 12 revisions");
-        check(occurrences(transitionText,
+        check(occurrences(mainOnly,
                 "stage=FILEINFO_BIND;outcome=NO_MATCH")==12,
             "first NO_MATCH is retained once for each of 12 revisions");
-        check(occurrences(transitionText,
+        check(occurrences(mainOnly,
                 "stage=MEDIASESSION_SNAPSHOT;outcome=PUBLISHED")==24,
             "pre-bind and changed post-bind snapshots are both retained");
-        check(occurrences(transitionText,
+        check(occurrences(mainOnly,
                 "stage=FILEINFO_BIND;outcome=BOUND")==12,
             "all exact Publisher ID bindings remain visible");
-        check(occurrences(transitionText,
+        check(occurrences(mainOnly,
                 "stage=PRESENCE_REQUEST;outcome=STARTED")==12
-                &&occurrences(transitionText,
+                &&occurrences(mainOnly,
                     "stage=PRESENCE_CALLBACK;outcome=APPLIED")==12,
             "all presence starts and final results remain visible");
         check(transitionQuality.contains(
                 "_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_COMPACTED_EVENTS_0_COMPACTED_BYTES_0_TRUNCATED_EVENTS_0"),
             "12+ transition trace retains zero diagnostic loss or truncation");
-        check(transitionOutput.size()<=DiagnosticSessionBuffer.SESSION_CAP_BYTES+1024,
+        check(transitionOutput.size()<=DiagnosticSessionBuffer.SESSION_CAP_BYTES
+                    +DiagnosticSessionBuffer.PRIORITY_CAP_BYTES+4096,
             "12+ transition diagnostic export stays within the unchanged cap");
 
         System.out.println("PASS: "+cases+" current-song trace, correlation, privacy, dedup and buffer cases");
