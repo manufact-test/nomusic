@@ -91,3 +91,30 @@ Success page preserved in the cloud browser for owner review. No ticket number
 was displayed. Do not claim a case ID, inbox acknowledgment, support reply, or
 delivery resolution. Await the actual Proton response on the agreed contact.
 UI corrections remain deferred; extension release stays0.4.111.
+
+## First message delivery confirmed —19:06 Moscow audit
+
+Owner supplied a screenshot of the first arriving CELIKOM message and asked which
+send it belonged to. No OTP from the screenshot was copied, compared, transmitted
+or stored, and no mail body/provider content endpoint was retrieved.
+
+Read-only audit3e591ecba6560b7f48ff27a9c901e306337d7a9f,
+run50647957966 job156282746846 PASS. Provider metadata contains exactly TWO
+distinct requests today for this recipient, not three:
+- First request15:24:47UTC /18:24:47Moscow. Matching message group now has a
+  delivered event16:03:02UTC /19:03:02Moscow, about38minutes after acceptance,
+  plus an opened event. Do not equate an open-tracking event with human reading.
+- Second request15:41:58UTC /18:41:58Moscow remains deferred in the observed log;
+  no delivered event for it as of16:06:06UTC /19:06:06Moscow.
+
+Thus the screenshot's arriving message corresponds to the FIRST send. Its
+10-minute validity expired before delivery; the later request also replaced its
+verification state. Latest second code expiry remains15:51:58UTC /18:51:58Moscow,
+so neither delayed original code should be represented as still valid.
+No resend, verification attempt, account change or UI/runtime change was made.
+One delayed delivery does not establish that the policy/latency problem is fixed.
+Proton support case5624374 still awaits a substantive answer.
+
+Owner broadened queued UI item3 to ALL forms/actions, not just registration:
+restore active step and non-secret draft data after popup closes while copying/
+working elsewhere. Keep corrections paused until owner explicitly resumes work.
