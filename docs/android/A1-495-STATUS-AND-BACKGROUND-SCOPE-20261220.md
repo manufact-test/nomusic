@@ -26,3 +26,11 @@
 
 ## Отложено
 Update Center, лицензии/публичный GitHub и **полная интеграция скачивания принятой APK с сайта** остаются в очереди; оплату не трогать. История версий и откатов: `CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
+
+
+## Фактический результат A1-495 24025620 (20.12.2026)
+
+- **Одна итоговая APK подписана:** `CELIKOM-A1-495-24025620-BACKGROUND-STATUS-STABLE-OWNER-CANDIDATE.apk`, размер 72 089 638 байт, versionCode 24025620.
+- **Подписанный исходник:** `912db04859785b414d94b40e32ced8d468d28e3a`. SHA256 APK: `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`. Owner signer SHA256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` (совпадает с прежней).
+- **Готовые проверки:** [validation 50653486677](https://github.com/manufact-test/nomusic/actions/runs/50653486677) SUCCESS, [prebuild 50653486661](https://github.com/manufact-test/nomusic/actions/runs/50653486661) SUCCESS, [private signing 50653559522](https://github.com/manufact-test/nomusic/actions/runs/50653559522) SUCCESS. Реальный APK в owner-private artifact ID `17377765560`; в ZIP ровно один APK, README, provenance, SHA256 sums и exact rollback manifest/full-index patches.
+- **Владельческая QA на HONOR 50 не проведена.** Проверить повторное открытие C уже прогретой «Моей волны», отдельные паузу/возобновление и блокировку/разблокировку, возвращение из фона, разные издания и Stop/Start. Только owner-фактический тест позволяет принять GO. Наблюдения о самопроизвольных рестартах/паузах не доказаны по доступным логам. Аудио/StopStart не переписаны.
