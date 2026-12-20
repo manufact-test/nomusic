@@ -5,17 +5,19 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 /**
- * Diagnostic export is not a consumer feature. Preserve the two verified
- * administrator email fingerprints from the previous CELIKOM Android policy.
+ * Diagnostic export is not a consumer feature. Administrator email
+ * fingerprints are private deployment configuration, never part of public code.
  * The caller MUST supply email, active status and user ID obtained from a
  * fresh authenticated /api/v1/auth/me response, never from local preferences.
  * An allowlisted email is NOT itself a session or playback entitlement.
  */
 final class NativeDiagnosticAccess {
-    private static final String[] ADMIN_EMAIL_SHA256 = {
-        "18e9af33bc55e691582e0495d6f9024611649a3342742ec7569cd565e28af572",
-        "50bc7e488885f21b0af751f8e2ed3bc622d3bc097c6541817c9ef742cdf7777e"
-    };
+    // Optional, private build-time configuration. Empty means no local diagnostic
+    // export allowlist, not a bypass of backend administrator authentication.
+    private static final String[] ADMIN_EMAIL_SHA256 =
+        BuildConfig.ADMIN_DIAGNOSTIC_EMAIL_SHA256.isEmpty()
+            ? new String[0]
+            : BuildConfig.ADMIN_DIAGNOSTIC_EMAIL_SHA256.split(",");
 
     private NativeDiagnosticAccess() {}
 
