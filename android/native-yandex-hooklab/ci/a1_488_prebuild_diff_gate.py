@@ -26,6 +26,7 @@ ALLOWED={
     JAVA+"NativeWindowSongPresence.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
     "android/native-yandex-hooklab/ci/test_a1_488_status.py",
+    "android/native-yandex-hooklab/ci/test_a1_405_status_trace_contract.py",
     "android/native-yandex-hooklab/ci/a1_488_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
     "docs/android/A1-488-EXACT-DIFF-AND-ROLLBACK-PROTOCOL-20261220.md",
