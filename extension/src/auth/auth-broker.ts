@@ -368,9 +368,9 @@ export function createAuthBroker(api, options = {}) {
               const friends = rewards.friend_rewards;
               for (const key of ["qualified_count", "earned_discount_percent", "available_discount_percent", "carried_discount_percent"])
                 if (!Number.isSafeInteger(friends?.[key]) || friends[key]<0) throw new Error("auth_unavailable");
-              if (friends.percent_per_friend!==10 || friends.monthly_cap_percent!==20 || friends.qualification!=="first_confirmed_payment"
+              if ((!Number.isSafeInteger(friends.percent_per_friend)||friends.percent_per_friend<1||friends.percent_per_friend>20) || friends.monthly_cap_percent!==20 || friends.qualification!=="first_confirmed_payment"
                   || friends.application_available!==false || friends.expiry_starts!=="payment" || friends.available_discount_percent>20
-                  || friends.earned_discount_percent!==friends.qualified_count*10
+                  || (friends.earned_discount_percent<friends.qualified_count||friends.earned_discount_percent>friends.qualified_count*20)
                   || friends.earned_discount_percent!==friends.available_discount_percent+friends.carried_discount_percent
                   || rewards.combined_monthly_cap_percent!==40
                   || rewards.combined_available_discount_percent!==Math.min(20,rewards.available_discount_percent)+friends.available_discount_percent)

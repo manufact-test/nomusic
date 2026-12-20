@@ -84,7 +84,7 @@ final class RewardService
             if($a['available_from']<=$today) $ready+=$amount;
             else {$future+=$amount;$next??=$a['available_from'];}
         }
-        $available=min($policy['max_discount_percent'],$ready);
+        $available=min(20,$policy['max_discount_percent'],$ready);
         $queued=$future+max(0,$ready-$available);
         if ($queued>0 && $ready>$available) $next=(new \DateTimeImmutable(substr($today,0,7).'-01'))->modify('+1 month')->format('Y-m-d');
         $q=$this->pdo->prepare("SELECT COUNT(*),COALESCE(SUM(discount_percent),0) FROM reward_ledger WHERE user_id=? AND grant_mode='automatic' AND status='approved'");

@@ -111,6 +111,7 @@ try {
         foreach(['moderator','viewer'] as $role) {
             expect($app->handle('GET','/admin',query:['tab'=>'rewards'],headers:$headers[$role])->status===403,'No finance read for '.$role);
             expect($app->handle('POST','/admin/rewards/action',headers:$headers[$role],body:'csrf='.$csrf[$role])->status===404,'No finance write for '.$role);
+            expect($app->handle('POST','/admin/rewards/referral-policy',headers:$headers[$role],body:'csrf='.$csrf[$role])->status===403,'No friend policy write for '.$role);
         }
         expect($app->handle('POST','/admin/rewards/action',headers:$headers['owner'],body:'csrf=bad')->status===404,'Manual route removed');
         $off=$config;$off['reward_eligibility_enabled']=false;

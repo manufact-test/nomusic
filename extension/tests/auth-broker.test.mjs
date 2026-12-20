@@ -362,6 +362,8 @@ test('shared friend balances are validated separately from songs and preserve ol
  fx.setFriends({friend_rewards:friends,combined_monthly_cap_percent:40,combined_available_discount_percent:40});
  let result=await fx.broker.perform('benefits');assert.equal(result.ok,true);assert.equal(result.rewards.friend_rewards.earned_discount_percent,50);
  assert.equal(result.rewards.earned_discount_percent,21,'existing song balance remains separate');
+ fx.setFriends({friend_rewards:{...friends,percent_per_friend:5,new_award_monthly_cap_percent:10},combined_monthly_cap_percent:40,combined_available_discount_percent:40});
+ assert.equal((await fx.broker.perform('benefits')).ok,true,'new settings do not invalidate historical ten-percent credits');
  fx.setFriends({friend_rewards:{...friends,available_discount_percent:30},combined_monthly_cap_percent:40,combined_available_discount_percent:50});
  assert.equal((await fx.broker.perform('benefits')).ok,false,'friend cap cannot borrow unused song capacity');
  fx.setFriends(null);assert.equal((await fx.broker.perform('benefits')).ok,true,'old service responses remain supported');

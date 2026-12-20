@@ -1,1 +1,1 @@
-0.4.110 shared bonus UI; align native popup check with accepted 0.4.109 non-destructive preparation.
+extension-0.4.110-shared-friend-policy-admin-20261220

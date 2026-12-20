@@ -1,3 +1,30 @@
+## Current candidate — editable friend rules and grouped admin history
+
+20 December 2026: owner confirmed editable friend percent/monthly cap, ONLY for
+new awards. This section supersedes earlier no-schema/staged implementation notes.
+Migration023 adds append-only friend rule versions; default10%/20%. Each first
+trusted paid receipt selects its effective historical rule, so settings changes
+cannot recalculate prior credits. Server-side limits retain separate category
+ceilings20% and combined40%. Referral rate/cap edit requires owner+CSRF+expected
+version and writes the existing audit log. No production data has been changed yet.
+
+Admin rewards now has separate song/friend settings. Each lazy-loaded account
+has two initially collapsed histories, За песни and За друзей; independent
+pagination retains account context. Friend-only accounts appear too. Existing
+song moderation/allocations remain intact. Shared rewards API has optional
+friend_rewards plus combined totals; the extension uses separate typographic
+rows. Legacy referrals response stays compatible with installed older clients.
+
+582 extension tests, local build, manifest validation, repository lint and security
+passed. Full PHP/MySQL and native-browser CI must run again for THIS expansion;
+previous 0c2647 source passed both but predates editable policy/admin changes.
+Owner delivery remains0.4.109. Do not approve any previous0.4.110 spool candidate.
+
+Actual paid checkout/redemption is not activated by this work. Genuine trusted
+first-payment evidence is required; registration, trial, and promo do not qualify.
+Windows and Android source/UI builds are untouched. Their separate chats should
+consume the optional fields documented in docs/api/REFERRAL-ACCOUNT-BONUSES.md.
+
 ## Implementation candidate — shared first-paid summary (not live yet)
 
 New ReferralBonusService is a READ-ONLY projection of existing trusted billing

@@ -163,6 +163,21 @@ final class AdminPanel
             }
         }
         if ($path==='/admin/rewards/action') return Response::json(404,['error'=>'not_found']);
+        if ($path==='/admin/rewards/referral-policy') {
+            if (!$this->rewardEligibilityEnabled) return Response::json(404,['error'=>'not_found']);
+            if ($admin['role']!=='owner') return Response::json(403,['error'=>'forbidden']);
+            if ($method!=='POST') return Response::json(405,['error'=>'method_not_allowed']);
+            $form=$this->form($headers,$body);
+            if (!AdminAuth::validCsrf($admin,$form['csrf']??null)) return Response::json(403,['error'=>'csrf_failed']);
+            $version=$this->positiveInt($form['version']??null);
+            $percent=$this->positiveInt($form['percent_per_friend']??null);$cap=$this->positiveInt($form['monthly_cap_percent']??null);
+            if (!$version||!$percent||!$cap) return Response::json(400,['error'=>'invalid_referral_bonus_policy']);
+            try {
+                (new \Celikom\Referral\ReferralBonusPolicyService($this->pdo))->configure($admin['id'],$version,$percent,$cap);
+                return new Response(303,['Location'=>'/admin?tab=rewards','Cache-Control'=>'no-store']);
+            } catch (\InvalidArgumentException) { return Response::json(400,['error'=>'invalid_referral_bonus_policy']); }
+              catch (\DomainException) { return Response::json(409,['error'=>'stale_referral_bonus_policy']); }
+        }
         if ($path==='/admin/rewards/policy') {
             if (!$this->rewardEligibilityEnabled) return Response::json(404,['error'=>'not_found']);
             if ($admin['role']!=='owner') return Response::json(403,['error'=>'forbidden']);
@@ -178,6 +193,7 @@ final class AdminPanel
                     if ($value===null) throw new \InvalidArgumentException('invalid_reward_policy');
                     $values[$key]=$value;
                 }
+                if($values['upload_discount_percent']>20||$values['max_discount_percent']>20) throw new \InvalidArgumentException('invalid_reward_policy');
                 (new \Celikom\Reward\RewardPolicyService($this->pdo))->configure($admin['id'],$version,$values);
                 return new Response(303,['Location'=>'/admin?tab=rewards','Cache-Control'=>'no-store']);
             } catch (\InvalidArgumentException) {
@@ -611,7 +627,7 @@ final class AdminPanel
             'audit' => $this->auditLog($query),
             'overview' => $this->overview($query),
             'billing' => $this->billingOverview($query),
-            'rewards' => (new \Celikom\Reward\RewardAdminView($this->pdo))->render($admin['csrf'], $this->positiveInt($query['page']??null) ?: 1, ($query['edit']??null)==='1', $this->positiveInt($query['account']??null) ?: 0, $this->positiveInt($query['song_page']??null) ?: 1),
+            'rewards' => (new \Celikom\Reward\RewardAdminView($this->pdo))->render($admin['csrf'], $this->positiveInt($query['page']??null) ?: 1, ($query['edit']??null)==='1', $this->positiveInt($query['account']??null) ?: 0, $this->positiveInt($query['song_page']??null) ?: 1, ['songs_open'=>array_key_exists('song_page',$query),'friend_edit'=>($query['referral_edit']??null)==='1','friends_open'=>array_key_exists('friend_page',$query),'friend_page'=>$this->positiveInt($query['friend_page']??null) ?: 1]),
             default => $this->uploads($admin, $csrf, $query),
         };
     }

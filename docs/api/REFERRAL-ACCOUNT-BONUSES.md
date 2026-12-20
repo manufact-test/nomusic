@@ -70,3 +70,32 @@ Production rollout needs current backup/isolated restore and append-only migrati
 No runtime server changes, financial grants or production DB queries occurred
 while identifying this gap. Owner release remains0.4.109;0.4.110 source is staged,
 not delivered. No customer/Store publication authorized.
+
+
+## Editable friend rules (owner confirmation, 20 December 2026)
+
+Admin fields percent_per_friend and monthly_cap_percent default to10 and20.
+Bounds:1 <= percent <= monthly cap <=20. Saving appends an immutable version;
+only first trusted payment receipts after its effective_at use that version.
+Earlier earned percentages and their allocation caps remain unchanged.
+Migration023 is required before deploying the new service/admin view.
+
+GET /api/v1/rewards preserves all existing song fields and adds optional:
+- friend_rewards: qualified_count, earned_discount_percent,
+  available_discount_percent, carried_discount_percent, schedule[{month,percent}].
+- friend_rewards.percent_per_friend: current rule for NEW qualifications; DO NOT
+  multiply it by qualified_count to reconstruct historical credit.
+- friend_rewards.monthly_cap_percent: hard category ceiling20;
+  new_award_monthly_cap_percent: currently configured cap for NEW awards;
+  policy_version: current immutable version.
+- combined_available_discount_percent: sum of current song/friend availability;
+  combined_monthly_cap_percent:40.
+- qualification:first_confirmed_payment, expiry_starts:payment,
+  application_available:false until actual payment redemption integration.
+
+Windows/Android integration: read the same own-account bearer-scoped rewards
+endpoint; render song and friend current/carry balances in separate rows. Handle
+older servers without friend_rewards without inventing a zero confirmed balance.
+Clear both categories on logout/account switch. Keep existing /referrals legacy
+qualification fields unchanged; referral registration count is not paid count.
+Their installed UIs were not changed or tested as part of this extension release.

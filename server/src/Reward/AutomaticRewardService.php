@@ -21,7 +21,7 @@ final class AutomaticRewardService
         // The caller has locked policy before catalog. Serialize all rewards for this account.
         $q=$this->pdo->prepare('SELECT id FROM users WHERE id=? FOR UPDATE');$q->execute([$credit['user_id']]);
         if (!$q->fetchColumn()) throw new \DomainException('reward_account_missing');
-        $cap=(int)$policy['max_discount_percent'];$remaining=(int)$policy['upload_discount_percent'];
+        $cap=min(20,(int)$policy['max_discount_percent']);$remaining=(int)$policy['upload_discount_percent'];
         $now=$this->pdo->query('SELECT UTC_TIMESTAMP(6)')->fetchColumn();
         $local=(new \DateTimeImmutable($now,new \DateTimeZone('UTC')))->setTimezone(\Celikom\Support\MoscowTime::zone());
         $month=$local->modify('first day of this month')->setTime(0,0);

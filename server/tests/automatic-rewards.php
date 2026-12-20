@@ -45,6 +45,16 @@ try {
         expect(str_contains($html,'Изменить') && !str_contains($html,'Причина') && !str_contains($html,'name="enabled"') && !str_contains($html,'max_reward_per_month'),'No redundant controls');
         expect($app->handle('POST','/admin/rewards/action',headers:$headers,body:'action=approve')->status===404,'No second approval route');
     });
+    run('Friend settings are editable independently with owner CSRF and optimistic version checks',function()use($app,$headers,$csrf,$pdo):void{
+        $policy=new \Celikom\Referral\ReferralBonusPolicyService($pdo);$before=$policy->read();
+        $form=http_build_query(['csrf'=>$csrf,'version'=>$before['version'],'percent_per_friend'=>7,'monthly_cap_percent'=>14]);
+        expect($app->handle('POST','/admin/rewards/referral-policy',headers:$headers,body:$form)->status===303,'Independent friend settings save');
+        expect($policy->read()['percent_per_friend']===7,'New friend percentage stored');
+        expect($app->handle('POST','/admin/rewards/referral-policy',headers:$headers,body:$form)->status===409,'Stale friend form cannot overwrite');
+        expect($app->handle('POST','/admin/rewards/referral-policy',headers:$headers,body:'csrf=bad')->status===403,'Friend settings require CSRF');
+        $html=$app->handle('GET','/admin',query:['tab'=>'rewards','referral_edit'=>'1'],headers:$headers)->body;
+        expect(str_contains($html,'name="percent_per_friend"')&&str_contains($html,'name="monthly_cap_percent"'),'Separate editable friend controls');
+    });
     run('Seven approved songs award 21 percent automatically, 20 now and one next month',function()use($create,$users,$pdo,$storage,$reward,$admin):void {
         for($i=0;$i<7;$i++) {
             $id=$create($users[0]);(new ModerationService($pdo,$storage,$reward))->replacement($admin,$id,'approve','isolated song approval',0,true);
@@ -118,6 +128,7 @@ try {
         expect(strpos($html,'Аккаунт #'.$users[1].' ·')<strpos($html,'Аккаунт #'.$users[0].' ·'),'New contribution moves its account to top');
         // 2 existing contributions + 19 new songs: bounded detail, exact own scope.
         expect(substr_count($html,'class="reward-card"')===21,'Only selected account songs expand');
+        expect(str_contains($html,'<details data-reward-songs>')&&str_contains($html,'<details data-reward-friends>'),'Song and friend histories start as separate collapsed groups');
         expect(!str_contains($html,'<script>auto</script>') && str_contains($html,'&lt;script&gt;auto&lt;/script&gt;'),'Song metadata remains escaped');
         for($i=0;$i<6;$i++) {
             $id=$create($users[1]);(new ModerationService($pdo,$storage,$reward))->replacement($admin,$id,'approve','song pagination fixture',0,true);
@@ -167,6 +178,7 @@ try {
     foreach($assets as $id) $pdo->prepare('DELETE FROM audio_assets WHERE id=?')->execute([$id]);
     foreach($tracks as $id) $pdo->prepare('DELETE FROM tracks WHERE id=?')->execute([$id]);
     foreach($users as $id) {$pdo->prepare('DELETE FROM user_email_security WHERE user_id=?')->execute([$id]);$pdo->prepare('DELETE FROM users WHERE id=?')->execute([$id]);}
+    $pdo->prepare('DELETE FROM referral_bonus_policy WHERE configured_by_admin_id=?')->execute([$admin]);
     $pdo->prepare('DELETE FROM admins WHERE id=?')->execute([$admin]);
     $pdo->prepare('UPDATE reward_policy SET enabled=?,upload_discount_percent=?,max_discount_percent=?,max_reward_per_month=?,validity_days=?,version=? WHERE id=1')->execute(array_map(static fn($key)=>$original[$key],['enabled','upload_discount_percent','max_discount_percent','max_reward_per_month','validity_days','version']));
     foreach($keys as $key) $storage->delete($key);
