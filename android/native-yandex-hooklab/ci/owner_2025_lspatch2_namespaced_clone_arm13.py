@@ -79,6 +79,7 @@ A1_489_BRANCH="work/android-a1-489-status-resolution-20261220"
 A1_491_BRANCH="fix/android-a1-491-floki-catalogue-identity-20261220"
 A1_492_BRANCH="fix/android-a1-492-diagnostics-krylya-20261220"
 A1_493_BRANCH="fix/android-a1-493-status-benefits-coldstart-20261220"
+A1_494_BRANCH="fix/android-a1-494-unified-20261220"
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
 if not VERSION.isascii() or not VERSION.isdigit() or int(VERSION)<24025542:
@@ -800,6 +801,7 @@ def run(xapk):
                 (A1_491_BRANCH, 24025616),
                 (A1_492_BRANCH, 24025617),
                 (A1_493_BRANCH, 24025618),
+                (A1_494_BRANCH, 24025619),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
