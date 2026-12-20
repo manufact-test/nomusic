@@ -34,9 +34,9 @@ try{
  let port;for(let i=0;i<100&&!port;i++){try{port=(await readFile(join(dir,'profile/DevToolsActivePort'),'utf8')).split('\n')[0]}catch{}if(!port)await pause(50)}check(port,'debug port');
  const targets=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());const target=targets.find(t=>t.type==='page');check(target,'page');
  socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject});
- let id=0;const pending=new Map();socket.onmessage=event=>{const m=JSON.parse(event.data),p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)};
- const call=(method,params={})=>new Promise((resolve,reject)=>{const seq=++id,timer=setTimeout(()=>reject(Error('CDP timeout '+method)),10000);pending.set(seq,{resolve,reject,timer});socket.send(JSON.stringify({id:seq,method,params}))});
- const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
+ let step='initial document';let id=0;const pending=new Map();socket.onmessage=event=>{const m=JSON.parse(event.data),p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)};
+ const call=(method,params={})=>new Promise((resolve,reject)=>{const seq=++id,timer=setTimeout(()=>reject(Error('CDP timeout '+method+' at '+step)),10000);pending.set(seq,{resolve,reject,timer});socket.send(JSON.stringify({id:seq,method,params}))});
+ const evaluate=async expression=>{step=expression.slice(0,120);const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:false});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
  const until=async(expression,label)=>{for(let i=0;i<100;i++){if(await evaluate(expression))return;await pause(50)}throw Error('Popup draft timeout '+label)};
  const reopen=async()=>{await call('Page.navigate',{url:'about:blank'});await call('Page.navigate',{url});await until(`!!document.querySelector('[data-auth-panel]')?.dataset.authScreen`,'reopened document')};
  await until(`document.querySelector('[data-auth-panel]')?.dataset.authScreen==='login'`,'login');
