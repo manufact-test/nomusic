@@ -114,6 +114,7 @@ REQUIRED |= {
     ".github/workflows/android-a1-493-owner-private.yml",
 }
 ALLOWED |= {
+    "docs/android/A1-494-24025618-NOGO-RESTORE-MY-WAVE-BEFORE-CATALOGUE-AND-BENEFITS-HANDOFF-20261220.md",
     ".github/workflows/android-a1-494-owner-private.yml",
     ".github/workflows/android-a1-494-validation.yml",
     "android/native-yandex-hooklab/ci/a1_494_prebuild_diff_gate.py",
