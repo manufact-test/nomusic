@@ -567,6 +567,54 @@ final class NativeWindowSongPresence {
      * Bounded status-only fanout avoids that UI delay, with no audio hook,
      * writable endpoint, source identity, or approval semantics changed.
      */
+    /**
+     * A1-493: one authenticated status-only HTTP read for all edition-safe
+     * candidates. On an older Floki deployment (404/400), keep the proven
+     * A1-492 local resolver. No candidate becomes an audio grant or a trusted
+     * publisher ID until the server confirms the unique catalogue identity.
+     */
+    static String metadataBatchStatusPath(String[] paths) {
+        if(paths==null||paths.length<2||paths.length>36)return null;
+        final String prefix="tracks/version-status-by-metadata?service=yandex&";
+        for(String path:paths)if(path==null||!path.startsWith(prefix)
+                ||path.indexOf('\n')>=0||path.indexOf('\r')>=0)return null;
+        byte[] bytes=String.join("\n",paths).getBytes(
+            java.nio.charset.StandardCharsets.UTF_8);
+        if(bytes.length>5800)return null;
+        String encoded=java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(bytes);
+        if(encoded.length()>7800)return null;
+        return "tracks/version-status-by-metadata-batch?service=yandex&candidates="
+            +encoded;
+    }
+
+    static void resolveMetadataBatched(MetadataTransport transport,String title,
+            String artist,String album,long durationMs,MetadataReply reply) {
+        Objects.requireNonNull(transport);Objects.requireNonNull(reply);
+        String[] paths=metadataStatusPaths(title,artist,album,durationMs);
+        String batch=metadataBatchStatusPath(paths);
+        if(batch==null) {
+            new MetadataFanout(transport,paths,reply).start();
+            return;
+        }
+        java.util.concurrent.atomic.AtomicBoolean delivered=
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+        try {
+            transport.get(batch,(publisherId,status,error)->{
+                if(!delivered.compareAndSet(false,true))return;
+                if("http_404".equals(error)||"http_rejected".equals(error)) {
+                    // Safe compatibility with Floki prior to the new route.
+                    new MetadataFanout(transport,paths,reply).start();
+                } else {
+                    reply.done(publisherId,status,error);
+                }
+            });
+        } catch(RuntimeException failure) {
+            if(delivered.compareAndSet(false,true))
+                new MetadataFanout(transport,paths,reply).start();
+        }
+    }
+
     static void resolveMetadata(MetadataTransport transport,String title,String artist,
             String album,long durationMs,MetadataReply reply) {
         Objects.requireNonNull(transport);
