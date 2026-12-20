@@ -50,3 +50,8 @@
 - Обязательный append-only журнал: `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
 
 **СТОП:** задача пользователя на этом этапе — ознакомиться с историей перед отдельным описанием большого нюанса. Не собирать новую APK, не исправлять историю и не придумывать решение заранее.
+
+
+## 20.12.2026 — новое owner evidence после принятия A1-486
+
+По трём скриншотам уже загруженных песен с ложным «ещё не загружена» и одному скриншоту системной шторки с лишними кнопками произведён **только read-only разбор**, без изменений исходников и APK. Основной технический отчёт: [A1-487 owner false NONE + notification CTA forensics](A1-487-OWNER-3-FALSE-NONE-NOTIFICATION-CTA-FORENSICS-20261220.md). Суть: нотификация безусловно показывает действия при signedIn, а статусный fallback после `NOT_INDEXED` допускает `NONE/CTA_S1_U1` по неаттестованному числовому MediaSession ID. Production catalog metadata и ID трёх песен пока не сверены, поэтому точные field-level mismatches не заявлять. GOLDEN v24025612 не менялся.
