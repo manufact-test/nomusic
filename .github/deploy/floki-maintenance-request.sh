@@ -14,7 +14,7 @@ new_bytes=new_source.encode('utf-8')
 def blob(path):
     return subprocess.check_output(['/usr/bin/git','hash-object',str(path)],text=True).strip()
 def git_blob(data):
-    return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\\0'+data).hexdigest()
+    return hashlib.sha1(b'blob '+str(len(data)).encode()+bytes([0])+data).hexdigest()
 assert git_blob(new_bytes)=='dcd5420d5470c254f584adefdb50863847f83422','A1497_REVIEWED_SOURCE_SHA'
 current=source.lstat()
 assert stat.S_ISREG(current.st_mode) and current.st_uid==0 and not current.st_mode&0o022,'A1497_ROOT_FILE_UNSAFE'
