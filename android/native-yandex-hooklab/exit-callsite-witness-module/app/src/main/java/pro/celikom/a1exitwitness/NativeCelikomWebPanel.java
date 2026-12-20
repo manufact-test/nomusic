@@ -210,6 +210,12 @@ final class NativeCelikomWebPanel {
                             response.done(id,status,lookupError);
                         },trace);
                     },title,artist,album,durationMs,(id,status,error)->{
+                        long elapsed=Math.max(0L,android.os.SystemClock.elapsedRealtime()
+                            -trace.startedAtElapsedMs);
+                        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,
+                            "METADATA_FANOUT_SUMMARY",
+                            error==null||error.isEmpty()?"COMPLETED":"INCOMPLETE",
+                            elapsed,"HTTP_PROBES_"+attempts[0]);
                         reply.done(id,status,error);
                         traceWindowReply(trace,requestGeneration,"METADATA_RESOLUTION",
                             status,error,id);
@@ -237,8 +243,9 @@ final class NativeCelikomWebPanel {
         String outcome=error!=null&&!error.isEmpty()&&!semanticUnknown
             ?"FAILED":status==null?"FAILED":status.toUpperCase(java.util.Locale.ROOT);
         String traceReason=error==null||error.isEmpty()?"STATUS_ONLY":error;
-        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,0L,
-            traceReason);
+        ExitCallsiteWitness.emitCustomerSongStatusTrace(trace,stage,outcome,
+            Math.max(0L,android.os.SystemClock.elapsedRealtime()
+                -trace.startedAtElapsedMs),traceReason);
         NativeCurrentSong.State current=songState.state();
         boolean applied=windowPresence.generation()==requestGeneration
             &&current.ownerEpoch==trace.ownerEpoch&&current.revision==trace.revision
