@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Build the pinned upstream LSPatch source archive for a CELIKOM owner review.
-# NOT a complete corresponding-source bundle for the CELIKOM Android APK.
+# Generate the pinned LSPatch / Vector source archive, including nested dependencies.
 set -euo pipefail
 
 LSPATCH_SHA=0dc50f42503711b14f5e2bb217c2bdd6321ce5be
@@ -59,5 +58,4 @@ tar --exclude='*/.git' --exclude='*/.git/**' -C "$tmp" -czf "$archive" lspatch
 archive_basename=$(basename -- "$archive")
 (cd "$out" && sha256sum "$archive_basename" > "$archive_basename.sha256")
 printf '%s\n' "UPSTREAM_LSPATCH_ARCHIVE_CREATED" \
-  "This archive alone does NOT complete CELIKOM Corresponding Source." \
   "$archive"

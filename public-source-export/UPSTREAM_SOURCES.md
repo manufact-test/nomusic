@@ -19,10 +19,18 @@ LSPatch contains Vector as a Git submodule. Vector contains the following pinned
 | `external/apache/commons-lang` | `e66ad3dd2e8538e24940d97179c960a60dd25495` |
 | `external/axml/manifest-editor` | `c238e28f3a1a0275c38945aa4f646b065d3f5889` |
 
+LSPlant also includes the following recursively pinned submodules:
+
+| Nested path under Vector | Pinned commit |
+| --- | --- |
+| `external/lsplant/docs/doxygen-awesome-css` | `df88fe4fdd97714fadfd3ef17de0b4401f804052` |
+| `external/lsplant/lsplant/src/main/jni/external/dex_builder` | `ac7fb2230954ee311808bad469b0db501f31bfb8` |
+| `external/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap` | `0cd57d29a959256ed66b2afdd1009928fc625d09` |
+
 For the pinned complete upstream source archive and original build files, run:
 
 ```sh
 bash tools/build-lspatch-source-bundle.sh ./source-archives
 ```
 
-The generated `lspatch-v1.2-487-upstream-source.tar.gz` must be included in the eventual appropriate source delivery, or complete equivalent access must be offered as required by GPLv3. **Pointers and scripts by themselves are not a completed source delivery.** The current review folder is deliberately not release-approved.
+Include the generated source archive with an applicable source distribution, or provide other complete source access in accordance with GPLv3. Source links and a fetch script alone do not automatically satisfy this requirement.

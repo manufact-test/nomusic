@@ -30,12 +30,12 @@ WATCH = (
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".java", ".kt", ".kts", ".xml",
                  ".py", ".sh", ".gradle", ".properties", ".yml", ".yaml",
                  ".toml", ".c", ".h", ".patch", ".diff", ".license", ".list", ".prop"}
-IDENTITY_PATTERN = re.compile(r"manufactory|manufact[\\s._/-]*test|\\bmanufact\\b|мануфакт", re.IGNORECASE)
+IDENTITY_PATTERN = re.compile(r"(?:manufactory|manufact[\s._/-]*test|\bmanufact\b|мануфакт)", re.IGNORECASE)
 # All public-facing files must be portable and must not identify a local Git
 # user, personal home account, or a development commit in the old repository.
-LOCAL_USER_PATH = re.compile(r"(?i)(?:[a-z]:\\\\(?:users|documents and settings)\\\\[^\\\\\\s/]+|/(?:users|home)/[a-z0-9._-]+/)")
+LOCAL_USER_PATH = re.compile(r"(?i)(?:[A-Z]:\\(?:Users|Documents and Settings)\\[^\\/\s]+|/(?:users|home)/[a-z0-9._-]+/)")
 OLD_PROJECT_COMMIT = re.compile(r"912db04859785b414d94b40e32ced8d468d28e3a")
-EMAIL_ADDRESS = re.compile(r"(?i)\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b")
+EMAIL_ADDRESS = re.compile(r"\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b", re.IGNORECASE)
 
 
 
@@ -107,12 +107,13 @@ def check_export(directory: Path) -> list[str]:
         if OLD_PROJECT_COMMIT.search(content):
             failures.append(f"OLD_DEVELOPMENT_SOURCE_COMMIT_IN_EXPORT:{rel}")
 
-        if rel.parts and rel.parts[0] == "src":
-            if EMAIL_ADDRESS.search(content):
-                failures.append(f"EMAIL_ADDRESS_IN_OWN_SOURCE:{rel}")
-            if re.search(r"(?i)(https?://[^\\s'\"<>]*?(?:manufactory|manufact-test)[^\\s'\"<>]*)", content):
-                failures.append(f"DEVELOPMENT_REPOSITORY_URL_IN_SOURCE:{rel}")
-
+        if rel.parts and rel.parts[0] != "LICENSES":
+            for address in EMAIL_ADDRESS.findall(content):
+                if not (rel.as_posix() == "README.md"
+                        and address == "celikom.music@proton.me"):
+                    failures.append(f"UNAPPROVED_EMAIL_IN_EXPORT:{rel}")
+        if "compliance/android" in content or "native-yandex-hooklab" in content:
+            failures.append(f"INTERNAL_PROJECT_PATH_IN_EXPORT:{rel}")
         if re.search(r"(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", content):
             failures.append(f"SECRET_PATTERN_IN_EXPORT:{rel}")
     return failures
@@ -122,7 +123,7 @@ def check_export(directory: Path) -> list[str]:
 def release_gate(directory: Path) -> list[str]:
     """Fail closed: technical prerequisites only, never a legal opinion."""
     failures = check_export(directory)
-    manifest_path = directory / "SOURCE_MANIFEST.json"
+    manifest_path = ROOT / "compliance/android/SOURCE_RELEASE_REVIEW.json"
     if not manifest_path.is_file():
         return failures + ["RELEASE_MANIFEST_MISSING"]
     try:

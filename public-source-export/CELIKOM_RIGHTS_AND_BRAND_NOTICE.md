@@ -6,4 +6,4 @@ The CELIKOM name, distinctive logo and source-identifying marks are not licensed
 
 This notice does **not** restrict any right granted under GNU GPLv3 or another applicable open-source license, including copying, modification, redistribution and commercial use of covered code. CELIKOM's independent assets, infrastructure and services are not licensed by this source notice.
 
-This directory is a source-review candidate, not an approved complete Corresponding Source release.
+This notice does not modify the license terms of any upstream software.

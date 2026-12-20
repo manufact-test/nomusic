@@ -6,6 +6,7 @@ on:
       - chore/android-source-license-audit-20261220
     paths:
       - 'public-source-export/**'
+      - 'compliance/android/SOURCE_RELEASE_REVIEW.json'
       - '.github/workflows/android-upstream-source-review-bundle.yml'
 permissions:
   contents: read
@@ -31,7 +32,7 @@ jobs:
           import json
           root=Path("public-source-export")
           expected={
-              "README.md", "SOURCE_MANIFEST.json", "UPSTREAM_SOURCES.md",
+              "README.md", "UPSTREAM_SOURCES.md",
               "THIRD_PARTY_NOTICES.md", "CELIKOM_RIGHTS_AND_BRAND_NOTICE.md",
               "LICENSES/GPL-3.0.txt", "LICENSES/Apache-2.0.txt",
               "tools/build-lspatch-source-bundle.sh"
@@ -39,11 +40,11 @@ jobs:
           actual={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
           assert actual==expected, {"unexpected":sorted(actual-expected),"missing":sorted(expected-actual)}
           assert not any(p.suffix in (".java",".py",".apk",".jar",".dex",".keystore",".jks") for p in root.rglob("*") if p.is_file())
-          manifest=json.loads((root/"SOURCE_MANIFEST.json").read_text())
+          manifest=json.loads(Path("compliance/android/SOURCE_RELEASE_REVIEW.json").read_text())
           assert manifest["release_gate"]=="BLOCK"
           assert manifest["module_license_scope"]=="UNRESOLVED"
           assert manifest["celikom_module"]["source_in_candidate"] is False
-          print("PATCH_SOURCE_REVIEW_SCOPE_ONLY_NOT_COMPLETE_GPL_RELEASE")
+          print("PATCH_SOURCE_CANDIDATE_NOT_APPROVED")
           PY
       - name: Fetch exact upstream GPL source and pinned nested dependencies
         shell: bash
@@ -62,11 +63,13 @@ jobs:
           python3 - "$dest" <<'PY'
           import hashlib, json, pathlib, re, sys, tarfile
           root=pathlib.Path(sys.argv[1])
-          manifest=json.loads((root/"SOURCE_MANIFEST.json").read_text())
+          manifest=json.loads(pathlib.Path("compliance/android/SOURCE_RELEASE_REVIEW.json").read_text())
           assert manifest["release_gate"]=="BLOCK"
           assert manifest["corresponding_source_complete"] is False
           assert manifest["publication_authorized"] is False
           assert manifest["privacy_review"]["publication_privacy_approved"] is False
+          assert manifest["privacy_review"]["public_contact_email"] == "celikom.music@proton.me"
+          assert not (root/"SOURCE_MANIFEST.json").exists()
           forbidden=re.compile(r"manufactory|manufact[\s._/-]*test|\bmanufact\b|мануфакт",re.I)
           for p in root.rglob("*"):
               if not p.is_file(): continue
@@ -76,6 +79,13 @@ jobs:
                   try: body=p.read_text("utf-8")
                   except UnicodeError: raise SystemExit("NON_TEXT_EXPORT")
                   if forbidden.search(body): raise SystemExit("PERSONAL_IDENTITY_CONTENT")
+          for p in root.rglob("*"):
+              if not p.is_file() or "LICENSES" in p.parts or p.suffix == ".gz": continue
+              body=p.read_text("utf-8").lower()
+              for address in re.findall(r"\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b", body):
+                  if not (p.relative_to(root).as_posix()=="README.md"
+                          and address == "celikom.music@proton.me"):
+                      raise SystemExit("UNAPPROVED_EMAIL_IN_BUNDLE")
           archives=list((root/"upstream").glob("*.tar.gz"))
           assert len(archives)==1
           checksum_file=archives[0].with_name(archives[0].name+".sha256")

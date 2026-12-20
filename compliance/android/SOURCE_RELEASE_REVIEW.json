@@ -32,7 +32,9 @@
   "required_build_install_materials_verified": false,
   "privacy_review": {
     "direct_identifiers_automated_check": "REQUIRED",
-    "publication_privacy_approved": false
+    "publication_privacy_approved": false,
+    "public_contact_email": "celikom.music@proton.me",
+    "new_repository_commit_identity_review": "PENDING"
   },
   "pending": [
     "MODULE_SOURCE_REQUIRED_UNDER_CONSERVATIVE_COMBINED_WORK_ANALYSIS",

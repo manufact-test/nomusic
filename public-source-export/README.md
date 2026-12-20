@@ -1,25 +1,25 @@
-# CELIKOM — LSPatch / Vector source materials
+# CELIKOM — LSPatch / Vector Source
 
-**Review candidate only — not approved for public release.**
+Source materials for the LSPatch / Vector patch framework used by CELIKOM.
 
-This directory is intentionally restricted to the GPLv3-licensed patch framework and necessary upstream source information. It is not a copy of the CELIKOM development repository or a complete CELIKOM client source tree.
+## Versions and source
 
-## Included
+- LSPatch **v1.2-487** — commit `0dc50f42503711b14f5e2bb217c2bdd6321ce5be`.
+- Vector — commit `e00c5c5038bbcc14e0b382ab893301d6993e6989`.
+- Nested dependency revisions are listed in [UPSTREAM_SOURCES.md](UPSTREAM_SOURCES.md).
 
-- LSPatch v1.2-487 and Vector core: exact revisions in `UPSTREAM_SOURCES.md`.
-- Complete license texts and attribution in `LICENSES/` and `THIRD_PARTY_NOTICES.md`.
-- `tools/build-lspatch-source-bundle.sh`: obtains the pinned upstream tree, recursively includes nested source dependencies and original build materials, checks revisions, and creates a source archive.
-- CELIKOM original documentation copyright and trademark notice.
-- `SOURCE_MANIFEST.json`: explicit review status.
+The upstream source archive contains the original source code, build scripts, Git submodules, licenses and copyright notices. To prepare it, run from this directory:
 
-The upstream source archive is generated separately by the review workflow; **it is not contained in this Git directory**. The script and links alone are not a substitute for delivering the complete matching Corresponding Source to recipients when required by GPLv3.
+```sh
+bash tools/build-lspatch-source-bundle.sh ./source-archives
+```
 
-## Excluded from this candidate
+This generates `source-archives/lspatch-v1.2-487-upstream-source.tar.gz` and its SHA-256 checksum. Include the complete archive with the appropriate source distribution; source links and a fetch script alone are not necessarily sufficient.
 
-CELIKOM Android-module Java sources, generated sources and related build inputs are **not included in this narrow review candidate**. This is **not a legally approved exclusion**. Based on the actual embedded runtime loading and hook callbacks, the conservative GPL combined-work treatment requires them in a future complete source delivery unless a defensible independent-work determination or applicable additional permission is established. The review candidate **must not be published as a complete GPL disclosure**. Independent service infrastructure, credentials, signing keys, and unrelated development history are not part of this source candidate.
+## Licenses
 
-## Before distribution
+LSPatch and Vector: GNU GPLv3. See [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [CELIKOM_RIGHTS_AND_BRAND_NOTICE.md](CELIKOM_RIGHTS_AND_BRAND_NOTICE.md). The full upstream archive retains the original notices for its dependencies.
 
-Determine the actual GPL combined-work boundary, verify whether additional CELIKOM source or build/install scripts are required, complete all nested dependency license notices, provide the real matching source archive, and align the source with the released binary. The release gate stays **BLOCK** until those checks are done and the owner explicitly approves release.
+## Licensing and compliance contact
 
-© 2026 CELIKOM for original documentation. All third-party copyright and GPL rights are preserved.
+CELIKOM respects the rights of open-source copyright holders and aims to address any good-faith licensing concerns promptly. For licensing questions or suspected non-compliance, please contact **celikom.music@proton.me**. We will review the concern and work cooperatively to resolve any confirmed issue.

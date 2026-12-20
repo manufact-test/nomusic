@@ -37,4 +37,4 @@ The recursive source archive additionally retains these pinned third-party mater
 
 Exact commit pins are specified in `UPSTREAM_SOURCES.md`. Original third-party license texts, additional notices and copyright statements remain within the corresponding pinned source tree. This short index does not replace them. The Apache-2.0 text is also supplied in `LICENSES/Apache-2.0.txt`.
 
-**Review only.** Transitive license completeness, required build/install materials and the GPL combined-work scope still require final review before an approved Corresponding Source delivery.
+The original upstream source archives retain all applicable licenses, copyright statements and notices. This summary does not replace them.

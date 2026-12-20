@@ -37,6 +37,31 @@ class SourceAuditTests(unittest.TestCase):
         self.assertFalse(list(root.rglob("*.py")))
         self.assertEqual(audit.check_export(root), [])
 
+    def test_official_contact_allowed_in_readme(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "README.md").write_text(
+                "Compliance: celikom.music@proton.me\n", encoding="utf-8")
+            self.assertEqual(audit.check_export(Path(d)), [])
+
+    def test_unapproved_email_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "README.md").write_text(
+                "Email: dev.personal@example.org\n", encoding="utf-8")
+            self.assertIn("UNAPPROVED_EMAIL_IN_EXPORT:README.md",
+                          audit.check_export(Path(d)))
+
+    def test_internal_paths_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "README.md").write_text(
+                "See compliance/android for details\n", encoding="utf-8")
+            self.assertIn("INTERNAL_PROJECT_PATH_IN_EXPORT:README.md",
+                          audit.check_export(Path(d)))
+
+    def test_no_internal_manifest_in_public_folder(self):
+        root = audit.ROOT / "public-source-export"
+        self.assertFalse((root / "SOURCE_MANIFEST.json").exists())
+        self.assertTrue((audit.ROOT / "compliance/android/SOURCE_RELEASE_REVIEW.json").exists())
+        self.assertEqual(len([p for p in root.rglob("*") if p.is_file()]), 7)
     def test_company_identity_blocked_even_split(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "README.md").write_text("manufact-test / company", encoding="utf-8")
