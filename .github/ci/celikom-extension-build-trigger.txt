@@ -1,1 +1,1 @@
-extension-0.4.110-shared-friend-policy-admin-20261220
+extension-0.4.111-popup-resize-observer-frame-20261220

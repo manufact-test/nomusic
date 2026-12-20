@@ -11,7 +11,9 @@ export function initScrollSpacing() {
       if (region.dataset.scrollOverflow !== value) region.dataset.scrollOverflow = value;
     }
   };
-  const schedule = () => { if (!pending) { pending = true; queueMicrotask(measure); } };
+  // A resize notification must not resize its observed content box again in
+  // the same delivery cycle. Coalesce layout writes into the next frame.
+  const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(measure); } };
   const resize = new ResizeObserver(schedule);
   for (const region of regions) resize.observe(region);
   const mutation = new MutationObserver(schedule);

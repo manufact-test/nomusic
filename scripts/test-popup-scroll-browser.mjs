@@ -13,6 +13,7 @@ try{
  const script=(await readFile(new URL('popup/scroll-spacing.js',base),'utf8')).replace(/^export /gm,'');
  let html=(await readFile(new URL('popup/popup.html',base),'utf8')).replace('<link rel="stylesheet" href="popup.css">',`<style>${css} body{width:292px}</style>`).replace('<script type="module" src="popup.js"></script>','');
  html=html.replace('</body>',`<script>${script}\n(async()=>{try{
+ const resizeErrors=[];window.addEventListener('error',event=>{if(/ResizeObserver loop/.test(event.message))resizeErrors.push(event.message)});
  const check=(value,message)=>{if(!value)throw Error(message)};
  const settle=()=>new Promise(r=>setTimeout(r,250));
  const panel=document.querySelector('.account-panel'),area=document.querySelector('.account-content');
@@ -40,12 +41,20 @@ try{
   }
   check(document.documentElement.scrollWidth<=innerWidth,'no horizontal overflow '+screen);
  }
+ // Exercise reflow while account subpanels expand and collapse. These must
+ // settle without errors, not merely leave the final padding looking correct.
+ for(const width of [260,292,270,292]){
+  document.body.style.width=width+'px';
+  const promo=document.querySelector('[data-auth-promo-panel]'),benefits=document.querySelector('[data-benefits-panel]');
+  promo.open=!promo.open;benefits.open=!benefits.open;await settle();
+  check(document.documentElement.scrollWidth<=innerWidth,'no horizontal overflow after reflow '+width);
+ }
  check(parseFloat(getComputedStyle(document.querySelector('main')).paddingRight)===16,'outer scrollbar keeps popup padding');
- document.querySelector('[data-auth-identity]').textContent='admin@example.invalid';document.querySelector('[data-auth-promo-panel]').open=true;document.querySelector('[data-promo-note]').textContent='Сообщение о промокоде. '.repeat(12);await settle();document.body.dataset.scrollResult='pass';
+ document.querySelector('[data-auth-identity]').textContent='admin@example.invalid';document.querySelector('[data-auth-promo-panel]').open=true;document.querySelector('[data-promo-note]').textContent='Сообщение о промокоде. '.repeat(12);await settle();check(resizeErrors.length===0,'ResizeObserver loop errors: '+resizeErrors.length);document.body.dataset.scrollResult='pass';
  }catch(e){document.body.dataset.scrollResult=e.message}})();</script></body>`);
  const file=join(directory,'popup.html');await writeFile(file,html);
  await mkdir('dist/layout-proof',{recursive:true});
  const r=spawnSync(binary,['--headless=new','--no-sandbox','--disable-gpu','--window-size=340,600','--virtual-time-budget=7000','--dump-dom','--screenshot='+join(process.cwd(),'dist/layout-proof/popup-scroll.png'),pathToFileURL(file).href],{encoding:'utf8',timeout:30000,maxBuffer:2e6});
  if(r.status!==0||!r.stdout.includes('data-scroll-result="pass"'))throw Error('Popup scroll spacing: '+(r.stdout.match(/data-scroll-result="([^"]*)"/)?.[1]||'no result'));
- console.log('Popup scrollbar spacing across auth and expanded promo/benefits PASS');
+ console.log('Popup scrollbar spacing, repeated reflow and no ResizeObserver loop errors PASS');
 }finally{await rm(directory,{recursive:true,force:true});}
