@@ -90,6 +90,9 @@ class Fixture(BaseHTTPRequestHandler):
                 ("Cafe\u0301 e\u0301", "Conflict", ""): ("9108", "none"),
                 # Test-only mock of a pre-existing catalogue row; never proof of live DB.
                 ("Хлоп-Хлоп", "GUF, Птаха", "Город дорог"): ("42498648", "approved"),
+                # Floki's approved 48591944 stores album='', while Yandex
+                # displays Баста+; the client may probe that exact legacy tuple.
+                ("Всем берегам", "Баста, CENTR", ""): ("48591944", "approved"),
                 ("Ансамбль", "А, Б, В", "Альбом"): ("9201", "approved"),
                 # Production-confirmed SQL rows, represented as local HTTP fixtures.
                 # These are tests of the general resolver, not runtime hardcoded IDs.
