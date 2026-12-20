@@ -14,10 +14,6 @@ The CELIKOM module is built separately and embedded as an Xposed APK inside the 
 
 Server API, account database, audio catalog, credentials, signing keys and website normally remain separate and confidential. This is not a blanket exception for any code actually shipped as part of a GPL-covered work.
 
-## Other licenses
-
-The investigated competitor projects have MIT licenses at identified revisions. Their techniques may be referenced independently; actual source copying and exact revisions require further evidence. Keep applicable MIT and Apache-2.0 copyright notices.
-
 ## Third-party original application
 
 The binary currently contains a proprietary host application. The open-source patch licenses do not authorize redistributing it. This requires a separate legal basis or distribution redesign.
