@@ -1,6 +1,11 @@
 # CELIKOM — LSPatch / Vector Source
 
-Source materials for the LSPatch / Vector patch framework used by CELIKOM.
+This repository is maintained by **CELIKOM** to identify the third-party patching framework components used in CELIKOM's Android distribution and to provide their upstream source and license information.
+
+**Who develops what:** CELIKOM develops its own product independently. The [LSPatch](https://github.com/JingMatrix/LSPatch) patching framework and [Vector](https://github.com/JingMatrix/Vector) runtime are separate third-party open-source projects developed by their respective upstream contributors, **not by CELIKOM**. CELIKOM is not the official LSPatch or Vector project, and this repository does not imply affiliation with or endorsement by their maintainers.
+
+The contents here describe the framework source and attribution, **not the complete CELIKOM product source code**. The applicable GPLv3 Corresponding Source scope for the distributed combination is subject to a separate compliance review.
+
 
 ## Versions and source
 
