@@ -9926,6 +9926,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                     installCustomerNotificationIntentHook(activity.getClass());
                     attachDiagnosticExportButton(activity);
                     autoStartOwnerIfSession(activity);
+                    // Application-scoped STATUS-only observer survives closed C dialogs,
+                    // audio pause and Activity stop/screen lock without a new service.
+                    NativeCelikomBackgroundPresence.ensure(
+                        activity.getApplicationContext(),ownerControl(activity),
+                        CURRENT_CUSTOMER_SONG);
                     syncCustomerSongState();
                     if(customerNotification!=null) {
                         customerNotification.refreshIfPermissionGranted();

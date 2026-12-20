@@ -60,7 +60,7 @@ final class NativeWindowSongPresence {
 
     // Verified STATUS evidence only; never used for owner permissions or audio.
     // Keep a small, short-lived, process-local cache across popup instances.
-    private static final long VERIFIED_STATUS_TTL_MS=60_000L;
+    private static final long VERIFIED_STATUS_TTL_MS=600_000L;
     private static final int VERIFIED_STATUS_MAX=24;
     private static final Object VERIFIED_LOCK=new Object();
     private static final java.util.LinkedHashMap<String,Verified> VERIFIED =
@@ -82,9 +82,12 @@ final class NativeWindowSongPresence {
     private static String verifiedKey(String scope,String id,String exact,long revision,
             String title,String artist,String album,long duration) {
         if(scope==null||scope.isEmpty()||id==null)return null;
+        // Status is about a stable catalogue identity, not a transient
+        // MediaSession revision. Pause, screen-off and session reattachment may
+        // change revision without changing this exact title/edition/ID tuple.
+        // Every live callback is still gated by generation and current revision.
         return keyPart(scope)+keyPart(id)+keyPart(exact)
-            +":"+revision+keyPart(title)+keyPart(artist)
-            +keyPart(album)+":"+duration;
+            +keyPart(title)+keyPart(artist)+keyPart(album)+":"+duration;
     }
     private static Verified cached(String key) {
         if(key==null)return null;
