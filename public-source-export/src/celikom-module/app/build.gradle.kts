@@ -8,6 +8,16 @@ android {
         targetSdk = 33
         versionCode = 1
         versionName = "1.0.0-private-main-exit-only"
+        // Optional per-deployment diagnostic-admin configuration. Never
+        // commit personal addresses or their fingerprints to public sources.
+        val diagnosticDigests =
+            System.getenv("CELIKOM_ADMIN_DIAGNOSTIC_EMAIL_SHA256") ?: ""
+        require(diagnosticDigests.isEmpty() ||
+            diagnosticDigests.matches(Regex("[a-f0-9]{64}(,[a-f0-9]{64})*"))) {
+            "INVALID_DIAGNOSTIC_ADMIN_HASH_CONFIGURATION"
+        }
+        buildConfigField("String", "ADMIN_DIAGNOSTIC_EMAIL_SHA256",
+            "\\\"" + diagnosticDigests + "\\\"")
         buildConfigField("boolean", "OWN_RESOURCE_ROUTE_TRIAL",
             if (System.getenv("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL") == "1") "true" else "false")
     }
