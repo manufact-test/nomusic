@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """A1-488 source-only boundaries: retain owner-accepted A1-487 and actual status behavior."""
 import subprocess
-import re
 import unittest
 from pathlib import Path
 
@@ -71,25 +70,24 @@ class A1488Source(unittest.TestCase):
     def test_a1_487_exact_js_css_cards_and_signer_persist(self):
         old=git("show",f"{BASE}:{WEB}")
         now=source(WEB)
-        # HTML, styles, form JS, rights checkbox, moderating cards and benefits
-        # are byte-identical to the owner-accepted A1-487.
+        # All original HTML, styles, cards, rights, benefit JS remain byte-exact.
         for key in ("ORIGINAL_HTML","EXTENSION_CSS","MOBILE_CSS","NATIVE_JS"):
-            rx=re.compile(r'private static final String '+key+r' = ("(?:\\\\.|[^"\\\\])*?");')
-            a=rx.search(old)
-            b=rx.search(now)
-            self.assertTrue(a is not None and b is not None,key)
-            self.assertEqual(a.group(0),b.group(0),"Unapproved WebPanel asset change: "+key)
+            prefix="    private static final String "+key+" = "
+            previous=[line for line in old.splitlines() if line.startswith(prefix)]
+            current=[line for line in now.splitlines() if line.startswith(prefix)]
+            self.assertEqual(len(previous),1,key)
+            self.assertEqual(previous,current,"Unapproved WebPanel asset change: "+key)
         builder="android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py"
         original=git("show",f"{BASE}:{builder}")
         revised=source(builder)
         expected=original.replace(
             'A1_487_BRANCH="work/android-a1-487-notification-benefits-copy-20261220"',
-            'A1_487_BRANCH="work/android-a1-487-notification-benefits-copy-20261220"\\n'
-            'A1_488_BRANCH="investigate/android-a1-488-false-none-root-cause-20261220"'
+            'A1_487_BRANCH="work/android-a1-487-notification-benefits-copy-20261220"'
+            +chr(10)+'A1_488_BRANCH="investigate/android-a1-488-false-none-root-cause-20261220"'
         ).replace(
             '                (A1_487_BRANCH, 24025613),',
-            '                (A1_487_BRANCH, 24025613),\\n'
-            '                (A1_488_BRANCH, 24025614),'
+            '                (A1_487_BRANCH, 24025613),'
+            +chr(10)+'                (A1_488_BRANCH, 24025614),'
         )
         self.assertEqual(revised,expected,"Only owner build branch/version gate can change")
 
