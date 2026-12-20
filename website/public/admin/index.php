@@ -538,6 +538,13 @@ label.inline-check{min-height:44px}
 <div class="cms-stat"><strong><?=$published===null?'—':'№'.(int)$published?></strong><span>Версия сайта</span></div>
 <div class="cms-stat"><strong><?=count($faqItems)?></strong><span>Вопросов FAQ</span></div>
 </div>
+<?php $androidOwnerCode=(new \\Celikom\\Website\\AndroidOwnerReleaseInfo())->version(); ?>
+<div class="cms-block-label">Android · закрытая тестовая сборка</div>
+<p class="muted">Отдельно от основной версии. <?= $androidOwnerCode===null?'Новая тестовая APK ещё не подготовлена на сервере.':'Доступна проверенная APK версии '.cmsEscape($androidOwnerCode).'.' ?></p>
+<?php if ($androidOwnerCode!==null): ?>
+<p><a href="/downloads/android/a1-owner/latest.apk" target="_blank" rel="noopener noreferrer nofollow">Скачать тестовую APK для Android</a></p>
+<p class="muted">Для скачивания потребуются отдельные данные доступа к тестовым версиям. Не удаляй установленный CELIKOM — обновляй поверх.</p>
+<?php endif; ?>
 <div class="cms-block-label">Выбери раздел</div>
 <div class="cms-card-grid">
 <a class="cms-home-card" href="#text-editor" data-cms-link="text-editor"><span class="cms-card-arrow">↗</span><span class="cms-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.2-.8L20 7.4 16.6 4 4.8 15.8z"/><path d="m14.9 5.8 3.4 3.4"/></svg></span><strong>Тексты сайта</strong><span>Заголовки, кнопки, описания и ссылки. Каждый блок отдельно.</span></a>
