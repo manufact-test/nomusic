@@ -4,6 +4,7 @@ on:
     branches: [feature/android-main-update-center-20261220]
     paths:
       - '.github/release/android-a1-497-owner-stage.json'
+      - '.github/scripts/android-a1-497-release-contract.py'
       - '.github/workflows/android-a1-497-owner-stage.yml'
   workflow_dispatch:
 permissions:
