@@ -27,7 +27,7 @@ class ApprovalSafety(unittest.TestCase):
     def parse(self):return a.parse_request(self.file)
     def test_owner_accepted_explicit_request(self):
         self.assertEqual(self.parse()["version_code"],24025624)
-        self.assertTrue(a.approval_record(self.parse())["approved"]["owner_accepted"])
+        self.assertTrue(a.approval_record(self.parse(),approval_run=777)["approved"]["owner_accepted"])
     def test_no_owner_qa_denied(self):
         self.data["owner_qa_honor50"]=False;self.write()
         with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
@@ -55,7 +55,7 @@ class ApprovalSafety(unittest.TestCase):
         with patch.object(a,"api",return_value=good):
             self.assertEqual(a.verify_environment("mock"),good)
     def test_downgrade_and_changed_same_code_denied(self):
-        new=a.approval_record(self.parse())
+        new=a.approval_record(self.parse(),approval_run=777)
         older={"approved":{"version_code":24025625,"sha256":"a"*64,
             "source_run":123,"owner_accepted":True}}
         with self.assertRaisesRegex(RuntimeError,"PUBLIC_VERSION_DOWNGRADE"):
@@ -65,7 +65,7 @@ class ApprovalSafety(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"SAME_CODE_CHANGED"):
             a.check_monotonic(same,new)
     def test_no_implicit_publish_marker(self):
-        self.assertEqual(a.approval_record(self.parse())["channel"],"stable")
-        self.assertEqual(a.approval_record(self.parse())["approved"]["sha256"],"a"*64)
+        self.assertEqual(a.approval_record(self.parse(),approval_run=777)["channel"],"stable")
+        self.assertEqual(a.approval_record(self.parse(),approval_run=777)["approved"]["sha256"],"a"*64)
 
 if __name__=="__main__":unittest.main()
