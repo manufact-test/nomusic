@@ -223,7 +223,8 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
-          python3 -B -m unittest discover -s "$ci" -p test_a1_495_status.py -v
+          PYTHONPATH="$ci" python3 -B -m unittest -v test_a1_496_update_install_manifest
+          python3 -B "$ci/a1_496_prebuild_gate.py" "$RUNNER_TEMP/a1-496-validated-scope"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -748,7 +749,7 @@ jobs:
           test -s "$RUNNER_TEMP/a1-496-diff/A1-496-EXACT-DIFF-MANIFEST.json"
           cp "$RUNNER_TEMP"/a1-496-diff/* "$bundle/"
           sha256sum "$bundle"/A1-496-* >> "$bundle/SHA256SUMS.txt"
-          echo A1_495_EVIDENCE_INCLUDED_IN_PRIVATE_APK_ARTIFACT
+          echo A1_496_EVIDENCE_INCLUDED_IN_PRIVATE_APK_ARTIFACT
 
       - name: Verify the single combined CELIKOM APK
         shell: bash
@@ -785,7 +786,7 @@ jobs:
           test -s "$apk"
           apksigner verify "$apk"
           sha256sum "$apk"
-          echo "A1_495_SIGNED_SINGLE_APK_IN_PRIVATE_ACTIONS_ARTIFACT"
+          echo "A1_496_SIGNED_SINGLE_APK_IN_PRIVATE_ACTIONS_ARTIFACT"
           echo "GH_ACTIONS_NO_RELEASE_PERMISSION: do not attempt public/draft release."
           echo "Owner delivery: download authenticated Actions artifact, extract the one verified APK as standalone owner chat file."
 
