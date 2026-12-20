@@ -6,7 +6,7 @@ import re
 import subprocess
 import unittest
 
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
 UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
