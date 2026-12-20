@@ -1,0 +1,87 @@
+name: CELIKOM A1-495 four-task scoped server and Android validation
+on:
+  push:
+    branches:
+      - fix/android-a1-495-background-status-lifecycle-20261220
+    paths:
+      - '.github/workflows/android-a1-494-validation.yml'
+      - '.github/workflows/android-a1-494-owner-private.yml'
+      - 'server/src/Application.php'
+      - 'server/src/Application/TrackUploadStatusService.php'
+      - 'server/tests/status-metadata-batch.php'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomBackgroundPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
+      - 'android/native-yandex-hooklab/ci/a1_495_prebuild_diff_gate.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_495_status_trace_contract.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-server-jvm-and-js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP server lint and isolated SQLite exact-edition cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l server/src/Application.php
+          php -l server/src/Application/TrackUploadStatusService.php
+          php -l server/tests/status-metadata-batch.php
+          php server/tests/status-metadata.php
+          php server/tests/status-metadata-batch.php
+      - name: A1-495 exact source scope and full rollback proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_495_status.py
+          python3 -B android/native-yandex-hooklab/ci/a1_495_prebuild_diff_gate.py "$RUNNER_TEMP/a1-494-proof"
+      - name: Compile real catalogue, HTTP fanout, diagnostic JVM tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          out="$RUNNER_TEMP/a1-494-jvm"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 -d "$out" \
+            "$src/NativeWindowSongPresence.java" "$src/NativeYandexTrackLink.java" \
+            "$src/NativeCurrentSongStatusTrace.java" "$src/DiagnosticSessionBuffer.java" \
+            "$src/NativeCurrentSong.java" "$src/MediaItemProducerWitnessRegistry.java" \
+            "$src/PublisherFileInfoRevisionJoin.java" \
+            "$testsrc/NativeWindowSongPresenceTest.java" \
+            "$testsrc/NativeMetadataBatchStatusTest.java" \
+            "$testsrc/NativeCurrentSongStatusTraceTest.java" \
+            "$testsrc/DiagnosticSessionBufferTest.java"
+          java -cp "$out" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          java -cp "$out" pro.celikom.a1exitwitness.NativeMetadataBatchStatusTest
+          java -cp "$out" pro.celikom.a1exitwitness.NativeCurrentSongStatusTraceTest
+          java -cp "$out" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
+      - name: Existing web panel and privacy/source regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v android/native-yandex-hooklab/tests/test_native_event_diagnostic.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_495_status_trace_contract.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
