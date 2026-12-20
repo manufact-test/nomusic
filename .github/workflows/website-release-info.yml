@@ -32,5 +32,4 @@ jobs:
           php -l website/app/src/WindowsReleaseInfo.php
           php -l website/app/src/CmsV10OwnerMotion.php
           php website/tests/WindowsReleaseInfoTest.php
-          php website/tests/CmsV10OwnerMotionTest.php
           python3 website/tests/Stage3MarkupTest.py

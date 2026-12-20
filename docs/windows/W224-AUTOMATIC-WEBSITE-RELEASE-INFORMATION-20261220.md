@@ -23,5 +23,12 @@ and release gates remain the existing process. Other platform release work uncha
 Dedicated PHP8.3 CI includes real signed fixtures and actual v10 render across two
 successive releases, rejects partial/unsigned/mismatched/symlink files and a wrong
 stable installer, checks generic fallback, and runs existing website markup tests.
+The repository legacy CmsV10OwnerMotionTest currently fails before this layer:
+manifest expects template blob ece0795, tracked template is c6ddc9b. No approval
+manifest/template/security rule is rewritten for this task. Dedicated tests cover
+this post-CMS layer against unchanged canonical markup; deployment must also
+read-only render the REAL existing approved CMS revision as celikom-site.
+This distinguishes an unrelated existing repository CMS baseline discrepancy
+from release-label functionality; do not claim the legacy CMS suite passed.
 Deployment must retain exact old renderer hash, private rollback backup, PHP syntax,
 production service-user read+render verification. Record source/CI/deploy below.

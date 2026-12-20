@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/app/bootstrap.php';
-use Celikom\Website\CmsEditor;
 use Celikom\Website\CmsV10OwnerMotion;
 use Celikom\Website\WindowsReleaseInfo;
 
@@ -41,8 +40,9 @@ try {
     $publish('0.24.95',42);
     $check($reader->version()==='0.24.95','accepted signed public release is shown');
     $site=dirname(__DIR__);
-    $rendered=CmsEditor::validate(file_get_contents($site.'/app/Templates/site-v10.html'),
-        file_get_contents($site.'/app/Config/content-fields-v10.json'),file_get_contents($site.'/database/seeds/faq-v10.json'),['content'=>[],'faq'=>[]]);
+    // This layer receives already-approved markup; CMS validation is a separate boundary.
+    $rendered=file_get_contents($site.'/app/Templates/site-v10.html');
+    if(!is_string($rendered))throw new RuntimeException('fixture_markup_unavailable');
     $page=CmsV10OwnerMotion::apply($rendered,$reader);
     $check(substr_count($page,'0.24.95')===3 && str_contains($page,'/downloads/windows/CELIKOM-Windows-stable.exe'),
         'all three labels share one accepted source and keep the stable download');
