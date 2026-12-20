@@ -474,8 +474,8 @@ identityPending.renderCurrentSong(payload({
 }));
 assert.equal(
   identityPending.q("[data-version-status]").textContent,
-  "Играет оригинал Яндекса",
-  "unknown catalogue status is not a decoder-source claim"
+  "Определяем песню для проверки версии CELIKOM…",
+  "GOLDEN: identity pending is not an invented playback label"
 );
 assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
 assertButtons(true, true, "unknown", identityPending);
@@ -494,8 +494,8 @@ notIndexed.renderCurrentSong(payload({
 }));
 assert.equal(
   notIndexed.q("[data-version-status]").textContent,
-  "Играет оригинал Яндекса",
-  "unknown catalogue status must show an error"
+  "Не удалось проверить версию песни CELIKOM",
+  "GOLDEN: status failure is not an invented playback label"
 );
 assertButtons(true, true, "unknown", notIndexed);
 
