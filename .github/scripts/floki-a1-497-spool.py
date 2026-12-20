@@ -35,7 +35,7 @@ def validate(m,proof,filename):
     check(type(m) is dict and type(proof) is dict,"INVALID_JSON")
     code=m.get("versionCode")
     h=m.get("apkSha256")
-    check(type(code) is int and code>=24025622 and code<=2147483647 and
+    check(type(code) is int and code>=24025626 and code<=2147483647 and
           type(h) is str and SHA.fullmatch(h) is not None and
           type(m.get("sizeBytes")) is int and
           m.get("versionName")==str(code) and m.get("schemaVersion")==1 and

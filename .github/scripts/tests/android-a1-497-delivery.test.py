@@ -19,7 +19,7 @@ root=load("a1497root","floki-a1-497-release-root.py")
 spool=load("a1497spool","floki-a1-497-spool.py")
 
 def fixture():
-    digest="a"*64;code=24025622
+    digest="a"*64;code=24025626
     m={"schemaVersion":1,"enabled":True,"channel":"stable",
        "packageName":root.PKG,"signerSha256":root.CERT,
        "versionCode":code,"versionName":str(code),"sizeBytes":1048576,
@@ -41,13 +41,22 @@ def fixture():
 class A1ReleaseTests(unittest.TestCase):
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
-        self.assertEqual(root.validate(m,proof),(24025622,"a"*64,proof["apk"]))
-        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025622,"a"*64))
+        self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
+        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025626,"a"*64))
+    def test_retired_v24025624_cannot_enter_private_staging(self):
+        m,proof=fixture()
+        m["versionCode"]=24025624
+        m["versionName"]="24025624"
+        m["apkUrl"]=root.ORIGIN+"/releases/android/a1/24025624-"+m["apkSha256"]+".apk"
+        proof["source_version_code"]="24025624"
+        proof["apk"]="CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,proof)
+        with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,proof,proof["apk"])
     def test_owner_manifest_not_a_stable_feed(self):
         m,_=fixture()
         owner=root.make_owner_manifest(m)
         self.assertEqual(owner["channel"],"owner")
-        self.assertEqual(owner["apkUrl"],f'https://celikom.com/downloads/android/a1-owner/24025622-{"a"*64}.apk')
+        self.assertEqual(owner["apkUrl"],f'https://celikom.com/downloads/android/a1-owner/24025626-{"a"*64}.apk')
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):
             root.validate(owner,fixture()[1])
     def test_legacy_package_never_accepted(self):
@@ -67,14 +76,14 @@ class A1ReleaseTests(unittest.TestCase):
     def test_wrong_source_commit_and_older_code_rejected(self):
         m,p=fixture();p["source_version_code"]="24025621"
         with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):root.validate(m,p)
-        m,p=fixture();m["versionCode"]=24025621
+        m,p=fixture();m["versionCode"]=24025625
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
     def test_approved_marker_requires_exact_fields(self):
         with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
                 returncode=0,stdout=json.dumps({"schema":1,"channel":"stable","approved":None}).encode())):
             self.assertIsNone(root.approved())
         marker={"schema":1,"channel":"stable","approved":{
-            "version_code":24025622,"sha256":"a"*64,"source_run":50664336133,
+            "version_code":24025626,"sha256":"a"*64,"source_run":50664336133,
             "approval_run":123456789,"owner_accepted":True}}
         with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
                 returncode=0,stdout=json.dumps(marker).encode())):
@@ -84,7 +93,7 @@ class A1ReleaseTests(unittest.TestCase):
                 returncode=0,stdout=json.dumps(marker).encode())):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
     def test_root_requires_real_manufact_test_approval_event(self):
-        marker={"version_code":24025624,"sha256":"a"*64,"source_run":50666379093,
+        marker={"version_code":24025626,"sha256":"a"*64,"source_run":50666379093,
                 "approval_run":123456789,"owner_accepted":True}
         run={"head_repository":{"full_name":"manufact-test/nomusic"},
              "head_branch":"feature/android-main-update-center-20261220",
@@ -123,7 +132,7 @@ class A1ReleaseTests(unittest.TestCase):
             apk.write_bytes(b"X"*1048576)
             digest=hashlib.sha256(apk.read_bytes()).hexdigest()
             p["apk_sha256"]=digest;m["apkSha256"]=digest
-            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025622-{digest}.apk'
+            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025626-{digest}.apk'
             man=base/"manifest.json";proof=base/"BUILD-PROVENANCE.json"
             man.write_text(json.dumps(m));proof.write_text(json.dumps(p))
             target=spool.stage(apk,man,proof,sp)

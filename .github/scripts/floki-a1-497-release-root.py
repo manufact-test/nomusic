@@ -80,7 +80,7 @@ def validate(m,proof):
     },"MANIFEST_FIELDS")
     code=m["versionCode"]
     h=m["apkSha256"]
-    require(type(code) is int and 24025622<=code<=2147483647 and
+    require(type(code) is int and 24025626<=code<=2147483647 and
             type(h) is str and SHA.fullmatch(h) is not None and
             type(m["sizeBytes"]) is int and 1024*1024<=m["sizeBytes"]<=MAX and
             type(m["minSdk"]) is int and 21<=m["minSdk"]<=35 and
@@ -296,7 +296,7 @@ def approved():
     require(type(a) is dict and set(a)=={"version_code","sha256","source_run","approval_run","owner_accepted"}
             and a["owner_accepted"] is True and
             type(a["approval_run"]) is int and a["approval_run"]>0 and
-            type(a["version_code"]) is int and a["version_code"]>=24025622 and
+            type(a["version_code"]) is int and a["version_code"]>=24025626 and
             type(a["sha256"]) is str and SHA.fullmatch(a["sha256"]) is not None and
             type(a["source_run"]) is int and a["source_run"]>0,"APPROVAL_FIELDS")
     return a
@@ -409,7 +409,11 @@ def main():
         folders=[entry for entry in SPOOL.iterdir() if entry.name!="receipts"]
         require(len(folders)<=16,"SPOOL_TOO_MANY")
         for folder in folders:
-            require(LABEL.fullmatch(folder.name) is not None,"UNEXPECTED_SPOOL_MEMBER")
+            label=LABEL.fullmatch(folder.name)
+            require(label is not None,"UNEXPECTED_SPOOL_MEMBER")
+            if int(label.group(1))<24025626:
+                print("A1_497_RETIRED_PRIVATE_SPOOL_IGNORED",label.group(1))
+                continue
             stage_one(folder,spool.st_uid)
             # Root has verified and retained its own immutable exact copy.
             shutil.rmtree(folder)
