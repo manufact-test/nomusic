@@ -425,10 +425,15 @@ final class NativeWindowSongPresence {
         // live/remix/remaster/alternate editions. Conflicting candidate IDs
         // still fail closed in MetadataFanout.
         if(album!=null&&!album.trim().isEmpty()
-                &&artist!=null&&artist.split(",",-1).length<=3
+                &&validLegacyAlbumArtistCredits(artist)
                 &&safeUnqualifiedDisplayTitle(title))
             addMetadataForArtistOrders(paths,title,artist,"",durationMs);
         return paths.toArray(new String[0]);
+    }
+
+    private static boolean validLegacyAlbumArtistCredits(String artist) {
+        if(artist==null||artist.trim().isEmpty())return false;
+        return !artist.contains(",")||separateArtistCredits(artist)!=null;
     }
 
     private static boolean safeUnqualifiedDisplayTitle(String title) {
