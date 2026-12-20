@@ -1,5 +1,9 @@
 {
   "schema": 1,
-  "enabled": false,
-  "reason": "Retired v24025624 closed OTA candidate; awaiting signed 24025626 source/run/hash"
+  "channel": "owner-only",
+  "version_code": 24025626,
+  "build_run": 50672518214,
+  "verify_run": 50673347992,
+  "source_commit": "06369db6f999e1c9eec37309dd74d5b6e779b06f",
+  "apk_sha256": "7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78"
 }
