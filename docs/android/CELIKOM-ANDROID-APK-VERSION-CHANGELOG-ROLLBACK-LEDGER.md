@@ -514,3 +514,7 @@ ROLLBACK: revert ONLY A1-483 paths to accepted source 4b1a06825256d4b7e2e295021b
 **New:** ci/test_a1_484_playback_status_and_upload_card_contract.py, dedicated owner-private workflow android-a1-484-playback-status-upload-card-private.yml, docs/android/A1-484-PLAYBACK-STATUS-AND-UPLOAD-CARD-OWNER-TEST-20261220.md. Owner builder extended only for (A1_484_BRANCH,24025610). Previous workflows untouched.
 
 **PREBUILD:** Source SHA, CI run, APK SHA256 and owner app verdict not yet recorded. A1-484 owner Android runtime NOT TESTED. In case CI failure NO-GO; audio/StopStart changes prohibited. Permanent safe fallback is already accepted A1-483 v24025609. Rollback by reverting A1-484 UI paths only to its accepted A1-483 source and rebuilding higher owner-signed versionCode UPDATE_EXISTING, no uninstall/cache clear/downgrade.
+
+### A1-484 — owner-private single build requested
+
+Validation-only GitHub Actions run 50604832302: SUCCESS (Node real WebPanel and HTTP/Java, owner rights/admin, A1-484 byte-exact audio and Android restart test). This exact source commit requests one signed APK v24025610 under existing signer, UPDATE_EXISTING only. No new audio modifications. CI provenance, APK SHA256 and owner-runtime verdict must be filled only after actual successful artifact inspection.
