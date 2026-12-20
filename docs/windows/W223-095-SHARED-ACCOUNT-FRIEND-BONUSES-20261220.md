@@ -30,3 +30,34 @@ Validation: nine new presentation assertions cover separate balances, historical
 rate changes, zero vs absent, row structure, malformed totals/caps/negative values.
 Local contract/build checks and exact-source Windows/installer CI recorded below.
 Do not claim installed Windows acceptance until owner checks the released update.
+
+## Exact-source candidate verification
+
+Source853c31b91847b4f2b5330184c654a48fc211b9b6. All required exact-source checks
+SUCCESS: CI50613281610, integration50613281684 (621 W15 /39Supervisor), x64
+50613281608, Yandex.12950613281607/.13050613281600/.13250613281631.
+Signed owner build50613281588 SUCCESS. Release publisher static gate50613194997
+SUCCESS for unchanged release machinery from parentd6752a8. Local lint, foundation
+validation, security gate,22W15/package tests and33complete release-contract tests PASS.
+First owner attempt412b5dc stopped before build on mismatched dispatch defaults;
+fixed version/sequence defaults (no test weakening). Final source includes reset fix.
+
+Independently downloaded artifact17361046910, outerSHA
+ a82d73c260e41ab563ee80473963749a21629da80d61c946beb403fd61f84ff1.
+Single transfer member/six-file inner allowlist verified; fixed public pinSHA
+46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95,
+latest/immutableP256 signatures, version95/sequence42, installer PE identity,
+package size/hash PASS. Installer85,163,066bytes, SHA
+50c2e610e622cfc02152e0bffff5ad305fb1d98797522cc8dfda3528c0bda657.
+Inner transferSHA8a0f21be29bc88c9970469a44aee88ee4120dbef4b48fb1b2e7876f768e858c7.
+Nativehost9be7bff0e648e690af12c2de1d48935a0c08d1af41ca4c122844ba88cd022cd0
+and renderer8a245e7d2e23e2aa227a883624e60c283af1c640ee92c7caa43f84e7c64debff
+match live.94 exactly. No owner installed/display/acoustic acceptance claimed.
+
+Protected.95 dispatcher reuses this exact successful owner build and verifies
+source ancestry, unchanged entire Windows tree/release machinery, all successful
+checks and artifactID/digest. Existing windows-stable-production review remains.
+Before approval/publicHTTPS proof, public latest stays.94/41 and website labels
+stay.94. After approval observe the SAME publication run through successful public
+HTTPS/full installer hash verification, then update website3version labels and
+ask owner to use ordinary in-app.94->.95 update. Do not rebuild or manual-overlay.
