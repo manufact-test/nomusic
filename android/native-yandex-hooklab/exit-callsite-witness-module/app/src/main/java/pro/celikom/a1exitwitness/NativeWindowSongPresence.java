@@ -177,7 +177,6 @@ final class NativeWindowSongPresence {
             this.cacheKey=signedIn?verifiedKey(accountScope,id,exact,
                 revision,nextTitle,nextArtist,nextAlbum,durationMs):null;
             localPending=false;
-            currentTrackFallbackId=null;
             request=++generation;
             Verified existing=cached(cacheKey);
             cacheHit=existing!=null;
