@@ -19,6 +19,7 @@ REPO="manufact-test/nomusic"
 BRANCH="feature/android-main-update-center-20261220"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
+ROOT_RECEIPTS=Path("/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts")
 HEX=re.compile(r"[a-f0-9]{64}\Z")
 COMMIT=re.compile(r"[a-f0-9]{40}\Z")
 
@@ -80,12 +81,26 @@ def verify_environment(token):
     return env
 
 def verify_receipt(path,r):
+    # The receipt is written on Floki by the independently installed root consumer
+    # after checking real private HTTPS bytes. An ordinary runner-made JSON is not proof.
     p=Path(path)
-    st=p.lstat()
-    check(stat.S_ISREG(st.st_mode) and st.st_uid==0
-          and st.st_size>40 and st.st_size<4096 and not st.st_mode&0o022,
-          "UNTRUSTED_ROOT_RECEIPT")
-    receipt=json.loads(p.read_bytes())
+    check(p.parent==ROOT_RECEIPTS,"RECEIPT_WRONG_HOST_PATH")
+    parent=p.parent.lstat()
+    check(stat.S_ISDIR(parent.st_mode) and parent.st_uid==0
+          and not parent.st_mode&0o022,"RECEIPT_PARENT_NOT_ROOT_OWNED")
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    try:
+        st=os.fstat(fd)
+        check(stat.S_ISREG(st.st_mode) and st.st_uid==0
+              and 40<st.st_size<4096 and not st.st_mode&0o022,
+              "UNTRUSTED_ROOT_RECEIPT")
+        with os.fdopen(fd,"rb") as stream:
+            fd=-1
+            raw=stream.read(4097)
+        check(len(raw)==st.st_size,"RECEIPT_CHANGED")
+    finally:
+        if fd>=0:os.close(fd)
+    receipt=json.loads(raw)
     check(type(receipt) is dict and set(receipt)=={
         "schema","channel","https_verified","version_code","sha256",
         "size","source_run","source_commit"} and
@@ -147,7 +162,7 @@ def record(r,token):
         (item.get("user") or {}).get("login")=="manufact-test" and
         any(e.get("name")==ENVIRONMENT for e in item.get("environments",[]))
         for item in approvals),"OWNER_PROTECTED_DEPLOYMENT_APPROVAL_NOT_RECORDED")
-    path=Path("/home/runner/celikom-a1-497-spool/receipts")/(
+    path=ROOT_RECEIPTS/(
         f'a1-{r["version_code"]}-{r["sha256"]}.json')
     receipt=verify_receipt(path,r)
     wanted=approval_record(r)
