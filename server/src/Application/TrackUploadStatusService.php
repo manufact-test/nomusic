@@ -92,7 +92,13 @@ final class TrackUploadStatusService
         if (!is_string($decoded) || strlen($decoded) > 5800 || $decoded === '') {
             throw new \InvalidArgumentException('invalid_metadata');
         }
-        $lines = explode("\n", $decoded);
+        // GZIP encodes duplicate album/credit strings efficiently. Bound the
+        // decompressed length before parsing to block resource-amplification.
+        $plain = gzdecode($decoded, 30000);
+        if (!is_string($plain) || $plain === '' || strlen($plain) > 30000) {
+            throw new \InvalidArgumentException('invalid_metadata');
+        }
+        $lines = explode("\n", $plain);
         if (count($lines) < 2 || count($lines) > 36) {
             throw new \InvalidArgumentException('invalid_metadata');
         }
