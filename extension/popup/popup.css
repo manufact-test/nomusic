@@ -488,3 +488,9 @@ html{scrollbar-width:thin;scrollbar-color:#45565f transparent}
 /* Permission checks must not alter the diagnostics label appearance. */
 .diagnostics-slot .diagnostics,
 .diagnostics-slot .diagnostics:disabled { opacity: 1; color: #788991; cursor: pointer; transition: none; }
+
+/* Nested referral labels need their own flow; generic input negative margins
+   must not pull the input over the label text. */
+.account-form [data-auth-referral-field]:not([hidden]) { display: grid; gap: 8px; }
+.account-form [data-auth-referral-field] input { margin: 0; }
+.auth-feedback { white-space: pre-line; }

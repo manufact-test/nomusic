@@ -1,0 +1,32 @@
+# Extension0.4.112 — persistent forms and auth labels
+
+Owner resumed three queued UI corrections after reporting a further verification
+mail arrived immediately. Mail cause is NOT established; Proton case5624374 still
+awaits substantive answer. No server/mail/OTP/retry/billing changes in this task.
+
+1. Verification note starts Для повторной отправки on a separate line; Russian
+typography joins short words and prepositions; auth-feedback preserves newlines.
+2. Invitation optional label has a dedicated grid gap and zero input margin,
+removing the overlap from the generic negative top input margin.
+3. Global focus-loss issue: browser action popup is dismissed by Chrome on blur.
+Toolbar action now opens/refocuses ONE extension-owned compact popup WINDOW at
+the original popup/popup.html URL. All form DOM, selected File, password, code,
+current step and in-flight work stay in that live window while switching apps.
+No password/OTP serialization, no new permissions/privileged message channel.
+Worker restart rediscovers exact owned URL, including pending navigation, and
+concurrent icon clicks coalesce. Explicit window close still disposes transient
+password/file/code; existing pending-email and support-draft recovery are retained.
+Do not claim browser restart/manual close keeps an unsent File/password.
+
+Playback implementation unchanged except VERSION. Strict privileged UI sender
+URL remains original popup/popup.html, no spoof/query/hash widening. No Android,
+Windows, server, Store or customer publication changes. Old upload offscreen
+worker still owns the submitted request; no special upload tab introduced.
+
+Local extension tests/build/manifest/security run. Installed Chrome for Testing
+regression added to existing extension artifact native step: private disposable
+extension with fixture worker/network, real window/focus/restart, registration,
+label geometry, code-note typography, promo/support/suggestion and selected File.
+No production network or user account/payment sends from fixtures.
+Candidate pending native/full CI, independent spool and private owner delivery.
+Previous owner0.4.111 remains rollback ZIP. Record exact proofs before delivery.

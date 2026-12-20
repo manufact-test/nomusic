@@ -52,7 +52,8 @@ const referenced = [
   ...Object.values(manifest.action.default_icon || {}),
   ...[16,32,48,128].map(size => `assets/icons/green-${size}.png`),
   manifest.background.service_worker,
-  manifest.action.default_popup,
+  "popup/popup.html",
+  ...(manifest.action.default_popup ? [manifest.action.default_popup] : []),
   ...manifest.content_scripts.flatMap((entry) => entry.js ?? []),
   ...manifest.web_accessible_resources.flatMap((entry) => entry.resources ?? [])
 ];

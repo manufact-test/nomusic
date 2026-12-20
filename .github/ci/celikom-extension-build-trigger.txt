@@ -1,1 +1,1 @@
-extension-0.4.111-popup-resize-native-frames-20261220
+extension-0.4.112-persistent-forms-and-auth-labels-20261220

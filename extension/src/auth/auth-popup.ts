@@ -1,5 +1,9 @@
 import { initPromoPanel } from "./promo-popup.js";
 import { initBenefitsPanel } from "./benefits-popup.js";
+function typesetAuth(text) {
+  return text.replace(/(\d)[ \u00a0\u202f]*%/g, "$1\u202f%")
+    .replace(/(^|\s)(в|к|с|у|о|и|а|во|со|об|от|до|за|на|по|из|не|ни|для|без|при|вы) +(?=\S)/giu, "$1$2\u00a0");
+}
 // Customer auth popup: no device list; server keeps per-device sessions.
 export function initAuthPanel(send) {
   const q = (name) => document.querySelector("[data-auth-" + name + "]");
@@ -104,7 +108,7 @@ export function initAuthPanel(send) {
     invalid_referral_code: "Проверьте код приглашения.", referrals_disabled: "Приглашения пока недоступны. Можно зарегистрироваться без кода."
   };
   const show = (value = "", kind = "info") => {
-    note.textContent = value;
+    note.textContent = typesetAuth(value);
     note.hidden = !value;
     note.dataset.kind = kind;
   };
@@ -196,7 +200,7 @@ export function initAuthPanel(send) {
         show("Введите код из письма. Можно закрыть окно и вернуться позже.");
       } else {
         view("verify");
-        show("Введите код из письма. Для повторной отправки войдите с паролем.");
+        show("Введите код из письма.\nДля повторной отправки войдите с паролем.");
       }
     } else {
       view("login");
