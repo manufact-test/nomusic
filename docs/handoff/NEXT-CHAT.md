@@ -1,3 +1,19 @@
+Latest extension checkpoint: **0.4.111**,20 December2026.
+Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.111.zip
+Read CELIKOM-EXTENSION-111-POPUP-RESIZE-20261220.md first. Narrow popup-only fix:
+ResizeObserver callback used queueMicrotask to change observed content padding in
+the same notification cycle. Writes now coalesce through requestAnimationFrame.
+No global error suppression, no playback/audio/bonus/auth/other-client changes.
+582 tests/build/manifest/security, full CI50637223168, actual Chrome scroll/reflow
+with zero ResizeObserver errors and decoded media PASS. Native scroll fixture
+must use ordinary frames/CDP: accelerated virtual timers read stale layout and
+failed before the frame write. Final source6de65a1, build50637223205 attempt1.
+Independent spool and private HTTPS owner receipt50637639694 PASS. Owner's Brave
+acceptance pending; saved historical error can be cleared after extension reload.
+Previous0.4.110 shared bonus rules remain authoritative and unchanged. Owner says
+an earlier version was submitted to Store; this task did not access/publish Store
+or change public_stable/customer release. Keep private owner delivery separate.
+
 Latest extension checkpoint: **0.4.110**,20 December2026.
 Verified private owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.110.zip
 Read CELIKOM-EXTENSION-110-BENEFITS-TYPOGRAPHY-20261220.md and
