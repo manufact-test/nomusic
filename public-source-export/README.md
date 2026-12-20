@@ -8,6 +8,7 @@ This folder is a review candidate, **not** the complete Corresponding Source for
 
 - `LICENSES/`: verbatim GPLv3 and Apache-2.0 license texts for applicable upstream projects.
 - `THIRD_PARTY_NOTICES.md`: attribution and exact upstream provenance.
+- `CELIKOM_RIGHTS_AND_BRAND_NOTICE.md`: CELIKOM original authorship, protected brand and independent proprietary assets; no restriction on GPL-covered code.
 - `UPSTREAM_SOURCES.md`: pinned upstream source links; pointers are not a replacement for a complete deliverable.
 - `SOURCE_MANIFEST.json`: explicit release status and remaining blockers.
 
