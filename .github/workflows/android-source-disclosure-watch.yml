@@ -39,6 +39,8 @@ jobs:
         run: |
           python3 compliance/android/source_audit.py --check-export public-source-export
           echo "EXPORT_CANDIDATE_NOT_LEGAL_RELEASE"
+      - name: Inventory runtime generated Java source support (read only)
+        run: python3 compliance/android/generator_dependency_inventory.py
       - name: Build private source review report
         run: |
           python3 compliance/android/source_audit.py --output "$RUNNER_TEMP/android-source-review.json"
