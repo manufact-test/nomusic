@@ -1,0 +1,77 @@
+name: CELIKOM Android source-review archive (NO PUBLICATION)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - chore/android-source-license-audit-20261220
+    paths:
+      - 'public-source-export/**'
+      - '.github/workflows/android-upstream-source-review-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  source-review-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate export documentation does not leak workspace data
+        run: |
+          set -euo pipefail
+          python3 compliance/android/source_audit.py --check-export public-source-export
+          bash -n public-source-export/tools/build-lspatch-source-bundle.sh
+      - name: Fetch exact upstream GPL source and pinned nested dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash public-source-export/tools/build-lspatch-source-bundle.sh "$RUNNER_TEMP/upstream"
+      - name: Stage minimal review-only folder and validate privacy
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/CELIKOM-Android-Source-Review"
+          mkdir -p "$dest/upstream"
+          cp -a public-source-export/. "$dest/"
+          cp "$RUNNER_TEMP/upstream/"*.tar.gz "$dest/upstream/"
+          cp "$RUNNER_TEMP/upstream/"*.sha256 "$dest/upstream/"
+          python3 - "$dest" <<'PY'
+          import json, pathlib, re, sys, tarfile
+          root=pathlib.Path(sys.argv[1])
+          manifest=json.loads((root/"SOURCE_MANIFEST.json").read_text())
+          assert manifest["release_gate"]=="BLOCK"
+          assert manifest["corresponding_source_complete"] is False
+          forbidden=re.compile(r"manufactory|manufact[\s._/-]*test|\bmanufact\b|мануфакт",re.I)
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              path=str(p.relative_to(root))
+              if forbidden.search(path): raise SystemExit("PERSONAL_IDENTITY_PATH")
+              if p.suffix not in (".gz",):
+                  try: body=p.read_text("utf-8")
+                  except UnicodeError: raise SystemExit("NON_TEXT_EXPORT")
+                  if forbidden.search(body): raise SystemExit("PERSONAL_IDENTITY_CONTENT")
+          archives=list((root/"upstream").glob("*.tar.gz"))
+          assert len(archives)==1
+          with tarfile.open(archives[0],"r:gz") as archive:
+              names=archive.getnames()
+              assert any(x.endswith("lspatch/.gitmodules") for x in names)
+              assert any(x.endswith("lspatch/LICENSE") for x in names)
+              assert any(x.endswith("lspatch/core/LICENSE") for x in names)
+              assert any("/core/external/lsplant/" in x for x in names)
+              assert not any("/.git/" in x or x.endswith("/.git") for x in names)
+          print("SOURCE_REVIEW_PACKAGE_OK_NOT_GPL_RELEASE")
+          PY
+          (cd "$dest" && sha256sum upstream/*.tar.gz > SHA256SUMS)
+      - name: Prepare single clean review ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP" && zip -qr CELIKOM-Android-Source-Review.zip CELIKOM-Android-Source-Review)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celikom-android-upstream-source-review-PRIVATE-NOT-RELEASE
+          path: ${{ runner.temp }}/CELIKOM-Android-Source-Review.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
