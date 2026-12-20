@@ -178,7 +178,7 @@ class A1ReleaseTests(unittest.TestCase):
     def test_root_rejects_control_characters_in_github_token(self):
         marker={"version_code":24025626,"sha256":"a"*64,"source_run":50672518214,
                 "approval_run":50684355573,"owner_accepted":True}
-        for token in ("bad-token-with-newline\\n", "bad-token-with-carriage\\r"):
+        for token in ("bad-token-with-newline"+chr(10), "bad-token-with-carriage"+chr(13)):
             with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":token}):
                 with self.assertRaisesRegex(RuntimeError,"AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED"):
                     root.check_real_github_approval(marker,"f"*40)
