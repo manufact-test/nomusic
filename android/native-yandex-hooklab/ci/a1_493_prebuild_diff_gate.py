@@ -223,7 +223,7 @@ def main(out):
                       JAVA+"NativeOwnerControlPlane.java"}:
         fail("frozen audio/runtime Java was modified")
     if any(p.startswith(("server/","android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/"))
-           and p not in changed_java and p not in {"server/src/Application.php", "server/src/Application/TrackUploadStatusService.php"} for p in tracked):
+           and p not in changed_java and p not in {"server/src/Application.php", "server/src/Application/TrackUploadStatusService.php", "server/tests/status-metadata-batch.php"} for p in tracked):
         fail("unexpected runtime path")
     report={
         "schema":"a1_493_exact_diff_v1",
