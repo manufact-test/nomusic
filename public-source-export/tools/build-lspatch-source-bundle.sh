@@ -55,7 +55,9 @@ archive="$out/lspatch-v1.2-487-upstream-source.tar.gz"
 # Preserve .gitmodules and other build metadata needed to reconstruct the tree;
 # exclude only VCS internals, never source, licenses or attribution.
 tar --exclude='*/.git' --exclude='*/.git/**' -C "$tmp" -czf "$archive" lspatch
-sha256sum "$archive" > "$archive.sha256"
+# Never include a runner/home/local path in the public checksum file.
+archive_basename=$(basename -- "$archive")
+(cd "$out" && sha256sum "$archive_basename" > "$archive_basename.sha256")
 printf '%s\n' "UPSTREAM_LSPATCH_ARCHIVE_CREATED" \
   "This archive alone does NOT complete CELIKOM Corresponding Source." \
   "$archive"
