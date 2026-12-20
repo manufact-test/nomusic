@@ -61,7 +61,7 @@ class A1485Contract(unittest.TestCase):
   self.assertIn('"versionLabel",presence.label(control.hasSession())',golden)
   self.assertIn('let version=refreshing?"Проверяем наличие версии CELIKOM…":(currentSongState.versionLabel||"")',js)
   self.assertIn('const approved=effectiveStatus==="approved"||requestState==="approved"',js)
-  self.assertIn('const duplicate=!refreshing&&presence==="pending"',js)
+  self.assertIn('const duplicate=!refreshing&&["pending"].includes(presence)',js)
   self.assertIn('canOpenSuggest=!approved&&(canSuggest||canViewPending)',js)
   self.assertIn('canOpenUpload=!approved&&(canUpload||canViewPending)',js)
   self.assertIn('const suggestDuplicate=duplicate||requestState==="pending"||requestState==="approved"',js)
