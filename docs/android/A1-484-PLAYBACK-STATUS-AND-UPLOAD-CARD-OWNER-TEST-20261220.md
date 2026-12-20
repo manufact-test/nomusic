@@ -20,3 +20,7 @@ Owner TXT CELIKOM-A1-Diagnostics-1797756572328.txt подтверждает ре
 
 **CI / APK SHA / сертификат / телефон:** заполняется только после реальной успешной сборки; до Owner HONOR50 acceptance не считать проверенным runtime.
 **Rollback:** вернуть только UI A1-484 к exact A1-483 source 1a13046846ac17565fcec9ba0bcad87d50a1de76, выпускать новым более высоким versionCode с прежним signer/package, UPDATE_EXISTING; не откатывать целиком проект и не очищать данные.
+
+
+## Выпущена одна A1-484 signed APK (CI PASS, HONOR 50 pending)
+Exact APK CELIKOM-A1-484-24025610-PLAYBACK-STATUS-UPLOAD-CARD.apk, SHA256 0eebd06a73401473ad9b0f508ae4d9de520888e30d17442821a8503b09b9b3ec; 72 081 446 bytes. Same persistent signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf; package pro.celikom.yandex.nativeclonelab; versionCode 24025610; UPDATE_EXISTING. CI SUCCESS run https://github.com/manufact-test/nomusic/actions/runs/50604956820, artifact ID 17356764540. Source SHA b30e76efa931fbb280552be3cbf7d5e3f11c33d4. ZIP provenance/checksums verified independently, APK/module CRC PASS, live module DEX markers present. Owner HONOR 50 native runtime, audible mode and pending-card workflow NOT TESTED; no acceptance claim.
