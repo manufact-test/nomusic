@@ -119,6 +119,8 @@ if (process.env.DB_NAME) {
   if (billing.status !== 0) process.exit(billing.status || 1);
   const referrals = spawnSync("php", [path.join(serverRoot, "tests", "referrals.php")], { stdio: "inherit" });
   if (referrals.status !== 0) process.exit(referrals.status || 1);
+  const friendBonuses = spawnSync("php", [path.join(serverRoot, "tests", "referral-bonuses.php")], { stdio: "inherit" });
+  if (friendBonuses.status !== 0) process.exit(friendBonuses.status || 1);
   const rewards = spawnSync("php", [path.join(serverRoot, "tests", "rewards.php")], { stdio: "inherit" });
   if (rewards.status !== 0) process.exit(rewards.status || 1);
   const rewardPolicy = spawnSync("php", [path.join(serverRoot, "tests", "reward-policy.php")], { stdio: "inherit" });

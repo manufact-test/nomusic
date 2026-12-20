@@ -5,7 +5,7 @@ import { initBenefitsPanel } from "../dist/unpacked/auth/benefits-popup.js";
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 function fixture() {
   const nodes = new Map();
-  for (const key of ["rewards", "access", "payment", "code", "progress", "note", "create", "copy", "share", "refresh"])
+  for (const key of ["rewards", "friend-rewards", "total", "access", "payment", "code", "progress", "note", "create", "copy", "share", "refresh"])
     nodes.set(key, { textContent: "", hidden: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; } });
   const root = { open: false, hidden: true, handlers: {},
     addEventListener(type, fn) { this.handlers[type] = fn; },
@@ -67,8 +67,8 @@ test("automatic rewards show credited and carried percentages without promising 
     panel.signed(true); await tick();
     assert.equal(fx.root.hidden, false); assert.equal(fx.nodes.get("progress").hidden, true);
     assert.match(fx.nodes.get("rewards").textContent, /21\u202f%/);
-    assert.match(fx.nodes.get("rewards").textContent, /месяце: 20\u202f%/);
-    assert.match(fx.nodes.get("rewards").textContent, /следующих месяцев: 1\u202f%/);
+    assert.match(fx.nodes.get("rewards").textContent, /месяц: 20\u202f%/);
+    assert.match(fx.nodes.get("rewards").textContent, /следующие месяцы: 1\u202f%/);
     assert.match(fx.nodes.get("rewards").textContent, /Срок скидки начнётся с\u00a0оплаты/);
     for (const key of ["create", "copy", "share"]) assert.equal(fx.nodes.get(key).hidden, true);
     panel.signed(false); assert.equal(fx.nodes.get("rewards").textContent, ""); assert.equal(fx.root.hidden, true);
@@ -83,4 +83,20 @@ test("unconfigured automatic rewards do not show another empty account section",
     panel.signed(true); await tick();
     assert.equal(fx.root.hidden, true); assert.equal(fx.nodes.get("rewards").hidden, true);
   } finally { globalThis.document = previous; }
+});
+
+
+test('friend bonuses render below song rows as separate balances and clear on logout',async()=>{
+ const previous=globalThis.document,fx=fixture();globalThis.document=fx.document;
+ try {
+  const panel=initBenefitsPanel(async()=>({ok:true,referrals_available:false,rewards_available:true,rewards:{
+   earned_contributions:15,earned_discount_percent:30,available_discount_percent:20,carried_discount_percent:10,
+   combined_available_discount_percent:40,friend_rewards:{earned_discount_percent:50,available_discount_percent:20,carried_discount_percent:30}}}));
+  panel.signed(true);await tick();
+  const song=fx.nodes.get('rewards').textContent,friend=fx.nodes.get('friend-rewards').textContent;
+  assert.equal(song.split('\n').length,4);assert.match(song,/30\u202f%/);assert.match(song,/месяцы: 10\u202f%/);
+  assert.match(friend,/друзей: 50\u202f%/);assert.match(friend,/месяцы: 30\u202f%/);
+  assert.match(fx.nodes.get('total').textContent,/40\u202f%/);assert.doesNotMatch(song+friend,/Оплата пока недоступна/);
+  panel.signed(false);assert.equal(fx.nodes.get('friend-rewards').textContent,'');assert.equal(fx.nodes.get('total').hidden,true);
+ } finally {globalThis.document=previous;}
 });

@@ -4,7 +4,7 @@ import { createAuthBroker } from "../dist/unpacked/auth/auth-broker.js";
 
 function mock() {
   const local = {};
-  let secret = null;
+  let secret = null, friendData = null;
   const calls = [];
   let flag = true, referrals = false, rewards = false, nextId = 1, meMode = "ok", unverified = false;
   const api = {
@@ -22,7 +22,7 @@ function mock() {
     if (endpoint === "/api/v1/config") return response({ features: { auth: flag, referrals, rewards } });
     if (endpoint === "/api/v1/rewards") return response({ earned_contributions: 7, earned_discount_percent: 21,
       available_discount_percent: 20, carried_discount_percent: 1, monthly_cap_percent: 20,
-      next_available_from: "2026-11-01", expiry_starts: "payment", application_available: false, discount_active: false });
+      next_available_from: "2026-11-01", expiry_starts: "payment", application_available: false, discount_active: false, ...(friendData || {}) });
     if (endpoint === "/api/v1/entitlement") return response({ allowed:false, source:"none",valid_until:null,reason:"trial_not_started" });
     if (endpoint === "/api/v1/referrals" || endpoint === "/api/v1/referrals/code") return response({code:endpoint.endsWith("code") ? "A".repeat(32) : null,
       registered_count:2,qualified_count:0,qualification_available:false,discount_active:false,reward_available:false,share_url:null});
@@ -53,7 +53,7 @@ function mock() {
     return response({ error: "invalid_request" }, 400);
   };
   const broker = createAuthBroker(api, { store, fetch, readConfig: async () => ({ baseUrl: "https://celikom.example" }) });
-  return { broker, local, calls, store, setFlag: (v) => { flag = v; }, setReferrals: (v) => { referrals = v; }, setRewards: (v) => { rewards = v; }, setMeMode: (v) => { meMode = v; }, setUnverified: (v) => { unverified = v; } };
+  return { broker, local, calls, store, setFriends:v=>{friendData=v;}, setFlag: (v) => { flag = v; }, setReferrals: (v) => { referrals = v; }, setRewards: (v) => { rewards = v; }, setMeMode: (v) => { meMode = v; }, setUnverified: (v) => { unverified = v; } };
 }
 test("Stage9 identity uses stable v4 installation and no music-service identifiers", async () => {
   const fx = mock();
@@ -352,4 +352,17 @@ test('ordinary support forwards its separate diagnostic attachment without chang
  assert.deepEqual(general.support_diagnostics,report);assert.equal(general.report,undefined);
  await f.broker.perform('support-send',{kind:'general',message:'Старый клиент',request_key:crypto.randomUUID()});
  assert.equal(JSON.parse(f.calls.filter(c=>c.endpoint==='/api/v1/support').at(-1).opts.body).support_diagnostics,undefined);
+});
+
+
+test('shared friend balances are validated separately from songs and preserve old server compatibility',async()=>{
+ const fx=mock();await fx.broker.perform('login',{email:'a@example.org',password:'long enough password'});fx.setRewards(true);
+ const friends={qualified_count:5,earned_discount_percent:50,available_discount_percent:20,carried_discount_percent:30,
+  percent_per_friend:10,monthly_cap_percent:20,qualification:'first_confirmed_payment',application_available:false,expiry_starts:'payment'};
+ fx.setFriends({friend_rewards:friends,combined_monthly_cap_percent:40,combined_available_discount_percent:40});
+ let result=await fx.broker.perform('benefits');assert.equal(result.ok,true);assert.equal(result.rewards.friend_rewards.earned_discount_percent,50);
+ assert.equal(result.rewards.earned_discount_percent,21,'existing song balance remains separate');
+ fx.setFriends({friend_rewards:{...friends,available_discount_percent:30},combined_monthly_cap_percent:40,combined_available_discount_percent:50});
+ assert.equal((await fx.broker.perform('benefits')).ok,false,'friend cap cannot borrow unused song capacity');
+ fx.setFriends(null);assert.equal((await fx.broker.perform('benefits')).ok,true,'old service responses remain supported');
 });

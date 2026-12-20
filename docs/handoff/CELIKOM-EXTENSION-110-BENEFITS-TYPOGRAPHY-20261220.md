@@ -1,3 +1,27 @@
+## Implementation candidate — shared first-paid summary (not live yet)
+
+New ReferralBonusService is a READ-ONLY projection of existing trusted billing
+payment/event/entitlement ledgers and immutable registration attribution. It
+counts distinct qualifying invited accounts once, ignores revoked/foreign/non-paid
+or unverified evidence, and computes10%/20%/indefinite carry. No new schema or
+balance mutations; no fake financial grant or payment endpoint. A full refund or
+chargeback makes that payment ineligible; another genuine valid payment of that
+friend can still support at most one10% credit. Actual discount redemption remains
+unavailable until payment integration, just as existing song allocations do.
+
+GET /rewards adds friend_rewards and combined summary fields; old song fields
+and old /referrals qualification contract remain unchanged for compatibility.
+Extension consumes and validates the new optional summary, displays songs and
+friends in separate rows with current/future amounts and combined cap40%, and
+clears both on account change. Older servers without these fields still work.
+Windows/Android share the same account API, but their independent active UI builds
+are NOT changed here. Do not claim those installed screens already show new rows.
+
+582 extension tests/build/manifest/security pass locally. New disposable PHP/MySQL
+integration tests are added to the existing full CI. PHP was not available locally;
+these runtime tests and production deployment have NOT yet passed. Invitation
+feature is still disabled live. Owner ZIP0.4.110 has not been delivered.
+
 ## Authoritative owner correction — 20 December 2026
 
 The owner has now answered the commercial questions. Songs2% each/cap20% per

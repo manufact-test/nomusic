@@ -89,7 +89,11 @@ final class RewardService
         if ($queued>0 && $ready>$available) $next=(new \DateTimeImmutable(substr($today,0,7).'-01'))->modify('+1 month')->format('Y-m-d');
         $q=$this->pdo->prepare("SELECT COUNT(*),COALESCE(SUM(discount_percent),0) FROM reward_ledger WHERE user_id=? AND grant_mode='automatic' AND status='approved'");
         $q->execute([$userId]);$earned=$q->fetch(PDO::FETCH_NUM);
-        return ['earned_contributions'=>(int)$earned[0], 'earned_discount_percent'=>(int)$earned[1],
+        $friends=(new \Celikom\Referral\ReferralBonusService($this->pdo))->summary($userId);
+        return ['friend_rewards'=>$friends,
+            'combined_available_discount_percent'=>min(20,$available)+$friends['available_discount_percent'],
+            'combined_monthly_cap_percent'=>40,
+            'earned_contributions'=>(int)$earned[0], 'earned_discount_percent'=>(int)$earned[1],
             'available_discount_percent'=>$available,'carried_discount_percent'=>$queued,'next_available_from'=>$next,
             'waiting_for_payment'=>true,'expiry_starts'=>'payment','monthly_cap_percent'=>$policy['max_discount_percent'],
             'schedule'=>array_map(static fn($month,$percent)=>['month'=>$month,'percent'=>$percent],array_keys($schedule),array_values($schedule)),

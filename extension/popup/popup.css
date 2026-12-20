@@ -362,6 +362,7 @@ button:focus-visible { border-color: #66e0bf; }
 }
 .benefits-content { display: grid; gap: 8px; padding-top: 8px; font-size: 12px; line-height: 1.5; }
 .benefits-content p { margin: 0; }
+[data-benefits-rewards], [data-benefits-friend-rewards] { white-space: pre-line; }
 [data-benefits-panel][open] .benefits-content { animation: benefits-appear 160ms ease-out; }
 @keyframes benefits-appear { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [data-benefits-panel][open] .benefits-content { animation: none; } }

@@ -12,7 +12,8 @@ export function initBenefitsPanel(send) {
   const note = (text) => { q("note").textContent = text; q("note").hidden = !text; };
   function render(data) {
     const showRewards = Boolean(data.rewards_available && (data.rewards?.issuance_enabled || data.rewards?.earned_contributions));
-    root.hidden = !data.referrals_available && !showRewards;
+    const showFriends = Boolean(data.rewards_available && data.rewards?.friend_rewards);
+    root.hidden = !data.referrals_available && !showRewards && !showFriends;
     const ref = data.referrals;
     code = ref?.code || null;
     q("code").textContent = code || "";
@@ -28,12 +29,17 @@ export function initBenefitsPanel(send) {
     rewardNode.hidden = !showRewards;
     if (showRewards) {
       rewardNode.textContent = rewards.earned_contributions
-        ? "Вы получили за одобренные песни: " + rewards.earned_discount_percent + "%. Бонус для будущей оплаты в этом месяце: " + rewards.available_discount_percent + "%."
+        ? "За одобренные песни: " + rewards.earned_discount_percent + "%.\nНа этот месяц: " + rewards.available_discount_percent + "%.\nНа следующие месяцы: " + rewards.carried_discount_percent + "%."
         : "Загрузите версию песни. После одобрения бонус начислится автоматически.";
-      if (rewards.carried_discount_percent > 0) rewardNode.textContent += " Сохранено для следующих месяцев: " + rewards.carried_discount_percent + "% — бонусы не потеряются.";
-      if (rewards.earned_contributions) rewardNode.textContent += " Срок скидки начнётся с оплаты.";
+      if (rewards.earned_contributions) rewardNode.textContent += "\nСрок скидки начнётся с оплаты.";
       rewardNode.textContent = typeset(rewardNode.textContent);
     } else rewardNode.textContent = "";
+    const friends = rewards?.friend_rewards;
+    q("friend-rewards").hidden = !showFriends;
+    q("friend-rewards").textContent = showFriends ? typeset("За приглашённых друзей: " + friends.earned_discount_percent
+      + "%.\nНа этот месяц: " + friends.available_discount_percent + "%.\nНа следующие месяцы: " + friends.carried_discount_percent + "%.") : "";
+    q("total").hidden = !showFriends;
+    q("total").textContent = showFriends ? typeset("Всего на этот месяц: " + rewards.combined_available_discount_percent + "% (максимум 40%).") : "";
     q("progress").hidden = !data.referrals_available;
     note("");
   }
@@ -66,6 +72,7 @@ export function initBenefitsPanel(send) {
     signedIn = value; generation++; busy = false; loaded = false; code = null;
     root.hidden = true; root.open = false;
     q("rewards").textContent = ""; q("rewards").hidden = true;
+    for (const key of ["friend-rewards", "total"]) { q(key).textContent = ""; q(key).hidden = true; }
     q("code").textContent = ""; q("code").hidden = true; note("");
     q("progress").textContent = value ? "Подписка и приглашения пока недоступны." : "";
     for (const key of ["create", "copy", "share"]) q(key).hidden = true;

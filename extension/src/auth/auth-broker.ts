@@ -364,6 +364,18 @@ export function createAuthBroker(api, options = {}) {
             if (rewards.available_discount_percent > 100 || rewards.monthly_cap_percent > 100 ||
                 rewards.expiry_starts !== "payment" || rewards.application_available !== false || rewards.discount_active !== false ||
                 !(rewards.next_available_from === null || /^\d{4}-\d{2}-\d{2}$/.test(rewards.next_available_from))) throw new Error("auth_unavailable");
+            if (rewards.friend_rewards !== undefined) {
+              const friends = rewards.friend_rewards;
+              for (const key of ["qualified_count", "earned_discount_percent", "available_discount_percent", "carried_discount_percent"])
+                if (!Number.isSafeInteger(friends?.[key]) || friends[key]<0) throw new Error("auth_unavailable");
+              if (friends.percent_per_friend!==10 || friends.monthly_cap_percent!==20 || friends.qualification!=="first_confirmed_payment"
+                  || friends.application_available!==false || friends.expiry_starts!=="payment" || friends.available_discount_percent>20
+                  || friends.earned_discount_percent!==friends.qualified_count*10
+                  || friends.earned_discount_percent!==friends.available_discount_percent+friends.carried_discount_percent
+                  || rewards.combined_monthly_cap_percent!==40
+                  || rewards.combined_available_discount_percent!==Math.min(20,rewards.available_discount_percent)+friends.available_discount_percent)
+                throw new Error("auth_unavailable");
+            }
           }
           return { ok: true, referrals_available: available, referrals, rewards_available: rewards !== null, rewards };
         });
