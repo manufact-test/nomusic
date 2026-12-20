@@ -30,6 +30,24 @@ jobs:
           packages: ''
       - name: Install Android 35 platform
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+      - name: Generate CI-only compile stub for unavailable signed-host target
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Original production pipeline derives this class from a pinned, signed
+          # publisher input. The R8 comparison intentionally has NO publisher file.
+          # The stub is NEVER committed, packaged into a distributed APK or reused.
+          cat > android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateMediaItemSessionProducerTarget.java <<'JAVA'
+          package pro.celikom.a1exitwitness;
+          final class PrivateMediaItemSessionProducerTarget {
+              private PrivateMediaItemSessionProducerTarget() {}
+              static java.lang.reflect.Method resolve(ClassLoader loader)
+                      throws NoSuchMethodException {
+                  throw new NoSuchMethodException("R8_STUB_NOT_FOR_RUNTIME");
+              }
+              static int mediaItemArgumentIndex() { return 1; }
+          }
+          JAVA
       - name: Build unchanged baseline module (local only)
         shell: bash
         run: |
