@@ -539,10 +539,14 @@ jobs:
           # Exact A1-405 test fixtures absent from diverged original main.
           fixture388=.github/workflows/android-a1-388-owner-build-only.yml
           fixture405=.github/workflows/android-a1-405-owner-build-only.yml
+          historic=.github/workflows/android-a1-metrica-init-state-observer-arm13.yml
+          historic_backup="$RUNNER_TEMP/a1-496-account-metrica-original-ci.yml"
+          cp "$historic" "$historic_backup"
           test ! -f "$fixture388" && test ! -f "$fixture405"
           git show 912db04859785b414d94b40e32ced8d468d28e3a:"$fixture388" > "$fixture388"
           git show 912db04859785b414d94b40e32ced8d468d28e3a:"$fixture405" > "$fixture405"
-          trap 'rm -f "$fixture388" "$fixture405"' EXIT
+          git show 912db04859785b414d94b40e32ced8d468d28e3a:"$historic" > "$historic"
+          trap 'cp "$historic_backup" "$historic"; rm -f "$fixture388" "$fixture405"' EXIT
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_398_account_auth_token_witness.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_passport_sync_exact.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_405_account_prompt_audit.py -v
