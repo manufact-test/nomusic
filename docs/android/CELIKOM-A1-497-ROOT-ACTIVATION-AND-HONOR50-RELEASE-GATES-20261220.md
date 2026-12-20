@@ -1,3 +1,14 @@
+# A1-497 — 21.12.2026: ROOT ACTIVATED, PRODUCTION REMAINS BLOCKED
+
+Повторный live Floki gate 50681965188 SUCCESS: mirror-sync 0 (без параллельных GitHub pushes), root consumer blob 02a9415ab2c1d7456a13f6f50191ef40133adf03 установлен, root service 0, root-owned HTTPS receipt точного APK 24025626 PASS. stable HTTP 404, owner без Basic 401, Windows 200.
+
+Mirror script сохраняет две зафиксированные divergent Android Forgejo refs (не перезаписывать, не force). При одновременном push GitHub и post-push verification штатно падает; после прекращения push sync проходит. Root receipt остаётся только на Floki, CI runner isolated (50681189117); никакие runner-created receipts не доверять. Root ещё раз сверяет root UID, поля source/size/hash, protected HTTPS и APK signer перед выпуском.
+
+Auth GH API подтверждена с Floki: краткоживущий Actions read token из существующего maintenance SSH, runs/approvals/environments HTTP 200 (50681617804, 50681687908). Root проверяет GitHub approval event пользователя manufact-test, environment, exact pinned run+request+source+SHA. Periodic systemd timer без токена только видит принятие и не выпускает. После owner approval для публикации нужен owner-controlled maintenance с token в окружении и прямой python3 /usr/local/lib/celikom-android-a1/consumer.py (не systemctl — он не наследует env).
+
+Environment android-stable-production по API 404, ещё не создан. Required reviewer должен быть manufact-test; проверить feature branch restriction и self-review policy. Нет promotion request, не было owner approval, public OTA и HONOR50 проверка не проводились. CI офлайн PASS 23 tests (50681856849).
+
+---
 # A1-497 — LIVE FLOKI ACTIVATED (21.12.2026), PRODUCTION GATED
 
 **Считать этот блок приоритетным перед исторической частью ниже.** Сервер и сайт реально установлены в **owner-private режиме**; production stable/OTA нет.
