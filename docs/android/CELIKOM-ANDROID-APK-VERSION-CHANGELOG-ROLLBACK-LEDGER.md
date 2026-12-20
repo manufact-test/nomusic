@@ -817,3 +817,14 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 ## A1-495 — текущая единая задача (20.12.2026)
 
 **Scope:** универсальный текст аккаунта, фоновый status-only prefetch, стабильность паузы, стабильность блокировки/разблокировки и аудит Android background lifecycle. Отдельная задача скачивания APK на сайте добавлена в backlog. База A1-494 signed 24025619 SHA256 `02c99cd3ffcfea4829ef07db35c137a424c9a207c204c94841a24c1590f9b336`, GOLDEN A1-487 неизменён. Новая кандидатная версия `24025620`, ветка `fix/android-a1-495-background-status-lifecycle-20261220`. Точный build receipt APK, фактические CI и SHA256 заполняются **только после выпуска**. Нет автоматического утверждения, что случайные перезапуски/паузы vendor-приложения исправлены.
+
+
+### A1-495 — ФАКТИЧЕСКАЯ подписанная APK / CI receipt (20.12.2026)
+
+- **Версия:** `24025620`, пакет `pro.celikom.yandex.nativeclonelab`; единственный файл `CELIKOM-A1-495-24025620-BACKGROUND-STATUS-STABLE-OWNER-CANDIDATE.apk`, размер **72 089 638 байт**.
+- **Точный source commit (APK):** `912db04859785b414d94b40e32ced8d468d28e3a`; ветка `fix/android-a1-495-background-status-lifecycle-20261220`. Любой более поздний documentation commit не является исходником подписанной APK.
+- **SHA256 APK:** `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`. Проверен после скачивания, совпадает с `SHA256SUMS.txt`, `BUILD-PROVENANCE.json` и фактическим логом signing CI.
+- **Подпись owner:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `owner_signer_verified=true`; Android `apksigner verify` PASS; `UPDATE_EXISTING`, не сбрасывать данные и не удалять приложение.
+- **CI:** [source/server/JVM/JS validation 50653486677](https://github.com/manufact-test/nomusic/actions/runs/50653486677) SUCCESS; [owner private gate 50653486661](https://github.com/manufact-test/nomusic/actions/runs/50653486661) SUCCESS (build skipped, source-only); [actual owner signed APK 50653559522](https://github.com/manufact-test/nomusic/actions/runs/50653559522) SUCCESS, private artifact ID `17377765560`: https://github.com/manufact-test/nomusic/actions/runs/50653559522/artifacts/17377765560.
+- **Rollback evidence:** единственная ZIP-обёртка приватного GitHub Actions artifact содержит одну APK, `A1-495-EXACT-DIFF-MANIFEST.json` и full-index patches `A1-495-FULL-EXACT-GOLDEN-TO-CANDIDATE.patch`, `A1-495-FULL-EXACT-V24025616-TO-CANDIDATE.patch`, hashes и sha256 sums. Прямой downgrade `versionCode` не выполнять; откат для уже установленного устройства делается новым пакетом с **большим** versionCode, той же owner-подписью, без uninstall и потери данных. GOLDEN A1-487 неизменён.
+- **Статус:** **BUILD PASS / OWNER HONOR 50 QA PENDING**. Автотесты статусов и статические аудио freeze gates PASSED; `audio_tested=false`, `product_release=false`, результат на HONOR 50 не подтверждён. Непредсказуемые перезапуски/паузы в фоне не доказаны и не выдаются за исправленные.
