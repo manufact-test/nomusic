@@ -1,0 +1,75 @@
+name: CELIKOM A1-492 diagnostics and edition-safe status validation
+on:
+  push:
+    branches:
+      - fix/android-a1-492-diagnostics-krylya-20261220
+    paths:
+      - '.github/workflows/android-a1-492-validation.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSongStatusTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-jvm-js-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: A1-491 owner source and immutable GOLDEN lineage
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git merge-base 07544c3df993e0ed7f02bf7a690a422f62880fd7 HEAD)" = 07544c3df993e0ed7f02bf7a690a422f62880fd7
+          test "$(git rev-parse refs/remotes/origin/golden/android-a1-v24025613-a1-487-owner-accepted-20261220)" = f54cb32711ae50d95a9e7706f433f9d68b318bf5
+          python3 - <<'PY'
+          import subprocess
+          base="07544c3df993e0ed7f02bf7a690a422f62880fd7"
+          changed=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
+          approved_prefix="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
+          java={p for p in changed if p.startswith(approved_prefix)}
+          expected={approved_prefix+s+".java" for s in ("DiagnosticSessionBuffer","NativeCurrentSongStatusTrace","NativeOwnerControlPlane","NativeWindowSongPresence","NativeCelikomWebPanel")}
+          assert java==expected,(java,expected)
+          assert not any(p.startswith(("server/","extension/")) for p in changed),changed
+          print("A1_492_PROTECTED_AUDIO_HOOKS_STOP_START_AND_SERVER_UNTOUCHED")
+          PY
+      - name: Compile real JVM status, trace and buffer tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          build="$RUNNER_TEMP/a1-492-jvm"
+          mkdir -p "$build"
+          javac --release 17 -encoding UTF-8 -d "$build" \
+            "$src/NativeWindowSongPresence.java" "$src/NativeYandexTrackLink.java" \
+            "$testsrc/NativeWindowSongPresenceTest.java" \
+            "$src/NativeCurrentSongStatusTrace.java" "$src/DiagnosticSessionBuffer.java" \
+            "$src/NativeCurrentSong.java" "$src/MediaItemProducerWitnessRegistry.java" \
+            "$src/PublisherFileInfoRevisionJoin.java" \
+            "$testsrc/NativeCurrentSongStatusTraceTest.java" \
+            "$testsrc/DiagnosticSessionBufferTest.java"
+          java -cp "$build" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+          java -cp "$build" pro.celikom.a1exitwitness.NativeCurrentSongStatusTraceTest
+          java -cp "$build" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
+      - name: Existing privacy, identity and HTML JS guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v android/native-yandex-hooklab/tests/test_native_event_diagnostic.py
+          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+          node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
