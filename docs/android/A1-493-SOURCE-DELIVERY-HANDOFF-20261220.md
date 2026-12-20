@@ -8,6 +8,20 @@
 ## Подтверждённое A1-492 устройство / три owner diagnostics
 Файлы `CELIKOM-A1-Diagnostics-1797779445976.txt` (cold/initial), `1797779491578.txt` (Stop), `1797779537621.txt` (Start). Для «Крылья (Другая версия)» наблюдалось: cold `2297 ms`, после Stop `516 ms`, после Start `539/532 ms`. Во всех случаях 24 strict metadata HTTP probes, статус `APPROVED`. Холодное воспроизведение аудио — отдельная причинная цепочка, **HTTP status duration не равна Play-to-heard-audio**. В предыдущем отчёте первые audio preparation `PREFETCH→AUDIOTRACK_PLAY` приблизительно 1.81 s vs 1.18 s после Start; exact Play-button timestamp неизвестен. Ошибка пользователя воспроизведена как разница по времени, но конкретная первопричина cold-start ещё не доказана.
 
+### Дополнительный сравнительный анализ холодного аудио (из трёх owner diagnostic файлов)
+
+Для единственного полного first-track correlation в каждом режиме в выгруженных MAINLINE_PLAYBACK_TRACE:
+
+| От первой PREFETCH REQUESTED | Первый запуск (Start) | После повторного Start |
+|---|---:|---:|
+| RESOLVE APPROVED | 95 ms | 83 ms |
+| DTO_PATCH APPLIED | 281 ms | 234 ms |
+| CODEC_START | 884 ms | 707 ms |
+| AUDIOTRACK_PLAY | 1809 ms | 1177 ms |
+| CODEC_START→AUDIOTRACK_PLAY | 925 ms | 470 ms |
+
+Это **ровно один полный correlation на каждом запуске**, статистической уверенности нет. Ускорение server status lookup не объясняет 632 ms разницу первого аудио pipeline. На этапе CODEC_START→PLAY наблюдался наибольший прирост, что совместимо с холодной инициализацией плеера/буферизацией/декодером, но **не доказывает первопричину**. Не путать `AUDIOTRACK_PLAY` Android callback с моментом начала слышимого звука и не утверждать подтверждённое Play-to-sound. Первый Stop mode относится к оригинальному аудиомаршруту и не подходит как warm comparison подмены.
+
 ## Реализовано в ветке A1-493 (не считать развёрнутым до реальной проверки)
 - Backend: narrow `GET tracks/version-status-by-metadata-batch?service=yandex&candidates=<base64url>`; только авторизованные аккаунты, не playback grant. Батч — последовательность существующих *точных* metadata URL, ограничена 36 вариантами/5800 raw bytes. Первый raw exact ответ авторитетен; когда он not_indexed, все допустимые алиасы должны дать одну пару publisher ID + status. Конфликт → UNKNOWN/ambiguous, отсутствие → UNKNOWN/not_indexed, никакого ложного NONE. PHP tests SQLite.
 - Android: `NativeWindowSongPresence.resolveMetadataBatched` делает **один** status-only HTTP запрос к Floki, не меняет аудио и publisher/permission checks. Пока Floki не развернут, HTTP 404 → старый безопасный bounded parallel fanout; отсутствие маршрута **не гарантирует ускорения**. `METADATA_FANOUT_SUMMARY` сохраняет HTTP probe count и duration.
