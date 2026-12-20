@@ -11,17 +11,36 @@ android {
     buildFeatures { buildConfig = true }
     flavorDimensions += "observation"
     productFlavors {
-        create("full") { dimension = "observation"; buildConfigField("boolean", "PANEL_ONLY", "false") }
-        create("panelOnly") { dimension = "observation"; buildConfigField("boolean", "PANEL_ONLY", "true") }
+        create("full") {
+            dimension = "observation"
+            buildConfigField("boolean", "PANEL_ONLY", "false")
+            buildConfigField("boolean", "SESSION_ONLY", "false")
+        }
+        create("panelOnly") {
+            dimension = "observation"
+            buildConfigField("boolean", "PANEL_ONLY", "true")
+            buildConfigField("boolean", "SESSION_ONLY", "false")
+        }
+        create("sessionProbe") {
+            dimension = "observation"
+            applicationIdSuffix = ".sessionprobe"
+            versionCode = 1
+            versionName = "0.1.0-session-probe"
+            buildConfigField("boolean", "PANEL_ONLY", "true")
+            buildConfigField("boolean", "SESSION_ONLY", "true")
+        }
         create("shareProbe") {
             dimension = "observation"; applicationIdSuffix = ".shareprobe"
             versionCode = 1; versionName = "0.1.0-share-probe"
             buildConfigField("boolean", "PANEL_ONLY", "true")
+            buildConfigField("boolean", "SESSION_ONLY", "false")
         }
     }
     sourceSets {
         getByName("full").java.srcDir("src/audioShared/java")
         getByName("panelOnly").java.srcDir("src/audioShared/java")
+        getByName("sessionProbe").java.srcDir("src/audioShared/java")
+        getByName("sessionProbe").java.srcDir("src/panelOnly/java")
         getByName("androidTestFull").java.srcDir("src/androidTestAudioShared/java")
         getByName("androidTestPanelOnly").java.srcDir("src/androidTestAudioShared/java")
     }

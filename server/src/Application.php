@@ -263,6 +263,46 @@ final class Application
                 return Response::json(400, ['error' => 'invalid_track']);
             }
         }
+        if ($method === 'GET' && $path === '/api/v1/tracks/version-status-by-metadata') {
+            // Narrow status-only catalogue lookup. Never invokes audio resolve.
+            if (!($this->config['auth_enabled'] ?? false)) return Response::json(404, ['error' => 'not_found']);
+            $pdo = $this->database();
+            if ((new BearerAuthenticator($pdo))->session($headers) === null) {
+                return Response::json(401, ['error' => 'invalid_session']);
+            }
+            foreach (['service', 'title', 'artist', 'album', 'duration_ms'] as $name) {
+                if (!is_string($query[$name] ?? null)) {
+                    return Response::json(400, ['error' => 'invalid_metadata']);
+                }
+            }
+            if (!preg_match('/^[1-9]\d{0,7}$/D', $query['duration_ms'])) {
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            }
+            try {
+                return Response::json(200, (new TrackUploadStatusService($pdo))
+                    ->resolveMetadata($query['service'], $query['title'], $query['artist'],
+                        $query['album'], (int) $query['duration_ms']));
+            } catch (\InvalidArgumentException) {
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            }
+        }
+        if ($method === 'GET' && $path === '/api/v1/tracks/version-status-by-metadata-batch') {
+            // A1-493: one authenticated status-only request for bounded exact
+            // metadata variants. Never grants audio, payments or upload rights.
+            if (!($this->config['auth_enabled'] ?? false)) return Response::json(404, ['error' => 'not_found']);
+            $pdo = $this->database();
+            if ((new BearerAuthenticator($pdo))->session($headers) === null)
+                return Response::json(401, ['error' => 'invalid_session']);
+            if (!is_string($query['service'] ?? null)
+                || !is_string($query['candidates'] ?? null))
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            try {
+                return Response::json(200, (new TrackUploadStatusService($pdo))
+                    ->resolveMetadataBatch($query['service'], $query['candidates']));
+            } catch (\InvalidArgumentException) {
+                return Response::json(400, ['error' => 'invalid_metadata']);
+            }
+        }
         if ($method === 'GET' && $path === '/api/v1/tracks/upload-status') {
             // Only moderation presence, no asset or user data. Used to stop duplicate
             // submissions after the popup closes or the browser restarts.

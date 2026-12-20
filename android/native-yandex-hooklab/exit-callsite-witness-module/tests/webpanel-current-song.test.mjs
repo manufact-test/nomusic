@@ -1,0 +1,827 @@
+import assert from "node:assert/strict";
+import { Script } from "node:vm";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const javaPath = resolve(
+  here,
+  "../app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java"
+);
+const javaSource = readFileSync(javaPath, "utf8");
+const literalMatch = javaSource.match(
+  /private static final String NATIVE_JS = ("(?:\\.|[^"\\])*");/s
+);
+assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java string");
+
+const script = JSON.parse(literalMatch[1]);
+new Script(script, { filename: "native-celikom-panel.js" });
+const startup = script.slice(script.lastIndexOf('accountView("login");'));
+assert.equal(startup.includes('send("refresh-song")'), false,
+  "WebPanel startup must hydrate the current snapshot without a presence request");
+assert.equal(script.includes('send("refresh-song-force")'), false,
+  "opening Suggest/Upload panels must not force a repeat presence request");
+const start = script.indexOf("function renderCurrentSong(data) {");
+const end = script.indexOf("\nfunction accountView(screen) {", start);
+assert.ok(start >= 0 && end > start, "Could not isolate the embedded renderCurrentSong function");
+const rendererSource = script.slice(start, end);
+const modeStart = script.indexOf("function settleModeResult() {");
+const modeEnd = script.indexOf("\nfunction maybeOpenNotificationUpload()", modeStart);
+assert.ok(modeStart >= 0 && modeEnd > modeStart,
+  "Must load the real native next-track mode renderer");
+const modeRendererSource = script.slice(modeStart, modeEnd);
+
+const buildRenderer = new Function([
+  "const elements = new Map();",
+  "function q(selector) {",
+  "  if (!elements.has(selector)) elements.set(selector, {",
+  "    hidden: false, disabled: false, textContent: \"\", dataset: {}, style: {}, attributes: {},",
+  "    setAttribute(name, value) { this.attributes[name] = String(value); }",
+  "  });",
+  "  return elements.get(selector);",
+  "}",
+  "function text(selector, value) { q(selector).textContent = value == null ? \"\" : String(value); }",
+  "function show(selector, visible) { q(selector).hidden = !visible; }",
+  "function note(selector, value, kind = \"info\") {",
+  "  const el = q(selector); el.textContent = value == null ? \"\" : String(value); el.hidden = !value; el.dataset.kind = kind;",
+  "}",
+  "function maybeOpenNotificationUpload() {}",
+  "function maybeOpenNotificationSuggest() {}",
+  "let currentSongState = {",
+  "  hasTrack: false, title: \"\", artist: \"\", duration: \"\", trackId: \"\",",
+  "  publisherTrackIdOwnerEpoch: -1, revision: 0, ownerEpoch: 0, stateSequence: 0,",
+  "  signed: false, versionStatus: \"unknown\", connectionStatus: \"original\",",
+  "  playbackStatus: \"unknown\", connectionLabel: \"Отключено\", versionLabel: \"\",",
+  "  canSuggest: false, canUpload: false",
+  "};",
+  "let signed = true, enabled = false, uploading = false, chosen = false, checkingFile = false;",
+  "let acceptedUploadIdentity=\"\", uploadingIdentity=\"\";",
+  "let pendingModeIntent = null, modeFeedback = \"\", modeFeedbackKind = \"info\";",
+  "let suggestionRequestKey = \"\", suggestionRequestState = \"unknown\", suggestionSubmitting = false, suggestionFailure = \"\";",
+  "const suggestionIdentity=()=>[currentSongState.id,currentSongState.trackId,currentSongState.revision,currentSongState.ownerEpoch].join(\"|\");",
+  modeRendererSource,
+  rendererSource,
+  "return { renderCurrentSong, q, failManualStart, setModeIntent(x) { pendingModeIntent=x; modeFeedback=\"\"; },",
+  "setSuggestionStatus(status) { suggestionRequestKey=suggestionIdentity();suggestionRequestState=status;renderCurrentSong(currentSongState); },",
+  "setAcceptedUploadIdentity(value) { acceptedUploadIdentity=value; },",
+  "get state() { return currentSongState; } };"
+].join("\n"));
+
+const ui = buildRenderer();
+ui.q("[data-suggest-panel]").hidden = true;
+ui.q("[data-upload-panel]").hidden = true;
+
+const payload = (overrides = {}) => Object.assign({
+  hasTrack: true,
+  id: "media-session-A",
+  title: "Песня A",
+  artist: "Артист A",
+  duration: "03:02",
+  trackId: "111111111",
+  publisherTrackIdOwnerEpoch: 5,
+  revision: 1,
+  ownerEpoch: 5,
+  stateSequence: 1,
+  signed: true,
+  versionStatus: "none",
+  versionStatusRefreshing: false,
+  versionLabel: "Версии нет",
+  connectionStatus: "working",
+  playbackStatus: "playing",
+  connectionLabel: "Работает",
+  canSuggest: true,
+  canUpload: true
+}, overrides);
+
+const assertButtons = (suggestDisabled, uploadDisabled, version, target = ui) => {
+  const suggest = target.q("[data-action=suggest]");
+  const upload = target.q("[data-action=add]");
+  assert.equal(suggest.hidden, false, "suggest CTA must remain visible");
+  assert.equal(upload.hidden, false, "upload CTA must remain visible");
+  // A1-485: approved is NEVER openable; only pending audio is a
+  // verified, read-only status card. Proposals leave the upload form usable.
+  const state=target.state;
+  const verified=!!state.hasTrack&&state.signed===true
+    &&state.statusIdentityVerified===true
+    &&state.versionStatus==="pending"&&!state.versionStatusRefreshing;
+  const approved=state.versionStatus==="approved";
+  assert.equal(suggest.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canSuggest&&state.signed||verified),
+    "suggest must be disabled when approved, or otherwise require verified action");
+  assert.equal(upload.disabled,approved||!(!state.versionStatusRefreshing&&state.versionStatus==="none"
+    &&state.canUpload&&state.signed||verified),
+    "upload must be disabled when approved, or otherwise require verified action");
+  assert.equal(suggest.dataset.version, version);
+  assert.equal(upload.dataset.version, version);
+};
+
+ui.renderCurrentSong(payload());
+assert.equal(ui.q("[data-track]").textContent, "Песня A — Артист A");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-A");
+assertButtons(false, false, "none");
+
+const songB = payload({
+  id: "media-session-B",
+  title: "Песня B",
+  artist: "Артист B",
+  trackId: "222222222",
+  revision: 2,
+  stateSequence: 2,
+  versionStatus: "pending",
+  versionLabel: "На проверке",
+  canSuggest: false,
+  canUpload: false
+});
+ui.renderCurrentSong(songB);
+assert.equal(ui.q("[data-track]").textContent, "Песня B — Артист B");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
+assertButtons(true, true, "pending");
+
+// A late A callback must not roll B's title, ID or CTA state backwards.
+ui.renderCurrentSong(payload({ title: "Поздняя песня A", stateSequence: 1, revision: 1 }));
+assert.equal(ui.state.title, "Песня B");
+assert.equal(ui.q("[data-track]").textContent, "Песня B — Артист B");
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
+assertButtons(true, true, "pending");
+
+// A Publisher ID from another owner epoch cannot change the displayed song ID or a valid API status.
+ui.renderCurrentSong(payload({
+  id: "media-session-B",
+  title: "Песня B",
+  artist: "Артист B",
+  trackId: "999999999",
+  publisherTrackIdOwnerEpoch: 4,
+  revision: 2,
+  stateSequence: 3,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-B");
+assertButtons(false, false, "none");
+
+// Version status NONE drives Suggest; upload separately preserves duration rules.
+ui.renderCurrentSong(payload({
+  id: "media-session-B",
+  title: "Песня B",
+  artist: "Артист B",
+  trackId: "222222222",
+  publisherTrackIdOwnerEpoch: 5,
+  revision: 2,
+  stateSequence: 4,
+  duration: "",
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: false
+}));
+assertButtons(false, true, "none");
+
+
+const refreshingUi = buildRenderer();
+refreshingUi.q("[data-suggest-panel]").hidden = false;
+refreshingUi.q("[data-upload-panel]").hidden = false;
+let refreshSequence = 1;
+for (const status of ["none", "pending", "approved"]) {
+  refreshingUi.renderCurrentSong(payload({
+    id: "media-session-refresh-" + status,
+    title: "Refresh " + status,
+    trackId: "666666666",
+    revision: 10,
+    stateSequence: refreshSequence++,
+    versionStatus: status,
+    versionStatusRefreshing: true,
+    versionLabel: "СТАРЫЙ СТАТУС " + status,
+    canSuggest: true,
+    canUpload: true
+  }));
+  assert.equal(
+    refreshingUi.q("[data-version-status]").textContent,
+    "Проверяем наличие версии CELIKOM…",
+    "GOLDEN checking status must replace stale catalogue answer"
+  );
+  assertButtons(true, true, "checking", refreshingUi);
+  assert.equal(refreshingUi.q("[data-suggest-result]").hidden, true,
+    "refreshing hides stale duplicate suggestion result");
+  assert.equal(refreshingUi.q("[data-upload-result]").hidden, true,
+    "refreshing hides stale duplicate upload result");
+  assert.equal(refreshingUi.q("[data-upload-form]").hidden, true,
+    "refreshing keeps the upload form hidden");
+}
+refreshingUi.renderCurrentSong(payload({
+  id: "media-session-refresh-complete",
+  title: "Refresh complete",
+  trackId: "666666666",
+  revision: 10,
+  stateSequence: refreshSequence++,
+  versionStatus: "pending",
+  versionStatusRefreshing: false,
+  versionLabel: "На проверке",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(refreshingUi.q("[data-version-status]").textContent, "На проверке");
+assertButtons(true, true, "pending", refreshingUi);
+assert.equal(refreshingUi.q("[data-suggest-result]").hidden, false,
+  "fresh PENDING restores the duplicate suggestion result");
+assert.equal(refreshingUi.q("[data-upload-result]").hidden, false,
+  "fresh PENDING restores the duplicate upload result");
+
+let sequence = 5;
+for (const status of ["approved", "pending", "checking", "unknown", "error"]) {
+  ui.renderCurrentSong(payload({
+    id: "media-session-B",
+    title: "Песня B",
+    artist: "Артист B",
+    trackId: "222222222",
+    publisherTrackIdOwnerEpoch: 5,
+    revision: 2,
+    stateSequence: sequence++,
+    duration: "03:02",
+    versionStatus: status,
+    canSuggest: false,
+    canUpload: false
+  }));
+  assertButtons(true, true, status);
+}
+
+// No current track is still a visible, disabled state, not a hidden pair of buttons.
+ui.renderCurrentSong(payload({
+  hasTrack: false,
+  title: "",
+  artist: "",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  revision: 0,
+  stateSequence: sequence++,
+  versionStatus: "unknown",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(ui.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "unknown");
+
+// A new owner epoch invalidates the old Publisher ID; late old-owner payloads are ignored.
+const newOwner = payload({
+  id: "media-session-owner-2",
+  title: "Песня нового владельца",
+  artist: "Артист",
+  trackId: "222222222",
+  publisherTrackIdOwnerEpoch: 5,
+  revision: 3,
+  ownerEpoch: 6,
+  stateSequence: 1,
+  signed: false,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+});
+ui.renderCurrentSong(newOwner);
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
+assertButtons(true, true, "none");
+ui.renderCurrentSong(payload({
+  title: "Старая песня старого владельца",
+  ownerEpoch: 5,
+  stateSequence: 999,
+  revision: 99
+}));
+assert.equal(ui.state.ownerEpoch, 6);
+assert.equal(ui.state.title, "Песня нового владельца");
+assertButtons(true, true, "none");
+
+// On new owner epoch, only this displayed song's status can unlock actions.
+ui.renderCurrentSong(payload({
+  id: "media-session-owner-2",
+  title: "Песня нового владельца",
+  artist: "Артист",
+  trackId: "333333333",
+  publisherTrackIdOwnerEpoch: 6,
+  revision: 3,
+  ownerEpoch: 6,
+  stateSequence: 2,
+  signed: true,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
+assertButtons(false, false, "none");
+
+// Same-owner stale sequence and stale revision payloads cannot replace the accepted state.
+ui.renderCurrentSong(payload({
+  title: "Поздняя последовательность",
+  ownerEpoch: 6,
+  stateSequence: 1,
+  revision: 99
+}));
+ui.renderCurrentSong(payload({
+  title: "Поздняя ревизия",
+  ownerEpoch: 6,
+  stateSequence: 2,
+  revision: 2
+}));
+assert.equal(ui.state.title, "Песня нового владельца");
+assert.equal(ui.state.revision, 3);
+assert.equal(ui.q("[data-track]").dataset.trackId, "media-session-owner-2");
+assertButtons(false, false, "none");
+
+
+// Regression 1: A -> B -> A and My Wave must not inherit another track's status.
+// Use 12 real renderer updates (not static string assertions), with an old callback after each.
+const mixed = buildRenderer();
+mixed.q("[data-suggest-panel]").hidden = true;
+mixed.q("[data-upload-panel]").hidden = true;
+let expectedTitle = "";
+let expectedTrackId = "";
+for (let index = 0; index < 12; index++) {
+  const phase = index % 4;
+  const title = phase === 0 ? "Наша A" : phase === 1 ? "Моя волна B"
+    : phase === 2 ? "Наша C" : "Наша A";
+  const trackId = phase === 0 || phase === 3 ? "101010101"
+    : phase === 1 ? "202020202" : "303030303";
+  const versionStatus = phase === 0 || phase === 3 ? "approved"
+    : phase === 1 ? "none" : "pending";
+  const actionable = versionStatus === "none";
+  const revision = index + 10;
+  mixed.renderCurrentSong(payload({
+    id: "media-session-" + index,
+    title,
+    artist: "Артист " + phase,
+    trackId,
+    revision,
+    ownerEpoch: 7,
+    publisherTrackIdOwnerEpoch: 7,
+    stateSequence: index + 1,
+    versionStatus,
+    canSuggest: actionable,
+    canUpload: actionable
+  }));
+  assert.equal(mixed.state.title, title, "12 switches: title mismatch " + index);
+  assert.equal(mixed.q("[data-track]").dataset.trackId, "media-session-" + index,
+    "12 switches: Publisher ID mismatch " + index);
+  assertButtons(!actionable, !actionable, versionStatus, mixed);
+  if (index > 0) {
+    mixed.renderCurrentSong(payload({
+      title: "ЗАПОЗДАВШИЙ СТАРЫЙ ТРЕК",
+      trackId: "999999999",
+      revision: revision - 1,
+      ownerEpoch: 7,
+      publisherTrackIdOwnerEpoch: 7,
+      stateSequence: index,
+      versionStatus: "approved",
+      canSuggest: false,
+      canUpload: false
+    }));
+    assert.equal(mixed.state.title, title, "stale song overwrote active title " + index);
+    assert.equal(mixed.q("[data-track]").dataset.trackId, "media-session-" + index,
+      "stale Publisher ID overwrote active " + index);
+    assertButtons(!actionable, !actionable, versionStatus, mixed);
+  }
+  expectedTitle = title;
+  expectedTrackId = "media-session-" + index;
+}
+assert.equal(expectedTitle, "Наша A");
+assert.equal(expectedTrackId, "media-session-11");
+
+// Regression 2: closing/reopening WebPanel is a NEW renderer, not cached old UI.
+// Initial empty state is disabled, then the live B snapshot hydrates it atomically.
+const reopened = buildRenderer();
+reopened.q("[data-suggest-panel]").hidden = true;
+reopened.q("[data-upload-panel]").hidden = true;
+reopened.renderCurrentSong(null);
+assert.equal(reopened.q("[data-track]").dataset.trackId, "");
+assertButtons(true, true, "unknown", reopened);
+reopened.renderCurrentSong(payload({
+  id: "media-session-reopened-B",
+  title: "Возобновлённая B",
+  artist: "Артист B",
+  trackId: "404040404",
+  ownerEpoch: 7,
+  publisherTrackIdOwnerEpoch: 7,
+  revision: 99,
+  stateSequence: 13,
+  versionStatus: "pending",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(reopened.q("[data-track]").textContent, "Возобновлённая B — Артист B");
+assert.equal(reopened.q("[data-track]").dataset.trackId, "media-session-reopened-B");
+assertButtons(true, true, "pending", reopened);
+
+// Regression 3: restart never restores old status; after fresh API NONE, no Publisher ID is needed.
+// The displayed MediaSession ID alone is valid for the independent status consumer.
+const restarted = buildRenderer();
+restarted.q("[data-suggest-panel]").hidden = true;
+restarted.q("[data-upload-panel]").hidden = true;
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 1,
+  versionStatus: "unknown",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
+assertButtons(true, true, "unknown", restarted);
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 2,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
+assertButtons(false, false, "none", restarted);
+restarted.renderCurrentSong(payload({
+  id: "media-session-restarted",
+  title: "После рестарта",
+  trackId: "505050505",
+  publisherTrackIdOwnerEpoch: 8,
+  ownerEpoch: 8,
+  revision: 1,
+  stateSequence: 3,
+  versionStatus: "none",
+  canSuggest: true,
+  canUpload: true
+}));
+assert.equal(restarted.q("[data-track]").dataset.trackId, "media-session-restarted");
+assertButtons(false, false, "none", restarted);
+
+const identityPending = buildRenderer();
+identityPending.q("[data-suggest-panel]").hidden = true;
+identityPending.q("[data-upload-panel]").hidden = true;
+identityPending.renderCurrentSong(payload({
+  id: "media-session-identity-pending",
+  title: "Ожидающая песня",
+  trackId: "",
+  publisherTrackIdOwnerEpoch: -1,
+  revision: 50,
+  stateSequence: 1,
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  versionLabel: "Определяем песню для проверки версии CELIKOM…",
+  canSuggest: false,
+  canUpload: false
+}));
+assert.equal(
+  identityPending.q("[data-version-status]").textContent,
+  "Определяем песню для проверки версии CELIKOM…",
+  "GOLDEN: identity pending is not an invented playback label"
+);
+assert.equal(identityPending.q("[data-track]").dataset.trackId, "media-session-identity-pending");
+assertButtons(true, true, "unknown", identityPending);
+
+const notIndexed = buildRenderer();
+notIndexed.q("[data-suggest-panel]").hidden = true;
+notIndexed.q("[data-upload-panel]").hidden = true;
+notIndexed.renderCurrentSong(payload({
+  id: "media-session-not-indexed",
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  versionLabel: "Не удалось проверить версию песни CELIKOM",
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 2
+}));
+assert.equal(
+  notIndexed.q("[data-version-status]").textContent,
+  "Не удалось проверить версию песни CELIKOM",
+  "GOLDEN: status failure is not an invented playback label"
+);
+assertButtons(true, true, "unknown", notIndexed);
+
+const checking = buildRenderer();
+checking.q("[data-suggest-panel]").hidden = true;
+checking.q("[data-upload-panel]").hidden = true;
+checking.renderCurrentSong(payload({
+  versionStatus: "unknown",
+  versionStatusRefreshing: true,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 4
+}));
+assertButtons(true, true, "checking", checking);
+checking.renderCurrentSong(payload({
+  versionStatus: "none",
+  versionStatusRefreshing: true,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 5
+}));
+assertButtons(true, true, "checking", checking);
+checking.renderCurrentSong(payload({
+  versionStatus: "unknown",
+  versionStatusRefreshing: false,
+  canSuggest: false,
+  canUpload: false,
+  stateSequence: 6
+}));
+assertButtons(true, true, "unknown", checking);
+
+// When invoked by the local HTTP fixture, these rows are produced by actual
+// Java NativeWindowSongPresence after real HTTP, never hand-authored JS payloads.
+if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
+  const cases = JSON.parse(readFileSync(process.env.A1_405_HTTP_JVM_PAYLOADS, "utf8"));
+  assert.equal(cases.length, 28, "HTTP fixture must exercise the complete UI status set");
+  const actualHttpUI = buildRenderer();
+  actualHttpUI.q("[data-suggest-panel]").hidden = true;
+  actualHttpUI.q("[data-upload-panel]").hidden = true;
+  const seen = new Set();
+  for (const data of cases) {
+    actualHttpUI.renderCurrentSong(data);
+    seen.add(actualHttpUI.state.versionStatus);
+    assert.equal(actualHttpUI.q("[data-track]").dataset.trackId, data.id,
+      "HTTP-derived visible song must never be replaced with Publisher ID");
+    assert.equal(actualHttpUI.q("[data-track]").textContent,
+      data.title + (data.artist ? " — " + data.artist : ""),
+      "HTTP-derived metadata must reach the embedded JS renderer");
+    assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
+    assert.equal(actualHttpUI.q("[data-version-status]").textContent,
+      data.versionStatusRefreshing===true?"Проверяем наличие версии CELIKOM…":(data.versionLabel||""),
+      "GOLDEN under-song status must come ONLY from authoritative current song label");
+  }
+  assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
+  assert.equal(actualHttpUI.state.trackId, "9902",
+    "Exact Publisher ID after metadata cases must be the current one");
+  console.log("HTTP_INTEGRATION_RENDERER_PASS");
+}
+
+console.log("PASS: embedded WebPanel current-song A-B-A/Wave(12), reopen, restart, checking and fail-closed CTA scenarios");
+
+
+// A1-437: use the actual shipped mode renderer, never infer audible sound
+// from entitlement or the playback-status catalogue label.
+const nextTrackUi = buildRenderer();
+nextTrackUi.q("[data-suggest-panel]").hidden = true;
+nextTrackUi.q("[data-upload-panel]").hidden = true;
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 11,
+  connectionStatus: "original", connectionLabel: "Пауза · оригинал"}));
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true,
+  "Initial disabled window must show no explanatory paragraph");
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
+nextTrackUi.renderCurrentSong(payload({modeEnabled: true, stateSequence: 12,
+  connectionStatus: "working", connectionLabel: "Работает"}));
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим включён",
+  "A grant-enabled mode must not say that the currently heard source is CELIKOM");
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true,
+  "Initial enabled window must show no explanatory paragraph");
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, true);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, false);
+nextTrackUi.setModeIntent("stop");
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 13,
+  connectionStatus: "original", connectionLabel: "Играет оригинал"}));
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "Оригинал заиграет со следующего трека.");
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,false);
+nextTrackUi.setModeIntent("start");
+nextTrackUi.renderCurrentSong(payload({modeEnabled: true, stateSequence: 14,
+  connectionStatus: "working", connectionLabel: "Активирован"}));
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "CELIKOM заработает со следующего трека.");
+nextTrackUi.setModeIntent("start");
+nextTrackUi.renderCurrentSong(payload({modeEnabled: false, stateSequence: 15,
+  connectionStatus: "error", connectionLabel: "Не удалось активировать"}));
+// A stale current-song error alone is not proof that the NEW Start failed.
+assert.equal(nextTrackUi.q("[data-mode-note]").hidden,true);
+nextTrackUi.failManualStart("Не удалось подтвердить включение CELIKOM.");
+assert.equal(nextTrackUi.q("[data-mode-note]").textContent,
+  "Не удалось подтвердить включение CELIKOM.");
+assert.equal(nextTrackUi.q("[data-mode-note]").dataset.kind,"error");
+assert.equal(nextTrackUi.q("[data-status]").textContent, "Режим выключен");
+assert.equal(nextTrackUi.q("[data-action=start]").disabled, false);
+assert.equal(nextTrackUi.q("[data-action=stop]").disabled, true);
+
+
+// A1-442: a submitted REQUEST only affects the proposal form. The original
+// audio/version label and ability to upload a NEW version remain unchanged.
+const requestUi = buildRenderer();
+requestUi.q("[data-suggest-panel]").hidden=false;
+requestUi.q("[data-upload-panel]").hidden=true;
+requestUi.renderCurrentSong(payload({modeEnabled:false,connectionStatus:"original",
+  connectionLabel:"Играет оригинал",versionLabel:"Версия ещё не загружена"}));
+requestUi.setSuggestionStatus("pending");
+assert.equal(requestUi.q("[data-version-status]").textContent,"Версия ещё не загружена");
+assert.equal(requestUi.q("[data-action=add]").disabled,false,
+  "An already requested song must still accept a real audio upload");
+assert.equal(requestUi.q("[data-suggest-result]").hidden,false);
+assert.match(requestUi.q("[data-suggest-result-note]").textContent,/Повторно предлагать/);
+assert.equal(requestUi.q("[data-suggest-result-title]").textContent,"Эту песню уже предложили");
+assert.equal(requestUi.q("[data-suggest-submit]").hidden,true);
+
+
+// A1-443: the actual embedded mobile UI must never show duplicate transient
+// suggestion-success/checking captions; the result card is the only success UI.
+const typographicCSS = JSON.parse(javaSource.match(
+  /private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");/s
+)[1]);
+assert.match(typographicCSS, /-webkit-hyphens:auto/);
+assert.match(typographicCSS, /overflow-wrap:break-word/);
+assert.match(typographicCSS, /\.upload-panel \[data-file-name\]\{[^}]*overflow-wrap:anywhere!important/,
+  "only filename allows splitting underscore chains");
+assert.match(typographicCSS, /\.upload-panel label\.upload-rights\{gap:7px!important\}/);
+assert.equal(script.includes("Проверяем, не предложена ли песня ранее"), false);
+assert.equal(script.includes("Спасибо! Предложение отправлено."), false);
+const silentUi = buildRenderer();
+silentUi.q("[data-suggest-panel]").hidden = false;
+silentUi.q("[data-upload-panel]").hidden = true;
+silentUi.renderCurrentSong(payload({modeEnabled: true, connectionStatus: "original"}));
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
+silentUi.setSuggestionStatus("pending");
+assert.equal(silentUi.q("[data-suggest-result]").hidden,false);
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true,
+  "A proposal confirmation must never render a second thank-you caption");
+assert.equal(silentUi.q("[data-suggest-submit]").hidden,true);
+assert.match(script,/function clearSupportDraft\(\)/);
+assert.match(script,/\[data-support-description\]/);
+assert.match(script,/\[data-support-category\]/);
+assert.match(script,/addEventListener\("change",clearSupportDraft\)/);
+console.log("A1_443_MOBILE_TYPOGRAPHY_AND_SINGLE_CONFIRMATION_PASS");
+
+
+// Checking stays silent; genuine server errors persist until the next check.
+silentUi.setSuggestionStatus("checking");
+assert.equal(silentUi.q("[data-suggest-note]").hidden,true);
+assert.equal(silentUi.q("[data-suggest-submit]").disabled,true);
+silentUi.setSuggestionStatus("error");
+assert.equal(silentUi.q("[data-suggest-note]").hidden,false);
+assert.match(silentUi.q("[data-suggest-note]").textContent,/Не удалось проверить/);
+
+// Execute the exact support-selector change handler with a minimal DOM,
+// proving both selection types discard the old text and stale status.
+const supportBegin=script.indexOf('const kind=q("[data-support-kind]");');
+const supportEnd=script.indexOf('q("[data-support-send]")?.addEventListener',supportBegin);
+assert.ok(supportBegin>0&&supportEnd>supportBegin);
+const supportFragment=script.slice(supportBegin,supportEnd);
+const supportHarness=new Function([
+  "const elements=new Map();",
+  "function q(selector){if(!elements.has(selector))elements.set(selector,{",
+  "  value:'',hidden:true,textContent:'',dataset:{},listeners:{},",
+  "  addEventListener(event,callback){this.listeners[event]=callback;}",
+  "});return elements.get(selector);}",
+  "function show(selector,yes){q(selector).hidden=!yes;}",
+  "function note(selector,value){const el=q(selector);el.textContent=value;el.hidden=!value;}",
+  supportFragment,
+  "return {q,fire(selector){q(selector).listeners.change();}};"
+].join("\n"))();
+supportHarness.q("[data-support-kind]").value="song";
+supportHarness.q("[data-support-description]").value="Старое обращение";
+supportHarness.q("[data-support-note]").textContent="Старый ответ";
+supportHarness.q("[data-support-note]").hidden=false;
+supportHarness.fire("[data-support-kind]");
+assert.equal(supportHarness.q("[data-support-description]").value,"");
+assert.equal(supportHarness.q("[data-support-note]").hidden,true);
+assert.equal(supportHarness.q("[data-support-song-fields]").hidden,false);
+supportHarness.q("[data-support-description]").value="Другая категория";
+supportHarness.fire("[data-support-category]");
+assert.equal(supportHarness.q("[data-support-description]").value,"");
+console.log("A1_443_SUPPORT_DRAFT_CHANGE_AND_ERROR_FEEDBACK_PASS");
+
+
+// A1-480: file selection must precede rights acceptance, not be blocked by it.
+assert.equal(script.includes('if(!payload.rights)'),false,
+  "file picker must never require the rights checkbox");
+assert.match(script,/send\("upload-submit",\{rights:true\}\)/,
+  "rights are asserted only on final explicit submit");
+assert.ok(script.includes('if(event==="file-progress")'),
+  "first progress bar must show local preflight");
+assert.ok(script.includes('if(event==="upload-progress")'),
+  "second progress bar must show actual transfer");
+assert.ok(script.includes('if(data.status==="pending"&&uploadingIdentity!==""'),
+  "success must be acknowledged by server response only");
+
+
+// Mobile-only text must not inherit obsolete desktop guidance or auto-hyphens.
+const htmlLiteral=javaSource.match(/private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s);
+const cssLiteral=javaSource.match(/private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");/s);
+assert.ok(htmlLiteral&&cssLiteral);
+const nativeHtml=JSON.parse(htmlLiteral[1]), mobileCss=JSON.parse(cssLiteral[1]);
+assert.ok(!nativeHtml.includes("Новые версии публикуются после ручной проверки"));
+assert.match(mobileCss,/hyphens:none!important/);
+assert.match(nativeHtml,/data-upload-duration/);
+assert.match(nativeHtml,/data-upload-progress/);
+
+// A1-485: only pending audio may be opened as an informational card.
+// Approved audio disables BOTH actions and closes any old panels.
+const duplicateUi=buildRenderer();
+duplicateUi.q("[data-suggest-panel]").hidden=false;
+duplicateUi.q("[data-upload-panel]").hidden=false;
+duplicateUi.renderCurrentSong(payload({stateSequence:1,versionStatus:"pending",
+ versionLabel:"Версия песни CELIKOM на проверке",statusIdentityVerified:true,
+ canSuggest:false,canUpload:false}));
+assert.equal(duplicateUi.q("[data-action=suggest]").disabled,false);
+assert.equal(duplicateUi.q("[data-action=add]").disabled,false);
+assert.equal(duplicateUi.q("[data-suggest-result]").hidden,false);
+assert.equal(duplicateUi.q("[data-upload-result]").hidden,false);
+assert.equal(duplicateUi.q("[data-suggest-submit]").hidden,true);
+assert.equal(duplicateUi.q("[data-upload-form]").hidden,true);
+assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
+assert.equal(duplicateUi.q("[data-upload-result-title]").textContent,"Версия уже на проверке");
+assert.match(duplicateUi.q("[data-upload-result-note]").textContent,/администраторов на проверке/);
+duplicateUi.renderCurrentSong(payload({stateSequence:2,versionStatus:"approved",
+ versionLabel:"Версия песни CELIKOM доступна для подмены",statusIdentityVerified:true,
+ canSuggest:false,canUpload:false}));
+assert.equal(duplicateUi.q("[data-action=suggest]").disabled,true);
+assert.equal(duplicateUi.q("[data-action=add]").disabled,true);
+assert.equal(duplicateUi.q("[data-suggest-panel]").hidden,true);
+assert.equal(duplicateUi.q("[data-upload-panel]").hidden,true);
+assert.equal(duplicateUi.q("[data-version-status]").textContent,"Версия песни CELIKOM доступна для подмены");
+console.log("A1_485_APPROVED_DISABLED_PENDING_READONLY_GOLDEN_COPY_PASS");
+const htmlRights=JSON.parse(htmlLiteral[1]);
+assert.match(htmlRights,/Подтверждаю права на этот аудиофайл\./);
+assert.ok(!htmlRights.includes("Подтверждаю, что имею необходимые права"));
+console.log("A1_481_DUPLICATE_STATUS_FILENAME_RIGHTS_PLAYBACK_PASS");
+
+// A1-481: admin visibility is a verified server-role state, not an auth shortcut.
+const adminSnippet=script.slice(script.indexOf("let adminRoleVerified=false;"),
+  script.indexOf("\nfunction setUploadProgress",script.indexOf("let adminRoleVerified=false;")));
+assert.match(adminSnippet,/signed&&adminRoleVerified/);
+const adminHarness=new Function([
+  "let signed=false;",
+  "let adminRoleVerified=false;",
+  "const button={hidden:true};const events=[];",
+  "const q=()=>button;const show=(_,visible)=>{button.hidden=!visible;};",
+  "const send=(name,data)=>events.push({name,data});",
+  adminSnippet.replace('let adminRoleVerified=false;', ''),
+  "return {button,events,setSigned:v=>signed=v,setRole:v=>adminRoleVerified=v,renderAdminRole};"
+].join("\n"))();
+adminHarness.renderAdminRole("FIRST_OPEN");
+assert.equal(adminHarness.button.hidden,true);
+adminHarness.setSigned(true);
+adminHarness.renderAdminRole("AUTH_ONLY");
+assert.equal(adminHarness.button.hidden,true,"signed in alone cannot grant admin UI");
+adminHarness.setRole(true);
+adminHarness.renderAdminRole("SERVER_VERIFIED");
+assert.equal(adminHarness.button.hidden,false);
+adminHarness.renderAdminRole("REOPEN_ALREADY_VERIFIED");
+assert.equal(adminHarness.events.length,1,"duplicate verified state must not flicker");
+adminHarness.setSigned(false);
+adminHarness.renderAdminRole("SIGNED_OUT");
+assert.equal(adminHarness.button.hidden,true);
+assert.equal(adminHarness.events.length,2);
+assert.match(javaSource,/currentAdminRequest\(adminSerial,ownerEpoch,accountScope\)/);
+assert.equal(javaSource.includes('age<60_000L'),false);
+console.log("A1_481_ADMIN_SERVER_VERIFIED_VISIBILITY_PASS");
+
+// A1-482: title-only must not unlock an unverified status.
+const unverified=buildRenderer();
+unverified.renderCurrentSong(payload({hasTrack:true,canSuggest:false,canUpload:false,
+ versionStatus:"approved",statusIdentityVerified:false}));
+assert.equal(unverified.q("[data-action=suggest]").disabled,true);
+assert.equal(unverified.q("[data-action=add]").disabled,true);
+unverified.renderCurrentSong(payload({hasTrack:true,canSuggest:false,canUpload:false,
+ versionStatus:"approved",statusIdentityVerified:true,stateSequence:2}));
+assert.equal(unverified.q("[data-action=suggest]").disabled,true);
+assert.equal(unverified.q("[data-action=add]").disabled,true);
+assert.equal(script.includes("Источник звука уточняется"),false);
+assert.ok(script.includes("canOpenSuggest=!approved&&(canSuggest||canViewPending)"));
+assert.ok(script.includes("canOpenUpload=!approved&&(canUpload||canViewPending)"));
+assert.ok(!script.includes("canOpenStatusPanel=hasTrack&&allowedSigned"));
+assert.match(javaSource,/windowPresence\.matchesPublisher\(song\.id,publisherTrackId/);
+console.log("A1_482_CATALOGUE_STATUS_PER_SONG_AND_VERIFIED_CTA_PASS");
+
+// A1-485: exact GOLDEN status survives mode switches and is never invented.
+const modeUi=buildRenderer();
+modeUi.q("[data-upload-panel]").hidden=true;
+modeUi.q("[data-suggest-panel]").hidden=true;
+modeUi.renderCurrentSong(payload({modeEnabled:true,versionStatus:"none",
+ versionLabel:"Версия песни CELIKOM ещё не загружена",stateSequence:1}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Версия песни CELIKOM ещё не загружена");
+modeUi.renderCurrentSong(payload({modeEnabled:true,versionStatus:"approved",
+ versionLabel:"Версия песни CELIKOM доступна для подмены",stateSequence:2}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Версия песни CELIKOM доступна для подмены");
+modeUi.renderCurrentSong(payload({modeEnabled:false,versionStatus:"pending",
+ versionLabel:"Версия песни CELIKOM на проверке",stateSequence:3}));
+assert.equal(modeUi.q("[data-version-status]").textContent,"Версия песни CELIKOM на проверке");
+const accepted=buildRenderer();
+accepted.q("[data-upload-panel]").hidden=false;
+accepted.q("[data-suggest-panel]").hidden=false;
+const submitted=payload({versionStatus:"pending",statusIdentityVerified:false,canSuggest:false,canUpload:false,stateSequence:1});
+accepted.renderCurrentSong(submitted);
+assert.equal(accepted.q("[data-action=add]").disabled,true);
+const uploadKey=[submitted.id,submitted.trackId,submitted.revision,submitted.ownerEpoch].join("|");
+accepted.setAcceptedUploadIdentity(uploadKey);
+accepted.renderCurrentSong(submitted);
+assert.equal(accepted.q("[data-action=add]").disabled,false);
+assert.equal(accepted.q("[data-upload-result]").hidden,false);
+assert.equal(accepted.q("[data-upload-form]").hidden,true);
+assert.equal(accepted.q("[data-suggest-submit]").hidden,true);
+accepted.renderCurrentSong({...submitted,id:"different-media-session",stateSequence:2});
+assert.equal(accepted.q("[data-action=add]").disabled,true);
+assert.equal(accepted.q("[data-action=suggest]").disabled,true);
+assert.ok(script.includes("uploadingIdentity=suggestionIdentity()"));
+assert.ok(script.includes("acceptedUploadIdentity=uploadingIdentity"));
+assert.ok(script.includes("approved=effectiveStatus===\"approved\""));
+assert.ok(script.includes("currentSongState.versionStatus===\"pending\""));
+assert.ok(script.includes("у\\u00a0администраторов")||script.includes("у администраторов"),"NBSP keeps short preposition with the following word");
+console.log("A1_485_GOLDEN_STATUS_WINDOWS_CONTRIBUTION_AND_ACCEPTED_UPLOAD_CARD_PASS");

@@ -1,0 +1,94 @@
+<div id="celikom-simple" class="viz-dotted-background">
+  <style>
+    #celikom-simple{padding:20px 12px;display:flex;justify-content:center}
+    #celikom-simple *{box-sizing:border-box}
+    #celikom-simple .phone{width:100%;max-width:390px;background:#0b1013;color:#f4f7f8;border:1px solid #2a3439;border-radius:24px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden;color-scheme:dark}
+    #celikom-simple .system{display:flex;justify-content:space-between;padding:15px 22px 4px;font-size:12px;color:#aab8be}
+    #celikom-simple main{display:grid;gap:10px;padding:22px 20px 26px}
+    #celikom-simple header{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    #celikom-simple .mark{width:10px;height:10px;border-radius:50%;background:#66e0bf;flex-shrink:0}
+    #celikom-simple strong{font-size:17px;font-weight:600;letter-spacing:.7px}
+    #celikom-simple .status{margin-left:auto;font-size:12px;color:#66e0bf}
+    #celikom-simple .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #celikom-simple button{width:100%;min-height:46px;padding:10px 12px;border:1px solid #2a3439;border-radius:10px;background:#141b1f;color:#f4f7f8;font:inherit;font-size:14px}
+    #celikom-simple .primary{background:#66e0bf;border-color:#66e0bf;color:#07110e;font-weight:600}
+    #celikom-simple button:disabled{opacity:.42}
+    #celikom-simple .info{display:grid;gap:7px;padding:10px 2px 14px}
+    #celikom-simple p{margin:0;font-size:13px;line-height:1.5;color:#aab8be;overflow-wrap:anywhere}
+    #celikom-simple .track{font-size:16px;color:#f4f7f8}
+    #celikom-simple .version{color:#66e0bf;font-size:12px}
+    #celikom-simple details{border-top:1px solid #202b30}
+    #celikom-simple summary{min-height:44px;padding:13px 2px;color:#aab8be;font-size:13px}
+    #celikom-simple .inside{display:grid;gap:10px;padding:0 2px 14px}
+    #celikom-simple label{display:grid;gap:6px;font-size:13px;color:#aab8be}
+    #celikom-simple input,#celikom-simple textarea,#celikom-simple select{width:100%;min-width:0;padding:10px;border:1px solid #55666d;border-radius:8px;background:#141b1f;color:#f4f7f8;font:inherit;font-size:16px}
+    #celikom-simple input[type=checkbox]{width:18px;height:18px;margin:0;flex-shrink:0}
+    #celikom-simple .check{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+    #celikom-simple textarea{resize:vertical;min-height:85px}
+    #celikom-simple .quiet{font-size:12px;color:#8fa0a8}
+    #celikom-simple .text-button{background:transparent;border:0;min-height:44px;text-align:left;color:#8fa0a8;padding:10px 2px;font-size:12px}
+    #celikom-simple .panel{display:grid;gap:10px;padding:4px 2px 12px}
+    #celikom-simple [hidden]{display:none!important}
+    #celikom-simple .home{height:4px;width:96px;border-radius:4px;background:#55666d;margin:0 auto 10px}
+  </style>
+  <section class="phone" aria-label="CELIKOM для Android — макет">
+    <div class="system" aria-hidden="true"><span>9:41</span><span>LTE · 100%</span></div>
+    <main>
+      <header><span class="mark"></span><strong>CELIKOM</strong><span class="status" aria-live="polite">Работает</span></header>
+      <div class="pair"><button type="button" class="primary cursor-interaction" data-action="start" disabled>Старт</button><button type="button" class="cursor-interaction" data-action="stop">Стоп</button></div>
+      <button type="button" class="cursor-interaction" data-action="restore">Вернуть оригинал</button>
+      <button type="button" class="cursor-interaction" data-panel="upload" aria-expanded="false" aria-controls="cs-upload">Загрузить версию</button>
+      <section class="panel" id="cs-upload" hidden>
+        <p>Версия появится после проверки.</p>
+        <label>Аудиофайл<input type="file" accept="audio/mpeg,audio/mp4,.mp3,.m4a"></label>
+        <p class="quiet">MP3 или M4A (AAC), до 30 МБ</p>
+        <label class="check"><input type="checkbox">У меня есть права на загрузку этой версии</label>
+        <button type="button" class="cursor-interaction" data-demo="В макете файл не отправляется.">Отправить на проверку</button>
+      </section>
+      <button type="button" class="cursor-interaction" data-panel="suggest" aria-expanded="false" aria-controls="cs-suggest">Предложить песню</button>
+      <section class="panel" id="cs-suggest" hidden><p>AU</p><button type="button" class="cursor-interaction" data-demo="В макете предложение не отправляется.">Отправить предложение</button></section>
+      <div class="info"><p>Доступ активен</p><p class="track">AU</p><p class="version" aria-live="polite">Играет наша версия</p></div>
+      <details><summary class="cursor-interaction">Аккаунт</summary><div class="inside"><p>Вы вошли в аккаунт</p><button type="button" class="cursor-interaction" data-demo="В макете доступ не проверяется через сервер.">Проверить доступ</button><button type="button" class="cursor-interaction" data-demo="Это макет. Выход из аккаунта не выполняется.">Выйти</button></div></details>
+      <details><summary class="cursor-interaction">Связь с поддержкой</summary><div class="inside"><label>Вид обращения<select><option>Обычное обращение</option><option>Проблема с текущей песней</option></select></label><label>Сообщение<textarea placeholder="Опишите проблему"></textarea></label><button type="button" class="cursor-interaction" data-demo="В макете сообщение не отправляется.">Отправить</button></div></details>
+      <details><summary class="cursor-interaction">Подключение к Яндекс Музыке</summary><div class="inside"><p>Разрешите CELIKOM доступ к уведомлениям, включите песню в Яндекс Музыке и нажмите «Старт».</p><p class="quiet">Текущая проверочная версия: сеанс до 12 минут.</p></div></details>
+      <button type="button" class="text-button cursor-interaction" data-demo="В приложении здесь будет сохранение текущей диагностики в TXT.">Сохранить диагностику</button>
+      <p class="quiet" role="status" data-feedback hidden></p>
+    </main>
+    <div class="home" aria-hidden="true"></div>
+  </section>
+  <script>
+    (() => {
+      const root = document.getElementById('celikom-simple');
+      const start = root.querySelector('[data-action="start"]');
+      const stop = root.querySelector('[data-action="stop"]');
+      const status = root.querySelector('.status');
+      const version = root.querySelector('.version');
+      const mark = root.querySelector('.mark');
+      function setMode(active, original) {
+        start.disabled = active;
+        stop.disabled = !active;
+        status.textContent = active ? 'Работает' : 'Остановлено';
+        status.style.color = active ? '#66e0bf' : '#8fa0a8';
+        mark.style.background = active ? '#66e0bf' : '#858b8e';
+        version.textContent = original || !active ? 'Играет оригинал' : 'Играет наша версия';
+        version.style.color = original || !active ? '#aab8be' : '#66e0bf';
+      }
+      start.addEventListener('click', () => setMode(true, false));
+      stop.addEventListener('click', () => setMode(false, false));
+      root.querySelector('[data-action="restore"]').addEventListener('click', () => {
+        version.textContent = 'Играет оригинал';
+        version.style.color = '#aab8be';
+      });
+      root.querySelectorAll('[data-panel]').forEach(button => button.addEventListener('click', () => {
+        const panel = root.querySelector('#' + button.getAttribute('aria-controls'));
+        panel.hidden = !panel.hidden;
+        button.setAttribute('aria-expanded', String(!panel.hidden));
+      }));
+      root.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => {
+        const feedback = root.querySelector('[data-feedback]');
+        feedback.textContent = button.dataset.demo;
+        feedback.hidden = false;
+      }));
+    })();
+  </script>
+</div>

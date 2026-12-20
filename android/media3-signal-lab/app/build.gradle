@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'pro.celikom.media3lab'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'pro.celikom.media3lab'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-lab'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/synthetic-assets')
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+// Compile the actual transport and its structural dependencies into androidTest only.
+// No hook module, publisher app, credentials, or network in this laboratory.
+def a1TransportSources = layout.buildDirectory.dir('generated/a1-transport-test')
+def syncA1TransportForTests = tasks.register('syncA1TransportForTests', Sync) {
+    from('../../native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java') {
+        include 'pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
+        include 'pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java'
+    }
+    from('../../native-yandex-hooklab/app/src/main/java') {
+        include 'pro/celikom/yandex/nativehooklab/NativeGrantContract.java'
+        include 'pro/celikom/yandex/nativehooklab/NativeSourceGate.java'
+    }
+    into a1TransportSources
+}
+android.sourceSets.androidTest.java.srcDir a1TransportSources
+tasks.configureEach {
+    if (name == 'preDebugAndroidTestBuild' || name == 'compileDebugAndroidTestJavaWithJavac') {
+        dependsOn syncA1TransportForTests
+    }
+}
