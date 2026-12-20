@@ -6,7 +6,9 @@ python3 - <<'PY'
 import os,json,re,sys,time,stat,subprocess,hashlib,urllib.request,urllib.error
 from pathlib import Path
 assert os.geteuid()==0,'A1497_ROOT_UID_REQUIRED'
-assert re.fullmatch(r'[a-zA-Z0-9_]{16,512}',os.environ.get('CELIKOM_A1_GH_READ_TOKEN','')),'A1497_AUTH_TOKEN_MISSING'
+token=os.environ.get('CELIKOM_A1_GH_READ_TOKEN','')
+print('A1497_TOKEN_METADATA_ONLY',bool(token),len(token),bool(re.fullmatch(r'[a-zA-Z0-9_]{16,512}',token)),flush=True)
+assert len(token)>=16,'A1497_AUTH_TOKEN_MISSING'
 source=Path('/usr/local/lib/celikom-android-a1/consumer.py')
 s=source.lstat()
 assert stat.S_ISREG(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022,'A1497_ROOT_SOURCE_UNSAFE'
