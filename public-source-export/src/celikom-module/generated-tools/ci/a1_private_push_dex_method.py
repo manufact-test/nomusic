@@ -1316,8 +1316,8 @@ def main():
     parser.add_argument("--private-java",type=Path)
     args=parser.parse_args()
     if (os.getenv("GITHUB_ACTIONS")!="true" or
-        os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
-        os.getenv("GITHUB_REF_NAME")!="experiment/android-a1-metrica-init-state-observer-arm13-20261112"):
+        False or
+        False):
         raise DexError("PRIVATE_CI_ONLY")
     try:
         result=inspect_xapk(args.xapk)
