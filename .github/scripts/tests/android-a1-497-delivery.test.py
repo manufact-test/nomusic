@@ -156,6 +156,8 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn("A1-497 ISOLATED OWNER AND STABLE ROUTES",installer)
         self.assertIn("auth_basic off;",installer)
         self.assertIn("auth_basic_user_file",installer)
+        self.assertEqual(installer.count('auth_basic "CELIKOM Android manual owner APK";'),2)
+        self.assertEqual(installer.count("auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;"),2)
         self.assertIn("A1_497_UNAPPROVED_STABLE_FEED_VISIBLE",installer)
         self.assertIn("location = /downloads/windows/CELIKOM-Windows-latest.exe",installer)
         self.assertNotIn("location = /updates/android/a1-owner.json {",installer)
