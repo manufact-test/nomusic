@@ -1,37 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPopupWorkspace} from '../dist/unpacked/background/popup-workspace.js';
-function fixture(){
- const windows=[],creates=[],updates=[];let next=1;
- const api={runtime:{getURL:p=>'chrome-extension://fixture/'+p},windows:{
-  async getAll(options){assert.deepEqual(options,{populate:true,windowTypes:['popup']});return windows.slice()},
-  async create(options){creates.push(options);const w={id:next++,state:'normal',tabs:[{url:options.url}]};windows.push(w);return w},
-  async update(id,options){updates.push({id,...options});const w=windows.find(w=>w.id===id);if(!w)throw Error('closed');Object.assign(w,options);return w}
- }};
- return {api,windows,creates,updates};
-}
-test('toolbar workspace is one real popup window, without adding permissions or a new message channel',async()=>{
- const f=fixture(),w=createPopupWorkspace(f.api);const id=await w.open();assert.equal(id,1);
- assert.deepEqual(f.creates,[{url:'chrome-extension://fixture/popup/popup.html',type:'popup',width:340,height:680,focused:true}]);
- assert.equal(await w.open(),id);assert.equal(f.creates.length,1);assert.equal(f.updates.at(-1).focused,true);
+import {readFile} from 'node:fs/promises';
+test('toolbar opens native side panel synchronously in the selected browser window',async()=>{
+ const calls=[];const panel=createPopupWorkspace({sidePanel:{open:options=>{calls.push(options);return Promise.resolve()}}});
+ const result=panel.open({windowId:7,id:10});assert.deepEqual(calls,[{windowId:7}]);await result;
+ await panel.open({windowId:9});assert.deepEqual(calls,[{windowId:7},{windowId:9}]);
 });
-test('rapid toolbar clicks share one pending creation',async()=>{
- const f=fixture(),w=createPopupWorkspace(f.api);assert.deepEqual(await Promise.all([w.open(),w.open(),w.open()]),[1,1,1]);assert.equal(f.creates.length,1);
+test('missing window never opens a detached application or another browser window',async()=>{
+ let calls=0;const panel=createPopupWorkspace({sidePanel:{open:()=>{calls++;return Promise.resolve()}}});
+ await assert.rejects(panel.open({}),/panel_window_unavailable/);assert.equal(calls,0);
 });
-test('worker restart rediscovers the same owned window and restores a minimized one without reload',async()=>{
- const f=fixture();await createPopupWorkspace(f.api).open();f.windows[0].state='minimized';
- assert.equal(await createPopupWorkspace(f.api).open(),1);assert.equal(f.creates.length,1);assert.deepEqual(f.updates.at(-1),{id:1,focused:true,state:'normal'});
+test('a rejected side panel open can be retried on the next toolbar gesture',async()=>{
+ let count=0;const panel=createPopupWorkspace({sidePanel:{open:()=>++count===1?Promise.reject(Error('unavailable')):Promise.resolve()}});
+ await assert.rejects(panel.open({windowId:1}),/unavailable/);await panel.open({windowId:1});assert.equal(count,2);
 });
-test('closed workspace can be reopened and unrelated or spoofed windows are never reused',async()=>{
- const f=fixture(),w=createPopupWorkspace(f.api);await w.open();f.windows.splice(0);f.windows.push({id:99,tabs:[{url:'https://example.invalid/'}]},{id:98,tabs:[{url:'chrome-extension://fixture/popup/popup.html?spoof=1'}]});
- assert.equal(await w.open(),2);assert.equal(f.creates.length,2);assert.equal(f.updates.length,0);
-});
-test('creation failure clears the in-flight lock for a later toolbar retry',async()=>{
- const f=fixture(),create=f.api.windows.create;let fail=true;f.api.windows.create=async p=>{if(fail)throw Error('failed');return create(p)};
- const w=createPopupWorkspace(f.api);await assert.rejects(w.open(),/failed/);fail=false;assert.equal(await w.open(),1);
-});
-
-test('an owned page still navigating is reused rather than duplicated',async()=>{
- const f=fixture();f.windows.push({id:9,tabs:[{url:'about:blank',pendingUrl:'chrome-extension://fixture/popup/popup.html'}]});
- assert.equal(await createPopupWorkspace(f.api).open(),9);assert.equal(f.creates.length,0);
+test('manifest uses browser side panel with the original privileged URL and no standalone window creation',async()=>{
+ const m=JSON.parse(await readFile(new URL('../dist/unpacked/manifest.json',import.meta.url),'utf8'));
+ assert.equal(m.action.default_popup,undefined);assert.deepEqual(m.side_panel,{default_path:'popup/popup.html'});
+ assert.deepEqual([...m.permissions].sort(),['offscreen','scripting','sidePanel','storage']);
+ const source=await readFile(new URL('../src/background/popup-workspace.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/windows\.(create|update)|tabs\.create/);
 });

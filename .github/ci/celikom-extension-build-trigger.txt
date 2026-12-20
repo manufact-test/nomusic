@@ -1,1 +1,1 @@
-extension-0.4.112-persistent-forms-and-auth-labels-20261220
+0.4.113 native browser side panel and universal signed-in message

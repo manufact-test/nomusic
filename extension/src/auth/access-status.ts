@@ -7,7 +7,7 @@ export function accessLabel(access) {
     const prefix = access.source === "promo" ? "Промокод до " : access.source === "subscription" ? "Подписка до " : "Пробный период до ";
     return prefix + new Date(access.valid_until).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " (Москва)";
   }
-  if (access.reason === "trial_not_started") return "3 дня пробного периода начнутся после «Старт»";
+  if (access.reason === "trial_not_started") return "Нажмите «Старт», чтобы начать пользоваться CELIKOM";
   if (access.reason === "email_unverified") return "Подтвердите почту, чтобы начать";
   if (access.reason === "service_incident") return "Сбой интеграции · время доступа будет компенсировано";
   if (access.reason === "account_disabled") return "Доступ к аккаунту отключён";

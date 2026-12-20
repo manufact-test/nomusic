@@ -15,15 +15,15 @@ import {readFile} from 'node:fs/promises';
 const source=(await readFile(new URL('../dist/unpacked/background/service-worker.js',import.meta.url),'utf8')).replace(/^import .*$/gm,'');
 function fixture() {
  const networkListeners=new Map(),timers=new Map();let timerId=0;
- let iconClick;const workspaceWindows=[];
+ let iconClick;const panelOpens=[];
  let handler,allowed=true,trialStarted=0,localSession=true,controller={track:{id:"144530503"},player:{mediaId:"1"},phase:"READY",bridge:{healthy:true}},connectionError=null;
  const local={enabled:false},sent=[],icons=[];
  const commands={reloadMismatchedPlayer:'CELIKOM_RELOAD_MISMATCHED_PLAYER',getStatus:'CELIKOM_STATUS_GET',setEnabled:'CELIKOM_ENABLED_SET',setTestTrack:'CELIKOM_TEST_TRACK_SET',retryReplacement:'CELIKOM_REPLACEMENT_RETRY',restoreOriginal:'CELIKOM_RESTORE_ORIGINAL'};
- const chrome={windows:{getAll:async()=>workspaceWindows,create:async options=>{const w={id:100,tabs:[{url:options.url}]};workspaceWindows.push(w);return w},update:async()=>{}},action:{onClicked:{addListener:fn=>{iconClick=fn}},setIcon:async value=>icons.push(value),setTitle:async()=>{}},runtime:{id:'worker',getManifest:()=>({version:'0.4.7'}),getURL:p=>'chrome-extension://worker/'+p,onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener:fn=>{handler=fn}}},storage:{local:{get:async()=>({...local}),set:async x=>Object.assign(local,x)}},tabs:{query:async()=>[{id:1,url:'https://music.yandex.ru/'}],sendMessage:async(id,m)=>{sent.push(m);return {ok:true}}}};
+ const chrome={sidePanel:{open:async options=>{panelOpens.push(options)}},action:{onClicked:{addListener:fn=>{iconClick=fn}},setIcon:async value=>icons.push(value),setTitle:async()=>{}},runtime:{id:'worker',getManifest:()=>({version:'0.4.7'}),getURL:p=>'chrome-extension://worker/'+p,onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener:fn=>{handler=fn}}},storage:{local:{get:async()=>({...local}),set:async x=>Object.assign(local,x)}},tabs:{query:async()=>[{id:1,url:'https://music.yandex.ru/'}],sendMessage:async(id,m)=>{sent.push(m);return {ok:true}}}};
  const auth={withDiagnosticsAccess:async()=>{throw Error('access_denied')},installationId:async()=>'',perform:async action=>action==='account-preview'?{ok:true,localSession}:{ok:true},withEntitledAccess:async()=>{},entitlement:async activation=>{if(activation)trialStarted++;return {allowed,valid_until:new Date(Date.now()+432000000).toISOString(),reason:allowed?'trial_active':'trial_inactive'}}};
  vm.runInNewContext(source,{setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,at:Date.now()+ms});return id},clearTimeout:id=>timers.delete(id),addEventListener:(name,fn)=>networkListeners.set(name,fn),chrome,publicPlaybackState,redactDiagnostics,buildSupportReport,startAccessError,COMMANDS:commands,normalizeEnabled:v=>v===true,registerTabRecovery,createActionIcon,createMusicTabs,createAuthBroker:()=>auth,createApiBroker:()=>async()=>({ok:true}),createUploadBroker,createUploadJournal,createPlaybackJournal,createPopupWorkspace,createControllerBootstrap:()=>({ensure:async()=>({status:controller,error:connectionError}),ensureOpenTabs:async()=>{}}),Date,URL,Promise});
  const send=(type,more={},sender={id:'worker',url:'chrome-extension://worker/popup/popup.html'})=>new Promise(resolve=>handler({type,...more},sender,resolve));
- return {workspaceWindows,clickIcon:()=>iconClick(),timers,runTimers:()=>{for(const [id,t] of [...timers])if(t.at<=Date.now()){timers.delete(id);t.fn()}},setController:(value,error=null)=>{controller=value;connectionError=error},send,local,sent,icons,auth,network:(name)=>networkListeners.get(name)?.(),setAllowed:v=>allowed=v,setSignedIn:v=>localSession=v,get trials(){return trialStarted}};
+ return {panelOpens,clickIcon:()=>iconClick({windowId:4}),timers,runTimers:()=>{for(const [id,t] of [...timers])if(t.at<=Date.now()){timers.delete(id);t.fn()}},setController:(value,error=null)=>{controller=value;connectionError=error},send,local,sent,icons,auth,network:(name)=>networkListeners.get(name)?.(),setAllowed:v=>allowed=v,setSignedIn:v=>localSession=v,get trials(){return trialStarted}};
 }
 test('Stage10 verified Start activates trial before enabling the existing controller',async()=>{
  const f=fixture();const state=await f.send('CELIKOM_ENABLED_SET',{enabled:true});
@@ -372,7 +372,7 @@ test('retained playback evidence exports even with no live controller and reject
  const ordinary=await f.send('CELIKOM_STATUS_GET');assert.equal('playbackJournal' in ordinary,false);
 });
 
-test('toolbar reuses the workspace without starting playback, activating trial or sending controller commands',async()=>{
+test('toolbar opens the native side panel without starting playback, activating trial or sending controller commands',async()=>{
  const f=fixture();f.clickIcon();await new Promise(r=>setImmediate(r));f.clickIcon();await new Promise(r=>setImmediate(r));
- assert.equal(f.workspaceWindows.length,1);assert.equal(f.local.enabled,false);assert.equal(f.trials,0);assert.equal(f.sent.length,0);
+ assert.deepEqual(f.panelOpens,[{windowId:4},{windowId:4}]);assert.equal(f.local.enabled,false);assert.equal(f.trials,0);assert.equal(f.sent.length,0);
 });

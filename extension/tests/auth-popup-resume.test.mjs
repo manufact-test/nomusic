@@ -218,3 +218,18 @@ test('denied Start opens a red account action immediately; delayed status keeps 
   assert.equal(fx.nodes.get('signed').hidden,false);
  } finally {globalThis.document=oldDocument;globalThis.chrome=oldChrome}
 });
+
+
+test('signed-in welcome is universal for established, promo, paid and trial accounts',async()=>{
+ const oldDocument=globalThis.document,oldChrome=globalThis.chrome;
+ globalThis.chrome={};
+ try {
+  for(const source of ['promo','subscription','trial']){
+   const fx=fakePopup();globalThis.document=fx.document;
+   initAuthPanel(async({action})=>action==='status'?{available:true,signedIn:true,user:{email:'a@example.org'},source}:{ok:true});
+   await tick();
+   assert.match(fx.nodes.get('note').textContent.replaceAll('\u00a0',' '),/Аккаунт подключён\. Нажмите «Старт», чтобы начать пользоваться CELIKOM\./);
+   assert.doesNotMatch(fx.nodes.get('note').textContent,/пробн/i);
+  }
+ } finally {globalThis.document=oldDocument;globalThis.chrome=oldChrome}
+});

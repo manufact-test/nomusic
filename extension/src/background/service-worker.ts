@@ -14,7 +14,7 @@ import { createPlaybackJournal } from "./playback-journal.js";
 import { createUploadJournal } from "../upload/upload-journal.js";
 
 const popupWorkspace = createPopupWorkspace(chrome);
-chrome.action.onClicked?.addListener(() => { void popupWorkspace.open().catch(() => undefined); });
+chrome.action.onClicked?.addListener(tab => { void popupWorkspace.open(tab).catch(() => undefined); });
 
 const VERSION = chrome.runtime.getManifest().version;
 const DEFAULT_STATE: ExtensionState = Object.freeze({

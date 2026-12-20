@@ -33,7 +33,7 @@ test("the installed package has no dedicated upload tab and uses a hidden worker
  assert.ok(popup.includes("CELIKOM_UPLOAD_BEGIN"));
  assert.equal(html.includes("в отдельной вкладке"),false);
  assert.deepEqual(manifest.permissions.includes("offscreen"),true);
- assert.equal(manifest.action.default_popup,undefined,"toolbar opens the single persistent workspace");
+ assert.equal(manifest.action.default_popup,undefined,"toolbar opens the browser side panel");
  const workerHtml=await readFile(new URL("../dist/unpacked/popup/upload-worker.html",import.meta.url),"utf8");
  assert.match(workerHtml,/offscreen\/upload-worker\.js/);
 });

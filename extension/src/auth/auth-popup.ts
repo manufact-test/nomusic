@@ -139,7 +139,7 @@ export function initAuthPanel(send) {
       if (content) content.scrollTop = 0;
     }
     if (next !== "login" && next !== "register" && suggestion) suggestion.hidden = true;
-    show();
+    show(next === "signed" ? "Аккаунт подключён. Нажмите «Старт», чтобы начать пользоваться CELIKOM." : "");
   }
   const goodEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(v) && v.length <= 254;
   const goodPass = (v) => [...v].length >= 12 && [...v].length <= 128;
