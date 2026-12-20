@@ -531,7 +531,7 @@ assertButtons(true, true, "unknown", checking);
 // Java NativeWindowSongPresence after real HTTP, never hand-authored JS payloads.
 if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
   const cases = JSON.parse(readFileSync(process.env.A1_405_HTTP_JVM_PAYLOADS, "utf8"));
-  assert.equal(cases.length, 26, "HTTP fixture must exercise the complete UI status set");
+  assert.equal(cases.length, 28, "HTTP fixture must exercise the complete UI status set");
   const actualHttpUI = buildRenderer();
   actualHttpUI.q("[data-suggest-panel]").hidden = true;
   actualHttpUI.q("[data-upload-panel]").hidden = true;
