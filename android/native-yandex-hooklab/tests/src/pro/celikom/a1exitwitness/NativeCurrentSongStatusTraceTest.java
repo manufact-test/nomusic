@@ -96,13 +96,13 @@ public final class NativeCurrentSongStatusTraceTest {
         buffer.writeTo(output,"MAIN");
         String exported=new String(output.toByteArray(),StandardCharsets.UTF_8);
         String quality=buffer.qualityLine("MAIN");
-        check(DiagnosticSessionBuffer.SESSION_CAP_BYTES==256*1024,
-            "Diagnostic session cap remains exactly 256 KiB");
+        check(DiagnosticSessionBuffer.SESSION_CAP_BYTES==512*1024,
+            "Diagnostic session cap is bounded at 512 KiB");
         check(quality.contains("_TAIL_DROPPED_BYTES_0_TAIL_DROPPED_EVENTS_0_TRUNCATED_EVENTS_0"),
             "Targeted trace volume does not drop or truncate events");
-        check(quality.contains("_SESSION_CAP_BYTES_262144"),
-            "Exporter reports the retained 256 KiB cap");
-        check(output.size()<262144+1024,"Export stays within bounded session plus footer");
+        check(quality.contains("_SESSION_CAP_BYTES_524288"),
+            "Exporter reports the retained 512 KiB cap");
+        check(output.size()<DiagnosticSessionBuffer.SESSION_CAP_BYTES+1024,"Export stays within bounded session plus footer");
         check(!exported.contains(publisherId)&&!exported.contains(mediaId),
             "Diagnostic export contains no raw MediaSession or Publisher IDs");
         check(!exported.contains("Sensitive Title")&&!exported.contains("owner@example.com"),
