@@ -544,7 +544,7 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       "HTTP-derived metadata must reach the embedded JS renderer");
     assertButtons(!data.canSuggest, !data.canUpload, data.versionStatus, actualHttpUI);
     assert.match(actualHttpUI.q("[data-version-status]").textContent,
-      /оригинал Яндекса|Режим CELIKOM|Связь с Яндекс|Подключаем CELIKOM/,
+      /оригинал Яндекса|оригинальный звук Яндекса|Режим CELIKOM|Связь с Яндекс|Подключаем CELIKOM/,
       "playback mode must not depend on catalogue");
     assert.doesNotMatch(actualHttpUI.q("[data-version-status]").textContent,
       /Версия песни CELIKOM|на проверке|модераци|Источник звука уточняется/i,
@@ -697,7 +697,7 @@ assert.ok(script.includes('if(event==="file-progress")'),
   "first progress bar must show local preflight");
 assert.ok(script.includes('if(event==="upload-progress")'),
   "second progress bar must show actual transfer");
-assert.ok(script.includes('if(data.status==="pending")'),
+assert.ok(script.includes('if(data.status==="pending"&&uploadingIdentity!==""'),
   "success must be acknowledged by server response only");
 
 
