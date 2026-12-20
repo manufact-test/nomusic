@@ -750,8 +750,8 @@ public final class NativeWindowSongPresenceTest {
                 ambiguousFinal[2]=error;
             });
         ambiguousRequests.get(0).done(null,"unknown","not_indexed");
-        check(ambiguousRequests.size()==5,
-            "A1-489 conflicting responses run with bounded four read window");
+        check(ambiguousRequests.size()==7,
+            "A1-492 conflicting responses run with bounded six read window");
         ambiguousRequests.get(2).done("8001","approved","");
         ambiguousRequests.get(1).done("8002","none","");
         check(ambiguousReplies[0]==1&&ambiguousFinal[0]==null
