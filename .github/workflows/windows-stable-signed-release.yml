@@ -11,12 +11,12 @@ on:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.94'
+        default: '0.24.95'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '41'
+        default: '42'
         type: string
       reuse_owner_run_id:
         description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding
@@ -291,8 +291,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.94' }}
-      sequence: ${{ inputs.sequence || '41' }}
+      version: ${{ inputs.version || '0.24.95' }}
+      sequence: ${{ inputs.sequence || '42' }}
       source_commit: ${{ needs.prepare.outputs.source_commit }}
 
   publish:
