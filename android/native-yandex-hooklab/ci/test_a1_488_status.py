@@ -102,6 +102,16 @@ class A1488Source(unittest.TestCase):
             '                (A1_488_BRANCH, 24025614),'
             +chr(10)+'                (A1_489_BRANCH, 24025615),'
         )
+        # A1-491 is only one further pinned owner-signed update-existing version.
+        expected=expected.replace(
+            'A1_489_BRANCH="work/android-a1-489-status-resolution-20261220"',
+            'A1_489_BRANCH="work/android-a1-489-status-resolution-20261220"'
+            +chr(10)+'A1_491_BRANCH="fix/android-a1-491-floki-catalogue-identity-20261220"'
+        ).replace(
+            '                (A1_489_BRANCH, 24025615),',
+            '                (A1_489_BRANCH, 24025615),'
+            +chr(10)+'                (A1_491_BRANCH, 24025616),'
+        )
         self.assertEqual(revised,expected,"Only owner build branch/version gate can change")
 
     def test_notification_identical_a1_487(self):
