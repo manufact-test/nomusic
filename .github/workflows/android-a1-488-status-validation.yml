@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
           if test -f android/native-yandex-hooklab/ci/test_a1_488_status.py; then
             python3 -B -m unittest -v android/native-yandex-hooklab/ci/test_a1_488_status.py
           fi
