@@ -38,7 +38,7 @@ public final class DiagnosticSessionBufferTest {
         check(text.contains("event=TAIL_SENTINEL"), "PRESERVE_SESSION_END");
         check(text.contains("MAINLINE_DIAGNOSTIC_SESSION_GAP"), "EXPLICIT_GAP");
         check(text.contains("_TAIL_DROPPED_EVENTS_"), "DROPPED_EVENT_COUNT");
-        check(text.contains("_SESSION_CAP_BYTES_262144"), "BOUNDED_CAP_REPORTED");
+        check(text.contains("_SESSION_CAP_BYTES_524288"), "BOUNDED_CAP_REPORTED");
         check(bytes.length <= DiagnosticSessionBuffer.SESSION_CAP_BYTES + 1024,
             "BOUNDED_EXPORT_SIZE");
         check(text.indexOf("event=PREFIX_SENTINEL")
@@ -46,6 +46,36 @@ public final class DiagnosticSessionBufferTest {
         check(text.indexOf("MAINLINE_DIAGNOSTIC_SESSION_GAP")
             < text.indexOf("event=TAIL_SENTINEL"), "GAP_BEFORE_TAIL");
         check(!text.contains("event=FILL_01000"), "MIDDLE_TAIL_WAS_TRIMMED");
+        DiagnosticSessionBuffer compact = new DiagnosticSessionBuffer();
+        compact.start();
+        for (int i = 0; i < 5000; i++) {
+            compact.append("event=METRICA_API;origin=API_GET_REPORTER;error=ENTER;thread=OTHER");
+            compact.append("event=METRICA_API;origin=API_GET_REPORTER;error=RETURN;thread=OTHER");
+            compact.append("event=ACCOUNT_QUERY;origin=CLONE_OWN;error=ONE;thread=OTHER");
+        }
+        compact.append("event=CELIKOM_SONG_STATUS_TRACE;stage=METADATA_RESOLUTION;outcome=APPROVED;reason=UNIQUE;thread=MAIN");
+        compact.append("event=CELIKOM_MODE_SWITCH;origin=OWNER;error=START;thread=MAIN");
+        compact.append("event=METRICA_EXCEPTION;origin=SDK;error=FAILURE;thread=MAIN");
+        ByteArrayOutputStream compactOut = new ByteArrayOutputStream();
+        compact.writeTo(compactOut, "MAIN");
+        String compactText = new String(compactOut.toByteArray(), StandardCharsets.UTF_8);
+        check(!compactText.contains("MAINLINE_DIAGNOSTIC_SESSION_GAP"),
+            "ROUTINE_STORM_MUST_NOT_EVICT_CRITICAL_EVENTS");
+        check(compactText.contains("stage=METADATA_RESOLUTION;outcome=APPROVED")
+                && compactText.contains("event=CELIKOM_MODE_SWITCH")
+                && compactText.contains("event=METRICA_EXCEPTION"),
+            "CRITICAL_STATUS_MODE_AND_EXCEPTION_RETAINED");
+        check(compactText.contains("_COMPACTED_EVENTS_")
+                && compactText.contains("origin=METRICA_API;error=SUPPRESSED_"),
+            "SUPPRESSION_TRANSPARENT_IN_OWNER_EXPORT");
+        DiagnosticSessionBuffer utf8 = new DiagnosticSessionBuffer();
+        utf8.start();
+        utf8.append("event=UTF8;origin=TEST;error="+"я".repeat(2200)+";thread=OTHER");
+        ByteArrayOutputStream utf8Out = new ByteArrayOutputStream();
+        utf8.writeTo(utf8Out,"MAIN");
+        String utf8Text = new String(utf8Out.toByteArray(),StandardCharsets.UTF_8);
+        check(!utf8Text.contains("\uFFFD") && utf8Text.contains("_TRUNCATED_EVENTS_1"),
+            "TRUNCATION_KEEPS_VALID_UTF8");
         System.out.println("MAINLINE_DIAGNOSTIC_SESSION_BUFFER_PASS");
     }
 }
