@@ -27,7 +27,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_396_upper_level_song_identity_promo_passport.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
-      - 'android/native-yandex-hooklab/ci/test_a1_492_status_trace_contract.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_493_status_trace_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_405_clone_manifest_version.py'
       - 'android/native-yandex-hooklab/ci/test_a1_405_clone_manifest_version.py'
       - '.github/workflows/android-a1-405-status-latency-jvm.yml'
@@ -227,7 +227,7 @@ jobs:
           set -euo pipefail
           node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
           python3 -B android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_492_status_trace_contract.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_493_status_trace_contract.py -v
           # A1-487 UI refactor changes permitted status *opening*, not issuer/submission gates.
           # Catch legacy source-shape assertions before the expensive pinned-XAPK assembly.
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
@@ -503,7 +503,7 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_393_presence_state_ui_stability.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_396_upper_level_song_identity_promo_passport.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_397_song_identity_correlation.py -v
-          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_492_status_trace_contract.py -v
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_493_status_trace_contract.py -v
 
       - name: Run isolated A1-405 account-specific Java/Python/static gates
         shell: bash
