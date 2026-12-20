@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A1-496 fail-closed scoped prebuild gate against OWNER GO 24025620 source."""
 from pathlib import Path
-import os,subprocess
+import os,subprocess,sys,json,datetime as dt
 ROOT=Path(__file__).resolve().parents[3]
 BASE="912db04859785b414d94b40e32ced8d468d28e3a"
 BRANCH="feature/android-main-update-center-20261220"
@@ -42,6 +42,17 @@ def main():
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     updater=(ROOT/J/"NativeOwnerUpdateCenter.java").read_text()
     assert '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' in updater
+    if len(sys.argv)>1:
+        folder=Path(sys.argv[1])
+        folder.mkdir(parents=True,exist_ok=True)
+        proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
+               "owner_accepted_source":BASE,
+               "accepted_source_versionCode":24025620,
+               "candidate_versionCode":24025621,
+               "changed_android_paths":sorted(touched),
+               "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
+        (folder/"A1-496-EXACT-SCOPE-PROOF.json").write_text(
+            json.dumps(proof,indent=2,ensure_ascii=False)+"\n")
     print("A1_496_ACCEPTED_24025620_AUDIO_STATUS_UNCHANGED")
     print("A1_496_OWNER_UPDATE_CANDIDATE_SAFE_SCOPE_PASS")
 if __name__=="__main__":main()
