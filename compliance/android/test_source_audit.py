@@ -33,7 +33,7 @@ class SourceAuditTests(unittest.TestCase):
         candidate = audit.ROOT / "public-source-export"
         self.assertEqual(audit.check_export(candidate), [])
         self.assertIn("RELEASE_NOT_APPROVED", audit.release_gate(candidate))
-        self.assertIn("BUILD_SCRIPTS_MISSING", audit.release_gate(candidate))
+        self.assertIn("CORRESPONDING_SOURCE_NOT_VERIFIED", audit.release_gate(candidate))
 
     def test_module_xposed_resources_are_text(self):
         with tempfile.TemporaryDirectory() as d:
