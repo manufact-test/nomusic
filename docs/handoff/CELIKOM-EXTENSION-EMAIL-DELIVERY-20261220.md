@@ -72,3 +72,22 @@ Queued UI item3: closing/reopening popup during registration loses current form/
 step while user copies invitation code. Preserve the step plus non-secret draft
 email/invitation input across popup close; do not persist a plaintext password.
 Owner explicitly deferred all three UI corrections until later main tasks.
+
+## Proton support submission completed —20 December2026
+
+Owner explicitly approved the reviewed support request with Да, отправляй.
+Agent submitted it through the official https://proton.me/support/contact form,
+topic Email delivery and Spam. Contact reply address and Proton account field
+used the same privately supplied disposable recipient; do not copy it to Git.
+The submitted English translation faithfully describes the two UTC send times,
+Proton4214.6.0 response and verified/authenticated domain plus active sender.
+No OTPs, passwords, API keys, raw mail contents or unrelated users were shared.
+Browser marked Brave (owner's registration browser); unknown OS/version not
+invented. No login, account changes, extra mail sends or CAPTCHA interaction.
+
+Observed live confirmation after submission:
+Thank you! / Your message has been sent.
+Success page preserved in the cloud browser for owner review. No ticket number
+was displayed. Do not claim a case ID, inbox acknowledgment, support reply, or
+delivery resolution. Await the actual Proton response on the agreed contact.
+UI corrections remain deferred; extension release stays0.4.111.
