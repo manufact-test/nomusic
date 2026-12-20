@@ -71,6 +71,7 @@ ALLOWED |= {
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java",
     "android/native-yandex-hooklab/ci/a1_493_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_493_status.py",
+    "android/native-yandex-hooklab/ci/test_a1_493_status_trace_contract.py",
     ".github/workflows/android-a1-493-validation.yml",
     ".github/workflows/android-a1-493-owner-private.yml",
     "docs/android/A1-493-SOURCE-DELIVERY-HANDOFF-20261220.md",
@@ -108,6 +109,7 @@ REQUIRED |= {
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeMetadataBatchStatusTest.java",
     "android/native-yandex-hooklab/ci/a1_493_prebuild_diff_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_493_status.py",
+    "android/native-yandex-hooklab/ci/test_a1_493_status_trace_contract.py",
     ".github/workflows/android-a1-493-validation.yml",
     ".github/workflows/android-a1-493-owner-private.yml",
 }
