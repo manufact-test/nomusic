@@ -31,3 +31,29 @@ lint/diff PASS. Admin-only surgical deployment requested with exact old/newSHA,
 private backup, atomic replace/PHP syntax and real read-only admin render as
 www-data. No database rows, accounts or report times modified by deployment.
 Windows exact-source candidate checks continue; release not yet published.
+
+## Exact-source build and admin deployment verified
+
+Source15457db4e7dff3ac41fe6b584cad4f46ac1caf88: ALL required CI SUCCESS.
+General50669166541, integration50669166494 (631 W15 /39Supervisor, zero warnings/
+errors), x6450669166499, Yandex.12950669166513/.13050669166586/.13250669166632,
+publisher static50669166536. Signed owner50669166580 SUCCESS, artifact17383786079.
+Independent downloaded outerSHA b0357b5f7d9002c2566a0e169d3ba71ba59c6f2f07d6ffd071607c9709fccd1d;
+single outer/six-file inner allowlist, fixed public pin/bothP256 signatures,
+PE.96 identity, full package size/hash PASS. Installer85,168,505bytes, SHA
+ ec226d4626ad743becb2f6e5d18f79b349367e8ce3d673f2a79743218780bec7.
+Inner transferSHA1752cd7a32783887df244fa7bfc5cea1774a71d36fc23f0fe910a7916423f61a.
+Nativehost+renderer exactly match accepted.95/.94; no music runtime changes.
+
+Admin deployment50669499080/job156350071399 SUCCESS from7050cc44b81b75614fe2830a90ba1957bc815e50.
+Pinned oldSHAac20f7c108572de7023f62abd94c8c3c2f49b4a336183d5db8bb9199e99f5f1d,
+newSHAea9c24abdcf69e9f38279398668c76df5dcfcf680fef0049ade1fa0509cc0154.
+PHP syntax and actual read-only DB-backed admin render aswww-data PASS. Only
+presentation file changed; existing private rollback backup retained.
+
+Protected.96 dispatcher pins exact source/owner/artifact digest, successful checks
+and unchanged Windows tree/release machinery; existing production review remains.
+After approval observe SAME release run publicHTTPS/fullEXE success, then ordinary
+in-app.95->.96 and owner visual/error/eye checks. Website version labels update
+automatically from accepted public feed viaW224; do not edit labels or redeploy site.
+Physical owner acceptance still pending. No new APK/extension/payment work.
