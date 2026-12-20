@@ -114,9 +114,7 @@ final class NativeCelikomWebPanel {
     private boolean initialActionSent;
     private long manualModeActionGeneration;
     private long adminRequestSerial;
-    private final Runnable statusListener=()->{
-        if(pageReady)ui.post(()->publishSongState(songState.state()));
-    };
+    private final Runnable statusListener;
     private final NativeCurrentSong.Observer songObserver=state->{
         long queuedAt=android.os.SystemClock.elapsedRealtime();
         ExitCallsiteWitness.emitCurrentSongStatusTrace(state,
@@ -136,6 +134,10 @@ final class NativeCelikomWebPanel {
         this.songState=songState;
         this.commands=commands;
         this.initialAction=initialAction;
+        // Final songState is initialized before this asynchronous observer.
+        this.statusListener=()->{
+            if(pageReady)ui.post(()->publishSongState(this.songState.state()));
+        };
         try {
             android.content.pm.PackageInfo info=activity.getPackageManager()
                 .getPackageInfo(activity.getPackageName(),0);
