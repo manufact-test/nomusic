@@ -1,5 +1,15 @@
 # CELIKOM Android Update Center — A1-496 / 24025621
 
+## Актуальное продолжение 20.12.2026 — owner feedback и следующая объединённая задача
+
+- A1-496 24025621 **построена и подписана** на source `65e67baae514c8f249a88449403dc54b30d01d00` через [run 50660908059](https://github.com/manufact-test/nomusic/actions/runs/50660908059), оба job SUCCESS, artifact `17380093961`. APK 72097830 bytes, SHA-256 `68ea84ca3d4317a18674bb4b44c371f2038676a3542d24999d339cd18eb6c2f5`, persistent owner signer и `UPDATE_EXISTING` подтверждены в provenance.
+- Владелец установил на HONOR 50: **«вроде ок, вроде всё работает»**. Это только положительная предварительная оценка без настоящей OTA-проверки. Сообщение невозможности проверки обновления сейчас ожидаемо — production feed/сайт ещё не опубликованы.
+- **MAIN/GOLD остаётся 24025620**, PR #158 и кандидат 24025621 не опубликованы автоматически.
+- Следующий чат делает **ОДНУ объединённую задачу**: server + real OTA + customer site APK + admin test APK + final protected GitHub approval, по модели Windows. Читать [полный актуальный handoff](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md). Особенно учесть, что текущий клиент жёстко пинит `a1-stable.json`, а владелец требует отдельно приватную тестовую доставку. Не выдавать незавершённое end-to-end за готовое обновление.
+
+---
+
+
 **Owner request 20.12.2026:** make Android Update Center the next task after promoting accepted A1-495 to one common main, borrowing Windows update trust and UX while preserving all audio / StopStart / catalogue / account behavior. The user accepted A1-495 **24025620** on HONOR 50. It remains GOLD and the only owner-accepted installed APK until another explicit device acceptance.
 
 ## Baselines and status

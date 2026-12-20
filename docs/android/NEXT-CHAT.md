@@ -1,3 +1,10 @@
+# CURRENT HANDOFF — 20.12.2026 · A1-497: Android Update Center + скачивание APK с сайта
+**ВНИМАНИЕ: этот раздел заменяет устаревший «CURRENT HANDOFF — BETA25» ниже.**
+Одна следующая задача: закончить сервер/сайт для Android Update Center и сделать дистрибуцию APK с сайта по рабочей схеме Windows: приватная admin test APK и публичный stable только после одного финального GitHub environment approval владельца. Подробное обязательное ДЗ: [CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md).
+**MAIN / GOLD = 24025620** (уже в main); **24025621** owner-signed test из feature-ветки, [run 50660908059](https://github.com/manufact-test/nomusic/actions/runs/50660908059) SUCCESS, предварительный HONOR 50 feedback «вроде всё работает», но OTA пока не протестирован. Production feed отсутствует, скачивание с сайта не подключено; версия 24025621 жёстко читает stable URL, поэтому тестовый/публичный каналы надо развести безопасно. Не делать публичный выпуск или merge PR #158 без отдельного финального release-решения. Следующему чату НЕ начинать остальные задачи.
+
+---
+
 # CURRENT HANDOFF — 27.11.2026 (BETA25 delivered; owner phone test pending)
 
 ## Exact owner build and verified delivery

@@ -1,5 +1,15 @@
 # CELIKOM Android — непрерывный журнал версий, изменений и откатов
 
+## АКТУАЛЬНО НА 20.12.2026: A1-496 / 24025621 — предварительно принята владельцем, OTA НЕ закрыт
+**Читать прежде исторических «АКТУАЛЬНО», GOLDEN и BETA ниже.** MAIN/GOLD Android: owner-approved A1-495 **24025620**, main promotion checkpoint `1426f28f42dc5dfd0e06289ce752ad2d208d573e`, accepted APK SHA256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`. Rollback/main source: exact signed original `912db04859785b414d94b40e32ced8d468d28e3a`, repo archive branch `archive/android-a1-495-v24025620-owner-accepted-source-20261220`. Системное понижение versionCode поверх более новой сборки невозможно — это история безопасности, не готовая OTA rollback-функция.
+
+**A1-496 owner test:** `feature/android-main-update-center-20261220`, exact binary source `65e67baae514c8f249a88449403dc54b30d01d00`, versionCode `24025621`, `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`, signer cert SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; [private workflow 50660908059](https://github.com/manufact-test/nomusic/actions/runs/50660908059) SUCCESS, artifact `17380093961`, APK `CELIKOM-A1-496-24025621-UPDATE-CENTER-OWNER-CANDIDATE.apk`, 72097830 bytes, SHA256 `68ea84ca3d4317a18674bb4b44c371f2038676a3542d24999d339cd18eb6c2f5`. Изменённый механизм: только isolated `NativeOwnerUpdateCenter.java`, guarded Update Center UI в `NativeCelikomWebPanel.java`, scoped `REQUEST_INSTALL_PACKAGES`/owner builder, новая проверка/частный workflow. В нём HTTPS feed check → DownloadManager → SHA/size/signer/package/version → системная установка с подтверждением. Аудио/StopStart/песни и активная MAIN 24025620 не менялись. Source/tests CI PASS, **runtime Redroid не пройден (инфраструктурная проблема)**. Владелец установил APK поверх на HONOR 50 и подтвердил «вроде ок, вроде всё работает»; не проводил реальный следующий APK download/install через Update Center. Неподключённый stable feed вызывает ожидаемую ошибку проверки.
+
+**Следующая единая задача:** довести Update Center + Android APK с сайта CELIKOM с admin-only test и protected stable promotion после одного owner GitHub approval. **Нельзя публиковать 24025621 публично автоматически.** Полное [ДЗ A1-497](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md). Сохранять эту историческую версию и SHA; новый OTA update только с `versionCode>24025621`, той же подписью и проверкой реального устройства.
+
+---
+
+
 **Назначение:** перед каждой APK фиксировать исходный коммит, номер версии, затронутые механизмы, реальные проверки и точный способ отката. Этот документ сохраняется в GitHub, редактируется **в той же ветке, что код конкретной APK**, и дополняется, а не переписывает историю. Не путать `CI PASS` с подтверждением звука на HONOR 50.
 
 ## Правило для ВСЕХ следующих чатов — без исключений
