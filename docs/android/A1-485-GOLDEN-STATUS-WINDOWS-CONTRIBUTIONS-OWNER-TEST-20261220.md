@@ -1,0 +1,31 @@
+# A1-485 — вернуть GOLDEN статусы песни; разграничить Windows предложить/загрузить; исправить переносы
+
+**Дата:** 20.12.2026. **База для безопасной сборки:** A1-484 v24025610, branch work/android-a1-484-restore-playback-status-and-upload-card-20261220, commit a612abd8b87fefbbb50348b7b7fbdd188058e499 (код собран в b30e76efa931fbb280552be3cbf7d5e3f11c33d4). **Новая ветка:** work/android-a1-485-restore-golden-status-and-window-contribution-rules-20261220, target signed versionCode **24025611**, only UPDATE_EXISTING, same certificate and package. Не откатывать A1-482 P0 audio или A1-483 branded helper restart.
+
+## Сообщение владельца / воспроизведение
+На HONOR 50 v24025610 — под песней «Режим CELIKOM включён · воспроизведение идёт» вместо проверенной старой строки. На уже готовой песне «Как в 2010» обе кнопки активны, открывается зелёная карточка «Версия уже доступна». Это прямо против требований: готовая песня должна блокировать ОБЕ кнопки целиком. В зелёной карточке «Версия этой песни уже загружена в CELIKOM» предлог «в» оставался в конце строки. Скриншоты Screenshot_20261220_122618.webp и Screenshot_20261220_122644.webp (owner chat, без GitHub бинарных вложений).
+
+## Прямые исходные источники, без новых текстов
+- GOLDEN 24025593: commit 8bd2a7cc278f32ded8a262bb14a4026bf42847b7, файл NativeWindowSongPresence.java, метод View.label(): «Версия песни CELIKOM доступна для подмены», «Версия песни CELIKOM на проверке», «Версия песни CELIKOM ещё не загружена». GOLDEN NativeCelikomWebPanel.renderCurrentSong() показывал incoming currentSongState.versionLabel / checking, не самодельный режим под песней.
+- Windows main windows-companion/w15/Celikom.Companion/CompactContributionMemory.cs: ParseState(server status + request_status) различает audio approved/pending, предложение requested/reviewed и none. CanSuggest допускает только none, CanUpload — none/requested/reviewed; текст pending и requested различен. В текущем Windows CompactPopup.cs общие кнопки на некоторых версиях остаются доступными для просмотра информационного результата; Android здесь намеренно выполняет прямое требование владельца: **approved блокирует обе кнопки**, без карточки.
+- Не переносить Windows network/audio/decoder механизмы в Android. Статус GOLDEN — каталог текущей песни, не доказательство конкретного декодера; не писать «Играет CELIKOM», если это не подтверждено фактами.
+
+## Матрица (owner acceptance)
+| Подтверждённое состояние | Предложить | Загрузить | Что под песней |
+| --- | --- | --- | --- |
+| approved (наша версия уже есть) | Заблокирована | Заблокирована | GOLDEN «Версия песни CELIKOM доступна для подмены» |
+| pending (реальный аудиофайл в админке) | Кликабельная информационная карточка | Кликабельная информационная карточка | GOLDEN «Версия песни CELIKOM на проверке» |
+| none + request_status pending (песню уже предложили) | Кликабельная карточка «Эту песню уже предложили», повторное отправление запрещено | Доступна форма загрузки при проверенном ID и длительности | GOLDEN «Версия песни CELIKOM ещё не загружена» |
+| none + request_status none | Форма предложения | Форма загрузки | GOLDEN «Версия песни CELIKOM ещё не загружена» |
+| checking/unknown/mismatch/no session | Без небезопасных действий | Без небезопасных действий | GOLDEN checking/error, без ложной готовности |
+
+**Карточка pending:** «Версия уже на проверке. Версия этой песни уже у администраторов на проверке. Повторная загрузка не нужна». Card is read-only. Source ties to exact song + publisher + revision/owner epoch; stale callbacks and unknown state are fail-closed. После успешного собственного upload:pending локальное разрешение только на открытие карточки того же трека, не на повторную отправку.
+**Типографика:** неразрывные пары «у администраторов», «в CELIKOM» и запрет ручных разрывов внутри CSS для карточек. Не менять размеры, цвета и структуру.
+
+## Реализация и запреты
+Изменён только runtime файл NativeCelikomWebPanel.java: вернуть Java versionLabel=presence.label(control.hasSession()), удалить A1-484 invented mode source label, запретить approved верхние кнопки и закрыть старые панели, pending-only информационные карточки, разделить предложение requestState от audio presence, NBSP. Существующий Java NativeWindowSongPresence и серверные endpoints НЕ менялись. Existing WebPanel DOM tests скорректированы по owner утверждённым правилам. Новый тест test_a1_485_golden_status_and_contribution_gates.py замораживает 18 protected audio/trampoline classes, ExitCallsiteWitness.java, host manifest, Windows storage; allowlist edit scope. Dedicated private CI owner signer.
+
+## Как принять на HONOR 50
+Установить 24025611 поверх 24025610 без удаления, очистки или downgrade; только после зелёной подписи/CI. Проверить 1) готовая «2010»: обе кнопки серые, обе закрыты, GOLDEN «доступна для подмены»; 2) none: обе формы работают; 3) ранее предложенная песня без файла: информационная карточка Suggest + работающая Upload; 4) pending чужой загрузки: обе карточки «на проверке», нет выбора/повторной отправки; 5) реальные Stop/Start, исходный звук и брендированный экран не изменены; 6) длинные строки без оторванного предлога «в/у». При потребности приложить диагностику.
+
+**Статус:** до успешного CI/artifact и OWNER HONOR 50 — никаких заявлений об исправленном runtime. Резервный релиз — A1-484 v24025610, официальный GOLDEN audio — v24025593. При регрессии вернуть только WebPanel к A1-484 с НОВЫМ versionCode >24025611 и тем же owner signer UPDATE_EXISTING (без uninstall/clear cache).
