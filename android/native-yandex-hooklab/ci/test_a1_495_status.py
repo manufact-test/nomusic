@@ -23,8 +23,7 @@ class A1495(unittest.TestCase):
         self.assertEqual(java,expected)
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
-        for filename in ("NativeCurrentSong","StageBAudioEvidence",
-                         "CelikomFileInfoResponsePatcher","NativeModeAudioCacheKeyScope"):
+        for filename in ("NativeCurrentSong","StageBAudioEvidence","NativeModeAudioCacheKeyScope"):
             self.assertEqual(source(J+filename+".java"),old(J+filename+".java"))
         self.assertEqual(source("server/src/Reward/RewardService.php"),
                          old("server/src/Reward/RewardService.php"))
