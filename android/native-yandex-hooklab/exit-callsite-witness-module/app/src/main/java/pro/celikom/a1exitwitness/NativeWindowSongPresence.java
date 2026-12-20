@@ -580,9 +580,21 @@ final class NativeWindowSongPresence {
                 ||path.indexOf('\n')>=0||path.indexOf('\r')>=0)return null;
         byte[] bytes=String.join("\n",paths).getBytes(
             java.nio.charset.StandardCharsets.UTF_8);
-        if(bytes.length>5800)return null;
+        if(bytes.length>30000)return null;
+        // Album and artist appear repeatedly in strict candidate permutations.
+        // GZIP makes one bounded GET safely fit the request-line limit.
+        final byte[] zipped;
+        try {
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+            try(java.util.zip.GZIPOutputStream gzip=new java.util.zip.GZIPOutputStream(out)) {
+                gzip.write(bytes);
+            }
+            zipped=out.toByteArray();
+        }catch(java.io.IOException failure) {
+            return null;
+        }
         String encoded=java.util.Base64.getUrlEncoder().withoutPadding()
-            .encodeToString(bytes);
+            .encodeToString(zipped);
         if(encoded.length()>7800)return null;
         return "tracks/version-status-by-metadata-batch?service=yandex&candidates="
             +encoded;
