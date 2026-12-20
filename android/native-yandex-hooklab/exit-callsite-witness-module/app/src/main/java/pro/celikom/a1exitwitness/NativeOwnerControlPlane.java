@@ -973,7 +973,8 @@ final class NativeOwnerControlPlane {
         final long generation=epoch.get();
         final long queueEnterAt=android.os.SystemClock.elapsedRealtime();
         final boolean statusOnly=path.startsWith("tracks/version-status?service=yandex&track_id=")
-            ||path.startsWith("tracks/version-status-by-metadata?service=yandex&");
+            ||path.startsWith("tracks/version-status-by-metadata?service=yandex&")
+            ||path.startsWith("tracks/version-status-by-metadata-batch?service=yandex&");
         if(trace!=null)ExitCallsiteWitness.emitCustomerSongStatusTrace(
             trace,"NETWORK_QUEUE","ENQUEUED",
             queueEnterAt-trace.startedAtElapsedMs,statusOnly?"STATUS_POOL":"CUSTOMER_POOL");
@@ -1027,6 +1028,8 @@ final class NativeOwnerControlPlane {
             || path!=null && path.matches("tracks/version-status\\?service=yandex&track_id=[1-9][0-9]{0,23}")
             // Only percent-encoded title/artist/album from the existing displayed-song
             // status consumer; no generic API URL bypass or unrestricted query suffix.
+            || path!=null && path.matches("tracks/version-status-by-metadata-batch\\?service=yandex"
+                +"&candidates=[A-Za-z0-9_-]{1,7800}")
             || path!=null && path.matches("tracks/version-status-by-metadata\\?service=yandex"
                 +"&title=(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){1,2880}"
                 +"&artist=(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){1,2880}"
