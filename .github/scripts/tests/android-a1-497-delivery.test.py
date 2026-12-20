@@ -18,6 +18,7 @@ def load(name,filename):
     return obj
 
 root=load("a1497root","floki-a1-497-release-root.py")
+approval=load("a1497approval","android-a1-497-protected-approval.py")
 spool=load("a1497spool","floki-a1-497-spool.py")
 
 def fixture():
@@ -94,6 +95,35 @@ class A1ReleaseTests(unittest.TestCase):
         with patch.object(root.subprocess,"run",return_value=types.SimpleNamespace(
                 returncode=0,stdout=json.dumps(marker).encode())):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
+    def test_protected_record_sets_exact_approval_marker_after_real_owner_review(self):
+        request={"schema":1,"channel":"stable","publish":True,
+                 "version_code":24025626,"sha256":"7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78",
+                 "source_run":50672518214,
+                 "source_commit":"06369db6f999e1c9eec37309dd74d5b6e779b06f",
+                 "baseline_24025625_ui_checked":True,"ota_test_after_promotion":True}
+        stored={}
+        event={"state":"approved","user":{"login":"manufact-test"},
+               "environments":[{"name":"android-stable-production"}]}
+        def api_mock(path,token,method="GET",value=None):
+            if path.endswith("/approvals"):return [event]
+            self.assertEqual(method,"PUT")
+            self.assertIn("/contents/.github/release/android-a1-customer-stable.json",path)
+            marker=json.loads(base64.b64decode(value["content"]))
+            stored["marker"]=marker
+            return {}
+        with patch.dict(os.environ,{"GITHUB_REPOSITORY":"manufact-test/nomusic",
+                                    "GITHUB_REF_NAME":"feature/android-main-update-center-20261220",
+                                    "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ID":"50683904616"}):
+            with patch.object(approval,"verify_source",return_value=None), \\
+                 patch.object(approval,"verify_environment",return_value=None), \\
+                 patch.object(approval,"get_approval",side_effect=lambda token:(stored.get("marker"),None)), \\
+                 patch.object(approval,"api",side_effect=api_mock):
+                approval.record(request,"mocked_readonly_token")
+                self.assertEqual(stored["marker"],approval.approval_record(request))
+                self.assertEqual(stored["marker"]["approved"]["approval_run"],50683904616)
+                approval.record(request,"mocked_readonly_token")
+                self.assertEqual(stored["marker"]["approved"]["source_run"],50672518214)
+
     def test_root_requires_real_manufact_test_approval_event(self):
         marker={"version_code":24025626,"sha256":"a"*64,"source_run":50666379093,
                 "approval_run":123456789,"owner_accepted":True}
