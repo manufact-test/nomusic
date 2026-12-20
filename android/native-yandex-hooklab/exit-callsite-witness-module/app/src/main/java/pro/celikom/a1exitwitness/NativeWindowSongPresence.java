@@ -575,7 +575,7 @@ final class NativeWindowSongPresence {
             metadataStatusPaths(title,artist,album,durationMs),reply).start();
     }
 
-    private static final int METADATA_MAX_INFLIGHT=4;
+    private static final int METADATA_MAX_INFLIGHT=6;
 
     private static final class MetadataFanout {
         final MetadataTransport transport;
@@ -645,7 +645,7 @@ final class NativeWindowSongPresence {
                     }
                 }
                 if(!finished) {
-                    // After a raw NOT_INDEXED, issue up to four status-only
+                    // After a raw NOT_INDEXED, issue up to six status-only
                     // probes at once. Responses may arrive in any order.
                     while(pending<METADATA_MAX_INFLIGHT &&nextIndex<paths.length) {
                         launch.add(nextIndex++);
