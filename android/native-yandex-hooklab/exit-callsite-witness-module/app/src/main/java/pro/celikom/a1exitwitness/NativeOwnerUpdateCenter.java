@@ -16,6 +16,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.URL;
@@ -29,6 +31,7 @@ final class NativeOwnerUpdateCenter {
     interface Events { void update(String state, String message, long code, int percent); }
     private static final String HOST="celikom.com";
     private static final String FEED="https://"+HOST+"/updates/android/a1-stable.json";
+    private static final String OWNER_FEED="https://"+HOST+"/updates/android/a1-owner.json";
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
     private static final long MAX_BYTES=200L*1024*1024;
@@ -40,13 +43,18 @@ final class NativeOwnerUpdateCenter {
     private volatile Offer offer;
     private volatile boolean busy, closed;
     private volatile long activeDownload=-1;
+    private volatile String ownerAuthorization;
+    private volatile boolean ownerMode;
 
     private static final class Offer {
         final long code,size;
-        final String version,url,sha,notes;
-        Offer(long code,long size,String version,String url,String sha,String notes) {
+        final String version,url,sha,notes,authorization;
+        final boolean ownerOnly;
+        Offer(long code,long size,String version,String url,String sha,String notes,
+              boolean ownerOnly,String authorization) {
             this.code=code;this.size=size;this.version=version;
             this.url=url;this.sha=sha;this.notes=notes;
+            this.ownerOnly=ownerOnly;this.authorization=authorization;
         }
     }
 
@@ -58,24 +66,46 @@ final class NativeOwnerUpdateCenter {
     }
     void close() {
         closed=true;
+        ownerAuthorization=null;
+        offer=null;
         long id=activeDownload;
         if(id>=0) {
             DownloadManager manager=(DownloadManager)app.getSystemService(Context.DOWNLOAD_SERVICE);
             if(manager!=null)manager.remove(id);
         }
     }
+    void stableCheck() {
+        if(busy||closed)return;
+        ownerMode=false;ownerAuthorization=null;offer=null;
+        check();
+    }
+    void ownerCheck(String username,String password) {
+        if(busy||closed)return;
+        if(username==null||password==null||username.length()<1||username.length()>128
+                ||password.length()<8||password.length()>200
+                ||!username.matches("[A-Za-z0-9@._+-]+")||username.contains(":")) {
+            report("error","Укажите отдельные данные доступа к тестовым обновлениям.",0,0);
+            return;
+        }
+        ownerAuthorization="Basic "+Base64.encodeToString(
+            (username+":"+password).getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP);
+        ownerMode=true;offer=null;
+        check();
+    }
     void check() {
         if(busy||closed)return;
+        final boolean test=ownerMode;
+        final String auth=ownerAuthorization;
         busy=true;
         report("checking","Проверяем обновления…",0,0);
         IO.execute(()->{
             try {
                 ensureSigner(app);
-                Offer next=readOffer(app);
+                Offer next=readOffer(app,test,auth);
                 if(closed)return;
                 offer=next;
-                if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
-                else report("available","Доступна версия "+next.version+
+                if(next==null)report("latest",test?"Тестовый канал: новых версий нет.":"У вас установлена последняя версия CELIKOM.",0,0);
+                else report("available",(test?"Тестовая версия ":"Доступна версия ")+next.version+
                     (next.notes.isEmpty()?"":" · "+next.notes),next.code,0);
             }catch(Exception failure){
                 offer=null;
@@ -110,6 +140,8 @@ final class NativeOwnerUpdateCenter {
                 DownloadManager dm=(DownloadManager)app.getSystemService(Context.DOWNLOAD_SERVICE);
                 if(dm==null)throw new IOException("download manager unavailable");
                 DownloadManager.Request request=new DownloadManager.Request(Uri.parse(target.url));
+                // Owner-only Basic credential never enters the public stable request.
+                if(target.ownerOnly)request.addRequestHeader("Authorization",target.authorization);
                 request.setMimeType("application/vnd.android.package-archive");
                 request.setAllowedOverRoaming(false);
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
@@ -222,12 +254,15 @@ final class NativeOwnerUpdateCenter {
                 &&url.getPort()==-1&&url.getUserInfo()==null&&url.getRef()==null;
         }catch(Exception invalid){return false;}
     }
-    private static Offer readOffer(Context ctx)throws Exception{
-        if(!trusted(FEED))throw new SecurityException("wrong feed");
-        HttpsURLConnection http=(HttpsURLConnection)new URL(FEED).openConnection();
+    private static Offer readOffer(Context ctx,boolean privateTest,String auth)throws Exception{
+        String feed=privateTest?OWNER_FEED:FEED;
+        if(!trusted(feed)||(privateTest&&(auth==null||!auth.startsWith("Basic "))))
+            throw new SecurityException("wrong feed");
+        HttpsURLConnection http=(HttpsURLConnection)new URL(feed).openConnection();
         http.setInstanceFollowRedirects(false);
         http.setConnectTimeout(8000);http.setReadTimeout(12000);
         http.setRequestProperty("Accept-Encoding","identity");
+        if(privateTest)http.setRequestProperty("Authorization",auth);
         try {
             if(http.getResponseCode()!=200)throw new IOException("HTTP feed error");
             ByteArrayOutputStream data=new ByteArrayOutputStream();
@@ -239,7 +274,7 @@ final class NativeOwnerUpdateCenter {
             }
             JSONObject j=new JSONObject(data.toString("UTF-8"));
             if(j.getInt("schemaVersion")!=1||!j.getBoolean("enabled")
-                    ||!"stable".equals(j.getString("channel"))
+                    ||!(privateTest?"owner":"stable").equals(j.getString("channel"))
                     ||!PACKAGE.equals(j.getString("packageName"))
                     ||!SIGNER.equals(j.getString("signerSha256")))
                 throw new SecurityException("untrusted feed");
@@ -255,9 +290,9 @@ final class NativeOwnerUpdateCenter {
                     ||!version.matches("[0-9]+(\\.[0-9]+){0,3}")
                     ||notes.length()>300||notes.contains("<")||notes.contains(">")
                     ||j.getInt("minSdk")>Build.VERSION.SDK_INT
-                    ||!url.equals("https://"+HOST+"/releases/android/a1/"+code+"-"+sha+".apk"))
+                    ||!url.equals("https://"+HOST+(privateTest?"/downloads/android/a1-owner/":"/releases/android/a1/")+code+"-"+sha+".apk"))
                 throw new SecurityException("invalid release");
-            return new Offer(code,bytes,version,url,sha,notes);
+            return new Offer(code,bytes,version,url,sha,notes,privateTest,privateTest?auth:null);
         }finally{http.disconnect();}
     }
 }
