@@ -94,6 +94,21 @@ def main():
         raise SystemExit("A1_498_DIRECT_APK_SIGNATURE_VERIFIER_MISSING")
     if "systemApplicationInfo(PACKAGE)" not in updater or "hiddenApiInvoke" not in updater:
         raise SystemExit("A1_498_SYSTEM_PACKAGE_MANAGER_LOOKUP_MISSING")
+    for needle in (
+        'BUILD_ID="A1498_R2_20261221"',
+        'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
+        'ExitCallsiteWitness.emitCustomerSongStatusTrace',
+        'pathClass(candidate)',
+        'pathClass(apk.getPath())',
+        'diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label)',
+        'diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus)',
+    ):
+        if needle not in updater:
+            raise SystemExit("A1_498_EXPORTED_OTA_DIAGNOSTICS_MISSING")
+    web_panel = (ROOT / (J + "NativeCelikomWebPanel.java")).read_text(encoding="utf-8")
+    if ('NativeOwnerUpdateCenter.diagnostic("BRIDGE","RECEIVED","UPDATE_CHECK")' not in web_panel
+            or 'NativeOwnerUpdateCenter.diagnostic("WEB_CALLBACK","EVALUATE_COMPLETED",state)' not in web_panel):
+        raise SystemExit("A1_498_EXPORTED_BRIDGE_TRACE_MISSING")
     app_gradle = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
     if 'implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")' not in app_gradle:
         raise SystemExit("A1_498_HIDDEN_API_BYPASS_DEPENDENCY_MISSING")
