@@ -59,7 +59,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
 
     def test_exported_owner_diagnostics_prove_build_and_path_resolution(self):
         for needle in (
-            'BUILD_ID="A1498_R2_20261221"',
+            'BUILD_ID="A1498_R3_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
@@ -67,9 +67,13 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
             '"OTA_"+s',
             'diagnostic("SYSTEM_PM","START","SERVICE_MANAGER")',
             'pathClass(candidate)',
-            'pathClass(apk.getPath())',
-            'diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label)',
+            'File apk=new File(candidate).getAbsoluteFile();',
+            'String absoluteClass=pathClass(apk.getPath());',
+            'if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',
+            'File canonical=apk.getCanonicalFile();',
+            'diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",pathClass(canonical.getPath()))',
             'diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk))',
+            'new ApkVerifier.Builder(apk).build().verify()',
             'diagnostic("CHECK_FAILURE",phase,reason)',
             'diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus)',
         ):
@@ -77,6 +81,8 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         # Raw install paths, APK paths and signer fingerprints must never enter the export.
         self.assertNotIn('diagnostic("PATH_"+label+"_RAW","OBSERVED",candidate)',UPDATER)
         self.assertNotIn('diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",apk.getPath())',UPDATER)
+        self.assertNotIn('new File(candidate).getCanonicalFile()',UPDATER)
+        self.assertNotIn('if(isLspatchOriginPath(apk.getPath()))',UPDATER)
         self.assertNotIn('diagnostic("SIGNER_CHECK","PASS",actual)',UPDATER)
         self.assertNotIn('diagnostic("APKSIG","PASS",actual)',UPDATER)
 
