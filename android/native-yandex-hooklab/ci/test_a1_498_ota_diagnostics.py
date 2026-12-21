@@ -66,7 +66,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
 
     def test_exported_owner_diagnostics_prove_build_and_system_signer_gate(self):
         for needle in (
-            'BUILD_ID="A1499_UI_20261221"',
+            'BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
@@ -194,7 +194,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('Math.max(0L,code-24025628L)',UPDATER)
         self.assertIn('return "100."+minor;',UPDATER)
         self.assertIn('Доступна новая версия "+displayVersion(next.code)',UPDATER)
-        self.assertIn('BUILD_ID="A1499_UI_20261221"',UPDATER)
+        self.assertIn('BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222"',UPDATER)
         self.assertIn('appVersionFooter()',WEB)
         self.assertIn('NativeOwnerUpdateCenter.displayVersion(info.getLongVersionCode())',WEB)
         self.assertIn('data-app-version',WEB)
@@ -210,5 +210,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('::-moz-progress-bar',css)
         self.assertEqual(f"100.{max(0,24025629-24025628)}","100.1")
         self.assertEqual(f"100.{max(0,24025630-24025628)}","100.2")
+        self.assertEqual(f"100.{max(0,24025631-24025628)}","100.3")
+        self.assertEqual(f"100.{max(0,24025632-24025628)}","100.4")
 
 if __name__=="__main__":unittest.main()
