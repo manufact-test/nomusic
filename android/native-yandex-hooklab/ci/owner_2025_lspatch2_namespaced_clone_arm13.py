@@ -426,7 +426,7 @@ def name_one(apk,editor,root,index,keystore):
         except UnsafeManifest:
             stop("A1_463_OWN_COMPONENT_MANIFEST_REJECTED")
     if UPDATE_CENTER and is_base:
-        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME")==A1_496_BRANCH and int(VERSION) in (24025621, 24025622, 24025623, 24025624, 24025625, 24025626, 24025629, 24025630)):
+        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME")==A1_496_BRANCH and int(VERSION) in (24025621, 24025622, 24025623, 24025624, 24025625, 24025626, 24025629, 24025630, 24025631)):
             stop("A1_496_PERMISSION_BRANCH_VERSION_GUARD")
         try:
             changed=add_update_install_permission(changed,base_split=True)
@@ -822,6 +822,7 @@ def run(xapk):
                 (A1_496_BRANCH, 24025626),
                 (A1_496_BRANCH, 24025629),
                 (A1_496_BRANCH, 24025630),
+                (A1_496_BRANCH, 24025631),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or

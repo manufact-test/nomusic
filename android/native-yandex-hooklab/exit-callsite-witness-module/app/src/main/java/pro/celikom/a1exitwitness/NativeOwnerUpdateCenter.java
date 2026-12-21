@@ -118,11 +118,46 @@ final class NativeOwnerUpdateCenter {
         diagnostic("CENTER","CLOSED","PANEL_DISMISSED");
         closed=true;
         offer=null;
-        long id=activeDownload;
-        if(id>=0) {
-            DownloadManager manager=(DownloadManager)app.getSystemService(Context.DOWNLOAD_SERVICE);
-            if(manager!=null)manager.remove(id);
-        }
+        // A system download survives dismissal; it can be reused on next open.
+    }
+    private static android.content.SharedPreferences downloadPrefs(Context ctx) {
+        return ctx.getSharedPreferences("celikom-a1-ota-download",Context.MODE_PRIVATE);
+    }
+    private static long savedDownloadId(Context ctx,Offer next) {
+        android.content.SharedPreferences p=downloadPrefs(ctx);
+        long id=p.getLong("id",-1);
+        return id>=0&&next!=null&&p.getLong("code",-1)==next.code
+            &&next.sha.equals(p.getString("sha",""))?id:-1;
+    }
+    private static void rememberDownload(Context ctx,Offer next,long id)throws IOException {
+        if(!downloadPrefs(ctx).edit().putLong("id",id).putLong("code",next.code)
+                .putString("sha",next.sha).commit())throw new IOException("download record not saved");
+    }
+    private static void removeDownload(Context ctx,long id) {
+        if(id<0)return;
+        android.content.SharedPreferences p=downloadPrefs(ctx);
+        if(p.getLong("id",-1)==id)p.edit().clear().commit();
+        DownloadManager manager=(DownloadManager)ctx.getSystemService(Context.DOWNLOAD_SERVICE);
+        if(manager!=null)manager.remove(id);
+    }
+    private static void removeObsoleteDownload(Context ctx,Offer next) {
+        android.content.SharedPreferences p=downloadPrefs(ctx);
+        long id=p.getLong("id",-1);
+        if(id>=0&&savedDownloadId(ctx,next)!=id)removeDownload(ctx,id);
+    }
+    private static int downloadStatus(DownloadManager dm,long id) {
+        if(dm==null||id<0)return DownloadManager.STATUS_FAILED;
+        try(Cursor cursor=dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if(cursor==null||!cursor.moveToFirst())return DownloadManager.STATUS_FAILED;
+            return cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+        }catch(Exception ignored){return DownloadManager.STATUS_FAILED;}
+    }
+    private static boolean downloaded(Context ctx,Offer next) {
+        long id=savedDownloadId(ctx,next);
+        DownloadManager dm=(DownloadManager)ctx.getSystemService(Context.DOWNLOAD_SERVICE);
+        if(downloadStatus(dm,id)!=DownloadManager.STATUS_SUCCESSFUL)return false;
+        Uri uri=dm.getUriForDownloadedFile(id);
+        return uri!=null&&"content".equals(uri.getScheme());
     }
     // Safe stage/reason labels only: never expose certificate bytes, URLs or response bodies.
     private static String failureReason(String phase,Exception failure) {
@@ -224,7 +259,10 @@ final class NativeOwnerUpdateCenter {
                 diagnostic("CHECK_RESULT",next==null?"LATEST":"AVAILABLE","FEED_COMPLETED");
                 android.util.Log.i("CELIKOM_OTA","check phase=feed completed outcome="+
                     (next==null?"latest":"available"));
+                removeObsoleteDownload(app,next);
                 if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
+                else if(downloaded(app,next))
+                    report("ready","Обновление "+displayVersion(next.code)+" уже скачано и готово к установке.",next.code,100);
                 else report("available","Доступна новая версия "+displayVersion(next.code),next.code,0);
             }catch(Exception failure){
                 offer=null;
@@ -242,37 +280,51 @@ final class NativeOwnerUpdateCenter {
         Offer target=offer;
         if(target==null||busy||closed)return;
         if(Build.VERSION.SDK_INT>=26&&!app.getPackageManager().canRequestPackageInstalls()) {
-            report("permission","Разрешите установку из CELIKOM в настройках Android.",target.code,0);
+            report("permission","Разрешите установку обновлений из CELIKOM в настройках.",target.code,0);
             try {
                 host.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:"+app.getPackageName())));
             }catch(RuntimeException failure){
-                report("error","Не удалось открыть настройки установки APK.",target.code,0);
+                report("error","Не удалось открыть настройки установки.",target.code,0);
             }
             return;
         }
         busy=true;
-        report("downloading","Скачиваем обновление…",target.code,0);
+        report("preparing","Готовим обновление…",target.code,0);
         IO.execute(()->{
             long id=-1;
             String phase="signature";
             try {
                 ensureSigner(app);
-                phase="download";
                 if(target.code<=installed(app))throw new SecurityException("not newer");
                 if(!trusted(target.url))throw new SecurityException("untrusted URL");
-                File dir=app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                if(dir==null||!dir.isDirectory()||dir.getUsableSpace()<target.size*2)
-                    throw new IOException("insufficient space");
+                phase="download";
                 DownloadManager dm=(DownloadManager)app.getSystemService(Context.DOWNLOAD_SERVICE);
                 if(dm==null)throw new IOException("download manager unavailable");
-                DownloadManager.Request request=new DownloadManager.Request(Uri.parse(target.url));
-                request.setMimeType("application/vnd.android.package-archive");
-                request.setAllowedOverRoaming(false);
-                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-                request.setDestinationInExternalFilesDir(app,Environment.DIRECTORY_DOWNLOADS,
-                    "CELIKOM-"+target.code+"-"+target.sha+".apk");
-                id=dm.enqueue(request);activeDownload=id;
+                id=savedDownloadId(app,target);
+                if(id>=0&&downloadStatus(dm,id)==DownloadManager.STATUS_FAILED){
+                    removeDownload(app,id);
+                    id=-1;
+                }
+                if(id<0) {
+                    File dir=app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if(dir==null||!dir.isDirectory()||dir.getUsableSpace()<target.size*2)
+                        throw new IOException("insufficient space");
+                    DownloadManager.Request request=new DownloadManager.Request(Uri.parse(target.url));
+                    request.setMimeType("application/vnd.android.package-archive");
+                    request.setAllowedOverRoaming(false);
+                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+                    request.setDestinationInExternalFilesDir(app,Environment.DIRECTORY_DOWNLOADS,
+                        "CELIKOM-"+target.code+"-"+target.sha+".apk");
+                    id=dm.enqueue(request);
+                    try {
+                        rememberDownload(app,target,id);
+                    }catch(IOException failure){
+                        dm.remove(id);
+                        throw failure;
+                    }
+                }
+                activeDownload=id;
                 long deadline=android.os.SystemClock.elapsedRealtime()+20*60*1000L;
                 int previous=-1;
                 boolean finished=false;
@@ -286,15 +338,19 @@ final class NativeOwnerUpdateCenter {
                             DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                         if(received>target.size)throw new IOException("too many bytes");
                         int percent=(int)Math.min(99,received*100/target.size);
-                        if(previous!=percent){report("downloading","Скачиваем обновление…",target.code,percent);previous=percent;}
+                        if(previous!=percent){
+                            report("downloading","Скачиваем обновление…",target.code,percent);
+                            previous=percent;
+                        }
                     }
                     Thread.sleep(800);
                 }
-                if(closed)return;
+                if(closed)return; // Keep OS-managed download for the next panel.
                 if(!finished)throw new IOException("timeout");
                 Uri uri=dm.getUriForDownloadedFile(id);
                 if(uri==null||!"content".equals(uri.getScheme()))throw new SecurityException("unsafe URI");
-                report("verifying","Проверяем контрольную сумму и подпись…",target.code,100);
+                phase="verify";
+                report("verifying","Проверяем обновление…",target.code,100);
                 File staging=File.createTempFile("celikom-apk-",".apk",app.getCacheDir());
                 try {
                     MessageDigest hash=MessageDigest.getInstance("SHA-256");
@@ -311,29 +367,29 @@ final class NativeOwnerUpdateCenter {
                     }
                     if(bytes!=target.size||!target.sha.equals(hex(hash.digest())))
                         throw new SecurityException("SHA-256 mismatch");
-                    phase="signature";
                     verifyArchive(app,staging,target);
                 }finally{staging.delete();}
                 if(closed)return;
                 phase="install";
-                report("installing","APK проверена. Подтвердите установку в Android.",target.code,100);
+                report("installing","Обновление готово. Завершите установку в появившемся окне.",target.code,100);
                 Intent intent=new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri,"application/vnd.android.package-archive");
                 intent.setClipData(ClipData.newRawUri("CELIKOM",uri));
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
                 app.startActivity(intent);
-                id=-1; // Preserve system-managed download until OS installer finishes.
+                // Installed download is retained for retries until the next version check.
             }catch(Exception failure){
                 android.util.Log.w("CELIKOM_OTA","download phase="+phase+
                     " reason="+failureReason(phase,failure)+
                     " type="+failure.getClass().getSimpleName());
-                report("error","Загрузка или проверка APK не удалась. Текущая версия не затронута.",target.code,0);
+                if("download".equals(phase)||"verify".equals(phase))
+                    removeDownload(app,id);
+                if("install".equals(phase))
+                    report("ready","Не удалось открыть установку. Нажмите «Установить обновление», чтобы повторить.",target.code,100);
+                else report("error","Не удалось загрузить или проверить обновление. Текущая версия не затронута.",target.code,0);
             }finally{
-                if(id>=0) {
-                    DownloadManager dm=(DownloadManager)app.getSystemService(Context.DOWNLOAD_SERVICE);
-                    if(dm!=null)dm.remove(id);
-                }
-                activeDownload=-1;busy=false;
+                activeDownload=-1;
+                busy=false;
             }
         });
     }
