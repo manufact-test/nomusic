@@ -52,7 +52,7 @@ UI работает через мост:
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source commit перед документационными фиксациями: `de1becea324d1c7c09a4bcab02b1b534fd013df3`.
+- Последний source/test commit A1-498: `e869713933e8b2588cf2c00442f3a299ace525d2`; после него обновлены docs и workflow, перед работой сверить реальный HEAD..
 
 Изменены только четыре пути:
 1. `NativeOwnerUpdateCenter.java` — различает локальную проверку подписи и сетевой этап; безопасно классифицирует исключения; пишет в Logcat только этап и класс исключения, без URL, токенов, аккаунтов или тела ответа.
@@ -72,7 +72,7 @@ UI работает через мост:
 
 Важная найденная ошибка в первой версии A1-498: JS watchdog очищался при любом `update-state`, включая начальное `checking`, поэтому timeout не срабатывал бы. Исправлено: watchdog очищается только при финальном состоянии, тест теперь специально проверяет, что промежуточный `checking` не отменяет timeout.
 
-Финальный CI [50748708464](https://github.com/manufact-test/nomusic/actions/runs/50748708464) — **SUCCESS**:
+Финальный source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) — **SUCCESS**:
 - frozen scope: ровно 4 разрешённых файла;
 - все 5 тестов прежнего A1-497 Update Center прошли;
 - все 3 новых A1-498 теста прошли;
@@ -80,6 +80,8 @@ UI работает через мост:
 - аудиограница проверена тестом и не затронута.
 
 Это source-only CI. **APK не собиралась, не подписывалась и не устанавливалась на HONOR 50.** Диагностические коды пока отсутствуют в телефоне.
+
+- Финальный scope+docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS: ровно 9 ожидаемых source/test/workflow/docs paths; watchdog-checking regression guard PASS; 5 прежних + 3 новых теста PASS; Java compile PASS. APK не собиралась.
 
 ## 5. Предыдущий Update Center — образец из старой Android-сборки
 
