@@ -41,6 +41,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
 
     def test_signer_verification_is_independent_of_lspatch_packageinfo_spoof(self):
         gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('build-tools/35.0.0/lib/apksigner.jar', gradle)
         self.assertIn('implementation(files(apksignerJar))',gradle)
         self.assertIn('getApplicationInfo(PACKAGE,0)',UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
