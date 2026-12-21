@@ -51,7 +51,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertIn('Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass")',UPDATER)
         self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)',UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
-        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")',gradle)
+        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")',gradle)
         self.assertIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),0)',UPDATER)
         self.assertIn('PackageManager may rewrite signature fields under LSPatch',UPDATER)
         self.assertNotIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),signingFlag())',UPDATER)

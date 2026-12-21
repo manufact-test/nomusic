@@ -95,7 +95,7 @@ def main():
     if "systemApplicationInfo(PACKAGE)" not in updater or "hiddenApiInvoke" not in updater:
         raise SystemExit("A1_498_SYSTEM_PACKAGE_MANAGER_LOOKUP_MISSING")
     app_gradle = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
-    if 'implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")' not in app_gradle:
+    if 'implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")' not in app_gradle:
         raise SystemExit("A1_498_HIDDEN_API_BYPASS_DEPENDENCY_MISSING")
     if "getPackageInfo(PACKAGE,signingFlag())" in updater:
         raise SystemExit("A1_498_PACKAGE_MANAGER_SIGNER_SPOOF_TRUST_FORBIDDEN")

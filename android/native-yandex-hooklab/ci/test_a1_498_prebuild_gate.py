@@ -61,7 +61,7 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()', UPDATER)
         self.assertIn('systemApplicationInfo(PACKAGE)', UPDATER)
         self.assertIn('hiddenApiInvoke', UPDATER)
-        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")', APP_GRADLE)
+        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")', APP_GRADLE)
         self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)', UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())', UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES', UPDATER)
