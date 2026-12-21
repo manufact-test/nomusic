@@ -33,8 +33,8 @@ final class NativeOwnerUpdateCenter {
     private static final String FEED="https://"+HOST+"/updates/android/a1-stable.json";
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
-    // Unique marker for this same-version diagnostic rebuild; versionCode remains 24025628.
-    private static final String BUILD_ID="A1499_UI_20261221";
+    // Unique marker for the 100.4 owner candidate; monotonic versionCode is pinned by CI.
+    private static final String BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
