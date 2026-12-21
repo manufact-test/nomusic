@@ -16,7 +16,9 @@ J = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/jav
 ALLOWED = {
     J + "NativeOwnerUpdateCenter.java",
     J + "NativeCelikomWebPanel.java",
+    "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts",
     "android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py",
+    "android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
     "android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py",
     "android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py",
@@ -87,6 +89,10 @@ def main():
         raise SystemExit("A1_498_PACKAGE_PIN_MISSING")
     if "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf" not in updater:
         raise SystemExit("A1_498_SIGNER_PIN_MISSING")
+    if "new ApkVerifier.Builder(apk).build().verify()" not in updater:
+        raise SystemExit("A1_498_DIRECT_APK_SIGNATURE_VERIFIER_MISSING")
+    if "getPackageInfo(PACKAGE,signingFlag())" in updater:
+        raise SystemExit("A1_498_PACKAGE_MANAGER_SIGNER_SPOOF_TRUST_FORBIDDEN")
     if "/updates/android/a1-stable.json" not in updater:
         raise SystemExit("A1_498_STABLE_FEED_PIN_MISSING")
     workflow = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
