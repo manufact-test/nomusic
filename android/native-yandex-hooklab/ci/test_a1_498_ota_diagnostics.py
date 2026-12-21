@@ -24,7 +24,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
                        'result.isVerified()','result.getSignerCertificates()',
                        'systemApplicationInfo(PACKAGE)','Class.forName("android.os.ServiceManager")',
                        'Class.forName("android.content.pm.IPackageManager")',
-                       'HiddenApiBypass.invoke(serviceManager,null,"getService","package")',
+                       'hiddenApiInvoke(serviceManager,null,"getService","package")',
                        'Process.myUid()/100000','info.sourceDir','info.publicSourceDir',
                        'new HttpStatusFailure(httpStatus)',
                        'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
@@ -47,7 +47,8 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertIn('build-tools/35.0.0/lib/apksigner.jar', gradle)
         self.assertIn('implementation(files(apksignerJar))',gradle)
         self.assertIn('systemApplicationInfo(PACKAGE)',UPDATER)
-        self.assertIn('HiddenApiBypass.invoke',UPDATER)
+        self.assertIn('hiddenApiInvoke',UPDATER)
+        self.assertIn('Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass")',UPDATER)
         self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)',UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
         self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")',gradle)

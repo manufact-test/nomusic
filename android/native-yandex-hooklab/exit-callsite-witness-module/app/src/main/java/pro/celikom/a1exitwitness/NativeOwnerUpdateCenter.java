@@ -9,7 +9,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import com.android.apksig.ApkVerifier;
-import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -299,6 +298,22 @@ final class NativeOwnerUpdateCenter {
      * signingInfo/signatures as evidence of CELIKOM's outer APK signer.
      */
     /**
+     * Invoke the public HiddenApiBypass helper reflectively so the source-only javac
+     * gate can still compile against the pinned Android SDK plus apksigner.jar.
+     */
+    private static Object hiddenApiInvoke(Class<?> clazz,Object receiver,String methodName,Object... args)throws Exception{
+        Class<?> bypass=Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass");
+        java.lang.reflect.Method invoke=bypass.getMethod(
+            "invoke",Class.class,Object.class,String.class,Object[].class);
+        try{
+            return invoke.invoke(null,clazz,receiver,methodName,args);
+        }catch(java.lang.reflect.InvocationTargetException failure){
+            Throwable cause=failure.getCause();
+            if(cause instanceof Exception)throw (Exception)cause;
+            throw failure;
+        }
+    }
+    /**
      * LSPatch deliberately rewrites the process ApplicationInfo sourceDir/publicSourceDir
      * to its cached publisher APK under cache/lspatch/origin. Query the system package
      * service directly, as the LSPatch meta-loader does, to obtain the installed outer APK.
@@ -306,16 +321,16 @@ final class NativeOwnerUpdateCenter {
     private static ApplicationInfo systemApplicationInfo(String packageName)throws Exception{
         try{
             Class<?> serviceManager=Class.forName("android.os.ServiceManager");
-            Object binder=HiddenApiBypass.invoke(serviceManager,null,"getService","package");
+            Object binder=hiddenApiInvoke(serviceManager,null,"getService","package");
             if(binder==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
             Class<?> stub=Class.forName("android.content.pm.IPackageManager$Stub");
-            Object ipm=HiddenApiBypass.invoke(stub,null,"asInterface",binder);
+            Object ipm=hiddenApiInvoke(stub,null,"asInterface",binder);
             if(ipm==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
             Class<?> ipmClass=Class.forName("android.content.pm.IPackageManager");
             int userId=Process.myUid()/100000;
             Object raw=Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU
-                ?HiddenApiBypass.invoke(ipmClass,ipm,"getApplicationInfo",packageName,0L,userId)
-                :HiddenApiBypass.invoke(ipmClass,ipm,"getApplicationInfo",packageName,0,userId);
+                ?hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0L,userId)
+                :hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0,userId);
             if(!(raw instanceof ApplicationInfo))
                 throw new SignerFailure("PACKAGE_INFO_MISSING");
             return (ApplicationInfo)raw;
