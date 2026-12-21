@@ -5,9 +5,10 @@ import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ClipData;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
+import com.android.apksig.ApkVerifier;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -20,6 +21,8 @@ import org.json.JSONObject;
 import java.io.*;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.security.cert.X509Certificate;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.*;
 import javax.net.ssl.HttpsURLConnection;
@@ -105,10 +108,14 @@ final class NativeOwnerUpdateCenter {
                 return "Android запретил чтение данных установленного пакета (U01-LOOKUP).";
             if("PACKAGE_INFO_MISSING".equals(reason))
                 return "Android не вернул сведения об установленном CELIKOM (U01-INFO).";
-            if("SIGNING_INFO_MISSING".equals(reason))
-                return "Android не предоставил сведения о подписи CELIKOM (U01-SIGNING-INFO).";
-            if("SIGNING_INFO_ERROR".equals(reason))
-                return "Не удалось прочитать сведения о подписи CELIKOM (U01-SIGNING-ERROR).";
+            if("INSTALLED_APK_PATH_MISSING".equals(reason))
+                return "Android не предоставил файл установленного CELIKOM для проверки (U01-APK-PATH).";
+            if("INSTALLED_APK_PATH_SHADOWED".equals(reason))
+                return "Не удалось получить внешний APK CELIKOM для проверки подписи (U01-APK-SOURCE).";
+            if("APK_FILE_INVALID".equals(reason))
+                return "Не удалось прочитать APK CELIKOM для проверки подписи (U01-APK-FILE).";
+            if("APK_SIGNATURE_INVALID".equals(reason))
+                return "Криптографическая проверка подписи APK CELIKOM не пройдена (U01-APK-SIGNATURE).";
             if("SIGNER_COUNT".equals(reason))
                 return "У CELIKOM неожиданное число сертификатов подписи (U01-SIGNER-COUNT).";
             if("DIGEST_ERROR".equals(reason))
@@ -186,8 +193,10 @@ final class NativeOwnerUpdateCenter {
         report("downloading","Скачиваем обновление…",target.code,0);
         IO.execute(()->{
             long id=-1;
+            String phase="signature";
             try {
                 ensureSigner(app);
+                phase="download";
                 if(target.code<=installed(app))throw new SecurityException("not newer");
                 if(!trusted(target.url))throw new SecurityException("untrusted URL");
                 File dir=app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -240,9 +249,11 @@ final class NativeOwnerUpdateCenter {
                     }
                     if(bytes!=target.size||!target.sha.equals(hex(hash.digest())))
                         throw new SecurityException("SHA-256 mismatch");
+                    phase="signature";
                     verifyArchive(app,staging,target);
                 }finally{staging.delete();}
                 if(closed)return;
+                phase="install";
                 report("installing","APK проверена. Подтвердите установку в Android.",target.code,100);
                 Intent intent=new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri,"application/vnd.android.package-archive");
@@ -251,6 +262,9 @@ final class NativeOwnerUpdateCenter {
                 app.startActivity(intent);
                 id=-1; // Preserve system-managed download until OS installer finishes.
             }catch(Exception failure){
+                android.util.Log.w("CELIKOM_OTA","download phase="+phase+
+                    " reason="+failureReason(phase,failure)+
+                    " type="+failure.getClass().getSimpleName());
                 report("error","Загрузка или проверка APK не удалась. Текущая версия не затронута.",target.code,0);
             }finally{
                 if(id>=0) {
@@ -273,55 +287,79 @@ final class NativeOwnerUpdateCenter {
     private static String hash(byte[] bytes)throws Exception{
         return hex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
-    private static Signature[] signers(PackageInfo info)throws Exception{
-        if(Build.VERSION.SDK_INT>=28) {
-            if(info.signingInfo==null)return null;
-            return info.signingInfo.getApkContentsSigners();
+    /**
+     * LSPatch compatibility level 2 intentionally rewrites PackageInfo signer
+     * fields to the nested publisher certificate. Never use PackageManager's
+     * signingInfo/signatures as evidence of CELIKOM's outer APK signer.
+     */
+    private static File installedApkFile(Context ctx)throws Exception{
+        final ApplicationInfo info;
+        try {
+            // SigBypass hooks getPackageInfo/getPackageArchiveInfo, not getApplicationInfo.
+            // This system-owned ApplicationInfo points to the installed outer base.apk;
+            // Context.getApplicationInfo() would instead expose LSPatch's inner origin.apk.
+            info=ctx.getPackageManager().getApplicationInfo(PACKAGE,0);
+        }catch(PackageManager.NameNotFoundException missing){
+            throw new SignerFailure("PACKAGE_NOT_FOUND",missing);
+        }catch(SecurityException denied){
+            throw new SignerFailure("PACKAGE_LOOKUP_DENIED",denied);
         }
-        return info.signatures;
+        if(info==null||!PACKAGE.equals(info.packageName))
+            throw new SignerFailure("PACKAGE_INFO_MISSING");
+        if(info.sourceDir==null||info.sourceDir.trim().isEmpty())
+            throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
+        final File apk;
+        try{
+            apk=new File(info.sourceDir).getCanonicalFile();
+        }catch(IOException failure){
+            throw new SignerFailure("INSTALLED_APK_PATH_MISSING",failure);
+        }
+        String path=apk.getPath().replace(File.separatorChar,'/');
+        if(path.contains("/cache/lspatch/origin/")||path.endsWith("/origin.apk"))
+            throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
+        return checkedApkFile(apk);
     }
-    private static int signingFlag(){
-        return Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:
-            PackageManager.GET_SIGNATURES;
+    private static File checkedApkFile(File file)throws Exception{
+        if(file==null||!file.isFile()||!file.canRead()
+                ||file.length()<=0L||file.length()>MAX_BYTES)
+            throw new SignerFailure("APK_FILE_INVALID");
+        return file;
+    }
+    /** Verify the APK bytes directly; PackageManager signer results are LSPatch-shadowed. */
+    private static String verifyApkSigner(File file)throws Exception{
+        File apk=checkedApkFile(file);
+        final ApkVerifier.Result result;
+        try{
+            result=new ApkVerifier.Builder(apk).build().verify();
+        }catch(Exception failure){
+            throw new SignerFailure("APK_SIGNATURE_INVALID",failure);
+        }
+        if(result==null||!result.isVerified())
+            throw new SignerFailure("APK_SIGNATURE_INVALID");
+        final List<X509Certificate> signers=result.getSignerCertificates();
+        if(signers==null||signers.size()!=1)
+            throw new SignerFailure("SIGNER_COUNT");
+        try{
+            return hash(signers.get(0).getEncoded());
+        }catch(Exception failure){
+            throw new SignerFailure("DIGEST_ERROR",failure);
+        }
     }
     private static void ensureSigner(Context ctx)throws Exception{
         if(!PACKAGE.equals(ctx.getPackageName()))throw new SignerFailure("PACKAGE_NAME");
-        final PackageInfo info;
-        try {
-            info=ctx.getPackageManager().getPackageInfo(PACKAGE,signingFlag());
-        }catch(PackageManager.NameNotFoundException missing) {
-            throw new SignerFailure("PACKAGE_NOT_FOUND",missing);
-        }catch(SecurityException denied) {
-            throw new SignerFailure("PACKAGE_LOOKUP_DENIED",denied);
-        }
-        if(info==null)throw new SignerFailure("PACKAGE_INFO_MISSING");
-        if(Build.VERSION.SDK_INT>=28&&info.signingInfo==null)
-            throw new SignerFailure("SIGNING_INFO_MISSING");
-        final Signature[] sig;
-        try {
-            sig=signers(info);
-        }catch(Exception failure) {
-            throw new SignerFailure("SIGNING_INFO_ERROR",failure);
-        }
-        if(sig==null)throw new SignerFailure("SIGNING_INFO_MISSING");
-        if(sig.length!=1)throw new SignerFailure("SIGNER_COUNT");
-        final String actual;
-        try {
-            actual=hash(sig[0].toByteArray());
-        }catch(Exception failure) {
-            throw new SignerFailure("DIGEST_ERROR",failure);
-        }
+        String actual=verifyApkSigner(installedApkFile(ctx));
         if(!SIGNER.equals(actual))throw new SignerFailure("CERT_MISMATCH");
     }
     private static void verifyArchive(Context ctx,File file,Offer next)throws Exception{
+        // Metadata only: PackageManager may rewrite signature fields under LSPatch.
         PackageInfo info=ctx.getPackageManager().getPackageArchiveInfo(
-            file.getAbsolutePath(),signingFlag());
+            file.getAbsolutePath(),0);
         if(info==null||!PACKAGE.equals(info.packageName)
                 ||(Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode)!=next.code)
             throw new SecurityException("wrong APK identity");
-        Signature[] sig=signers(info);
-        if(sig==null||sig.length!=1||!SIGNER.equals(hash(sig[0].toByteArray())))
-            throw new SecurityException("wrong APK signer");
+        String actual=verifyApkSigner(file);
+        if(!SIGNER.equals(actual))
+            throw new SignerFailure("CERT_MISMATCH");
     }
     private static boolean trusted(String string){
         try {
