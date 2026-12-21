@@ -11,28 +11,28 @@ GATE = (CI / "a1_498_prebuild_gate.py").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
 APP_GRADLE = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
 UPDATER = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
-OUTPUT = "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
+OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
 
 
 class A1498PrivateRecoveryBuildTests(unittest.TestCase):
     def test_recovery_branch_and_version_are_exact_and_isolated(self):
         self.assertIn('A1_498_BRANCH="fix/android-a1-498-ota-check-diagnostics-20261221"', BUILDER)
-        self.assertIn("(A1_498_BRANCH, 24025627),", BUILDER)
-        self.assertIn("branch==A1_498_BRANCH and code==24025627", BUILDER)
-        self.assertNotIn("(A1_498_BRANCH, 24025628)", BUILDER)
+        self.assertIn("(A1_498_BRANCH, 24025628),", BUILDER)
+        self.assertIn("branch==A1_498_BRANCH and code==24025628", BUILDER)
+        self.assertNotIn("(A1_498_BRANCH, 24025627)", BUILDER)
         self.assertIn('require_env("CELIKOM_A1_SOURCE_VERSION_CODE", VERSION)', GATE)
-        self.assertIn('VERSION = "24025627"', GATE)
+        self.assertIn('VERSION = "24025628"', GATE)
 
     def test_private_artifact_has_one_unambiguous_name(self):
-        self.assertIn('OUTPUT_NAME_427 = "' + OUTPUT + '"', ARTIFACT)
-        self.assertIn('if output_version == "427":', ARTIFACT)
-        self.assertIn('output_name = OUTPUT_NAME_427', ARTIFACT)
+        self.assertIn('OUTPUT_NAME_428 = "' + OUTPUT + '"', ARTIFACT)
+        self.assertIn('if output_version == "428":', ARTIFACT)
+        self.assertIn('output_name = OUTPUT_NAME_428', ARTIFACT)
         self.assertIn(OUTPUT, GATE)
 
     def test_workflow_builds_only_update_existing_private_artifact(self):
         for needle in (
-            "CELIKOM_A1_SOURCE_VERSION_CODE: '24025627'",
-            "CELIKOM_A1_BUILD_OUTPUT_VERSION: '427'",
+            "CELIKOM_A1_SOURCE_VERSION_CODE: '24025628'",
+            "CELIKOM_A1_BUILD_OUTPUT_VERSION: '428'",
             "CELIKOM_A1_BUILD_ONLY: '1'",
             "CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'",
             "CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'",
