@@ -22,7 +22,7 @@
 - Repo: `manufact-test/nomusic`
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base / draft PR #158 base: `82757369121a7e31a4005580636275e23dce5ffa`
-- Точный APK source/workflow commit последней сборки: `f9ea9df1635d41d3c69d4185c0fc353e94841bc5`. APK provenance привязан к нему; перед code changes проверь фактический HEAD.
+- Текущий source/build-trigger HEAD: `2718d3b50b9f5480199adc23fb8bb40f164b5303`. Source CI run `50781654824` — SUCCESS; private recovery workflow `50781654834` — в процессе полной сборки R3. APK artifact пока не создан; после завершения проверить artifact/provenance/SHA/DEX.
 - PR #158 остаётся Draft/unmerged. Не merge без отдельного согласия.
 
 ## Историческая проблема на HONOR 50 — первая попытка recovery 24025628
