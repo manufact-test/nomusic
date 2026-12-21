@@ -12,7 +12,8 @@
 - Repo: `manufact-test/nomusic`
 - Текущая рабочая ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - База ветки: head draft PR #158 `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний code/workflow commit: `6bfbbdce691f356ed63a00ec49d6f44b7553ad17`; последующие коммиты — docs-only. Перед новой работой обязательно перепроверить фактический branch HEAD.
+- APK source/workflow commit: `c3a4a03207fab595380f39fcca65347a9179843f`; signed APK provenance binds exactly to this commit.
+- Latest docs-only branch HEAD: `ad357542c1c4437da7453f4ea2b0e123f0cd3058`; before further code changes, recheck actual branch HEAD.
 - Диагностический source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
 - Direct signer verification fix: `6a4663b46b0779198f45fcf50c30343b6b3aa3e7`.
 - Pinned SDK apksigner runtime dependency: `6fad215d228a2cd8d5a253a978e03bb5555a7a51`.
