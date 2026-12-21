@@ -47,7 +47,17 @@ android {
     }
     packaging { resources { merges += "META-INF/xposed/*" } }
 }
+val androidSdkRoot = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+    ?: error("A1_498_ANDROID_SDK_ROOT_REQUIRED")
+val apksignerJar = file("$androidSdkRoot/build-tools/35.0.0/lib/apksigner.jar")
+check(apksignerJar.isFile) { "A1_498_APKSIGNER_JAR_MISSING" }
+
 dependencies {
+    // Verify actual APK bytes. The SDK's pinned apksigner distribution supplies
+    // ApkVerifier locally; do not rely on LSPatch-shadowed PackageManager signer fields.
+    implementation(files(apksignerJar))
+    // Query IPackageManager directly to avoid LSPatch's in-process ApplicationInfo origin-path rewrite.
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
     compileOnly("io.github.libxposed:api:102.0.0")
     // Exact source-level signed #120 shapes are compile-time placeholders.
     // These synthetic fixtures MUST NOT be present in CELIKOM's APK.
