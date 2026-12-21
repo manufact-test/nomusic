@@ -97,8 +97,13 @@ def main():
                    OUTPUT):
         if needle not in workflow:
             raise SystemExit("A1_498_RECOVERY_WORKFLOW_CONTRACT_MISSING")
-    for forbidden in ("gh release create", "gh release upload", "actions/create-release",
-                      "contents: write"):
+    source_job = workflow.split("  fetch-source-xapk:", 1)[1].split("  build-private-recovery:", 1)[0]
+    build_job = workflow.split("  build-private-recovery:", 1)[1]
+    if "contents: write" not in source_job or "contents: write" in build_job:
+        raise SystemExit("A1_498_SOURCE_READ_PERMISSION_SCOPE_INVALID")
+    if "contents: read" not in build_job:
+        raise SystemExit("A1_498_BUILD_JOB_MUST_BE_READ_ONLY")
+    for forbidden in ("gh release create", "gh release upload", "actions/create-release"):
         if forbidden in workflow:
             raise SystemExit("A1_498_PUBLICATION_PATH_FORBIDDEN")
     if len(sys.argv) > 1:
