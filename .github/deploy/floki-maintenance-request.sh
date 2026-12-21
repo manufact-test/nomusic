@@ -155,7 +155,8 @@ def download_artifact(artifact_id, expected_size, expected_digest, destination):
          "ARTIFACT_ZIP_DIGEST")
 
 def read_zip_exact(path, expected_names):
-    with zipfile.ZipFile(path, "r") as archive:
+    archive = zipfile.ZipFile(path, "r")
+    try:
         infos = archive.infolist()
         names = [x.filename for x in infos]
         need(len(names) == len(set(names)) and set(names) == set(expected_names),
@@ -166,6 +167,9 @@ def read_zip_exact(path, expected_names):
                  "/" not in info.filename and "\\" not in info.filename and
                  info.filename not in ("", ".", ".."), "ARTIFACT_ENTRY_TYPE")
         return archive
+    except BaseException:
+        archive.close()
+        raise
 
 def write_owned(path, payload, uid, gid):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
