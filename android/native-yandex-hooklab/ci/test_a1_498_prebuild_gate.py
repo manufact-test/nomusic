@@ -9,6 +9,8 @@ BUILDER = (CI / "owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encod
 ARTIFACT = (CI / "owner_phone_diagnostic_artifact.py").read_text(encoding="utf-8")
 GATE = (CI / "a1_498_prebuild_gate.py").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
+APP_GRADLE = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
+UPDATER = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 OUTPUT = "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
 
 
@@ -49,6 +51,14 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertIn("contents: read", build_job)
         self.assertNotIn("contents: write", build_job)
         self.assertIn("actions/download-artifact@v4", build_job)
+
+    def test_lspatch_signature_substitution_is_not_used_as_owner_signer_evidence(self):
+        self.assertIn('implementation("com.android.tools.build:apksig:8.9.2")', APP_GRADLE)
+        self.assertIn('new ApkVerifier.Builder(apk).build().verify()', UPDATER)
+        self.assertIn('getApplicationInfo(PACKAGE,0)', UPDATER)
+        self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())', UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES', UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNATURES', UPDATER)
 
     def test_scope_gate_fails_closed_and_freezes_audio_core(self):
         self.assertIn('BASE = "82757369121a7e31a4005580636275e23dce5ffa"', GATE)
