@@ -9,7 +9,7 @@
 - Пользователь попросил включить небольшие правки интерфейса в следующую release candidate и использовать её для проверки настоящего скачивания/установки.
 - UI polish внесён CSS-only в `NativeCelikomWebPanel.java`: текст статуса обновлений растянут на всю доступную ширину; уменьшены верхние отступы раскрытых панелей Updates, Account/login, Support и Promo. Benefits/Friends не менять.
 - Regression test добавлен в `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py`.
-- Branch head `57c3fea141c20a6be440791e83ba0d65af296351`; source-only CI [50798199752](https://github.com/manufact-test/nomusic/actions/runs/50798199752) SUCCESS; owner recovery validate [50798199709](https://github.com/manufact-test/nomusic/actions/runs/50798199709) SUCCESS. APK build jobs в последнем run были skipped.
+- UI CSS change commit `dac7b8c1b23f80015c5188134e07d0481974c3a2`; regression-test commit `57c3fea141c20a6be440791e83ba0d65af296351`; source-only CI [50798199752](https://github.com/manufact-test/nomusic/actions/runs/50798199752) SUCCESS; owner recovery validate [50798199709](https://github.com/manufact-test/nomusic/actions/runs/50798199709) SUCCESS. APK build jobs в последнем run были skipped.
 - Public stable `24025626` не менялся. `24025629` ещё не собран/не опубликован. PR #158 остаётся Draft/unmerged. Новая верстка ещё не проверена на телефоне.
 
 ## Что делать дальше
