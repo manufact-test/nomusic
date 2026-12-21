@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "channel": "stable",
-  "version_code": 24025630,
-  "sha256": "cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62",
-  "source_run": 50829337605,
-  "source_commit": "69d877728cf6ca7616eb77580de96094e41ad222",
+  "version_code": 24025631,
+  "sha256": "04e42e27ebda0363f17115c2736833db17ded426e45e85deba1f98ef0dc92c8e",
+  "source_run": 50866597603,
+  "source_commit": "95b623c24d4970a8c7c3681fda54872bbd7b6610",
   "baseline_24025625_ui_checked": true,
   "ota_test_after_promotion": true,
   "publish": true
