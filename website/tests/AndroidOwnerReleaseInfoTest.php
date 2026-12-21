@@ -23,7 +23,7 @@ $publish=static function(int $code)use($dir,$write):array{
         'schemaVersion'=>1,'enabled'=>true,'channel'=>'owner',
         'packageName'=>'pro.celikom.yandex.nativeclonelab',
         'signerSha256'=>'048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf',
-        'versionCode'=>$code,'versionName'=>(string)$code,'sizeBytes'=>strlen($apk),
+        'versionCode'=>$code,'versionName'=>($code>=24025630?'100.'.max(0,$code-24025628):(string)$code),'sizeBytes'=>strlen($apk),
         'apkSha256'=>$sha,'minSdk'=>29,
         'apkUrl'=>'https://celikom.com/downloads/android/a1-owner/'.$code.'-'.$sha.'.apk',
         'notesRu'=>'Тестовая версия CELIKOM'
@@ -33,8 +33,8 @@ $publish=static function(int $code)use($dir,$write):array{
 };
 try{
     $check($reader->version()===null,'no owner APK never shown');
-    [$m,$apk]=$publish(24025622);
-    $check($reader->version()==='24025622','owner-only signed file and channel reflected');
+    [$m,$apk]=$publish(24025629);
+    $check($reader->version()==='100.1','legacy owner manifest maps to friendly version');
     $m['channel']='stable';
     $write($dir.'/a1-owner.json',json_encode($m,JSON_THROW_ON_ERROR));
     $check($reader->version()===null,'stable cannot masquerade as owner test');
@@ -47,8 +47,8 @@ try{
     unlink($dir.'/CELIKOM-A1-owner-latest.apk');
     $write($dir.'/CELIKOM-A1-owner-latest.apk',str_repeat('b',1048576));
     $check($reader->version()===null,'latest owner link cannot point at different APK');
-    [$m,$apk]=$publish(24025623);
-    $check($reader->version()==='24025623','next private version updates label');
+    [$m,$apk]=$publish(24025630);
+    $check($reader->version()==='100.2','next private version updates friendly label');
     unlink($dir.'/a1-owner.json');
     symlink($dir.'/CELIKOM-A1-owner-latest.apk',$dir.'/a1-owner.json');
     $check($reader->version()===null,'symlink metadata not trusted');

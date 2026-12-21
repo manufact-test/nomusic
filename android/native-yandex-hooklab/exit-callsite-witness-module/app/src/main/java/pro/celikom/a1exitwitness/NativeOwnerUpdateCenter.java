@@ -34,7 +34,7 @@ final class NativeOwnerUpdateCenter {
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
     // Unique marker for this same-version diagnostic rebuild; versionCode remains 24025628.
-    private static final String BUILD_ID="A1498_R4_20261221";
+    private static final String BUILD_ID="A1499_UI_20261221";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
@@ -225,8 +225,7 @@ final class NativeOwnerUpdateCenter {
                 android.util.Log.i("CELIKOM_OTA","check phase=feed completed outcome="+
                     (next==null?"latest":"available"));
                 if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
-                else report("available","Доступна версия "+next.version+
-                    (next.notes.isEmpty()?"":" · "+next.notes),next.code,0);
+                else report("available","Доступна новая версия "+displayVersion(next.code),next.code,0);
             }catch(Exception failure){
                 offer=null;
                 String reason=failureReason(phase,failure);
@@ -341,6 +340,11 @@ final class NativeOwnerUpdateCenter {
     private static long installed(Context ctx)throws Exception {
         PackageInfo info=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0);
         return Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+    }
+    /** Stable human-facing 100.x labels; Android versionCode remains monotonic. */
+    static String displayVersion(long code) {
+        long minor=Math.max(0L,code-24025628L);
+        return "100."+minor;
     }
     private static String hex(byte[] digest){
         StringBuilder out=new StringBuilder(digest.length*2);

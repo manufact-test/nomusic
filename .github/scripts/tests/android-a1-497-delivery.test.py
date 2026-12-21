@@ -21,11 +21,11 @@ root=load("a1497root","floki-a1-497-release-root.py")
 approval=load("a1497approval","android-a1-497-protected-approval.py")
 spool=load("a1497spool","floki-a1-497-spool.py")
 
-def fixture():
-    digest="a"*64;code=24025626
+def fixture(code=24025626):
+    digest="a"*64
     m={"schemaVersion":1,"enabled":True,"channel":"stable",
        "packageName":root.PKG,"signerSha256":root.CERT,
-       "versionCode":code,"versionName":str(code),"sizeBytes":1048576,
+       "versionCode":code,"versionName":root.friendly_version(code) if code>=24025630 else str(code),"sizeBytes":1048576,
        "apkSha256":digest,"minSdk":29,
        "apkUrl":root.ORIGIN+f"/releases/android/a1/{code}-{digest}.apk",
        "notesRu":"Обновление CELIKOM"}
@@ -46,6 +46,11 @@ class A1ReleaseTests(unittest.TestCase):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
         self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025626,"a"*64))
+    def test_friendly_100_2_manifest_is_accepted_by_root_and_spool(self):
+        m,proof=fixture(24025630)
+        self.assertEqual(m["versionName"],"100.2")
+        self.assertEqual(root.validate(m,proof),(24025630,"a"*64,proof["apk"]))
+        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025630,"a"*64))
     def test_retired_v24025624_cannot_enter_private_staging(self):
         m,proof=fixture()
         m["versionCode"]=24025624

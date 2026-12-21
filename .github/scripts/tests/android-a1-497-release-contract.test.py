@@ -18,7 +18,7 @@ class ReleaseContractTest(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root=Path(self.temp.name)
-        self.apk=root/"CELIKOM-A1-497-24025622-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+        self.apk=root/"CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk"
         self.apk.write_bytes(b"a"*1048576)
         self.sha=hashlib.sha256(self.apk.read_bytes()).hexdigest()
         self.provenance=root/"BUILD-PROVENANCE.json"
@@ -29,7 +29,7 @@ class ReleaseContractTest(unittest.TestCase):
             "owner_signer_sha256":module.CERT,"install_mode":"UPDATE_EXISTING",
             "native_runtime_tested":False,"product_release":False,"apk":self.apk.name,
             "apk_size":self.apk.stat().st_size,"apk_sha256":self.sha,
-            "version_code":"24025622","source_version_code":"24025622"
+            "version_code":"24025630","source_version_code":"24025630"
         }
         self.dump()
     def dump(self):
@@ -39,14 +39,16 @@ class ReleaseContractTest(unittest.TestCase):
             return types.SimpleNamespace(stdout="Signer #1 certificate SHA-256 digest: "+module.CERT+
                  "\nVerified using v2 scheme (APK Signature Scheme v2): true\n")
         return types.SimpleNamespace(stdout="package: name='"+module.PKG+
-              "' versionCode='24025622' versionName='2025.10.4'\nsdkVersion:'29'\n")
+              "' versionCode='24025630' versionName='2025.10.4'\nsdkVersion:'29'\n")
     def verify(self):
         with patch.object(module.subprocess,"run",side_effect=self.fake_run):
             return module.verify(self.apk,self.provenance,123,self.sha,"apksigner","aapt")
     def test_exact_signed_candidate(self):
         m=self.verify()
-        self.assertEqual(m["versionCode"],24025622)
-        self.assertEqual(m["apkUrl"],f"https://celikom.com/releases/android/a1/24025622-{self.sha}.apk")
+        self.assertEqual(m["versionCode"],24025630)
+        self.assertEqual(m["versionName"],"100.2")
+        self.assertEqual(m["notesRu"],"")
+        self.assertEqual(m["apkUrl"],f"https://celikom.com/releases/android/a1/24025630-{self.sha}.apk")
         self.assertEqual(m["channel"],"stable")
     def test_wrong_digest(self):
         with self.assertRaisesRegex(ValueError,"APK_HASH"):
@@ -76,10 +78,15 @@ class ReleaseContractTest(unittest.TestCase):
         self.proof["workflow_run_id"]=456;self.dump()
         with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):self.verify()
     def test_legacy_version(self):
-        self.proof["version_code"]="24025621";self.dump()
+        self.proof["version_code"]="24025629";self.dump()
         with self.assertRaisesRegex(ValueError,"WRONG_PROVENANCE_VERSION"):self.verify()
     def test_corrupted_apk(self):
         self.apk.write_bytes(b"b"*1048576)
         with self.assertRaisesRegex(ValueError,"APK_HASH"):self.verify()
+
+    def test_friendly_version_sequence(self):
+        self.assertEqual(module.friendly_version(24025629),"100.1")
+        self.assertEqual(module.friendly_version(24025630),"100.2")
+        self.assertEqual(module.friendly_version(24025631),"100.3")
 
 if __name__=="__main__":unittest.main()

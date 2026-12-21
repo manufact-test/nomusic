@@ -14,6 +14,16 @@ final class AndroidReleaseInfo
 
     public function __construct(private readonly string $directory = self::DIRECTORY) {}
 
+    private static function friendlyVersion(int $code): string
+    {
+        return "100.".max(0,$code-24025628);
+    }
+
+    private static function validVersionName(int $code,string $name): bool
+    {
+        return $name === (string)$code || $name === self::friendlyVersion($code);
+    }
+
     /** Fail closed while there is no approved release or a promotion is in progress. */
     public function version(): ?string
     {
@@ -31,8 +41,7 @@ final class AndroidReleaseInfo
                 || ($manifest['packageName'] ?? null) !== self::PACKAGE
                 || ($manifest['signerSha256'] ?? null) !== self::SIGNER
                 || !is_int($code) || $code < 24025620 || $code > 2147483647
-                || !is_string($name) || !preg_match('/\A[1-9][0-9]{7,9}\z/D', $name)
-                || $name !== (string)$code
+                || !is_string($name) || !self::validVersionName($code,$name)
                 || !is_int($size) || $size < 1000000 || $size > 209715200
                 || !is_string($hash) || !preg_match('/\A[a-f0-9]{64}\z/D', $hash)
                 || !is_int($manifest['minSdk'] ?? null) || $manifest['minSdk'] < 21 || $manifest['minSdk'] > 35
@@ -49,7 +58,7 @@ final class AndroidReleaseInfo
             $stable = $this->regular('CELIKOM-Android-stable.apk');
             if ($stable['size'] !== $size || $immutable['size'] !== $size
                 || $stable['dev'] !== $immutable['dev'] || $stable['ino'] !== $immutable['ino']) return null;
-            return $name;
+            return self::friendlyVersion($code);
         } catch (\Throwable) {
             return null;
         }

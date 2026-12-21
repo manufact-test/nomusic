@@ -31,6 +31,9 @@ def file_sha(file):
           (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns),"APK_CHANGED")
     return s.st_size,sha.hexdigest()
 
+def friendly_version(code):
+    return f"100.{max(0,code-24025628)}"
+
 def validate(m,proof,filename):
     check(type(m) is dict and type(proof) is dict,"INVALID_JSON")
     code=m.get("versionCode")
@@ -38,7 +41,7 @@ def validate(m,proof,filename):
     check(type(code) is int and code>=24025626 and code<=2147483647 and
           type(h) is str and SHA.fullmatch(h) is not None and
           type(m.get("sizeBytes")) is int and
-          m.get("versionName")==str(code) and m.get("schemaVersion")==1 and
+          m.get("versionName") in (str(code),friendly_version(code)) and m.get("schemaVersion")==1 and
           m.get("enabled") is True and m.get("channel")=="stable" and
           m.get("packageName")==PKG and m.get("signerSha256")==CERT and
           m.get("apkUrl")==f"https://celikom.com/releases/android/a1/{code}-{h}.apk",

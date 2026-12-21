@@ -73,6 +73,9 @@ def sha_file(path, uid=None):
             (second.st_dev,second.st_ino,second.st_size,second.st_mtime_ns),"APK_CHANGED")
     return first.st_size,h.hexdigest()
 
+def friendly_version(code):
+    return f"100.{max(0,code-24025628)}"
+
 def validate(m,proof):
     require(type(m) is dict and set(m)=={
         "schemaVersion","enabled","channel","packageName","signerSha256",
@@ -86,7 +89,7 @@ def validate(m,proof):
             type(m["minSdk"]) is int and 21<=m["minSdk"]<=35 and
             m["schemaVersion"]==1 and m["enabled"] is True and
             m["channel"]=="stable" and m["packageName"]==PKG and
-            m["signerSha256"]==CERT and m["versionName"]==str(code) and
+            m["signerSha256"]==CERT and m["versionName"] in (str(code),friendly_version(code)) and
             m["apkUrl"]==f"{ORIGIN}/releases/android/a1/{code}-{h}.apk" and
             type(m["notesRu"]) is str and len(m["notesRu"])<=300,
             "MANIFEST_IDENTITY")
@@ -426,7 +429,7 @@ def promote(a):
         require(https_read(ORIGIN+"/updates/android/a1-stable.json",16384)==payload,
                 "PUBLIC_FEED_HTTPS_MISMATCH")
         receipt_data={"schema":1,"channel":"stable","https_verified":True,
-            "versionCode":code,"versionName":str(code),
+            "versionCode":code,"versionName":m["versionName"],
             "sha256":h,"sizeBytes":m["sizeBytes"],"sourceRun":a["source_run"]}
         atomic_bytes(receipt,json_bytes(receipt_data))
     except BaseException:

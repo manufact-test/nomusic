@@ -25,6 +25,10 @@ def hash_file(path):
           (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns),"APK_MUTATED")
     return after.st_size,digest
 
+def friendly_version(code:int)->str:
+    return f"100.{max(0,code-24025628)}"
+
+
 def verify(apk, provenance, run, sha256, apksigner, aapt):
     check(re.fullmatch(r"[a-f0-9]{64}",sha256) is not None,"INVALID_EXPECTED_SHA")
     check(provenance.is_file() and not provenance.is_symlink() and
@@ -71,8 +75,8 @@ def verify(apk, provenance, run, sha256, apksigner, aapt):
     check(hash_file(apk)==(size,digest),"APK_CHANGED_AFTER_VERIFICATION")
     return {"schemaVersion":1,"enabled":True,"channel":"stable",
             "packageName":PKG,"signerSha256":CERT,"versionCode":code,
-            "versionName":str(code),"sizeBytes":size,"apkSha256":digest,
-            "minSdk":int(sdk[1]),"notesRu":"Обновление CELIKOM",
+            "versionName":friendly_version(code),"sizeBytes":size,"apkSha256":digest,
+            "minSdk":int(sdk[1]),"notesRu":"",
             "apkUrl":f"{ORIGIN}/releases/android/a1/{code}-{digest}.apk"}
 
 def main():

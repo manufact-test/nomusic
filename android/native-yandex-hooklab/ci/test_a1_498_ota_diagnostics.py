@@ -66,7 +66,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
 
     def test_exported_owner_diagnostics_prove_build_and_system_signer_gate(self):
         for needle in (
-            'BUILD_ID="A1498_R4_20261221"',
+            'BUILD_ID="A1499_UI_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
@@ -160,7 +160,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         p=subprocess.run(["node","-e",runtime],input=script,text=True,capture_output=True,timeout=10)
         self.assertEqual(p.returncode,0,p.stderr)
         self.assertIn("A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS",p.stdout)
-    def test_mobile_owner_panels_use_compact_top_spacing_and_full_width_update_status(self):
+    def test_mobile_owner_panels_use_compact_spacing_and_full_width_green_update_progress(self):
         for needle in (
             '[data-update-panel][open]',
             '[data-auth-panel][open]',
@@ -169,17 +169,50 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
             'gap:4px!important',
             '[data-update-panel] > .support-content',
             '[data-support-panel] > .support-content',
-            'padding-top:6px!important',
+            'padding-top:4px!important',
             '[data-auth-panel] > .account-content',
             'padding-top:2px!important',
+            '[data-auth-signed] details',
+            'margin:2px 0!important',
             '[data-auth-promo-panel] > form',
             'margin-top:4px!important',
+            '[data-update-progress]',
+            'width:100%!important',
+            '::-webkit-progress-value',
+            'linear-gradient(90deg,#66e0bf 0%,#8fffd2 100%)',
+            'data-app-version',
         ):
             self.assertIn(needle, WEB, needle)
         status = WEB.split('[data-update-panel] [data-update-note] {', 1)[1].split('}', 1)[0]
         for declaration in ('width:100%!important', 'max-width:none!important',
-                            'justify-self:stretch!important', 'text-wrap:wrap!important',
+                            'justify-self:stretch!important', 'margin:0!important', 'text-wrap:wrap!important',
                             'overflow-wrap:normal!important', '-webkit-hyphens:none!important'):
             self.assertIn(declaration, status)
+
+    def test_friendly_app_version_and_progress_markup(self):
+        self.assertIn('static String displayVersion(long code)',UPDATER)
+        self.assertIn('Math.max(0L,code-24025628L)',UPDATER)
+        self.assertIn('return "100."+minor;',UPDATER)
+        self.assertIn('Доступна новая версия "+displayVersion(next.code)',UPDATER)
+        self.assertIn('BUILD_ID="A1499_UI_20261221"',UPDATER)
+        self.assertIn('appVersionFooter()',WEB)
+        self.assertIn('NativeOwnerUpdateCenter.displayVersion(info.getLongVersionCode())',WEB)
+        self.assertIn('data-app-version',WEB)
+        html_match=re.search(r'(?m)^    private static final String UPDATE_HTML = ("(?:\\.|[^"\\])*");
+,WEB)
+        self.assertIsNotNone(html_match)
+        html=json.loads(html_match.group(1))
+        self.assertIn('aria-label="Загрузка обновления"',html)
+        css_match=re.search(r'(?m)^    private static final String MOBILE_CSS = ("(?:\\.|[^"\\])*");
+,WEB)
+        self.assertIsNotNone(css_match)
+        css=json.loads(css_match.group(1))
+        self.assertIn('width:100%!important',css)
+        self.assertIn('accent-color:#66e0bf!important',css)
+        self.assertIn('::-webkit-progress-bar',css)
+        self.assertIn('::-webkit-progress-value',css)
+        self.assertIn('::-moz-progress-bar',css)
+        self.assertEqual(f"100.{max(0,24025629-24025628)}","100.1")
+        self.assertEqual(f"100.{max(0,24025630-24025628)}","100.2")
 
 if __name__=="__main__":unittest.main()

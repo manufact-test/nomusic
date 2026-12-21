@@ -23,7 +23,7 @@ def git(*args):
 def main():
     if os.getenv("GITHUB_REF_NAME","")!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025629":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025630:
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -47,7 +47,7 @@ def main():
     assert '(A1_496_BRANCH, 24025623),' in builder
     assert '(A1_496_BRANCH, 24025624),' in builder
     assert '(A1_496_BRANCH, 24025626),' in builder
-    assert '(A1_496_BRANCH, 24025629),' in builder
+    assert '(A1_496_BRANCH, 24025630),' in builder
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -61,7 +61,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025629,
+               "candidate_versionCode":24025630,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
