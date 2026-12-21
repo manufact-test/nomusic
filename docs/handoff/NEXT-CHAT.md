@@ -1,3 +1,54 @@
+Latest extension checkpoint: **0.4.116**, privately delivered. Original dropdown, manual promo/account collapse wins,45s navigation, original-media causal diagnostics. Read CELIKOM-EXTENSION-116-CAUSAL-DIAGNOSTICS-AND-PROMO-CLOSE-20261221.md first.
+
+## Private owner0.4.116 delivered —21 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.116.zip
+Source0141b2926e673873ce6e62b137008c88274029be, build50683626875 attempt1.
+2526298bytes; SHA256a050e201398a4899e21778c4959261a2c4ffc67b845bbc6c4f509c20ef1769bb.
+Independent trusted spool verification50683763053 / job156395037478 PASS.
+Pinned owner approvala8ea599dabca8b1f8cb880e2dea70f6ac5742de3.
+Delivery50757117733 / job156627294414 PASS: exact trusted receipt, authorized
+versioned/latest HTTPS200 exact size/hash; independent Work anonymous request401.
+Private owner channel only; public_stable unchanged; no Store/customer release.
+Owner acceptance still pending. Previous owner115 had confirmed manual-collapse
+reopening bug;112 separate window and113 sidebar remain REJECTED.
+
+597 tests/build/manifest/security/lint PASS. Scoped extension Chrome regression
+50756692387 / job156625918938 SUCCESS at validation commit
+d6f072b092672d6dc9242925c47af38c2a45228a. Verified no changes in extension or
+test-upload-recovery-browser.mjs from0141b2926 to that validation commit.
+Native Chrome PASS: manual parent/promo close,45s expiry, completed activation,
+no extra redemption/passive welcome; actual original audio play/pause/load events
+exported through MAIN/ISOLATED without raw source URLs. Also actual decoded gain/
+transition tests and scroll reflow/no ResizeObserver loop PASS.
+
+General CI50683626846 stopped BEFORE extension validation on an unrelated existing
+Android maintenance-workflow chmod-envelope assertion; no Android/workflow guard
+was weakened or changed to bypass it. Separate artifact native step50683626875 was
+cancelled after failing to complete. Initial scoped run50683914818 could not launch
+the ambient browser (debug port unavailable). Scoped extension regression now
+reuses repository's established browser-actions/setup-chrome@v2 with explicit path,
+and passed completely. Do not equate any cancelled/failed whole-repository run
+with a pass, and do not spend another task repairing virtual Chrome. Scoped gate
+is extension QA only, not a replacement for unrelated server/client release gates.
+
+Behavior: original action dropdown. Manual collapse wins even before asynchronous
+toggle; generic restore cannot reopen auth/promo disclosures. Unfinished text can
+remain in memory while navigation expires after45s absence. Success/logout retire
+reopening state. Neutral welcome only on actual sign-in/verification retained.
+
+New mediaCausality captures bounded64-row native original play/pause/load/event
+history, sanitized script-family caller hints, buffers/error/ready/network flags
+and command ages. Current document only. Caller hint can be unknown/obscured; it
+is not an authorization decision or guaranteed attribution. No raw stack/URL/query,
+password/OTP, source URL or extension ID. Original playback is not automatically
+restarted or reloaded.115's old pause/reload root cause is STILL UNKNOWN;116 adds
+evidence for the next incident, not a claim that the original pause bug is cured.
+Owner's next diagnostic should contain this causal ring while same page is open.
+
+No server auth/mail, actual trial/reward rules, Android/Windows changes. Proton
+case5624374 remains parked. All collected authorized116 work delivered privately.
+
 Latest extension investigation (21Dec2026): collecting owner tasks, no new release yet. Read CELIKOM-EXTENSION-115-PAUSE-RELOAD-AND-PROMO-COLLAPSE-TRIAGE-20261221.md. Original-only audio resumed then native load() reset it after37min pause; caller/root reason still unproven. NO_REPLACEMENT is expected, not the issue. Promo parent-account manual collapse bug reproduced in built115; explicit collapse must win,45s navigation recovery window, completed work must not reopen. No playback/UI implementation edits; keep original action dropdown and combine remaining owner tasks into a later update.
 
 Latest extension checkpoint: **0.4.115**, original dropdown, independent promo input-focus recovery, welcome only after actual sign-in. Read CELIKOM-EXTENSION-115-PROMO-FOCUS-RECOVERY-20261220.md first.

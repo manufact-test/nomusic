@@ -1,3 +1,5 @@
+Superseded checkpoint: owner authorized the combined update and private0.4.116 was delivered. Read CELIKOM-EXTENSION-116-CAUSAL-DIAGNOSTICS-AND-PROMO-CLOSE-20261221.md. Manual-collapse correction and causal diagnostics implemented; original pause initiator still unknown. Instructions below describe the earlier collection/investigation phase.
+
 # Extension0.4.115 — queued investigation, 21 December2026
 
 Owner is collecting tasks for ONE later update. Investigate/report now; do not
