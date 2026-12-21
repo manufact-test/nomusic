@@ -12,12 +12,14 @@
 - Repo: `manufact-test/nomusic`
 - Текущая рабочая ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - База ветки: head draft PR #158 `82757369121a7e31a4005580636275e23dce5ffa`
+- Текущий HEAD на последнем docs commit: `a4669229f522588fd0a2d449f8871dc6e68327d6`; перед новой работой перепроверить branch HEAD.
 - Диагностический source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
-- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; перед следующей работой сверить актуальный HEAD (документы продолжают обновляться).
-- Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) SUCCESS.
-- Финальный scope/docs CI: [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS.
-- Усиленный diagnostic CI: [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) SUCCESS.
-- Owner-private recovery build: [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS. Artifact ID `17417838807`; APK SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`; versionCode 24025627; signer тот же постоянный CELIKOM.
+- Direct signer verification fix: `6a4663b46b0779198f45fcf50c30343b6b3aa3e7`.
+- Pinned SDK apksigner runtime dependency: `6fad215d228a2cd8d5a253a978e03bb5555a7a51`.
+- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`.
+- Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338), scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125), enhanced diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — SUCCESS.
+- Direct Apksig source-only CI: [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) SUCCESS (15 regression tests, scope/audio freeze, Java compile); owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) SUCCESS. DEX packaging/runtime still pending.
+- Owner-private recovery build: [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS. Artifact ID `17417838807`; APK SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`; versionCode 24025627; signer тот же постоянный CELIKOM. Screenshot shows U01-CERT; exact installed versionCode must still be confirmed in Android App info.
 - PR #158 остаётся Draft/unmerged. Не merge без согласия владельца.
 
 ## Что происходит
