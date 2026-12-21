@@ -1,13 +1,14 @@
-## CURRENT VERIFIED STATE — 21.12.2026: A1-499 UI CANDIDATE BUILT; 24025630 = 100.2
+## CURRENT VERIFIED STATE — 21.12.2026: 100.2 privately staged; owner approval pending
 
-- Stable baseline: Android 24025629, user-confirmed real in-app OTA on HONOR 50 from 24025628 to 24025629; current stable is presented as CELIKOM 100.1.
-- Next owner candidate: Android versionCode=24025630, CELIKOM display version 100.2.
-- Owner-private build workflow: [run 50829337605](https://github.com/manufact-test/nomusic/actions/runs/50829337605) — SUCCESS. Source commit: 69d877728cf6ca7616eb77580de96094e41ad222.
-- Private artifact ID: 17451495043, celikom-a1-497-24025630-update-center-owner-test-private.
-- APK: CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk; size 72,536,102 bytes; SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
-- Package: pro.celikom.yandex.nativeclonelab; versionCode 24025630; publisher versionName remains 2025.10.4 #120.1gpr; persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-- The APK is owner-signed and verified for UPDATE_EXISTING. This is a private build-only candidate: product_release=false, native_runtime_tested=false, audio_tested=false. It has not been installed on HONOR 50 and is not published to the stable feed.
-- MAIN/GOLD 24025620 and the current stable feed 24025629 remain untouched. - PR #158 merged into main on 21.12.2026 (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). This integration does not publish 24025630; stable feed remains 24025629. Do not interpret this private artifact as a public OTA offer.
+- Stable baseline: Android 24025629 = CELIKOM 100.1, installed on HONOR 50 after the first confirmed in-app OTA from 24025628.
+- A1-499 candidate: Android versionCode 24025630 = CELIKOM 100.2. Build 50829337605 and independent manifest verification 50835176887 both passed.
+- Exact signed APK SHA-256: cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62; size 72,536,102 bytes; persistent owner signer unchanged.
+- PR #158 is merged into main (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). MAIN/GOLD 24025620 remains untouched.
+- Floki root private stage passed in maintenance run 50837391670. Exact signature, provenance, SHA and protected owner HTTPS delivery were verified. This did not change the public stable feed.
+- Protected promotion run 50837603541 passed preflight and is waiting for owner approval in android-stable-production. Stable remains 24025629 until that approval and the subsequent root publication.
+- Never install the candidate APK manually. After publication, update the existing HONOR 50 installation only through CELIKOM → Обновления.
+- First-OTA UI caveat: the installed 24025629 still has the old blue/narrow updater progress. The new green full-width progress, compact spacing and installed-version footer become visible after 24025630 is installed.
+- The older release-gate and blocker notes below are historical. This current state and the A1-499 handoff supersede their earlier candidate/baseline status.
 
 ### CELIKOM human version mapping
 
