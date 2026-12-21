@@ -1,3 +1,10 @@
+# OWNER AUTHORIZATION — MAIN/STABLE OTA TEST, 21.12.2026
+
+- Owner explicitly clarified the release model: with one current user, CELIKOM tests the actual main/stable OTA path directly; no repeated request for public-vs-private authorization. Future multi-user process: separate test APK → owner manual install/test → owner acceptance → promote to main → owner sign/approve.
+- Owner authorized the exact `24025629` candidate for the current main/stable OTA test. Promotion request commit `3aa15725554b431692add346d6c0b7080892cb0e`; workflow [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469) preflight PASSED; protected publication job WAITING for owner approval in `android-stable-production`.
+- Public stable remains `24025626` until the owner approves the GitHub deployment and the Floki root publisher verifies/publishes the exact SHA. Do not install candidate manually or claim OTA is live before external readback.
+
+---
 # CURRENT RELEASE CANDIDATE — 21.12.2026: 24025629 VERIFIED, NOT PUBLISHED
 
 - Candidate `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`; versionCode `24025629`; SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; size `72,536,102`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
