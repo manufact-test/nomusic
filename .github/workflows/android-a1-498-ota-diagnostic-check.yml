@@ -1,0 +1,53 @@
+name: CELIKOM A1-498 OTA button and source diagnostics (no APK)
+on:
+  push:
+    branches: [fix/android-a1-498-ota-check-diagnostics-20261221]
+    paths:
+      - '.github/workflows/android-a1-498-ota-diagnostic-check.yml'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+permissions:
+  contents: read
+jobs:
+  source-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Verify only updater/diagnostic changes from frozen A1-497 base
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import subprocess
+          base='82757369121a7e31a4005580636275e23dce5ffa'
+          paths=subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines()
+          allow={
+            'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java',
+            'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java',
+            'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py',
+            '.github/workflows/android-a1-498-ota-diagnostic-check.yml'}
+          assert paths and set(paths)<=allow, ('A1498_SCOPE_VIOLATION',paths)
+          print('A1498_FROZEN_AUDIO_AND_SERVER_SCOPE_PASS',len(paths))
+          PY
+      - name: Validate updater diagnostics and Android Java compilation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_497_private_owner_update.py' -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_498_ota_diagnostics.py' -v
+          sdkmanager 'platforms;android-35' >/dev/null
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/a1-498-classes"
+          javac --release 17 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$RUNNER_TEMP/a1-498-classes" "$src/NativeOwnerUpdateCenter.java"
+          test -s "$RUNNER_TEMP/a1-498-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"
+          echo A1498_OTA_SOURCE_ONLY_TESTS_PASS_NOT_AN_APK_NOT_PHONE_ACCEPTED
