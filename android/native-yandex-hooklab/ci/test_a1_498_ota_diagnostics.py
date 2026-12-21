@@ -25,8 +25,8 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
                        'getApplicationInfo(PACKAGE,0)','info.sourceDir',
                        'new HttpStatusFailure(httpStatus)',
                        'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
-                       'U01-SIGNING-INFO','U01-SIGNING-ERROR','U01-SIGNER-COUNT',
-                       'U01-DIGEST','U01-CERT','U11','U12','U13','U14-JSON',
+                       'U01-APK-PATH','U01-APK-SOURCE','U01-APK-FILE',
+                       'U01-APK-SIGNATURE','U01-SIGNER-COUNT','U01-DIGEST','U01-CERT','U11','U12','U13','U14-JSON',
                        'U14-MANIFEST','U15-H','U15-IO','U15-OTHER'):
             self.assertIn(needle,UPDATER,needle)
         self.assertNotIn('failure.printStackTrace(',UPDATER)
