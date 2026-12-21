@@ -49,6 +49,17 @@ final class NativeOwnerUpdateCenter {
             this.url=url;this.sha=sha;this.notes=notes;
         }
     }
+    private static final class SignerFailure extends SecurityException {
+        final String reason;
+        SignerFailure(String reason) { super(reason);this.reason=reason; }
+        SignerFailure(String reason,Throwable cause) {
+            super(reason,cause);this.reason=reason;
+        }
+    }
+    private static final class HttpStatusFailure extends IOException {
+        final int status;
+        HttpStatusFailure(int status) { super("HTTP "+status);this.status=status; }
+    }
 
     NativeOwnerUpdateCenter(Activity host,Events events) {
         this.host=host;this.app=host.getApplicationContext();this.events=events;
@@ -65,20 +76,64 @@ final class NativeOwnerUpdateCenter {
             if(manager!=null)manager.remove(id);
         }
     }
-    // Do not collapse local signature errors, HTTPS errors and invalid release
-    // metadata into one indistinguishable message. Does not expose sensitive data.
-    static String checkFailureMessage(String phase, Exception failure) {
-        if("signature".equals(phase))
-            return "Проверка обновлений заблокирована: не удалось подтвердить подпись CELIKOM (U01).";
+    // Safe stage/reason labels only: never expose certificate bytes, URLs or response bodies.
+    private static String failureReason(String phase,Exception failure) {
+        if("signature".equals(phase)) {
+            if(failure instanceof SignerFailure)return ((SignerFailure)failure).reason;
+            if(failure instanceof PackageManager.NameNotFoundException)return "PACKAGE_NOT_FOUND";
+            if(failure instanceof SecurityException)return "PACKAGE_LOOKUP_DENIED";
+            return "PACKAGE_LOOKUP_ERROR";
+        }
+        if(failure instanceof HttpStatusFailure)return "HTTP_"+((HttpStatusFailure)failure).status;
+        if(failure instanceof javax.net.ssl.SSLException)return "TLS";
+        if(failure instanceof java.net.UnknownHostException)return "DNS";
+        if(failure instanceof java.net.SocketTimeoutException)return "TIMEOUT";
+        if(failure instanceof org.json.JSONException)return "JSON";
+        if(failure instanceof SecurityException)return "MANIFEST";
+        if(failure instanceof IOException)return "IO";
+        return "OTHER";
+    }
+    // Do not collapse local signer, transport and manifest failures into one message.
+    static String checkFailureMessage(String phase,Exception failure) {
+        if("signature".equals(phase)) {
+            String reason=failureReason(phase,failure);
+            if("PACKAGE_NAME".equals(reason))
+                return "Внутренняя ошибка CELIKOM: package приложения не совпадает (U01-PKG).";
+            if("PACKAGE_NOT_FOUND".equals(reason))
+                return "Android не нашёл установленный пакет CELIKOM (U01-NOT-FOUND).";
+            if("PACKAGE_LOOKUP_DENIED".equals(reason))
+                return "Android запретил чтение данных установленного пакета (U01-LOOKUP).";
+            if("PACKAGE_INFO_MISSING".equals(reason))
+                return "Android не вернул сведения об установленном CELIKOM (U01-INFO).";
+            if("SIGNING_INFO_MISSING".equals(reason))
+                return "Android не предоставил сведения о подписи CELIKOM (U01-SIGNING-INFO).";
+            if("SIGNING_INFO_ERROR".equals(reason))
+                return "Не удалось прочитать сведения о подписи CELIKOM (U01-SIGNING-ERROR).";
+            if("SIGNER_COUNT".equals(reason))
+                return "У CELIKOM неожиданное число сертификатов подписи (U01-SIGNER-COUNT).";
+            if("DIGEST_ERROR".equals(reason))
+                return "Не удалось вычислить отпечаток сертификата CELIKOM (U01-DIGEST).";
+            if("CERT_MISMATCH".equals(reason))
+                return "Сертификат установленного CELIKOM не совпадает с ожидаемым (U01-CERT).";
+            return "Не удалось проверить подпись установленного CELIKOM (U01-OTHER).";
+        }
         if(failure instanceof javax.net.ssl.SSLException)
             return "Ошибка защищённого соединения с сервером обновлений (U11).";
         if(failure instanceof java.net.UnknownHostException)
             return "Не удаётся найти сервер обновлений (U12).";
         if(failure instanceof java.net.SocketTimeoutException)
             return "Сервер обновлений не ответил вовремя (U13).";
-        if(failure instanceof SecurityException || failure instanceof org.json.JSONException)
-            return "Сервер вернул неподходящие данные обновления (U14).";
-        return "Не удалось получить обновление с сервера (U15).";
+        if(failure instanceof HttpStatusFailure) {
+            int status=((HttpStatusFailure)failure).status;
+            return "Сервер обновлений ответил HTTP "+status+" (U15-H"+status+").";
+        }
+        if(failure instanceof org.json.JSONException)
+            return "Ответ сервера не является корректным JSON (U14-JSON).";
+        if(failure instanceof SecurityException)
+            return "Manifest не прошёл проверку безопасности (U14-MANIFEST).";
+        if(failure instanceof IOException)
+            return "Ошибка чтения manifest с сервера (U15-IO).";
+        return "Не удалось получить обновление с сервера (U15-OTHER).";
     }
     void check() {
         if(closed)return;
@@ -91,18 +146,24 @@ final class NativeOwnerUpdateCenter {
         IO.execute(()->{
             String phase="signature";
             try {
+                android.util.Log.i("CELIKOM_OTA","check phase=signature started");
                 ensureSigner(app);
+                android.util.Log.i("CELIKOM_OTA","check phase=signature passed");
                 phase="feed";
+                android.util.Log.i("CELIKOM_OTA","check phase=feed started");
                 Offer next=readOffer(app);
                 if(closed)return;
                 offer=next;
+                android.util.Log.i("CELIKOM_OTA","check phase=feed completed outcome="+
+                    (next==null?"latest":"available"));
                 if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
                 else report("available","Доступна версия "+next.version+
                     (next.notes.isEmpty()?"":" · "+next.notes),next.code,0);
             }catch(Exception failure){
                 offer=null;
-                // Class and stage only: never log URLs, tokens, user identifiers or bodies.
+                // Fixed stage/reason/type only: no URL, certificate digest, account or response body.
                 android.util.Log.w("CELIKOM_OTA","check phase="+phase+
+                    " reason="+failureReason(phase,failure)+
                     " type="+failure.getClass().getSimpleName());
                 report("error",checkFailureMessage(phase,failure),0,0);
             }finally{busy=false;}
@@ -224,11 +285,33 @@ final class NativeOwnerUpdateCenter {
             PackageManager.GET_SIGNATURES;
     }
     private static void ensureSigner(Context ctx)throws Exception{
-        if(!PACKAGE.equals(ctx.getPackageName()))throw new SecurityException("wrong app");
-        PackageInfo info=ctx.getPackageManager().getPackageInfo(PACKAGE,signingFlag());
-        Signature[] sig=signers(info);
-        if(sig==null||sig.length!=1||!SIGNER.equals(hash(sig[0].toByteArray())))
-            throw new SecurityException("wrong signer");
+        if(!PACKAGE.equals(ctx.getPackageName()))throw new SignerFailure("PACKAGE_NAME");
+        final PackageInfo info;
+        try {
+            info=ctx.getPackageManager().getPackageInfo(PACKAGE,signingFlag());
+        }catch(PackageManager.NameNotFoundException missing) {
+            throw new SignerFailure("PACKAGE_NOT_FOUND",missing);
+        }catch(SecurityException denied) {
+            throw new SignerFailure("PACKAGE_LOOKUP_DENIED",denied);
+        }
+        if(info==null)throw new SignerFailure("PACKAGE_INFO_MISSING");
+        if(Build.VERSION.SDK_INT>=28&&info.signingInfo==null)
+            throw new SignerFailure("SIGNING_INFO_MISSING");
+        final Signature[] sig;
+        try {
+            sig=signers(info);
+        }catch(Exception failure) {
+            throw new SignerFailure("SIGNING_INFO_ERROR",failure);
+        }
+        if(sig==null)throw new SignerFailure("SIGNING_INFO_MISSING");
+        if(sig.length!=1)throw new SignerFailure("SIGNER_COUNT");
+        final String actual;
+        try {
+            actual=hash(sig[0].toByteArray());
+        }catch(Exception failure) {
+            throw new SignerFailure("DIGEST_ERROR",failure);
+        }
+        if(!SIGNER.equals(actual))throw new SignerFailure("CERT_MISMATCH");
     }
     private static void verifyArchive(Context ctx,File file,Offer next)throws Exception{
         PackageInfo info=ctx.getPackageManager().getPackageArchiveInfo(
@@ -255,7 +338,9 @@ final class NativeOwnerUpdateCenter {
         http.setConnectTimeout(8000);http.setReadTimeout(12000);
         http.setRequestProperty("Accept-Encoding","identity");
         try {
-            if(http.getResponseCode()!=200)throw new IOException("HTTP feed error");
+            int httpStatus=http.getResponseCode();
+            android.util.Log.i("CELIKOM_OTA","feed HTTP status="+httpStatus);
+            if(httpStatus!=200)throw new HttpStatusFailure(httpStatus);
             ByteArrayOutputStream data=new ByteArrayOutputStream();
             try(InputStream input=http.getInputStream()){
                 byte[] block=new byte[4096];int n;
