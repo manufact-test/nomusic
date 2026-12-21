@@ -17,6 +17,7 @@ ALLOWED = {
     J + "NativeOwnerUpdateCenter.java",
     J + "NativeCelikomWebPanel.java",
     "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts",
+    "android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py",
     "android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py",
     "android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
