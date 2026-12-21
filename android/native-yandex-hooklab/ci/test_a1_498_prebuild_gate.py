@@ -71,12 +71,15 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
     def test_same_version_diagnostic_rebuild_is_identifiable_and_audio_core_stays_frozen(self):
         combined = UPDATER + WEB + WORKFLOW + ARTIFACT + GATE
         for needle in (
-            'BUILD_ID="A1498_R2_20261221"',
+            'BUILD_ID="A1498_R3_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"emitCustomerSongStatusTrace"',
             'pathClass(candidate)',
-            'pathClass(apk.getPath())',
+            'File apk=new File(candidate).getAbsoluteFile();',
+            'String absoluteClass=pathClass(apk.getPath());',
+            'File canonical=apk.getCanonicalFile();',
+            'if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',
             'NativeOwnerUpdateCenter.diagnostic("BRIDGE","RECEIVED","UPDATE_CHECK")',
             'NativeOwnerUpdateCenter.diagnostic("WEB_CALLBACK","EVALUATE_COMPLETED",state)',
         ):
@@ -84,6 +87,8 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertIn("ExitCallsiteWitness.java",GATE)
         self.assertIn("FROZEN = (",GATE)
         self.assertIn('VERSION = "24025628"',GATE)
+        self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
+        self.assertNotIn('new File(candidate).getCanonicalFile()',UPDATER)
         self.assertNotIn("24025629",GATE)
 
     def test_scope_gate_fails_closed_and_freezes_audio_core(self):
