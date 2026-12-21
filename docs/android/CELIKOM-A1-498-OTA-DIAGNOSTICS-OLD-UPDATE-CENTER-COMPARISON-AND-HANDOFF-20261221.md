@@ -1,6 +1,20 @@
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
+## 0. Новая контрольная точка — private recovery APK собрана
+
+- Владелец подтвердил version chain: **24025627 — приватная diagnostic recovery; 24025628 — следующий stable OTA target**.
+- A1-498 owner-private build workflow: [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) — **SUCCESS**.
+- Private Actions Artifact ID: `17417838807`, name `celikom-a1-498-24025627-owner-private-recovery`.
+- APK: `CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk`, package `pro.celikom.yandex.nativeclonelab`, versionCode `24025627`, versionName `2025.10.4 #120.1gpr`, size `72,101,926` bytes.
+- APK SHA-256: `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`.
+- Signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` — тот же постоянный сертификат CELIKOM.
+- Artifact содержит APK, README, BUILD-PROVENANCE, scope proof и относительный SHA256SUMS. ZIP integrity и все четыре checksum-проверки PASS после скачивания.
+- Install mode строго `UPDATE_EXISTING`; fresh install запрещён. APK не опубликована, stable manifest не менялся.
+- **Важно:** recovery APK ещё НЕ установлена на HONOR 50. Native runtime, OTA, сохранность аккаунта/данных, audio, Stop/Start, «Моя волна» и background ещё не проверены. A1-498 не закрывать.
+
+Следующий шаг — установить эту recovery APK поверх текущей 24025625 без удаления CELIKOM и без очистки данных, затем открыть «Обновления» и получить точный U01/U11–U17 результат. Не устанавливать 24025626 вручную и не менять stable feed. После диагностики следующий stable OTA target — 24025628, но manifest/publication требуют отдельного release gate.
+
 ## 1. Текущий факт на HONOR 50
 
 Пользователь открыл на том же HONOR 50 в Chrome:
@@ -52,13 +66,16 @@ UI работает через мост:
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`; последующие коммиты этой ветки — только документация/передача.
+- Диагностический source/test commit: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
+- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; этот commit собран в run 50754473174. После него docs обновляются отдельно; перед следующей работой сверить branch HEAD.
 
-Изменены только четыре пути:
-1. `NativeOwnerUpdateCenter.java` — локальный signer check теперь раскрывает безопасную конкретную причину: package mismatch/not found, PackageManager lookup, отсутствующий signingInfo, неверное число signers, ошибка вычисления digest или несовпадение сертификата. Feed диагностика разделяет HTTP status, JSON, manifest, TLS, DNS, timeout и I/O. В Logcat пишутся только фиксированные stage/reason/type, без URL, токенов, аккаунтов, тела ответа и фактического certificate digest.
-2. `NativeCelikomWebPanel.java` — кнопка сразу показывает «Проверяем наличие обновлений…», watchdog 28 секунд не снимается промежуточным `checking`; добавлены безопасные breadcrumbs для Bridge receive/dispatch, native callback enqueue и `evaluateJavascript` lifecycle. U16/U17 остаются UI fallback-кодами.
-3. `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py` — проверяет signer subcodes, HTTP/JSON classification, single stable channel, click/retry/watchdog и безопасную трассировку bridge без payload leakage.
-4. `.github/workflows/android-a1-498-ota-diagnostic-check.yml` — scope gate, regression tests и javac compile; workflow не собирает APK и ничего не публикует.
+Изменения разделены на product diagnostics и owner-private build support:
+1. `NativeOwnerUpdateCenter.java` — локальный signer check раскрывает безопасную конкретную причину: package mismatch/not found, PackageManager lookup, отсутствующий signingInfo, неверное число signers, ошибка digest или несовпадение сертификата. Feed диагностика разделяет HTTP status, JSON, manifest, TLS, DNS, timeout и I/O.
+2. `NativeCelikomWebPanel.java` — кнопка сразу реагирует, watchdog 28 секунд не снимается промежуточным `checking`; безопасные breadcrumbs Bridge receive/dispatch, native callback и `evaluateJavascript`.
+3. `test_a1_498_ota_diagnostics.py` и `.github/workflows/android-a1-498-ota-diagnostic-check.yml` — регрессионные тесты, scope gate, watchdog/bridge assertions и Java compile.
+4. Owner-private build support: `owner_2025_lspatch2_namespaced_clone_arm13.py` (разрешён только branch/version 24025627), `owner_phone_diagnostic_artifact.py` (artifact label 427), `test_owner_build_only_artifact.py`, `a1_498_prebuild_gate.py`, `test_a1_498_prebuild_gate.py` и `.github/workflows/android-a1-498-owner-recovery.yml`.
+5. Private build workflow сначала получает и проверяет pinned XAPK в отдельном scoped source-fetch job; ARM64 build job имеет только `contents:read`. Итог загружается только как private Actions Artifact. Stable manifest/release не меняются.
+6. Scope gate проверяет точный allowlist путей и неизменность frozen audio core. Музыкальная система и аудиоядро не менялись.
 
 Коды диагностики:
 - **U01-PKG / U01-NOT-FOUND / U01-LOOKUP / U01-INFO** — package identity или PackageManager lookup;
@@ -79,7 +96,7 @@ Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/ru
 
 Усиленный diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — **SUCCESS** на source commit `51f34e943f3274c3e336aa46b6ad300a1c87daa3`: scope gate, расширенные диагностические assertions, watchdog regression, bridge trace safety и Java compile PASS. Предыдущий scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) также SUCCESS.
 
-Это всё ещё source-only CI. **APK не собиралась, не подписывалась и не устанавливалась на HONOR 50.** Диагностические коды пока отсутствуют в телефоне.
+Source-only CI подтверждает тесты/компиляцию; отдельный owner-private build run 50754473174 дополнительно собрал и подписал recovery APK 24025627. **APK готова, но пока не установлена на HONOR 50; диагностические коды ещё не получены с устройства.**
 
 ## 5. Предыдущий Update Center — образец из старой Android-сборки
 
@@ -122,7 +139,7 @@ Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/ru
 3. Проверить WebView bridge end-to-end: момент инъекции `UPDATE_JS`, доступность `window.Celikom`, dispatch thread, видимость dialog, `send()` guard, JS callback. Добавить тесты/узкие трассировки без персональных данных.
 4. Отдельно проверить `ensureSigner(app)`: package, signingInfo, число signers и фактический digest сертификата установленной 24025625. Не ослаблять проверку подписи и не обходить signer gate.
 5. Если причина в сети — проверить Android `HttpsURLConnection` на том же устройстве, TLS/HTTP status/headers/JSON parsing. Не считать браузерный Chrome доказательством Java network path.
-6. Получить в UI точный диагностический код после подписанной recovery APK. Нынешняя 24025625 не содержит A1-498 изменений, поэтому код U01–U17 появится только после установки новой подписанной сборки.
+6. Установить уже собранную подписанную owner-private recovery APK 24025627 поверх 24025625 без uninstall/clear data. Открыть Update Center и получить точный U01–U17 результат. Снять только безопасные `CELIKOM_OTA` события через согласованный Floki diagnostic path; не присылать владельцу ручные SSH-команды.
 7. **Версии согласованы владельцем 21.12.2026:** приватная диагностическая recovery APK — `24025627`; следующий stable OTA target — `24025628`. Recovery устанавливается вручную поверх 24025625 с сохранением данных и тем же сертификатом; это не публичный релиз. `24025628` пока только зарезервирован: не менять stable manifest и не публиковать его до проверки recovery-диагностики и отдельного release gate. Если понадобится ещё одна приватная fix-сборка между ними, остановиться и согласовать новую последовательность. 24025626 immutable, не пересобирать и не подменять.
 8. Не запускать новую production promotion и не менять публичный manifest до root-cause, owner QA и отдельного подтверждения владельца. Тестовые APK выдавать отдельно, как на Windows.
 9. После настоящего OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фон. Только затем закрывать A1-497/A1-498.
@@ -133,4 +150,4 @@ Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/ru
 - Не создавать дополнительные пользовательские update channels, пароли или переключатели.
 - Не merge в main без согласия владельца.
 - PR #158 остаётся Draft/unmerged. Новая ветка A1-498 — отдельная рабочая ветка.
-- **OTA не прошёл. A1-497/A1-498 не закрыты.**
+- **Recovery APK 24025627 собрана и подписана, но не установлена. Настоящего OTA пока нет. A1-497/A1-498 не закрыты.**
