@@ -123,7 +123,9 @@ def main():
                    "CELIKOM_A1_OWNER_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
                    "CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
                    "actions/upload-artifact@v4",
-                   OUTPUT):
+                   OUTPUT,
+                   "A1498_R2_20261221",
+                   '"diagnostic_build_id":"A1498_R2_20261221"'):
         if needle not in workflow:
             raise SystemExit("A1_498_RECOVERY_WORKFLOW_CONTRACT_MISSING")
     source_job = workflow.split("  fetch-source-xapk:", 1)[1].split("  build-private-recovery:", 1)[0]
@@ -146,6 +148,7 @@ def main():
             "source_commit": git("rev-parse", "HEAD"),
             "frozen_base": BASE,
             "version_code": int(VERSION),
+            "diagnostic_build_id": "A1498_R2_20261221",
             "artifact_name": OUTPUT,
             "changed_paths": sorted(touched),
             "audio_core_unchanged": True,
