@@ -1,6 +1,16 @@
 # CELIKOM A1-499 — UI polish, friendly versions and private OTA candidate
 Date: 21.12.2026
 
+## CURRENT VERIFIED STATE — 21.12.2026: 100.2 privately staged on Floki; protected approval pending
+
+- PR #158 is merged into main (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). MAIN/GOLD 24025620 is unchanged.
+- Stable currently published: 24025629 = CELIKOM 100.1. It remains the installed HONOR 50 baseline.
+- Candidate 24025630 = CELIKOM 100.2: build 50829337605 SUCCESS; independent manifest verification 50835176887 SUCCESS; APK SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
+- Floki root private import completed successfully in maintenance run 50837391670: exact APK signature/hash/provenance and protected owner HTTPS delivery verified. This is private staging only; stable feed remains 24025629.
+- Protected promotion run 50837603541 passed owner-request preflight and is waiting for the owner deployment approval in environment android-stable-production. No public promotion has occurred yet.
+- Do not install the APK manually. After the owner approves and root publishes the exact candidate, the next device action is CELIKOM → Обновления → Проверить обновления → Скачать и установить.
+- First-OTA UI caveat: 24025629 contains the old updater screen, so its first download still displays the old blue/narrow progress bar. The new full-width green progress, compact spacing and installed-version footer appear after 24025630 is installed.
+
 ## Goal
 
 Bundle the owner's four UI corrections into the next owner-signed Android candidate, introduce memorable CELIKOM version labels, and prepare the next real in-app OTA test on HONOR 50. This candidate is not yet a public release.
