@@ -229,16 +229,16 @@ try:
         "refs/heads/main:.github/release/android-a1-customer-stable.json"]).stdout
     marker = json.loads(marker_raw)
     expected_marker = {"schema": 1, "channel": "stable", "approved": {
-        "version_code": 24025629, "sha256": BASELINE_SHA,
-        "source_run": 50803471921, "approval_run": 50811633469,
+        "version_code": CODE, "sha256": SHA,
+        "source_run": SOURCE_RUN, "approval_run": 50837603541,
         "owner_accepted": True
     }}
-    need(marker == expected_marker, "BASELINE_MAIN_MARKER_CHANGED")
+    need(marker == expected_marker, "APPROVED_MAIN_MARKER_NOT_EXACT")
 
     accepted = json.loads((PUBLIC / "accepted.json").read_text())
-    need(accepted.get("versionCode") == 24025629 and
-         accepted.get("sha256") == BASELINE_SHA and
-         accepted.get("https_verified") is True, "BASELINE_PUBLIC_RECEIPT_CHANGED")
+    accepted_identity = (accepted.get("versionCode"), accepted.get("sha256"))
+    need(accepted_identity in ((24025629, BASELINE_SHA), (CODE, SHA)) and
+         accepted.get("https_verified") is True, "PUBLIC_RECEIPT_UNEXPECTED")
 
     feed_url = "https://celikom.com/updates/android/a1-stable.json"
     feed_request = urllib.request.Request(feed_url, headers={
@@ -249,8 +249,10 @@ try:
         feed_raw = response.read(16385)
     need(len(feed_raw) <= 16384, "BASELINE_FEED_OVERSIZE")
     feed = json.loads(feed_raw)
-    need(feed.get("channel") == "stable" and feed.get("versionCode") == 24025629 and
-         feed.get("apkSha256") == BASELINE_SHA, "BASELINE_FEED_NOT_24025629")
+    feed_identity = (feed.get("versionCode"), feed.get("apkSha256"))
+    need(feed.get("channel") == "stable" and
+         feed_identity in ((24025629, BASELINE_SHA), (CODE, SHA)),
+         "PUBLIC_FEED_UNEXPECTED")
 
     with tempfile.TemporaryDirectory(prefix="a1-499-root-stage-", dir="/root") as td:
         temp = Path(td)
@@ -390,18 +392,32 @@ try:
          "ROOT_PRIVATE_COPY_NOT_EXACT")
 
     accepted_after = json.loads((PUBLIC / "accepted.json").read_text())
-    need(accepted_after.get("versionCode") == 24025629 and
-         accepted_after.get("sha256") == BASELINE_SHA and
-         accepted_after.get("https_verified") is True, "PUBLIC_POINTER_CHANGED_DURING_STAGE")
+    need(accepted_after.get("versionCode") == CODE and
+         accepted_after.get("sha256") == SHA and
+         accepted_after.get("versionName") == "100.2" and
+         accepted_after.get("sourceRun") == SOURCE_RUN and
+         accepted_after.get("https_verified") is True, "STABLE_100_2_RECEIPT_NOT_ACCEPTED")
     with no_redirect.open(feed_request, timeout=45) as response:
         need(response.status == 200 and response.geturl() == feed_url,
-             "BASELINE_FEED_AFTER_STAGE_HTTP")
+             "STABLE_FEED_AFTER_PROMOTION_HTTP")
         feed_after = json.loads(response.read(16385))
-    need(feed_after.get("versionCode") == 24025629 and
-         feed_after.get("apkSha256") == BASELINE_SHA, "PUBLIC_FEED_CHANGED_DURING_STAGE")
-    need(not (PUBLIC / "versions" / f"{CODE}-{SHA}.apk").exists(),
-         "CANDIDATE_LEAKED_TO_PUBLIC_TREE")
-    print("A1_499_ROOT_PRIVATE_STAGE_100_2_PASS_NO_PUBLIC_PROMOTION")
+    need(feed_after.get("channel") == "stable" and
+         feed_after.get("versionCode") == CODE and
+         feed_after.get("apkSha256") == SHA, "STABLE_FEED_NOT_100_2")
+
+    def sha256_file(path):
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            while block := stream.read(1024 * 1024):
+                digest.update(block)
+        return digest.hexdigest()
+
+    public_version = PUBLIC / "versions" / f"{CODE}-{SHA}.apk"
+    public_generic = PUBLIC / "CELIKOM-Android-stable.apk"
+    for public_apk in (public_version, public_generic):
+        need(public_apk.is_file() and public_apk.stat().st_size == SIZE and
+             sha256_file(public_apk) == SHA, "PUBLIC_APK_BYTES_NOT_EXACT")
+    print("A1_499_STABLE_PROMOTION_100_2_PASS")
 finally:
     if timer_active:
         run(["systemctl", "start", "celikom-android-a1-497.timer"])
