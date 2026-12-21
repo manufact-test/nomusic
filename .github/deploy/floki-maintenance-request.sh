@@ -264,7 +264,9 @@ try:
              provenance.get("owner_signer_sha256") == CERT and
              provenance.get("install_mode") == "UPDATE_EXISTING",
              "BUILD_PROVENANCE_NOT_EXACT")
-        need((SHA + "  " + APK_NAME).encode() in sums_raw,
+        sum_lines = [line.split() for line in sums_raw.decode("utf-8").splitlines()]
+        need(any(len(parts) >= 2 and parts[0] == SHA and
+                 parts[-1].rsplit("/", 1)[-1] == APK_NAME for parts in sum_lines),
              "SHA256SUMS_NOT_EXACT")
 
         with read_zip_exact(verify_zip, ["a1-stable-UNPUBLISHED.json"]) as archive:
