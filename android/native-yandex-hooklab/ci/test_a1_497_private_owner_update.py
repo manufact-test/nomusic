@@ -42,7 +42,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        'bytes!=target.size','target.sha.equals(hex(hash.digest()))',
                        'ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION'):
             self.assertIn(needle,UPDATER,needle)
-        self.assertIn('implementation("com.android.tools.build:apksig:8.9.2")',gradle)
+        self.assertIn('implementation(files(apksignerJar))',gradle)
         self.assertNotIn('getApkContentsSigners',UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
