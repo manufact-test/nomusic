@@ -13,7 +13,7 @@
 - По TXT проверить по порядку: `OTA_BUILD_MARKER`; `APK_FILE_STATE`; `APKSIG`; `SIGNER_CHECK`; `FEED_HTTP`; `WEB_CALLBACK`/native callback. Разделить локальную проверку APK, HTTPS manifest и возврат UI. Если есть новая ошибка — установить точный первый failed stage и продолжить по фактическим данным, не угадывать.
 - Если в TXT нет marker R3 — не анализировать его как R3: уточнить, с какой установленной сборки снята диагностика. Не просить пользователя присылать повторно уже предоставленные сведения.
 - Public stable manifest `24025626` не менять. `24025629` не собирать и не публиковать. PR #158 Draft/unmerged; merge/release только по отдельному согласию владельца. A1-498 остаётся OPEN до настоящего OTA на HONOR 50 и проверки сохранности данных/аудио.
-## Текущая контрольная точка — R4 private APK собрана и проверена; ожидается HONOR 50
+## Текущая контрольная точка — R4 private APK собрана и проверена; ждём диагностический TXT с HONOR 50
 
 - R3 уже установлена и протестирована владельцем; не просить повторно устанавливать R3. Диагностика `CELIKOM-A1-Diagnostics-1797850966269.txt` подтверждает: LSPatch v1.2 level 2 native `openat` redirect заставляет Apksig читать publisher-origin APK, поэтому `APKSIG=PASS` сопровождался `CERT_MISMATCH`. Подробный root cause — в главном handoff, раздел 0.3.
 - R4 source fix проверяет установленный пакет через системный `PackageManager.hasSigningCertificate(..., CERT_INPUT_SHA256)`; скачиваемый OTA APK по-прежнему проверяется `ApkVerifier` и точным CELIKOM signer в `verifyArchive()`. LSPatch level 2 не отключался.
@@ -22,8 +22,9 @@
 - APK SHA-256: `47970d22d926e15bf3601a27acd21fc7985494ce01a58d764e68e54a6f610a10`. ZIP artifact size `52,657,766` bytes. Persistent signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Package/version/signer/DEX checks passed; ZIP and all `SHA256SUMS.txt` checks passed locally.
 - Marker `A1498_R4_20261221`; install mode ONLY `UPDATE_EXISTING`. Install over existing CELIKOM; do not uninstall or clear data. CI did not touch HONOR 50.
 - Native runtime, actual OTA, account/data retention, audio, Stop/Start, «Моя волна» and background are still untested. Public stable manifest `24025626` unchanged; `24025629` not built/published; PR #158 remains Draft/unmerged.
+- **Сейчас пауза до диагностики:** в момент передачи новый R4 TXT ещё не получен. Не предполагать, что R4 уже установлена/проверена; дождаться файла, который владелец пришлёт в этот чат. Не просить повторно устанавливать R4 и не начинать изменения до просмотра TXT.
 
-## Документы## Документы
+## Документы
 1. `docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md` — главный технический handoff.
 2. `docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md`
 3. `docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md`
@@ -58,14 +59,14 @@
 - **Этот artifact supersedes предыдущий 24025628** (ID 17422787224). VersionCode тот же, signer тот же; использовать только новый SHA.
 - Build-only: owner phone не затрагивался CI; native runtime, OTA, account/data retention, audio, Stop/Start, «Моя волна» и background не тестировались. Public stable feed/release не менялись.
 
-## Следующий шаг — установить R4 и снять диагностику HONOR 50
-1. Скачай private artifact `17434726035` / APK `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk` из GitHub Actions run `50792570662`. APK SHA-256: `47970d22d926e15bf3601a27acd21fc7985494ce01a58d764e68e54a6f610a10`.
-2. Установить APK только поверх уже установленной CELIKOM. Не удалять приложение, не очищать данные, не использовать fresh install.
-3. Открыть «Обновления» → нажать «Проверить обновления» один раз → сохранить свежую диагностику. Убедиться, что marker `A1498_R4_20261221` активен.
-4. В TXT проверить по порядку `SYSTEM_SIGNER_CHECK` (ожидается `PASS / PIN_MATCH`), `FEED_HTTP`, manifest parsing, native report и `WEB_CALLBACK`. Передать TXT для разбора до любых новых изменений.
-5. Stable manifest `24025626` ниже установленной `24025628`; «обновлений нет» — ожидаемый результат и доказывает только check/manifest path, не настоящий OTA.
-6. Не собирать и не публиковать `24025629` и не менять stable manifest без отдельного согласия. Настоящее OTA потребует версии выше `24025628` и отдельного согласования публикации.
-7. После реального OTA отдельно проверить account/data, playback, Stop/Start, «Мою волну» и background.
+## Следующий шаг — получить и разобрать диагностику R4 с HONOR 50
+1. Сейчас дождись от владельца диагностического TXT. Не проси его повторно устанавливать APK или запускать проверки, пока не изучен присланный файл.
+2. Когда TXT появится, открой именно его. Сначала проверь `A1498_R4_20261221` и `versionCode=24025628`; если marker отсутствует, установи фактическую версию по содержимому и не выдавай файл за R4.
+3. Для R4 разбирай по порядку: `SYSTEM_SIGNER_CHECK` (ожидается `PASS / PIN_MATCH`), `FEED_HTTP`, manifest parsing, native report и `WEB_CALLBACK`. Найди самый ранний failed stage и объясни причину по фактическим строкам диагностики.
+4. Если R4 ещё не установлена и это явно следует из файла/сообщения владельца, только тогда дай короткую инструкцию по установке поверх существующей CELIKOM: без uninstall, fresh install и очистки данных. Если уже установлена — не повторять установку.
+5. Stable manifest `24025626` ниже установленной `24025628`; «обновлений нет» ожидаемо и доказывает только check/manifest path, не настоящий OTA.
+6. До разбора TXT не менять исходники, не запускать workflow, не собирать новую APK и не трогать public manifest. Не собирать/публиковать `24025629` и не merge PR #158 без отдельного согласия.
+7. Настоящее OTA потребует versionCode выше `24025628` и отдельного согласования публикации. После реального OTA отдельно проверить account/data, playback, Stop/Start, «Мою волну» и background.
 ## Жёсткие ограничения
 - Stable manifest 24025626 immutable; не менять и не перепубликовывать.
 - Не запускать старый A1-497 workflow, привязанный к 24025626.

@@ -26,7 +26,7 @@
 - `ApkVerifier` и точное сравнение с CELIKOM signer остаются обязательными для фактического скачанного OTA APK в `verifyArchive()`. Скачиваемый архив не получает послаблений.
 - LSPatch level 2, native compatibility, музыка, аккаунт, Stop/Start, «Моя волна», Windows и stable manifest не менялись.
 
-### R4 private build result (LATEST)
+### R4 private build result (LATEST; WAITING FOR HONOR 50 DIAGNOSTICS)
 
 - Новый marker: `A1498_R4_20261221`. VersionCode `24025628`; package `pro.celikom.yandex.nativeclonelab`; versionName `2025.10.4 #120.1gpr`; постоянный owner signer прежний; режим только `UPDATE_EXISTING`.
 - Build/source commit: `06b65171245dc671a485dd960567a9630005287c`. R4 source fix commit: `265dd2e1e61e905ff426260b017ef7c704298fde`; assertion-format correction: `beaab61f40f83e6197b0eb9392d9b624b2900795`.
@@ -42,6 +42,13 @@
 - After installation, confirm marker `A1498_R4_20261221`, open «Обновления», tap «Проверить обновления» once, then export «Сохранить диагностику».
 - Inspect `SYSTEM_SIGNER_CHECK` first, then `FEED_HTTP`, manifest parsing, native report and `WEB_CALLBACK`. Expected signer result is `PASS / PIN_MATCH`. With current stable manifest `24025626`, which is lower than installed `24025628`, «обновлений нет» is expected; it can validate signer + manifest check path, but it is NOT a successful OTA.
 - After this device check, review the exported TXT before any next build. Do not alter the stable manifest or release `24025629` without separate approval. A true OTA needs a version higher than `24025628` and an explicitly approved feed/release step.
+
+### Current handoff checkpoint — wait for owner diagnostic
+
+- At the moment of this handoff, the owner has not yet supplied the new R4 diagnostic TXT in this chat. Do not assume R4 has already been installed or tested on HONOR 50; the device result is unknown until the file is received.
+- The next chat must read this handoff and `START-NEXT-CHAT-A1-498-OTA-DIAGNOSTICS-20261221.md`, verify current branch/workflow state, then WAIT for the owner to attach the diagnostic TXT. Do not ask the owner to repeat already completed work or reinstall R4 without first checking the supplied file.
+- When the TXT arrives, inspect that exact file and verify `A1498_R4_20261221` and `versionCode=24025628` before interpreting it as R4. If the marker is absent, determine the actual build from the file; do not label it R4 by assumption.
+- No source edits, new build, workflow trigger, version increment, public manifest/feed change, release, or PR merge while waiting. First identify the earliest failed stage in the actual R4 device trace, then decide the smallest justified next action.
 
 ## 0.2. Исторический план R3 до проверки на HONOR 50 (выводы пересмотрены в разделе 0.3)
 
