@@ -4,6 +4,7 @@ on:
     branches: [fix/android-a1-498-ota-check-diagnostics-20261221]
     paths:
       - '.github/workflows/android-a1-498-ota-diagnostic-check.yml'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
       - 'android/native-yandex-hooklab/ci/a1_498_prebuild_gate.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py'
@@ -38,6 +39,7 @@ jobs:
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java',
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java',
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts',
+            'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py',
             'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py',
             'android/native-yandex-hooklab/ci/a1_498_prebuild_gate.py',
             'android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py',
