@@ -52,36 +52,34 @@ UI работает через мост:
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source/test commit A1-498: `e869713933e8b2588cf2c00442f3a299ace525d2`; после него обновлены docs и workflow, перед работой сверить реальный HEAD.
+- Последний source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`; последующие коммиты этой ветки — только документация/передача.
 
 Изменены только четыре пути:
-1. `NativeOwnerUpdateCenter.java` — различает локальную проверку подписи и сетевой этап; безопасно классифицирует исключения; пишет в Logcat только этап и класс исключения, без URL, токенов, аккаунтов или тела ответа.
-2. `NativeCelikomWebPanel.java` — кнопка сразу показывает «Проверяем наличие обновлений…», блокируется на время проверки, получает watchdog на 28 секунд и возвращает кнопку в рабочее состояние, если native-ответ не пришёл. Ошибки bridge/timeout имеют коды U17/U16.
-3. `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py` — тесты ошибок, single stable channel, реакции кнопки, retry, watchdog и bridge.
+1. `NativeOwnerUpdateCenter.java` — локальный signer check теперь раскрывает безопасную конкретную причину: package mismatch/not found, PackageManager lookup, отсутствующий signingInfo, неверное число signers, ошибка вычисления digest или несовпадение сертификата. Feed диагностика разделяет HTTP status, JSON, manifest, TLS, DNS, timeout и I/O. В Logcat пишутся только фиксированные stage/reason/type, без URL, токенов, аккаунтов, тела ответа и фактического certificate digest.
+2. `NativeCelikomWebPanel.java` — кнопка сразу показывает «Проверяем наличие обновлений…», watchdog 28 секунд не снимается промежуточным `checking`; добавлены безопасные breadcrumbs для Bridge receive/dispatch, native callback enqueue и `evaluateJavascript` lifecycle. U16/U17 остаются UI fallback-кодами.
+3. `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py` — проверяет signer subcodes, HTTP/JSON classification, single stable channel, click/retry/watchdog и безопасную трассировку bridge без payload leakage.
 4. `.github/workflows/android-a1-498-ota-diagnostic-check.yml` — scope gate, regression tests и javac compile; workflow не собирает APK и ничего не публикует.
 
 Коды диагностики:
-- **U01** — локальная проверка подписи/package установленного CELIKOM;
+- **U01-PKG / U01-NOT-FOUND / U01-LOOKUP / U01-INFO** — package identity или PackageManager lookup;
+- **U01-SIGNING-INFO / U01-SIGNING-ERROR / U01-SIGNER-COUNT / U01-DIGEST / U01-CERT / U01-OTHER** — конкретная проблема чтения/проверки установленной подписи;
 - **U11** — TLS/SSL;
 - **U12** — DNS / сервер не найден;
 - **U13** — timeout;
-- **U14** — недоверенный/неподходящий manifest или JSON;
-- **U15** — другая ошибка получения manifest;
+- **U14-JSON / U14-MANIFEST** — JSON parse или проверка полей manifest;
+- **U15-Hxxx / U15-IO / U15-OTHER** — HTTP status или другая ошибка feed;
 - **U16** — native-ответ не пришёл за 28 секунд;
 - **U17** — JS bridge недоступен/бросил ошибку.
 
-Важная найденная ошибка в первой версии A1-498: JS watchdog очищался при любом `update-state`, включая начальное `checking`, поэтому timeout не срабатывал бы. Исправлено: watchdog очищается только при финальном состоянии, тест теперь специально проверяет, что промежуточный `checking` не отменяет timeout.
+Тег Logcat: `CELIKOM_OTA`. В нём фиксируются: получение `update-check` bridge, dispatch, начало/успех локального signer check, начало feed, HTTP status, постановка callback в очередь, запуск и завершение `evaluateJavascript`, а также точная безопасная причина отказа. Содержимое manifest, URL, сертификатные bytes/digest и пользовательские данные не выводятся.
 
-Финальный source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) — **SUCCESS**:
-- frozen scope: ровно 4 разрешённых файла;
-- все 5 тестов прежнего A1-497 Update Center прошли;
-- все 3 новых A1-498 теста прошли;
-- Java `NativeOwnerUpdateCenter.java` скомпилирован под Android API 35/JDK17;
-- аудиограница проверена тестом и не затронута.
+Важная найденная ошибка в первой версии A1-498: JS watchdog очищался при любом `update-state`, включая начальное `checking`, поэтому timeout не срабатывал бы. Исправлено: watchdog очищается только при финальном состоянии; regression test специально проверяет, что промежуточный `checking` не отменяет timeout.
 
-Это source-only CI. **APK не собиралась, не подписывалась и не устанавливалась на HONOR 50.** Диагностические коды пока отсутствуют в телефоне.
+Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) — **SUCCESS**: исходная диагностика, 5 прежних A1-497 тестов + 3 A1-498 теста и Java compile.
 
-- Финальный scope+docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS: ровно 9 ожидаемых source/test/workflow/docs paths; watchdog-checking regression guard PASS; 5 прежних + 3 новых теста PASS; Java compile PASS. APK не собиралась.
+Усиленный diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — **SUCCESS** на source commit `51f34e943f3274c3e336aa46b6ad300a1c87daa3`: scope gate, расширенные диагностические assertions, watchdog regression, bridge trace safety и Java compile PASS. Предыдущий scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) также SUCCESS.
+
+Это всё ещё source-only CI. **APK не собиралась, не подписывалась и не устанавливалась на HONOR 50.** Диагностические коды пока отсутствуют в телефоне.
 
 ## 5. Предыдущий Update Center — образец из старой Android-сборки
 
