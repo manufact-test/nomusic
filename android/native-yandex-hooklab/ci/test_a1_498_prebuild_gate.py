@@ -38,10 +38,13 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
             "CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'",
             "CELIKOM_A1_RESTART_TRIAL: '1'",
             "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",
+            "CELIKOM_A1_OWNER_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
+            "CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
             "actions/upload-artifact@v4",
             OUTPUT,
         ):
             self.assertIn(needle, WORKFLOW, needle)
+        self.assertNotIn("vars.CELIKOM_A1_INSTALLED_CERT_SHA256", WORKFLOW)
         self.assertNotIn("gh release create", WORKFLOW)
         self.assertNotIn("gh release upload", WORKFLOW)
         self.assertNotIn("actions/create-release", WORKFLOW)
