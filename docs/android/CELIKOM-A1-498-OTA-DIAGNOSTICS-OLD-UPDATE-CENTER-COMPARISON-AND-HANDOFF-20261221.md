@@ -1,7 +1,7 @@
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
-## 0.3. HONOR 50 R3 diagnostic — root cause confirmed; R4 source-only fix CI PASS (LATEST)
+## 0.3. HONOR 50 R3 diagnostic — root cause confirmed (HISTORICAL; R4 build result in 0.4)
 
 ### R3 device result
 
@@ -26,20 +26,22 @@
 - `ApkVerifier` и точное сравнение с CELIKOM signer остаются обязательными для фактического скачанного OTA APK в `verifyArchive()`. Скачиваемый архив не получает послаблений.
 - LSPatch level 2, native compatibility, музыка, аккаунт, Stop/Start, «Моя волна», Windows и stable manifest не менялись.
 
-### R4 source-only CI result
+### R4 private build result (LATEST)
 
-- Новый marker: `A1498_R4_20261221`. VersionCode остаётся `24025628`; persistent signer прежний; предполагаемый install mode — только `UPDATE_EXISTING`.
-- Source fix commit: `265dd2e1e61e905ff426260b017ef7c704298fde`; correction commit: `beaab61f40f83e6197b0eb9392d9b624b2900795`.
-- Source-only/regression workflow `50788931217` — SUCCESS. Owner recovery validation workflow `50788931248` — SUCCESS. Проверены Python regression tests, scope gate, updater diagnostics, Java compilation against Android SDK 35 / Apksig.
-- Build-only stage был пропущен намеренно: commit не содержал `[build-only-a1-498]`. Artifacts отсутствуют; R4 APK НЕ СОБИРАЛАСЬ и на HONOR 50 не тестировалась.
-- Output name, зарезервированный для будущего private artifact: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`. Наличие имени в workflow не означает, что APK создан.
+- Новый marker: `A1498_R4_20261221`. VersionCode `24025628`; package `pro.celikom.yandex.nativeclonelab`; versionName `2025.10.4 #120.1gpr`; постоянный owner signer прежний; режим только `UPDATE_EXISTING`.
+- Build/source commit: `06b65171245dc671a485dd960567a9630005287c`. R4 source fix commit: `265dd2e1e61e905ff426260b017ef7c704298fde`; assertion-format correction: `beaab61f40f83e6197b0eb9392d9b624b2900795`.
+- Private build-only GitHub Actions run `50792570662` (#63) — SUCCESS: [GitHub Actions run](https://github.com/manufact-test/nomusic/actions/runs/50792570662). Scope/version gates, regression tests, XAPK provenance/checksum, native module compile, DEX marker verification, signing and final artifact integrity all passed.
+- Private artifact ID `17434726035`, name `celikom-a1-498-24025628-r4-owner-private-recovery`, ZIP size `52,657,766` bytes. APK: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`, size `72,536,102` bytes, SHA-256 `47970d22d926e15bf3601a27acd21fc7985494ce01a58d764e68e54a6f610a10`.
+- Persistent CELIKOM signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Workflow verified exactly one signer, matched owner and installed-cert pins, package/version, `UPDATE_EXISTING`, and required diagnostic DEX tokens. Local ZIP extraction and all four `SHA256SUMS.txt` entries also PASS.
+- APK and private artifact only; no public release, no public feed change, no owner phone touched by CI. Native runtime, OTA, account/data retention, audio, Stop/Start, «Моя волна» and background are NOT tested.
+- Stable manifest `24025626` remains unchanged. VersionCode `24025629` was not built or published. PR #158 remains Draft/unmerged.
 
 ### Release and next action
 
-- Public stable manifest `24025626` не менялся. `24025629` не собирался и не публиковался. PR #158 остаётся Draft/unmerged.
-- Сначала требуется отдельное решение владельца о запуске private build-only R4 на том же versionCode `24025628`. Это recovery APK для ручной установки через `UPDATE_EXISTING`, не OTA и не публикация.
-- После установки R4 проверить marker `A1498_R4_20261221`, `SYSTEM_SIGNER_CHECK`, `FEED_HTTP`, manifest parsing и callback. При текущем stable manifest `24025626`, который ниже установленного `24025628`, корректным ответом будет «обновлений нет»; это докажет путь проверки manifest, но не настоящий OTA.
-- Настоящее OTA потребует версии выше `24025628` и отдельного согласования следующего versionCode/публикации. Не собирать и не публиковать `24025629` без отдельного подтверждения.
+- R4 is ready for manual owner-device validation. Install it **over the existing CELIKOM** using normal Android update/install flow. Do not uninstall CELIKOM, clear app data or attempt a fresh install.
+- After installation, confirm marker `A1498_R4_20261221`, open «Обновления», tap «Проверить обновления» once, then export «Сохранить диагностику».
+- Inspect `SYSTEM_SIGNER_CHECK` first, then `FEED_HTTP`, manifest parsing, native report and `WEB_CALLBACK`. Expected signer result is `PASS / PIN_MATCH`. With current stable manifest `24025626`, which is lower than installed `24025628`, «обновлений нет» is expected; it can validate signer + manifest check path, but it is NOT a successful OTA.
+- After this device check, review the exported TXT before any next build. Do not alter the stable manifest or release `24025629` without separate approval. A true OTA needs a version higher than `24025628` and an explicitly approved feed/release step.
 
 ## 0.2. Исторический план R3 до проверки на HONOR 50 (выводы пересмотрены в разделе 0.3)
 
