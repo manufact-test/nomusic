@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from owner_phone_diagnostic_artifact import (
-    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404, OUTPUT_NAME_405)
+    export_after_build_only, OUTPUT_NAME_388, OUTPUT_NAME_389, OUTPUT_NAME_390, OUTPUT_NAME_391, OUTPUT_NAME_392, OUTPUT_NAME_393, OUTPUT_NAME_394, OUTPUT_NAME_395, OUTPUT_NAME_396, OUTPUT_NAME_397, OUTPUT_NAME_402, OUTPUT_NAME_404, OUTPUT_NAME_405, OUTPUT_NAME_427)
 
 
 class OwnerBuildOnlyArtifactTests(unittest.TestCase):
@@ -86,6 +86,19 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
             "binary_published": False,
             "diagnostic_only_not_product_or_releasable": True,
         }
+
+    def test_exports_a1_498_diagnostic_recovery_without_runtime_claim(self):
+        with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "427"}):
+            result = export_after_build_only(self.source, self.accepted_report(), self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_427
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["name"], OUTPUT_NAME_427)
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertTrue(result["owner_build_only_test_only"])
+        self.assertFalse(result["native_runtime_tested"])
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertFalse((target.parent / "A1-362-CI-RUNTIME-GATE.json").exists())
 
     def test_exports_a1_389_signed_update_apk_without_runtime_report(self):
         with patch.dict(os.environ, {"CELIKOM_A1_BUILD_OUTPUT_VERSION": "389"}):
@@ -349,6 +362,10 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(
             OUTPUT_NAME_405,
             "CELIKOM-A1-405-HONOR50-20261214.apk",
+        )
+        self.assertEqual(
+            OUTPUT_NAME_427,
+            "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk",
         )
 
 
