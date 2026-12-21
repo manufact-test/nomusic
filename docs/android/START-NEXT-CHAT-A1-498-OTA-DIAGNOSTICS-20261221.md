@@ -19,14 +19,14 @@
 - Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`.
 - Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338), scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125), enhanced diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — SUCCESS.
 - Direct Apksig source-only CI: [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) SUCCESS (15 regression tests, scope/audio freeze, Java compile); owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) SUCCESS. DEX packaging/runtime still pending.
-- Owner-private recovery build: [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS. Artifact ID `17417838807`; APK SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`; versionCode 24025627; signer тот же постоянный CELIKOM. Screenshot shows U01-CERT; exact installed versionCode must still be confirmed in Android App info.
+- Owner-private recovery [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS: artifact ID `17417838807`, versionCode 24025627, SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`, постоянный CELIKOM signer. Пользователь установил именно эту последнюю переданную APK и прислал U01-CERT screenshot; не переспрашивать, что установлено.
 - PR #158 остаётся Draft/unmerged. Не merge без согласия владельца.
 
 ## Что происходит
 
 До recovery на HONOR 50 была 24025625. Публичный stable manifest по-прежнему содержит 24025626. Пользователь открыл manifest на том же телефоне в Chrome: JSON загрузился по HTTPS, `enabled=true`, `channel=stable`, `versionCode=24025626`, package `pro.celikom.yandex.nativeclonelab`, signer/SHA/size совпадают с опубликованными.
 
-После установки A1-498 diagnostic recovery пользователь прислал скриншот CELIKOM с точным сообщением **U01-CERT**: «Сертификат установленного CELIKOM не совпадает с ожидаемым». Это доказывает, что кнопка, native-проверка и callback до UI работают. Ошибка возникает до HTTP manifest. На экране также «Аккаунт · подключён»; это позитивный признак, но не полная проверка сохранности данных. VersionCode на скриншоте не виден — подтвердить в Android App info, что установлена 24025627 и что она поставлена поверх предыдущей версии без удаления/очистки данных. Реального OTA пока нет.
+После установки recovery 24025627 пользователь прислал скриншот CELIKOM с точным сообщением **U01-CERT**. Это доказывает, что кнопка, native-проверка и callback до UI работают; ошибка возникает до HTTP manifest. На экране также «Аккаунт · подключён». Пользователь подтвердил, что поставил последнюю переданную recovery APK; повторно выяснять установленную версию не нужно. Реального OTA пока нет.
 
 ## Что уже подготовлено
 
@@ -38,7 +38,7 @@
 
 Recovery APK 24025627 была собрана в [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174), private artifact ID `17417838807`, APK SHA `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`. Скриншот U01-CERT подтверждает выполнение diagnostic UI; точный versionCode нужно подтвердить в Android App info.
 
-**Не закрыто:** подтверждение DEX packaging/runtime Apksig в следующей private recovery, исправленная recovery APK, реальный запрос manifest внутри приложения, настоящая OTA-установка, сохранность данных и регрессии аудио/Stop/Start/«Моя волна»/фона.
+**Не закрыто:** private recovery 24025628 и DEX packaging/runtime Apksig, успешный Java HTTPS manifest check внутри приложения, настоящая OTA-установка на stable 24025629, сохранность данных и регрессии аудио/Stop/Start/«Моя волна»/фона.
 
 ## Старый updater — обязательно изучи как образец
 
@@ -54,9 +54,9 @@ Recovery APK 24025627 была собрана в [run 50754473174](https://githu
 1. Проверь актуальный HEAD и CI; прочитай главный A1-498 handoff, оба A1-497 документа и version ledger.
 2. Убедись, что direct Apksig implementation полностью обходит именно LSPatch-shadowed signer fields, но не отключает LSPatch signature compatibility и не ослабляет проверку APK. Проверяй installed outer APK через `getApplicationInfo(PACKAGE,0).sourceDir`, staging APK — по его bytes через Apksig.
 3. Source-only CI уже подтвердил Java compile и regression tests. В следующей согласованной private recovery build проверь DEX assertion: `com/android/apksig/ApkVerifier` + `getSignerCertificates` должны реально находиться в module DEX. Проверь frozen audio core/scope.
-4. Подтверди на HONOR 50 точный установленный versionCode и что recovery была установлена поверх прежнего приложения без uninstall/clear data. Не проси владельца запускать SSH-команды.
-5. До новой APK согласуй version chain. Ранее были одобрены 24025627 recovery → 24025628 stable. Если 24025627 уже установлена, предлагаемая следующая последовательность: **24025628 private recovery → 24025629 stable**. Не меняй builder allowlist и не запускай сборку до отдельного подтверждения владельца. 24025626 immutable, live manifest не менять.
-6. После согласования собери private recovery с новым versionCode, тем же package и постоянным signer, UPDATE_EXISTING only. Не использовать старый A1-497 workflow, привязанный к 24025626.
+4. Предыдущая private recovery 24025627 уже установлена пользователем; не задавай этот вопрос повторно. Следующая 24025628 должна быть UPDATE_EXISTING, same package/signer, no uninstall/clear data.
+5. Version chain уже согласована владельцем: **24025628 private recovery → 24025629 stable**. Builder allowlist и owner-private artifact workflow переведены на 24025628 / label 428. 24025626 immutable, live manifest не менять.
+6. Собери private recovery 24025628, подтвердив DEX packaging Apksig, package, постоянный signer и UPDATE_EXISTING. Не использовать старый A1-497 workflow, привязанный к 24025626.
 7. После установки исправленной recovery проверь, что локальная подпись проходит и Java HTTPS path реально получает manifest. Затем подготовь следующий stable candidate и проведи настоящий OTA через кнопку CELIKOM, не вручную через APK installer.
 8. После OTA проверь аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фоновую работу.
 9. Не трогай музыку, Stop/Start, «Мою волну», Windows, оплату, расширение и остальное приложение. Не merge PR #158 и не закрывай задачу до реального OTA.
