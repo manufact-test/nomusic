@@ -635,11 +635,12 @@ final class NativeCelikomWebPanel {
         boolean selected=state!=null&&state.song!=null&&state.signedIn
             &&state.revision==state.song.revision
             &&state.ownerEpoch==control.ownerEpoch();
+        boolean selectedPublicId=isPublicYandexTrackId(
+            publisherTrackIdForState(state));
         return NativeWindowSongPresence.selectedVersionStatus(
             presence.status,state==null?"unknown":state.versionStatus,
-            selected&&state.hasPublisherIdentity()
-                &&!state.versionStatusRefreshing,
-            selected&&songState.hasSignedGrantApproval(
+            selected&&selectedPublicId&&!state.versionStatusRefreshing,
+            selected&&selectedPublicId&&songState.hasSignedGrantApproval(
                 state.song,state.ownerEpoch));
     }
 
