@@ -57,6 +57,28 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),signingFlag())',UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())',UPDATER)
 
+    def test_exported_owner_diagnostics_prove_build_and_path_resolution(self):
+        for needle in (
+            'BUILD_ID="A1498_R2_20261221"',
+            'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
+            'ExitCallsiteWitness.customerSongStatusTraceContext',
+            'ExitCallsiteWitness.emitCustomerSongStatusTrace',
+            '"OTA_"+s',
+            'diagnostic("SYSTEM_PM","START","SERVICE_MANAGER")',
+            'pathClass(candidate)',
+            'pathClass(apk.getPath())',
+            'diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label)',
+            'diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk))',
+            'diagnostic("CHECK_FAILURE",phase,reason)',
+            'diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus)',
+        ):
+            self.assertIn(needle,UPDATER,needle)
+        # Raw install paths, APK paths and signer fingerprints must never enter the export.
+        self.assertNotIn('diagnostic("PATH_"+label+"_RAW","OBSERVED",candidate)',UPDATER)
+        self.assertNotIn('diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",apk.getPath())',UPDATER)
+        self.assertNotIn('diagnostic("SIGNER_CHECK","PASS",actual)',UPDATER)
+        self.assertNotIn('diagnostic("APKSIG","PASS",actual)',UPDATER)
+
     def test_native_bridge_trace_is_safe_and_scoped(self):
         for needle in ('bridge update-check received',
                        'bridge update-check dispatched',
