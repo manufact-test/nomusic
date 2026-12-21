@@ -21,7 +21,7 @@ raw=subprocess.run([
  'show','refs/heads/main:.github/release/android-a1-customer-stable.json'
 ],check=True,capture_output=True,timeout=30).stdout
 marker=json.loads(raw)
-expected={"schema":1,"channel":"stable","approved":{"version_code":24025629,"sha256":"59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228","source_run":50803471921,"approval_run":50811633469,"owner_accepted":true}}
+expected=json.loads(r'''{"schema":1,"channel":"stable","approved":{"version_code":24025629,"sha256":"59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228","source_run":50803471921,"approval_run":50811633469,"owner_accepted":true}}''')
 assert marker==expected, 'A1_497_ROOT_MARKER_NOT_EXACT'
 print('A1_497_ROOT_MAIN_MARKER_EXACTLY_PINNED')
 PY
