@@ -386,8 +386,7 @@ final class NativeOwnerUpdateCenter {
         final boolean matches;
         try{
             diagnostic("SYSTEM_SIGNER_CHECK","START","CERT_INPUT_SHA256");
-            matches=ctx.getPackageManager().hasSigningCertificate(
-                PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256);
+            matches=ctx.getPackageManager().hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256);
         }catch(SecurityException failure){
             diagnostic("SYSTEM_SIGNER_CHECK","FAIL","ACCESS_DENIED");
             throw new SignerFailure("PACKAGE_LOOKUP_DENIED",failure);
