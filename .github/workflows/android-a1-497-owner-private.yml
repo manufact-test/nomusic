@@ -12,6 +12,8 @@ on:
     paths:
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
       - 'tools/android-native-gate1/**'
       - '.github/workflows/android-a1-496-update-center-check.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
@@ -232,6 +234,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_497_private_owner_update.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_498_ota_diagnostics.py -v
           # Historical static test fixture omitted from the diverged original main.
           # Restore only for this check, never commit/activate the old workflow.
