@@ -1,3 +1,13 @@
+## CURRENT OVERRIDE — 21.12.2026: A1-498 candidate 24025629 published; HONOR 50 OTA test pending
+
+- The earlier state below (stable `24025626`) is historical. Current public A1 stable is `24025629`.
+- Exact APK: `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`, size `72,536,102`, SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921), protected approval [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469), root publication [50813953123](https://github.com/manufact-test/nomusic/actions/runs/50813953123), independent external HTTPS audit [50814190760](https://github.com/manufact-test/nomusic/actions/runs/50814190760) all SUCCESS.
+- The live feed and both APK routes are externally reachable over HTTPS; the manifest is exact and both APK routes return the exact 72,536,102 bytes with the pinned SHA-256.
+- HONOR 50 remains on R4 `24025628`. Next action is the real in-app OTA to `24025629`; do not manually install the candidate. Keep A1-498 open until phone installation and audio/account/background regression checks pass.
+- The current candidate contains only the agreed UI spacing/full-width text polish plus the already verified R4 OTA path. No music, account backend, Windows or MAIN/GOLD changes.
+
+---
 ## 21.12.2026 — A1-498 follow-up: U01-APK-SOURCE diagnosed; direct system Binder fix built
 
 - Owner screenshot from HONOR 50 Chrome confirms successful HTTPS GET of `https://celikom.com/updates/android/a1-stable.json`; JSON shows enabled stable 24025626 and exact expected package/signer/SHA/size. This supersedes any inference from earlier Floki log aggregate taken before the Chrome test; it does **not** prove Java HTTPS or app bridge works.
