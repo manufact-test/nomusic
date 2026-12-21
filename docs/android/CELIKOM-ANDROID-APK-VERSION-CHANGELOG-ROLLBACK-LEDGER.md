@@ -1,3 +1,12 @@
+# CURRENT RELEASE CANDIDATE — 21.12.2026: 24025629 VERIFIED, NOT PUBLISHED
+
+- Candidate `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`; versionCode `24025629`; SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; size `72,536,102`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Source `931d9100356fda7ccea0119e665ad077b7a6057c`; build run [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921) SUCCESS; exact release-contract verification [50804567900](https://github.com/manufact-test/nomusic/actions/runs/50804567900) SUCCESS; owner-only CI spool staging [50804812803](https://github.com/manufact-test/nomusic/actions/runs/50804812803) SUCCESS.
+- Included change: A1-498 UI polish only — full-width update status text and reduced top spacing for Update, Account/login, Support and Promo. OTA signer/feed/download code is the already device-validated R4 implementation. Audio/player/account backend unchanged.
+- Not yet done: no root publication, no stable manifest update, no public download, no actual OTA download/install, no HONOR 50 candidate install. Installed HONOR 50 R4 remains `24025628`; public stable remains `24025626`.
+- Public promotion is the only way to make this app offer the candidate because there is one stable OTA feed and no private OTA channel. Promotion requires a separate explicit owner decision and protected GitHub approval. PR #158 remains Draft/unmerged; MAIN/GOLD `24025620` unchanged.
+
+---
 ## 21.12.2026 — A1-497: GitHub owner approval + Floki Android stable RELEASED; HONOR 50 OTA still pending
 
 - **Published live Android stable versionCode 24025626** after actual GitHub protected owner approval. Approval run [50684355573](https://github.com/manufact-test/nomusic/actions/runs/50684355573) SUCCESS; reviewer `manufact-test`, environment `android-stable-production`. Exact approved marker on `main`: `.github/release/android-a1-customer-stable.json`; approval source run `50672518214`, source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`.
