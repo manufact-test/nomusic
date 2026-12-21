@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""A1-498 private recovery build contract tests."""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+CI = ROOT / "android/native-yandex-hooklab/ci"
+BUILDER = (CI / "owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
+ARTIFACT = (CI / "owner_phone_diagnostic_artifact.py").read_text(encoding="utf-8")
+GATE = (CI / "a1_498_prebuild_gate.py").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
+OUTPUT = "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
+
+
+class A1498PrivateRecoveryBuildTests(unittest.TestCase):
+    def test_recovery_branch_and_version_are_exact_and_isolated(self):
+        self.assertIn('A1_498_BRANCH="fix/android-a1-498-ota-check-diagnostics-20261221"', BUILDER)
+        self.assertIn("(A1_498_BRANCH, 24025627),", BUILDER)
+        self.assertIn("branch==A1_498_BRANCH and code==24025627", BUILDER)
+        self.assertNotIn("(A1_498_BRANCH, 24025628)", BUILDER)
+        self.assertIn('require_env("CELIKOM_A1_SOURCE_VERSION_CODE", VERSION)', GATE)
+        self.assertIn('VERSION = "24025627"', GATE)
+
+    def test_private_artifact_has_one_unambiguous_name(self):
+        self.assertIn('OUTPUT_NAME_427 = "' + OUTPUT + '"', ARTIFACT)
+        self.assertIn('if output_version == "427":', ARTIFACT)
+        self.assertIn('output_name = OUTPUT_NAME_427', ARTIFACT)
+        self.assertIn(OUTPUT, GATE)
+
+    def test_workflow_builds_only_update_existing_private_artifact(self):
+        for needle in (
+            "CELIKOM_A1_SOURCE_VERSION_CODE: '24025627'",
+            "CELIKOM_A1_BUILD_OUTPUT_VERSION: '427'",
+            "CELIKOM_A1_BUILD_ONLY: '1'",
+            "CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'",
+            "CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'",
+            "CELIKOM_A1_RESTART_TRIAL: '1'",
+            "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",
+            "actions/upload-artifact@v4",
+            OUTPUT,
+        ):
+            self.assertIn(needle, WORKFLOW, needle)
+        self.assertNotIn("gh release create", WORKFLOW)
+        self.assertNotIn("gh release upload", WORKFLOW)
+        self.assertNotIn("actions/create-release", WORKFLOW)
+        self.assertNotIn("permissions:\\n  contents: write", WORKFLOW)
+
+    def test_scope_gate_fails_closed_and_freezes_audio_core(self):
+        self.assertIn('BASE = "82757369121a7e31a4005580636275e23dce5ffa"', GATE)
+        self.assertIn("if touched != ALLOWED:", GATE)
+        self.assertIn("FROZEN = (", GATE)
+        self.assertIn('require_env("CELIKOM_A1_ALLOW_FRESH_INSTALL", "0")', GATE)
+        self.assertIn('"public_release": False', GATE)
+        self.assertIn('"audio_core_unchanged": True', GATE)
+
+
+if __name__ == "__main__":
+    unittest.main()
