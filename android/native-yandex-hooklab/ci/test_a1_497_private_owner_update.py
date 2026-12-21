@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A1-497: single user-facing stable update channel; private APKs manually installed."""
+"""A1-501: stable update channel, safe public track IDs and touch UI."""
 import json
 from pathlib import Path
 import re
@@ -68,6 +68,18 @@ class SingleStableUpdateSafety(unittest.TestCase):
         result=subprocess.run(["node","--check","-"],input=js,text=True,capture_output=True,timeout=20)
         self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_global_android_tap_highlight_is_disabled(self):
+        self.assertIn('*, *::before, *::after', WEB)
+        self.assertIn('-webkit-tap-highlight-color: transparent !important;', WEB)
+
+    def test_short_media_session_id_never_becomes_public_yandex_track_id(self):
+        self.assertIn('private static boolean isPublicYandexTrackId(String value)', WEB)
+        self.assertIn('value.matches("[1-9][0-9]{4,23}")', WEB)
+        self.assertIsNone(re.fullmatch(r'[1-9][0-9]{4,23}', '93'))
+        self.assertIsNotNone(re.fullmatch(r'[1-9][0-9]{4,23}', '12345'))
+        self.assertIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
+        self.assertIn('return isPublicYandexTrackId(exact)?exact:null;', WEB)
+        self.assertIn('if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;', WEB)
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
                        'NativeOwnerControlPlane','onTrackChanged','song_status'):
