@@ -12,9 +12,10 @@
 - Repo: `manufact-test/nomusic`
 - Текущая рабочая ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - База ветки: head draft PR #158 `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source/test commit A1-498: `e869713933e8b2588cf2c00442f3a299ace525d2`; после него обновлены workflow и документы handoff/A1-497. Перед работой сверить реальный HEAD.
-- Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) SUCCESS: 5 прежних тестов + 3 новых A1-498 теста + Java compile.
-- Финальный scope+docs CI: [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS: ровно 9 ожидаемых путей, watchdog guard PASS, все тесты и Java compile PASS.
+- Последний source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`; последующие коммиты ветки — только docs/передача.
+- Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) SUCCESS.
+- Финальный scope/docs CI: [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS.
+- Усиленный diagnostic CI: [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) SUCCESS: signer subcodes, HTTP/JSON classification, safe WebView bridge lifecycle trace, watchdog regression и Android Java compile PASS.
 - PR #158 остаётся Draft/unmerged. Не merge без согласия владельца.
 
 ## Что происходит
@@ -28,12 +29,12 @@
 ## Что уже подготовлено
 
 В A1-498 изменены только:
-- `NativeOwnerUpdateCenter.java`: диагностика этапа и типа исключения без секретных данных; U01 signer, U11 TLS, U12 DNS, U13 timeout, U14 invalid feed, U15 other feed error.
-- `NativeCelikomWebPanel.java`: мгновенная реакция кнопки, watchdog 28 секунд, U16 missing callback, U17 bridge error.
-- `test_a1_498_ota_diagnostics.py`
+- `NativeOwnerUpdateCenter.java`: U01 разделён на конкретные причины package/signingInfo/signer-count/digest/certificate; U11 TLS, U12 DNS, U13 timeout, U14 JSON/manifest, U15 HTTP status/I/O. Logcat `CELIKOM_OTA` фиксирует безопасные этапы без секретов.
+- `NativeCelikomWebPanel.java`: мгновенная реакция кнопки, watchdog 28 секунд, U16 missing callback, U17 bridge error; добавлены breadcrumbs bridge receive/dispatch/native callback/evaluateJavascript.
+- `test_a1_498_ota_diagnostics.py`: проверки новых subcodes, bridge trace safety и отсутствия payload leakage.
 - `.github/workflows/android-a1-498-ota-diagnostic-check.yml`
 
-В первой реализации watchdog случайно отменялся промежуточным native state `checking`; исправлено в commit `de1becea...`, тест теперь проверяет, что таймер остаётся активным. CI SUCCESS.
+В первой реализации watchdog случайно отменялся промежуточным native state `checking`; исправлено, тест подтверждает, что таймер остаётся активным. Усиленный CI 50750721643 SUCCESS.
 
 **Это только source/diagnostic change. Новая APK не собрана, не подписана и не установлена.**
 
@@ -52,7 +53,7 @@
 2. Разбери полный WebView bridge: injection UPDATE_JS, window.Celikom, dispatch update-check, send(update-state), dialog/pageReady lifecycle. Проверь, не теряется ли native callback.
 3. Проверь локальный signer check на фактическом установленном package. Не ослабляй подпись и не убирай защиту ради «чтобы заработало».
 4. Разведи локальную signer-проблему, TLS/HTTP, JSON parser и UI bridge. Если нужно — расширь безопасные диагностические тесты.
-5. Только когда причина доказана, подготовь подписанную owner-private recovery APK и согласуй с владельцем установку. 24025626 уже опубликована и неизменяема: не пересобирать и не подменять её. Если recovery candidate будет 24025627, для последующего настоящего OTA нужен более высокий stable target, например 24025628; точные версии сначала согласовать и сверить с ledger.
+5. Для фактического выяснения причины понадобится подписанная owner-private diagnostic recovery APK: текущая 24025625 не содержит A1-498 кодов. Существующий A1-497 owner-private build workflow жёстко привязан к другой ветке и versionCode 24025626 — его нельзя запускать как есть или использовать для пересборки опубликованной версии. Подготовить отдельный A1-498 private build path только после согласования версий. 24025626 уже опубликована и неизменяема. Предлагаемый diagnostic recovery — 24025627; последующий stable target должен быть выше установленной recovery (минимум 24025628, если не понадобится отдельная приватная fix-сборка). Точные версии сначала согласовать с владельцем и сверить с ledger.
 6. Не создавай production promotion request и не меняй публичный manifest до технической готовности и отдельного GO владельца.
 7. После исправления проведи настоящий OTA и device QA: аккаунт/данные, воспроизведение, Stop/Start, «Моя волна», фон.
 8. Не трогай музыку, Stop/Start, «Мою волну», Windows, оплату, расширение и остальное приложение. Не merge PR #158 и не закрывай задачу до реального OTA.
