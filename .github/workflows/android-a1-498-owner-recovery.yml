@@ -84,7 +84,8 @@ jobs:
           updater=(root/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text()
           gradle=(root/"exit-callsite-witness-module/app/build.gradle.kts").read_text()
           assert "new ApkVerifier.Builder(apk).build().verify()" in updater
-          assert 'implementation("com.android.tools.build:apksig:8.9.2")' in gradle
+          assert 'implementation(files(apksignerJar))' in gradle
+          assert 'build-tools/35.0.0/lib/apksigner.jar' in gradle
           assert "getPackageInfo(PACKAGE,signingFlag())" not in updater
           print("A1_498_DIRECT_APK_SIGNATURE_SOURCE_GATE_PASS")
           PY
