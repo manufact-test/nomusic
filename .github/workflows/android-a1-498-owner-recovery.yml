@@ -95,6 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
+          echo A1_498_SOURCE_FETCH_PERMISSION_SCOPE=SCOPED_TO_SOURCE_DOWNLOAD_JOB
           gh --version
           gh api "repos/$GITHUB_REPOSITORY/releases/442137464" > "$RUNNER_TEMP/a1-498-source-release.json"
           python3 - "$RUNNER_TEMP/a1-498-source-release.json" <<'PY'
