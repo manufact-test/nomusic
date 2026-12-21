@@ -97,7 +97,8 @@ def main():
     for needle in (
         'BUILD_ID="A1498_R2_20261221"',
         'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
-        'ExitCallsiteWitness.emitCustomerSongStatusTrace',
+        'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
+        '"emitCustomerSongStatusTrace"',
         'pathClass(candidate)',
         'pathClass(apk.getPath())',
         'diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label)',
