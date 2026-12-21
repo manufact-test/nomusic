@@ -56,10 +56,6 @@ jobs:
           assert set(paths)==allow, ('A1498_SCOPE_VIOLATION',paths)
           print('A1498_FROZEN_AUDIO_AND_SERVER_SCOPE_PASS',len(paths))
           PY
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-          cache-disabled: true
       - name: Validate updater diagnostics and compile the OTA verifier
         run: |
           set -Eeuo pipefail
@@ -77,8 +73,12 @@ jobs:
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_ota_diagnostics.py' -v
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_prebuild_gate.py' -v
           printf 'y\n%.0s' {1..100} | sdkmanager --licenses >/dev/null
-          sdkmanager --install --sdk_root="$ANDROID_HOME" 'platforms;android-35' >/dev/null
-          timeout 180s gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:compileA1498OtaVerifier --no-daemon --no-build-cache --console=plain --info --stacktrace
-          compiled=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/a1-498-ota-verifier-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class
-          test -s "$compiled"
+          sdkmanager --install --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar"
+          test -s "$apksigner"
+          jar tf "$apksigner" | grep -q '^com/android/apksig/ApkVerifier.class$'
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java
+          mkdir -p "$RUNNER_TEMP/a1-498-classes"
+          javac --release 17 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-35/android.jar:$apksigner" -d "$RUNNER_TEMP/a1-498-classes" "$src"
+          test -s "$RUNNER_TEMP/a1-498-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"
           echo A1498_OTA_SOURCE_ONLY_TESTS_PASS_VERIFIER_COMPILES_NOT_FULL_MODULE_NOT_APK_NOT_PHONE_ACCEPTED
