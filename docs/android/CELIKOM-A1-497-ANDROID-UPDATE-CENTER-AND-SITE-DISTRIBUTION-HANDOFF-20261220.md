@@ -1,41 +1,13 @@
-## CURRENT VERIFIED STATE — 21.12.2026: 100.2 privately staged; owner approval pending
+## CURRENT VERIFIED STATE — 21.12.2026: CELIKOM 100.2 published to stable; HONOR 50 OTA test pending
 
-- Stable baseline: Android 24025629 = CELIKOM 100.1, installed on HONOR 50 after the first confirmed in-app OTA from 24025628.
-- A1-499 candidate: Android versionCode 24025630 = CELIKOM 100.2. Build 50829337605 and independent manifest verification 50835176887 both passed.
+- Stable baseline installed on HONOR 50: Android 24025629 = CELIKOM 100.1. New public stable: Android 24025630 = CELIKOM 100.2.
+- Build 50829337605 and independent manifest verification 50835176887 both passed.
 - Exact signed APK SHA-256: cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62; size 72,536,102 bytes; persistent owner signer unchanged.
 - PR #158 is merged into main (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). MAIN/GOLD 24025620 remains untouched.
-- Floki root private stage passed in maintenance run 50837391670. Exact signature, provenance, SHA and protected owner HTTPS delivery were verified. This did not change the public stable feed.
-- Protected promotion run 50837603541 passed preflight and is waiting for owner approval in android-stable-production. Stable remains 24025629 until that approval and the subsequent root publication.
-- Never install the candidate APK manually. After publication, update the existing HONOR 50 installation only through CELIKOM → Обновления.
-- First-OTA UI caveat: the installed 24025629 still has the old blue/narrow updater progress. The new green full-width progress, compact spacing and installed-version footer become visible after 24025630 is installed.
-- The older release-gate and blocker notes below are historical. This current state and the A1-499 handoff supersede their earlier candidate/baseline status.
-
-### CELIKOM human version mapping
-
-- 24025629 → 100.1
-- 24025630 → 100.2
-- 24025631 → 100.3
-
-Android versionCode remains monotonic and is retained internally for PackageManager/OTA. The user-facing app footer, update message, website release card and new feed versionName use the short CELIKOM version. Legacy numeric manifests remain accepted for compatibility. The publisher package versionName is intentionally preserved.
-
-### A1-499 UI changes
-
-- Compact, consistent vertical spacing across Account, Promo, Benefits, Support and Update panels; the Account-to-Promo gap is reduced.
-- Update status text fills the available card width.
-- Download progress is full-width, rounded and CELIKOM mint-green (#66e0bf → #8fffd2) with a dark track.
-- Bottom-of-panel footer shows the installed CELIKOM version, e.g. Версия CELIKOM 100.2.
-- New app copy: Доступна новая версия 100.2; redundant · Обновление CELIKOM suffix removed from new feed notes.
-
-### Important first-OTA limitation
-
-The currently installed 24025629 contains the old updater UI. During the first download of 24025630, its progress bar will therefore still use the old appearance. The new green full-width progress bar and installed-version footer become visible after 24025630 is installed and will apply to subsequent updates. The old updater can still display the new friendly feed label 100.2 without the redundant suffix.
-
-### Next owner/device gate
-
-After the separate protected owner approval publishes the exact 24025630 candidate, update the existing HONOR 50 installation through CELIKOM → Обновления. Do not manually install the APK, uninstall CELIKOM or clear data. Confirm the system install permission if Android asks for it. Then check account/data retention, playback, Stop/Start, and reproduce the My Wave pause → screen lock → reopen sequence. Export a fresh diagnostic and compare whether the loading/status symptom recurs. No causal claim before that test.
-
-No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed in A1-499.
----
+- Owner deployment approval 50837603541 succeeded. Floki root publication 50839844626 succeeded: exact signature, private HTTPS receipt, GitHub approval, public stable feed and APK bytes were independently verified. Final log: A1_499_STABLE_PROMOTION_100_2_PASS.
+- Stable feed is now 24025630 / 100.2. Never install the APK manually. The required device acceptance test is only through CELIKOM → Обновления → Проверить обновления → Скачать и установить on the existing HONOR 50 installation.
+- First download uses the old blue/narrow progress UI from installed 100.1; the new green full-width progress and compact UI are visible after 100.2 is installed.
+- Older release-gate and blocker notes below are historical. This current state supersedes their earlier candidate/baseline status.
 
 ## CURRENT VERIFIED STATE — 21.12.2026: REAL OTA SUCCESS ON HONOR 50 (24025628 → 24025629)
 
