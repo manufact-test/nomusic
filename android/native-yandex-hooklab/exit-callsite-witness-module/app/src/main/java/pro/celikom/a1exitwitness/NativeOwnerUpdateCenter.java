@@ -65,13 +65,34 @@ final class NativeOwnerUpdateCenter {
             if(manager!=null)manager.remove(id);
         }
     }
+    // Do not collapse local signature errors, HTTPS errors and invalid release
+    // metadata into one indistinguishable message. Does not expose sensitive data.
+    static String checkFailureMessage(String phase, Exception failure) {
+        if("signature".equals(phase))
+            return "Проверка обновлений заблокирована: не удалось подтвердить подпись CELIKOM (U01).";
+        if(failure instanceof javax.net.ssl.SSLException)
+            return "Ошибка защищённого соединения с сервером обновлений (U11).";
+        if(failure instanceof java.net.UnknownHostException)
+            return "Не удаётся найти сервер обновлений (U12).";
+        if(failure instanceof java.net.SocketTimeoutException)
+            return "Сервер обновлений не ответил вовремя (U13).";
+        if(failure instanceof SecurityException || failure instanceof org.json.JSONException)
+            return "Сервер вернул неподходящие данные обновления (U14).";
+        return "Не удалось получить обновление с сервера (U15).";
+    }
     void check() {
-        if(busy||closed)return;
+        if(closed)return;
+        if(busy){
+            report("checking","Проверка обновлений уже выполняется…",0,0);
+            return;
+        }
         busy=true;
         report("checking","Проверяем обновления…",0,0);
         IO.execute(()->{
+            String phase="signature";
             try {
                 ensureSigner(app);
+                phase="feed";
                 Offer next=readOffer(app);
                 if(closed)return;
                 offer=next;
@@ -80,7 +101,10 @@ final class NativeOwnerUpdateCenter {
                     (next.notes.isEmpty()?"":" · "+next.notes),next.code,0);
             }catch(Exception failure){
                 offer=null;
-                report("error","Не удалось проверить обновления. Попробуйте позже.",0,0);
+                // Class and stage only: never log URLs, tokens, user identifiers or bodies.
+                android.util.Log.w("CELIKOM_OTA","check phase="+phase+
+                    " type="+failure.getClass().getSimpleName());
+                report("error",checkFailureMessage(phase,failure),0,0);
             }finally{busy=false;}
         });
     }
