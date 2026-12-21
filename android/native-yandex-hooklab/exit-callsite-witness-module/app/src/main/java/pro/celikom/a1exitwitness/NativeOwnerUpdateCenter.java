@@ -35,6 +35,8 @@ final class NativeOwnerUpdateCenter {
     private static final String FEED="https://"+HOST+"/updates/android/a1-stable.json";
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
+    // Unique marker for this same-version diagnostic rebuild; versionCode remains 24025628.
+    private static final String BUILD_ID="A1498_R2_20261221";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
@@ -67,11 +69,38 @@ final class NativeOwnerUpdateCenter {
 
     NativeOwnerUpdateCenter(Activity host,Events events) {
         this.host=host;this.app=host.getApplicationContext();this.events=events;
+        diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID);
+    }
+    /**
+     * Persist only fixed, privacy-safe OTA stages through the existing diagnostic session.
+     * The same events remain visible in Logcat, but the owner export is now authoritative.
+     */
+    static void diagnostic(String stage,String outcome,String reason) {
+        String s=diagnosticToken(stage),o=diagnosticToken(outcome),r=diagnosticToken(reason);
+        try {
+            NativeCurrentSongStatusTrace.Context context=
+                ExitCallsiteWitness.customerSongStatusTraceContext(
+                    0L,null,0L,0L,null,0L,0L,0L,null,false,
+                    android.os.SystemClock.elapsedRealtime());
+            ExitCallsiteWitness.emitCustomerSongStatusTrace(
+                context,"OTA_"+s,o,0L,r);
+        } catch(Throwable ignored) { }
+        try {
+            android.util.Log.i("CELIKOM_OTA",
+                "build="+BUILD_ID+" stage="+s+" outcome="+o+" reason="+r);
+        } catch(Throwable ignored) { }
+    }
+    private static String diagnosticToken(String value) {
+        if(value==null)return "NONE";
+        String token=value.toUpperCase(Locale.ROOT);
+        return token.matches("[A-Z0-9_]{1,32}")?token:"OTHER";
     }
     private void report(String state,String message,long code,int percent) {
+        diagnostic("NATIVE_REPORT",state,"UI_QUEUE");
         UI.post(()->{if(!closed)events.update(state,message,code,percent);});
     }
     void close() {
+        diagnostic("CENTER","CLOSED","PANEL_DISMISSED");
         closed=true;
         offer=null;
         long id=activeDownload;
@@ -149,7 +178,9 @@ final class NativeOwnerUpdateCenter {
     }
     void check() {
         if(closed)return;
+        diagnostic("CHECK","START","USER_ACTION");
         if(busy){
+            diagnostic("CHECK","SKIPPED","ALREADY_BUSY");
             report("checking","Проверка обновлений уже выполняется…",0,0);
             return;
         }
@@ -158,14 +189,18 @@ final class NativeOwnerUpdateCenter {
         IO.execute(()->{
             String phase="signature";
             try {
+                diagnostic("CHECK_PHASE","START","SIGNATURE");
                 android.util.Log.i("CELIKOM_OTA","check phase=signature started");
                 ensureSigner(app);
+                diagnostic("CHECK_PHASE","PASS","SIGNATURE");
                 android.util.Log.i("CELIKOM_OTA","check phase=signature passed");
                 phase="feed";
+                diagnostic("CHECK_PHASE","START","FEED");
                 android.util.Log.i("CELIKOM_OTA","check phase=feed started");
                 Offer next=readOffer(app);
                 if(closed)return;
                 offer=next;
+                diagnostic("CHECK_RESULT",next==null?"LATEST":"AVAILABLE","FEED_COMPLETED");
                 android.util.Log.i("CELIKOM_OTA","check phase=feed completed outcome="+
                     (next==null?"latest":"available"));
                 if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
@@ -173,9 +208,11 @@ final class NativeOwnerUpdateCenter {
                     (next.notes.isEmpty()?"":" · "+next.notes),next.code,0);
             }catch(Exception failure){
                 offer=null;
+                String reason=failureReason(phase,failure);
+                diagnostic("CHECK_FAILURE",phase,reason);
                 // Fixed stage/reason/type only: no URL, certificate digest, account or response body.
                 android.util.Log.w("CELIKOM_OTA","check phase="+phase+
-                    " reason="+failureReason(phase,failure)+
+                    " reason="+reason+
                     " type="+failure.getClass().getSimpleName());
                 report("error",checkFailureMessage(phase,failure),0,0);
             }finally{busy=false;}
@@ -320,23 +357,38 @@ final class NativeOwnerUpdateCenter {
      */
     private static ApplicationInfo systemApplicationInfo(String packageName)throws Exception{
         try{
+            diagnostic("SYSTEM_PM","START","SERVICE_MANAGER");
             Class<?> serviceManager=Class.forName("android.os.ServiceManager");
             Object binder=hiddenApiInvoke(serviceManager,null,"getService","package");
-            if(binder==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            if(binder==null){
+                diagnostic("SYSTEM_PM","FAIL","SERVICE_MISSING");
+                throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            }
+            diagnostic("SYSTEM_PM","PASS","SERVICE_PRESENT");
             Class<?> stub=Class.forName("android.content.pm.IPackageManager$Stub");
             Object ipm=hiddenApiInvoke(stub,null,"asInterface",binder);
-            if(ipm==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            if(ipm==null){
+                diagnostic("SYSTEM_PM","FAIL","INTERFACE_MISSING");
+                throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            }
+            diagnostic("SYSTEM_PM","PASS","INTERFACE_READY");
             Class<?> ipmClass=Class.forName("android.content.pm.IPackageManager");
             int userId=Process.myUid()/100000;
             Object raw=Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU
                 ?hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0L,userId)
                 :hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0,userId);
-            if(!(raw instanceof ApplicationInfo))
+            if(!(raw instanceof ApplicationInfo)){
+                diagnostic("SYSTEM_PM","FAIL","APPLICATION_INFO_MISSING");
                 throw new SignerFailure("PACKAGE_INFO_MISSING");
-            return (ApplicationInfo)raw;
+            }
+            ApplicationInfo result=(ApplicationInfo)raw;
+            diagnostic("SYSTEM_PM","PASS",PACKAGE.equals(result.packageName)
+                ?"PACKAGE_MATCH":"PACKAGE_MISMATCH");
+            return result;
         }catch(SignerFailure failure){
             throw failure;
         }catch(Exception failure){
+            diagnostic("SYSTEM_PM","FAIL","LOOKUP_EXCEPTION");
             throw new SignerFailure("SYSTEM_PACKAGE_LOOKUP_FAILED",failure);
         }
     }
@@ -345,38 +397,84 @@ final class NativeOwnerUpdateCenter {
         return normalized.contains("/cache/lspatch/origin/")
             ||normalized.endsWith("/origin.apk");
     }
+    private static String pathClass(String path){
+        if(path==null||path.trim().isEmpty())return "EMPTY";
+        String normalized=path.replace(File.separatorChar,'/');
+        if(isLspatchOriginPath(normalized))return "LSPATCH_ORIGIN";
+        if(normalized.startsWith("/data/app/"))return "DATA_APP";
+        if(normalized.startsWith("/mnt/expand/"))return "EXPAND_APP";
+        return "OTHER";
+    }
+    private static String fileState(File file){
+        try{
+            if(file==null||!file.exists())return "MISSING";
+            if(!file.isFile())return "NOT_FILE";
+            if(!file.canRead())return "NOT_READABLE";
+            long length=file.length();
+            if(length<=0L)return "EMPTY";
+            if(length>MAX_BYTES)return "TOO_LARGE";
+            return "READABLE_VALID";
+        }catch(SecurityException denied){return "DENIED";}
+    }
     private static File installedApkFile(Context ctx)throws Exception{
         if(!PACKAGE.equals(ctx.getPackageName()))
             throw new SignerFailure("PACKAGE_NAME");
+        ApplicationInfo processInfo=ctx.getApplicationInfo();
+        diagnostic("PROCESS_SOURCE_DIR","OBSERVED",pathClass(processInfo.sourceDir));
+        diagnostic("PROCESS_PUBLIC_SOURCE_DIR","OBSERVED",pathClass(processInfo.publicSourceDir));
         ApplicationInfo info=systemApplicationInfo(PACKAGE);
         if(info==null||!PACKAGE.equals(info.packageName))
             throw new SignerFailure("PACKAGE_INFO_MISSING");
+        String[] labels={"SOURCE_DIR","PUBLIC_SOURCE_DIR"};
         String[] paths={info.sourceDir,info.publicSourceDir};
         boolean hasPath=false,shadowed=false;
         SignerFailure lastInvalid=null;
-        for(String candidate:paths){
-            if(candidate==null||candidate.trim().isEmpty())continue;
+        for(int i=0;i<paths.length;i++){
+            String candidate=paths[i],label=labels[i];
+            if(candidate==null||candidate.trim().isEmpty()){
+                diagnostic("PATH_"+label+"_RAW","OBSERVED","EMPTY");
+                continue;
+            }
             hasPath=true;
+            diagnostic("PATH_"+label+"_RAW","OBSERVED",pathClass(candidate));
             final File apk;
             try{
                 apk=new File(candidate).getCanonicalFile();
             }catch(IOException failure){
+                diagnostic("PATH_"+label+"_CANONICAL","FAIL","CANONICALIZE_IO");
                 lastInvalid=new SignerFailure("INSTALLED_APK_PATH_MISSING",failure);
                 continue;
             }
+            String canonicalClass=pathClass(apk.getPath());
+            diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",canonicalClass);
             if(isLspatchOriginPath(apk.getPath())){
+                diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label);
                 shadowed=true;
                 continue;
             }
+            diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk));
             try{
-                return checkedApkFile(apk);
+                File checked=checkedApkFile(apk);
+                diagnostic("APK_FILE_CHECK","PASS",label);
+                return checked;
             }catch(SignerFailure invalid){
+                diagnostic("APK_FILE_CHECK","FAIL",failureReason("signature",invalid));
                 lastInvalid=invalid;
             }
         }
-        if(shadowed)throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
-        if(lastInvalid!=null)throw lastInvalid;
-        if(!hasPath)throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
+        if(shadowed){
+            diagnostic("PATH_RESULT","FAIL","LSPATCH_ORIGIN");
+            throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
+        }
+        if(lastInvalid!=null){
+            diagnostic("PATH_RESULT","FAIL",failureReason("signature",lastInvalid));
+            throw lastInvalid;
+        }
+        if(!hasPath){
+            diagnostic("PATH_RESULT","FAIL","NO_PATH");
+            throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
+        }
+        diagnostic("PATH_RESULT","FAIL","APK_FILE_INVALID");
         throw new SignerFailure("APK_FILE_INVALID");
     }
     private static File checkedApkFile(File file)throws Exception{
@@ -387,6 +485,7 @@ final class NativeOwnerUpdateCenter {
     }
     /** Verify the APK bytes directly; PackageManager signer results are LSPatch-shadowed. */
     private static String verifyApkSigner(File file)throws Exception{
+        diagnostic("APKSIG","START","APK_BYTES");
         File apk=checkedApkFile(file);
         final ApkVerifier.Result result;
         try{
@@ -394,11 +493,16 @@ final class NativeOwnerUpdateCenter {
         }catch(Exception failure){
             throw new SignerFailure("APK_SIGNATURE_INVALID",failure);
         }
-        if(result==null||!result.isVerified())
+        if(result==null||!result.isVerified()){
+            diagnostic("APKSIG","FAIL","SIGNATURE_INVALID");
             throw new SignerFailure("APK_SIGNATURE_INVALID");
+        }
         final List<X509Certificate> signers=result.getSignerCertificates();
-        if(signers==null||signers.size()!=1)
+        if(signers==null||signers.size()!=1){
+            diagnostic("APKSIG","FAIL","SIGNER_COUNT");
             throw new SignerFailure("SIGNER_COUNT");
+        }
+        diagnostic("APKSIG","PASS","ONE_SIGNER");
         try{
             return hash(signers.get(0).getEncoded());
         }catch(Exception failure){
@@ -406,9 +510,14 @@ final class NativeOwnerUpdateCenter {
         }
     }
     private static void ensureSigner(Context ctx)throws Exception{
+        diagnostic("SIGNER_CHECK","START","INSTALLED_APK");
         if(!PACKAGE.equals(ctx.getPackageName()))throw new SignerFailure("PACKAGE_NAME");
         String actual=verifyApkSigner(installedApkFile(ctx));
-        if(!SIGNER.equals(actual))throw new SignerFailure("CERT_MISMATCH");
+        if(!SIGNER.equals(actual)){
+            diagnostic("SIGNER_CHECK","FAIL","CERT_MISMATCH");
+            throw new SignerFailure("CERT_MISMATCH");
+        }
+        diagnostic("SIGNER_CHECK","PASS","PIN_MATCH");
     }
     private static void verifyArchive(Context ctx,File file,Offer next)throws Exception{
         // Metadata only: PackageManager may rewrite signature fields under LSPatch.
@@ -437,6 +546,7 @@ final class NativeOwnerUpdateCenter {
         http.setRequestProperty("Accept-Encoding","identity");
         try {
             int httpStatus=http.getResponseCode();
+            diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus);
             android.util.Log.i("CELIKOM_OTA","feed HTTP status="+httpStatus);
             if(httpStatus!=200)throw new HttpStatusFailure(httpStatus);
             ByteArrayOutputStream data=new ByteArrayOutputStream();
@@ -453,7 +563,10 @@ final class NativeOwnerUpdateCenter {
                     ||!SIGNER.equals(j.getString("signerSha256")))
                 throw new SecurityException("untrusted feed");
             long code=j.getLong("versionCode");
-            if(code<=installed(ctx))return null;
+            if(code<=installed(ctx)){
+                diagnostic("FEED_RESULT","LATEST","NOT_NEWER");
+                return null;
+            }
             long bytes=j.getLong("sizeBytes");
             String version=j.getString("versionName");
             String sha=j.getString("apkSha256").toLowerCase(Locale.ROOT);
@@ -466,6 +579,7 @@ final class NativeOwnerUpdateCenter {
                     ||j.getInt("minSdk")>Build.VERSION.SDK_INT
                     ||!url.equals("https://"+HOST+"/releases/android/a1/"+code+"-"+sha+".apk"))
                 throw new SecurityException("invalid release");
+            diagnostic("FEED_RESULT","AVAILABLE","VALID_MANIFEST");
             return new Offer(code,bytes,version,url,sha,notes);
         }finally{http.disconnect();}
     }
