@@ -87,6 +87,106 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('diagnostic("SIGNER_CHECK","PASS",actual)',UPDATER)
         self.assertNotIn('diagnostic("APKSIG","PASS",actual)',UPDATER)
 
+    def test_mobile_owner_panels_use_compact_top_spacing_and_full_width_update_status(self):
+        match = re.search(r'(?m)^    private static final String MOBILE_CSS = ("(?:\\\\.|[^"\\\\])*");
+        for needle in ('bridge update-check received',
+                       'bridge update-check dispatched',
+                       'dispatch update-check accepted',
+                       'dispatch update-check skipped reason=panel-not-ready',
+                       'callback queued state=',
+                       'callback evaluateJavascript started',
+                       'callback evaluateJavascript completed',
+                       'callback skipped reason=panel-not-ready',
+                       'callback skipped reason=panel-not-ready-at-dispatch'):
+            self.assertIn(needle,WEB,needle)
+        self.assertNotIn('Log.i("CELIKOM_OTA",payload)',WEB)
+        self.assertNotIn('Log.w("CELIKOM_OTA",payload)',WEB)
+        self.assertNotIn('Log.i("CELIKOM_OTA",email)',WEB)
+        self.assertNotIn('Log.i("CELIKOM_OTA",password)',WEB)
+
+    def test_still_pins_exact_signed_stable_and_never_uses_owner_api(self):
+        for needle in ('/updates/android/a1-stable.json',
+                       'pro.celikom.yandex.nativeclonelab',
+                       '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf',
+                       'verifyArchive(app,staging,target);', 'if(!trusted(target.url))',
+                       'http.setInstanceFollowRedirects(false)'):
+            self.assertIn(needle,UPDATER,needle)
+        for forbidden in ('/a1-owner.json','ownerAuthorization','/downloads/android/a1-owner'):
+            self.assertNotIn(forbidden,UPDATER,forbidden)
+
+    def test_button_reports_action_even_before_native_response(self):
+        m=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
+        self.assertIsNotNone(m)
+        script=json.loads(m.group(1))
+        self.assertIn('status.textContent="Проверяем наличие обновлений…";',script)
+        self.assertIn('Нет ответа от проверки обновления',script)
+        self.assertIn('button.disabled=false',script)
+        runtime=r"""
+const vm=require('vm'), assert=require('assert'), fs=require('fs');
+const src=fs.readFileSync(0,'utf8');
+const handlers={}, actions=[], timeouts={};
+let tid=0, prev=0;
+function element(){return {hidden:false,disabled:false,textContent:'',value:0,handlers:{},addEventListener(event,fn){this.handlers[event]=fn;}};}
+const status=element(), button=element(), download=element(),progress=element();
+const section={open:false,querySelector(sel){return {'[data-update-note]':status,'[data-update-check]':button,'[data-update-download]':download,'[data-update-progress]':progress}[sel];},addEventListener(name,fn){handlers[name]=fn;}};
+const window={Celikom:{post(action,body){actions.push({action,body});}},celikomNativeResult(name,data){prev++;}};
+const ctx={window,document:{querySelector(sel){return sel==='[data-update-panel]'?section:null;}},setTimeout(fn,ms){timeouts[++tid]=fn;return tid;},clearTimeout(id){delete timeouts[id];}};
+vm.runInNewContext(src,ctx,{timeout:1000});
+button.handlers.click();
+assert.match(status.textContent,/Проверяем/);
+assert.strictEqual(button.disabled,true);
+assert.strictEqual(actions[0].action,'update-check');
+window.celikomNativeResult('update-state',{state:'checking',message:'Проверяем…'});
+assert.strictEqual(button.disabled,true);
+assert.ok(timeouts[tid],'checking response must not cancel the no-response watchdog');
+window.celikomNativeResult('update-state',{state:'error',message:'Ошибка подписи CELIKOM (U01)'});
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U01/);
+window.celikomNativeResult('other',{});
+assert.strictEqual(prev,1);
+button.handlers.click();
+assert.match(status.textContent,/Проверяем/);
+assert.strictEqual(button.disabled,true);
+window.celikomNativeResult('update-state',{state:'checking',message:'Проверяем…'});
+const latest=tid;timeouts[latest]();
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U16/);
+button.handlers.click();
+window.Celikom.post=()=>{throw new Error('bridge unavailable');};
+button.handlers.click();
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U17/);
+console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
+"""
+        p=subprocess.run(["node","-e",runtime],input=script,text=True,capture_output=True,timeout=10)
+        self.assertEqual(p.returncode,0,p.stderr)
+        self.assertIn("A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS",p.stdout)
+if __name__=="__main__":unittest.main()
+, WEB)
+        self.assertIsNotNone(match, "MOBILE_CSS Java string must remain parseable")
+        css = json.loads(match.group(1))
+        for selector in ('[data-update-panel][open]',
+                         '[data-auth-panel][open]',
+                         '[data-support-panel][open]',
+                         '[data-auth-promo-panel][open]'):
+            self.assertIn(selector, css)
+        self.assertIn('gap:4px!important', css)
+        self.assertIn('[data-update-panel] > .support-content', css)
+        self.assertIn('[data-support-panel] > .support-content', css)
+        self.assertIn('padding-top:6px!important', css)
+        self.assertIn('[data-auth-panel] > .account-content', css)
+        self.assertIn('padding-top:2px!important', css)
+        self.assertIn('[data-auth-promo-panel] > form', css)
+        self.assertIn('margin-top:4px!important', css)
+        status = re.search(r'\\[data-update-panel\\] \\[data-update-note\\]\\s*\\{([^}]*)\\}', css)
+        self.assertIsNotNone(status, "update status must have a dedicated full-width rule")
+        for declaration in ('width:100%!important', 'max-width:none!important',
+                            'justify-self:stretch!important', 'text-wrap:wrap!important',
+                            'overflow-wrap:normal!important', '-webkit-hyphens:none!important'):
+            self.assertIn(declaration, status.group(1))
+        # Benefits/friends spacing was already accepted and must remain untouched.
+        self.assertNotIn('[data-benefits-panel][open]', css)
+
     def test_native_bridge_trace_is_safe_and_scoped(self):
         for needle in ('bridge update-check received',
                        'bridge update-check dispatched',
