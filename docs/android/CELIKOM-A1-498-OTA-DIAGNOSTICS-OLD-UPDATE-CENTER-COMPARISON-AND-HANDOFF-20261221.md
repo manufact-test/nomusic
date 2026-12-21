@@ -71,7 +71,7 @@ UI работает через мост:
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
-- APK source/workflow commit для последней исправленной recovery: `f9ea9df1635d41d3c69d4185c0fc353e94841bc5`; signed APK provenance binds exactly to this source commit. Subsequent commits may be docs-only; recheck actual branch HEAD before code changes. Subsequent commits may be docs-only; recheck current branch HEAD before more changes.
+- APK source/workflow commit для последней исправленной recovery: `f9ea9df1635d41d3c69d4185c0fc353e94841bc5`; signed APK provenance binds exactly to this source commit. Subsequent commits may be docs-only; recheck actual branch HEAD before code changes.
 - Диагностический source/test commit: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
 - Direct signer verification fix: `6a4663b46b0779198f45fcf50c30343b6b3aa3e7`.
 - Pinned SDK apksigner runtime dependency: `6fad215d228a2cd8d5a253a978e03bb5555a7a51`.
@@ -79,17 +79,16 @@ UI работает через мост:
 
 Изменения разделены на product diagnostics и owner-private build support:
 1. `NativeOwnerUpdateCenter.java` — signer проверки установленного и загруженного APK переведены с PackageManager signingInfo на прямую криптографическую проверку APK через `ApkVerifier`. Для установленного пакета используется `systemApplicationInfo(PACKAGE)`: прямой Binder запрос к системному `IPackageManager` с `HiddenApiBypass 6.1`, чтобы получить outer `base.apk`, а не LSPatch `cache/lspatch/origin`. Package/version metadata, HTTPS manifest, SHA-256 и системный PackageInstaller остаются проверяемыми.
-2. `app/build.gradle.kts` — добавлен локальный runtime dependency на pinned SDK `build-tools/35.0.0/lib/apksigner.jar`; в нём находится `com.android.apksig.ApkVerifier`. Source CI компилирует updater против этого jar; фактическое попадание классов в DEX проверит только следующая private recovery build.
+2. `app/build.gradle.kts` — runtime dependencies: локальный pinned SDK `build-tools/35.0.0/lib/apksigner.jar` с `com.android.apksig.ApkVerifier` и `org.lsposed.hiddenapibypass:hiddenapibypass:6.1` (совместим с compileSdk 35). Source-only javac gate использует reflection helper, а полная Gradle-сборка включает HiddenApiBypass в module DEX.
 3. `test_a1_497_private_owner_update.py`, `test_a1_498_ota_diagnostics.py`, `test_a1_498_prebuild_gate.py` — regression tests запрещают PackageManager signer spoof path и фиксируют direct Apksig verifier.
 4. `NativeCelikomWebPanel.java` — кнопка сразу реагирует, watchdog 28 секунд не снимается промежуточным `checking`; безопасные breadcrumbs Bridge receive/dispatch, native callback и `evaluateJavascript`. U01-CERT screenshot confirms callback reaches UI.
 5. Owner-private build support: `owner_2025_lspatch2_namespaced_clone_arm13.py` (разрешён только branch/version 24025628), `owner_phone_diagnostic_artifact.py` (artifact label 428), `test_owner_build_only_artifact.py`, `a1_498_prebuild_gate.py`, `test_a1_498_prebuild_gate.py` и `.github/workflows/android-a1-498-owner-recovery.yml`.
 6. Private build workflow сначала получает и проверяет pinned XAPK в отдельном scoped source-fetch job; ARM64 build job имеет только `contents:read`. Итог загружается только как private Actions Artifact. Stable manifest/release не меняются.
 7. Scope gate проверяет точный allowlist путей и неизменность frozen audio core. Музыкальная система и аудиоядро не менялись.
-8. Source-only CI [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) SUCCESS: 15 regression tests, scope/audio freeze и Java compile against pinned SDK apksigner.jar. Owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) SUCCESS. Full module DEX packaging/runtime pending; следующий owner build должен подтвердить наличие Apksig в DEX.
+8. Latest source-only/regression CI [50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051) SUCCESS. Full private recovery build [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045) confirms DEX packaging of `ApkVerifier`, `getSignerCertificates` and `HiddenApiBypass`. Device runtime and OTA remain pending.
 
 Коды диагностики:
 - **U01-PKG / U01-NOT-FOUND / U01-LOOKUP / U01-INFO** — package identity или путь к установленному приложению;
-- **U01-SYSTEM / U01-SYSTEM-LOOKUP** — системный PackageManager Binder service недоступен или не удалось получить системные ApplicationInfo;
 - **U01-SYSTEM / U01-SYSTEM-LOOKUP** — системный PackageManager Binder service недоступен или не удалось получить системные ApplicationInfo;
 - **U01-APK-PATH / U01-APK-SOURCE / U01-APK-FILE / U01-APK-SIGNATURE** — нельзя прочитать внешний установленный APK или криптографически проверить его подпись;
 - **U01-SIGNER-COUNT / U01-DIGEST / U01-CERT / U01-OTHER** — неверное число signer-сертификатов, ошибка digest или реальное несовпадение signer после прямой проверки APK;
