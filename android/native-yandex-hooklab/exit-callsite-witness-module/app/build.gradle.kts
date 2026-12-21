@@ -48,6 +48,10 @@ android {
     packaging { resources { merges += "META-INF/xposed/*" } }
 }
 dependencies {
+    // Verify the actual installed/downloaded APK bytes. LSPatch level-2
+    // PackageManager signature substitution must never be treated as the
+    // CELIKOM outer APK signer.
+    implementation("com.android.tools.build:apksig:8.9.2")
     compileOnly("io.github.libxposed:api:102.0.0")
     // Exact source-level signed #120 shapes are compile-time placeholders.
     // These synthetic fixtures MUST NOT be present in CELIKOM's APK.
