@@ -1,3 +1,11 @@
+## 21.12.2026 — A1-498 private recovery 24025628 BUILT, signed and verified
+
+- Workflow [50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621) — **SUCCESS**. Source commit `c3a4a03207fab595380f39fcca65347a9179843f`; private Actions Artifact ID `17422787224`, name `celikom-a1-498-24025628-owner-private-recovery`.
+- APK: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025628`; versionName `2025.10.4 #120.1gpr`; size `72,527,910` bytes; SHA-256 `7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898`.
+- Signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; signer provenance `PERSISTENT_OWNER_SIGNER`; signer verified; install mode `UPDATE_EXISTING`; fresh install unauthorized. Owner and installed-compatibility expected fingerprints now use the same verified owner certificate variable.
+- Native module DEX contains `com/android/apksig/ApkVerifier`, `getSignerCertificates`, native updater, WebPanel and diagnostic strings. APK signature/package/version/size/hash, artifact ZIP and SHA256SUMS verified by CI; local ZIP test and APK SHA recheck PASS.
+- No owner phone touched by CI. Native runtime, OTA, account/data retention, audio, Stop/Start, «Моя волна» and background are **NOT TESTED**. Public stable manifest remains 24025626; no public release or manifest mutation. Next stable target remains 24025629 after HONOR 50 recovery test and separate release approval.
+
 ## 21.12.2026 — A1-498 24025628 first build attempt safely blocked by mismatched configured fingerprint
 
 - Workflow [50763301732](https://github.com/manufact-test/nomusic/actions/runs/50763301732): exact-scope gate, regression tests, pinned XAPK SHA, native module build and DEX packaging of `ApkVerifier` all PASS.
