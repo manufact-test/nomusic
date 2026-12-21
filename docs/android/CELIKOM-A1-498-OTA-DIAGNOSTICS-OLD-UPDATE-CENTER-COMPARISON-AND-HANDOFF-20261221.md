@@ -139,16 +139,15 @@ Owner-private build run 50754473174 собрал и подписал recovery AP
 ## 6. Задание следующему чату
 
 1. Начать с этого документа и трёх A1-497 документов; сверить реальный HEAD ветки A1-498 и последний CI.
-2. Изучить старый `UpdateCenter.java` и новый `NativeOwnerUpdateCenter.java` рядом. Не переписывать всю систему на старый UI автоматически: понять, где конкретно пропадает запрос/ответ.
-3. Проверить WebView bridge end-to-end: момент инъекции `UPDATE_JS`, доступность `window.Celikom`, dispatch thread, видимость dialog, `send()` guard, JS callback. Добавить тесты/узкие трассировки без персональных данных.
-4. Не возвращаться к PackageManager signer API. LSPatch level 2 подменяет `PackageInfo.signingInfo/signatures`; проверять установленный внешний APK через `getApplicationInfo(PACKAGE,0).sourceDir` + `ApkVerifier`, а staging APK — тем же Apksig verifier. Не отключать LSPatch compatibility и не ослаблять проверку подписи.
-5. Завершить A1-498 source CI: Python regressions, Gradle module compile, подтвердить, что `com/android/apksig/ApkVerifier` и `getSignerCertificates` реально находятся в DEX. Затем проверить branch scope/audio freeze.
-6. Подтвердить точный versionCode recovery в Android App info и факт установки поверх прежнего приложения без uninstall/clear data. На скриншоте виден U01-CERT и «Аккаунт · подключён», но versionCode не отображён.
-7. До новой APK согласовать version chain. Ранее были одобрены 24025627 recovery → 24025628 stable. Если 24025627 уже стоит на HONOR 50, следующий исправленный recovery должен быть выше него; предлагаемая последовательность — **24025628 private recovery → 24025629 stable**. Не менять version allowlist и не запускать сборку до подтверждения владельца. 24025626 immutable, live manifest не менять.
-8. После установки исправленной recovery получить результат локальной проверки, затем проверить Java HTTPS manifest path, SHA/signature verification downloaded APK и системный PackageInstaller. Только после этого готовить стабильный 24025629 и проводить реальный OTA.
-9. После настоящего OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фон. Только затем закрывать A1-497/A1-498.
-8. Не запускать новую production promotion и не менять публичный manifest до root-cause, owner QA и отдельного подтверждения владельца. Тестовые APK выдавать отдельно, как на Windows.
-9. После настоящего OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фон. Только затем закрывать A1-497/A1-498.
+2. Root cause U01-CERT уже найден: LSPatch level 2 подменяет signer-поля в PackageManager. Не возвращать старый `getPackageInfo(..., signingFlag())` / `getPackageArchiveInfo(..., signingFlag())`.
+3. Direct Apksig source fix и Java compile CI уже PASS: [source CI 50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129), [owner validation 50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397). В следующей согласованной private recovery build подтвердить DEX packaging `com/android/apksig/ApkVerifier` и `getSignerCertificates`; только это подтвердит, что runtime verifier попал в module.
+4. Bridge path на HONOR 50 уже доказал прохождение кнопки → native check → callback → UI: на устройстве показан U01-CERT. Не переписывать WebView Bridge без новой device evidence; сохранить regression tests и watchdog.
+5. Подтвердить точный versionCode recovery в Android App info и факт установки поверх прежнего приложения без uninstall/clear data. На скриншоте видны U01-CERT и «Аккаунт · подключён», но versionCode не отображён.
+6. До новой APK согласовать version chain. Ранее были одобрены 24025627 recovery → 24025628 stable. Если 24025627 уже стоит на HONOR 50, предлагаемая следующая последовательность — **24025628 private recovery → 24025629 stable**. Не менять builder allowlist и не запускать сборку до отдельного подтверждения владельца. 24025626 immutable, live manifest не менять.
+7. После согласования собрать private recovery с новым versionCode, тем же package и постоянным signer, UPDATE_EXISTING only. После установки проверить локальную подпись, Java HTTPS manifest path, manifest package/version, SHA и прямую Apksig-проверку downloaded APK. Системный PackageInstaller должен выполнить штатную проверку update compatibility.
+8. Только после этого подготовить stable candidate, получить отдельный GO на публикацию и провести настоящий OTA через кнопку CELIKOM — не вручную через APK installer. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фоновую работу.
+
+Публичный stable manifest не менять и production promotion не запускать без отдельного подтверждения владельца. PR #158 не merge; A1-497/A1-498 не закрывать до настоящего OTA и полного device QA.
 
 ## 7. Запреты и статус
 
