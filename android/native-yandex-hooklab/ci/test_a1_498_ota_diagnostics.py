@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""A1-498: diagnostic-only OTA recovery, never touches the audio path."""
+import json,re,subprocess,unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+SRC=ROOT/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
+WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+
+class RecoverFromSilentOtaCheck(unittest.TestCase):
+    def test_errors_are_classified_without_sensitive_details(self):
+        for needle in ('checkFailureMessage(String phase, Exception failure)',
+                       'String phase="signature";','phase="feed";',
+                       'ensureSigner(app);','Offer next=readOffer(app);',
+                       '"check phase="+phase', 'failure.getClass().getSimpleName()',
+                       'return "Проверка обновлений заблокирована: не удалось подтвердить подпись CELIKOM (U01)."',
+                       'Ошибка защищённого соединения', 'U11','U12','U13','U14','U15'):
+            self.assertIn(needle,UPDATER,needle)
+        self.assertNotIn('failure.printStackTrace(',UPDATER)
+        self.assertNotIn('Log.w("CELIKOM_OTA",failure)',UPDATER)
+
+    def test_still_pins_exact_signed_stable_and_never_uses_owner_api(self):
+        for needle in ('/updates/android/a1-stable.json',
+                       'pro.celikom.yandex.nativeclonelab',
+                       '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf',
+                       'verifyArchive(app,staging,target);', 'if(!trusted(target.url))',
+                       'http.setInstanceFollowRedirects(false)'):
+            self.assertIn(needle,UPDATER,needle)
+        for forbidden in ('/a1-owner.json','ownerAuthorization','/downloads/android/a1-owner'):
+            self.assertNotIn(forbidden,UPDATER,forbidden)
+
+    def test_button_reports_action_even_before_native_response(self):
+        m=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
+        self.assertIsNotNone(m)
+        script=json.loads(m.group(1))
+        self.assertIn('status.textContent="Проверяем наличие обновлений…";',script)
+        self.assertIn('Нет ответа от проверки обновления',script)
+        self.assertIn('button.disabled=false',script)
+        runtime=r"""
+const vm=require('vm'), assert=require('assert'), fs=require('fs');
+const src=fs.readFileSync(0,'utf8');
+const handlers={}, actions=[], timeouts={};
+let tid=0, prev=0;
+function element(){return {hidden:false,disabled:false,textContent:'',value:0,handlers:{},addEventListener(event,fn){this.handlers[event]=fn;}};}
+const status=element(), button=element(), download=element(),progress=element();
+const section={open:false,querySelector(sel){return {'[data-update-note]':status,'[data-update-check]':button,'[data-update-download]':download,'[data-update-progress]':progress}[sel];},addEventListener(name,fn){handlers[name]=fn;}};
+const window={Celikom:{post(action,body){actions.push({action,body});}},celikomNativeResult(name,data){prev++;}};
+const ctx={window,document:{querySelector(sel){return sel==='[data-update-panel]'?section:null;}},setTimeout(fn,ms){timeouts[++tid]=fn;return tid;},clearTimeout(id){delete timeouts[id];}};
+vm.runInNewContext(src,ctx,{timeout:1000});
+button.handlers.click();
+assert.match(status.textContent,/Проверяем/);
+assert.strictEqual(button.disabled,true);
+assert.strictEqual(actions[0].action,'update-check');
+window.celikomNativeResult('update-state',{state:'error',message:'Ошибка подписи CELIKOM (U01)'});
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U01/);
+window.celikomNativeResult('other',{});
+assert.strictEqual(prev,1);
+button.handlers.click();
+assert.match(status.textContent,/Проверяем/);
+assert.strictEqual(button.disabled,true);
+const latest=tid;timeouts[latest]();
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U16/);
+button.handlers.click();
+window.Celikom.post=()=>{throw new Error('bridge unavailable');};
+button.handlers.click();
+assert.strictEqual(button.disabled,false);
+assert.match(status.textContent,/U17/);
+console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
+"""
+        p=subprocess.run(["node","-e",runtime],input=script,text=True,capture_output=True,timeout=10)
+        self.assertEqual(p.returncode,0,p.stderr)
+        self.assertIn("A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS",p.stdout)
+if __name__=="__main__":unittest.main()
