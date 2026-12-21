@@ -46,6 +46,37 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
 
+    def test_resumable_download_and_plain_install_language(self):
+        for needle in ('savedDownloadId(app,target)', 'rememberDownload(app,target,id)',
+                       'downloadStatus(dm,id)', 'openDownloadedFile(id)',
+                       'verifyArchive(app,staging,target);',
+                       'removeObsoleteDownload(app,next)',
+                       'report("ready"', 'report("installing"'):
+            self.assertIn(needle,UPDATER,needle)
+        self.assertIn('Обновление готово. Завершите установку',UPDATER)
+        self.assertNotIn('APK проверена. Подтвердите установку',UPDATER)
+
+    def test_progress_hidden_until_download_and_ready_install_button(self):
+        self.assertIn('[data-update-panel] > .support-content > [data-update-progress][hidden]{display:none!important}',WEB)
+        match=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");
+        match=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
+        self.assertIsNotNone(match)
+        js=json.loads(match.group(1))
+        result=subprocess.run(["node","--check","-"],input=js,text=True,capture_output=True,timeout=20)
+        self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_audio_boundary_is_untouched(self):
+        for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
+                       'NativeOwnerControlPlane','onTrackChanged','song_status'):
+            self.assertNotIn(marker,UPDATER)
+
+if __name__=="__main__":unittest.main()
+,WEB)
+        self.assertIsNotNone(match)
+        js=json.loads(match.group(1))
+        self.assertIn('progress.hidden=state!=="downloading";',js)
+        self.assertIn('state==="ready"?"Установить обновление"',js)
+
     def test_javascript_syntax(self):
         match=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
         self.assertIsNotNone(match)
