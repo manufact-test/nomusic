@@ -24,6 +24,7 @@ OUTPUT_NAME_397 = "CELIKOM-A1-397-SONG-IDENTITY-CORRELATION-REPAIR-HONOR50-20261
 OUTPUT_NAME_402 = "CELIKOM-A1-402-CURRENT-SONG-HONOR50-20261214.apk"
 OUTPUT_NAME_404 = "CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk"
 OUTPUT_NAME_405 = "CELIKOM-A1-405-HONOR50-20261214.apk"
+OUTPUT_NAME_427 = "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -288,7 +289,9 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
         or report.get("independent_clone_owned_account_type_trial_only") is not True
     ):
         raise ValueError("A1_405_ACCOUNT_TYPE_ISOLATION_REQUIRED")
-    if output_version == "405":
+    if output_version == "427":
+        output_name = OUTPUT_NAME_427
+    elif output_version == "405":
         if os.getenv("CELIKOM_A1_BUILD_FLAVOR") != "combined":
             raise ValueError("A1_405_COMBINED_BUILD_FLAVOR_REQUIRED")
         output_name = OUTPUT_NAME_405
