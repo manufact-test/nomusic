@@ -30,6 +30,22 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('Log.w("CELIKOM_OTA",failure)',UPDATER)
         self.assertNotIn('actual+',UPDATER)
 
+    def test_native_bridge_trace_is_safe_and_scoped(self):
+        for needle in ('bridge update-check received',
+                       'bridge update-check dispatched',
+                       'dispatch update-check accepted',
+                       'dispatch update-check skipped reason=panel-not-ready',
+                       'callback queued state=',
+                       'callback evaluateJavascript started',
+                       'callback evaluateJavascript completed',
+                       'callback skipped reason=panel-not-ready',
+                       'callback skipped reason=panel-not-ready-at-dispatch'):
+            self.assertIn(needle,WEB,needle)
+        self.assertNotIn('Log.i("CELIKOM_OTA",payload)',WEB)
+        self.assertNotIn('Log.w("CELIKOM_OTA",payload)',WEB)
+        self.assertNotIn('Log.i("CELIKOM_OTA",email)',WEB)
+        self.assertNotIn('Log.i("CELIKOM_OTA",password)',WEB)
+
     def test_still_pins_exact_signed_stable_and_never_uses_owner_api(self):
         for needle in ('/updates/android/a1-stable.json',
                        'pro.celikom.yandex.nativeclonelab',
