@@ -43,7 +43,12 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertNotIn("gh release create", WORKFLOW)
         self.assertNotIn("gh release upload", WORKFLOW)
         self.assertNotIn("actions/create-release", WORKFLOW)
-        self.assertNotIn("permissions:\\n  contents: write", WORKFLOW)
+        source_job = WORKFLOW.split("  fetch-source-xapk:", 1)[1].split("  build-private-recovery:", 1)[0]
+        build_job = WORKFLOW.split("  build-private-recovery:", 1)[1]
+        self.assertIn("contents: write", source_job)
+        self.assertIn("contents: read", build_job)
+        self.assertNotIn("contents: write", build_job)
+        self.assertIn("actions/download-artifact@v4", build_job)
 
     def test_scope_gate_fails_closed_and_freezes_audio_core(self):
         self.assertIn('BASE = "82757369121a7e31a4005580636275e23dce5ffa"', GATE)
