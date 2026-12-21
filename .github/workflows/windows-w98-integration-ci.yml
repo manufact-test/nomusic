@@ -86,6 +86,10 @@ jobs:
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/windows-71-immutable-backfill.yml"); puts "W229_PROTECTED_BACKFILL_YAML_PASS"'
           bash .github/scripts/tests/windows-71-immutable-root-stage.test.sh
+      - name: Verify Windows 71 public immutable-only historical feed stage
+        run: |
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/windows-71-public-immutable-backfill.yml"); puts "W230_PUBLIC_IMMUTABLE_WORKFLOW_YAML_PASS"'
+          python3 .github/scripts/tests/windows-customer-immutable-71-backfill.test.py
       - name: Validate Hostinger workflow YAML and owner-scoped private gain staging scripts
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/hostinger-deploy.yml"); puts "W98_HOSTINGER_WORKFLOW_YAML_PASS"'
