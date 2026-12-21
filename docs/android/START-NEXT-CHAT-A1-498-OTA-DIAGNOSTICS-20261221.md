@@ -1,3 +1,33 @@
+# CELIKOM — продолжение A1-498: R4 проверена, готовим OTA candidate с UI polish
+
+Привет. Продолжаем CELIKOM. Сначала прочитай главный handoff:
+`docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md`
+
+## Актуальное состояние
+
+- R4 уже установлена на HONOR 50; диагностика `A1498_R4_20261221` разобрана. System signer `PASS / PIN_MATCH`, stable feed HTTP 200, manifest validation PASS, native result `LATEST / NOT_NEWER`, WebView callback completed. Два цикла проверки успешны. Это ещё не OTA download/install.
+- Пользователь попросил включить небольшие правки интерфейса в следующую release candidate и использовать её для проверки настоящего скачивания/установки.
+- UI polish внесён CSS-only в `NativeCelikomWebPanel.java`: текст статуса обновлений растянут на всю доступную ширину; уменьшены верхние отступы раскрытых панелей Updates, Account/login, Support и Promo. Benefits/Friends не менять.
+- Regression test добавлен в `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py`.
+- Branch head `57c3fea141c20a6be440791e83ba0d65af296351`; source-only CI [50798199752](https://github.com/manufact-test/nomusic/actions/runs/50798199752) SUCCESS; owner recovery validate [50798199709](https://github.com/manufact-test/nomusic/actions/runs/50798199709) SUCCESS. APK build jobs в последнем run были skipped.
+- Public stable `24025626` не менялся. `24025629` ещё не собран/не опубликован. PR #158 остаётся Draft/unmerged. Новая верстка ещё не проверена на телефоне.
+
+## Что делать дальше
+
+1. Проверить release build pipeline и точные source/version gates для кандидата `24025629`, используя установленную R4 `24025628` как OTA source.
+2. Подготовить candidate и необходимые проверки. Не менять public stable manifest и не публиковать APK без отдельного явного GO владельца.
+3. После согласования publication провести настоящее обновление через кнопку CELIKOM на HONOR 50 — не устанавливать candidate вручную и не удалять текущую установку/данные.
+4. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фоновую работу.
+
+## Ограничения
+
+- Не трогать audio engine, Yandex hooks, Stop/Start, «Мою волну», Windows, оплату, расширение и другие продукты.
+- Не менять stable `24025626`, не собирать и не публиковать `24025629` до release gate и отдельного GO.
+- PR #158 не merge; MAIN/GOLD Android `24025620` не менять.
+- Не просить владельца повторно присылать уже разобранную R4 диагностику и не предлагать переустановить R4.
+
+---
+
 Привет. Продолжаем CELIKOM — **A1-498: исправить Android Update Center и довести настоящее OTA на HONOR 50**. Не начинай с пересказа. Сначала проверь GitHub run/branch и прочитай главный handoff.
 
 ## Историческая контрольная точка — R3 (диагностика разобрана; повторно не устанавливать)
