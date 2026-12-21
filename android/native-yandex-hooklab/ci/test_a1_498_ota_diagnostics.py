@@ -17,8 +17,12 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
                        'check phase=feed started','feed HTTP status=',
                        'class SignerFailure extends SecurityException',
                        'PACKAGE_NAME','PACKAGE_NOT_FOUND','PACKAGE_LOOKUP_DENIED',
-                       'PACKAGE_INFO_MISSING','SIGNING_INFO_MISSING','SIGNING_INFO_ERROR',
-                       'SIGNER_COUNT','DIGEST_ERROR','CERT_MISMATCH',
+                       'PACKAGE_INFO_MISSING','INSTALLED_APK_PATH_MISSING',
+                       'INSTALLED_APK_PATH_SHADOWED','APK_FILE_INVALID',
+                       'APK_SIGNATURE_INVALID','SIGNER_COUNT','DIGEST_ERROR','CERT_MISMATCH',
+                       'new ApkVerifier.Builder(apk).build().verify()',
+                       'result.isVerified()','result.getSignerCertificates()',
+                       'getApplicationInfo(PACKAGE,0)','info.sourceDir',
                        'new HttpStatusFailure(httpStatus)',
                        'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
                        'U01-SIGNING-INFO','U01-SIGNING-ERROR','U01-SIGNER-COUNT',
@@ -29,6 +33,21 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('failure.getMessage()',UPDATER)
         self.assertNotIn('Log.w("CELIKOM_OTA",failure)',UPDATER)
         self.assertNotIn('actual+',UPDATER)
+        self.assertNotIn('import android.content.pm.Signature;',UPDATER)
+        self.assertNotIn('info.signingInfo.getApkContentsSigners()',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
+        self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())',UPDATER)
+
+    def test_signer_verification_is_independent_of_lspatch_packageinfo_spoof(self):
+        gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('implementation("com.android.tools.build:apksig:8.9.2")',gradle)
+        self.assertIn('getApplicationInfo(PACKAGE,0)',UPDATER)
+        self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
+        self.assertIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),0)',UPDATER)
+        self.assertIn('PackageManager may rewrite signature fields under LSPatch',UPDATER)
+        self.assertNotIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),signingFlag())',UPDATER)
+        self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())',UPDATER)
 
     def test_native_bridge_trace_is_safe_and_scoped(self):
         for needle in ('bridge update-check received',
