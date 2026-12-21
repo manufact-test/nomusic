@@ -1,3 +1,19 @@
+## SUPERSEDING CURRENT STATE — 21.12.2026: 24025629 BUILT + EXACT SIGNED VERIFICATION + PRIVATE SPOOL STAGE
+
+- UI-only polish from A1-498 is included in the release candidate: full-width updater status text and reduced top spacing in Update, Account/login, Support and Promo panels. No audio/player/account backend changes.
+- Candidate APK: `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025629`; size `72,536,102` bytes; SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Exact source commit: `931d9100356fda7ccea0119e665ad077b7a6057c` on `feature/android-main-update-center-20261220`. Build run [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921) — SUCCESS; private artifact ID `17438544384`.
+- Independent APK/manifest/certificate verification run [50804567900](https://github.com/manufact-test/nomusic/actions/runs/50804567900) — SUCCESS; unpublished metadata artifact ID `17438154293`.
+- Owner-only CI spool staging run [50804812803](https://github.com/manufact-test/nomusic/actions/runs/50804812803) — SUCCESS. This is CI-runner staging only, **not Floki root publication and not public release**.
+- Build provenance deliberately states `native_runtime_tested=false`, `audio_or_account_tested=false`, `owner_phone_touched=false`, `binary_published=false`, `product_release=false`. This is expected: the next physical acceptance must be performed on HONOR 50 via in-app OTA.
+- HONOR 50 remains on R4 `24025628`. Candidate `24025629` is the next monotonic version. Public stable manifest remains `24025626`; no public APK/feed/site change has occurred. PR #158 remains Draft/unmerged; MAIN/GOLD `24025620` unchanged.
+- **Important channel rule:** the app has one user-facing stable OTA endpoint, `/updates/android/a1-stable.json`; no private OTA feed exists. To make HONOR 50 see the candidate in-app, `24025629` must be promoted to the public stable channel. That means the update becomes available to all compatible users, not only HONOR 50. No promotion request has been created and no publication is authorized yet.
+
+## Next action — owner decision
+
+Ask the owner to explicitly confirm public stable promotion of exact candidate `24025629` / SHA `59bfccff...`. After confirmation, create `.github/release/android-a1-497-promotion-request.json` with `baseline_24025625_ui_checked=true` and `ota_test_after_promotion=true`; run protected preflight; the owner must approve the `android-stable-production` GitHub environment. Only after that does the Floki root publisher publish the exact preverified bytes and manifest. Then perform the actual HONOR 50 in-app check → download → SHA/signature verification → Android installer. Never install this candidate manually.
+
+---
 # CURRENT STATE — 21.12.2026: R4 DIAGNOSTICS PASS + ANDROID PANEL UI POLISH
 
 **This section supersedes earlier waiting-for-R4 instructions below.**
