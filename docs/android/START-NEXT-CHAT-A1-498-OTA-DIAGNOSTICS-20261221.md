@@ -22,25 +22,21 @@
 
 ## Что происходит
 
-На HONOR 50 установлена 24025625. Публичный stable manifest уже содержит 24025626. Пользователь открыл manifest на том же телефоне в Chrome и прислал скриншот: JSON загрузился по HTTPS, `enabled=true`, `channel=stable`, `versionCode=24025626`, package `pro.celikom.yandex.nativeclonelab`, правильные signer/SHA/size. Значит, Chrome с телефона до manifest добирается.
+До recovery на HONOR 50 была 24025625. Публичный stable manifest по-прежнему содержит 24025626. Пользователь открыл manifest на том же телефоне в Chrome: JSON загрузился по HTTPS, `enabled=true`, `channel=stable`, `versionCode=24025626`, package `pro.celikom.yandex.nativeclonelab`, signer/SHA/size совпадают с опубликованными.
 
-Но внутри CELIKOM ручная проверка по-прежнему выдаёт «Не удалось проверить обновления. Попробуйте позже», кнопка выглядит бездействующей. OTA 24025625 → 24025626 НЕ прошёл. В браузере APK не устанавливать.
-
-Важная находка: source updater в 24025625 и 24025626 один и тот же blob `b1e9f9e4ddb6feaf3cb693daec834ee832faf2e2`. В `NativeOwnerUpdateCenter.check()` локальный `ensureSigner(app)` выполняется до HTTP `readOffer(app)`; все ошибки маскируются одним текстом. Возможно, ошибка возникает до запроса, но это пока не доказано.
+После установки A1-498 diagnostic recovery пользователь прислал скриншот CELIKOM с точным сообщением **U01-CERT**: «Сертификат установленного CELIKOM не совпадает с ожидаемым». Это доказывает, что кнопка, native-проверка и callback до UI работают. Ошибка возникает до HTTP manifest. На экране также «Аккаунт · подключён»; это позитивный признак, но не полная проверка сохранности данных. VersionCode на скриншоте не виден — подтвердить в Android App info, что установлена 24025627 и что она поставлена поверх предыдущей версии без удаления/очистки данных. Реального OTA пока нет.
 
 ## Что уже подготовлено
 
-В A1-498 изменены только:
-- `NativeOwnerUpdateCenter.java`: U01 разделён на конкретные причины package/signingInfo/signer-count/digest/certificate; U11 TLS, U12 DNS, U13 timeout, U14 JSON/manifest, U15 HTTP status/I/O. Logcat `CELIKOM_OTA` фиксирует безопасные этапы без секретов.
-- `NativeCelikomWebPanel.java`: мгновенная реакция кнопки, watchdog 28 секунд, U16 missing callback, U17 bridge error; добавлены breadcrumbs bridge receive/dispatch/native callback/evaluateJavascript.
-- `test_a1_498_ota_diagnostics.py`: проверки новых subcodes, bridge trace safety и отсутствия payload leakage.
-- `.github/workflows/android-a1-498-ota-diagnostic-check.yml`
+В A1-498 первоначально были добавлены U01/U11–U17 diagnostics, watchdog 28 секунд и безопасные WebView Bridge breadcrumbs. Source/test CI 50748722338, scope/docs CI 50749173125 и усиленный diagnostic CI 50750721643 — SUCCESS.
 
-В первой реализации watchdog случайно отменялся промежуточным native state `checking`; исправлено, тест подтверждает, что таймер остаётся активным. Усиленный CI 50750721643 SUCCESS.
+**Root cause U01-CERT установлен точно.** В CELIKOM build wrapper использует LSPatch compatibility level 2 (`-l 2`, config `sigBypassLevel=2`). Pinned upstream LSPatch `SigBypass.java` перехватывает `ApplicationPackageManager.getPackageInfo()` и `PackageManager.getPackageArchiveInfo()`, затем заменяет signer-поля на `originalSignature` вложенного publisher APK. Старый `ensureSigner()` сравнивал этот подменённый сертификат с внешним signer CELIKOM `048d76e1…`; поэтому U01-CERT был ложным отказом нашего способа чтения подписи. Аналогичная ошибка была бы в проверке загруженного APK через `getPackageArchiveInfo()`.
 
-**Recovery APK 24025627 уже собрана и подписана, но не установлена на HONOR 50.** Private artifact [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174), artifact ID `17417838807`. Внутри ZIP: APK, README, BUILD-PROVENANCE, scope proof и SHA256SUMS; ZIP integrity и все checksum-проверки PASS. Package `pro.celikom.yandex.nativeclonelab`, signer SHA `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, APK SHA `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`.
+**Исправление внесено в source:** `NativeOwnerUpdateCenter.java` теперь проверяет APK напрямую через `com.android.tools.build:apksig:8.9.2`; установленный внешний APK берётся через `PackageManager.getApplicationInfo(PACKAGE,0).sourceDir`, скачанный — из staging-файла. PackageManager остаётся только источником package/version metadata. LSPatch signature compatibility не отключается; криптографическая проверка не ослабляется. Source/Gradle CI и DEX packaging ещё pending.
 
-**Не закрыто:** установка recovery на HONOR 50, получение реального U-кода, root-cause, настоящий OTA 24025627 → 24025628, сохранность данных/аккаунта и регрессии аудио/Stop/Start/«Моя волна»/фона.
+Recovery APK 24025627 была собрана в [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174), private artifact ID `17417838807`, APK SHA `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`. Скриншот U01-CERT подтверждает выполнение diagnostic UI; точный versionCode нужно подтвердить в Android App info.
+
+**Не закрыто:** direct Apksig source CI/DEX proof, исправленная recovery APK, реальный запрос manifest внутри приложения, настоящая OTA-установка, сохранность данных и регрессии аудио/Stop/Start/«Моя волна»/фона.
 
 ## Старый updater — обязательно изучи как образец
 
@@ -53,13 +49,14 @@
 
 ## Твоя работа — продолжать самостоятельно
 
-1. Проверь актуальный HEAD, CI, три A1-497 документа и новый handoff.
-2. Разбери полный WebView bridge: injection UPDATE_JS, window.Celikom, dispatch update-check, send(update-state), dialog/pageReady lifecycle. Проверь, не теряется ли native callback.
-3. Проверь локальный signer check на фактическом установленном package. Не ослабляй подпись и не убирай защиту ради «чтобы заработало».
-4. Разведи локальную signer-проблему, TLS/HTTP, JSON parser и UI bridge. Если нужно — расширь безопасные диагностические тесты.
-5. **Recovery APK 24025627 уже собрана** отдельным A1-498 workflow: `.github/workflows/android-a1-498-owner-recovery.yml`, run 50754473174, private artifact 17417838807. Не использовать старый A1-497 workflow, жёстко привязанный к 24025626. Установить recovery только поверх 24025625 (UPDATE_EXISTING, тот же signer), без uninstall и очистки данных. Владелец подтвердил цепочку: **24025627 — приватная diagnostic recovery; 24025628 — следующий stable OTA target**. 24025628 зарезервирован; stable manifest и публичный релиз не менять до root-cause, owner QA и отдельного release gate.
-6. Не создавай production promotion request и не меняй публичный manifest до технической готовности и отдельного GO владельца.
-7. После исправления проведи настоящий OTA и device QA: аккаунт/данные, воспроизведение, Stop/Start, «Моя волна», фон.
-8. Не трогай музыку, Stop/Start, «Мою волну», Windows, оплату, расширение и остальное приложение. Не merge PR #158 и не закрывай задачу до реального OTA.
+1. Проверь актуальный HEAD и CI; прочитай главный A1-498 handoff, оба A1-497 документа и version ledger.
+2. Убедись, что direct Apksig implementation полностью обходит именно LSPatch-shadowed signer fields, но не отключает LSPatch signature compatibility и не ослабляет проверку APK. Проверяй installed outer APK через `getApplicationInfo(PACKAGE,0).sourceDir`, staging APK — по его bytes через Apksig.
+3. Заверши Python regressions, Gradle module build и DEX assertion: `com/android/apksig/ApkVerifier` + `getSignerCertificates` должны реально находиться в module DEX. Проверь frozen audio core/scope.
+4. Подтверди на HONOR 50 точный установленный versionCode и что recovery была установлена поверх прежнего приложения без uninstall/clear data. Не проси владельца запускать SSH-команды.
+5. До новой APK согласуй version chain. Ранее были одобрены 24025627 recovery → 24025628 stable. Если 24025627 уже установлена, предлагаемая следующая последовательность: **24025628 private recovery → 24025629 stable**. Не меняй builder allowlist и не запускай сборку до отдельного подтверждения владельца. 24025626 immutable, live manifest не менять.
+6. После согласования собери private recovery с новым versionCode, тем же package и постоянным signer, UPDATE_EXISTING only. Не использовать старый A1-497 workflow, привязанный к 24025626.
+7. После установки исправленной recovery проверь, что локальная подпись проходит и Java HTTPS path реально получает manifest. Затем подготовь следующий stable candidate и проведи настоящий OTA через кнопку CELIKOM, не вручную через APK installer.
+8. После OTA проверь аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фоновую работу.
+9. Не трогай музыку, Stop/Start, «Мою волну», Windows, оплату, расширение и остальное приложение. Не merge PR #158 и не закрывай задачу до реального OTA.
 
 Работай большими законченными блоками через подключённые GitHub и Floki. Не присылай владельцу команды для SSH по одной. Никаких заявлений «готово», пока на HONOR не прошёл реальный OTA.
