@@ -83,6 +83,9 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",apk.getPath())',UPDATER)
         self.assertNotIn('new File(candidate).getCanonicalFile()',UPDATER)
         self.assertNotIn('if(isLspatchOriginPath(apk.getPath()))',UPDATER)
+        self.assertIn('if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',UPDATER)
+        self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
+        self.assertNotIn('new ApkVerifier.Builder(canonical).build().verify()',UPDATER)
         self.assertNotIn('diagnostic("SIGNER_CHECK","PASS",actual)',UPDATER)
         self.assertNotIn('diagnostic("APKSIG","PASS",actual)',UPDATER)
 
