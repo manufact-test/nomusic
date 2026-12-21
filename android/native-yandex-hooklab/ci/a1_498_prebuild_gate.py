@@ -100,6 +100,8 @@ def main():
     for needle in ("CELIKOM_A1_SOURCE_VERSION_CODE: '24025628'",
                    "CELIKOM_A1_BUILD_OUTPUT_VERSION: '428'",
                    "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",
+                   "CELIKOM_A1_OWNER_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
+                   "CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
                    "actions/upload-artifact@v4",
                    OUTPUT):
         if needle not in workflow:
