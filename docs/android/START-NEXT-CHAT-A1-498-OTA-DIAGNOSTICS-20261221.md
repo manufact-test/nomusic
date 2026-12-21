@@ -8,7 +8,7 @@
 
 Ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 
-HEAD на момент handoff: `a1458ba7577ac86c0580b372561e43813d7ecaf8`
+Документационные commits этого handoff продвинули ветку после исходного HEAD `a1458ba7577ac86c0580b372561e43813d7ecaf8`. При открытии чата проверь актуальный HEAD ветки; не делай reset/checkout на старый SHA.
 
 Прочитай в таком порядке:
 
