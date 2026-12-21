@@ -41,7 +41,14 @@ jobs:
           npm run security
           cd extension/dist
           sha256sum --check celikom-extension-*.zip.sha256
+      - uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
       - name: Existing native Chrome regressions
+        env:
+          CELIKOM_BROWSER_BINARY: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
           node scripts/test-popup-scroll-browser.mjs
           node scripts/test-audio-gain-browser.mjs
