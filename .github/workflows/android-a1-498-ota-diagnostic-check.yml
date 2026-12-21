@@ -35,14 +35,29 @@ jobs:
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java',
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java',
             'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py',
-            '.github/workflows/android-a1-498-ota-diagnostic-check.yml'}
-          assert paths and set(paths)<=allow, ('A1498_SCOPE_VIOLATION',paths)
+            '.github/workflows/android-a1-498-ota-diagnostic-check.yml',
+            'docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md',
+            'docs/android/START-NEXT-CHAT-A1-498-OTA-DIAGNOSTICS-20261221.md',
+            'docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md',
+            'docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md',
+            'docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md'}
+          assert set(paths)==allow, ('A1498_SCOPE_VIOLATION',paths)
           print('A1498_FROZEN_AUDIO_AND_SERVER_SCOPE_PASS',len(paths))
           PY
       - name: Validate updater diagnostics and Android Java compilation
         shell: bash
         run: |
           set -Eeuo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('android/native-yandex-hooklab')
+          web=(root/'exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java').read_text()
+          test=(root/'ci/test_a1_498_ota_diagnostics.py').read_text()
+          assert 'if(state!==\\\"checking\\\")clearWatchdog();' in web, 'WATCHDOG_MUST_SURVIVE_CHECKING'
+          assert 'checking response must not cancel the no-response watchdog' in test
+          print('A1498_WATCHDOG_CHECKING_STATE_REGRESSION_GUARD_PASS')
+          PY
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_497_private_owner_update.py' -v
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_498_ota_diagnostics.py' -v
           sdkmanager 'platforms;android-35' >/dev/null
