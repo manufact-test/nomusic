@@ -1,3 +1,22 @@
+# CURRENT STATE — 21.12.2026: R4 DIAGNOSTICS PASS + ANDROID PANEL UI POLISH
+
+**This section supersedes earlier waiting-for-R4 instructions below.**
+
+- HONOR 50 R4 (`A1498_R4_20261221`, versionCode `24025628`) is installed and its diagnostic TXT has been received and analyzed. The system signer check passed (`PIN_MATCH`), stable feed returned HTTP 200, manifest validation completed, the result was `LATEST / NOT_NEWER` because immutable public stable is `24025626`, and the native result reached the WebView callback. Two manual check cycles completed successfully. This proves the check path, not an actual OTA download/install.
+- The owner requested small UI corrections to include in the next release candidate and use the real OTA flow to test download/install. Scope is presentation-only: no audio, account backend, updater protocol, or release feed changes.
+- `NativeCelikomWebPanel.java` received a CSS-only addition at the end of `MOBILE_CSS`: updater status paragraph stretches to the full available row (`width:100%`, no max-width, normal word wrapping; no font-size change); expanded Update, Account/login, Support, and Promo panels use a 4px summary/content gap; Update/Support content top padding is 6px instead of 12px; Account content top padding is 2px instead of 4px; Promo form/note and Promo card top spacing are reduced. Benefits/Friends spacing is intentionally untouched.
+- Regression coverage was added to `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py` for the targeted selectors, compact spacing and full-width update status.
+- Current A1-498 branch head: `57c3fea141c20a6be440791e83ba0d65af296351`. Source-only CI run [50798199752](https://github.com/manufact-test/nomusic/actions/runs/50798199752) — SUCCESS. Owner recovery validation run [50798199709](https://github.com/manufact-test/nomusic/actions/runs/50798199709) — SUCCESS; its source-fetch and APK-build jobs were SKIPPED, so no APK was built by these runs.
+- Device visual verification of the new CSS is still pending. No new release APK has been built. Public stable manifest `24025626` remains immutable; `24025629` has not been built or published. No live feed, APK hosting or production release configuration was changed. PR #158 remains Draft/unmerged.
+
+## Next work
+
+1. Prepare the release-candidate source using the UI polish above and the proven R4 OTA check path. Confirm the exact build source, version chain (`24025628` installed → candidate `24025629`), signer, package, manifest and rollback constraints before building.
+2. Keep the candidate private until the release gate is explicitly approved. The owner's request authorizes preparing the candidate and testing the intended OTA flow, but **does not authorize changing the public stable manifest or publishing the APK** without a separate explicit GO.
+3. Once the release gate is approved, test the actual in-app flow on HONOR 50: offer appears → download → SHA/signature verification → Android system installer → update over the existing installation. Never uninstall or clear app data.
+4. After installation, verify account/data retention, playback, Stop/Start, «Мою волну» and background operation. Only then consider A1-497/A1-498 closure or PR #158 merge.
+
+---
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
