@@ -83,6 +83,8 @@ A1_493_BRANCH="fix/android-a1-493-status-benefits-coldstart-20261220"
 A1_494_BRANCH="fix/android-a1-494-unified-20261220"
 A1_495_BRANCH="fix/android-a1-495-background-status-lifecycle-20261220"
 A1_496_BRANCH="feature/android-main-update-center-20261220"
+# A1-498: isolated owner-only diagnostic recovery; never a public release.
+A1_498_BRANCH="fix/android-a1-498-ota-check-diagnostics-20261221"
 UPDATE_CENTER=(os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED")=="1")
 DEST=source.DEST
 VERSION=os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","24025542")
@@ -426,7 +428,14 @@ def name_one(apk,editor,root,index,keystore):
         except UnsafeManifest:
             stop("A1_463_OWN_COMPONENT_MANIFEST_REJECTED")
     if UPDATE_CENTER and is_base:
-        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME")==A1_496_BRANCH and int(VERSION) in (24025621, 24025622, 24025623, 24025624, 24025625, 24025626)):
+        branch=os.getenv("GITHUB_REF_NAME")
+        code=int(VERSION)
+        allowed_update_center=(
+            (branch==A1_496_BRANCH and code in
+             (24025621,24025622,24025623,24025624,24025625,24025626))
+            or (branch==A1_498_BRANCH and code==24025627)
+        )
+        if not (RESTART_TRIAL and allowed_update_center):
             stop("A1_496_PERMISSION_BRANCH_VERSION_GUARD")
         try:
             changed=add_update_install_permission(changed,base_split=True)
@@ -820,6 +829,7 @@ def run(xapk):
                 (A1_496_BRANCH, 24025624),
                 (A1_496_BRANCH, 24025625),
                 (A1_496_BRANCH, 24025626),
+                (A1_498_BRANCH, 24025627),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
