@@ -1,29 +1,28 @@
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
-## 0. Новая контрольная точка — U01-CERT получен на HONOR 50, причина найдена
+## 0. Новая контрольная точка — U01-APK-SOURCE исправлен в новой private recovery 24025628
 
-- A1-498 owner-private recovery build: [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) — **SUCCESS**.
-- Private Actions Artifact ID: `17417838807`, name `celikom-a1-498-24025627-owner-private-recovery`.
-- APK: `CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk`, package `pro.celikom.yandex.nativeclonelab`, versionCode `24025627`, versionName `2025.10.4 #120.1gpr`, size `72,101,926` bytes.
-- APK SHA-256: `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`.
-- APK signer SHA-256 по независимой CI-проверке: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Это подтверждает подпись собранного APK; прежнее поле build report `owner_apk_installed_cert_sha256` было конфигурационным allowlist-значением, а не live-чтением сертификата с HONOR 50.
-- Artifact содержит APK, README, BUILD-PROVENANCE, scope proof и SHA256SUMS; ZIP integrity и четыре checksum-проверки PASS.
-- Пользователь установил именно последнюю переданную recovery APK 24025627 и прислал скриншот CELIKOM на HONOR 50: Update Center показывает **U01-CERT**, кнопка и диагностический ответ работают, аккаунт отображается как «подключён». Скриншот не показывает App info, но это уже подтверждённая последняя установка; повторно спрашивать владельца, какую APK он поставил, не нужно. Установка 24025627 была ручной recovery, не OTA.
-- **Точная причина U01-CERT найдена в исходниках:** CELIKOM использует LSPatch с `sigBypassLevel=2`. Его `SigBypass` перехватывает `PackageManager.getPackageInfo()` и `getPackageArchiveInfo()`, заменяя signer-поля на оригинальную подпись вложенного Yandex APK. Старый `ensureSigner()` сравнивал этот подменённый fingerprint с внешним signer CELIKOM `048d76e1…`; поэтому U01-CERT — ложный отказ нашей проверки, а не доказательство неправильной подписи recovery APK. То же самое затронуло бы проверку скачанного APK через `getPackageArchiveInfo()`.
-- **Исправление в исходниках уже внесено:** signer проверяется независимым `com.android.apksig.ApkVerifier` из pinned Android SDK Build Tools 35.0.0 `lib/apksigner.jar` непосредственно по APK-файлу. В module Gradle это локальная runtime dependency `implementation(files(apksignerJar))`, без дополнительного Maven artifact. Для установленного приложения путь берётся через системный `PackageManager.getApplicationInfo(PACKAGE,0).sourceDir`, для загруженного — из staging-файла. PackageManager остаётся только источником package/version metadata. LSPatch signature compatibility не отключается; проверка подписи APK не ослабляется.
-- Source-only CI [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) — **SUCCESS**: 15 regression tests, scope/audio freeze, Java compile против SDK `apksigner.jar`. Owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) — **SUCCESS**.
-- First 24025628 build attempt [50763301732](https://github.com/manufact-test/nomusic/actions/runs/50763301732) was safely blocked before APK export by a mistyped configured installed-certificate fingerprint; native module and DEX assertions had already passed. Corrected workflow now uses `CELIKOM_A1_OWNER_CERT_SHA256` as the single source for both expected fingerprints; no signer check is weakened.
-- **Corrected private recovery 24025628 built successfully:** [run 50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621) SUCCESS; Actions Artifact ID `17422787224`, name `celikom-a1-498-24025628-owner-private-recovery`. APK `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk`, versionCode `24025628`, versionName `2025.10.4 #120.1gpr`, size `72,527,910` bytes, SHA-256 `7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898`.
-- CI verified one APK, exact package, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`, fresh install forbidden, ZIP/checksums and `ApkVerifier` + `getSignerCertificates` packaged in DEX. Build provenance explicitly says native runtime, OTA, audio, account-data, Stop/Start, «Моя волна» and background are **not tested**. Public feed/release unchanged.
-- Публичный stable manifest не менялся, 24025626 immutable.
-- **Владелец подтвердил продолжение с новой последовательностью:** 24025627 — установленная предыдущая private recovery; **24025628 — следующая исправленная private recovery; 24025629 — следующий stable OTA target**. Builder allowlist, output artifact и workflow уже переведены на 24025628 / label 428. Сборка остаётся private Actions Artifact; публичный stable manifest не меняется.
+- Предыдущая private recovery 24025628: [run 50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621), artifact ID \`17422787224\`, APK SHA-256 \`7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898\`. Именно на ней пользователь получил текущий скриншот **U01-APK-SOURCE**; на экране аккаунт подключён, кнопка проверки и UI работают.
+- **Точная причина U01-APK-SOURCE найдена:** LSPatch v1.2 в \`LSPApplication.java\` намеренно переписывает process \`ApplicationInfo.sourceDir\` и \`publicSourceDir\` на кэш оригинального publisher APK под \`cache/lspatch/origin\`. Старый путь через \`PackageManager.getApplicationInfo()\` в процессе CELIKOM возвращал этот shadow/origin APK. Наш guard правильно отказался проверять его как внешний CELIKOM APK. Это не ошибка HTTPS, CDN или скачивания APK с сайта.
+- **Исправление внесено:** \`NativeOwnerUpdateCenter.java\` теперь запрашивает installed \`ApplicationInfo\` напрямую у системного \`IPackageManager\` через Binder (\`ServiceManager.getService("package")\` + \`IPackageManager.Stub.asInterface\`), используя \`HiddenApiBypass 6.1\`. Полученный системный outer APK затем проверяется независимым \`com.android.apksig.ApkVerifier\`; staging APK по-прежнему проверяется по своим bytes. LSPatch compatibility не отключается, signer pin и криптографическая проверка не ослабляются.
+- Первая попытка добавить \`HiddenApiBypass 6.2\` остановилась на AAR metadata: она требует compileSdk 37, а CELIKOM фиксирован на SDK 35. Run [50769568690](https://github.com/manufact-test/nomusic/actions/runs/50769568690) не создал APK. Зависимость закреплена на \`6.1\`, собранную для SDK 35; повышать весь Android SDK не пришлось.
+- Source-only/regression CI [50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051) — **SUCCESS**. Полная private recovery build [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045) — **SUCCESS**.
+- **Последняя исправленная recovery 24025628:** artifact ID \`17424582679\`, имя \`celikom-a1-498-24025628-owner-private-recovery\`; APK \`CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk\`; package \`pro.celikom.yandex.nativeclonelab\`; versionCode \`24025628\`; versionName \`2025.10.4 #120.1gpr\`; размер \`72,536,102\` bytes; SHA-256 \`1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922\`.
+- Независимая CI-проверка подтвердила постоянный owner signer \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`, \`UPDATE_EXISTING\`, fresh install forbidden. Module DEX assertions подтверждают наличие \`ApkVerifier\`, \`getSignerCertificates\` и \`org/lsposed/hiddenapibypass/HiddenApiBypass\`. ZIP и все четыре SHA256SUMS проверены после скачивания; локальная SHA APK совпала с provenance.
+- CI не трогал HONOR 50: native runtime, OTA, сохранность account/data, audio, Stop/Start, «Моя волна» и background **не тестировались**. Public feed/release не менялись; stable manifest 24025626 immutable.
+- Новый artifact \`17424582679\` **заменяет предыдущий artifact \`17422787224\`** при том же versionCode 24025628. Для установки использовать только новый SHA выше.
+- Следующий шаг: установить новую recovery 24025628 поверх предыдущей 24025628 (same versionCode, same package, same persistent signer). Не удалять приложение и не очищать данные. Если Android не принимает установку поверх той же версии — остановиться и прислать ошибку; не делать uninstall. После установки проверить Update Center. Если local signer check проходит и HTTPS manifest доступен, ожидаемый ответ — «последняя версия», поскольку public stable manifest 24025626 ниже установленной 24025628.
+- Только после успешной проверки local signer + Java HTTPS manifest path готовить stable 24025629 через отдельный protected release gate. Никакой публикации без отдельного подтверждения владельца.
 
-A1-498 не закрывать. Private recovery 24025628 собрана и проверена в CI; следующий шаг — передать APK владельцу для установки поверх 24025627, затем проверить локальную подпись и реальный Java HTTPS manifest request внутри приложения. При stable manifest 24025626 (ниже установленной recovery) ожидаемый результат — «последняя версия». После этого подготовить stable 24025629, но не публиковать его до отдельного release gate. Live manifest 24025626 не менять.
+A1-498 остаётся открытой до настоящего OTA на HONOR 50 и проверки сохранности данных/аккаунта/аудио. Не менять public stable manifest 24025626.
+
 
 ## 1. Текущий факт на HONOR 50
 
-Пользователь открыл на том же HONOR 50 в Chrome:
+Последний скриншот CELIKOM от владельца показывает `U01-APK-SOURCE` после установки предыдущей recovery 24025628; аккаунт отображается как подключённый. Ошибка возникает до HTTP manifest: приложение не смогло получить системный outer APK path. Это отличается от более раннего U01-CERT на 24025627 и теперь исправлено через direct system Binder lookup в новом artifact 17424582679.
+
+Пользователь также открыл на том же HONOR 50 в Chrome:
 
 `https://celikom.com/updates/android/a1-stable.json`
 
@@ -72,14 +71,14 @@ UI работает через мост:
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
-- APK source/workflow commit: `c3a4a03207fab595380f39fcca65347a9179843f`; signed APK provenance binds exactly to this source commit. Subsequent commits may be docs-only; recheck current branch HEAD before more changes.
+- APK source/workflow commit для последней исправленной recovery: `f9ea9df1635d41d3c69d4185c0fc353e94841bc5`; signed APK provenance binds exactly to this source commit. Subsequent commits may be docs-only; recheck actual branch HEAD before code changes. Subsequent commits may be docs-only; recheck current branch HEAD before more changes.
 - Диагностический source/test commit: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
 - Direct signer verification fix: `6a4663b46b0779198f45fcf50c30343b6b3aa3e7`.
 - Pinned SDK apksigner runtime dependency: `6fad215d228a2cd8d5a253a978e03bb5555a7a51`.
 - Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; этот commit собран в run 50754473174. Последующие docs/CI commits не меняли audio core; перед следующей работой сверить branch HEAD.
 
 Изменения разделены на product diagnostics и owner-private build support:
-1. `NativeOwnerUpdateCenter.java` — signer проверки установленного и загруженного APK переведены с PackageManager signingInfo на прямую криптографическую проверку APK через `ApkVerifier`. Для установленного пакета используется `PackageManager.getApplicationInfo(PACKAGE,0).sourceDir`; LSPatch-подменённые signer-поля больше не считаются доказательством подписи CELIKOM. Package/version metadata, HTTPS manifest, SHA-256 и системный PackageInstaller остаются проверяемыми.
+1. `NativeOwnerUpdateCenter.java` — signer проверки установленного и загруженного APK переведены с PackageManager signingInfo на прямую криптографическую проверку APK через `ApkVerifier`. Для установленного пакета используется `systemApplicationInfo(PACKAGE)`: прямой Binder запрос к системному `IPackageManager` с `HiddenApiBypass 6.1`, чтобы получить outer `base.apk`, а не LSPatch `cache/lspatch/origin`. Package/version metadata, HTTPS manifest, SHA-256 и системный PackageInstaller остаются проверяемыми.
 2. `app/build.gradle.kts` — добавлен локальный runtime dependency на pinned SDK `build-tools/35.0.0/lib/apksigner.jar`; в нём находится `com.android.apksig.ApkVerifier`. Source CI компилирует updater против этого jar; фактическое попадание классов в DEX проверит только следующая private recovery build.
 3. `test_a1_497_private_owner_update.py`, `test_a1_498_ota_diagnostics.py`, `test_a1_498_prebuild_gate.py` — regression tests запрещают PackageManager signer spoof path и фиксируют direct Apksig verifier.
 4. `NativeCelikomWebPanel.java` — кнопка сразу реагирует, watchdog 28 секунд не снимается промежуточным `checking`; безопасные breadcrumbs Bridge receive/dispatch, native callback и `evaluateJavascript`. U01-CERT screenshot confirms callback reaches UI.
@@ -90,6 +89,7 @@ UI работает через мост:
 
 Коды диагностики:
 - **U01-PKG / U01-NOT-FOUND / U01-LOOKUP / U01-INFO** — package identity или путь к установленному приложению;
+- **U01-SYSTEM / U01-SYSTEM-LOOKUP** — системный PackageManager Binder service недоступен или не удалось получить системные ApplicationInfo;
 - **U01-APK-PATH / U01-APK-SOURCE / U01-APK-FILE / U01-APK-SIGNATURE** — нельзя прочитать внешний установленный APK или криптографически проверить его подпись;
 - **U01-SIGNER-COUNT / U01-DIGEST / U01-CERT / U01-OTHER** — неверное число signer-сертификатов, ошибка digest или реальное несовпадение signer после прямой проверки APK;
 - **U11** — TLS/SSL;
@@ -108,7 +108,7 @@ Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/ru
 
 Усиленный diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — **SUCCESS** на source commit `51f34e943f3274c3e336aa46b6ad300a1c87daa3`: scope gate, расширенные диагностические assertions, watchdog regression, bridge trace safety и Java compile PASS. Предыдущий scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) также SUCCESS.
 
-Owner-private build run 50754473174 собрал и подписал предыдущую recovery APK 24025627, установленную пользователем на HONOR 50; на ней получен U01-CERT. Root cause доказан сравнением `ensureSigner()` с LSPatch level-2 `SigBypass`; direct Apksig verifier внесён в source. Source-only CI 50760657129 и owner validation 50760703397 — SUCCESS. Private recovery 24025628 now confirms DEX packaging of Apksig in run 50764766621. Workflow uses versionCode 24025628 / artifact label 428; next is owner in-place installation and on-device manifest check.
+Owner-private recovery 24025627 [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) дала исторический U01-CERT (LSPatch level-2 signer spoof). Recovery 24025628 [50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621) затем показала U01-APK-SOURCE из-за LSPatch origin path rewrite. Исправление прямого system IPackageManager Binder lookup + HiddenApiBypass 6.1 прошло source CI [50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051) и полную private recovery build [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045). Последний artifact ID 17424582679, SHA 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922. Device runtime and OTA remain pending.
 
 ## 5. Предыдущий Update Center — образец из старой Android-сборки
 
@@ -148,11 +148,11 @@ Owner-private build run 50754473174 собрал и подписал преды�
 
 1. Начать с этого документа и трёх A1-497 документов; сверить реальный HEAD ветки A1-498 и последний CI.
 2. Root cause U01-CERT уже найден: LSPatch level 2 подменяет signer-поля в PackageManager. Не возвращать старый `getPackageInfo(..., signingFlag())` / `getPackageArchiveInfo(..., signingFlag())`.
-3. Direct Apksig source fix and source-only CI PASS ([50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129)); actual module DEX packaging PASS in signed recovery run [50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621): `com/android/apksig/ApkVerifier` and `getSignerCertificates` are packaged. Runtime on HONOR 50 remains untested.
+3. Direct Apksig + system Binder source fix and source-only CI PASS ([50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051)); actual module DEX packaging PASS in signed recovery run [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045): `com/android/apksig/ApkVerifier`, `getSignerCertificates` and `org/lsposed/hiddenapibypass/HiddenApiBypass` are packaged. Runtime on HONOR 50 remains untested.
 4. Bridge path на HONOR 50 уже доказал прохождение кнопки → native check → callback → UI: на устройстве показан U01-CERT. Не переписывать WebView Bridge без новой device evidence; сохранить regression tests и watchdog.
-5. Предыдущая recovery 24025627 уже установлена владельцем; не спрашивать повторно, какая APK стоит. Следующую 24025628 собирать только с UPDATE_EXISTING, тем же package и постоянным signer; никаких uninstall/clear data.
-6. Version chain согласована владельцем: **24025628 private recovery → 24025629 stable** (после установленной 24025627). Builder allowlist и private artifact workflow переведены на 24025628; build job должен пройти source/DEX/signer gates. 24025626 immutable, live manifest не менять.
-7. Собрать private recovery 24025628 с тем же package и постоянным signer, UPDATE_EXISTING only. Проверить локальную подпись, DEX packaging Apksig, Java HTTPS manifest path, manifest package/version, SHA и прямую Apksig-проверку downloaded APK. Системный PackageInstaller должен выполнить штатную проверку update compatibility.
+5. На телефоне установлена предыдущая recovery 24025628 (artifact 17422787224, SHA 7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898), на ней получен U01-APK-SOURCE. Новая recovery 24025628 (artifact 17424582679, SHA 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922) имеет тот же versionCode и signer; установить поверх, без uninstall/clear data. Если Android отклоняет same-version replacement — остановиться, не удалять приложение.
+6. Version chain: **24025628 private recovery → 24025629 stable**. Два private artifacts с одинаковым versionCode существуют; использовать только последний artifact ID 17424582679 / SHA 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922. 24025626 immutable, live manifest не менять.
+7. Новая private recovery 24025628 уже собрана. Следующий шаг — same-version UPDATE_EXISTING install на HONOR 50 и проверка локальной подписи + Java HTTPS manifest path. При stable 24025626 ожидается «последняя версия», если запрос успешен.
 8. Только после этого подготовить stable candidate, получить отдельный GO на публикацию и провести настоящий OTA через кнопку CELIKOM — не вручную через APK installer. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фоновую работу.
 
 Публичный stable manifest не менять и production promotion не запускать без отдельного подтверждения владельца. PR #158 не merge; A1-497/A1-498 не закрывать до настоящего OTA и полного device QA.
@@ -163,4 +163,4 @@ Owner-private build run 50754473174 собрал и подписал преды�
 - Не создавать дополнительные пользовательские update channels, пароли или переключатели.
 - Не merge в main без согласия владельца.
 - PR #158 остаётся Draft/unmerged. Новая ветка A1-498 — отдельная рабочая ветка.
-- **U01-CERT на HONOR 50 воспроизведён; точная причина — PackageManager signer spoof от LSPatch level 2. Direct Apksig source fix и Java compile CI PASS; DEX packaging/runtime ещё не проверены. Исправленная recovery APK и настоящий OTA ещё не готовы. A1-497/A1-498 не закрыты.**
+- **U01-CERT** был исторически воспроизведён на recovery 24025627; **U01-APK-SOURCE** — на следующей recovery 24025628. Причина второго кода доказана: LSPatch переписывает in-process ApplicationInfo sourceDir на origin cache. Direct system IPackageManager Binder fix + HiddenApiBypass 6.1 собраны в private recovery 24025628 (artifact 17424582679), source CI и DEX assertions PASS. HONOR 50 runtime check и настоящий OTA ещё не проведены. A1-497/A1-498 не закрыты.

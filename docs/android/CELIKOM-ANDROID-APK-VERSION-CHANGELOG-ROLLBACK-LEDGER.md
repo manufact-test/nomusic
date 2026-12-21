@@ -1,4 +1,16 @@
-## 21.12.2026 — A1-498 private recovery 24025628 BUILT, signed and verified
+## 21.12.2026 — A1-498 same-version recovery 24025628 rebuilt to fix LSPatch origin APK path (LATEST)
+
+- Latest workflow [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045) — **SUCCESS**; source commit \`f9ea9df1635d41d3c69d4185c0fc353e94841bc5\`; private Actions Artifact ID \`17424582679\`, name \`celikom-a1-498-24025628-owner-private-recovery\`.
+- APK \`CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk\`; package \`pro.celikom.yandex.nativeclonelab\`; versionCode \`24025628\`; versionName \`2025.10.4 #120.1gpr\`; size \`72,536,102\` bytes; SHA-256 \`1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922\`.
+- Persistent owner signer SHA-256 \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`; signer verified; \`UPDATE_EXISTING\`; fresh install prohibited.
+- Root cause of device U01-APK-SOURCE: LSPatch v1.2 rewrites in-process ApplicationInfo \`sourceDir/publicSourceDir\` to \`cache/lspatch/origin\`. New code uses direct system \`IPackageManager\` Binder lookup via \`ServiceManager\` + \`HiddenApiBypass 6.1\`, then direct Apksig verification of the outer installed APK. LSPatch compatibility and signer verification remain enabled.
+- \`HiddenApiBypass 6.2\` required compileSdk 37 and failed against the project SDK 35 in run [50769568690](https://github.com/manufact-test/nomusic/actions/runs/50769568690); no APK was created. Version 6.1 is compatible with SDK 35.
+- Source-only/regression CI [50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051) — **SUCCESS**. Module DEX assertions confirm \`com/android/apksig/ApkVerifier\`, \`getSignerCertificates\`, and \`org/lsposed/hiddenapibypass/HiddenApiBypass\` packaged. CI confirms package/version/signer/hash, artifact ZIP and checksum manifest.
+- Artifact ZIP was downloaded and locally checked: APK SHA matches provenance; all four \`SHA256SUMS.txt\` entries PASS.
+- \`owner_phone_touched=false\`; native runtime, OTA, account/data preservation, audio, Stop/Start, «Моя волна» and background are **NOT TESTED**. Public stable manifest remains 24025626; no public release or manifest mutation. This latest artifact supersedes the earlier same-version 24025628 artifact ID \`17422787224\` (SHA \`7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898\`).
+- Next: owner installs latest 24025628 over previous 24025628 without uninstall/clear data; if Android rejects same-version replacement, stop. Then verify local signer + Java HTTPS manifest path. Stable target remains 24025629, gated by separate owner approval.
+
+## 21.12.2026 — A1-498 private recovery 24025628 initial build (SUPERSEDED BY LATEST SAME-VERSION ARTIFACT)
 
 - Workflow [50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621) — **SUCCESS**. Source commit `c3a4a03207fab595380f39fcca65347a9179843f`; private Actions Artifact ID `17422787224`, name `celikom-a1-498-24025628-owner-private-recovery`.
 - APK: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025628`; versionName `2025.10.4 #120.1gpr`; size `72,527,910` bytes; SHA-256 `7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898`.
