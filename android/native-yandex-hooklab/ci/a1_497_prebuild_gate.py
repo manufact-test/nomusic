@@ -21,6 +21,7 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
+    # A1-499: customer-facing 100.2 maps to Android versionCode 24025630.
     if os.getenv("GITHUB_REF_NAME","")!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
     if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025630":
