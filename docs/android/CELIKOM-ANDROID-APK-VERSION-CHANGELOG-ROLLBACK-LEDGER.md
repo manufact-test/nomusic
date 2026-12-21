@@ -1,4 +1,15 @@
-## 21.12.2026 — A1-498 R4 private diagnostic recovery 24025628 (LATEST; BUILD SUCCESS; HONOR 50 TEST PENDING)
+## 21.12.2026 — A1-498: first real in-app OTA SUCCESS on HONOR 50 (24025628 → 24025629)
+
+- Owner completed the update from the installed R4 `24025628` to stable `24025629` through CELIKOM → «Скачать и установить». Android requested the per-app “install unknown apps” permission for CELIKOM; the owner enabled it and continued. Download, system Package Installer update and app restart completed. Owner confirms the app works and UI looks normal.
+- This is a real in-place OTA, not manual APK installation or fresh install. No uninstall/data clear was reported.
+- Installed build corroborated by diagnostic `CELIKOM-A1-Diagnostics-1797863242306.txt`: `A1498_R4_20261221=ACTIVE`, `V24025629`, forensic `version_code=24025629`.
+- Release APK: `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size `72,536,102`; SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921), artifact `17438544384`; candidate verification [50804567900](https://github.com/manufact-test/nomusic/actions/runs/50804567900); owner approval [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469); root publication [50813953123](https://github.com/manufact-test/nomusic/actions/runs/50813953123); external HTTPS audit [50814190760](https://github.com/manufact-test/nomusic/actions/runs/50814190760) all SUCCESS.
+- Android install-source permission is expected OS security behavior, not an updater defect.
+- Post-OTA audio diagnostics: codec config/start and AudioTrack play observed; exact selected source/decoder join remains unproven. A1_481 STOP snapshot reports `playback=PLAYING`; investigate as a possible stale snapshot/state mismatch, not a confirmed bug. My Wave loading/status behavior remains open.
+- PR #158 remains Draft/unmerged; MAIN/GOLD `24025620` unchanged. The next candidate requires the owner's upcoming small UI corrections and the protected owner-approval release flow.
+
+## HISTORICAL — 21.12.2026: A1-498 R4 private diagnostic recovery 24025628 (BUILD SUCCESS; DEVICE TEST THEN PENDING)
 
 - User explicitly approved private build-only R4 on versionCode 24025628. Workflow run 50792570662 (#63) — SUCCESS: validate, source XAPK provenance, native module build, R4 signing, APK signature verification, provenance and artifact integrity all passed. [GitHub Actions run](https://github.com/manufact-test/nomusic/actions/runs/50792570662).
 - Build/source commit `06b65171245dc671a485dd960567a9630005287c`; branch `fix/android-a1-498-ota-check-diagnostics-20261221`. R4 source fix commit `265dd2e1e61e905ff426260b017ef7c704298fde`; source assertion correction `beaab61f40f83e6197b0eb9392d9b624b2900795`.
