@@ -13,6 +13,7 @@ on:
       - 'android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
       - 'android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts'
