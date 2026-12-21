@@ -433,7 +433,7 @@ def name_one(apk,editor,root,index,keystore):
         allowed_update_center=(
             (branch==A1_496_BRANCH and code in
              (24025621,24025622,24025623,24025624,24025625,24025626))
-            or (branch==A1_498_BRANCH and code==24025627)
+            or (branch==A1_498_BRANCH and code==24025628)
         )
         if not (RESTART_TRIAL and allowed_update_center):
             stop("A1_496_PERMISSION_BRANCH_VERSION_GUARD")
@@ -829,7 +829,7 @@ def run(xapk):
                 (A1_496_BRANCH, 24025624),
                 (A1_496_BRANCH, 24025625),
                 (A1_496_BRANCH, 24025626),
-                (A1_498_BRANCH, 24025627),
+                (A1_498_BRANCH, 24025628),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
             int(VERSION)<=24025593 or
