@@ -275,7 +275,7 @@ jobs:
           apk=sys.argv[1]
           with ZipFile(apk) as z:
               dex=b"".join(z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
-          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"org/lsposed/hiddenapibypass/HiddenApiBypass",b"CELIKOM_OTA",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
+          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"org/lsposed/hiddenapibypass/HiddenApiBypass",b"CELIKOM_OTA",b"A1498_R2_20261221",b"BUILD_MARKER",b"PATH_RESULT",b"LSPATCH_ORIGIN",b"APK_FILE_STATE",b"FEED_HTTP",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
           missing=[x.decode("ascii") for x in required if x not in dex]
           assert not missing, ("A1_498_DIAGNOSTICS_OR_PRIVATE_TARGETS_NOT_PACKAGED",missing)
           print("A1_498_NATIVE_MODULE_AND_DIAGNOSTIC_STRINGS_PACKAGED")
@@ -369,13 +369,13 @@ jobs:
               assert len(modules)==1
               with ZipFile(__import__("io").BytesIO(outer.read(modules[0]))) as module:
                   dex=b"".join(module.read(n) for n in module.namelist() if n.startswith("classes") and n.endswith(".dex"))
-                  for token in (b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"CELIKOM_OTA",b"U01-CERT",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed"):
+                  for token in (b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"CELIKOM_OTA",b"A1498_R2_20261221",b"BUILD_MARKER",b"PATH_RESULT",b"LSPATCH_ORIGIN",b"APK_FILE_STATE",b"FEED_HTTP",b"U01-CERT",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed"):
                       assert token in dex, token
           readme="""CELIKOM A1-498 / 24025628 — ПРИВАТНАЯ ДИАГНОСТИЧЕСКАЯ RECOVERY APK.
           Устанавливать только поверх уже установленной CELIKOM. Не удалять приложение и не очищать его данные.
           Это не публичный релиз и не production OTA. APK подписана постоянным сертификатом CELIKOM; режим установки — UPDATE_EXISTING.
           После установки открой раздел «Обновления» и нажми «Проверить обновления». Зафиксируй точный текст результата.
-          В этой сборке добавлена безопасная диагностика CELIKOM_OTA для проверки WebView Bridge, локальной подписи и HTTPS manifest.
+          Уникальный идентификатор диагностического кода: A1498_R2_20261221. События OTA теперь входят в экспорт «Сохранить диагностику»: WebView Bridge, native callback, путь установленного APK, Apksig и HTTPS manifest.
           Музыкальная система, аккаунт, Stop/Start и «Моя волна» не являются предметом изменений. Их сохранность будет проверяться отдельно после установки.
           Не публиковать эту APK и не пытаться вручную переключать stable manifest на 24025628 до отдельной проверки.
           """
@@ -384,6 +384,7 @@ jobs:
               "schema":1,
               "product":"CELIKOM",
               "task":"A1-498",
+               "diagnostic_build_id":"A1498_R2_20261221",
               "build_mode":"OWNER_PRIVATE_DIAGNOSTIC_RECOVERY",
               "source_repository":os.environ["GITHUB_REPOSITORY"],
               "source_branch":os.environ["GITHUB_REF_NAME"],
