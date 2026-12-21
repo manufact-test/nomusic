@@ -36,7 +36,7 @@ final class NativeOwnerUpdateCenter {
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
     // Unique marker for this same-version diagnostic rebuild; versionCode remains 24025628.
-    private static final String BUILD_ID="A1498_R2_20261221";
+    private static final String BUILD_ID="A1498_R3_20261221";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
@@ -453,21 +453,34 @@ final class NativeOwnerUpdateCenter {
                 continue;
             }
             hasPath=true;
-            diagnostic("PATH_"+label+"_RAW","OBSERVED",pathClass(candidate));
-            final File apk;
-            try{
-                apk=new File(candidate).getCanonicalFile();
-            }catch(IOException failure){
-                diagnostic("PATH_"+label+"_CANONICAL","FAIL","CANONICALIZE_IO");
-                lastInvalid=new SignerFailure("INSTALLED_APK_PATH_MISSING",failure);
-                continue;
-            }
-            String canonicalClass=pathClass(apk.getPath());
-            diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",canonicalClass);
-            if(isLspatchOriginPath(apk.getPath())){
-                diagnostic("PATH_REJECTED","LSPATCH_ORIGIN",label);
+            String rawClass=pathClass(candidate);
+            diagnostic("PATH_"+label+"_RAW","OBSERVED",rawClass);
+            File apk=new File(candidate).getAbsoluteFile();
+            String absoluteClass=pathClass(apk.getPath());
+            diagnostic("PATH_"+label+"_ABSOLUTE","OBSERVED",absoluteClass);
+            if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass)){
+                diagnostic("PATH_REJECTED",rawClass,label);
                 shadowed=true;
                 continue;
+            }
+            if(!rawClass.equals(absoluteClass)){
+                diagnostic("PATH_REJECTED","ABSOLUTE_CLASS_MISMATCH",label);
+                shadowed=true;
+                continue;
+            }
+            /*
+             * LSPatch level-2 SigBypass redirects APK file I/O to its cached origin.
+             * R2 proved that system IPackageManager returns a raw /data/app path,
+             * while getCanonicalFile() alone resolves it as LSPATCH_ORIGIN.
+             * Canonicalization is diagnostic only: never use its result as the
+             * verifier input or reject a trusted system path because of it.
+             * ApkVerifier remains the mandatory cryptographic signer gate.
+             */
+            try{
+                File canonical=apk.getCanonicalFile();
+                diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",pathClass(canonical.getPath()));
+            }catch(IOException failure){
+                diagnostic("PATH_"+label+"_CANONICAL","FAIL","CANONICALIZE_IO");
             }
             diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk));
             try{
@@ -480,7 +493,7 @@ final class NativeOwnerUpdateCenter {
             }
         }
         if(shadowed){
-            diagnostic("PATH_RESULT","FAIL","LSPATCH_ORIGIN");
+            diagnostic("PATH_RESULT","FAIL","UNTRUSTED_ORIGIN_PATH");
             throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
         }
         if(lastInvalid!=null){
