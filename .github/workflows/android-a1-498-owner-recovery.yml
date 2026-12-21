@@ -1,4 +1,4 @@
-name: CELIKOM A1-498 private OTA diagnostic recovery 24025627
+name: CELIKOM A1-498 private OTA diagnostic recovery 24025628
 
 on:
   push:
@@ -30,8 +30,8 @@ jobs:
     permissions:
       contents: read
     env:
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025627'
-      CELIKOM_A1_BUILD_OUTPUT_VERSION: '427'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025628'
+      CELIKOM_A1_BUILD_OUTPUT_VERSION: '428'
       CELIKOM_A1_BUILD_ONLY: '1'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
@@ -147,11 +147,11 @@ jobs:
       contents: read
     env:
       CELIKOM_A1_BUILD_ONLY: '1'
-      CELIKOM_A1_BUILD_OUTPUT_VERSION: '427'
+      CELIKOM_A1_BUILD_OUTPUT_VERSION: '428'
       CELIKOM_A1_BUILD_FLAVOR: 'combined'
       CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: '1'
       CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025627'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025628'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
@@ -162,7 +162,7 @@ jobs:
       CELIKOM_A1_OWNER_KEY_ALIAS: ${{ secrets.CELIKOM_A1_OWNER_KEY_ALIAS }}
       CELIKOM_A1_OWNER_KEY_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEY_PASSWORD }}
       CELIKOM_A1_OWNER_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}
-      CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_INSTALLED_CERT_SHA256 || '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' }}
+      CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_INSTALLED_CERT_SHA256 || '048d76e1c4447fa4f3ac976c45d5a0f8428c087fa665c4fca88ce5caa068f9bf' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -320,7 +320,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
+          apk="$bundle/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk" >/dev/null
           python3 - "$RUNNER_TEMP/a1-498-build-report.json" "$apk" "$bundle" "$RUNNER_TEMP/a1-498-proof/A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" <<'PY'
@@ -355,7 +355,7 @@ jobs:
           badging=subprocess.check_output(["aapt","dump","badging",str(apk)],text=True)
           match=re.search(r"package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']*)'",badging)
           assert match and match.group(1)=="pro.celikom.yandex.nativeclonelab"
-          assert match.group(2)=="24025627", "A1_498_VERSION_CODE_MISMATCH"
+          assert match.group(2)=="24025628", "A1_498_VERSION_CODE_MISMATCH"
           permissions=subprocess.check_output(["aapt","dump","permissions",str(apk)],text=True)
           assert "android.permission.REQUEST_INSTALL_PACKAGES" in permissions
           signing=subprocess.check_output(["apksigner","verify","--verbose","--print-certs",str(apk)],text=True)
@@ -371,7 +371,7 @@ jobs:
                   dex=b"".join(module.read(n) for n in module.namelist() if n.startswith("classes") and n.endswith(".dex"))
                   for token in (b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"CELIKOM_OTA",b"U01-CERT",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed"):
                       assert token in dex, token
-          readme="""CELIKOM A1-498 / 24025627 — ПРИВАТНАЯ ДИАГНОСТИЧЕСКАЯ RECOVERY APK.
+          readme="""CELIKOM A1-498 / 24025628 — ПРИВАТНАЯ ДИАГНОСТИЧЕСКАЯ RECOVERY APK.
           Устанавливать только поверх уже установленной CELIKOM. Не удалять приложение и не очищать его данные.
           Это не публичный релиз и не production OTA. APK подписана постоянным сертификатом CELIKOM; режим установки — UPDATE_EXISTING.
           После установки открой раздел «Обновления» и нажми «Проверить обновления». Зафиксируй точный текст результата.
@@ -420,12 +420,12 @@ jobs:
           PY
           (
             cd "$bundle"
-            sha256sum "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk" "README-A1-498-RU.txt" "BUILD-PROVENANCE.json" "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "SHA256SUMS.txt"
+            sha256sum "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk" "README-A1-498-RU.txt" "BUILD-PROVENANCE.json" "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "SHA256SUMS.txt"
           )
           echo A1_498_SIGNED_PRIVATE_RECOVERY_READY_NOT_PUBLIC_NOT_DEVICE_TESTED
       - uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-498-24025627-owner-private-recovery
+          name: celikom-a1-498-24025628-owner-private-recovery
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 30
@@ -433,7 +433,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
           apksigner verify "$apk"
           sha256sum "$apk"
           echo A1_498_PRIVATE_ARTIFACT_UPLOADED_NO_PUBLIC_RELEASE_NO_HONOR50_RUNTIME_TEST
