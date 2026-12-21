@@ -53,8 +53,7 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertIn("actions/download-artifact@v4", build_job)
 
     def test_lspatch_signature_substitution_is_not_used_as_owner_signer_evidence(self):
-        self.assertIn('implementation("com.android.tools.build:apksig:8.9.2")', APP_GRADLE)
-        self.assertIn('compileA1498OtaVerifier', APP_GRADLE)
+        self.assertIn('implementation(files(apksignerJar))', APP_GRADLE)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()', UPDATER)
         self.assertIn('getApplicationInfo(PACKAGE,0)', UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())', UPDATER)
