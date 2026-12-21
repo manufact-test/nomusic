@@ -1,3 +1,12 @@
+## OWNER AUTHORIZATION RECEIVED — MAIN/STABLE OTA TEST, 21.12.2026
+
+- Owner clarified the operating model: while CELIKOM has one user, test the real main/stable OTA path directly. Do not keep asking for public-vs-private release authorization for this one-user validation. Future multi-user workflow: build a separate test APK, owner installs manually and tests, then after explicit acceptance promote the checked build to main and owner signs/approves the release.
+- Owner authorized proceeding with the current `24025629` candidate through the main/stable OTA test path. Exact candidate remains SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`, versionCode `24025629`, source run `50803471921`, source commit `931d9100356fda7ccea0119e665ad077b7a6057c`.
+- Promotion request updated at commit `3aa15725554b431692add346d6c0b7080892cb0e`. Protected workflow run [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469): preflight job PASSED; publication job is WAITING at required GitHub Environment `android-stable-production` owner approval.
+- Next action is not another product decision: owner must click **Review deployments → Approve and deploy** for environment `android-stable-production` in that run. This records the exact preverified SHA on `main`; no rebuild occurs. Floki root publisher then independently checks the exact APK and root-owned receipt before changing the public stable feed.
+- Current public stable is still `24025626`; no new public manifest or APK has been published yet. Do not say OTA is live until Floki root publication and external HTTPS readback are verified. Then test HONOR 50 from the app: detect → download → SHA/signature → installer → launch/data/audio.
+
+---
 ## SUPERSEDING CURRENT STATE — 21.12.2026: 24025629 BUILT + EXACT SIGNED VERIFICATION + PRIVATE SPOOL STAGE
 
 - UI-only polish from A1-498 is included in the release candidate: full-width updater status text and reduced top spacing in Update, Account/login, Support and Promo panels. No audio/player/account backend changes.
