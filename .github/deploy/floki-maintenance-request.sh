@@ -11,18 +11,18 @@ from pathlib import Path
 
 REPO = "manufact-test/nomusic"
 BRANCH = "feature/android-main-update-center-20261220"
-CODE = 24025630
-SHA = "cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62"
-SIZE = 72536102
-SOURCE_RUN = 50829337605
-SOURCE_COMMIT = "69d877728cf6ca7616eb77580de96094e41ad222"
-VERIFY_RUN = 50835176887
-VERIFY_COMMIT = "3abbd042ffd7b479e6118a11c0983d28fe4c485a"
-BUILD_ARTIFACT = 17451495043
-BUILD_ARTIFACT_NAME = "celikom-a1-497-24025630-update-center-owner-test-private"
-VERIFY_ARTIFACT = 17451518364
-VERIFY_ARTIFACT_NAME = "celikom-a1-497-24025630-exact-unpublished-ota-metadata"
-APK_NAME = "CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+CODE = 24025631
+SHA = "04e42e27ebda0363f17115c2736833db17ded426e45e85deba1f98ef0dc92c8e"
+SIZE = 72540198
+SOURCE_RUN = 50866597603
+SOURCE_COMMIT = "95b623c24d4970a8c7c3681fda54872bbd7b6610"
+VERIFY_RUN = 50868273252
+VERIFY_COMMIT = "04ad1ab4d7cb120978b656d29780869668c62445"
+BUILD_ARTIFACT = 17467830479
+BUILD_ARTIFACT_NAME = "celikom-a1-497-24025631-update-center-owner-test-private"
+VERIFY_ARTIFACT = 17465394711
+VERIFY_ARTIFACT_NAME = "celikom-a1-497-24025631-exact-unpublished-ota-metadata"
+APK_NAME = "CELIKOM-A1-497-24025631-UPDATE-CENTER-OWNER-CANDIDATE.apk"
 CERT = "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
 PKG = "pro.celikom.yandex.nativeclonelab"
 TOKEN = os.environ.get("CELIKOM_A1_GH_READ_TOKEN", "")
@@ -31,11 +31,11 @@ CONSUMER = Path("/usr/local/lib/celikom-android-a1/consumer.py")
 SPOOL = Path("/srv/celikom/ci-runner/runner/celikom-a1-497-spool")
 PRIVATE = Path("/srv/celikom-releases/private/android-a1")
 PUBLIC = Path("/srv/celikom-releases/public/android-a1-stable")
-BASELINE_SHA = "59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228"
+BASELINE_SHA = "cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62"
 
 def need(ok, reason):
     if not ok:
-        raise RuntimeError("A1_499_PRIVATE_STAGE_" + reason)
+        raise RuntimeError("A1_500_PRIVATE_STAGE_" + reason)
 
 def run(args, timeout=60):
     return subprocess.run(args, capture_output=True, text=True,
@@ -98,9 +98,9 @@ def artifact_metadata(run_id, artifact_id, name, size):
     return a
 
 build_artifact = artifact_metadata(SOURCE_RUN, BUILD_ARTIFACT,
-                                   BUILD_ARTIFACT_NAME, 52659428)
+                                   BUILD_ARTIFACT_NAME, 52660340)
 verify_artifact = artifact_metadata(VERIFY_RUN, VERIFY_ARTIFACT,
-                                    VERIFY_ARTIFACT_NAME, 465)
+                                    VERIFY_ARTIFACT_NAME, 463)
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *unused):
@@ -230,14 +230,14 @@ try:
     marker = json.loads(marker_raw)
     expected_marker = {"schema": 1, "channel": "stable", "approved": {
         "version_code": CODE, "sha256": SHA,
-        "source_run": SOURCE_RUN, "approval_run": 50837603541,
+        "source_run": SOURCE_RUN, "approval_run": 50869681616,
         "owner_accepted": True
     }}
     need(marker == expected_marker, "APPROVED_MAIN_MARKER_NOT_EXACT")
 
     accepted = json.loads((PUBLIC / "accepted.json").read_text())
     accepted_identity = (accepted.get("versionCode"), accepted.get("sha256"))
-    need(accepted_identity in ((24025629, BASELINE_SHA), (CODE, SHA)) and
+    need(accepted_identity in ((24025630, BASELINE_SHA), (CODE, SHA)) and
          accepted.get("https_verified") is True, "PUBLIC_RECEIPT_UNEXPECTED")
 
     feed_url = "https://celikom.com/updates/android/a1-stable.json"
@@ -251,7 +251,7 @@ try:
     feed = json.loads(feed_raw)
     feed_identity = (feed.get("versionCode"), feed.get("apkSha256"))
     need(feed.get("channel") == "stable" and
-         feed_identity in ((24025629, BASELINE_SHA), (CODE, SHA)),
+         feed_identity in ((24025630, BASELINE_SHA), (CODE, SHA)),
          "PUBLIC_FEED_UNEXPECTED")
 
     with tempfile.TemporaryDirectory(prefix="a1-499-root-stage-", dir="/root") as td:
@@ -312,7 +312,7 @@ try:
             "apkSha256": SHA, "apkUrl": expected_url, "channel": "stable",
             "enabled": True, "minSdk": 28, "notesRu": "",
             "packageName": PKG, "schemaVersion": 1, "signerSha256": CERT,
-            "sizeBytes": SIZE, "versionCode": CODE, "versionName": "100.2"
+            "sizeBytes": SIZE, "versionCode": CODE, "versionName": "100.3"
         }, "UNPUBLISHED_MANIFEST_NOT_EXACT")
 
         signer = run(["/usr/bin/apksigner", "verify", "--verbose", "--print-certs",
@@ -369,8 +369,8 @@ try:
                         "[OWNER_URL_REDACTED]", detail)
         detail = re.sub(r"(?i)authorization[^\\s,]*", "[AUTH_REDACTED]", detail)
         detail = re.sub(r"[0-9a-fA-F]{64}", "[SHA_REDACTED]", detail)
-        print("A1_499_ROOT_CONSUMER_ERROR", detail[-2400:])
-        raise RuntimeError("A1_499_ROOT_CONSUMER_FAILED")
+        print("A1_500_ROOT_CONSUMER_ERROR", detail[-2400:])
+        raise RuntimeError("A1_500_ROOT_CONSUMER_FAILED")
 
     receipt_path = SPOOL / "receipts" / f"a1-{CODE}-{SHA}.json"
     receipt = json.loads(receipt_path.read_text())
@@ -394,16 +394,16 @@ try:
     accepted_after = json.loads((PUBLIC / "accepted.json").read_text())
     need(accepted_after.get("versionCode") == CODE and
          accepted_after.get("sha256") == SHA and
-         accepted_after.get("versionName") == "100.2" and
+         accepted_after.get("versionName") == "100.3" and
          accepted_after.get("sourceRun") == SOURCE_RUN and
-         accepted_after.get("https_verified") is True, "STABLE_100_2_RECEIPT_NOT_ACCEPTED")
+         accepted_after.get("https_verified") is True, "STABLE_100_3_RECEIPT_NOT_ACCEPTED")
     with no_redirect.open(feed_request, timeout=45) as response:
         need(response.status == 200 and response.geturl() == feed_url,
              "STABLE_FEED_AFTER_PROMOTION_HTTP")
         feed_after = json.loads(response.read(16385))
     need(feed_after.get("channel") == "stable" and
          feed_after.get("versionCode") == CODE and
-         feed_after.get("apkSha256") == SHA, "STABLE_FEED_NOT_100_2")
+         feed_after.get("apkSha256") == SHA, "STABLE_FEED_NOT_100_3")
 
     def sha256_file(path):
         digest = hashlib.sha256()
@@ -417,7 +417,7 @@ try:
     for public_apk in (public_version, public_generic):
         need(public_apk.is_file() and public_apk.stat().st_size == SIZE and
              sha256_file(public_apk) == SHA, "PUBLIC_APK_BYTES_NOT_EXACT")
-    print("A1_499_STABLE_PROMOTION_100_2_PASS")
+    print("A1_500_STABLE_PROMOTION_100_3_PASS")
 finally:
     if timer_active:
         run(["systemctl", "start", "celikom-android-a1-497.timer"])
