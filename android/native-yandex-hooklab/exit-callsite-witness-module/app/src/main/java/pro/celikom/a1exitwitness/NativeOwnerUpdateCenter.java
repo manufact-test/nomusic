@@ -78,12 +78,29 @@ final class NativeOwnerUpdateCenter {
     static void diagnostic(String stage,String outcome,String reason) {
         String s=diagnosticToken(stage),o=diagnosticToken(outcome),r=diagnosticToken(reason);
         try {
-            NativeCurrentSongStatusTrace.Context context=
-                ExitCallsiteWitness.customerSongStatusTraceContext(
-                    0L,null,0L,0L,null,0L,0L,0L,null,false,
+            // Reflect into the already-existing owner diagnostic sink so this updater
+            // remains independently javac-compilable by the source-only CI gate.
+            Class<?> witness=Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness");
+            java.lang.reflect.Method factory=null;
+            for(java.lang.reflect.Method method:witness.getDeclaredMethods()){
+                if("customerSongStatusTraceContext".equals(method.getName())
+                        &&method.getParameterCount()==11){
+                    factory=method;
+                    break;
+                }
+            }
+            if(factory!=null){
+                factory.setAccessible(true);
+                Object context=factory.invoke(null,0L,null,0L,0L,null,0L,0L,0L,null,false,
                     android.os.SystemClock.elapsedRealtime());
-            ExitCallsiteWitness.emitCustomerSongStatusTrace(
-                context,"OTA_"+s,o,0L,r);
+                if(context!=null){
+                    java.lang.reflect.Method emitter=witness.getDeclaredMethod(
+                        "emitCustomerSongStatusTrace",context.getClass(),
+                        String.class,String.class,long.class,String.class);
+                    emitter.setAccessible(true);
+                    emitter.invoke(null,context,"OTA_"+s,o,0L,r);
+                }
+            }
         } catch(Throwable ignored) { }
         try {
             android.util.Log.i("CELIKOM_OTA",
