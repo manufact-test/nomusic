@@ -1,3 +1,205 @@
+Latest extension checkpoint: **0.4.116**, privately delivered. Original dropdown, manual promo/account collapse wins,45s navigation, original-media causal diagnostics. Read CELIKOM-EXTENSION-116-CAUSAL-DIAGNOSTICS-AND-PROMO-CLOSE-20261221.md first.
+
+## Private owner0.4.116 delivered —21 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.116.zip
+Source0141b2926e673873ce6e62b137008c88274029be, build50683626875 attempt1.
+2526298bytes; SHA256a050e201398a4899e21778c4959261a2c4ffc67b845bbc6c4f509c20ef1769bb.
+Independent trusted spool verification50683763053 / job156395037478 PASS.
+Pinned owner approvala8ea599dabca8b1f8cb880e2dea70f6ac5742de3.
+Delivery50757117733 / job156627294414 PASS: exact trusted receipt, authorized
+versioned/latest HTTPS200 exact size/hash; independent Work anonymous request401.
+Private owner channel only; public_stable unchanged; no Store/customer release.
+Owner acceptance still pending. Previous owner115 had confirmed manual-collapse
+reopening bug;112 separate window and113 sidebar remain REJECTED.
+
+597 tests/build/manifest/security/lint PASS. Scoped extension Chrome regression
+50756692387 / job156625918938 SUCCESS at validation commit
+d6f072b092672d6dc9242925c47af38c2a45228a. Verified no changes in extension or
+test-upload-recovery-browser.mjs from0141b2926 to that validation commit.
+Native Chrome PASS: manual parent/promo close,45s expiry, completed activation,
+no extra redemption/passive welcome; actual original audio play/pause/load events
+exported through MAIN/ISOLATED without raw source URLs. Also actual decoded gain/
+transition tests and scroll reflow/no ResizeObserver loop PASS.
+
+General CI50683626846 stopped BEFORE extension validation on an unrelated existing
+Android maintenance-workflow chmod-envelope assertion; no Android/workflow guard
+was weakened or changed to bypass it. Separate artifact native step50683626875 was
+cancelled after failing to complete. Initial scoped run50683914818 could not launch
+the ambient browser (debug port unavailable). Scoped extension regression now
+reuses repository's established browser-actions/setup-chrome@v2 with explicit path,
+and passed completely. Do not equate any cancelled/failed whole-repository run
+with a pass, and do not spend another task repairing virtual Chrome. Scoped gate
+is extension QA only, not a replacement for unrelated server/client release gates.
+
+Behavior: original action dropdown. Manual collapse wins even before asynchronous
+toggle; generic restore cannot reopen auth/promo disclosures. Unfinished text can
+remain in memory while navigation expires after45s absence. Success/logout retire
+reopening state. Neutral welcome only on actual sign-in/verification retained.
+
+New mediaCausality captures bounded64-row native original play/pause/load/event
+history, sanitized script-family caller hints, buffers/error/ready/network flags
+and command ages. Current document only. Caller hint can be unknown/obscured; it
+is not an authorization decision or guaranteed attribution. No raw stack/URL/query,
+password/OTP, source URL or extension ID. Original playback is not automatically
+restarted or reloaded.115's old pause/reload root cause is STILL UNKNOWN;116 adds
+evidence for the next incident, not a claim that the original pause bug is cured.
+Owner's next diagnostic should contain this causal ring while same page is open.
+
+No server auth/mail, actual trial/reward rules, Android/Windows changes. Proton
+case5624374 remains parked. All collected authorized116 work delivered privately.
+
+Latest extension investigation (21Dec2026): collecting owner tasks, no new release yet. Read CELIKOM-EXTENSION-115-PAUSE-RELOAD-AND-PROMO-COLLAPSE-TRIAGE-20261221.md. Original-only audio resumed then native load() reset it after37min pause; caller/root reason still unproven. NO_REPLACEMENT is expected, not the issue. Promo parent-account manual collapse bug reproduced in built115; explicit collapse must win,45s navigation recovery window, completed work must not reopen. No playback/UI implementation edits; keep original action dropdown and combine remaining owner tasks into a later update.
+
+Latest extension checkpoint: **0.4.115**, original dropdown, independent promo input-focus recovery, welcome only after actual sign-in. Read CELIKOM-EXTENSION-115-PROMO-FOCUS-RECOVERY-20261220.md first.
+
+## Private owner0.4.115 delivered — 20 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.115.zip
+Source14a9b7157d93a64b1852f715ef6fa4244b329780, build50672874815 attempt1.
+2523219bytes; SHA2562481c3f7c42d73ecaec90ac5ff10a76efad9c8d50d7d3bbc7d8977ade403c968.
+Independent trusted spool verification50672982861 / job156361067206 PASS.
+Pinned owner approvalc7a8456cb2922f559932b6cb3b57aadc6caac743.
+Delivery50673338338 / job156362183972 PASS: exact trusted receipt, authorized
+versioned/latest HTTPS200 exact size/hash; independent Work anonymous request401.
+Private owner only; public_stable unchanged; no Store/customer release.
+Owner has NOT yet accepted115.114 is predecessor with reported promo/welcome bugs;
+112 standalone window and113 browser sidebar remain REJECTED presentations.
+
+591 unit/integration tests/build/manifest/security/lint PASS.
+Full source CI50672874757 / job156360743923 SUCCESS, including exact new targeted
+Chrome evidence at20:01:32UTC:
+Native promo recovery PASS: real DOM recreated with partial/focused-empty field,
+account section reopened, no API requests, no welcome on ordinary startup.
+Also actual decoded audio/gain/transitions, popup upload recovery/Stop/Original,
+scroll reflow/no ResizeObserver loop, PHP/MySQL foundation PASS.
+Separate artifact50672874815 passed build/security/checksum/private spool but its
+duplicated official-Chrome native step is still RUNNING as of delivery. Do not
+claim that whole artifact run/native step completed successfully. Native claims
+above are supported by completed full CI source check. Do not repair virtual Chrome
+as part of this task. Old full installed/File lifecycle gap from114 is not newly
+claimed as passed by the targeted promo DOM regression.
+
+Behavior: original action dropdown remains. Promo restores independently from
+song/support startup. Input focus is meaningful work even without text; opening an
+empty disclosure without focusing the field is not. Partial code/open account and
+promo return, no implicit redeem. Late reads cannot replace new typing. Completion
+and logout clear both session and retained snapshot. Generic restore excludes promo.
+Green Start welcome only follows actual login or successful email verification;
+passive account startup/status restoration has no welcome. No trial promise.
+
+Existing114 password/OTP/File/support mechanisms otherwise retained. No change to
+actual trial/access, rewards, playback except version, server mail/auth, Android,
+Windows or customer/Store release. Proton support5624374 still parked.
+
+Latest extension checkpoint: **0.4.114**, ORIGINAL TOOLBAR DROPDOWN, edited-work recovery only. Read CELIKOM-EXTENSION-114-ORIGINAL-POPUP-EDITED-WORK-20261220.md first.
+
+## Private owner0.4.114 delivered — 20 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.114.zip
+Final sourceebc5e9b8eccb398b17c86509db99ce800b80e950.
+Build50671704725 attempt1;2522696bytes.
+SHA256ee38634a2bee1319e8832025aa20490fb4c57e66a70cd0a7e72de567e8b8fa48.
+Independent trusted spool verification50671798499 / job156357302773 PASS.
+Pinned owner approval7820921fba4d23df70e9549aa40a81645da9547c.
+Delivery50671996820 / job156357918929 PASS: exact trusted receipt, authorized
+versioned/latest HTTPS200 exact size/hash; independent Work anonymous request401.
+Private owner only; public_stable unchanged; no Store/customer release.
+BOTH0.4.112 standalone window and0.4.113 side panel are REJECTED. Use original
+toolbar dropdown. Rollback reference0.4.111 has original popup but no draft recovery.
+
+588 tests PASS, including recreated-auth-controller draft recovery, no implicit
+registration, empty section no draft, session expiry/unavailable storage, original
+manifest. Build/manifest/security/lint PASS. Full final CI50671704822 /
+job156357005732 SUCCESS: actual Chrome popup scrolling, no ResizeObserver errors,
+decoded audio/gain/transitions, upload recovery/Stop/Original and PHP/MySQL checks.
+Earlier same-product CI50671516898 / job156356425746 also SUCCESS.
+
+Installed extension driver from112/113 was replaced with a disposable real-DOM
+lifecycle regression plus synthetic session adapter. Native lifecycle check in
+50671704725 FAILED BEFORE exercising forms: CDP Runtime.evaluate timeout at first
+login-screen read. Earlier50671422977/50671516965 likewise driver timeouts. Do NOT
+claim native lifecycle/File recovery acceptance, or all build checks passed.
+No more virtual Chrome repair. Owner Brave acceptance remains: ordinary dropdown,
+type registration/password/referral or promo, leave to copy, reopen same step/data;
+repeat with selected upload File and support text. Empty opens need not return.
+Normal native DOM/media regressions above passed; lifecycle driver remains a gap.
+
+Server auth/mail untouched, Proton case5624374 parked. Android/Windows untouched.
+Universal signed-in Start message retained. New UI data in storage.session stays
+extension-private/in-memory, not local/sync/reports; auth completion/logout clears
+secrets, browser restart/12h expires. Unsubmitted File is a separate one-slot
+IndexedDB draft referenced by session ID; same-track checks and duration rerun.
+Submitted offscreen upload remains unchanged and owns its request. Track change,
+new upload reset and successful handoff discard stale file selection; completed
+promo/support snapshots are updated to avoid resurrecting already sent text.
+
+Latest extension checkpoint: **0.4.113**, native browser sidebar. Read CELIKOM-EXTENSION-113-NATIVE-SIDE-PANEL-20261220.md first.
+
+## Private owner delivery completed — 20 December 2026
+
+https://celikom.com/downloads/extension/celikom-extension-0.4.113.zip
+Source6de86c8936beb04b46dd79d4c831534a393b4210, build50669702771 attempt1.
+2519785 bytes; SHA25693f4d78911ad4de07cae74700072b8a255409a1c3e9870f92adb8c32e0a0caa2.
+Independent trusted spool verification50669814614 / job156351117617 PASS.
+Owner approval51df46857840ae053aca39890c7cd0d843e917fc.
+Delivery50670102170 / job156351968615 PASS: exact receipt, authorized versioned
+and latest HTTPS200 with full size/hash; independent Work anonymous request401.
+Private owner channel only; public_stable unchanged, no Store/customer release.
+0.4.112 detached-window approach was REJECTED by owner; do not restore it.
+Fallback private rollback0.4.111 uses the older toolbar popup, without persistent
+focus retention; rollback must be explicitly reviewed rather than silently reverting.
+
+588 extension tests/build/manifest/security/lint PASS. Full CI50669702806 /
+job156350734663 PASS including actual Chrome layout/no ResizeObserver loop,
+decoded media/gain/transitions, upload recovery/Stop/Original and PHP/MySQL checks.
+Native installed fixture50669702771 logged browser side panel opened, then
+Runtime.evaluate timed out reading the login screen. Fixture DID NOT PASS;
+remaining live Brave acceptance: C opens browser sidebar, not detached OS window;
+fill form/select file, switch away to copy, return with same live form/data/file.
+No further virtual browser repair in this task. Do not claim all native checks passed.
+
+Only added API permission is sidePanel; same host scopes and exact trusted UI URL.
+Toolbar opens global panel for clicked browser window synchronously on user gesture.
+No windows.create/tabs.create in application helper. Browser controls sidebar placement.
+Close an existing0.4.112 detached window once after updating. Manual panel close or
+browser restart may dispose passwords/codes/unsent File; no secret persistence.
+Green signed-in note and trial-not-started label now use neutral Start wording,
+without a promise about trial eligibility. Real server access/trial rules unchanged.
+No server auth/mail, Android or Windows edits. Proton case5624374 still parked.
+
+Latest extension checkpoint: **0.4.112**. Read CELIKOM-EXTENSION-112-PERSISTENT-FORMS-20261220.md first.
+
+## Delivered privately — 20 December 2026
+
+Owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.112.zip
+Source: e4acc1a88ba25d06c6fbf59b620a9b88b6f209e7
+Build/spool: 50650749113 attempt 1; 2520007 bytes.
+SHA256: 6958bd5887709205b40a446576ce631247cee0af4bbd1f6134d308aacd155f1c
+Independent spool verification: 50650905848 / job156292022124 PASS.
+Pinned owner approval: 1c12f83fc9e61a18a9e992056254657101cdaf02.
+Delivery: 50668450072 / job156346799900 PASS; exact owner receipt, authenticated
+versioned/latest HTTPS200 size/hash verification. Independent Work anonymous
+request returned401. public_stable remains unchanged; no Store/customer release.
+Rollback owner package remains0.4.111.
+
+Validation: 589 extension tests, build, manifest/security/lint and full CI
+50650749194 / job156291509634 PASS, including actual Chrome popup scrolling,
+disclosures, no ResizeObserver loop, upload recovery and decoded audio checks.
+The new installed standalone-window fixture in50650749113 opened the real Chrome
+window, then timed out reading the login screen via Runtime.evaluate. It DID NOT
+PASS. Do not equate that driver failure with a confirmed product failure or claim
+full native focus-retention acceptance. No further virtual-Chrome repair planned.
+Owner Brave acceptance: enter a form/select a file, switch away to copy something,
+click C; verify the same live form/data/file and only one compact window.
+
+All live forms remain in the separate window on focus changes. Explicit manual
+window close/browser restart still disposes transient passwords, codes and File
+objects; no secret serialization was introduced. Existing recovery remains.
+Playback unchanged except version; same permissions and trusted popup URL.
+No server auth/mail, Android or Windows edits. Proton case5624374 remains pending;
+new-mailbox warmup is an unproven hypothesis, not a diagnosed cause.
+
 Latest extension checkpoint: **0.4.111**,20 December2026.
 Verified owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.111.zip
 Read CELIKOM-EXTENSION-111-POPUP-RESIZE-20261220.md first. Narrow popup-only fix:

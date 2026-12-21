@@ -21,7 +21,7 @@
     "loadedmetadata",
     "durationchange",
     "emptied",
-    "error"
+    "error", "waiting", "stalled", "abort", "suspend", "canplay"
   ]);
   const PLAYER_CONTAINER_SELECTOR = [
     "[data-testid*='player' i]",
@@ -49,6 +49,8 @@
       this.knownMedia = new Map();
       this.mediaIds = new WeakMap();
       this.mediaIdentities = new WeakMap();
+      this.mediaCausality = [];
+      this.causalState = new WeakMap();
       this.mediaHandlers = new Map();
       this.trackCatalog = new Map();
       this.xhrUrls = new WeakMap();
@@ -637,6 +639,8 @@
       const element = event.target;
       if (!this.isMediaElement(element) || this.isReplacementElement(element) || !this.mounted) return;
       const mediaId = this.registerMedia(element);
+      if (!["timeupdate","volumechange","ratechange","durationchange"].includes(event.type))
+        this.safeCall(() => this.recordMediaCause(element, "event:"+event.type));
       this.lastEventElement = element;
       this.lastEventAt = this.now();
       if (event.type === "timeupdate" && this.now() - this.lastTimeEventAt < TIME_EVENT_THROTTLE_MS) return;
@@ -646,7 +650,13 @@
       this.emitTrackTransition(snapshot, event.type);
       this.lastSnapshotSignature = core.snapshotSignature(snapshot);
       const type = core.normalizeNativeEventType(event.type);
-      if (!type || snapshot.player?.mediaId !== mediaId) return;
+      if (!type) {
+        // New diagnostic-only native events must reach exported snapshots even
+        // when they have no controller command/event mapping.
+        this.safeCall(() => this.sink?.onSnapshot(snapshot));
+        return;
+      }
+      if (snapshot.player?.mediaId !== mediaId) return;
       // Yandex may reuse the element before a queued ended event is dispatched.
       // Only the current media state can confirm that this master actually ended.
       if (type === "ENDED" && snapshot.player?.ended !== true) return;
@@ -800,6 +810,54 @@
       for (const key of ["metadataOwner", "metadataDescriptor", "metadataSetter", "metadataLifecycle"]) delete hooks[key];
     }
 
+    mediaCaller(stack) {
+      const frames = []; let outsideObserver = false;
+      for (const line of String(stack || "").split("\n").slice(1, 16)) {
+        if (/celikomObservedMediaMethod/.test(line)) { outsideObserver = true; continue; }
+        if (/recordMediaCause|mediaCaller|safeCall/.test(line)) continue;
+        const match = line.match(/((?:https?|chrome-extension|moz-extension):\/\/[^\s)]+)/);
+        if (!match) continue;
+        try {
+          const url = new URL(match[1].replace(/:\d+(?::\d+)?$/, ""));
+          const script = url.pathname.split("/").at(-1);
+          const own = /^(main-world-bundle|yandex-music-adapter|main-world-entry|original-audio-guard)\.js$/.test(script);
+          if (own && !outsideObserver) continue;
+          const hint = own ? "celikom-script" : url.protocol.includes("extension") ? "other-extension"
+            : /(^|\.)(yandex\.(ru|net|com|by|kz)|yastatic\.net)$/.test(url.hostname) ? "yandex-script" : "other-web-script";
+          const position = line.match(/:(\d+):(\d+)\)?$/);
+          frames.push({ hint, script: /^[A-Za-z0-9_.-]{1,100}\.(?:js|mjs)$/.test(script) ? script : "script",
+            line: position ? Number(position[1]) : null, column: position ? Number(position[2]) : null });
+          if (frames.length === 3) break;
+        } catch (_) {}
+      }
+      return frames.length ? frames : [{hint:"unknown",script:null,line:null,column:null}];
+    }
+
+    recordMediaCause(element, event, caller = null, failure = null) {
+      const at = this.now(), previous = this.causalState.get(element) || {};
+      const source = String(element.currentSrc || element.src || "");
+      const state = {...previous, source, revision: previous.source === source ? previous.revision : (previous.revision || 0) + 1};
+      if (event === "call:play") state.playAt = at;
+      if (event === "call:pause") state.pauseAt = at;
+      if (event === "call:load") state.loadAt = at;
+      this.causalState.set(element, state);
+      const number = value => Number.isFinite(value) ? Math.round(value * 1000) : null;
+      const ranges = [];
+      for (let i=0;i<Math.min(3,element.buffered?.length || 0);i++) ranges.push([number(element.buffered.start(i)),number(element.buffered.end(i))]);
+      let sourceKind = "empty";
+      try { const url=new URL(source); sourceKind=url.protocol==="blob:"?"blob":url.protocol==="data:"?"data":/^(https?:)$/.test(url.protocol)?"network":"other"; } catch (_) {}
+      this.mediaCausality.push({at,event,mediaId:this.registerMedia(element),resourceRevision:state.revision,
+        sourceChanged:previous.source !== undefined && previous.source !== source,sourceKind,
+        boundTrackId:this.mediaIdentities.get(element)?.id || null,hidden:this.document?.hidden === true,
+        timeMs:number(element.currentTime),durationMs:number(element.duration),paused:element.paused === true,
+        seeking:element.seeking === true,ended:element.ended === true,readyState:element.readyState,networkState:element.networkState,
+        errorCode:Number.isInteger(element.error?.code)?element.error.code:null,bufferedMs:ranges,
+        sincePlayMs:state.playAt===undefined?null:Math.max(0,at-state.playAt),sincePauseMs:state.pauseAt===undefined?null:Math.max(0,at-state.pauseAt),
+        sinceLoadMs:state.loadAt===undefined?null:Math.max(0,at-state.loadAt),caller,
+        failure:["AbortError","NotAllowedError","NotSupportedError","InvalidStateError"].includes(failure)?failure:failure?"other":null});
+      if (this.mediaCausality.length > 64) this.mediaCausality.shift();
+    }
+
     installPrototypeHooks() {
       const prototype = this.environment.HTMLMediaElement?.prototype;
       if (!prototype) return;
@@ -813,6 +871,8 @@
         this.nativeHooks[`${name}Wrapper`] = function celikomObservedMediaMethod(...args) {
           if (lifecycle.active && !adapter.isReplacementElement(this)) {
             const triggerMediaId=adapter.registerMedia(this);
+            const caller=adapter.safeCall(() => adapter.mediaCaller(new Error().stack), null);
+            adapter.safeCall(() => adapter.recordMediaCause(this, "call:"+name, caller));
             if (name !== "load") {
               adapter.lastEventElement = this;
               adapter.lastEventAt = adapter.now();
@@ -821,7 +881,10 @@
             if (name !== "play") adapter.safeCall(() => adapter.sink?.beforeNativeMethod?.(name, this));
             const invoke = () => {
               if (!lifecycle.active) return Reflect.apply(original, this, args);
-              const result = Reflect.apply(original, this, args);
+              let result;
+              try { result = Reflect.apply(original, this, args); }
+              catch (error) { adapter.safeCall(() => adapter.recordMediaCause(this, "throw:"+name, caller, error?.name)); throw error; }
+              adapter.safeCall(() => adapter.recordMediaCause(this, "return:"+name));
               adapter.defer(() => { if (lifecycle.active) adapter.emitSnapshot(`method:${name}`, true); });
               return result;
             };

@@ -1,8 +1,16 @@
-# CURRENT HANDOFF — 20.12.2026 · A1-497: Android Update Center + скачивание APK с сайта
-**ВНИМАНИЕ: этот раздел заменяет устаревший «CURRENT HANDOFF — BETA25» ниже.**
-Одна следующая задача: закончить сервер/сайт для Android Update Center и сделать дистрибуцию APK с сайта по рабочей схеме Windows: приватная admin test APK и публичный stable только после одного финального GitHub environment approval владельца. Подробное обязательное ДЗ: [CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md).
-**MAIN / GOLD = 24025620** (уже в main); **24025621** owner-signed test из feature-ветки, [run 50660908059](https://github.com/manufact-test/nomusic/actions/runs/50660908059) SUCCESS, предварительный HONOR 50 feedback «вроде всё работает», но OTA пока не протестирован. Production feed отсутствует, скачивание с сайта не подключено; версия 24025621 жёстко читает stable URL, поэтому тестовый/публичный каналы надо развести безопасно. Не делать публичный выпуск или merge PR #158 без отдельного финального release-решения. Следующему чату НЕ начинать остальные задачи.
+# CURRENT HANDOFF — 21.12.2026 · CELIKOM A1-499 / Android 100.2
 
+Этот раздел заменяет устаревшие инструкции ниже. Подробный receipt: CELIKOM-A1-499-UI-POLISH-100X-OTA-CANDIDATE-HANDOFF-20261221.md.
+
+- Accepted stable: Android 24025629 = CELIKOM 100.1; реальный in-app OTA 24025628 → 24025629 на HONOR 50 подтверждён владельцем.
+- Private owner candidate: Android 24025630 = CELIKOM 100.2; build 50829337605 SUCCESS, artifact 17451495043, APK SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
+- A1-499 содержит только согласованные UI/версионирование: компактные отступы, full-width mint progress, footer установленной версии, короткий номер 100.x. Audio core и GOLDEN не менялись.
+- APK подписан постоянным CELIKOM owner signer и проверен для UPDATE_EXISTING, но это private build-only, не публичный релиз и не телефонный runtime test. Stable feed остаётся 24025629; MAIN/GOLD 24025620 не трогать.
+- PR #158 — интеграция Android Update Center/A1-499 в main; публичную публикацию 24025630 проводить только через отдельный protected owner approval.
+- После публикации обновить HONOR 50 из CELIKOM поверх установленной 24025629. Не удалять приложение, не очищать данные и не устанавливать APK вручную. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start и My Wave после паузы/блокировки/повторного открытия; сохранить диагностику.
+- Важно: первая загрузка 24025630 из старой 24025629 покажет старый progress UI. Новый зелёный full-width progress и footer 100.2 появятся после установки 24025630.
+
+---
 ---
 
 # CURRENT HANDOFF — 27.11.2026 (BETA25 delivered; owner phone test pending)

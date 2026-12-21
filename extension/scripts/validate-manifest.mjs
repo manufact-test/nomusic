@@ -17,6 +17,8 @@ assert(manifest.manifest_version === 3, "Manifest V3 is required");
 assert(manifest.version === packageJson.version, "Manifest/package version mismatch");
 assert(manifest.minimum_chrome_version, "minimum_chrome_version is required");
 assert(manifest.background?.type === "module", "Background worker must be an ES module");
+assert(manifest.action.default_popup === "popup/popup.html", "Toolbar must use the original action popup");
+assert(!manifest.side_panel && !manifest.permissions?.includes("sidePanel"), "No browser sidebar is used");
 assert(manifest.permissions?.includes("storage"), "storage permission is required");
 assert(manifest.permissions?.includes("scripting"), "Packaged-script recovery requires scripting permission");
 assert(!manifest.permissions?.includes("tabs"), "Broad tabs permission is not allowed in the foundation");

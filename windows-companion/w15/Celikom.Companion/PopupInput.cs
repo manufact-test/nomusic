@@ -13,6 +13,7 @@ public sealed class PopupInput : UserControl
     private readonly TextBox _input;
     private readonly Label _hint = new();
     private string _hintText = "";
+    private PasswordVisibilityButton? _reveal;
     [System.ComponentModel.DesignerSerializationVisibility(
         System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public string Hint
@@ -52,9 +53,45 @@ public sealed class PopupInput : UserControl
         ArrangeInput();
     }
 
+    public void EnablePasswordReveal()
+    {
+        if (_reveal is not null) return;
+        _input.UseSystemPasswordChar = true;
+        _reveal = new PasswordVisibilityButton();
+        _reveal.Click += (_, _) =>
+        {
+            var start = _input.SelectionStart;
+            var length = _input.SelectionLength;
+            _input.UseSystemPasswordChar = !_input.UseSystemPasswordChar;
+            UpdateReveal();
+            _input.Focus();
+            _input.Select(start, length);
+        };
+        _input.TextChanged += (_, _) => { if (_input.Text.Length == 0) HidePassword(); };
+        Controls.Add(_reveal);
+        UpdateReveal();
+        ArrangeInput();
+    }
+
+    public void HidePassword()
+    {
+        if (_reveal is null) return;
+        _input.UseSystemPasswordChar = true;
+        UpdateReveal();
+    }
+
+    private void UpdateReveal()
+    {
+        if (_reveal is null) return;
+        _reveal.Revealed = !_input.UseSystemPasswordChar;
+        _reveal.AccessibleName = _reveal.Revealed ? "Скрыть пароль" : "Показать пароль";
+        _reveal.Invalidate();
+    }
+
     private void ArrangeInput()
     {
-        _input.Width = Math.Max(15, ClientSize.Width - 28);
+        _input.Width = Math.Max(15, ClientSize.Width - 28 - (_reveal is null ? 0 : 34));
+        _reveal?.SetBounds(Math.Max(0, ClientSize.Width - 44), Math.Max(0, (ClientSize.Height - 30) / 2), 30, 30);
         _input.Location = new Point(14, Math.Max(6, (ClientSize.Height - _input.Height) / 2));
         _hint.SetBounds(_input.Left, _input.Top, _input.Width,
             Math.Max(_input.Height, 20));
@@ -78,5 +115,33 @@ public sealed class PopupInput : UserControl
         using var pen = new Pen(_input.Focused ? FocusOutline : Outline, 1.2F);
         e.Graphics.FillPath(fill, path);
         e.Graphics.DrawPath(pen, path);
+    }
+}
+
+internal sealed class PasswordVisibilityButton : Button
+{
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool Revealed { get; set; }
+    public PasswordVisibilityButton()
+    {
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        UseVisualStyleBackColor = false;
+        BackColor = ColorTranslator.FromHtml("#141B1F");
+        ForeColor = ColorTranslator.FromHtml("#AAB8BE");
+        Cursor = Cursors.Hand;
+        AccessibleRole = AccessibleRole.PushButton;
+        TabStop = true;
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.Clear(BackColor);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        using var pen = new Pen(ForeColor, 1.5F);
+        e.Graphics.DrawArc(pen, 5, 9, 20, 12, 0, 180);
+        e.Graphics.DrawArc(pen, 5, 9, 20, 12, 180, 180);
+        e.Graphics.DrawEllipse(pen, 12, 12, 6, 6);
+        if (Revealed) e.Graphics.DrawLine(pen, 6, 24, 24, 6);
+        if (Focused) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -2, -2));
     }
 }

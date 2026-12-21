@@ -1,3 +1,33 @@
+## Delivered privately — 20 December 2026
+
+Owner ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.112.zip
+Source: e4acc1a88ba25d06c6fbf59b620a9b88b6f209e7
+Build/spool: 50650749113 attempt 1; 2520007 bytes.
+SHA256: 6958bd5887709205b40a446576ce631247cee0af4bbd1f6134d308aacd155f1c
+Independent spool verification: 50650905848 / job156292022124 PASS.
+Pinned owner approval: 1c12f83fc9e61a18a9e992056254657101cdaf02.
+Delivery: 50668450072 / job156346799900 PASS; exact owner receipt, authenticated
+versioned/latest HTTPS200 size/hash verification. Independent Work anonymous
+request returned401. public_stable remains unchanged; no Store/customer release.
+Rollback owner package remains0.4.111.
+
+Validation: 589 extension tests, build, manifest/security/lint and full CI
+50650749194 / job156291509634 PASS, including actual Chrome popup scrolling,
+disclosures, no ResizeObserver loop, upload recovery and decoded audio checks.
+The new installed standalone-window fixture in50650749113 opened the real Chrome
+window, then timed out reading the login screen via Runtime.evaluate. It DID NOT
+PASS. Do not equate that driver failure with a confirmed product failure or claim
+full native focus-retention acceptance. No further virtual-Chrome repair planned.
+Owner Brave acceptance: enter a form/select a file, switch away to copy something,
+click C; verify the same live form/data/file and only one compact window.
+
+All live forms remain in the separate window on focus changes. Explicit manual
+window close/browser restart still disposes transient passwords, codes and File
+objects; no secret serialization was introduced. Existing recovery remains.
+Playback unchanged except version; same permissions and trusted popup URL.
+No server auth/mail, Android or Windows edits. Proton case5624374 remains pending;
+new-mailbox warmup is an unproven hypothesis, not a diagnosed cause.
+
 # Extension0.4.112 — persistent forms and auth labels
 
 Owner resumed three queued UI corrections after reporting a further verification

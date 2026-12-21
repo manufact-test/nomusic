@@ -1,4 +1,3 @@
-import { createPopupWorkspace } from "./popup-workspace.js";
 import { buildSupportReport } from "../popup/song-report.js";
 import { startAccessError } from "../auth/start-access.js";
 import { redactDiagnostics, publicPlaybackState } from "../auth/diagnostic-access.js";
@@ -12,9 +11,6 @@ import { registerTabRecovery } from "./tab-recovery.js";
 import { createUploadBroker } from "./upload-broker.js";
 import { createPlaybackJournal } from "./playback-journal.js";
 import { createUploadJournal } from "../upload/upload-journal.js";
-
-const popupWorkspace = createPopupWorkspace(chrome);
-chrome.action.onClicked?.addListener(() => { void popupWorkspace.open().catch(() => undefined); });
 
 const VERSION = chrome.runtime.getManifest().version;
 const DEFAULT_STATE: ExtensionState = Object.freeze({

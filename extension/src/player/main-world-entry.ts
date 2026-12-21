@@ -137,6 +137,7 @@
     if (snapshot.player) snapshot.player.guarded = state.active && state.mediaId === snapshot.player.mediaId;
     snapshot.guard = { ...state, transitioning: Boolean(handoff) };
     snapshot.transitionTrace = transitionTrace.slice();
+    snapshot.mediaCausality = (adapter.mediaCausality || []).slice();
     return snapshot;
   }
 

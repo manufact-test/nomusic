@@ -76,7 +76,7 @@ export async function initSupport(options: any = {}): Promise<void> {
       await chrome.storage.session?.set({[draftKey]:{text:description.value.slice(0,2000),key,kind:pendingPayload.kind,category:category?.value,message:pendingMessage,payload:pendingPayload}});
       const result = await send({ type: "CELIKOM_AUTH", action: "support-send", ...pendingPayload, request_key: key });
       if (!result?.ok) { failure(result); return; }
-      key = crypto.randomUUID(); pendingMessage = ""; pendingPayload=null; description.value = ""; await chrome.storage.session?.remove(draftKey); feedback(song()?"Сообщение о проблеме с песней отправлено":"Сообщение отправлено");
+      key = crypto.randomUUID(); pendingMessage = ""; pendingPayload=null; description.value = ""; await chrome.storage.session?.remove(draftKey); doc.dispatchEvent?.(new Event("celikom-support-sent")); feedback(song()?"Сообщение о проблеме с песней отправлено":"Сообщение отправлено");
     } catch (_) { failure(null); } finally { busy = false; submit.disabled = song()&&!pinned; if(kind)kind.disabled=false;if(category)category.disabled=false;description.disabled=false; }
   });
 }

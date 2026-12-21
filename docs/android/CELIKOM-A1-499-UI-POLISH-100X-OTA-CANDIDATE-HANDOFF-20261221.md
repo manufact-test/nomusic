@@ -1,0 +1,60 @@
+# CELIKOM A1-499 — UI polish, friendly versions and private OTA candidate
+Date: 21.12.2026
+
+## Goal
+
+Bundle the owner's four UI corrections into the next owner-signed Android candidate, introduce memorable CELIKOM version labels, and prepare the next real in-app OTA test on HONOR 50. This candidate is not yet a public release.
+
+## Accepted baseline
+
+- Stable Android 24025629 is installed on HONOR 50 after the first confirmed real OTA from 24025628.
+- User-facing label for 24025629 is 100.1.
+- Next candidate: 24025630 = CELIKOM 100.2.
+- Android versionCode remains the monotonic installation/security value. The short 100.x label is derived from it; the upstream publisher versionName remains untouched.
+
+## Owner-requested UI changes included
+
+1. Reduce the gap between the connected Account heading and Promo by approximately half.
+2. Apply one compact vertical rhythm across Account, Promo, Benefits, Support and Update panels rather than fixing only one panel.
+3. Make the update status text and download progress use the full available card width. Style progress as a rounded CELIKOM mint bar (#66e0bf to #8fffd2) with a dark track.
+4. Add an installed-version footer at the bottom of the panel: Версия CELIKOM 100.2. Update copy becomes Доступна новая версия 100.2; the redundant · Обновление CELIKOM suffix is removed.
+
+## Version contract
+
+- 24025629 → 100.1
+- 24025630 → 100.2
+- 24025631 → 100.3
+
+The new release contract emits friendly manifest versionName and empty notesRu. Root/spool and website readers accept both legacy numeric manifests and new friendly labels, while presenting the short CELIKOM label. The current published 24025629 manifest remains valid and is not rewritten.
+
+## Build receipt
+
+- Workflow: https://github.com/manufact-test/nomusic/actions/runs/50829337605 — SUCCESS.
+- Source branch: feature/android-main-update-center-20261220.
+- Source commit: 69d877728cf6ca7616eb77580de96094e41ad222.
+- Artifact ID: 17451495043; artifact name: celikom-a1-497-24025630-update-center-owner-test-private.
+- APK: CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk.
+- Size: 72,536,102 bytes.
+- APK SHA-256: cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
+- Package: pro.celikom.yandex.nativeclonelab.
+- Android versionCode: 24025630; CELIKOM display version: 100.2.
+- Package publisher versionName: 2025.10.4 #120.1gpr (preserved).
+- Persistent owner signer SHA-256: 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- UPDATE_EXISTING; owner signer verified. product_release=false, native_runtime_tested=false, audio_tested=false.
+
+## Important first-OTA limitation
+
+The currently installed 24025629 contains the previous updater UI. Its first download of 24025630 will still show the old blue/narrow progress bar. The new full-width green progress, installed-version footer and new app copy appear after 24025630 is installed and will apply to later updates. The old updater can still receive the friendly manifest label 100.2 with no redundant notes suffix.
+
+## Release boundaries
+
+- Candidate is private and owner-signed; no public stable promotion has occurred.
+- Current stable feed remains 24025629.
+- MAIN/GOLD 24025620 remains untouched.
+- PR #158 is the integration vehicle for the Android Update Center/A1-499 code; merge to main does not itself publish the new APK.
+- Public 24025630 publication requires the separate protected owner approval gate.
+- No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed. GOLDEN audio-core integrity gate passed.
+
+## Next device test
+
+After protected publication of the exact candidate, open CELIKOM → Обновления on HONOR 50 and update the existing 24025629 installation. Do not uninstall, clear data or manually install the APK. Confirm Android's per-app unknown-app install permission if prompted. After the system installer completes, verify app opens, account/data retention, playback, Stop/Start and the My Wave pause → screen lock → reopen sequence. Export a new diagnostic. Compare the loading symptom; do not assume the OTA caused or fixed it without the device evidence.

@@ -50,6 +50,7 @@ public sealed partial class MainWindow
     private readonly PopupButton _compactModeButton = new();
     private readonly PopupButton _compactForgotButton = new();
     private readonly Label _compactAccountMessage = new();
+    private readonly Label _compactSignedHint = new();
     private readonly PopupButton _compactPromoToggle = new();
     private readonly TextBox _compactPromoCode = new();
     private readonly PopupButton _compactPromoSubmit = new();
@@ -394,6 +395,13 @@ public sealed partial class MainWindow
         _compactAccountBody.BackColor = Paper;
         _email.Text = _api.Email;
         _email.PlaceholderText = "Email";
+        _compactPasswordInput.EnablePasswordReveal();
+        _compactNewPasswordInput.EnablePasswordReveal();
+        Deactivate += (_, _) => { _compactPasswordInput.HidePassword(); _compactNewPasswordInput.HidePassword(); };
+        _compactSignedHint.Text = AccountFeedbackPresentation.Connected;
+        _compactSignedHint.ForeColor = Accent;
+        _compactSignedHint.Font = new Font("Segoe UI", 9F);
+        _compactSignedHint.AutoEllipsis = false;
         _password.UseSystemPasswordChar = true;
         _password.PlaceholderText = "Пароль";
         _compactCode.PlaceholderText = "Код из письма";
@@ -412,12 +420,16 @@ public sealed partial class MainWindow
         SetupMainButton(_compactModeButton, "Создать аккаунт", (_, _) =>
         {
             _compactAccountMode = _compactAccountMode == "login" ? "register" : "login";
+            _compactPasswordInput.HidePassword();
+            _compactNewPasswordInput.HidePassword();
             _compactAccountMessage.Text = "";
             LayoutCompact();
         });
         SetupMainButton(_compactForgotButton, "Забыли пароль?", (_, _) =>
         {
             _compactAccountMode = "recovery";
+            _compactPasswordInput.HidePassword();
+            _compactNewPasswordInput.HidePassword();
             _compactAccountMessage.Text = "";
             LayoutCompact();
         });
@@ -451,7 +463,7 @@ public sealed partial class MainWindow
         {
             _compactEmailLabel, _compactEmailInput, _compactPasswordLabel,
             _compactPasswordInput, _compactCodeInput, _compactNewPasswordInput,
-            _login, _compactModeButton, _compactForgotButton, _compactAccountMessage,
+            _login, _compactModeButton, _compactForgotButton, _compactAccountMessage, _compactSignedHint,
             _signedInIdentity, _compactPromoToggle, _compactPromoInput,
             _compactPromoSubmit, _compactPromoMessage, _logout
         }) _compactAccountBody.Controls.Add(child);
@@ -1048,8 +1060,14 @@ public sealed partial class MainWindow
         y += 34; // email
         y += CompactBenefitsHeight();
         y += 50; // logout and bottom padding
+        if (!_bridge.Enabled) y += CompactSignedHintHeight() + 8;
         return y;
     }
+
+    private int CompactSignedHintHeight() => Math.Max(38, TextRenderer.MeasureText(
+        _compactSignedHint.Text, _compactSignedHint.Font,
+        new Size(Math.Max(110, Math.Max(190, _compactScroll.ClientSize.Width - 36) - 24), int.MaxValue),
+        TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height + 6);
 
     private void LayoutCompactAccount(int w)
     {
@@ -1061,7 +1079,7 @@ public sealed partial class MainWindow
         foreach (var c in new Control[] { _compactEmailLabel,_compactEmailInput,
             _compactPasswordLabel,_compactPasswordInput,_compactCodeInput,
             _compactNewPasswordInput,_login,_compactModeButton,_compactForgotButton,
-            _compactAccountMessage }) c.Visible = false;
+            _compactAccountMessage, _compactSignedHint }) c.Visible = false;
         if (signed)
         {
             // Do not hide/re-show the same signed-in labels on every heartbeat.
@@ -1089,6 +1107,7 @@ public sealed partial class MainWindow
             y += 34;
             LayoutCompactBenefits(w, ref y);
             Place(_logout, _compactAccountBody, 0, y, w, 40);
+            if (!_bridge.Enabled) Place(_compactSignedHint, _compactAccountBody, 0, y + 48, w, CompactSignedHintHeight());
             return;
         }
         foreach (var c in new Control[] { _signedInIdentity,_compactPromoToggle,
