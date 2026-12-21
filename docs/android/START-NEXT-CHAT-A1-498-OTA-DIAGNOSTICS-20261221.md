@@ -1,16 +1,15 @@
 Привет. Продолжаем CELIKOM — **A1-498: исправить Android Update Center и довести настоящее OTA на HONOR 50**. Не начинай с пересказа. Сначала проверь GitHub run/branch и прочитай главный handoff.
 
-## Текущая контрольная точка — R2 diagnostic разобрана, R3 исправление готовится
+## Текущая контрольная точка — R3 готова, нужен тест на HONOR 50
 
-- Владелец установил R2 artifact 17428845813 (24025628, SHA 0b1970f59311db72a840d8567c34197397cdef9e1bba5b983b0da118c86422b); файл `CELIKOM-A1-Diagnostics-1797848964309.txt` содержит marker `A1498_R2_20261221`. Значит, именно R2 запущена.
-- Bridge, dispatch, native worker и WebView callbacks работают: `RECEIVED` → `DISPATCHED` → `ACCEPTED`, callback `EVALUATE_COMPLETED`.
-- System Package Manager проходит `SERVICE_PRESENT`, `INTERFACE_READY`, `PACKAGE_MATCH`. Важно: raw `sourceDir` и `publicSourceDir` имеют класс `DATA_APP`; только после `getCanonicalFile()` они классифицируются как `LSPATCH_ORIGIN`.
-- Исправление R2 ошибочно отклоняло canonical path. Это наш false rejection, а не доказательство, что Binder вернул origin path. До `APK_FILE_STATE`, Apksig и HTTP код не дошёл; реальный signer ещё не проверен.
-- R3 подготовлена: использовать raw absolute path от system IPackageManager, canonical path оставить только в диагностике, не использовать для выбора/отказа. Raw path принимается только если это `DATA_APP`/`EXPAND_APP`; `ApkVerifier` остаётся обязательной криптографической проверкой и signer pin не меняется.
-- Marker R3: `A1498_R3_20261221`. VersionCode остаётся 24025628, тот же persistent signer, только `UPDATE_EXISTING`; no fresh install. Audio core, account, public manifest 24025626 и stable 24025629 не трогать.
-- Код R3 внесён в ветку. Owner workflow `50781405215`: validate PASS, но build jobs SKIPPED, потому что trigger commit не содержал `[build-only-a1-498]`. R3 APK ещё НЕ собрана и владельцу не передавалась.
-- Следующее: прогнать source CI на согласованном HEAD; затем отдельным commit с `[build-only-a1-498]` запустить полный private build. Перед передачей проверить artifact, SHA256SUMS, signer, versionCode, nested DEX marker. Только потом установить поверх на HONOR 50 и собрать новую диагностику. Никакого uninstall/clear data.
-- Stable manifest 24025626 не менять; PR #158 Draft/unmerged. Реального OTA пока нет.
+- R2 artifact 17428845813 протестирован владельцем; диагностика `CELIKOM-A1-Diagnostics-1797848964309.txt` содержит marker `A1498_R2_20261221`.
+- Причина R2 U01-APK-SOURCE теперь точна: System IPackageManager вернул raw `sourceDir`/`publicSourceDir` класса `DATA_APP`; после `getCanonicalFile()` оба стали `LSPATCH_ORIGIN`. Наш код ошибочно отклонял canonical path до `APK_FILE_STATE` и Apksig. Binder не возвращал origin path.
+- R3 использует raw absolute path от system IPackageManager; canonical path остаётся только диагностическим наблюдением. Raw path принимается только для `DATA_APP`/`EXPAND_APP`, после чего обязательный `ApkVerifier` проверяет закреплённый CELIKOM signer. Никакого отключения проверки подписи.
+- Source CI `50781654824` — SUCCESS. Full private recovery workflow `50781654834` — SUCCESS. APK source commit `2718d3b50b9f5480199adc23fb8bb40f164b5303`.
+- R3 artifact ID `17429872692`; ZIP SHA-256 `2ac6d7d3f780dd9fdf6a019799c4e981bf3593a131b38c8ea948038f2b2728b0`; APK SHA-256 `62db9eacfc04aac5fd1c58bc2f497dc48db9e1097d912b1defb6d97ae1c746c6`; size `72,536,102` bytes. Local ZIP extraction and all SHA256SUMS entries PASS; nested DEX includes marker `A1498_R3_20261221`.
+- R3 package `pro.celikom.yandex.nativeclonelab`, versionCode `24025628`, versionName `2025.10.4 #120.1gpr`, persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode UPDATE_EXISTING, fresh install prohibited.
+- Установить R3 поверх текущей CELIKOM, без удаления/очистки данных. Открыть панель → «Проверить обновления» один раз → «Сохранить диагностику». В новом TXT проверить marker `A1498_R3_20261221`, затем `APK_FILE_STATE`, `APKSIG`, `SIGNER_CHECK`, `FEED_HTTP`, `WEB_CALLBACK`. Не считать OTA готовым, пока нет реального runtime результата.
+- Stable manifest `24025626` не менять; `24025629` не собирать/не публиковать. PR #158 Draft/unmerged. Audio/account/Stop-Start/«Моя волна» не тестировались.
 
 ## Документы
 1. `docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md` — главный технический handoff.
