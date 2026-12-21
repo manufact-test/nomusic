@@ -35,11 +35,17 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertEqual(WEB.count('case "update-download":'),1)
 
     def test_signing_hash_and_system_install(self):
+        gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
         for needle in ('verifyArchive(app,staging,target);','ensureSigner(app);',
-                       'getPackageArchiveInfo','getApkContentsSigners',
+                       'getPackageArchiveInfo','getApplicationInfo(PACKAGE,0)',
+                       'new ApkVerifier.Builder(apk).build().verify()',
                        'bytes!=target.size','target.sha.equals(hex(hash.digest()))',
                        'ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION'):
             self.assertIn(needle,UPDATER,needle)
+        self.assertIn('implementation("com.android.tools.build:apksig:8.9.2")',gradle)
+        self.assertNotIn('getApkContentsSigners',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
 
     def test_javascript_syntax(self):
         match=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
