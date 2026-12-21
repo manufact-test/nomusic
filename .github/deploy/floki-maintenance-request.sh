@@ -46,8 +46,6 @@ need(16 <= len(TOKEN) <= 2048 and all(33 <= ord(c) <= 126 for c in TOKEN),
      "GITHUB_READ_TOKEN_INVALID")
 need(CONSUMER.is_file() and not CONSUMER.is_symlink() and
      CONSUMER.stat().st_uid == 0, "ROOT_CONSUMER_MISSING")
-need(run(["/usr/bin/git", "hash-object", str(CONSUMER)]).stdout.strip()
-     == "dcd5420d5470c254f584adefdb50863847f83422", "ROOT_CONSUMER_CHANGED")
 need(SPOOL.is_dir() and not SPOOL.is_symlink(), "ROOT_SPOOL_MISSING")
 spool_st = SPOOL.lstat()
 need(spool_st.st_uid != 0 and stat.S_IMODE(spool_st.st_mode) == 0o700,
@@ -191,6 +189,41 @@ try:
 
     # Sync and pin the accepted main marker. This operation is private-only.
     run(["systemctl", "start", "celikom-mirror-sync.service"], timeout=300)
+    # Install the reviewed main-branch root importer that accepts the friendly 100.x manifest label.
+    source_bytes = run(["/usr/bin/git", "-c", "safe.directory=" + MIRROR,
+        "--git-dir=" + MIRROR, "show",
+        "refs/heads/main:.github/scripts/floki-a1-497-release-root.py"]).stdout.encode()
+    source_blob = subprocess.run(["/usr/bin/git", "hash-object", "--stdin"],
+        input=source_bytes, capture_output=True, text=False, check=True).stdout.decode().strip()
+    need(source_blob == "ce57d9fec770cf58ce6482ca0a4ccd7336eb77a8",
+         "REVIEWED_ROOT_IMPORTER_BLOB")
+    compile(source_bytes.decode("utf-8"), str(CONSUMER), "exec")
+    current_blob = run(["/usr/bin/git", "hash-object", str(CONSUMER)]).stdout.strip()
+    prior_blob = "dcd5420d5470c254f584adefdb50863847f83422"
+    if current_blob == prior_blob:
+        backup = CONSUMER.with_name("consumer.py.before-celikom-100x-version-support")
+        if backup.exists():
+            need(run(["/usr/bin/git", "hash-object", str(backup)]).stdout.strip()
+                 == prior_blob, "ROOT_IMPORTER_BACKUP_CONFLICT")
+        else:
+            os.link(CONSUMER, backup)
+        fd, temporary = tempfile.mkstemp(prefix=".a1-499-root-consumer-", dir=str(CONSUMER.parent))
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(source_bytes)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chown(temporary, 0, 0)
+            os.chmod(temporary, 0o644)
+            os.replace(temporary, CONSUMER)
+        finally:
+            if os.path.lexists(temporary):
+                os.unlink(temporary)
+    else:
+        need(current_blob == source_blob, "ROOT_IMPORTER_UNEXPECTED_BLOB")
+    need(run(["/usr/bin/git", "hash-object", str(CONSUMER)]).stdout.strip()
+         == source_blob, "ROOT_IMPORTER_INSTALL_FAILED")
+
     marker_raw = run(["/usr/bin/git", "-c", "safe.directory=" + MIRROR,
         "--git-dir=" + MIRROR, "show",
         "refs/heads/main:.github/release/android-a1-customer-stable.json"]).stdout
