@@ -9,15 +9,26 @@ WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 
 class RecoverFromSilentOtaCheck(unittest.TestCase):
     def test_errors_are_classified_without_sensitive_details(self):
-        for needle in ('checkFailureMessage(String phase, Exception failure)',
+        for needle in ('checkFailureMessage(String phase,Exception failure)',
+                       'failureReason(String phase,Exception failure)',
                        'String phase="signature";','phase="feed";',
                        'ensureSigner(app);','Offer next=readOffer(app);',
-                       '"check phase="+phase', 'failure.getClass().getSimpleName()',
-                       'return "Проверка обновлений заблокирована: не удалось подтвердить подпись CELIKOM (U01)."',
-                       'Ошибка защищённого соединения', 'U11','U12','U13','U14','U15'):
+                       'check phase=signature started','check phase=signature passed',
+                       'check phase=feed started','feed HTTP status=',
+                       'class SignerFailure extends SecurityException',
+                       'PACKAGE_NAME','PACKAGE_NOT_FOUND','PACKAGE_LOOKUP_DENIED',
+                       'PACKAGE_INFO_MISSING','SIGNING_INFO_MISSING','SIGNING_INFO_ERROR',
+                       'SIGNER_COUNT','DIGEST_ERROR','CERT_MISMATCH',
+                       'new HttpStatusFailure(httpStatus)',
+                       'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
+                       'U01-SIGNING-INFO','U01-SIGNING-ERROR','U01-SIGNER-COUNT',
+                       'U01-DIGEST','U01-CERT','U11','U12','U13','U14-JSON',
+                       'U14-MANIFEST','U15-H','U15-IO','U15-OTHER'):
             self.assertIn(needle,UPDATER,needle)
         self.assertNotIn('failure.printStackTrace(',UPDATER)
+        self.assertNotIn('failure.getMessage()',UPDATER)
         self.assertNotIn('Log.w("CELIKOM_OTA",failure)',UPDATER)
+        self.assertNotIn('actual+',UPDATER)
 
     def test_still_pins_exact_signed_stable_and_never_uses_owner_api(self):
         for needle in ('/updates/android/a1-stable.json',
