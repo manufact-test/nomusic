@@ -36,7 +36,7 @@
 
 Recovery APK 24025627 была собрана в [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174), private artifact ID `17417838807`, APK SHA `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`. Скриншот U01-CERT подтверждает выполнение diagnostic UI; точный versionCode нужно подтвердить в Android App info.
 
-**Не закрыто:** direct Apksig source CI/DEX proof, исправленная recovery APK, реальный запрос manifest внутри приложения, настоящая OTA-установка, сохранность данных и регрессии аудио/Stop/Start/«Моя волна»/фона.
+**Не закрыто:** подтверждение DEX packaging/runtime Apksig в следующей private recovery, исправленная recovery APK, реальный запрос manifest внутри приложения, настоящая OTA-установка, сохранность данных и регрессии аудио/Stop/Start/«Моя волна»/фона.
 
 ## Старый updater — обязательно изучи как образец
 
@@ -51,7 +51,7 @@ Recovery APK 24025627 была собрана в [run 50754473174](https://githu
 
 1. Проверь актуальный HEAD и CI; прочитай главный A1-498 handoff, оба A1-497 документа и version ledger.
 2. Убедись, что direct Apksig implementation полностью обходит именно LSPatch-shadowed signer fields, но не отключает LSPatch signature compatibility и не ослабляет проверку APK. Проверяй installed outer APK через `getApplicationInfo(PACKAGE,0).sourceDir`, staging APK — по его bytes через Apksig.
-3. Заверши Python regressions, Gradle module build и DEX assertion: `com/android/apksig/ApkVerifier` + `getSignerCertificates` должны реально находиться в module DEX. Проверь frozen audio core/scope.
+3. Source-only CI уже подтвердил Java compile и regression tests. В следующей согласованной private recovery build проверь DEX assertion: `com/android/apksig/ApkVerifier` + `getSignerCertificates` должны реально находиться в module DEX. Проверь frozen audio core/scope.
 4. Подтверди на HONOR 50 точный установленный versionCode и что recovery была установлена поверх прежнего приложения без uninstall/clear data. Не проси владельца запускать SSH-команды.
 5. До новой APK согласуй version chain. Ранее были одобрены 24025627 recovery → 24025628 stable. Если 24025627 уже установлена, предлагаемая следующая последовательность: **24025628 private recovery → 24025629 stable**. Не меняй builder allowlist и не запускай сборку до отдельного подтверждения владельца. 24025626 immutable, live manifest не менять.
 6. После согласования собери private recovery с новым versionCode, тем же package и постоянным signer, UPDATE_EXISTING only. Не использовать старый A1-497 workflow, привязанный к 24025626.
