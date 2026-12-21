@@ -76,7 +76,7 @@ jobs:
           python3 -m unittest discover -s "$ci" -p 'test_a1_497_private_owner_update.py' -v
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_ota_diagnostics.py' -v
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_prebuild_gate.py' -v
-          sdkmanager --licenses < <(yes) >/dev/null 2>&1
+          printf 'y\n%.0s' {1..100} | sdkmanager --licenses >/dev/null
           sdkmanager --install --sdk_root="$ANDROID_HOME" 'platforms;android-35' >/dev/null
           timeout 180s gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:compileA1498OtaVerifier --no-daemon --no-build-cache --console=plain --info --stacktrace
           compiled=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/a1-498-ota-verifier-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class
