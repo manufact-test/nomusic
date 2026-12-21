@@ -1,3 +1,26 @@
+# CELIKOM — A1-498: 24025629 собрана и проверена, ждём решения по публичному OTA
+
+Сначала прочитай основной handoff:
+`docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md`
+
+## Фактическое состояние
+
+- UI-polish внесён: статус обновлений растянут на всю ширину, уменьшены верхние отступы Update, Account/login, Support и Promo. Другие изменения не добавлять.
+- Candidate `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`, versionCode `24025629`, size `72,536,102`, SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build run [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921) SUCCESS; exact signed candidate verification [50804567900](https://github.com/manufact-test/nomusic/actions/runs/50804567900) SUCCESS; private CI spool staging [50804812803](https://github.com/manufact-test/nomusic/actions/runs/50804812803) SUCCESS.
+- Build source commit `931d9100356fda7ccea0119e665ad077b7a6057c`. Candidate is privately staged only. Public stable is still `24025626`; no APK or feed was published.
+- HONOR 50 remains on R4 `24025628`. `24025629` is the correct next OTA version. PR #158 remains Draft/unmerged; MAIN/GOLD `24025620` unchanged.
+
+## Critical next step
+
+CELIKOM uses one stable OTA feed, not a private test feed. For the phone to see the candidate inside the app, `24025629` must be promoted to public stable. That will make it available to all compatible users, not just HONOR 50.
+
+Do not create the promotion request or change the live manifest until the owner explicitly confirms that public promotion is intended. After confirmation: create the exact promotion request, pass preflight, obtain the owner's approval in GitHub environment `android-stable-production`, wait for Floki root publication, then test on HONOR 50 through the app. Do not manually install the candidate.
+
+After OTA, test account/data retention, playback, Stop/Start, My Wave and background operation. No further UI changes until the owner performs a full app review.
+
+---
+
 # CELIKOM — продолжение A1-498: R4 проверена, готовим OTA candidate с UI polish
 
 Привет. Продолжаем CELIKOM. Сначала прочитай главный handoff:
