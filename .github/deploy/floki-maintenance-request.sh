@@ -323,7 +323,19 @@ try:
                     shutil.rmtree(incoming)
 
     # Root independently imports the exact data and verifies the private HTTPS route.
-    run(["/usr/bin/python3", str(CONSUMER)], timeout=780)
+    consumer = subprocess.run(["/usr/bin/python3", str(CONSUMER)],
+                              capture_output=True, text=True, timeout=780,
+                              env=os.environ.copy())
+    if consumer.stdout.strip():
+        print(consumer.stdout.strip())
+    if consumer.returncode != 0:
+        detail = consumer.stderr.strip()
+        detail = re.sub(r"https://celikom\\.com/downloads/android/a1-owner/\\S+",
+                        "[OWNER_URL_REDACTED]", detail)
+        detail = re.sub(r"(?i)authorization[^\\s,]*", "[AUTH_REDACTED]", detail)
+        detail = re.sub(r"[0-9a-fA-F]{64}", "[SHA_REDACTED]", detail)
+        print("A1_499_ROOT_CONSUMER_ERROR", detail[-2400:])
+        raise RuntimeError("A1_499_ROOT_CONSUMER_FAILED")
 
     receipt_path = SPOOL / "receipts" / f"a1-{CODE}-{SHA}.json"
     receipt = json.loads(receipt_path.read_text())
