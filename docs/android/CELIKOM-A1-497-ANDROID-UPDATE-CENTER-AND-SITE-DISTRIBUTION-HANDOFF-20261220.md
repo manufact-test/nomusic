@@ -7,7 +7,7 @@
 - APK: CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk; size 72,536,102 bytes; SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
 - Package: pro.celikom.yandex.nativeclonelab; versionCode 24025630; publisher versionName remains 2025.10.4 #120.1gpr; persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
 - The APK is owner-signed and verified for UPDATE_EXISTING. This is a private build-only candidate: product_release=false, native_runtime_tested=false, audio_tested=false. It has not been installed on HONOR 50 and is not published to the stable feed.
-- MAIN/GOLD 24025620 and the current stable feed 24025629 remain untouched. PR #158 is the integration vehicle for the Android Update Center and A1-499 changes; do not interpret this private artifact as a public OTA offer.
+- MAIN/GOLD 24025620 and the current stable feed 24025629 remain untouched. - PR #158 merged into main on 21.12.2026 (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). This integration does not publish 24025630; stable feed remains 24025629. Do not interpret this private artifact as a public OTA offer.
 
 ### CELIKOM human version mapping
 

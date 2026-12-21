@@ -55,6 +55,13 @@ The currently installed 24025629 contains the previous updater UI. Its first dow
 - Public 24025630 publication requires the separate protected owner approval gate.
 - No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed. GOLDEN audio-core integrity gate passed.
 
+## Main integration and repository-wide CI note
+
+- PR #158 is merged into main: merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b.
+- A1-499 owner-private build 50829337605 and the Linux extension/server package build passed.
+- Other repository-wide PR checks exposed unrelated existing baseline issues outside the A1-497/A1-499 file diff: the website V10 renderer rejects its current template/schema hash; Playwright 1.56.1 does not support Chromium on ubuntu26.04; a separate Windows runner-guard verification test rejects chmod in the existing main-branch maintenance workflow. These were not changed as part of this Android OTA task.
+- No public stable promotion was performed. The next OTA still requires the separate protected owner approval.
+
 ## Next device test
 
 After protected publication of the exact candidate, open CELIKOM → Обновления on HONOR 50 and update the existing 24025629 installation. Do not uninstall, clear data or manually install the APK. Confirm Android's per-app unknown-app install permission if prompted. After the system installer completes, verify app opens, account/data retention, playback, Stop/Start and the My Wave pause → screen lock → reopen sequence. Export a new diagnostic. Compare the loading symptom; do not assume the OTA caused or fixed it without the device evidence.

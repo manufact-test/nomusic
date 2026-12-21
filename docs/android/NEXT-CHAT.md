@@ -6,7 +6,7 @@
 - Private owner candidate: Android 24025630 = CELIKOM 100.2; build 50829337605 SUCCESS, artifact 17451495043, APK SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
 - A1-499 содержит только согласованные UI/версионирование: компактные отступы, full-width mint progress, footer установленной версии, короткий номер 100.x. Audio core и GOLDEN не менялись.
 - APK подписан постоянным CELIKOM owner signer и проверен для UPDATE_EXISTING, но это private build-only, не публичный релиз и не телефонный runtime test. Stable feed остаётся 24025629; MAIN/GOLD 24025620 не трогать.
-- PR #158 — интеграция Android Update Center/A1-499 в main; публичную публикацию 24025630 проводить только через отдельный protected owner approval.
+- PR #158 merged into main on 21.12.2026 (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). Публичную публикацию 24025630 проводить только через отдельный protected owner approval.
 - После публикации обновить HONOR 50 из CELIKOM поверх установленной 24025629. Не удалять приложение, не очищать данные и не устанавливать APK вручную. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start и My Wave после паузы/блокировки/повторного открытия; сохранить диагностику.
 - Важно: первая загрузка 24025630 из старой 24025629 покажет старый progress UI. Новый зелёный full-width progress и footer 100.2 появятся после установки 24025630.
 
