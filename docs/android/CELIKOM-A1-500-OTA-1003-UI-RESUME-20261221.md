@@ -29,3 +29,10 @@ This source checkpoint does **not** by itself claim CI PASS, build, approval, Fl
 ## Build branch safety
 
 The existing Floki root consumer pins the prior audited release source branch `feature/android-main-update-center-20261220`. For 100.3, the signing/staging/approval source remains this existing branch, extended with new commits without rewriting history. The integration PR #161 originates from `feature/android-a1-500-ota-1003-20261221` and is merged into main after checks; signed source is compared to the same updater/UI code. No loosening of the root source-branch security pin is permitted.
+
+## Source safety validation 21.12.2026
+
+- Isolated native updater compile and update UI source tests PASS on candidate source commit `c643f3288173872fc71a6196ade5500de284c8a3`.
+- GitHub `android-a1-497-owner-private.yml` validation run [50866150206](https://github.com/manufact-test/nomusic/actions/runs/50866150206) completed SUCCESS; signed build job skipped until explicitly triggered by the following owner-private build-only commit.
+- `android-a1-496-update-center-check.yml` run 50866150192 and `android-a1-497-owner-update-check.yml` run 50866150474 completed SUCCESS.
+- No public promotion is authorized by source-test success. This next push triggers **private signed build only**, never Floki publication.
