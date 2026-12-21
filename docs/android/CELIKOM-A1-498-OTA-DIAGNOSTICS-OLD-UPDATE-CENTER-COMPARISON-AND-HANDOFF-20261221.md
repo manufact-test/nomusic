@@ -1,0 +1,136 @@
+# CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
+Дата: 21.12.2026
+
+## 1. Текущий факт на HONOR 50
+
+Пользователь открыл на том же HONOR 50 в Chrome:
+
+`https://celikom.com/updates/android/a1-stable.json`
+
+Скриншот от 21.12.2026 10:03 показывает, что телефон **получил JSON по HTTPS**. В теле видны:
+- `enabled: true`, `channel: "stable"`, `schemaVersion: 1`;
+- `versionCode: 24025626`, `versionName: "24025626"`;
+- package `pro.celikom.yandex.nativeclonelab`;
+- signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`;
+- size `72097830`, APK SHA-256 `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`;
+- immutable APK URL `https://celikom.com/releases/android/a1/24025626-7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78.apk`.
+
+Это доказывает доступность manifest через мобильный Chrome. Это **не** доказывает, что Java `HttpsURLConnection` внутри приложения получает тот же ответ, и не доказывает успешный запрос из приложения.
+
+В Update Center установленной 24025625 пользователь по-прежнему видит «Не удалось проверить обновления. Попробуйте позже». Нажатие «Проверить обновления» не даёт заметной реакции. Реального OTA 24025625 → 24025626 не было. **Задача открыта.**
+
+Ранее Floki access-log aggregate [50689432465](https://github.com/manufact-test/nomusic/actions/runs/50689432465) был снят **до** того, как пользователь открыл manifest в Chrome. Его вывод «нет запроса с телефона» не противоречит новому скриншоту: это более ранний временной срез. Не использовать старый aggregate как доказательство, что HONOR не обращался к серверу после 10:03.
+
+## 2. Production и неизменяемые границы
+
+- Публичный stable feed уже содержит 24025626 и остаётся опубликованным: `https://celikom.com/updates/android/a1-stable.json`.
+- Публичная generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- Внешний HTTPS audit [50689284290](https://github.com/manufact-test/nomusic/actions/runs/50689284290) подтвердил HTTP 200/TLS/no redirect, поля manifest, APK HEAD 200 и Windows download HEAD 200.
+- Установленная на HONOR 50 версия — 24025625. Целевой APK 24025626 не устанавливать вручную ради этой проверки: нужен штатный OTA, но текущий клиент пока не умеет его запустить.
+- MAIN/GOLD Android остаётся 24025620. PR #158 остаётся Draft и не слит. Ничего не менять в Windows, музыке, Stop/Start, «Моей волне», авторизации, оплате, расширении и других продуктах.
+- Не менять live manifest и не запускать новую production promotion без отдельного полного release gate и согласия владельца.
+
+## 3. Что установлено в текущем коде
+
+Исходники 24025625 (ref `7247e8676ff50e56be699b326f5c5cc898ec4220`) и signed 24025626 (source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`) содержат один и тот же blob `NativeOwnerUpdateCenter.java`: `b1e9f9e4ddb6feaf3cb693daec834ee832faf2e2`. Следовательно, публикация 24025626 не могла исправить сам механизм проверки.
+
+В исходном `check()` порядок такой:
+1. `ensureSigner(app)` — локально проверяется package и signer установленного приложения.
+2. Только затем `readOffer(app)` — HTTPS запрос к manifest.
+3. Любое исключение поглощается единым текстом «Не удалось проверить обновления. Попробуйте позже», без указания этапа и типа ошибки.
+
+Таким образом, возможен сбой **до сетевого запроса** на локальной проверке signer. Но пока это гипотеза, не подтверждённая фактическим кодом ошибки. Другие варианты — TLS/HTTP/JSON, bridge или жизненный цикл WebView.
+
+UI работает через мост:
+- `UPDATE_JS` вызывает `window.Celikom.post("update-check", ...)`;
+- `NativeCelikomWebPanel.dispatch()` обрабатывает `case "update-check"` и вызывает `updateCenter.check()`;
+- native callback отправляет `update-state` через `window.celikomNativeResult(...)`.
+- Native `send()` пропускает callback, если WebView/dialog не готовы или панель уже закрыта. Это нужно проверить как возможную причину отсутствия ответа, но не менять без доказательств.
+
+## 4. Что уже сделано в A1-498
+
+Отдельная ветка создана от head draft PR #158:
+- Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
+- Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
+- Последний source commit перед документационными фиксациями: `de1becea324d1c7c09a4bcab02b1b534fd013df3`.
+
+Изменены только четыре пути:
+1. `NativeOwnerUpdateCenter.java` — различает локальную проверку подписи и сетевой этап; безопасно классифицирует исключения; пишет в Logcat только этап и класс исключения, без URL, токенов, аккаунтов или тела ответа.
+2. `NativeCelikomWebPanel.java` — кнопка сразу показывает «Проверяем наличие обновлений…», блокируется на время проверки, получает watchdog на 28 секунд и возвращает кнопку в рабочее состояние, если native-ответ не пришёл. Ошибки bridge/timeout имеют коды U17/U16.
+3. `android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py` — тесты ошибок, single stable channel, реакции кнопки, retry, watchdog и bridge.
+4. `.github/workflows/android-a1-498-ota-diagnostic-check.yml` — scope gate, regression tests и javac compile; workflow не собирает APK и ничего не публикует.
+
+Коды диагностики:
+- **U01** — локальная проверка подписи/package установленного CELIKOM;
+- **U11** — TLS/SSL;
+- **U12** — DNS / сервер не найден;
+- **U13** — timeout;
+- **U14** — недоверенный/неподходящий manifest или JSON;
+- **U15** — другая ошибка получения manifest;
+- **U16** — native-ответ не пришёл за 28 секунд;
+- **U17** — JS bridge недоступен/бросил ошибку.
+
+Важная найденная ошибка в первой версии A1-498: JS watchdog очищался при любом `update-state`, включая начальное `checking`, поэтому timeout не срабатывал бы. Исправлено: watchdog очищается только при финальном состоянии, тест теперь специально проверяет, что промежуточный `checking` не отменяет timeout.
+
+Финальный CI [50748708464](https://github.com/manufact-test/nomusic/actions/runs/50748708464) — **SUCCESS**:
+- frozen scope: ровно 4 разрешённых файла;
+- все 5 тестов прежнего A1-497 Update Center прошли;
+- все 3 новых A1-498 теста прошли;
+- Java `NativeOwnerUpdateCenter.java` скомпилирован под Android API 35/JDK17;
+- аудиограница проверена тестом и не затронута.
+
+Это source-only CI. **APK не собиралась, не подписывалась и не устанавливалась на HONOR 50.** Диагностические коды пока отсутствуют в телефоне.
+
+## 5. Предыдущий Update Center — образец из старой Android-сборки
+
+Проверен старый код из ветки:
+`backup/android-update-center-0356-signed-20261030`.
+
+Главный файл:
+`android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/UpdateCenter.java`
+(blob `64c5642255a26e1724787d5aec9c96c75e9f882c`).
+
+Сопутствующие:
+- `UpdateCheckJob.java` (blob `7fad88ec575339160c8d9e91ef1771ebaeec26bb`);
+- `UpdateInstallReceiver.java` (blob `4f1edb73a9593c3d4b18b6af7d2e4261abc6e2e8`);
+- `RecorderActivity.java` — создавал отдельную нативную панель и экземпляр `UpdateCenter`;
+- `website/public/update-center.php` — прежний PHP resolver.
+
+Что там было сделано:
+- Нативная Android-кнопка `refresh` вызывала `check(true)` напрямую, без WebView/JS bridge. При открытии updater также вызывал `check(false)`.
+- Автоматический check ограничивался шестичасовым интервалом в SharedPreferences; ручной `check(true)` этот интервал обходил.
+- Сеть выполнялась в отдельном `ExecutorService`, UI обновлялся через main Handler.
+- `connect()` сначала валидировал HTTPS host, запрещал redirects, выставлял connect timeout 10 секунд, read timeout 20 секунд и `Accept-Encoding: identity`, затем требовал HTTP 200.
+- Manifest parser проверял schema, enabled, stable channel, package, signer, versionCode, minSdk, размер, SHA и точный immutable APK URL.
+- Перед установкой проверялись размер/SHA-256, package, versionCode и сертификат; далее использовался Android `PackageInstaller.Session`.
+- `UpdateCheckJob` запускал фоновую проверку через `JobScheduler` раз в 6 часов и уведомлял через обычный Android notification channel.
+- Эта архитектура — полезный образец поведения кнопки и разделения network/UI. Особенно важно: в старом `check()` не было отдельного локального `ensureSigner(app)` перед fetch, а кнопка была прямым native listener.
+
+**Не копировать старые параметры в текущий продукт.** Старый updater относился к другому приложению:
+- host `lemonchiffon-narwhal-791953.hostingersite.com`;
+- manifest `/updates/android/stable.json`;
+- package `pro.celikom.nativeprobe`;
+- signer `67fe81c56fac1c1d145344b69a0e3faf9005cf6607f4e26ca27d5926c3eefc4f`.
+Текущий продукт — `celikom.com`, package `pro.celikom.yandex.nativeclonelab`, signer `048d76e1...`, manifest `/updates/android/a1-stable.json`. Старые endpoint/package/cert нельзя возвращать.
+
+Старые документы `UPDATE-CENTER-RELEASE-QA-2026-10-30.md` и `UPDATE-CENTER-HANDOFF-2026-10-30.md` описывают план реального обновления 0.3.56 → 0.3.57. В проверенных материалах найден код updater и HTTP contract tests, но не найдено однозначного подтверждения, что реальное OTA на HONOR было принято владельцем. Не выдавать source implementation за доказанный физический OTA.
+
+## 6. Задание следующему чату
+
+1. Начать с этого документа и трёх A1-497 документов; сверить реальный HEAD ветки A1-498 и последний CI.
+2. Изучить старый `UpdateCenter.java` и новый `NativeOwnerUpdateCenter.java` рядом. Не переписывать всю систему на старый UI автоматически: понять, где конкретно пропадает запрос/ответ.
+3. Проверить WebView bridge end-to-end: момент инъекции `UPDATE_JS`, доступность `window.Celikom`, dispatch thread, видимость dialog, `send()` guard, JS callback. Добавить тесты/узкие трассировки без персональных данных.
+4. Отдельно проверить `ensureSigner(app)`: package, signingInfo, число signers и фактический digest сертификата установленной 24025625. Не ослаблять проверку подписи и не обходить signer gate.
+5. Если причина в сети — проверить Android `HttpsURLConnection` на том же устройстве, TLS/HTTP status/headers/JSON parsing. Не считать браузерный Chrome доказательством Java network path.
+6. Получить в UI точный диагностический код после подписанной recovery APK. Нынешняя 24025625 не содержит A1-498 изменений, поэтому код U01–U17 появится только после установки новой подписанной сборки.
+7. До сборки согласовать versioning: 24025626 уже опубликована и immutable. Если нужен приватный recovery candidate, следующий versionCode должен быть выше 24025626 (например, 24025627); после ручной установки recovery APK реальный OTA должен идти на ещё более высокий stable versionCode (например, 24025628). Это план, а не утверждённые версии — сверить ledger/release workflow и согласовать с владельцем. Не пересобирать и не подменять 24025626.
+8. Не запускать новую production promotion и не менять публичный manifest до root-cause, owner QA и отдельного подтверждения владельца. Тестовые APK выдавать отдельно, как на Windows.
+9. После настоящего OTA проверить аккаунт/данные, воспроизведение, Stop/Start, «Мою волну» и фон. Только затем закрывать A1-497/A1-498.
+
+## 7. Запреты и статус
+
+- Не трогать audio engine, Stop/Start, «Мою волну», Yandex hooks, auth, Windows, сайт/CMS вне необходимости для диагностики, оплату, расширение и другие продукты.
+- Не создавать дополнительные пользовательские update channels, пароли или переключатели.
+- Не merge в main без согласия владельца.
+- PR #158 остаётся Draft/unmerged. Новая ветка A1-498 — отдельная рабочая ветка.
+- **OTA не прошёл. A1-497/A1-498 не закрыты.**
