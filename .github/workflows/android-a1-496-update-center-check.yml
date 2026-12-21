@@ -28,7 +28,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android compile SDK
         shell: bash
-        run: sdkmanager 'platforms;android-35'
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Exact source and branch contracts
         shell: bash
         run: |
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/a1-496-classes"
           javac --release 17 -encoding UTF-8 \
-            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar:$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" \
             -d "$RUNNER_TEMP/a1-496-classes" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java
           test -s "$RUNNER_TEMP/a1-496-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"
@@ -57,11 +57,13 @@ jobs:
           panel=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java').read_text()
           assert '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' in code
           assert 'pro.celikom.yandex.nativeclonelab' in code
-          for needle in ('getPackageArchiveInfo','SHA-256','getApkContentsSigners','ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION','canRequestPackageInstalls','setInstanceFollowRedirects(false)'):
+          for needle in ('getPackageArchiveInfo','SHA-256','hasSigningCertificate','ApkVerifier.Builder','verifyArchive(app,staging,target);','ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION','canRequestPackageInstalls','setInstanceFollowRedirects(false)'):
               assert needle in code, needle
           assert '"update-check","update-download"' in panel
           assert 'updateCenter.check();' in panel
           assert 'updateCenter.download();' in panel
           assert 'updateCenter.close();' in panel
+          for forbidden in ('getApkContentsSigners','PackageManager.GET_SIGNING_CERTIFICATES','PackageManager.GET_SIGNATURES'):
+              assert forbidden not in code, forbidden
           print('A1_496_MANUAL_VERIFIED_UPDATE_SOURCE_PASS')
           PY

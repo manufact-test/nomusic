@@ -36,10 +36,15 @@ class SingleStableUpdateSafety(unittest.TestCase):
 
     def test_signing_hash_and_system_install(self):
         for needle in ('verifyArchive(app,staging,target);','ensureSigner(app);',
-                       'getPackageArchiveInfo','getApkContentsSigners',
+                       'getPackageArchiveInfo','hasSigningCertificate',
+                       'new ApkVerifier.Builder(apk).build().verify()',
+                       'verifyApkSigner(file)','SIGNER.equals(actual)',
                        'bytes!=target.size','target.sha.equals(hex(hash.digest()))',
                        'ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION'):
             self.assertIn(needle,UPDATER,needle)
+        self.assertNotIn('getApkContentsSigners',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
+        self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
 
     def test_javascript_syntax(self):
         match=re.search(r'(?m)^    private static final String UPDATE_JS = ("(?:\\.|[^"\\])*");$',WEB)
