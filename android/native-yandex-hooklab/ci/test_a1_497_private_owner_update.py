@@ -37,7 +37,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
     def test_signing_hash_and_system_install(self):
         gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
         for needle in ('verifyArchive(app,staging,target);','ensureSigner(app);',
-                       'getPackageArchiveInfo','getApplicationInfo(PACKAGE,0)',
+                       'getPackageArchiveInfo','systemApplicationInfo(PACKAGE)','HiddenApiBypass.invoke',
                        'new ApkVerifier.Builder(apk).build().verify()',
                        'bytes!=target.size','target.sha.equals(hex(hash.digest()))',
                        'ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION'):

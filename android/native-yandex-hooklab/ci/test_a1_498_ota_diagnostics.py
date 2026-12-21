@@ -17,15 +17,18 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
                        'check phase=feed started','feed HTTP status=',
                        'class SignerFailure extends SecurityException',
                        'PACKAGE_NAME','PACKAGE_NOT_FOUND','PACKAGE_LOOKUP_DENIED',
-                       'PACKAGE_INFO_MISSING','INSTALLED_APK_PATH_MISSING',
+                       'PACKAGE_INFO_MISSING','SYSTEM_PACKAGE_SERVICE_MISSING','SYSTEM_PACKAGE_LOOKUP_FAILED','INSTALLED_APK_PATH_MISSING',
                        'INSTALLED_APK_PATH_SHADOWED','APK_FILE_INVALID',
                        'APK_SIGNATURE_INVALID','SIGNER_COUNT','DIGEST_ERROR','CERT_MISMATCH',
                        'new ApkVerifier.Builder(apk).build().verify()',
                        'result.isVerified()','result.getSignerCertificates()',
-                       'getApplicationInfo(PACKAGE,0)','info.sourceDir',
+                       'systemApplicationInfo(PACKAGE)','Class.forName("android.os.ServiceManager")',
+                       'Class.forName("android.content.pm.IPackageManager")',
+                       'HiddenApiBypass.invoke(serviceManager,null,"getService","package")',
+                       'Process.myUid()/100000','info.sourceDir','info.publicSourceDir',
                        'new HttpStatusFailure(httpStatus)',
                        'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
-                       'U01-APK-PATH','U01-APK-SOURCE','U01-APK-FILE',
+                       'U01-SYSTEM','U01-SYSTEM-LOOKUP','U01-APK-PATH','U01-APK-SOURCE','U01-APK-FILE',
                        'U01-APK-SIGNATURE','U01-SIGNER-COUNT','U01-DIGEST','U01-CERT','U11','U12','U13','U14-JSON',
                        'U14-MANIFEST','U15-H','U15-IO','U15-OTHER'):
             self.assertIn(needle,UPDATER,needle)
@@ -43,8 +46,11 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('build-tools/35.0.0/lib/apksigner.jar', gradle)
         self.assertIn('implementation(files(apksignerJar))',gradle)
-        self.assertIn('getApplicationInfo(PACKAGE,0)',UPDATER)
+        self.assertIn('systemApplicationInfo(PACKAGE)',UPDATER)
+        self.assertIn('HiddenApiBypass.invoke',UPDATER)
+        self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)',UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
+        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")',gradle)
         self.assertIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),0)',UPDATER)
         self.assertIn('PackageManager may rewrite signature fields under LSPatch',UPDATER)
         self.assertNotIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),signingFlag())',UPDATER)

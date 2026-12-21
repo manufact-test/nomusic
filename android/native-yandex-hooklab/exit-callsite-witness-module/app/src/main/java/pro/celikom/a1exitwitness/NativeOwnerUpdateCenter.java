@@ -9,9 +9,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import com.android.apksig.ApkVerifier;
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Process;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -108,6 +110,10 @@ final class NativeOwnerUpdateCenter {
                 return "Android запретил чтение данных установленного пакета (U01-LOOKUP).";
             if("PACKAGE_INFO_MISSING".equals(reason))
                 return "Android не вернул сведения об установленном CELIKOM (U01-INFO).";
+            if("SYSTEM_PACKAGE_SERVICE_MISSING".equals(reason))
+                return "Android не предоставил системный сервис пакетов для проверки CELIKOM (U01-SYSTEM).";
+            if("SYSTEM_PACKAGE_LOOKUP_FAILED".equals(reason))
+                return "Не удалось получить системные сведения об установленном CELIKOM (U01-SYSTEM-LOOKUP).";
             if("INSTALLED_APK_PATH_MISSING".equals(reason))
                 return "Android не предоставил файл установленного CELIKOM для проверки (U01-APK-PATH).";
             if("INSTALLED_APK_PATH_SHADOWED".equals(reason))
@@ -292,32 +298,71 @@ final class NativeOwnerUpdateCenter {
      * fields to the nested publisher certificate. Never use PackageManager's
      * signingInfo/signatures as evidence of CELIKOM's outer APK signer.
      */
-    private static File installedApkFile(Context ctx)throws Exception{
-        final ApplicationInfo info;
-        try {
-            // SigBypass hooks getPackageInfo/getPackageArchiveInfo, not getApplicationInfo.
-            // This system-owned ApplicationInfo points to the installed outer base.apk;
-            // Context.getApplicationInfo() would instead expose LSPatch's inner origin.apk.
-            info=ctx.getPackageManager().getApplicationInfo(PACKAGE,0);
-        }catch(PackageManager.NameNotFoundException missing){
-            throw new SignerFailure("PACKAGE_NOT_FOUND",missing);
-        }catch(SecurityException denied){
-            throw new SignerFailure("PACKAGE_LOOKUP_DENIED",denied);
+    /**
+     * LSPatch deliberately rewrites the process ApplicationInfo sourceDir/publicSourceDir
+     * to its cached publisher APK under cache/lspatch/origin. Query the system package
+     * service directly, as the LSPatch meta-loader does, to obtain the installed outer APK.
+     */
+    private static ApplicationInfo systemApplicationInfo(String packageName)throws Exception{
+        try{
+            Class<?> serviceManager=Class.forName("android.os.ServiceManager");
+            Object binder=HiddenApiBypass.invoke(serviceManager,null,"getService","package");
+            if(binder==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            Class<?> stub=Class.forName("android.content.pm.IPackageManager$Stub");
+            Object ipm=HiddenApiBypass.invoke(stub,null,"asInterface",binder);
+            if(ipm==null)throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
+            Class<?> ipmClass=Class.forName("android.content.pm.IPackageManager");
+            int userId=Process.myUid()/100000;
+            Object raw=Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU
+                ?HiddenApiBypass.invoke(ipmClass,ipm,"getApplicationInfo",packageName,0L,userId)
+                :HiddenApiBypass.invoke(ipmClass,ipm,"getApplicationInfo",packageName,0,userId);
+            if(!(raw instanceof ApplicationInfo))
+                throw new SignerFailure("PACKAGE_INFO_MISSING");
+            return (ApplicationInfo)raw;
+        }catch(SignerFailure failure){
+            throw failure;
+        }catch(Exception failure){
+            throw new SignerFailure("SYSTEM_PACKAGE_LOOKUP_FAILED",failure);
         }
+    }
+    private static boolean isLspatchOriginPath(String path){
+        String normalized=path.replace(File.separatorChar,'/');
+        return normalized.contains("/cache/lspatch/origin/")
+            ||normalized.endsWith("/origin.apk");
+    }
+    private static File installedApkFile(Context ctx)throws Exception{
+        if(!PACKAGE.equals(ctx.getPackageName()))
+            throw new SignerFailure("PACKAGE_NAME");
+        ApplicationInfo info=systemApplicationInfo(PACKAGE);
         if(info==null||!PACKAGE.equals(info.packageName))
             throw new SignerFailure("PACKAGE_INFO_MISSING");
-        if(info.sourceDir==null||info.sourceDir.trim().isEmpty())
-            throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
-        final File apk;
-        try{
-            apk=new File(info.sourceDir).getCanonicalFile();
-        }catch(IOException failure){
-            throw new SignerFailure("INSTALLED_APK_PATH_MISSING",failure);
+        String[] paths={info.sourceDir,info.publicSourceDir};
+        boolean hasPath=false,shadowed=false;
+        SignerFailure lastInvalid=null;
+        for(String candidate:paths){
+            if(candidate==null||candidate.trim().isEmpty())continue;
+            hasPath=true;
+            final File apk;
+            try{
+                apk=new File(candidate).getCanonicalFile();
+            }catch(IOException failure){
+                lastInvalid=new SignerFailure("INSTALLED_APK_PATH_MISSING",failure);
+                continue;
+            }
+            if(isLspatchOriginPath(apk.getPath())){
+                shadowed=true;
+                continue;
+            }
+            try{
+                return checkedApkFile(apk);
+            }catch(SignerFailure invalid){
+                lastInvalid=invalid;
+            }
         }
-        String path=apk.getPath().replace(File.separatorChar,'/');
-        if(path.contains("/cache/lspatch/origin/")||path.endsWith("/origin.apk"))
-            throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
-        return checkedApkFile(apk);
+        if(shadowed)throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
+        if(lastInvalid!=null)throw lastInvalid;
+        if(!hasPath)throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
+        throw new SignerFailure("APK_FILE_INVALID");
     }
     private static File checkedApkFile(File file)throws Exception{
         if(file==null||!file.isFile()||!file.canRead()

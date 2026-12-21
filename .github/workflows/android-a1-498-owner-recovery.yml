@@ -275,7 +275,7 @@ jobs:
           apk=sys.argv[1]
           with ZipFile(apk) as z:
               dex=b"".join(z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
-          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"CELIKOM_OTA",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
+          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"org/lsposed/hiddenapibypass/HiddenApiBypass",b"CELIKOM_OTA",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
           missing=[x.decode("ascii") for x in required if x not in dex]
           assert not missing, ("A1_498_DIAGNOSTICS_OR_PRIVATE_TARGETS_NOT_PACKAGED",missing)
           print("A1_498_NATIVE_MODULE_AND_DIAGNOSTIC_STRINGS_PACKAGED")

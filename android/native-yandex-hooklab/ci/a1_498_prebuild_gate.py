@@ -92,6 +92,11 @@ def main():
         raise SystemExit("A1_498_SIGNER_PIN_MISSING")
     if "new ApkVerifier.Builder(apk).build().verify()" not in updater:
         raise SystemExit("A1_498_DIRECT_APK_SIGNATURE_VERIFIER_MISSING")
+    if "systemApplicationInfo(PACKAGE)" not in updater or "HiddenApiBypass.invoke" not in updater:
+        raise SystemExit("A1_498_SYSTEM_PACKAGE_MANAGER_LOOKUP_MISSING")
+    app_gradle = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
+    if 'implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")' not in app_gradle:
+        raise SystemExit("A1_498_HIDDEN_API_BYPASS_DEPENDENCY_MISSING")
     if "getPackageInfo(PACKAGE,signingFlag())" in updater:
         raise SystemExit("A1_498_PACKAGE_MANAGER_SIGNER_SPOOF_TRUST_FORBIDDEN")
     if "/updates/android/a1-stable.json" not in updater:

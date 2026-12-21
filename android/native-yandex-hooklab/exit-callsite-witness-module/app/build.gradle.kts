@@ -56,6 +56,8 @@ dependencies {
     // Verify actual APK bytes. The SDK's pinned apksigner distribution supplies
     // ApkVerifier locally; do not rely on LSPatch-shadowed PackageManager signer fields.
     implementation(files(apksignerJar))
+    // Query IPackageManager directly to avoid LSPatch's in-process ApplicationInfo origin-path rewrite.
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
     compileOnly("io.github.libxposed:api:102.0.0")
     // Exact source-level signed #120 shapes are compile-time placeholders.
     // These synthetic fixtures MUST NOT be present in CELIKOM's APK.
