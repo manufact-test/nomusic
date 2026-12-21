@@ -12,10 +12,12 @@
 - Repo: `manufact-test/nomusic`
 - Текущая рабочая ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - База ветки: head draft PR #158 `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`; последующие коммиты ветки — только docs/передача.
+- Диагностический source/test commit A1-498: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
+- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; перед следующей работой сверить актуальный HEAD (документы продолжают обновляться).
 - Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) SUCCESS.
 - Финальный scope/docs CI: [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS.
-- Усиленный diagnostic CI: [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) SUCCESS: signer subcodes, HTTP/JSON classification, safe WebView bridge lifecycle trace, watchdog regression и Android Java compile PASS.
+- Усиленный diagnostic CI: [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) SUCCESS.
+- Owner-private recovery build: [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS. Artifact ID `17417838807`; APK SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`; versionCode 24025627; signer тот же постоянный CELIKOM.
 - PR #158 остаётся Draft/unmerged. Не merge без согласия владельца.
 
 ## Что происходит
@@ -36,7 +38,9 @@
 
 В первой реализации watchdog случайно отменялся промежуточным native state `checking`; исправлено, тест подтверждает, что таймер остаётся активным. Усиленный CI 50750721643 SUCCESS.
 
-**Это только source/diagnostic change. Новая APK не собрана, не подписана и не установлена.**
+**Recovery APK 24025627 уже собрана и подписана, но не установлена на HONOR 50.** Private artifact [run 50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174), artifact ID `17417838807`. Внутри ZIP: APK, README, BUILD-PROVENANCE, scope proof и SHA256SUMS; ZIP integrity и все checksum-проверки PASS. Package `pro.celikom.yandex.nativeclonelab`, signer SHA `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, APK SHA `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`.
+
+**Не закрыто:** установка recovery на HONOR 50, получение реального U-кода, root-cause, настоящий OTA 24025627 → 24025628, сохранность данных/аккаунта и регрессии аудио/Stop/Start/«Моя волна»/фона.
 
 ## Старый updater — обязательно изучи как образец
 
@@ -53,7 +57,7 @@
 2. Разбери полный WebView bridge: injection UPDATE_JS, window.Celikom, dispatch update-check, send(update-state), dialog/pageReady lifecycle. Проверь, не теряется ли native callback.
 3. Проверь локальный signer check на фактическом установленном package. Не ослабляй подпись и не убирай защиту ради «чтобы заработало».
 4. Разведи локальную signer-проблему, TLS/HTTP, JSON parser и UI bridge. Если нужно — расширь безопасные диагностические тесты.
-5. Для фактического выяснения причины нужна подписанная owner-private diagnostic recovery APK: текущая 24025625 не содержит A1-498 кодов. Существующий A1-497 owner-private workflow жёстко привязан к другой ветке и versionCode 24025626 — его нельзя запускать как есть или использовать для пересборки опубликованной версии. Владелец подтвердил последовательность: **24025627 — приватная diagnostic recovery; 24025628 — следующий stable OTA target**. Отдельный A1-498 workflow создан: `.github/workflows/android-a1-498-owner-recovery.yml`. Recovery build — только private Actions Artifact, UPDATE_EXISTING, тот же signer, без публикации. 24025628 зарезервирован, но stable manifest и публичный релиз не менять до отдельного release gate.
+5. **Recovery APK 24025627 уже собрана** отдельным A1-498 workflow: `.github/workflows/android-a1-498-owner-recovery.yml`, run 50754473174, private artifact 17417838807. Не использовать старый A1-497 workflow, жёстко привязанный к 24025626. Установить recovery только поверх 24025625 (UPDATE_EXISTING, тот же signer), без uninstall и очистки данных. Владелец подтвердил цепочку: **24025627 — приватная diagnostic recovery; 24025628 — следующий stable OTA target**. 24025628 зарезервирован; stable manifest и публичный релиз не менять до root-cause, owner QA и отдельного release gate.
 6. Не создавай production promotion request и не меняй публичный manifest до технической готовности и отдельного GO владельца.
 7. После исправления проведи настоящий OTA и device QA: аккаунт/данные, воспроизведение, Stop/Start, «Моя волна», фон.
 8. Не трогай музыку, Stop/Start, «Мою волну», Windows, оплату, расширение и остальное приложение. Не merge PR #158 и не закрывай задачу до реального OTA.
