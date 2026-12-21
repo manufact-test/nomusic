@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/android-main-update-center-20261220
+      - feature/android-a1-500-ota-1003-20261221
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
@@ -33,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = feature/android-main-update-center-20261220
+          test "$GITHUB_REF_NAME" = feature/android-main-update-center-20261220 || test "$GITHUB_REF_NAME" = feature/android-a1-500-ota-1003-20261221
           test "$(git rev-parse HEAD:android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java)" = "$(git rev-parse 912db04859785b414d94b40e32ced8d468d28e3a:android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java)"
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_496_update_install_manifest.py android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py
           PYTHONPATH=android/native-yandex-hooklab/ci python3 -B -m unittest -v test_a1_496_update_install_manifest

@@ -9,7 +9,7 @@ import subprocess
 
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-BRANCH="feature/android-main-update-center-20261220"
+BRANCH="feature/android-a1-500-ota-1003-20261221"
 ORIGIN="https://celikom.com"
 
 def check(ok, message):

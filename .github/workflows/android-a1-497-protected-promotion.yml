@@ -1,7 +1,7 @@
 name: CELIKOM Android A1 one-time owner-approved stable promotion (no rebuild)
 on:
   push:
-    branches: [feature/android-main-update-center-20261220]
+    branches: [feature/android-a1-500-ota-1003-20261221]
     paths:
       - '.github/release/android-a1-497-promotion-request.json'
 permissions:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify-owner-request:
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-a1-500-ota-1003-20261221'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -32,7 +32,7 @@ jobs:
   approved-publication:
     name: Record owner-approved Android A1 SHA for root-only publication (no rebuild)
     needs: verify-owner-request
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-a1-500-ota-1003-20261221'
     environment: android-stable-production
     runs-on: ubuntu-latest
     timeout-minutes: 12

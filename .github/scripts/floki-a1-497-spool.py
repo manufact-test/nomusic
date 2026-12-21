@@ -49,7 +49,7 @@ def validate(m,proof,filename):
     match=NAME.fullmatch(filename)
     check(match is not None and int(match.group(1))==code,"APK_NAME")
     check(proof.get("schema")==1 and proof.get("source_repository")=="manufact-test/nomusic"
-          and proof.get("source_branch")=="feature/android-main-update-center-20261220"
+          and proof.get("source_branch")=="feature/android-a1-500-ota-1003-20261221"
           and proof.get("distribution_only") is True and proof.get("product_release") is False
           and proof.get("owner_signer_verified") is True and proof.get("owner_signer_sha256")==CERT
           and proof.get("install_mode")=="UPDATE_EXISTING"
