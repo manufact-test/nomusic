@@ -61,24 +61,28 @@ UI работает через мост:
 - `UPDATE_JS` вызывает `window.Celikom.post("update-check", ...)`;
 - `NativeCelikomWebPanel.dispatch()` обрабатывает `case "update-check"` и вызывает `updateCenter.check()`;
 - native callback отправляет `update-state` через `window.celikomNativeResult(...)`.
-- Native `send()` пропускает callback, если WebView/dialog не готовы или панель уже закрыта. Это нужно проверить как возможную причину отсутствия ответа, но не менять без доказательств.
+- Скриншот U01-CERT на HONOR 50 подтвердил, что именно этот путь сейчас проходит: кнопка → `window.Celikom` → dispatch → native signer check → callback → UI. Следовательно, Bridge/callback не является причиной текущего U01-CERT; не переписывать его без новой device evidence.
 
 ## 4. Что уже сделано в A1-498
 
 Отдельная ветка создана от head draft PR #158:
 - Branch: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - Frozen base: `82757369121a7e31a4005580636275e23dce5ffa`
+- Текущий HEAD на последнем docs commit: `a4669229f522588fd0a2d449f8871dc6e68327d6`.
 - Диагностический source/test commit: `51f34e943f3274c3e336aa46b6ad300a1c87daa3`.
-- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; этот commit собран в run 50754473174. После него docs обновляются отдельно; перед следующей работой сверить branch HEAD.
+- Direct signer verification fix: `6a4663b46b0779198f45fcf50c30343b6b3aa3e7`.
+- Pinned SDK apksigner runtime dependency: `6fad215d228a2cd8d5a253a978e03bb5555a7a51`.
+- Private recovery build pipeline commit: `d2564de5a605ce4a8fabc6f152683fae125676b6`; этот commit собран в run 50754473174. Последующие docs/CI commits не меняли audio core; перед следующей работой сверить branch HEAD.
 
 Изменения разделены на product diagnostics и owner-private build support:
 1. `NativeOwnerUpdateCenter.java` — signer проверки установленного и загруженного APK переведены с PackageManager signingInfo на прямую криптографическую проверку APK через `ApkVerifier`. Для установленного пакета используется `PackageManager.getApplicationInfo(PACKAGE,0).sourceDir`; LSPatch-подменённые signer-поля больше не считаются доказательством подписи CELIKOM. Package/version metadata, HTTPS manifest, SHA-256 и системный PackageInstaller остаются проверяемыми.
 2. `app/build.gradle.kts` — добавлен локальный runtime dependency на pinned SDK `build-tools/35.0.0/lib/apksigner.jar`; в нём находится `com.android.apksig.ApkVerifier`. Source CI компилирует updater против этого jar; фактическое попадание классов в DEX проверит только следующая private recovery build.
-3. `test_a1_498_ota_diagnostics.py`, `test_a1_498_prebuild_gate.py` и оба A1-498 workflow — проверяют, что signer не читается из PackageManager signingInfo и что Apksig verifier реально упакован в DEX.
-4. `NativeCelikomWebPanel.java` — кнопка сразу реагирует, watchdog 28 секунд не снимается промежуточным `checking`; безопасные breadcrumbs Bridge receive/dispatch, native callback и `evaluateJavascript`.
-4. Owner-private build support: `owner_2025_lspatch2_namespaced_clone_arm13.py` (разрешён только branch/version 24025627), `owner_phone_diagnostic_artifact.py` (artifact label 427), `test_owner_build_only_artifact.py`, `a1_498_prebuild_gate.py`, `test_a1_498_prebuild_gate.py` и `.github/workflows/android-a1-498-owner-recovery.yml`.
-5. Private build workflow сначала получает и проверяет pinned XAPK в отдельном scoped source-fetch job; ARM64 build job имеет только `contents:read`. Итог загружается только как private Actions Artifact. Stable manifest/release не меняются.
-6. Scope gate проверяет точный allowlist путей и неизменность frozen audio core. Музыкальная система и аудиоядро не менялись.
+3. `test_a1_497_private_owner_update.py`, `test_a1_498_ota_diagnostics.py`, `test_a1_498_prebuild_gate.py` — regression tests запрещают PackageManager signer spoof path и фиксируют direct Apksig verifier.
+4. `NativeCelikomWebPanel.java` — кнопка сразу реагирует, watchdog 28 секунд не снимается промежуточным `checking`; безопасные breadcrumbs Bridge receive/dispatch, native callback и `evaluateJavascript`. U01-CERT screenshot confirms callback reaches UI.
+5. Owner-private build support: `owner_2025_lspatch2_namespaced_clone_arm13.py` (разрешён только branch/version 24025627), `owner_phone_diagnostic_artifact.py` (artifact label 427), `test_owner_build_only_artifact.py`, `a1_498_prebuild_gate.py`, `test_a1_498_prebuild_gate.py` и `.github/workflows/android-a1-498-owner-recovery.yml`.
+6. Private build workflow сначала получает и проверяет pinned XAPK в отдельном scoped source-fetch job; ARM64 build job имеет только `contents:read`. Итог загружается только как private Actions Artifact. Stable manifest/release не меняются.
+7. Scope gate проверяет точный allowlist путей и неизменность frozen audio core. Музыкальная система и аудиоядро не менялись.
+8. Source-only CI [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) SUCCESS: 15 regression tests, scope/audio freeze и Java compile against pinned SDK apksigner.jar. Owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) SUCCESS. Full module DEX packaging/runtime ещё pending; build job был skipped до согласования version chain.
 
 Коды диагностики:
 - **U01-PKG / U01-NOT-FOUND / U01-LOOKUP / U01-INFO** — package identity или путь к установленному приложению;
