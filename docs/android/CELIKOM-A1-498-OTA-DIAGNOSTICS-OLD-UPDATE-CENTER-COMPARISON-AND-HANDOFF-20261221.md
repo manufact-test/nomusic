@@ -1,16 +1,56 @@
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
-## 0.2. Разбор R2 и результат R3: ложный отказ устранён в исходниках, приватная сборка готова
+## 0.3. HONOR 50 R3 diagnostic — root cause confirmed; R4 source-only fix CI PASS (LATEST)
+
+### R3 device result
+
+- Диагностический файл владельца: `CELIKOM-A1-Diagnostics-1797850966269.txt`. На скриншоте UI отображает `U01-CERT`.
+- Build marker: `A1498_R3_20261221` — ACTIVE. R3 действительно установлена.
+- System Package Manager raw/absolute path: `DATA_APP`; canonical path: `LSPATCH_ORIGIN`. Дополнительные process `sourceDir/publicSourceDir` также классифицируются как `LSPATCH_ORIGIN`.
+- `APK_FILE_STATE=READABLE_VALID`; `APK_FILE_CHECK=PASS`; `APKSIG=PASS / ONE_SIGNER`; затем `SIGNER_CHECK=FAIL / CERT_MISMATCH`.
+- `FEED_HTTP` отсутствует: HTTPS manifest не запрашивался, отказ произошёл раньше.
+- Native report: `ERROR / UI_QUEUE`; WebView callback: `QUEUED` → `EVALUATE_STARTED` → `EVALUATE_COMPLETED` с причиной `ERROR`. Bridge, dispatch и callback исправны; UI правильно показывает полученную ошибку.
+
+### Confirmed root cause
+
+- В сборке закреплён LSPatch v1.2, `sigBypassLevel=2`. Конфигурация сборщика подтверждает level 2. Исходный `SigBypass` включает нативный `openat` hook и перенаправляет чтение patched APK на cached publisher-origin APK.
+- R3 сохранила корректный raw путь `/data/app`, но `ApkVerifier.Builder(File)` открывает файл через native file I/O. LSPatch перенаправляет фактическое чтение на оригинальный APK издателя.
+- Поэтому `APKSIG=PASS` означает, что криптографически валиден прочитанный publisher APK; это не подтверждает CELIKOM outer signer. Следующее сравнение с постоянным CELIKOM signer закономерно даёт `CERT_MISMATCH`.
+- Это не ошибка постоянного signer, не повреждённый R3 APK, не HTTPS/CDN и не WebView callback. R3 исправила Java-level canonical-path rejection, но не native openat redirection.
+
+### R4 source fix
+
+- Установленная оболочка теперь проверяется через `PackageManager.hasSigningCertificate(PACKAGE, signerDigestBytes(), PackageManager.CERT_INPUT_SHA256)`. Это boolean-ответ системного PackageManager, без чтения APK path и без доверия к подменяемым `PackageInfo.signatures/signingInfo`.
+- Android API проверяет, что закреплённый сертификат входит в системно подтверждённую signing history. Постоянный owner signer остаётся неизменным; key rotation не разрешён без отдельного согласования.
+- `ApkVerifier` и точное сравнение с CELIKOM signer остаются обязательными для фактического скачанного OTA APK в `verifyArchive()`. Скачиваемый архив не получает послаблений.
+- LSPatch level 2, native compatibility, музыка, аккаунт, Stop/Start, «Моя волна», Windows и stable manifest не менялись.
+
+### R4 source-only CI result
+
+- Новый marker: `A1498_R4_20261221`. VersionCode остаётся `24025628`; persistent signer прежний; предполагаемый install mode — только `UPDATE_EXISTING`.
+- Source fix commit: `265dd2e1e61e905ff426260b017ef7c704298fde`; correction commit: `beaab61f40f83e6197b0eb9392d9b624b2900795`.
+- Source-only/regression workflow `50788931217` — SUCCESS. Owner recovery validation workflow `50788931248` — SUCCESS. Проверены Python regression tests, scope gate, updater diagnostics, Java compilation against Android SDK 35 / Apksig.
+- Build-only stage был пропущен намеренно: commit не содержал `[build-only-a1-498]`. Artifacts отсутствуют; R4 APK НЕ СОБИРАЛАСЬ и на HONOR 50 не тестировалась.
+- Output name, зарезервированный для будущего private artifact: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`. Наличие имени в workflow не означает, что APK создан.
+
+### Release and next action
+
+- Public stable manifest `24025626` не менялся. `24025629` не собирался и не публиковался. PR #158 остаётся Draft/unmerged.
+- Сначала требуется отдельное решение владельца о запуске private build-only R4 на том же versionCode `24025628`. Это recovery APK для ручной установки через `UPDATE_EXISTING`, не OTA и не публикация.
+- После установки R4 проверить marker `A1498_R4_20261221`, `SYSTEM_SIGNER_CHECK`, `FEED_HTTP`, manifest parsing и callback. При текущем stable manifest `24025626`, который ниже установленного `24025628`, корректным ответом будет «обновлений нет»; это докажет путь проверки manifest, но не настоящий OTA.
+- Настоящее OTA потребует версии выше `24025628` и отдельного согласования следующего versionCode/публикации. Не собирать и не публиковать `24025629` без отдельного подтверждения.
+
+## 0.2. Исторический план R3 до проверки на HONOR 50 (выводы пересмотрены в разделе 0.3)
 
 - Новый файл владельца `CELIKOM-A1-Diagnostics-1797848964309.txt` подтверждает `OTA_BUILD_MARKER=ACTIVE`, reason `A1498_R2_20261221`, versionCode `24025628`. R2 действительно установлена; экспорт OTA-событий работает.
 - WebView Bridge: `RECEIVED` → `DISPATCHED`; native dispatch `ACCEPTED`; worker начал signature check; WebView callbacks `EVALUATE_COMPLETED`. Кнопка, bridge, dispatch и возврат UI не являются причиной отказа.
 - System Package Manager: `SERVICE_PRESENT`, `INTERFACE_READY`, `PACKAGE_MATCH` — все PASS. Ключевое различие: `OTA_PATH_SOURCE_DIR_RAW=DATA_APP` и `OTA_PATH_PUBLIC_SOURCE_DIR_RAW=DATA_APP`, но после `getCanonicalFile()` оба результата становятся `LSPATCH_ORIGIN`.
 - Следовательно, прежний вывод «Binder вернул LSPatch origin path» неверен. Binder вернул путь `/data/app`; именно наша последующая canonicalization проходит через LSPatch path-redirection и классифицируется как origin. Наш код затем сам отклоняет canonical file до `APK_FILE_STATE` и `ApkVerifier`. Поэтому R2 не проверила ни доступность raw APK bytes, ни реальный signer. HTTP/manifest не запускались.
-- Исправление R3 внесено и собрано в `NativeOwnerUpdateCenter.java`: сохранять raw absolute path, принимать только raw `DATA_APP`/`EXPAND_APP`, canonical path записывать только как диагностическое наблюдение и не использовать его для выбора/отказа. `ApkVerifier` остаётся обязательным gate на raw `File`; signer pin не ослаблен. Если чтение будет перенаправлено LSPatch на origin APK, Apksig всё равно должен подтвердить ожидаемый CELIKOM signer; несовпадение останется отказом.
+- План R3 исходил из того, что передача raw absolute path гарантирует чтение внешнего APK. Диагностика HONOR 50 опровергла это предположение: нативный `openat` hook LSPatch перенаправляет фактическое чтение APK на publisher origin. Поэтому `ApkVerifier PASS` на этом пути не доказывает подпись внешней CELIKOM-оболочки; точный разбор и исправление находятся в разделе 0.3.
 - Новый marker: `A1498_R3_20261221`. VersionCode остаётся `24025628`, signer и `UPDATE_EXISTING` не меняются. Музыкальное ядро, аккаунт, stable manifest и публичный выпуск не затрагиваются.
 - R3 source CI run `50781654824` — SUCCESS; full private recovery workflow `50781654834` — SUCCESS. APK source commit `2718d3b50b9f5480199adc23fb8bb40f164b5303`. Private artifact ID `17429872692`, ZIP SHA-256 `2ac6d7d3f780dd9fdf6a019799c4e981bf3593a131b38c8ea948038f2b2728b0`, ZIP size `52,659,976` bytes. APK SHA-256 `62db9eacfc04aac5fd1c58bc2f497dc48db9e1097d912b1defb6d97ae1c746c6`, size `72,536,102` bytes. Downloaded ZIP checksum and all `SHA256SUMS.txt` entries verified locally; nested module DEX contains `A1498_R3_20261221` and required OTA/Apksig markers.
-- R3 — диагностическая recovery: versionCode `24025628`, versionName `2025.10.4 #120.1gpr`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, только `UPDATE_EXISTING`. APK собрана и проверена; native runtime/OTA на HONOR 50 пока не тестировались. Ожидается диагностический TXT от владельца после проверки R3. Сначала подтвердить marker `A1498_R3_20261221`; затем анализировать `APK_FILE_STATE`, `APKSIG`, `SIGNER_CHECK`, `FEED_HTTP` и `WEB_CALLBACK`. Не просить повторную установку, если владелец уже приложил свежую диагностику.
+- R3 — диагностическая recovery: versionCode `24025628`, versionName `2025.10.4 #120.1gpr`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, только `UPDATE_EXISTING`. R3 уже установлена и протестирована владельцем; её результат разобран в разделе 0.3. Повторно устанавливать R3 не нужно.
 
 ## 0.1. Критическая поправка после повторного теста на HONOR 50
 

@@ -122,3 +122,10 @@ Floki Android owner-only и сайт уже установлены. Production A
 Что реально работает, какую **одну** APK скачивать и зачем, где реальная public Android кнопка, какой подписанный SHA и версия готовы, что именно требует его одного GitHub approval, что прошёл/не прошёл HONOR 50. Если что-то блокирует прод — одна конкретная недостающая авторизация/проверка, без многостраничной воды.
 
 **Ссылки на основные исходники и ориентиры:** `docs/android/CELIKOM-A1-496-UPDATE-CENTER-DESIGN-AND-OWNER-QA-20261220.md` — историческая архитектура; `docs/windows/W224-AUTOMATIC-WEBSITE-RELEASE-INFORMATION-20261220.md`, `.github/workflows/windows-stable-floki-private-stage.yml`, `website/app/src/WindowsReleaseInfo.php` — действующий Windows аналог; `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md` — история выпусков. Ссылки/планы приватного in-app OTA в старых docs считать **отменёнными**.
+
+
+## A1-498 supersession note — 21.12.2026 (R3 HONOR 50 diagnosis / R4 source fix)
+
+- R3 device diagnostics proved that system PackageManager raw APK path was `DATA_APP`, but LSPatch v1.2 level-2 native `openat` redirected actual file reads to cached publisher-origin APK. This explains `APKSIG=PASS` followed by owner `CERT_MISMATCH`; it is not a broken CELIKOM signer or HTTPS failure.
+- Current A1-498 R4 source check uses system `PackageManager.hasSigningCertificate(..., CERT_INPUT_SHA256)` for the installed package's system-verified signing history. Exact `ApkVerifier` + pinned CELIKOM signer remain mandatory for the downloaded OTA archive.
+- R4 source-only CI passed; no R4 APK has been built yet. For active implementation, follow `CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md` and `START-NEXT-CHAT-A1-498-OTA-DIAGNOSTICS-20261221.md`. This A1-497 handoff remains historical context.

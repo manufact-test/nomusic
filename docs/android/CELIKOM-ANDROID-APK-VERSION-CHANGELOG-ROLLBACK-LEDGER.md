@@ -1,3 +1,14 @@
+## 21.12.2026 — A1-498 R3 HONOR 50 diagnosis + R4 source-only fix (LATEST; R4 APK NOT BUILT)
+
+- R3 artifact 17429872692 was installed and tested by owner on HONOR 50. Diagnostic `CELIKOM-A1-Diagnostics-1797850966269.txt` confirms `A1498_R3_20261221` ACTIVE.
+- Device trace: system-PM raw/absolute path `DATA_APP`; canonical and process source paths `LSPATCH_ORIGIN`; `APK_FILE_STATE=READABLE_VALID`; `APK_FILE_CHECK=PASS`; `APKSIG=PASS/ONE_SIGNER`; `SIGNER_CHECK=FAIL/CERT_MISMATCH`; no `FEED_HTTP). Native report was queued as ERROR and WebView callback reached `EVALUATE_COMPLETED`; UI callback is not the failure.
+- Root cause confirmed: pinned LSPatch v1.2 with `sigBypassLevel=2` installs a native `openat` hook redirecting reads from the patched APK path to cached publisher-origin APK. R3 preserved the correct raw path string, but Apksig's native file read was redirected; it verified the original publisher APK, not the CELIKOM wrapper. The pinned owner signer is not changed.
+- R4 source fix checks installed package via system `PackageManager.hasSigningCertificate(PACKAGE, signerDigestBytes(), CERT_INPUT_SHA256)`, avoiding PackageInfo signer rewriting and the redirected APK path. The API checks system-verified signing history; signer rotation remains unauthorized. `ApkVerifier` and exact owner signer pin remain mandatory for downloaded OTA archive in `verifyArchive()`.
+- R4 marker `A1498_R4_20261221`; versionCode remains `24025628`; same package and persistent signer; UPDATE_EXISTING only. Source commits: `265dd2e1e61e905ff426260b017ef7c704298fde`, then assertion-format correction `beaab61f40f83e6197b0eb9392d9b624b2900795`.
+- Source-only/regression workflow 50788931217 — SUCCESS. Owner recovery validation workflow 50788931248 — SUCCESS. Python regression/scope gates and Java compilation against Android SDK 35 / Apksig passed. Build-only stage skipped; no APK artifact exists; no phone R4 test yet.
+- R4 reserved output filename: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`. A private build-only R4 on same versionCode 24025628 awaits separate owner confirmation.
+- Public stable manifest 24025626 unchanged. VersionCode 24025629 not built or published. PR #158 remains Draft/unmerged. True OTA not achieved; current stable 24025626 is lower than installed 24025628, so R4 can validate system signer + HTTPS manifest check but cannot produce a newer OTA offer. A higher version and release/manifest update require separate approval.
+
 ## 21.12.2026 — A1-498 R3 raw-path verification recovery 24025628 (LATEST; HONOR 50 TEST PENDING)
 
 - Source CI run 50781654824 — SUCCESS; full private recovery workflow 50781654834 — SUCCESS. APK source commit 2718d3b50b9f5480199adc23fb8bb40f164b5303; branch fix/android-a1-498-ota-check-diagnostics-20261221.
