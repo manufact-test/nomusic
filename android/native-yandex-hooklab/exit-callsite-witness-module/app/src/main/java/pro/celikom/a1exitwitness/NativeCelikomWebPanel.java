@@ -344,11 +344,22 @@ final class NativeCelikomWebPanel {
 
     private final class Bridge {
         @JavascriptInterface public void post(String action,String payload) {
+            boolean updateCheck="update-check".equals(action);
+            if(updateCheck)android.util.Log.i("CELIKOM_OTA","bridge update-check received");
             if(action==null || !ACTIONS.contains(action)
-                    || payload==null || payload.length()>8192)return;
+                    || payload==null || payload.length()>8192) {
+                if(updateCheck)android.util.Log.w("CELIKOM_OTA","bridge update-check rejected");
+                return;
+            }
             final JSONObject data;
-            try {data=new JSONObject(payload);}catch(Exception invalid){return;}
-            ui.post(()->dispatch(action,data));
+            try {data=new JSONObject(payload);}catch(Exception invalid){
+                if(updateCheck)android.util.Log.w("CELIKOM_OTA","bridge update-check invalid-payload");
+                return;
+            }
+            ui.post(()->{
+                if(updateCheck)android.util.Log.i("CELIKOM_OTA","bridge update-check dispatched");
+                dispatch(action,data);
+            });
         }
     }
 
@@ -373,6 +384,8 @@ final class NativeCelikomWebPanel {
         if(web==null||dialog==null
                 ||(!dialog.isShowing()&&!initialHydrationInProgress)
                 ||activity.isFinishing()||activity.isDestroyed()) {
+            if("update-state".equals(event))
+                android.util.Log.w("CELIKOM_OTA","callback skipped reason=panel-not-ready");
             if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
                 traceState,"WEB_PAYLOAD","SKIPPED",0L,"PANEL_NOT_READY");
             return;
@@ -380,24 +393,33 @@ final class NativeCelikomWebPanel {
         final String code="window.celikomNativeResult("
             +JSONObject.quote(event)+","+(value==null?"{}":value.toString())+");";
         final long enqueueAt=android.os.SystemClock.elapsedRealtime();
+        if("update-state".equals(event))
+            android.util.Log.i("CELIKOM_OTA","callback queued state="+
+                (value==null?"unknown":value.optString("state","unknown")));
         if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
             traceState,"WEB_PAYLOAD","ENQUEUED",0L,"CURRENT_SONG");
         ui.post(()->{
             if(web!=null&&dialog!=null
                     &&(dialog.isShowing()||initialHydrationInProgress)
                     &&!activity.isFinishing()&&!activity.isDestroyed()) {
+                if("update-state".equals(event))
+                    android.util.Log.i("CELIKOM_OTA","callback evaluateJavascript started");
                 if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
                     traceState,"WEB_UI_DISPATCH","STARTED",
                     android.os.SystemClock.elapsedRealtime()-enqueueAt,"UI_QUEUE");
                 web.evaluateJavascript(code,ignored->{
+                    if("update-state".equals(event))
+                        android.util.Log.i("CELIKOM_OTA","callback evaluateJavascript completed");
                     if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(
                         traceState,"WEB_EVAL_CALLBACK","COMPLETED",
                         android.os.SystemClock.elapsedRealtime()-enqueueAt,
                         "JAVASCRIPT_EVALUATED");
                     if(after!=null)after.run();
                 });
-            } else if(traceState!=null) {
-                ExitCallsiteWitness.emitCurrentSongStatusTrace(traceState,
+            } else {
+                if("update-state".equals(event))
+                    android.util.Log.w("CELIKOM_OTA","callback skipped reason=panel-not-ready-at-dispatch");
+                if(traceState!=null)ExitCallsiteWitness.emitCurrentSongStatusTrace(traceState,
                     "WEB_UI_DISPATCH","SKIPPED",
                     android.os.SystemClock.elapsedRealtime()-enqueueAt,"PANEL_NOT_READY");
             }
@@ -768,7 +790,11 @@ final class NativeCelikomWebPanel {
             &&("upload-config".equals(action)||"refresh-song-force".equals(action));
         if(web==null||dialog==null
                 ||(!dialog.isShowing()
-                    &&(!initialHydrationInProgress||(!initialConfig&&!initialActionBridge))))return;
+                    &&(!initialHydrationInProgress||(!initialConfig&&!initialActionBridge)))) {
+            if("update-check".equals(action))
+                android.util.Log.w("CELIKOM_OTA","dispatch update-check skipped reason=panel-not-ready");
+            return;
+        }
         String email=d.optString("email","").trim();
         String password=d.optString("password","");
         switch(action) {
@@ -776,6 +802,7 @@ final class NativeCelikomWebPanel {
                 dialog.dismiss();
                 return;
             case "update-check":
+                android.util.Log.i("CELIKOM_OTA","dispatch update-check accepted");
                 updateCenter.check();
                 return;
 
