@@ -98,7 +98,7 @@ def main():
         if needle not in workflow:
             raise SystemExit("A1_498_RECOVERY_WORKFLOW_CONTRACT_MISSING")
     for forbidden in ("gh release create", "gh release upload", "actions/create-release",
-                      "permissions:\\n  contents: write"):
+                      "contents: write"):
         if forbidden in workflow:
             raise SystemExit("A1_498_PUBLICATION_PATH_FORBIDDEN")
     if len(sys.argv) > 1:
