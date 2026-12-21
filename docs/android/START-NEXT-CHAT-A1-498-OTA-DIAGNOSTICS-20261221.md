@@ -12,7 +12,7 @@
 - Repo: `manufact-test/nomusic`
 - Текущая рабочая ветка: `fix/android-a1-498-ota-check-diagnostics-20261221`
 - База ветки: head draft PR #158 `82757369121a7e31a4005580636275e23dce5ffa`
-- Последний source/test commit A1-498: `e869713933e8b2588cf2c00442f3a299ace525d2`; после него обновлены handoff и три A1-497 документа. 
+- Последний source/test commit A1-498: `e869713933e8b2588cf2c00442f3a299ace525d2`; после него обновлены workflow и документы handoff/A1-497. Перед работой сверить реальный HEAD.
 - Source/test CI: [50748722338](https://github.com/manufact-test/nomusic/actions/runs/50748722338) SUCCESS: 5 прежних тестов + 3 новых A1-498 теста + Java compile.
 - Финальный scope+docs CI: [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) SUCCESS: ровно 9 ожидаемых путей, watchdog guard PASS, все тесты и Java compile PASS.
 - PR #158 остаётся Draft/unmerged. Не merge без согласия владельца.
