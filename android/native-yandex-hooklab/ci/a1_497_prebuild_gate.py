@@ -23,7 +23,7 @@ def git(*args):
 def main():
     if os.getenv("GITHUB_REF_NAME","")!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025630:
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025630":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
