@@ -15,7 +15,7 @@
 - Source-only CI [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) — **SUCCESS**: 15 regression tests, scope/audio freeze, Java compile против SDK `apksigner.jar`. Owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) — **SUCCESS**. Полный module DEX packaging ещё не проверен: build job намеренно пропущен до согласования новой версии. Исправленная recovery APK **не собиралась**. Публичный stable manifest не менялся, 24025626 immutable.
 - Ранее были согласованы 24025627 recovery → 24025628 stable. Если 24025627 уже установлена, следующая приватная fix-сборка должна иметь более высокий versionCode; тогда 24025628 будет использована как recovery, а stable target сдвинется на 24025629. **Не менять version allowlist и не собирать новую APK до отдельного подтверждения владельца.**
 
-A1-498 не закрывать. Следующий шаг — завершить source CI/Gradle DEX verification, получить подтверждение фактического versionCode на HONOR 50 и согласовать новую последовательность recovery/stable. Live manifest и production release не менять.
+A1-498 не закрывать. Следующий шаг — получить подтверждение фактического versionCode на HONOR 50 и согласовать новую последовательность recovery/stable; затем в следующей private build проверить DEX packaging Apksig. Live manifest и production release не менять.
 
 ## 1. Текущий факт на HONOR 50
 
@@ -100,7 +100,7 @@ Source/test CI [50748722338](https://github.com/manufact-test/nomusic/actions/ru
 
 Усиленный diagnostic CI [50750721643](https://github.com/manufact-test/nomusic/actions/runs/50750721643) — **SUCCESS** на source commit `51f34e943f3274c3e336aa46b6ad300a1c87daa3`: scope gate, расширенные диагностические assertions, watchdog regression, bridge trace safety и Java compile PASS. Предыдущий scope/docs CI [50749173125](https://github.com/manufact-test/nomusic/actions/runs/50749173125) также SUCCESS.
 
-Owner-private build run 50754473174 собрал и подписал recovery APK 24025627. На HONOR 50 получен U01-CERT. Root cause доказан сравнением `ensureSigner()` с LSPatch level-2 `SigBypass`; прямой Apksig verifier внесён в source. Новый source/Gradle CI и упаковка Apksig в DEX ещё должны пройти. Исправленная recovery APK не собиралась и versionCode для неё не согласован.
+Owner-private build run 50754473174 собрал и подписал recovery APK 24025627. На HONOR 50 получен U01-CERT. Root cause доказан сравнением `ensureSigner()` с LSPatch level-2 `SigBypass`; прямой Apksig verifier внесён в source. Source-only CI 50760657129 и owner validation 50760703397 — SUCCESS. Упаковка Apksig в итоговый DEX и runtime на телефоне ещё не проверены. Исправленная recovery APK не собиралась и versionCode для неё не согласован.
 
 ## 5. Предыдущий Update Center — образец из старой Android-сборки
 
