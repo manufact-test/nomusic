@@ -83,6 +83,7 @@ jobs:
           echo A1_498_PRIVATE_RECOVERY_SOURCE_GATES_PASS_NOT_AN_APK
 
   fetch-source-xapk:
+    needs: validate
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/fix/android-a1-498-ota-check-diagnostics-20261221' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-498]'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -187,18 +188,6 @@ jobs:
           "$RUNNER_TEMP/celikom-native-aapt2/aapt2" version
           mkdir -p "$HOME/.gradle"
           echo "android.aapt2FromMavenOverride=$RUNNER_TEMP/celikom-native-aapt2/aapt2" >> "$HOME/.gradle/gradle.properties"
-      - name: Provision pinned GitHub CLI
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          if command -v gh >/dev/null 2>&1; then exit 0; fi
-          bin="$RUNNER_TEMP/celikom-a1-gh/bin"
-          mkdir -p "$bin"
-          archive="$RUNNER_TEMP/gh_2.105.0_linux_arm64.tar.gz"
-          curl -fLsS --connect-timeout 12 --max-time 90 --retry 1 -o "$archive" https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_arm64.tar.gz
-          tar -xzf "$archive" -C "$RUNNER_TEMP"
-          install -m 700 "$RUNNER_TEMP/gh_2.105.0_linux_arm64/bin/gh" "$bin/gh"
-          echo "$bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with:
           name: celikom-a1-498-source-xapk
@@ -326,13 +315,19 @@ jobs:
           apk="$bundle/CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk" >/dev/null
-          python3 - "$RUNNER_TEMP/a1-498-build-report.json" "$apk" "$bundle" <<'PY'
-          import hashlib, json, os, pathlib, re, subprocess, sys
+          python3 - "$RUNNER_TEMP/a1-498-build-report.json" "$apk" "$bundle" "$RUNNER_TEMP/a1-498-proof/A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, sys
           from zipfile import ZipFile
           report_lines=[x for x in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if x.strip()]
           report=json.loads(report_lines[-1])
           apk=pathlib.Path(sys.argv[2])
           bundle=pathlib.Path(sys.argv[3])
+          proof=pathlib.Path(sys.argv[4])
+          assert proof.is_file() and proof.stat().st_size>0
+          proof_data=json.loads(proof.read_text(encoding="utf-8"))
+          assert proof_data.get("status")=="PASS" and proof_data.get("public_release") is False
+          shutil.copy2(proof,bundle/proof.name)
+          proof_sha=hashlib.sha256(proof.read_bytes()).hexdigest()
           assert report.get("verdict")=="OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report.get("build_only") is True and report.get("native_runtime_tested") is False
           assert report.get("owner_phone_touched") is False and report.get("binary_published") is False
@@ -405,15 +400,20 @@ jobs:
               "background_tested":False,
               "public_release":False,
               "public_feed_changed":False,
-              "owner_phone_touched_by_ci":False
+              "owner_phone_touched_by_ci":False,
+              "scope_proof_file":proof.name,
+              "scope_proof_sha256":proof_sha
           }
           (bundle/"BUILD-PROVENANCE.json").write_text(json.dumps(provenance,indent=2,sort_keys=True)+chr(10),encoding="utf-8")
           apks=sorted(p.name for p in bundle.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks==[apk.name],apks
-          for name in ("README-A1-498-RU.txt","BUILD-PROVENANCE.json"):
+          for name in ("README-A1-498-RU.txt","BUILD-PROVENANCE.json","A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json"):
               assert (bundle/name).is_file() and (bundle/name).stat().st_size>0
           PY
-          sha256sum "$apk" "$bundle/README-A1-498-RU.txt" "$bundle/BUILD-PROVENANCE.json" "$RUNNER_TEMP/a1-498-proof/A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "$bundle/SHA256SUMS.txt"
+          (
+            cd "$bundle"
+            sha256sum "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk" "README-A1-498-RU.txt" "BUILD-PROVENANCE.json" "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "SHA256SUMS.txt"
+          )
           echo A1_498_SIGNED_PRIVATE_RECOVERY_READY_NOT_PUBLIC_NOT_DEVICE_TESTED
       - uses: actions/upload-artifact@v4
         with:
