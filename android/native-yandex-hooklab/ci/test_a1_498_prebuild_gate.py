@@ -11,6 +11,7 @@ GATE = (CI / "a1_498_prebuild_gate.py").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
 APP_GRADLE = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
 UPDATER = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
+WEB = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
 
 
@@ -68,6 +69,7 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
         self.assertNotIn('PackageManager.GET_SIGNATURES', UPDATER)
 
     def test_same_version_diagnostic_rebuild_is_identifiable_and_audio_core_stays_frozen(self):
+        combined = UPDATER + WEB + WORKFLOW + ARTIFACT + GATE
         for needle in (
             'BUILD_ID="A1498_R2_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
@@ -77,7 +79,7 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
             'NativeOwnerUpdateCenter.diagnostic("BRIDGE","RECEIVED","UPDATE_CHECK")',
             'NativeOwnerUpdateCenter.diagnostic("WEB_CALLBACK","EVALUATE_COMPLETED",state)',
         ):
-            self.assertIn(needle,UPDATER+WORKFLOW if needle.startswith("BUILD") else UPDATER+WORKFLOW+ARTIFACT+GATE)
+            self.assertIn(needle,combined)
         self.assertIn("ExitCallsiteWitness.java",GATE)
         self.assertIn("FROZEN = (",GATE)
         self.assertIn('VERSION = "24025628"',GATE)
