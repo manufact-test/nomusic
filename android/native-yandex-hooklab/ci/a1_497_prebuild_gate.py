@@ -4,7 +4,7 @@ from pathlib import Path
 import os,subprocess,sys,json,datetime as dt
 ROOT=Path(__file__).resolve().parents[3]
 BASE="912db04859785b414d94b40e32ced8d468d28e3a"
-BRANCH="feature/android-a1-500-ota-1003-20261221"
+BRANCH="feature/android-main-update-center-20261220"
 J="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
 ALLOWED={
     J+"NativeOwnerUpdateCenter.java",
@@ -49,7 +49,7 @@ def main():
     assert '(A1_496_BRANCH, 24025624),' in builder
     assert '(A1_496_BRANCH, 24025626),' in builder
     assert '(A1_496_BRANCH, 24025630),' in builder
-    assert '(A1_500_BRANCH, 24025631),' in builder
+    assert '(A1_496_BRANCH, 24025631),' in builder
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle

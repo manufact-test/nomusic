@@ -25,3 +25,7 @@ Date: 2026-12-21. Candidate preparation, not a completed release.
 6. Keep repeated My Wave loading issue OPEN until new diagnostics actually prove its cause or resolution.
 
 This source checkpoint does **not** by itself claim CI PASS, build, approval, Floki publication or HONOR 50 runtime verification.
+
+## Build branch safety
+
+The existing Floki root consumer pins the prior audited release source branch `feature/android-main-update-center-20261220`. For 100.3, the signing/staging/approval source remains this existing branch, extended with new commits without rewriting history. The integration PR #161 originates from `feature/android-a1-500-ota-1003-20261221` and is merged into main after checks; signed source is compared to the same updater/UI code. No loosening of the root source-branch security pin is permitted.

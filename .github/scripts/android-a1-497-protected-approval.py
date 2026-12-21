@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 
 REPO="manufact-test/nomusic"
-BRANCH="feature/android-a1-500-ota-1003-20261221"
+BRANCH="feature/android-main-update-center-20261220"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")

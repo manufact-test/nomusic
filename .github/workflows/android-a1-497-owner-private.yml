@@ -8,7 +8,7 @@ env:
 on:
   push:
     branches:
-      - feature/android-a1-500-ota-1003-20261221
+      - feature/android-main-update-center-20261220
     paths:
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
@@ -84,7 +84,7 @@ permissions:
 
 jobs:
   validate-private-target-generators:
-    if: ${{ github.ref_name == 'feature/android-a1-500-ota-1003-20261221' }}
+    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -108,7 +108,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = 'feature/android-a1-500-ota-1003-20261221'
+          test "$GITHUB_REF_NAME" = 'feature/android-main-update-center-20261220'
           PYTHONPATH=android/native-yandex-hooklab/ci python3 -B -m unittest -v test_a1_496_update_install_manifest
           # A1-472 exact frozen-source contract superseded ONLY for scoped lifecycle control changes.
           # A1-474 golden frozen-owner contract superseded by explicit A1-480 diff audit.
@@ -256,7 +256,7 @@ jobs:
       # A1-480 owner delivery gated on independent mode lease and Golden core tests.
   build-and-deliver:
     needs: validate-private-target-generators
-    if: ${{ github.ref_name == 'feature/android-a1-500-ota-1003-20261221' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-497]')) }}
+    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-497]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -421,7 +421,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = 'feature/android-a1-500-ota-1003-20261221'
+          test "$GITHUB_REF_NAME" = 'feature/android-main-update-center-20261220'
           PYTHONPATH=android/native-yandex-hooklab/ci python3 -B -m unittest -v test_a1_496_update_install_manifest
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_host_trampoline_manifest.py -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_463_own_dex_additive.py -v
@@ -432,7 +432,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = manufact-test/nomusic
-          test "$GITHUB_REF_NAME" = feature/android-a1-500-ota-1003-20261221
+          test "$GITHUB_REF_NAME" = feature/android-main-update-center-20261220
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
