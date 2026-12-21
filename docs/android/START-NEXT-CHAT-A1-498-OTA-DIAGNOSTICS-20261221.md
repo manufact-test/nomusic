@@ -1,3 +1,12 @@
+# CURRENT STATUS — 21.12.2026: OWNER AUTHORIZED MAIN OTA TEST, WAITING GITHUB DEPLOYMENT APPROVAL
+
+- The owner clarified: because CELIKOM currently has one user, validate the actual main/stable OTA path now. Stop asking for separate public-vs-private authorization for this one-user test. Future multi-user process remains test APK manually installed by owner → owner acceptance → promote to main → owner signs/approves release.
+- Candidate `24025629`, SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; source run `50803471921`, source commit `931d9100356fda7ccea0119e665ad077b7a6057c`. Build, independent signature verification, and owner-only CI spool staging all passed.
+- Owner-authorized promotion request commit `3aa15725554b431692add346d6c0b7080892cb0e`. Workflow [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469): preflight passed; publication job waits for owner approval in GitHub environment `android-stable-production`.
+- Owner action: open run → **Review deployments** → approve `android-stable-production`. This is the required protected GitHub approval, not a request to reconsider the test plan. It records the exact SHA on main without rebuilding. Then wait for Floki root publisher + external HTTPS readback before touching HONOR 50.
+- Public stable remains `24025626` until root publication is confirmed. Never claim the candidate is live early. After publication test the real in-app flow end-to-end. No manual APK install for this OTA validation.
+
+---
 # CELIKOM — A1-498: 24025629 собрана и проверена, ждём решения по публичному OTA
 
 Сначала прочитай основной handoff:
