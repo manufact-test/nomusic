@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/android-a1-498-ota-diagnostic-check.yml'
       - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
+      - 'android/native-yandex-hooklab/ci/a1_498_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
 permissions:
@@ -34,7 +37,10 @@ jobs:
           allow={
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java',
             'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java',
+            'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts',
             'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py',
+            'android/native-yandex-hooklab/ci/a1_498_prebuild_gate.py',
+            'android/native-yandex-hooklab/ci/test_a1_498_prebuild_gate.py',
             '.github/workflows/android-a1-498-ota-diagnostic-check.yml',
             'docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md',
             'docs/android/START-NEXT-CHAT-A1-498-OTA-DIAGNOSTICS-20261221.md',
@@ -44,8 +50,11 @@ jobs:
           assert set(paths)==allow, ('A1498_SCOPE_VIOLATION',paths)
           print('A1498_FROZEN_AUDIO_AND_SERVER_SCOPE_PASS',len(paths))
           PY
-      - name: Validate updater diagnostics and Android Java compilation
-        shell: bash
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - name: Validate updater diagnostics and compile the native module
         run: |
           set -Eeuo pipefail
           python3 - <<'PY'
@@ -58,11 +67,22 @@ jobs:
           assert 'checking response must not cancel the no-response watchdog' in test
           print('A1498_WATCHDOG_CHECKING_STATE_REGRESSION_GUARD_PASS')
           PY
-          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_497_private_owner_update.py' -v
-          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_498_ota_diagnostics.py' -v
-          sdkmanager 'platforms;android-35' >/dev/null
-          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
-          mkdir -p "$RUNNER_TEMP/a1-498-classes"
-          javac --release 17 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$RUNNER_TEMP/a1-498-classes" "$src/NativeOwnerUpdateCenter.java"
-          test -s "$RUNNER_TEMP/a1-498-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"
-          echo A1498_OTA_SOURCE_ONLY_TESTS_PASS_NOT_AN_APK_NOT_PHONE_ACCEPTED
+          ci=android/native-yandex-hooklab/ci
+          python3 -m unittest discover -s "$ci" -p 'test_a1_497_private_owner_update.py' -v
+          python3 -m unittest discover -s "$ci" -p 'test_a1_498_ota_diagnostics.py' -v
+          python3 -m unittest discover -s "$ci" -p 'test_a1_498_prebuild_gate.py' -v
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
+          module=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk
+          python3 - "$module" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as z:
+              dex=b"".join(z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
+          required=(b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"CELIKOM_OTA",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
+          missing=[x.decode("ascii") for x in required if x not in dex]
+          assert not missing,("A1_498_APKSIG_OR_OTA_DIAGNOSTICS_NOT_PACKAGED",missing)
+          print("A1_498_NATIVE_MODULE_WITH_DIRECT_APK_SIGNATURE_VERIFIER_PACKAGED")
+          PY
+          rm -rf android/native-yandex-hooklab/exit-callsite-witness-module/app/build
+          echo A1498_OTA_SOURCE_ONLY_TESTS_PASS_NOT_FULL_APK_NOT_PHONE_ACCEPTED
