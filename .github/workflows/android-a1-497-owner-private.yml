@@ -1,5 +1,6 @@
 # A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
+# A1-500: build-only owner signed Android 24025631 after accepted updater/UI source gates; no public promotion.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 name: CELIKOM A1-499 next signed Android owner candidate v24025631 (100.3)
 env:
