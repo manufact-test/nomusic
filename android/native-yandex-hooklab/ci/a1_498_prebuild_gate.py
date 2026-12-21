@@ -10,8 +10,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 BASE = "82757369121a7e31a4005580636275e23dce5ffa"
 BRANCH = "fix/android-a1-498-ota-check-diagnostics-20261221"
-VERSION = "24025627"
-OUTPUT = "CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk"
+VERSION = "24025628"
+OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
 J = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
 ALLOWED = {
     J + "NativeOwnerUpdateCenter.java",
@@ -59,7 +59,7 @@ def main():
     if os.getenv("GITHUB_REF_NAME", "") != BRANCH:
         raise SystemExit("A1_498_UNEXPECTED_BUILD_BRANCH")
     require_env("CELIKOM_A1_SOURCE_VERSION_CODE", VERSION)
-    require_env("CELIKOM_A1_BUILD_OUTPUT_VERSION", "427")
+    require_env("CELIKOM_A1_BUILD_OUTPUT_VERSION", "428")
     require_env("CELIKOM_A1_BUILD_ONLY", "1")
     require_env("CELIKOM_A1_EXPORT_DIAGNOSTIC_APK", "1")
     require_env("CELIKOM_A1_UPDATE_CENTER_ENABLED", "1")
@@ -81,9 +81,9 @@ def main():
     builder = (ROOT / "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
     if 'A1_498_BRANCH="fix/android-a1-498-ota-check-diagnostics-20261221"' not in builder:
         raise SystemExit("A1_498_BUILDER_BRANCH_PIN_MISSING")
-    if "(A1_498_BRANCH, 24025627)," not in builder:
+    if "(A1_498_BRANCH, 24025628)," not in builder:
         raise SystemExit("A1_498_BUILDER_VERSION_PIN_MISSING")
-    if "branch==A1_498_BRANCH and code==24025627" not in builder:
+    if "branch==A1_498_BRANCH and code==24025628" not in builder:
         raise SystemExit("A1_498_UPDATE_PERMISSION_PIN_MISSING")
     updater = (ROOT / (J + "NativeOwnerUpdateCenter.java")).read_text(encoding="utf-8")
     if "pro.celikom.yandex.nativeclonelab" not in updater:
@@ -97,8 +97,8 @@ def main():
     if "/updates/android/a1-stable.json" not in updater:
         raise SystemExit("A1_498_STABLE_FEED_PIN_MISSING")
     workflow = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_text(encoding="utf-8")
-    for needle in ("CELIKOM_A1_SOURCE_VERSION_CODE: '24025627'",
-                   "CELIKOM_A1_BUILD_OUTPUT_VERSION: '427'",
+    for needle in ("CELIKOM_A1_SOURCE_VERSION_CODE: '24025628'",
+                   "CELIKOM_A1_BUILD_OUTPUT_VERSION: '428'",
                    "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'",
                    "actions/upload-artifact@v4",
                    OUTPUT):
