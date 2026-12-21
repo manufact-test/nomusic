@@ -77,13 +77,7 @@ jobs:
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_ota_diagnostics.py' -v
           python3 -m unittest discover -s "$ci" -p 'test_a1_498_prebuild_gate.py' -v
           sdkmanager --install 'platforms;android-35' >/dev/null
-          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:dependencies --configuration debugCompileClasspath --no-daemon
-          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java
-          apksig=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig/8.9.2" -name 'apksig-8.9.2.jar' -type f | head -n 1)
-          test -n "$apksig" && test -s "$apksig"
-          jar tf "$apksig" | grep -q '^com/android/apksig/ApkVerifier.class
-
-          mkdir -p "$RUNNER_TEMP/a1-498-classes"
-          javac --release 17 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-35/android.jar:$apksig" -d "$RUNNER_TEMP/a1-498-classes" "$src"
-          test -s "$RUNNER_TEMP/a1-498-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:compileA1498OtaVerifier --no-daemon --no-build-cache
+          compiled=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/a1-498-ota-verifier-classes/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class
+          test -s "$compiled"
           echo A1498_OTA_SOURCE_ONLY_TESTS_PASS_VERIFIER_COMPILES_NOT_FULL_MODULE_NOT_APK_NOT_PHONE_ACCEPTED
