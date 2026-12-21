@@ -1,4 +1,5 @@
 name: CELIKOM A1-498 private OTA diagnostic recovery 24025628 R4
+# Owner-approved private build-only run trigger; no source or release configuration changes.
 
 on:
   push:
