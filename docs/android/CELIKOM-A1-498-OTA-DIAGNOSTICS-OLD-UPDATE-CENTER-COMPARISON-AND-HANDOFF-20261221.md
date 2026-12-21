@@ -1,6 +1,17 @@
 # CELIKOM A1-498 — диагностика Android Update Center, старый updater и передача следующему чату
 Дата: 21.12.2026
 
+## 0.2. Разбор R2: найден ложный отказ на canonical path; подготовлен R3
+
+- Новый файл владельца `CELIKOM-A1-Diagnostics-1797848964309.txt` подтверждает `OTA_BUILD_MARKER=ACTIVE`, reason `A1498_R2_20261221`, versionCode `24025628`. R2 действительно установлена; экспорт OTA-событий работает.
+- WebView Bridge: `RECEIVED` → `DISPATCHED`; native dispatch `ACCEPTED`; worker начал signature check; WebView callbacks `EVALUATE_COMPLETED`. Кнопка, bridge, dispatch и возврат UI не являются причиной отказа.
+- System Package Manager: `SERVICE_PRESENT`, `INTERFACE_READY`, `PACKAGE_MATCH` — все PASS. Ключевое различие: `OTA_PATH_SOURCE_DIR_RAW=DATA_APP` и `OTA_PATH_PUBLIC_SOURCE_DIR_RAW=DATA_APP`, но после `getCanonicalFile()` оба результата становятся `LSPATCH_ORIGIN`.
+- Следовательно, прежний вывод «Binder вернул LSPatch origin path» неверен. Binder вернул путь `/data/app`; именно наша последующая canonicalization проходит через LSPatch path-redirection и классифицируется как origin. Наш код затем сам отклоняет canonical file до `APK_FILE_STATE` и `ApkVerifier`. Поэтому R2 не проверила ни доступность raw APK bytes, ни реальный signer. HTTP/manifest не запускались.
+- Исправление R3 подготовлено в `NativeOwnerUpdateCenter.java`: сохранять raw absolute path, принимать только raw `DATA_APP`/`EXPAND_APP`, canonical path записывать только как диагностическое наблюдение и не использовать его для выбора/отказа. `ApkVerifier` остаётся обязательным gate на raw `File`; signer pin не ослабляется. Если чтение будет перенаправлено LSPatch на origin APK, Apksig всё равно должен подтвердить ожидаемый CELIKOM signer; несовпадение останется отказом.
+- Новый marker: `A1498_R3_20261221`. VersionCode остаётся `24025628`, signer и `UPDATE_EXISTING` не меняются. Музыкальное ядро, аккаунт, stable manifest и публичный выпуск не затрагиваются.
+- Код R3 внесён в рабочую ветку; source regression/build gate ещё должны пройти на едином HEAD. Owner workflow run `50781405215` подтвердил validate PASS, но APK build jobs были пропущены: commit message не содержал обязательный `[build-only-a1-498]`. Не считать R3 собранной и не выдавать R2 повторно.
+- После source CI PASS сделать отдельный build-trigger commit с `[build-only-a1-498]`, дождаться полного private recovery build, проверить artifact/ZIP/SHA/DEX и только затем передавать владельцу R3. Следующий device test — один check и экспорт диагностики; ключевые результаты: `APK_FILE_STATE`, `APKSIG`, `SIGNER_CHECK`, затем `FEED_HTTP`.
+
 ## 0.1. Критическая поправка после повторного теста на HONOR 50
 
 - Владелец установил recovery artifact 17424582679 (versionCode 24025628, SHA-256 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922). На HONOR 50 ошибка U01-APK-SOURCE осталась. Предыдущий вывод «исправлено» был преждевременным: сборка и DEX proof не равны runtime proof.
