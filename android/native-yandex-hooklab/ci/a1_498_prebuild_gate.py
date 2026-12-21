@@ -121,7 +121,7 @@ def main():
             "audit_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         }
         (folder / "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json").write_text(
-            json.dumps(proof, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+            json.dumps(proof, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("A1_498_OWNER_PRIVATE_RECOVERY_SCOPE_PASS")
     print("A1_498_AUDIO_CORE_UNCHANGED")
     print("A1_498_PUBLIC_RELEASE_DISABLED")
