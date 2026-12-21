@@ -1,41 +1,13 @@
-## CURRENT VERIFIED STATE — 21.12.2026: 100.2 private root stage done; public approval pending
+## CURRENT VERIFIED STATE — 21.12.2026: CELIKOM 100.2 published to stable; HONOR 50 OTA test pending
 
-- Published stable: 24025629 = CELIKOM 100.1. Confirmed real OTA on HONOR 50 from 24025628.
-- Next candidate: 24025630 = CELIKOM 100.2.
+- Previous published stable: 24025629 = CELIKOM 100.1, confirmed installed on HONOR 50.
+- Current published stable: 24025630 = CELIKOM 100.2.
 - Build run 50829337605 SUCCESS; independent manifest verification 50835176887 SUCCESS.
 - Exact signed APK SHA-256: cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62; size 72,536,102 bytes; persistent owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-- Root private stage verified on Floki in run 50837391670, including exact signature/provenance/hash and protected owner HTTPS. No public pointer changed.
-- Promotion run 50837603541 passed preflight and is waiting for owner approval in android-stable-production.
-- Until approval and root publication complete, 24025629 remains the public stable. Do not manually install the candidate APK; the required device test is in-app OTA over the existing installation.
+- Owner deployment approval 50837603541 SUCCESS. Floki root publication 50839844626 SUCCESS. Root verified the approval, private HTTPS receipt, public stable feed and exact published APK bytes. Final log: A1_499_STABLE_PROMOTION_100_2_PASS.
+- Stable pointer and feed now target 24025630 / 100.2. No manual APK installation: the required next test is in-app OTA from installed 24025629 using CELIKOM → Обновления.
 - MAIN/GOLD 24025620 remains untouched. PR #158 merged to main at 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b.
-- Historical entries below remain the immutable release history; this state supersedes earlier notes that described 24025630 as build-only or root staging as blocked.
-
-### CELIKOM human version mapping
-
-- 24025629 → 100.1
-- 24025630 → 100.2
-- 24025631 → 100.3
-
-Android versionCode remains monotonic and is retained internally for PackageManager/OTA. The user-facing app footer, update message, website release card and new feed versionName use the short CELIKOM version. Legacy numeric manifests remain accepted for compatibility. The publisher package versionName is intentionally preserved.
-
-### A1-499 UI changes
-
-- Compact, consistent vertical spacing across Account, Promo, Benefits, Support and Update panels; the Account-to-Promo gap is reduced.
-- Update status text fills the available card width.
-- Download progress is full-width, rounded and CELIKOM mint-green (#66e0bf → #8fffd2) with a dark track.
-- Bottom-of-panel footer shows the installed CELIKOM version, e.g. Версия CELIKOM 100.2.
-- New app copy: Доступна новая версия 100.2; redundant · Обновление CELIKOM suffix removed from new feed notes.
-
-### Important first-OTA limitation
-
-The currently installed 24025629 contains the old updater UI. During the first download of 24025630, its progress bar will therefore still use the old appearance. The new green full-width progress bar and installed-version footer become visible after 24025630 is installed and will apply to subsequent updates. The old updater can still display the new friendly feed label 100.2 without the redundant suffix.
-
-### Next owner/device gate
-
-After the separate protected owner approval publishes the exact 24025630 candidate, update the existing HONOR 50 installation through CELIKOM → Обновления. Do not manually install the APK, uninstall CELIKOM or clear data. Confirm the system install permission if Android asks for it. Then check account/data retention, playback, Stop/Start, and reproduce the My Wave pause → screen lock → reopen sequence. Export a fresh diagnostic and compare whether the loading/status symptom recurs. No causal claim before that test.
-
-No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed in A1-499.
----
+- Historical entries below remain the immutable release history; this state supersedes earlier notes that described 24025630 as build-only, private-only or awaiting approval.
 
 ## 21.12.2026 — A1-498: first real in-app OTA SUCCESS on HONOR 50 (24025628 → 24025629)
 
