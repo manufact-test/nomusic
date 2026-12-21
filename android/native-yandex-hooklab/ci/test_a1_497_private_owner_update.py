@@ -80,6 +80,8 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
         self.assertIn('return isPublicYandexTrackId(exact)?exact:null;', WEB)
         self.assertIn('if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;', WEB)
+        self.assertIn('if(!isPublicYandexTrackId(publicId))', WEB)
+
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
                        'NativeOwnerControlPlane','onTrackChanged','song_status'):

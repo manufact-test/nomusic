@@ -624,6 +624,12 @@ final class NativeCelikomWebPanel {
 
     private String windowVersionStatus(NativeCurrentSong.State state,
             NativeWindowSongPresence.View presence) {
+        String publicId=publisherTrackIdForState(state);
+        if(publicId==null&&state!=null&&state.song!=null)
+            publicId=windowPresence.publisherForStatus(
+                state.song.id,state.revision,state.ownerEpoch);
+        if(!isPublicYandexTrackId(publicId))
+            return presence!=null&&presence.refreshing?"checking":"unknown";
         // The working source-bound Publisher status or accepted signed grant
         // for THIS selected revision beats an independent metadata/numeric miss.
         boolean selected=state!=null&&state.song!=null&&state.signedIn
