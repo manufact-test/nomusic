@@ -375,7 +375,7 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         )
         self.assertEqual(
             OUTPUT_NAME_428,
-            "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk",
+            "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk",
         )
 
 

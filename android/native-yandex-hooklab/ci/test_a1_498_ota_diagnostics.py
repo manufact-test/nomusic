@@ -22,10 +22,9 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
                        'APK_SIGNATURE_INVALID','SIGNER_COUNT','DIGEST_ERROR','CERT_MISMATCH',
                        'new ApkVerifier.Builder(apk).build().verify()',
                        'result.isVerified()','result.getSignerCertificates()',
-                       'systemApplicationInfo(PACKAGE)','Class.forName("android.os.ServiceManager")',
-                       'Class.forName("android.content.pm.IPackageManager")',
-                       'hiddenApiInvoke(serviceManager,null,"getService","package")',
-                       'Process.myUid()/100000','info.sourceDir','info.publicSourceDir',
+                       'hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',
+                       'SYSTEM_SIGNER_API_UNAVAILABLE','SYSTEM_SIGNER_QUERY_FAILED',
+                       'diagnostic("SYSTEM_SIGNER_CHECK","PASS","PIN_MATCH")',
                        'new HttpStatusFailure(httpStatus)',
                        'U01-PKG','U01-NOT-FOUND','U01-LOOKUP','U01-INFO',
                        'U01-SYSTEM','U01-SYSTEM-LOOKUP','U01-APK-PATH','U01-APK-SOURCE','U01-APK-FILE',
@@ -42,50 +41,49 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())',UPDATER)
 
-    def test_signer_verification_is_independent_of_lspatch_packageinfo_spoof(self):
+    def test_signer_verification_uses_system_package_manager_and_apksig_archive_gate(self):
         gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('build-tools/35.0.0/lib/apksigner.jar', gradle)
         self.assertIn('implementation(files(apksignerJar))',gradle)
-        self.assertIn('systemApplicationInfo(PACKAGE)',UPDATER)
-        self.assertIn('hiddenApiInvoke',UPDATER)
-        self.assertIn('Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass")',UPDATER)
-        self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)',UPDATER)
+        self.assertIn('hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
-        self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")',gradle)
+        self.assertIn('verifyArchive(app,staging,target);',UPDATER)
+        self.assertNotIn('systemApplicationInfo(PACKAGE)',UPDATER)
+        self.assertNotIn('hiddenApiInvoke',UPDATER)
+        self.assertNotIn('installedApkFile(ctx)',UPDATER)
+        self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)',UPDATER)
         self.assertIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),0)',UPDATER)
-        self.assertIn('PackageManager may rewrite signature fields under LSPatch',UPDATER)
         self.assertNotIn('getPackageArchiveInfo(\n            file.getAbsolutePath(),signingFlag())',UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())',UPDATER)
+        ensure=re.search(r'private static void ensureSigner\(Context ctx\)throws Exception\{(.*?)\n    \}',UPDATER,re.S)
+        self.assertIsNotNone(ensure)
+        self.assertIn('hasSigningCertificate',ensure.group(1))
+        self.assertNotIn('ApkVerifier',ensure.group(1))
+        archive=re.search(r'private static void verifyArchive\(Context ctx,File file,Offer next\)throws Exception\{(.*?)\n    \}',UPDATER,re.S)
+        self.assertIsNotNone(archive)
+        self.assertIn('verifyApkSigner(file)',archive.group(1))
+        self.assertIn('SIGNER.equals(actual)',archive.group(1))
 
-    def test_exported_owner_diagnostics_prove_build_and_path_resolution(self):
+    def test_exported_owner_diagnostics_prove_build_and_system_signer_gate(self):
         for needle in (
-            'BUILD_ID="A1498_R3_20261221"',
+            'BUILD_ID="A1498_R4_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
             '"emitCustomerSongStatusTrace"',
-            '"OTA_"+s',
-            'diagnostic("SYSTEM_PM","START","SERVICE_MANAGER")',
-            'pathClass(candidate)',
-            'File apk=new File(candidate).getAbsoluteFile();',
-            'String absoluteClass=pathClass(apk.getPath());',
-            'if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',
-            'File canonical=apk.getCanonicalFile();',
-            'diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",pathClass(canonical.getPath()))',
-            'diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk))',
+            'diagnostic("SYSTEM_SIGNER_CHECK","START","CERT_INPUT_SHA256")',
+            'diagnostic("SYSTEM_SIGNER_CHECK","PASS","PIN_MATCH")',
+            'hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',
             'new ApkVerifier.Builder(apk).build().verify()',
             'diagnostic("CHECK_FAILURE",phase,reason)',
             'diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus)',
         ):
             self.assertIn(needle,UPDATER,needle)
-        # Raw install paths, APK paths and signer fingerprints must never enter the export.
-        self.assertNotIn('diagnostic("PATH_"+label+"_RAW","OBSERVED",candidate)',UPDATER)
-        self.assertNotIn('diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",apk.getPath())',UPDATER)
-        self.assertNotIn('new File(candidate).getCanonicalFile()',UPDATER)
-        self.assertNotIn('if(isLspatchOriginPath(apk.getPath()))',UPDATER)
-        self.assertIn('if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',UPDATER)
-        self.assertIn('new ApkVerifier.Builder(apk).build().verify()',UPDATER)
-        self.assertNotIn('new ApkVerifier.Builder(canonical).build().verify()',UPDATER)
+        # No raw APK path, canonical path or certificate fingerprint enters the export.
+        self.assertNotIn('systemApplicationInfo(PACKAGE)',UPDATER)
+        self.assertNotIn('installedApkFile(ctx)',UPDATER)
+        self.assertNotIn('hiddenApiInvoke',UPDATER)
+        self.assertNotIn('diagnostic("SYSTEM_SIGNER_CHECK","PASS",SIGNER)',UPDATER)
         self.assertNotIn('diagnostic("SIGNER_CHECK","PASS",actual)',UPDATER)
         self.assertNotIn('diagnostic("APKSIG","PASS",actual)',UPDATER)
 

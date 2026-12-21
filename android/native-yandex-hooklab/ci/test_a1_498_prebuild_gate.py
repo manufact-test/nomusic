@@ -12,7 +12,7 @@ WORKFLOW = (ROOT / ".github/workflows/android-a1-498-owner-recovery.yml").read_t
 APP_GRADLE = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
 UPDATER = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB = (ROOT / "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java").read_text(encoding="utf-8")
-OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
+OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk"
 
 
 class A1498PrivateRecoveryBuildTests(unittest.TestCase):
@@ -59,9 +59,12 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
     def test_lspatch_signature_substitution_is_not_used_as_owner_signer_evidence(self):
         self.assertIn('build-tools/35.0.0/lib/apksigner.jar', APP_GRADLE)
         self.assertIn('implementation(files(apksignerJar))', APP_GRADLE)
+        self.assertIn('hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)', UPDATER)
         self.assertIn('new ApkVerifier.Builder(apk).build().verify()', UPDATER)
-        self.assertIn('systemApplicationInfo(PACKAGE)', UPDATER)
-        self.assertIn('hiddenApiInvoke', UPDATER)
+        self.assertIn('verifyArchive(app,staging,target);', UPDATER)
+        self.assertNotIn('systemApplicationInfo(PACKAGE)', UPDATER)
+        self.assertNotIn('hiddenApiInvoke', UPDATER)
+        self.assertNotIn('installedApkFile(ctx)', UPDATER)
         self.assertIn('implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")', APP_GRADLE)
         self.assertNotIn('getPackageManager().getApplicationInfo(PACKAGE,0)', UPDATER)
         self.assertNotIn('getPackageInfo(PACKAGE,signingFlag())', UPDATER)
@@ -71,15 +74,12 @@ class A1498PrivateRecoveryBuildTests(unittest.TestCase):
     def test_same_version_diagnostic_rebuild_is_identifiable_and_audio_core_stays_frozen(self):
         combined = UPDATER + WEB + WORKFLOW + ARTIFACT + GATE
         for needle in (
-            'BUILD_ID="A1498_R3_20261221"',
+            'BUILD_ID="A1498_R4_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"emitCustomerSongStatusTrace"',
-            'pathClass(candidate)',
-            'File apk=new File(candidate).getAbsoluteFile();',
-            'String absoluteClass=pathClass(apk.getPath());',
-            'File canonical=apk.getCanonicalFile();',
-            'if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',
+            'hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',
+            'diagnostic("SYSTEM_SIGNER_CHECK","PASS","PIN_MATCH")',
             'NativeOwnerUpdateCenter.diagnostic("BRIDGE","RECEIVED","UPDATE_CHECK")',
             'NativeOwnerUpdateCenter.diagnostic("WEB_CALLBACK","EVALUATE_COMPLETED",state)',
         ):

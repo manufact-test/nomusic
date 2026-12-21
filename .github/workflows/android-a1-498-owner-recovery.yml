@@ -1,4 +1,4 @@
-name: CELIKOM A1-498 private OTA diagnostic recovery 24025628
+name: CELIKOM A1-498 private OTA diagnostic recovery 24025628 R4
 
 on:
   push:
@@ -83,7 +83,11 @@ jobs:
           root=Path("android/native-yandex-hooklab")
           updater=(root/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java").read_text()
           gradle=(root/"exit-callsite-witness-module/app/build.gradle.kts").read_text()
+          assert "hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)" in updater
           assert "new ApkVerifier.Builder(apk).build().verify()" in updater
+          assert "verifyArchive(app,staging,target);" in updater
+          assert "systemApplicationInfo(PACKAGE)" not in updater
+          assert "hiddenApiInvoke" not in updater
           assert 'implementation(files(apksignerJar))' in gradle
           assert 'build-tools/35.0.0/lib/apksigner.jar' in gradle
           assert "getPackageInfo(PACKAGE,signingFlag())" not in updater
@@ -275,7 +279,7 @@ jobs:
           apk=sys.argv[1]
           with ZipFile(apk) as z:
               dex=b"".join(z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
-          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"org/lsposed/hiddenapibypass/HiddenApiBypass",b"CELIKOM_OTA",b"A1498_R3_20261221",b"BUILD_MARKER",b"PATH_RESULT",b"LSPATCH_ORIGIN",b"APK_FILE_STATE",b"FEED_HTTP",b"U01-APK-SIGNATURE",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
+          required=(b"PrivateTcaTrackCreatorTarget",b"PrivateNativeQueueSlotTarget",b"PrivateNativeActivePeriodTarget",b"PrivateNativePlayerPeriodTarget",b"PrivateNativeCurrentMediaItemTarget",b"PrivateOriginalChildSourceTarget",b"PrivateMediaItemSessionProducerTarget",b"PrivateA1480CacheKeyFactoryTarget",b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"com/android/apksig/ApkVerifier",b"getSignerCertificates",b"org/lsposed/hiddenapibypass/HiddenApiBypass",b"CELIKOM_OTA",b"A1498_R4_20261221",b"BUILD_MARKER",b"hasSigningCertificate",b"CERT_INPUT_SHA256",b"SYSTEM_SIGNER_CHECK",b"FEED_HTTP",b"U01-APK-SIGNATURE",b"U01-SYSTEM-SIGNER",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed")
           missing=[x.decode("ascii") for x in required if x not in dex]
           assert not missing, ("A1_498_DIAGNOSTICS_OR_PRIVATE_TARGETS_NOT_PACKAGED",missing)
           print("A1_498_NATIVE_MODULE_AND_DIAGNOSTIC_STRINGS_PACKAGED")
@@ -320,7 +324,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
+          apk="$bundle/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk"
           test -s "$apk"
           apksigner verify --verbose "$apk" >/dev/null
           python3 - "$RUNNER_TEMP/a1-498-build-report.json" "$apk" "$bundle" "$RUNNER_TEMP/a1-498-proof/A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" <<'PY'
@@ -369,13 +373,13 @@ jobs:
               assert len(modules)==1
               with ZipFile(__import__("io").BytesIO(outer.read(modules[0]))) as module:
                   dex=b"".join(module.read(n) for n in module.namelist() if n.startswith("classes") and n.endswith(".dex"))
-                  for token in (b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"CELIKOM_OTA",b"A1498_R3_20261221",b"BUILD_MARKER",b"PATH_RESULT",b"LSPATCH_ORIGIN",b"APK_FILE_STATE",b"FEED_HTTP",b"U01-CERT",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed"):
+                  for token in (b"NativeOwnerUpdateCenter",b"NativeCelikomWebPanel",b"CELIKOM_OTA",b"A1498_R4_20261221",b"BUILD_MARKER",b"hasSigningCertificate",b"CERT_INPUT_SHA256",b"SYSTEM_SIGNER_CHECK",b"FEED_HTTP",b"U01-CERT",b"U15-H",b"bridge update-check received",b"callback evaluateJavascript completed"):
                       assert token in dex, token
           readme="""CELIKOM A1-498 / 24025628 — ПРИВАТНАЯ ДИАГНОСТИЧЕСКАЯ RECOVERY APK.
           Устанавливать только поверх уже установленной CELIKOM. Не удалять приложение и не очищать его данные.
           Это не публичный релиз и не production OTA. APK подписана постоянным сертификатом CELIKOM; режим установки — UPDATE_EXISTING.
           После установки открой раздел «Обновления» и нажми «Проверить обновления». Зафиксируй точный текст результата.
-          Уникальный идентификатор диагностического кода: A1498_R3_20261221. События OTA теперь входят в экспорт «Сохранить диагностику»: WebView Bridge, native callback, путь установленного APK, Apksig и HTTPS manifest.
+          Уникальный идентификатор диагностического кода: A1498_R4_20261221. События OTA теперь входят в экспорт «Сохранить диагностику»: WebView Bridge, native callback, системная проверка сертификата CELIKOM, Apksig загружаемого APK и HTTPS manifest.
           Музыкальная система, аккаунт, Stop/Start и «Моя волна» не являются предметом изменений. Их сохранность будет проверяться отдельно после установки.
           Не публиковать эту APK и не пытаться вручную переключать stable manifest на 24025628 до отдельной проверки.
           """
@@ -384,7 +388,7 @@ jobs:
               "schema":1,
               "product":"CELIKOM",
               "task":"A1-498",
-               "diagnostic_build_id":"A1498_R3_20261221",
+               "diagnostic_build_id":"A1498_R4_20261221",
               "build_mode":"OWNER_PRIVATE_DIAGNOSTIC_RECOVERY",
               "source_repository":os.environ["GITHUB_REPOSITORY"],
               "source_branch":os.environ["GITHUB_REF_NAME"],
@@ -421,12 +425,12 @@ jobs:
           PY
           (
             cd "$bundle"
-            sha256sum "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk" "README-A1-498-RU.txt" "BUILD-PROVENANCE.json" "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "SHA256SUMS.txt"
+            sha256sum "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk" "README-A1-498-RU.txt" "BUILD-PROVENANCE.json" "A1-498-PRIVATE-RECOVERY-SCOPE-PROOF.json" > "SHA256SUMS.txt"
           )
           echo A1_498_SIGNED_PRIVATE_RECOVERY_READY_NOT_PUBLIC_NOT_DEVICE_TESTED
       - uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-498-24025628-owner-private-recovery
+          name: celikom-a1-498-24025628-r4-owner-private-recovery
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 30
@@ -434,7 +438,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk"
           apksigner verify "$apk"
           sha256sum "$apk"
           echo A1_498_PRIVATE_ARTIFACT_UPLOADED_NO_PUBLIC_RELEASE_NO_HONOR50_RUNTIME_TEST

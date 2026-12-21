@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 BASE = "82757369121a7e31a4005580636275e23dce5ffa"
 BRANCH = "fix/android-a1-498-ota-check-diagnostics-20261221"
 VERSION = "24025628"
-OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk"
+OUTPUT = "CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk"
 J = "android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
 ALLOWED = {
     J + "NativeOwnerUpdateCenter.java",
@@ -92,19 +92,20 @@ def main():
         raise SystemExit("A1_498_SIGNER_PIN_MISSING")
     if "new ApkVerifier.Builder(apk).build().verify()" not in updater:
         raise SystemExit("A1_498_DIRECT_APK_SIGNATURE_VERIFIER_MISSING")
-    if "systemApplicationInfo(PACKAGE)" not in updater or "hiddenApiInvoke" not in updater:
-        raise SystemExit("A1_498_SYSTEM_PACKAGE_MANAGER_LOOKUP_MISSING")
+    if "hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)" not in updater:
+        raise SystemExit("A1_498_SYSTEM_SIGNER_QUERY_MISSING")
+    if "systemApplicationInfo(PACKAGE)" in updater or "hiddenApiInvoke" in updater or "installedApkFile(ctx)" in updater:
+        raise SystemExit("A1_498_LSPATCH_REDIRECTED_APK_READ_FORBIDDEN")
+    if "verifyArchive(app,staging,target);" not in updater:
+        raise SystemExit("A1_498_ARCHIVE_VERIFICATION_CALL_MISSING")
     for needle in (
-        'BUILD_ID="A1498_R3_20261221"',
+        'BUILD_ID="A1498_R4_20261221"',
         'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
         'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
         '"emitCustomerSongStatusTrace"',
-        'pathClass(candidate)',
-        'File apk=new File(candidate).getAbsoluteFile();',
-        'String absoluteClass=pathClass(apk.getPath());',
-        'File canonical=apk.getCanonicalFile();',
-        'if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass))',
-        'diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk))',
+        'diagnostic("SYSTEM_SIGNER_CHECK","START","CERT_INPUT_SHA256")',
+        'diagnostic("SYSTEM_SIGNER_CHECK","PASS","PIN_MATCH")',
+        'hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',
         'new ApkVerifier.Builder(apk).build().verify()',
         'diagnostic("FEED_HTTP","STATUS","HTTP_"+httpStatus)',
     ):
@@ -129,8 +130,8 @@ def main():
                    "CELIKOM_A1_INSTALLED_CERT_SHA256: ${{ vars.CELIKOM_A1_OWNER_CERT_SHA256 }}",
                    "actions/upload-artifact@v4",
                    OUTPUT,
-                   "A1498_R3_20261221",
-                   '"diagnostic_build_id":"A1498_R3_20261221"'):
+                   "A1498_R4_20261221",
+                   '"diagnostic_build_id":"A1498_R4_20261221"'):
         if needle not in workflow:
             raise SystemExit("A1_498_RECOVERY_WORKFLOW_CONTRACT_MISSING")
     source_job = workflow.split("  fetch-source-xapk:", 1)[1].split("  build-private-recovery:", 1)[0]
@@ -153,7 +154,7 @@ def main():
             "source_commit": git("rev-parse", "HEAD"),
             "frozen_base": BASE,
             "version_code": int(VERSION),
-            "diagnostic_build_id": "A1498_R3_20261221",
+            "diagnostic_build_id": "A1498_R4_20261221",
             "artifact_name": OUTPUT,
             "changed_paths": sorted(touched),
             "audio_core_unchanged": True,

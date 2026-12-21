@@ -5,14 +5,12 @@ import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ClipData;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import com.android.apksig.ApkVerifier;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Process;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,7 +34,7 @@ final class NativeOwnerUpdateCenter {
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
     // Unique marker for this same-version diagnostic rebuild; versionCode remains 24025628.
-    private static final String BUILD_ID="A1498_R3_20261221";
+    private static final String BUILD_ID="A1498_R4_20261221";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
@@ -152,7 +150,13 @@ final class NativeOwnerUpdateCenter {
             if("PACKAGE_NOT_FOUND".equals(reason))
                 return "Android не нашёл установленный пакет CELIKOM (U01-NOT-FOUND).";
             if("PACKAGE_LOOKUP_DENIED".equals(reason))
-                return "Android запретил чтение данных установленного пакета (U01-LOOKUP).";
+                return "Android запретил системную проверку подписи CELIKOM (U01-LOOKUP).";
+            if("SYSTEM_SIGNER_API_UNAVAILABLE".equals(reason))
+                return "Android не поддерживает системную проверку сертификата CELIKOM (U01-SYSTEM-SIGNER).";
+            if("SYSTEM_SIGNER_QUERY_FAILED".equals(reason))
+                return "Не удалось получить подтверждение сертификата CELIKOM от Android (U01-SYSTEM-SIGNER).";
+            if("SIGNER_PIN_INVALID".equals(reason))
+                return "Внутренняя ошибка закреплённого сертификата CELIKOM (U01-SIGNER-PIN).";
             if("PACKAGE_INFO_MISSING".equals(reason))
                 return "Android не вернул сведения об установленном CELIKOM (U01-INFO).";
             if("SYSTEM_PACKAGE_SERVICE_MISSING".equals(reason))
@@ -347,165 +351,57 @@ final class NativeOwnerUpdateCenter {
         return hex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
     /**
-     * LSPatch compatibility level 2 intentionally rewrites PackageInfo signer
-     * fields to the nested publisher certificate. Never use PackageManager's
-     * signingInfo/signatures as evidence of CELIKOM's outer APK signer.
+     * LSPatch v1.2 level 2 enables a native openat hook that redirects reads
+     * from the patched APK path to the cached publisher-origin APK. Therefore
+     * ApkVerifier on sourceDir can verify the nested publisher APK, not the
+     * installed CELIKOM wrapper.
+     *
+     * Ask Android PackageManager's system service to verify the pinned owner
+     * certificate instead. This boolean API avoids PackageInfo signer fields
+     * rewritten by LSPatch and avoids opening the redirected APK path. The
+     * owner signer is permanent; signer rotation is not authorized.
+     *
+     * ApkVerifier remains mandatory for every downloaded update archive in
+     * verifyArchive(), where it checks the actual staged APK bytes.
      */
-    /**
-     * Invoke the public HiddenApiBypass helper reflectively so the source-only javac
-     * gate can still compile against the pinned Android SDK plus apksigner.jar.
-     */
-    private static Object hiddenApiInvoke(Class<?> clazz,Object receiver,String methodName,Object... args)throws Exception{
-        Class<?> bypass=Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass");
-        java.lang.reflect.Method invoke=bypass.getMethod(
-            "invoke",Class.class,Object.class,String.class,Object[].class);
+    private static byte[] signerDigestBytes()throws SignerFailure{
+        if(SIGNER==null||!SIGNER.matches("[0-9a-f]{64}"))
+            throw new SignerFailure("SIGNER_PIN_INVALID");
+        byte[] digest=new byte[32];
+        for(int i=0;i<digest.length;i++){
+            int high=Character.digit(SIGNER.charAt(i*2),16);
+            int low=Character.digit(SIGNER.charAt(i*2+1),16);
+            if(high<0||low<0)throw new SignerFailure("SIGNER_PIN_INVALID");
+            digest[i]=(byte)((high<<4)|low);
+        }
+        return digest;
+    }
+    private static void ensureSigner(Context ctx)throws Exception{
+        diagnostic("SIGNER_CHECK","START","SYSTEM_PACKAGE_MANAGER");
+        if(!PACKAGE.equals(ctx.getPackageName()))throw new SignerFailure("PACKAGE_NAME");
+        if(Build.VERSION.SDK_INT<28){
+            diagnostic("SYSTEM_SIGNER_CHECK","FAIL","API_UNAVAILABLE");
+            throw new SignerFailure("SYSTEM_SIGNER_API_UNAVAILABLE");
+        }
+        final boolean matches;
         try{
-            return invoke.invoke(null,clazz,receiver,methodName,args);
-        }catch(java.lang.reflect.InvocationTargetException failure){
-            Throwable cause=failure.getCause();
-            if(cause instanceof Exception)throw (Exception)cause;
-            throw failure;
+            diagnostic("SYSTEM_SIGNER_CHECK","START","CERT_INPUT_SHA256");
+            matches=ctx.getPackageManager().hasSigningCertificate(
+                PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256);
+        }catch(SecurityException failure){
+            diagnostic("SYSTEM_SIGNER_CHECK","FAIL","ACCESS_DENIED");
+            throw new SignerFailure("PACKAGE_LOOKUP_DENIED",failure);
+        }catch(RuntimeException failure){
+            diagnostic("SYSTEM_SIGNER_CHECK","FAIL","QUERY_ERROR");
+            throw new SignerFailure("SYSTEM_SIGNER_QUERY_FAILED",failure);
         }
-    }
-    /**
-     * LSPatch deliberately rewrites the process ApplicationInfo sourceDir/publicSourceDir
-     * to its cached publisher APK under cache/lspatch/origin. Query the system package
-     * service directly, as the LSPatch meta-loader does, to obtain the installed outer APK.
-     */
-    private static ApplicationInfo systemApplicationInfo(String packageName)throws Exception{
-        try{
-            diagnostic("SYSTEM_PM","START","SERVICE_MANAGER");
-            Class<?> serviceManager=Class.forName("android.os.ServiceManager");
-            Object binder=hiddenApiInvoke(serviceManager,null,"getService","package");
-            if(binder==null){
-                diagnostic("SYSTEM_PM","FAIL","SERVICE_MISSING");
-                throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
-            }
-            diagnostic("SYSTEM_PM","PASS","SERVICE_PRESENT");
-            Class<?> stub=Class.forName("android.content.pm.IPackageManager$Stub");
-            Object ipm=hiddenApiInvoke(stub,null,"asInterface",binder);
-            if(ipm==null){
-                diagnostic("SYSTEM_PM","FAIL","INTERFACE_MISSING");
-                throw new SignerFailure("SYSTEM_PACKAGE_SERVICE_MISSING");
-            }
-            diagnostic("SYSTEM_PM","PASS","INTERFACE_READY");
-            Class<?> ipmClass=Class.forName("android.content.pm.IPackageManager");
-            int userId=Process.myUid()/100000;
-            Object raw=Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU
-                ?hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0L,userId)
-                :hiddenApiInvoke(ipmClass,ipm,"getApplicationInfo",packageName,0,userId);
-            if(!(raw instanceof ApplicationInfo)){
-                diagnostic("SYSTEM_PM","FAIL","APPLICATION_INFO_MISSING");
-                throw new SignerFailure("PACKAGE_INFO_MISSING");
-            }
-            ApplicationInfo result=(ApplicationInfo)raw;
-            diagnostic("SYSTEM_PM","PASS",PACKAGE.equals(result.packageName)
-                ?"PACKAGE_MATCH":"PACKAGE_MISMATCH");
-            return result;
-        }catch(SignerFailure failure){
-            throw failure;
-        }catch(Exception failure){
-            diagnostic("SYSTEM_PM","FAIL","LOOKUP_EXCEPTION");
-            throw new SignerFailure("SYSTEM_PACKAGE_LOOKUP_FAILED",failure);
+        if(!matches){
+            diagnostic("SYSTEM_SIGNER_CHECK","FAIL","CERT_MISMATCH");
+            diagnostic("SIGNER_CHECK","FAIL","CERT_MISMATCH");
+            throw new SignerFailure("CERT_MISMATCH");
         }
-    }
-    private static boolean isLspatchOriginPath(String path){
-        String normalized=path.replace(File.separatorChar,'/');
-        return normalized.contains("/cache/lspatch/origin/")
-            ||normalized.endsWith("/origin.apk");
-    }
-    private static String pathClass(String path){
-        if(path==null||path.trim().isEmpty())return "EMPTY";
-        String normalized=path.replace(File.separatorChar,'/');
-        if(isLspatchOriginPath(normalized))return "LSPATCH_ORIGIN";
-        if(normalized.startsWith("/data/app/"))return "DATA_APP";
-        if(normalized.startsWith("/mnt/expand/"))return "EXPAND_APP";
-        return "OTHER";
-    }
-    private static String fileState(File file){
-        try{
-            if(file==null||!file.exists())return "MISSING";
-            if(!file.isFile())return "NOT_FILE";
-            if(!file.canRead())return "NOT_READABLE";
-            long length=file.length();
-            if(length<=0L)return "EMPTY";
-            if(length>MAX_BYTES)return "TOO_LARGE";
-            return "READABLE_VALID";
-        }catch(SecurityException denied){return "DENIED";}
-    }
-    private static File installedApkFile(Context ctx)throws Exception{
-        if(!PACKAGE.equals(ctx.getPackageName()))
-            throw new SignerFailure("PACKAGE_NAME");
-        ApplicationInfo processInfo=ctx.getApplicationInfo();
-        diagnostic("PROCESS_SOURCE_DIR","OBSERVED",pathClass(processInfo.sourceDir));
-        diagnostic("PROCESS_PUBLIC_SOURCE_DIR","OBSERVED",pathClass(processInfo.publicSourceDir));
-        ApplicationInfo info=systemApplicationInfo(PACKAGE);
-        if(info==null||!PACKAGE.equals(info.packageName))
-            throw new SignerFailure("PACKAGE_INFO_MISSING");
-        String[] labels={"SOURCE_DIR","PUBLIC_SOURCE_DIR"};
-        String[] paths={info.sourceDir,info.publicSourceDir};
-        boolean hasPath=false,shadowed=false;
-        SignerFailure lastInvalid=null;
-        for(int i=0;i<paths.length;i++){
-            String candidate=paths[i],label=labels[i];
-            if(candidate==null||candidate.trim().isEmpty()){
-                diagnostic("PATH_"+label+"_RAW","OBSERVED","EMPTY");
-                continue;
-            }
-            hasPath=true;
-            String rawClass=pathClass(candidate);
-            diagnostic("PATH_"+label+"_RAW","OBSERVED",rawClass);
-            File apk=new File(candidate).getAbsoluteFile();
-            String absoluteClass=pathClass(apk.getPath());
-            diagnostic("PATH_"+label+"_ABSOLUTE","OBSERVED",absoluteClass);
-            if(!"DATA_APP".equals(rawClass)&&!"EXPAND_APP".equals(rawClass)){
-                diagnostic("PATH_REJECTED",rawClass,label);
-                shadowed=true;
-                continue;
-            }
-            if(!rawClass.equals(absoluteClass)){
-                diagnostic("PATH_REJECTED","ABSOLUTE_CLASS_MISMATCH",label);
-                shadowed=true;
-                continue;
-            }
-            /*
-             * LSPatch level-2 SigBypass redirects APK file I/O to its cached origin.
-             * R2 proved that system IPackageManager returns a raw /data/app path,
-             * while getCanonicalFile() alone resolves it as LSPATCH_ORIGIN.
-             * Canonicalization is diagnostic only: never use its result as the
-             * verifier input or reject a trusted system path because of it.
-             * ApkVerifier remains the mandatory cryptographic signer gate.
-             */
-            try{
-                File canonical=apk.getCanonicalFile();
-                diagnostic("PATH_"+label+"_CANONICAL","OBSERVED",pathClass(canonical.getPath()));
-            }catch(IOException failure){
-                diagnostic("PATH_"+label+"_CANONICAL","FAIL","CANONICALIZE_IO");
-            }
-            diagnostic("APK_FILE_STATE","OBSERVED",fileState(apk));
-            try{
-                File checked=checkedApkFile(apk);
-                diagnostic("APK_FILE_CHECK","PASS",label);
-                return checked;
-            }catch(SignerFailure invalid){
-                diagnostic("APK_FILE_CHECK","FAIL",failureReason("signature",invalid));
-                lastInvalid=invalid;
-            }
-        }
-        if(shadowed){
-            diagnostic("PATH_RESULT","FAIL","UNTRUSTED_ORIGIN_PATH");
-            throw new SignerFailure("INSTALLED_APK_PATH_SHADOWED");
-        }
-        if(lastInvalid!=null){
-            diagnostic("PATH_RESULT","FAIL",failureReason("signature",lastInvalid));
-            throw lastInvalid;
-        }
-        if(!hasPath){
-            diagnostic("PATH_RESULT","FAIL","NO_PATH");
-            throw new SignerFailure("INSTALLED_APK_PATH_MISSING");
-        }
-        diagnostic("PATH_RESULT","FAIL","APK_FILE_INVALID");
-        throw new SignerFailure("APK_FILE_INVALID");
+        diagnostic("SYSTEM_SIGNER_CHECK","PASS","PIN_MATCH");
+        diagnostic("SIGNER_CHECK","PASS","PIN_MATCH");
     }
     private static File checkedApkFile(File file)throws Exception{
         if(file==null||!file.isFile()||!file.canRead()
@@ -513,7 +409,7 @@ final class NativeOwnerUpdateCenter {
             throw new SignerFailure("APK_FILE_INVALID");
         return file;
     }
-    /** Verify the APK bytes directly; PackageManager signer results are LSPatch-shadowed. */
+    /** Verify downloaded APK bytes directly; never trust archive PackageInfo signer fields. */
     private static String verifyApkSigner(File file)throws Exception{
         diagnostic("APKSIG","START","APK_BYTES");
         File apk=checkedApkFile(file);
@@ -538,16 +434,6 @@ final class NativeOwnerUpdateCenter {
         }catch(Exception failure){
             throw new SignerFailure("DIGEST_ERROR",failure);
         }
-    }
-    private static void ensureSigner(Context ctx)throws Exception{
-        diagnostic("SIGNER_CHECK","START","INSTALLED_APK");
-        if(!PACKAGE.equals(ctx.getPackageName()))throw new SignerFailure("PACKAGE_NAME");
-        String actual=verifyApkSigner(installedApkFile(ctx));
-        if(!SIGNER.equals(actual)){
-            diagnostic("SIGNER_CHECK","FAIL","CERT_MISMATCH");
-            throw new SignerFailure("CERT_MISMATCH");
-        }
-        diagnostic("SIGNER_CHECK","PASS","PIN_MATCH");
     }
     private static void verifyArchive(Context ctx,File file,Offer next)throws Exception{
         // Metadata only: PackageManager may rewrite signature fields under LSPatch.

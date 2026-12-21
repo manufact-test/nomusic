@@ -37,13 +37,18 @@ class SingleStableUpdateSafety(unittest.TestCase):
     def test_signing_hash_and_system_install(self):
         gradle=(ROOT/"exit-callsite-witness-module/app/build.gradle.kts").read_text(encoding="utf-8")
         for needle in ('verifyArchive(app,staging,target);','ensureSigner(app);',
-                       'getPackageArchiveInfo','systemApplicationInfo(PACKAGE)','hiddenApiInvoke',
+                       'getPackageArchiveInfo',
+                       'hasSigningCertificate(PACKAGE,signerDigestBytes(),PackageManager.CERT_INPUT_SHA256)',
+                       'private static byte[] signerDigestBytes()',
                        'new ApkVerifier.Builder(apk).build().verify()',
                        'bytes!=target.size','target.sha.equals(hex(hash.digest()))',
                        'ACTION_VIEW','FLAG_GRANT_READ_URI_PERMISSION'):
             self.assertIn(needle,UPDATER,needle)
         self.assertIn('build-tools/35.0.0/lib/apksigner.jar', gradle)
         self.assertIn('implementation(files(apksignerJar))',gradle)
+        self.assertNotIn('systemApplicationInfo(PACKAGE)',UPDATER)
+        self.assertNotIn('hiddenApiInvoke',UPDATER)
+        self.assertNotIn('installedApkFile(ctx)',UPDATER)
         self.assertNotIn('getApkContentsSigners',UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNING_CERTIFICATES',UPDATER)
         self.assertNotIn('PackageManager.GET_SIGNATURES',UPDATER)
