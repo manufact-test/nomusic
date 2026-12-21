@@ -1,15 +1,16 @@
 Привет. Продолжаем CELIKOM — **A1-498: исправить Android Update Center и довести настоящее OTA на HONOR 50**. Не начинай с пересказа. Сначала проверь GitHub run/branch и прочитай главный handoff.
 
-## Текущая контрольная точка — после повторного теста HONOR 50
+## Текущая контрольная точка — R2 diagnostic разобрана, R3 исправление готовится
 
-- Последний выданный artifact 17424582679 (24025628, SHA 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922) установлен владельцем; на HONOR 50 снова U01-APK-SOURCE. Не считать direct Binder fix runtime-исправлением.
-- LSPatch v1.2 действительно переписывает process ApplicationInfo.sourceDir/publicSourceDir на origin cache, но эта гипотеза не объясняет, почему после прямого system IPackageManager Binder ошибка осталась. Истинная runtime-причина пока не доказана.
-- Файл CELIKOM-A1-Diagnostics-1797847095405.txt содержит versionCode 24025628, но не содержит CELIKOM_OTA/A1_498/U01-APK-SOURCE. Ранее updater писал только в Logcat, а экспорт диагностики брал MAINLINE_DIAGNOSTIC_SESSION. Поэтому старый файл не показывает внутренний путь обновлятора.
-- В рабочую ветку добавлен экспорт OTA-событий и уникальный marker A1498_R2_20261221. Диагностика разделяет process и system Binder path, raw/canonical sourceDir/publicSourceDir, file state, Apksig, HTTP, Bridge и native callback. Сырые пути/URL/сертификаты/аккаунты не экспортируются. Алгоритм проверки подписи и выбора APK пока не менялся.
-- Source-only/regression run 50778188619 — SUCCESS; owner recovery validate and full build run 50778188374 — SUCCESS. Artifact 17428845813 downloaded and SHA256SUMS.txt verified. Code commit: 028b42b48eeed98c04b6a831a0835e57caf7e52c.
-- Recovery 24025628 R2 готова: artifact ID 17428845813, APK SHA-256 0b1970f59311db72a840d8567c34197397cdef9e1bba5b983b0da118c86422b, размер 72,536,102 bytes. Nested owner module DEX содержит A1498_R2_20261221 и все path/Apksig/HTTP diagnostic markers. Тот же signer и UPDATE_EXISTING; fresh install запрещён. Это не новый versionCode.
-- Теперь установить только новый artifact 17428845813 поверх текущего CELIKOM, без удаления и очистки данных. Открыть панель → «Проверить обновления» → «Сохранить диагностику». В файле проверить stage=OTA_BUILD_MARKER и reason=A1498_R2_20261221, затем path/Apksig/HTTP/Bridge events. Если marker отсутствует, новый бинарник не подтверждён.
-- Stable manifest 24025626 не менять; PR #158 остаётся Draft/unmerged. Публичный релиз и настоящий OTA пока не готовы.
+- Владелец установил R2 artifact 17428845813 (24025628, SHA 0b1970f59311db72a840d8567c34197397cdef9e1bba5b983b0da118c86422b); файл `CELIKOM-A1-Diagnostics-1797848964309.txt` содержит marker `A1498_R2_20261221`. Значит, именно R2 запущена.
+- Bridge, dispatch, native worker и WebView callbacks работают: `RECEIVED` → `DISPATCHED` → `ACCEPTED`, callback `EVALUATE_COMPLETED`.
+- System Package Manager проходит `SERVICE_PRESENT`, `INTERFACE_READY`, `PACKAGE_MATCH`. Важно: raw `sourceDir` и `publicSourceDir` имеют класс `DATA_APP`; только после `getCanonicalFile()` они классифицируются как `LSPATCH_ORIGIN`.
+- Исправление R2 ошибочно отклоняло canonical path. Это наш false rejection, а не доказательство, что Binder вернул origin path. До `APK_FILE_STATE`, Apksig и HTTP код не дошёл; реальный signer ещё не проверен.
+- R3 подготовлена: использовать raw absolute path от system IPackageManager, canonical path оставить только в диагностике, не использовать для выбора/отказа. Raw path принимается только если это `DATA_APP`/`EXPAND_APP`; `ApkVerifier` остаётся обязательной криптографической проверкой и signer pin не меняется.
+- Marker R3: `A1498_R3_20261221`. VersionCode остаётся 24025628, тот же persistent signer, только `UPDATE_EXISTING`; no fresh install. Audio core, account, public manifest 24025626 и stable 24025629 не трогать.
+- Код R3 внесён в ветку. Owner workflow `50781405215`: validate PASS, но build jobs SKIPPED, потому что trigger commit не содержал `[build-only-a1-498]`. R3 APK ещё НЕ собрана и владельцу не передавалась.
+- Следующее: прогнать source CI на согласованном HEAD; затем отдельным commit с `[build-only-a1-498]` запустить полный private build. Перед передачей проверить artifact, SHA256SUMS, signer, versionCode, nested DEX marker. Только потом установить поверх на HONOR 50 и собрать новую диагностику. Никакого uninstall/clear data.
+- Stable manifest 24025626 не менять; PR #158 Draft/unmerged. Реального OTA пока нет.
 
 ## Документы
 1. `docs/android/CELIKOM-A1-498-OTA-DIAGNOSTICS-OLD-UPDATE-CENTER-COMPARISON-AND-HANDOFF-20261221.md` — главный технический handoff.
