@@ -1,3 +1,10 @@
+## 21.12.2026 — A1-498 next private recovery approved: 24025628 → stable 24025629
+
+- Пользователь подтвердил, что установил последнюю переданную recovery APK 24025627; U01-CERT screenshot является результатом этой сборки. Не запрашивать повторно установленную версию.
+- Root cause U01-CERT доказан: LSPatch level-2 подменяет signer-поля PackageManager; direct Apksig source fix and source CI/owner validation PASS.
+- **Approved next version chain:** private recovery `24025628` (artifact label `428`) → next stable `24025629`. Build-only workflow must remain owner-private Actions Artifact, UPDATE_EXISTING, same package and persistent signer. No fresh install, uninstall, clear data or public release.
+- Live stable feed stays at immutable `24025626`; do not change manifest or generic APK. After recovery is tested, stable 24025629 requires a separate release approval and real HONOR 50 OTA QA.
+
 ## 21.12.2026 — A1-498 U01-CERT diagnosed; direct APK verifier fix in source
 
 - Before recovery, HONOR 50 had CELIKOM 24025625. Public stable feed remains 24025626 (already published, immutable). Browser screenshot on HONOR confirms manifest JSON loads over HTTPS and contains expected 24025626/package/signer/SHA/size.
