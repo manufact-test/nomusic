@@ -1,4 +1,181 @@
+## CURRENT VERIFIED STATE — 21.12.2026: A1-499 UI CANDIDATE BUILT; 24025630 = 100.2
+
+- Stable baseline: Android 24025629, user-confirmed real in-app OTA on HONOR 50 from 24025628 to 24025629; current stable is presented as CELIKOM 100.1.
+- Next owner candidate: Android versionCode=24025630, CELIKOM display version 100.2.
+- Owner-private build workflow: [run 50829337605](https://github.com/manufact-test/nomusic/actions/runs/50829337605) — SUCCESS. Source commit: 69d877728cf6ca7616eb77580de96094e41ad222.
+- Private artifact ID: 17451495043, celikom-a1-497-24025630-update-center-owner-test-private.
+- APK: CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk; size 72,536,102 bytes; SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
+- Package: pro.celikom.yandex.nativeclonelab; versionCode 24025630; publisher versionName remains 2025.10.4 #120.1gpr; persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
+- The APK is owner-signed and verified for UPDATE_EXISTING. This is a private build-only candidate: product_release=false, native_runtime_tested=false, audio_tested=false. It has not been installed on HONOR 50 and is not published to the stable feed.
+- MAIN/GOLD 24025620 and the current stable feed 24025629 remain untouched. PR #158 is the integration vehicle for the Android Update Center and A1-499 changes; do not interpret this private artifact as a public OTA offer.
+
+### CELIKOM human version mapping
+
+- 24025629 → 100.1
+- 24025630 → 100.2
+- 24025631 → 100.3
+
+Android versionCode remains monotonic and is retained internally for PackageManager/OTA. The user-facing app footer, update message, website release card and new feed versionName use the short CELIKOM version. Legacy numeric manifests remain accepted for compatibility. The publisher package versionName is intentionally preserved.
+
+### A1-499 UI changes
+
+- Compact, consistent vertical spacing across Account, Promo, Benefits, Support and Update panels; the Account-to-Promo gap is reduced.
+- Update status text fills the available card width.
+- Download progress is full-width, rounded and CELIKOM mint-green (#66e0bf → #8fffd2) with a dark track.
+- Bottom-of-panel footer shows the installed CELIKOM version, e.g. Версия CELIKOM 100.2.
+- New app copy: Доступна новая версия 100.2; redundant · Обновление CELIKOM suffix removed from new feed notes.
+
+### Important first-OTA limitation
+
+The currently installed 24025629 contains the old updater UI. During the first download of 24025630, its progress bar will therefore still use the old appearance. The new green full-width progress bar and installed-version footer become visible after 24025630 is installed and will apply to subsequent updates. The old updater can still display the new friendly feed label 100.2 without the redundant suffix.
+
+### Next owner/device gate
+
+After the separate protected owner approval publishes the exact 24025630 candidate, update the existing HONOR 50 installation through CELIKOM → Обновления. Do not manually install the APK, uninstall CELIKOM or clear data. Confirm the system install permission if Android asks for it. Then check account/data retention, playback, Stop/Start, and reproduce the My Wave pause → screen lock → reopen sequence. Export a fresh diagnostic and compare whether the loading/status symptom recurs. No causal claim before that test.
+
+No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed in A1-499.
+---
+
+## 21.12.2026 — A1-498: first real in-app OTA SUCCESS on HONOR 50 (24025628 → 24025629)
+
+- Owner completed the update from the installed R4 `24025628` to stable `24025629` through CELIKOM → «Скачать и установить». Android requested the per-app “install unknown apps” permission for CELIKOM; the owner enabled it and continued. Download, system Package Installer update and app restart completed. Owner confirms the app works and UI looks normal.
+- This is a real in-place OTA, not manual APK installation or fresh install. No uninstall/data clear was reported.
+- Installed build corroborated by diagnostic `CELIKOM-A1-Diagnostics-1797863242306.txt`: `A1498_R4_20261221=ACTIVE`, `V24025629`, forensic `version_code=24025629`.
+- Release APK: `CELIKOM-A1-497-24025629-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size `72,536,102`; SHA-256 `59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build [50803471921](https://github.com/manufact-test/nomusic/actions/runs/50803471921), artifact `17438544384`; candidate verification [50804567900](https://github.com/manufact-test/nomusic/actions/runs/50804567900); owner approval [50811633469](https://github.com/manufact-test/nomusic/actions/runs/50811633469); root publication [50813953123](https://github.com/manufact-test/nomusic/actions/runs/50813953123); external HTTPS audit [50814190760](https://github.com/manufact-test/nomusic/actions/runs/50814190760) all SUCCESS.
+- Android install-source permission is expected OS security behavior, not an updater defect.
+- Post-OTA audio diagnostics: codec config/start and AudioTrack play observed; exact selected source/decoder join remains unproven. A1_481 STOP snapshot reports `playback=PLAYING`; investigate as a possible stale snapshot/state mismatch, not a confirmed bug. My Wave loading/status behavior remains open.
+- PR #158 remains Draft/unmerged; MAIN/GOLD `24025620` unchanged. The next candidate requires the owner's upcoming small UI corrections and the protected owner-approval release flow.
+
+## HISTORICAL — 21.12.2026: A1-498 R4 private diagnostic recovery 24025628 (BUILD SUCCESS; DEVICE TEST THEN PENDING)
+
+- User explicitly approved private build-only R4 on versionCode 24025628. Workflow run 50792570662 (#63) — SUCCESS: validate, source XAPK provenance, native module build, R4 signing, APK signature verification, provenance and artifact integrity all passed. [GitHub Actions run](https://github.com/manufact-test/nomusic/actions/runs/50792570662).
+- Build/source commit `06b65171245dc671a485dd960567a9630005287c`; branch `fix/android-a1-498-ota-check-diagnostics-20261221`. R4 source fix commit `265dd2e1e61e905ff426260b017ef7c704298fde`; source assertion correction `beaab61f40f83e6197b0eb9392d9b624b2900795`.
+- Private artifact ID `17434726035`, name `celikom-a1-498-24025628-r4-owner-private-recovery`, ZIP size `52,657,766` bytes. APK `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025628`; versionName `2025.10.4 #120.1gpr`; size `72,536,102` bytes; SHA-256 `47970d22d926e15bf3601a27acd21fc7985494ce01a58d764e68e54a6f610a10`.
+- Persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; workflow matched APK signer to owner and installed-cert pins, exactly one signer, package/version, `UPDATE_EXISTING`, permissions and diagnostic DEX markers. Local ZIP extracted; APK, README, provenance and scope-proof SHA256SUMS entries all PASS.
+- DEX contains `A1498_R4_20261221`, `hasSigningCertificate`, `CERT_INPUT_SHA256`, `SYSTEM_SIGNER_CHECK`, Apksig archive verification, HTTPS manifest and native/WebView callback diagnostics.
+- Private recovery only: `native_runtime_tested=false`, `ota_tested=false`, account/data retention, audio, Stop/Start, My Wave and background not tested. Owner phone untouched by CI. Public stable manifest `24025626` unchanged; public release/feed unchanged; `24025629` not built or published; PR #158 remains Draft/unmerged.
+- Current handoff state: waiting for the owner to send the R4 diagnostic TXT from HONOR 50. Device installation/test status is not assumed until confirmed by that file. Next chat must wait for the file; do not prompt for reinstall, make source changes, trigger another workflow or build another APK before analyzing it.
+- When received, verify marker `A1498_R4_20261221` and versionCode `24025628`, then inspect `SYSTEM_SIGNER_CHECK`, `FEED_HTTP`, manifest parsing, native report and callback in order. If marker is absent, identify the actual build instead of treating it as R4. Find the earliest failed stage and base the next action on the trace.
+- If R4 is not installed and that is clear from the file or owner's message, install only over existing CELIKOM; no uninstall, fresh install or data clearing. Because stable manifest 24025626 is lower than installed 24025628, «обновлений нет» is expected; it is not true OTA. A higher version and stable feed/release need separate approval.
+
+## 21.12.2026 — A1-498 R3 HONOR 50 diagnosis + R4 source-only fix (HISTORICAL; superseded by latest R4 build entry)
+
+- R3 artifact 17429872692 was installed and tested by owner on HONOR 50. Diagnostic `CELIKOM-A1-Diagnostics-1797850966269.txt` confirms `A1498_R3_20261221` ACTIVE.
+- Device trace: system-PM raw/absolute path `DATA_APP`; canonical and process source paths `LSPATCH_ORIGIN`; `APK_FILE_STATE=READABLE_VALID`; `APK_FILE_CHECK=PASS`; `APKSIG=PASS/ONE_SIGNER`; `SIGNER_CHECK=FAIL/CERT_MISMATCH`; no `FEED_HTTP). Native report was queued as ERROR and WebView callback reached `EVALUATE_COMPLETED`; UI callback is not the failure.
+- Root cause confirmed: pinned LSPatch v1.2 with `sigBypassLevel=2` installs a native `openat` hook redirecting reads from the patched APK path to cached publisher-origin APK. R3 preserved the correct raw path string, but Apksig's native file read was redirected; it verified the original publisher APK, not the CELIKOM wrapper. The pinned owner signer is not changed.
+- R4 source fix checks installed package via system `PackageManager.hasSigningCertificate(PACKAGE, signerDigestBytes(), CERT_INPUT_SHA256)`, avoiding PackageInfo signer rewriting and the redirected APK path. The API checks system-verified signing history; signer rotation remains unauthorized. `ApkVerifier` and exact owner signer pin remain mandatory for downloaded OTA archive in `verifyArchive()`.
+- R4 marker `A1498_R4_20261221`; versionCode remains `24025628`; same package and persistent signer; UPDATE_EXISTING only. Source commits: `265dd2e1e61e905ff426260b017ef7c704298fde`, then assertion-format correction `beaab61f40f83e6197b0eb9392d9b624b2900795`.
+- Source-only/regression workflow 50788931217 — SUCCESS. Owner recovery validation workflow 50788931248 — SUCCESS. Python regression/scope gates and Java compilation against Android SDK 35 / Apksig passed. Build-only stage skipped; no APK artifact exists; no phone R4 test yet.
+- R4 reserved output filename: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY-R4.apk`. A private build-only R4 on same versionCode 24025628 awaits separate owner confirmation.
+- Public stable manifest 24025626 unchanged. VersionCode 24025629 not built or published. PR #158 remains Draft/unmerged. True OTA not achieved; current stable 24025626 is lower than installed 24025628, so R4 can validate system signer + HTTPS manifest check but cannot produce a newer OTA offer. A higher version and release/manifest update require separate approval.
+
+## 21.12.2026 — A1-498 R3 raw-path verification recovery 24025628 (LATEST; HONOR 50 TEST PENDING)
+
+- Source CI run 50781654824 — SUCCESS; full private recovery workflow 50781654834 — SUCCESS. APK source commit 2718d3b50b9f5480199adc23fb8bb40f164b5303; branch fix/android-a1-498-ota-check-diagnostics-20261221.
+- Private GitHub Actions artifact ID 17429872692, name celikom-a1-498-24025628-owner-private-recovery. APK CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk; package pro.celikom.yandex.nativeclonelab; versionCode 24025628; versionName 2025.10.4 #120.1gpr; size 72,536,102 bytes; SHA-256 62db9eacfc04aac5fd1c58bc2f497dc48db9e1097d912b1defb6d97ae1c746c6.
+- Artifact ZIP SHA-256 2ac6d7d3f780dd9fdf6a019799c4e981bf3593a131b38c8ea948038f2b2728b0; size 52,659,976 bytes. ZIP extracted locally; all SHA256SUMS.txt entries PASS. Nested module DEX independently contains A1498_R3_20261221, BUILD_MARKER, PATH_RESULT, LSPPATCH_ORIGIN, APK_FILE_STATE, FEED_HTTP and Apksig classes. Build workflow verified package/version, persistent signer and UPDATE_EXISTING.
+- Persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf. Fresh install prohibited. Same versionCode and signer; no new version step.
+- R2 device trace: raw system PackageManager paths are DATA_APP; only getCanonicalFile() classifies them as LSPATCH_ORIGIN. R2 rejected canonical path before APK_FILE_STATE/Apksig. R3 keeps raw absolute path as Apksig input, canonical path diagnostic-only; signer pin remains mandatory.
+- R3 has not been installed/tested on HONOR 50 yet. Next: install artifact 17429872692 over current CELIKOM without uninstall/clear data; run one update check and save diagnostics. Inspect marker A1498_R3_20261221, APK_FILE_STATE, APKSIG, SIGNER_CHECK, FEED_HTTP and WEB_CALLBACK.
+- Provenance: public_feed_changed=false, public_release=false, owner_phone_touched_by_ci=false, native_runtime_tested=false, ota_tested=false, audio/account/background/Stop-Start/My Wave tests=false. Public stable manifest 24025626 immutable; stable target 24025629 not built; PR #158 Draft/unmerged. A1-498 remains OPEN.
+
+## 21.12.2026 — A1-498 R3 raw-path verification source checkpoint (SUPERSEDED BY LATEST ARTIFACT)
+
+- R2 artifact 17428845813 was installed and tested on HONOR 50. Diagnostic `CELIKOM-A1-Diagnostics-1797848964309.txt` confirms marker A1498_R2_20261221 and working Bridge/dispatch/WebView callback.
+- Device trace proves raw system IPackageManager paths are `DATA_APP`; `getCanonicalFile()` alone classifies them as `LSPATCH_ORIGIN`. R2 then rejected the canonical result before file-state/Apksig. Earlier interpretation that Binder itself returned LSPatch origin was incorrect.
+- R3 source change: keep the raw absolute system-PM path as the Apksig input; only accept raw DATA_APP/EXPAND_APP; canonical path remains a diagnostic observation and cannot cause rejection. The direct Apksig signer check and pinned signer remain mandatory. No signer bypass or trust relaxation.
+- Marker A1498_R3_20261221. Same package, versionCode 24025628, same persistent owner signer, UPDATE_EXISTING only. Audio core, account logic, stable manifest 24025626 and public release remain untouched.
+- This earlier R3 source checkpoint was superseded by the completed source/build workflow 50781654834 and artifact 17429872692, recorded in the latest ledger entry above.
+- Next: source CI PASS, then a dedicated `[build-only-a1-498]` trigger commit, full private recovery build, artifact ZIP/SHA/signature/DEX verification. Do not send R3 until all checks pass. No OTA success yet.
+
+## 21.12.2026 — A1-498 same-version diagnostic recovery 24025628 R2 (HONOR 50 TESTED; CANONICALIZATION FALSE REJECTION)
+
+- Full private recovery workflow 50778188374 — SUCCESS; source-only/regression workflow 50778188619 — SUCCESS; owner recovery validate — SUCCESS. APK source commit 028b42b48eeed98c04b6a831a0835e57caf7e52c; branch remains fix/android-a1-498-ota-check-diagnostics-20261221.
+- Private GitHub Actions artifact ID 17428845813, name celikom-a1-498-24025628-owner-private-recovery. APK CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk; package pro.celikom.yandex.nativeclonelab; versionCode 24025628; versionName 2025.10.4 #120.1gpr; size 72,536,102 bytes; SHA-256 0b1970f59311db72a840d8567c34197397cdef9e1bba5b983b0da118c86422b.
+- Persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf; signer verified; UPDATE_EXISTING; fresh install prohibited. Artifact ZIP downloaded; all SHA256SUMS.txt entries PASS. Nested owner module APK DEX independently inspected: A1498_R2_20261221, BUILD_MARKER, PATH_RESULT, LSPPATCH_ORIGIN, APK_FILE_STATE, FEED_HTTP, NativeOwnerUpdateCenter and diagnostic sink method names are present.
+- R2 is diagnostic-only: no new APK path selection, signer logic, audio code or stable manifest changes. It adds a unique marker and exportable OTA stages for process/system Binder path classes, raw/canonical sourceDir/publicSourceDir, APK file state, Apksig, HTTP, Bridge and native callback. No raw paths, URL, signer fingerprint, account or response body are recorded.
+- Previous R1 artifact 17424582679 (SHA 1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922) was installed and tested on HONOR 50; U01-APK-SOURCE remained. The previous statement that LSPatch origin path was the complete device root cause is withdrawn: process path rewriting is confirmed in LSPatch source, but the persistent runtime failure remains unexplained. The latest owner diagnostic file had versionCode 24025628 but no OTA events because previous updater logs went only to Logcat.
+- R2 device test completed: U01-APK-SOURCE remains because code rejected the canonicalized path. The diagnostic proved raw system PackageManager paths are DATA_APP and canonicalized paths become LSPATCH_ORIGIN. Do not reinstall R2; R3 corrects this false rejection.
+- Approved chain remains 24025628 private recovery → 24025629 stable. Public stable manifest 24025626 remains immutable; no public release, no stable build and no OTA. PR #158 remains Draft/unmerged. A1-498 stays OPEN until actual in-app OTA and owner device QA.
+
+## 21.12.2026 — A1-498 same-version recovery 24025628 R1 (HISTORICAL; HONOR 50 RETEST FAILED)
+
+- Latest workflow [50770744045](https://github.com/manufact-test/nomusic/actions/runs/50770744045) — **SUCCESS**; source commit `f9ea9df1635d41d3c69d4185c0fc353e94841bc5`; private Actions Artifact ID `17424582679`, name `celikom-a1-498-24025628-owner-private-recovery`.
+- APK `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025628`; versionName `2025.10.4 #120.1gpr`; size `72,536,102` bytes; SHA-256 `1a3dce1472da1ee23f2d0d44cfeed44e775df13d38bb53e6da5a2f5e4cbac922`.
+- Persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; signer verified; `UPDATE_EXISTING`; fresh install prohibited.
+- LSPatch v1.2 process-path rewrite is confirmed, but it does not explain the persistent U01 after direct Binder lookup. Owner retested R1 artifact 17424582679 and still saw U01-APK-SOURCE; the true device-side runtime cause remains unresolved. R2 adds diagnostics only and does not change path selection or signer logic.
+- `HiddenApiBypass 6.2` required compileSdk 37 and failed against the project SDK 35 in run [50769568690](https://github.com/manufact-test/nomusic/actions/runs/50769568690); no APK was created. Version 6.1 is compatible with SDK 35.
+- Source-only/regression CI [50770744051](https://github.com/manufact-test/nomusic/actions/runs/50770744051) — **SUCCESS**. Module DEX assertions confirm `com/android/apksig/ApkVerifier`, `getSignerCertificates`, and `org/lsposed/hiddenapibypass/HiddenApiBypass` packaged. CI confirms package/version/signer/hash, artifact ZIP and checksum manifest.
+- Artifact ZIP was downloaded and locally checked: APK SHA matches provenance; all four `SHA256SUMS.txt` entries PASS.
+- `owner_phone_touched=false`; native runtime, OTA, account/data preservation, audio, Stop/Start, «Моя волна» and background are **NOT TESTED**. Public stable manifest remains 24025626; no public release or manifest mutation. This latest artifact supersedes the earlier same-version 24025628 artifact ID `17422787224` (SHA `7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898`).
+- This historical next step was performed for R1 and failed with U01-APK-SOURCE. Current owner test is R2 artifact 17428845813, described in the latest ledger entry above.
+
+## 21.12.2026 — A1-498 private recovery 24025628 initial build (SUPERSEDED BY LATEST SAME-VERSION ARTIFACT)
+
+- Workflow [50764766621](https://github.com/manufact-test/nomusic/actions/runs/50764766621) — **SUCCESS**. Source commit `c3a4a03207fab595380f39fcca65347a9179843f`; private Actions Artifact ID `17422787224`, name `celikom-a1-498-24025628-owner-private-recovery`.
+- APK: `CELIKOM-A1-498-24025628-OTA-DIAGNOSTIC-RECOVERY.apk`; package `pro.celikom.yandex.nativeclonelab`; versionCode `24025628`; versionName `2025.10.4 #120.1gpr`; size `72,527,910` bytes; SHA-256 `7b322eaadd71bb4d2abd487a90e88a2f9cff31e4fff31546c3e55636e3394898`.
+- Signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; signer provenance `PERSISTENT_OWNER_SIGNER`; signer verified; install mode `UPDATE_EXISTING`; fresh install unauthorized. Owner and installed-compatibility expected fingerprints now use the same verified owner certificate variable.
+- Native module DEX contains `com/android/apksig/ApkVerifier`, `getSignerCertificates`, native updater, WebPanel and diagnostic strings. APK signature/package/version/size/hash, artifact ZIP and SHA256SUMS verified by CI; local ZIP test and APK SHA recheck PASS.
+- No owner phone touched by CI. Native runtime, OTA, account/data retention, audio, Stop/Start, «Моя волна» and background are **NOT TESTED**. Public stable manifest remains 24025626; no public release or manifest mutation. Next stable target remains 24025629 after HONOR 50 recovery test and separate release approval.
+
+## 21.12.2026 — A1-498 24025628 first build attempt safely blocked by mismatched configured fingerprint
+
+- Workflow [50763301732](https://github.com/manufact-test/nomusic/actions/runs/50763301732): exact-scope gate, regression tests, pinned XAPK SHA, native module build and DEX packaging of `ApkVerifier` all PASS.
+- APK export did not occur. Builder correctly stopped at `OWNER_INSTALL_MODE_NOT_AUTHORIZED` because `CELIKOM_A1_OWNER_CERT_SHA256` was `048d76e1…8427c…`, while repository variable `CELIKOM_A1_INSTALLED_CERT_SHA256` was mistyped as `048d76e1…8428c…`. This was a configuration mismatch, not a certificate mismatch in a produced APK; no APK was signed/exported, no artifact uploaded, no public feed changed.
+- Corrective workflow uses `vars.CELIKOM_A1_OWNER_CERT_SHA256` for both expected values, preserving exact same-signer UPDATE_EXISTING enforcement. Retry must pass all gates before artifact is delivered.
+
+## 21.12.2026 — A1-498 next private recovery approved: 24025628 → stable 24025629
+
+- Пользователь подтвердил, что установил последнюю переданную recovery APK 24025627; U01-CERT screenshot является результатом этой сборки. Не запрашивать повторно установленную версию.
+- Root cause U01-CERT доказан: LSPatch level-2 подменяет signer-поля PackageManager; direct Apksig source fix and source CI/owner validation PASS.
+- **Approved next version chain:** private recovery `24025628` (artifact label `428`) → next stable `24025629`. Build-only workflow must remain owner-private Actions Artifact, UPDATE_EXISTING, same package and persistent signer. No fresh install, uninstall, clear data or public release.
+- Live stable feed stays at immutable `24025626`; do not change manifest or generic APK. After recovery is tested, stable 24025629 requires a separate release approval and real HONOR 50 OTA QA.
+
+## 21.12.2026 — A1-498 U01-CERT diagnosed; direct APK verifier fix in source
+
+- Before recovery, HONOR 50 had CELIKOM 24025625. Public stable feed remains 24025626 (already published, immutable). Browser screenshot on HONOR confirms manifest JSON loads over HTTPS and contains expected 24025626/package/signer/SHA/size.
+- User screenshot now shows A1-498 diagnostic UI message **U01-CERT**: «Сертификат установленного CELIKOM не совпадает с ожидаемым». This proves the diagnostic code and native callback reach the UI. The screenshot does not display versionCode; confirm Android App info before recording 24025627 as the exact installed version. The panel also says «Аккаунт · подключён», which is a positive sign but not full data-preservation acceptance.
+- U01-CERT is a **false positive in the old signer-reading method**, not evidence that the recovery APK was signed incorrectly. Current wrapper uses LSPatch compatibility level 2 (`-l 2`, config `sigBypassLevel=2`). Pinned LSPatch `SigBypass.java` hooks `getPackageInfo()` and `getPackageArchiveInfo()`, replacing PackageInfo signer fields with the original nested publisher certificate. Old `ensureSigner()` compared that spoofed signer to CELIKOM outer signer `048d76e1…`; the same problem existed in the downloaded archive signer check.
+- A1-498 original source fix: direct APK signature verification via `com.android.apksig.ApkVerifier` from pinned Android SDK Build Tools 35.0.0 `lib/apksigner.jar`. The initial installed outer APK path lookup used `PackageManager.getApplicationInfo(PACKAGE,0).sourceDir`, but on HONOR 50 that returned LSPatch's `cache/lspatch/origin` path and was superseded by direct system `IPackageManager` Binder lookup + `HiddenApiBypass 6.1` in the latest same-version recovery. Downloaded staging APK remains verified directly from bytes. Do not disable LSPatch compatibility or weaken cryptographic signer verification.
+- Source-only CI [50760657129](https://github.com/manufact-test/nomusic/actions/runs/50760657129) SUCCESS: 15 regression tests, scope/audio freeze and Java compile against SDK apksigner.jar. Owner validation [50760703397](https://github.com/manufact-test/nomusic/actions/runs/50760703397) SUCCESS. Full module DEX packaging/runtime remains pending until approved private recovery build.
+- Current source branch: `fix/android-a1-498-ota-check-diagnostics-20261221`. Corrected recovery APK has **not** been built.
+- **24025627 signed recovery artifact already built:** workflow [50754473174](https://github.com/manufact-test/nomusic/actions/runs/50754473174) SUCCESS; private Actions Artifact ID `17417838807`, name `celikom-a1-498-24025627-owner-private-recovery`. APK `CELIKOM-A1-498-24025627-OTA-DIAGNOSTIC-RECOVERY.apk`, package `pro.celikom.yandex.nativeclonelab`, versionName `2025.10.4 #120.1gpr`, size `72,101,926` bytes, APK signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, APK SHA-256 `2c39803f05e844971663722ed10dfa43c4baa8247ec389d92423332d5305f6fb`.
+- Build CI verified the signed APK and artifact checksums. Important provenance clarification: `CELIKOM_A1_INSTALLED_CERT_SHA256` / `owner_apk_installed_cert_sha256` in the previous workflow were configured expected-signer values, **not a live read from HONOR 50**. Do not describe that field as device-side certificate verification. Actual Android PackageInstaller update compatibility is enforced by the OS at install time.
+- Previous owner-approved version sequence was `24025627` private recovery → `24025628` stable. If 24025627 is now installed, corrected recovery must use a higher versionCode. Proposed revised sequence: **24025628 private recovery → 24025629 stable**. This sequence is pending owner approval; do not modify builder allowlists or build a new APK until approved.
+- No real OTA has completed. No stable manifest change, no public promotion, no rebuild/overwrite of immutable 24025626. PR #158 remains Draft/unmerged. Android MAIN/GOLD 24025620 unchanged. A1-497/A1-498 remain OPEN until corrected in-app OTA and device QA.
+- Required QA after actual OTA: account/data retention, playback, Stop/Start, «Моя волна» and background operation.
+
+## 21.12.2026 — A1-497: GitHub owner approval + Floki Android stable RELEASED; HONOR 50 OTA still pending
+
+- **Published live Android stable versionCode 24025626** after actual GitHub protected owner approval. Approval run [50684355573](https://github.com/manufact-test/nomusic/actions/runs/50684355573) SUCCESS; reviewer `manufact-test`, environment `android-stable-production`. Exact approved marker on `main`: `.github/release/android-a1-customer-stable.json`; approval source run `50672518214`, source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`.
+- **Root production publication SUCCESS:** [50685089085](https://github.com/manufact-test/nomusic/actions/runs/50685089085). Installed independently tested root verifier Git blob `dcd5420d5470c254f584adefdb50863847f83422`. Root checked original owner-only HTTPS receipt, signer/package/source, authenticated real GitHub approval and exact marker, then published one stable feed and two identical public APK URLs. External HTTPS download SHA-256 verified for immutable + generic paths, size 72,097,830 bytes, SHA `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`. Published feed: `https://celikom.com/updates/android/a1-stable.json`; generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`. Prepublication feed was 404 and owner APK without credentials 401; no rebuild or signing.
+- Restored the pre-existing non-Android Floki administrative maintenance request after publication; [50685187329](https://github.com/manufact-test/nomusic/actions/runs/50685187329) SUCCESS. Android environment configuration audit [50683832743](https://github.com/manufact-test/nomusic/actions/runs/50683832743) SUCCESS. Protected-marker failure in run `50683904616` (`wanted` assignment bug) was fixed; recovery regression and 25 offline tests PASS [50684978436](https://github.com/manufact-test/nomusic/actions/runs/50684978436).
+- **NOT YET ACCEPTED ON DEVICE:** HONOR 50 was on `24025625`; user must use in-app `Обновления → Проверить обновления → Скачать и установить` to validate actual OTA `24025625 → 24025626`, keeping account/data intact; then verify CELIKOM/original audio, Stop/Start, «Мою волну» and background behavior. No manual target install. Until user confirms real phone QA, **A1-497 remains open, draft PR #158 remains unmerged, and Android MAIN/GOLD 24025620 remains unchanged.**
+- Windows pipeline, music substitution and app account code untouched by this release transport.
+
+## 21.12.2026 — A1-497 SERVER CHECKPOINT / 24025626 OTA TARGET (PUBLIC NO-GO)
+
+Accepted MAIN/GOLD Android 24025620; HONOR50 установлена 24025625, target 24025626 вручную НЕ ставить. Подписанная target APK неизменна: build run 50672518214, source commit 06369db6f999e1c9eec37309dd74d5b6e779b06f, artifact 17384643751, independent verify 50673347992, package pro.celikom.yandex.nativeclonelab, signer SHA256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf, size 72097830, APK SHA256 7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78.
+
+APK не пересобирали, музыкальную систему не меняли. Только серверные gate fixes: mirror-sync PASS, root consumer updated blob 02a9415ab2c1d7456a13f6f50191ef40133adf03 и root HTTPS owner receipt PASS (50681965188), authenticated GitHub Actions API PASS (50681617804, 50681687908), offline root/protected approval 23 tests PASS (50681856849). До GO public Android feed 404, manual owner no-auth 401, Windows stable 200.
+
+НЕ ВЫПУЩЕНО: GitHub protected environment android-stable-production отсутствует (HTTP 404); promotion request отсутствует; owner Approve and deploy не было, public APK/OTA не опубликованы; реальное HONOR50 OTA 24025625 -> 24025626 не выполнялось. PR #158 Draft, main Android accepted 24025620 не менялся. После конфигурации environment следующий шаг — exact signed no-rebuild promotion с единственным owner approval.
+
+---
 # CELIKOM Android — непрерывный журнал версий, изменений и откатов
+
+## АКТУАЛЬНО НА 20.12.2026: A1-497 / 24025625 — владелец установил исправленную тестовую APK, OTA ещё НЕ подключён
+**Текущая MAIN/GOLD остаётся 24025620** (owner-approved). У владельца на HONOR 50 — **тестовая 24025625**, успешно установленная поверх предыдущей. Он подтвердил, что приложение и обычная кнопка «Обновления» выглядят нормально, а сообщение «пока не готово» ожидаемо. Это PRELIMINARY UI/INSTALL GO, **не** успешный реальный OTA, не полный audio-regression GO и не разрешение на публичный релиз.
+
+**24025625:** source commit `7247e8676ff50e56be699b326f5c5cc898ec4220`, branch `feature/android-main-update-center-20261220`, build run `50670239400` SUCCESS, ZIP artifact `17383488280`, APK SHA-256 `88b66319e9c9b4fe012416e3231ca6d7166043125f93577bf013abf7a0e84721`, size 72097830 B, installer `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`, signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `50670270469` source UI/security CI SUCCESS. Artifact ZIP и отдельно скачанная тестовая APK дают одинаковые exact bytes/hash и совпадают с `BUILD-PROVENANCE.json`.
+
+**Изменение относительно 24025623/24025624:** полностью убраны приватные/test обновления, ввод логина и пароля из Android Update Center. Теперь единственный stable endpoint `/updates/android/a1-stable.json`; отдельные тестовые APK скачиваются вручную. Исходники: `NativeOwnerUpdateCenter.java` и `NativeCelikomWebPanel.java`; version allowlist, `a1_497_prebuild_gate.py`, single-channel regression test и owner-private build workflow. Аудио/StopStart/база не менялись. Source-safe revert — вернуть предыдущий commit/ветку или точный принятой 24025620 для сборки с **новым повышенным** versionCode; обычный downgrade установленного Android поверх более нового невозможен без потери данных.
+
+**Следующая одна работа:** подключить сайт + серверный protected stable promotion и доказать реальный `24025625 → >24025625` OTA с **одним owner GitHub approval**. Не использовать закрытый in-app OTA 24025623→24025624, который владелец явно отменил; старый stage selector 24025624 требует правки до деплоя. Полное [ДЗ A1-497](CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md), [root/QA runbook](CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md). Production НЕ выпускали; PR #158 draft, main не менялся.
+
+---
+
 
 ## АКТУАЛЬНО НА 20.12.2026: A1-496 / 24025621 — предварительно принята владельцем, OTA НЕ закрыт
 **Читать прежде исторических «АКТУАЛЬНО», GOLDEN и BETA ниже.** MAIN/GOLD Android: owner-approved A1-495 **24025620**, main promotion checkpoint `1426f28f42dc5dfd0e06289ce752ad2d208d573e`, accepted APK SHA256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`. Rollback/main source: exact signed original `912db04859785b414d94b40e32ced8d468d28e3a`, repo archive branch `archive/android-a1-495-v24025620-owner-accepted-source-20261220`. Системное понижение versionCode поверх более новой сборки невозможно — это история безопасности, не готовая OTA rollback-функция.
@@ -848,3 +1025,29 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 **Поручение следующему чату:** сделать **единственную текущую `main` / GOLD версию** на базе принятого `24025620`, с безопасным сохранением истории и exact rollback. `main` ещё не переключён; SHA старого `main`: `800e0ff343d81986a6a1ca7eeb8a5c9f5a2dbcc2`, ветки разошлись существенно. Нельзя force-reset/push, удалять/переписывать чужую историю, сбивать подпись, модифицировать аудио или выпускать новую APK без отдельной причины. Старый `golden/android-a1-v24025613-a1-487-owner-accepted-20261220` оставить архивной страховкой, **не второй актуальной версией**.
 
 Подробное ДЗ для передачи: `docs/android/CELIKOM-ANDROID-A1-495-OWNER-GO-MAIN-PROMOTION-HANDOFF-20261220.md`. Оставшиеся задачи: Update Center, выпуск APK на сайте, лицензии и отдельный публичный GitHub; весь остальной запуск сайта проверять отдельно.
+
+## A1-497 OTA-only candidate — 20.12.2026 (NOT RELEASED)
+
+- **24025626** signed immutable candidate for the **first real** Android stable OTA install from installed HONOR 50 **24025625**. This is **NOT** the new MAIN/GOLD and must **NOT be manually installed** on that phone before OTA.
+- Private signed Actions source: https://github.com/manufact-test/nomusic/actions/runs/50672518214 — SUCCESS; exact artifact `17384643751`, `celikom-a1-497-24025626-update-center-owner-test-private`; APK name `CELIKOM-A1-497-24025626-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- Source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`. APK SHA-256 `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`; signed APK size **72097830 bytes**; persistent signer fingerprint `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source scope and signing CI PASS; **no runtime or owner OTA QA**.
+- Staging selector `.github/release/android-a1-497-owner-stage.json` pinned precisely to source run 50672518214 and SHA above; independent verification run https://github.com/manufact-test/nomusic/actions/runs/50673347992 (actual conclusion and metadata artifact must be checked). No rebuild or live deploy involved.
+- Retired v24025624 manual/Floki stage selectors disabled. Floki real root/HTTPS/site, GitHub production reviewer rule, and device OTA acceptance still BLOCKED. Existing MAIN/GOLD **24025620** remains the accepted release; phone remains **24025625**.
+
+### v24025626 independent prepublication verification
+- Immutable signed APK source `50672518214` SUCCESS; independent APK signer/package/version/SHA verifier `50673347992` SUCCESS, metadata artifact `17385046672` (`a1-stable-UNPUBLISHED.json`).
+- Private **CI-only** stage `50673453785` SUCCESS on `celikom-ci-smoke-only`: exact SHA `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78` copied to `/home/runner/celikom-a1-497-spool`. This is NOT Floki root staging, not site publication and not proof of HTTPS.
+- Real Floki root transfer/install, `android-stable-production` reviewer config, site integration and phone OTA are still **NOT DONE**. Production approval request was deliberately not created. Do not mark as MAIN/GOLD and do not manually install on HONOR 50 before OTA.
+
+## A1-497 — 21.12.2026: LIVE owner-private Floki + website activated; NO STABLE RELEASE (latest state)
+
+- **Accepted production Android:** v24025620 (package `pro.celikom.yandex.nativeclonelab`; signed SHA256 `aefec8953c449bbc8d1d61b55bb31e903b7e03bf856fc147915daf744781d1ee`). Main Android product not superseded.
+- **HONOR 50 installed owner UI preliminary candidate:** v24025625 (SHA `88b66319e9c9b4fe012416e3231ca6d7166043125f93577bf013abf7a0e84721`); leave untouched for real OTA target.
+- **Next exact signed candidate, currently OWNER PRIVATE ONLY:** v24025626, source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`, build run `50672518214`, artifact `17384643751`, independent verification `50673347992`, SHA256 `7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78`, 72097830 bytes, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. The user independently confirmed `apksigner verify` exit 0 on Floki (v3 true; minSdk 28; targetSdk 35).
+- **Floki root owner download installed and verified**: https://github.com/manufact-test/nomusic/actions/runs/50679262338 SUCCESS, root `celikom-android-a1-497.timer` active, immutable private manual download and latest exact SHA; Basic-protected; no test in-app feed.
+- **Real website Android card + protected admin APK installed**: https://github.com/manufact-test/nomusic/actions/runs/50679732779 SUCCESS; live PHP CMS render before/after PASS, Windows remained functional; public Android stable still absent.
+- **HTTP status before owner approval:** `/updates/android/a1-stable.json` 404, manual owner latest 401 without Basic, Windows stable 200. No `android-stable-production` owner approval; no stable public JSON/APK, no HONOR 50 OTA test. Draft PR #158 open, not merged.
+- **Critical follow-up:** `celikom-mirror-sync.service` failed (root accepted marker requires refreshed `main` mirror); protected receipt checker points to `/home/runner/celikom-a1-497-spool/receipts` while verified root receipt originates `/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts`; private GitHub Actions approval API access from root not yet proven; GitHub production environment reviewer not configured/verified. Do not start promotion until resolved.
+- **Temporary main maintenance command cleared** to previous safe no-op in commit `c134723b42cc5ec8f884f7ca74e0b18f8a5965ed`; GitHub Actions run `50679885458` SUCCESS. Old v24025622/23/24 remain historical, never OTA target.
+- Authoritative handoff/runbook: `docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md` and `docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md` (new priority sections dated 21.12). No changes to music, Stop/Start, My Wave, Windows binaries, payment or extension.
+

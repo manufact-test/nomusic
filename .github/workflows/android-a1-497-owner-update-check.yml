@@ -1,0 +1,39 @@
+name: CELIKOM A1-497 Android stable-only Update Center checks (no APK)
+on:
+  push:
+    branches: [feature/android-main-update-center-20261220]
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - '.github/workflows/android-a1-497-owner-update-check.yml'
+  pull_request:
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - '.github/workflows/android-a1-497-owner-update-check.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: |
+          set -Eeuo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_497_private_owner_update.py -v
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          mkdir -p "$RUNNER_TEMP/a1-497-owner-check"
+          javac --release 17 -encoding UTF-8 \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar:$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" \
+            -d "$RUNNER_TEMP/a1-497-owner-check" "$src/NativeOwnerUpdateCenter.java"
+          test -s "$RUNNER_TEMP/a1-497-owner-check/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.class"

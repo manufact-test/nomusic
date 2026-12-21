@@ -1,0 +1,58 @@
+name: CELIKOM Android A1-497 production environment audit (read-only)
+on:
+  push:
+    branches: [feature/android-main-update-center-20261220]
+    paths:
+      - '.github/workflows/android-a1-497-env-audit.yml'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  verify-protected-environment:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Require actual owner review and exact Android production branch gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json,os,urllib.request
+          repo='manufact-test/nomusic'
+          name='android-stable-production'
+          branch='feature/android-main-update-center-20261220'
+          token=os.environ['GH_TOKEN']
+          def get(path):
+              req=urllib.request.Request(
+                  'https://api.github.com/repos/'+repo+path,
+                  headers={'Authorization':'Bearer '+token,
+                           'Accept':'application/vnd.github+json',
+                           'X-GitHub-Api-Version':'2022-11-28',
+                           'User-Agent':'CELIKOM-A1-497-Environment-ReadOnly-Audit'})
+              with urllib.request.urlopen(req,timeout=30) as resp:
+                  return json.load(resp)
+          env=get('/environments/'+name)
+          rules=env.get('protection_rules') or []
+          approvals=[r for r in rules if r.get('type')=='required_reviewers']
+          assert len(approvals)==1,'A1497_ENV_REQUIRED_REVIEWERS_RULE_MISSING'
+          rule=approvals[0]
+          reviewers=[(p.get('type'),(p.get('reviewer') or {}).get('login')) for p in (rule.get('reviewers') or [])]
+          assert ('User','manufact-test') in reviewers,'A1497_ENV_OWNER_REVIEWER_MISSING'
+          assert rule.get('prevent_self_review') is False,'A1497_ENV_PREVENT_SELF_REVIEW_MUST_BE_OFF'
+          policy=env.get('deployment_branch_policy') or {}
+          assert policy.get('custom_branch_policies') is True and policy.get('protected_branches') is False,'A1497_ENV_BRANCH_RESTRICTION_MISSING'
+          b=get('/environments/'+name+'/deployment-branch-policies?per_page=100')
+          policies=b.get('branch_policies') or []
+          exact=[p for p in policies if p.get('name')==branch and p.get('type')=='branch']
+          assert exact,'A1497_ENV_FEATURE_BRANCH_NOT_ALLOWED'
+          assert len(policies)==1,'A1497_ENV_EXTRA_BRANCH_POLICIES_DISALLOWED'
+          print('A1497_GITHUB_PROTECTED_ENVIRONMENT_PASS')
+          print('A1497_ENV_REQUIRED_OWNER_REVIEWER', 'manufact-test')
+          print('A1497_ENV_PREVENT_SELF_REVIEW', rule['prevent_self_review'])
+          print('A1497_ENV_ALLOWED_BRANCH_ONLY',branch)
+          print('A1497_ENV_AUDIT_ONLY_NO_RELEASE')
+          PY
