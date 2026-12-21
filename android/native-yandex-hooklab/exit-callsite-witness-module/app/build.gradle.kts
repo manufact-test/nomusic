@@ -58,6 +58,18 @@ dependencies {
     compileOnly(project(":signed120abi"))
 }
 
+// A focused source compile for the OTA verifier. The full module also contains
+// owner-generated ABI targets sourced from the pinned XAPK; those are generated
+// in the private recovery workflow, so source-only CI compiles this isolated
+// class against the same Android boot classpath and resolved runtime dependencies.
+tasks.register<org.gradle.api.tasks.compile.JavaCompile>("compileA1498OtaVerifier") {
+    source(file("src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java"))
+    classpath = files(android.bootClasspath, configurations.getByName("debugCompileClasspath"))
+    destinationDirectory.set(layout.buildDirectory.dir("a1-498-ota-verifier-classes"))
+    options.encoding = "UTF-8"
+    options.release.set(17)
+}
+
 // Java source cannot spell issuer's keyword-named CC2 methods. Restore
 // their verified names only inside the freshly compiled OWN class file;
 // never patch any Yandex binary or the compileOnly publisher shapes.
