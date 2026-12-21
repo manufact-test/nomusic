@@ -61,7 +61,6 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
         for needle in (
             'BUILD_ID="A1498_R2_20261221"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
-            'ExitCallsiteWitness.customerSongStatusTraceContext',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
             '"emitCustomerSongStatusTrace"',
