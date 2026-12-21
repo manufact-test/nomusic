@@ -47,27 +47,19 @@ android {
     }
     packaging { resources { merges += "META-INF/xposed/*" } }
 }
+val androidSdkRoot = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+    ?: error("A1_498_ANDROID_SDK_ROOT_REQUIRED")
+val apksignerJar = file("$androidSdkRoot/build-tools/35.0.0/lib/apksigner.jar")
+check(apksignerJar.isFile) { "A1_498_APKSIGNER_JAR_MISSING" }
+
 dependencies {
-    // Verify the actual installed/downloaded APK bytes. LSPatch level-2
-    // PackageManager signature substitution must never be treated as the
-    // CELIKOM outer APK signer.
-    implementation("com.android.tools.build:apksig:8.9.2")
+    // Verify actual APK bytes. The SDK's pinned apksigner distribution supplies
+    // ApkVerifier locally; do not rely on LSPatch-shadowed PackageManager signer fields.
+    implementation(files(apksignerJar))
     compileOnly("io.github.libxposed:api:102.0.0")
     // Exact source-level signed #120 shapes are compile-time placeholders.
     // These synthetic fixtures MUST NOT be present in CELIKOM's APK.
     compileOnly(project(":signed120abi"))
-}
-
-// A focused source compile for the OTA verifier. The full module also contains
-// owner-generated ABI targets sourced from the pinned XAPK; those are generated
-// in the private recovery workflow, so source-only CI compiles this isolated
-// class against the same Android boot classpath and resolved runtime dependencies.
-tasks.register<org.gradle.api.tasks.compile.JavaCompile>("compileA1498OtaVerifier") {
-    source(file("src/main/java/pro/celikom/a1exitwitness/NativeOwnerUpdateCenter.java"))
-    classpath = files(android.bootClasspath, configurations.getByName("debugCompileClasspath"))
-    destinationDirectory.set(layout.buildDirectory.dir("a1-498-ota-verifier-classes"))
-    options.encoding = "UTF-8"
-    options.release.set(17)
 }
 
 // Java source cannot spell issuer's keyword-named CC2 methods. Restore
