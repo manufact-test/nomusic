@@ -1,3 +1,9 @@
+## 21.12.2026 — A1-498 24025628 first build attempt safely blocked by mismatched configured fingerprint
+
+- Workflow [50763301732](https://github.com/manufact-test/nomusic/actions/runs/50763301732): exact-scope gate, regression tests, pinned XAPK SHA, native module build and DEX packaging of `ApkVerifier` all PASS.
+- APK export did not occur. Builder correctly stopped at `OWNER_INSTALL_MODE_NOT_AUTHORIZED` because `CELIKOM_A1_OWNER_CERT_SHA256` was `048d76e1…8427c…`, while repository variable `CELIKOM_A1_INSTALLED_CERT_SHA256` was mistyped as `048d76e1…8428c…`. This was a configuration mismatch, not a certificate mismatch in a produced APK; no APK was signed/exported, no artifact uploaded, no public feed changed.
+- Corrective workflow uses `vars.CELIKOM_A1_OWNER_CERT_SHA256` for both expected values, preserving exact same-signer UPDATE_EXISTING enforcement. Retry must pass all gates before artifact is delivered.
+
 ## 21.12.2026 — A1-498 next private recovery approved: 24025628 → stable 24025629
 
 - Пользователь подтвердил, что установил последнюю переданную recovery APK 24025627; U01-CERT screenshot является результатом этой сборки. Не запрашивать повторно установленную версию.
