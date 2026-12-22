@@ -9,7 +9,9 @@
 - Definitive metadata `NOT_INDEXED` now shows “no CELIKOM version” and does not trigger a fallback lookup using the MediaSession ID. No `/track/93`, proposal ID `93`, or ID relaxation.
 - `NativeOwnerControlPlane` also rejects short/internal IDs at the outbound request boundary, including suggestion and song-support reports; current-song support uses the exact state-bound public ID rather than `song.id`.
 - The same PR contains the three UI fixes: compact OTA install copy with non-breaking spaces; footer `CELIKOM 100.4`; available Suggest/Upload actions in the collapsed notification via MediaStyle.
-- PR checks started: general CI, A1-497 Android stable-only Update Center checks (no APK), and Windows integration CI. Check results must be inspected before any build.
+- A1-497/A1-502 Android source-only checks passed at head `ec02b992b41af7b62f50b880119143d28f01f0ac`: 16 strict link cases, 254 current-song cases, 209 metadata-first presence cases and all source-contract suites. No APK was assembled.
+- Windows integration CI (no installer) is still running. Generic CI has one unrelated failure in the existing Windows-only Floki stale-dispatch recovery guard; no files from that guard are changed in this PR.
+- Do not merge/build until the remaining CI result is reviewed and the owner explicitly approves.
 - **No merge, APK build/signing, owner approval, Floki publication or device test has been performed.** Stable feed remains 100.4 / `24025632`; MAIN/GOLD `24025620` is untouched.
 - Next candidate, only if later approved: 100.5 / `24025633`. Do not assign or build it yet. Use the established owner signing and in-app OTA path; never send a standalone APK.
 

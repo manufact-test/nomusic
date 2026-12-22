@@ -146,9 +146,11 @@ Implemented source behavior:
 
 Changed source/test files: `NativeYandexTrackLink`, `NativeCurrentSong`, `NativeWindowSongPresence`, `NativeCelikomWebPanel`, `NativeCelikomNotification`, `NativeOwnerUpdateCenter`, `NativeOwnerControlPlane`, `ExitCallsiteWitness`, focused Java tests and source-contract tests.
 
-Verification status:
-- Draft PR checks: CI, A1-497 Android stable-only Update Center checks (no APK), and Windows integration CI were started.
-- No APK build, signing, owner approval, Floki publication, merge or device test has been run for this PR.
+Verification status at head `ec02b992b41af7b62f50b880119143d28f01f0ac`:
+- **Android source-only checks passed:** 16 strict Yandex Track ID link cases; 254 current-song/state cases; 209 metadata-first presence/status cases; all seven Python source-contract suites passed. No APK was assembled.
+- Windows integration CI (no installer) is still running.
+- Generic CI has one unrelated failure in `Verify Windows-only Floki stale-dispatch recovery guard`: `test_runner_guard_install_uses_private_creation_umask_only` finds `chmod` in the existing Floki maintenance workflow. That workflow/script is not changed by this PR; do not broaden A1-502 to edit it.
+- No APK build, signing, owner approval, Floki publication, merge or HONOR 50 device test has been run for this PR.
 - Stable 100.4 / `24025632` and MAIN/GOLD `24025620` remain untouched. `24025633` / 100.5 is only the next candidate, not an assigned build.
 
 ## First actions for the next chat
