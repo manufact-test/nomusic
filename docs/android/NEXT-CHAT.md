@@ -1,28 +1,17 @@
-## Current release state — 2026-12-22
+## LATEST HANDOFF — 22.12.2026: A1-502 100.5 built and verified; Main sign pending
 
-- **Next candidate:** CELIKOM 100.5, Android versionCode `24025633`.
-- **Source commit:** `c594504c7cd53e09d9fff04341523c28b9246041` on `feature/android-main-update-center-20261220` (current branch also contains a merge sync from current `main`).
-- **Signed owner build:** run [51028769365](https://github.com/manufact-test/nomusic/actions/runs/51028769365), successful; private artifact ID `17535500737`.
-- **APK SHA-256:** `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`.
-- **Verification:** Android source-only checks passed in run [51028769396](https://github.com/manufact-test/nomusic/actions/runs/51028769396); owner prepublication verification passed in run [51030594670](https://github.com/manufact-test/nomusic/actions/runs/51030594670); isolated private Floki staging passed in run [51030777318](https://github.com/manufact-test/nomusic/actions/runs/51030777318).
-- **ID correction:** MediaSession ID remains internal; only a canonical URI or verified FileInfo/source-bound Publisher ID may be used publicly. No fallback query/link is made with an unverified numeric ID such as `93` or `32100`. Metadata `NOT_INDEXED` with no public ID displays `none` while keeping Suggest/Upload disabled.
-- **UI batch retained:** installation-ready wording, compact `CELIKOM 100.5` footer, and available Suggest/Upload actions in the collapsed notification row. Existing 100.4 UI changes remain in the source.
-- **Publication state:** not published. Main's current public marker remains 100.4, which has the known ID regression and is not considered verified. No public OTA feed update or Floki root deployment has occurred. The 100.5 promotion request is intentionally still pending until the normal PR is merged and owner approval is requested.
+**Read first:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
 
----
+- Current public stable pointer: CELIKOM 100.4 / Android `24025632`. The owner reported its A1-501 ID/status regression; do not treat 100.4 as accepted for this task.
+- A1-502 candidate: CELIKOM **100.5 / 24025633**. Source build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS from main-synced source commit `c83d2b92354864b0d25ffac4d9133618ef79851e`.
+- Exact signed APK SHA-256: `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; persistent owner signer unchanged; package `pro.celikom.yandex.nativeclonelab`; UPDATE_EXISTING only.
+- Independent exact-APK verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS. Private CI runner spool [51040727829](https://github.com/manufact-test/nomusic/actions/runs/51040727829) SUCCESS.
+- **Not yet public:** the spool run is not Floki root publication. No new stable manifest/APK, protected owner approval or HONOR 50 OTA has been completed.
+- The previous pre-sync candidate (run `51028769365`, source `c594504c7cd53e09d9fff04341523c28b9246041`, SHA `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`) is superseded and must never be promoted.
+- The A1-502 batch keeps all previously unaccepted A1-499/500/501 UI changes for owner verification; it fixes the internal MediaSession ID vs public Yandex ID separation and includes the three requested UI changes. FileInfo correlation and audio core remain protected.
+- **Next owner action:** sign/merge the ready A1-502 PR into `main` through the established `нот` flow. After that, create the exact 100.5 promotion request, obtain the protected `android-stable-production` approval, publish through Floki root, verify external HTTPS hashes, and test only through the in-app CELIKOM updater on the existing HONOR 50.
+- No standalone APK/manual installation. MAIN/GOLD `24025620`, audio engine, Stop/Start, My Wave and source switching remain untouched.
 
-## LATEST HANDOFF — 22.12.2026: 100.4 OTA confirmed; ID/status regression and UI batch ready
-
-**Читать первым:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
-
-- CELIKOM 100.4 / Android `24025632` is the current public stable and is confirmed installed by the new owner diagnostic.
-- Diagnostic: `CELIKOM-A1-Diagnostics-1797925304534.txt`; marker `A1501_UI_TRACK_ID_GUARD_20261222`; version `V24025632`.
-- Regression: metadata-only songs produce `WINDOW_STATUS_PAYLOAD=UNKNOWN / CTA_S0_U0` even after the metadata resolver reports `NOT_INDEXED` and a status-only fallback (potentially keyed by internal `93`) reports `NONE`. That fallback does not validate `93` as a public ID. The early public-ID return in `NativeCelikomWebPanel.windowVersionStatus()` discards that result.
-- Keep the public-ID guard for action/link submission. Never send or link internal ID `93`; find a verified long Yandex ID separately. Do not loosen FileInfo producer/revision joins.
-- Implement the three collected UI tasks in the same batch: (1) polish OTA installation-ready copy and wrapping; (2) footer `CELIKOM 100.4` without `Версия`; (3) show available `Предложить` / `Загрузить` actions immediately in the collapsed Android notification, with unavailable actions omitted.
-- Work in the established Main release flow; owner signs in Main through `нот`. No standalone APK or manual install. Test only via the in-app update button after protected approval and Floki publication.
-- Next monotonic candidate, if needed: 100.5 / `24025633` (verify the ledger and build pins first). MAIN/GOLD `24025620` and the audio core remain frozen.
-- Read the A1-502 handoff for exact evidence, files, tests and acceptance criteria. No code change or new build was made in the documentation handoff.
 
 ---
 

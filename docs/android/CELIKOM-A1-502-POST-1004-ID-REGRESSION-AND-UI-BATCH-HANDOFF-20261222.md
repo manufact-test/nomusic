@@ -1,16 +1,3 @@
-## Current release state — 2026-12-22
-
-- **Next candidate:** CELIKOM 100.5, Android versionCode `24025633`.
-- **Source commit:** `c594504c7cd53e09d9fff04341523c28b9246041` on `feature/android-main-update-center-20261220` (current branch also contains a merge sync from current `main`).
-- **Signed owner build:** run [51028769365](https://github.com/manufact-test/nomusic/actions/runs/51028769365), successful; private artifact ID `17535500737`.
-- **APK SHA-256:** `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`.
-- **Verification:** Android source-only checks passed in run [51028769396](https://github.com/manufact-test/nomusic/actions/runs/51028769396); owner prepublication verification passed in run [51030594670](https://github.com/manufact-test/nomusic/actions/runs/51030594670); isolated private Floki staging passed in run [51030777318](https://github.com/manufact-test/nomusic/actions/runs/51030777318).
-- **ID correction:** MediaSession ID remains internal; only a canonical URI or verified FileInfo/source-bound Publisher ID may be used publicly. No fallback query/link is made with an unverified numeric ID such as `93` or `32100`. Metadata `NOT_INDEXED` with no public ID displays `none` while keeping Suggest/Upload disabled.
-- **UI batch retained:** installation-ready wording, compact `CELIKOM 100.5` footer, and available Suggest/Upload actions in the collapsed notification row. Existing 100.4 UI changes remain in the source.
-- **Publication state:** not published. Main's current public marker remains 100.4, which has the known ID regression and is not considered verified. No public OTA feed update or Floki root deployment has occurred. The 100.5 promotion request is intentionally still pending until the normal PR is merged and owner approval is requested.
-
----
-
 # CELIKOM A1-502 — post-100.4 ID regression and Android UI batch handoff
 
 **Date:** 22.12.2026  
@@ -146,3 +133,17 @@ Add focused tests before building:
 3. Apply the minimal status-only rollback while retaining the public action/link guard.
 4. Implement UI tasks 1–3 in the same batch, then run all required tests.
 5. Report the exact source changes and test evidence. Do not announce success until the owner completes the in-app OTA and verifies the collapsed notification on HONOR 50.
+
+
+## A1-502 BUILD AND PREPUBLICATION STATUS — 22.12.2026
+
+- Source branch was synchronized as a descendant of current `main` before the accepted candidate build. Exact source commit: `c83d2b92354864b0d25ffac4d9133618ef79851e`.
+- Owner candidate build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) completed SUCCESS. Version: **CELIKOM 100.5 / Android `24025633`**.
+- Exact signed APK SHA-256: `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`. The persistent owner certificate and package identity were verified; install mode is `UPDATE_EXISTING`.
+- Full source/identity regression gates, Android module build, current-song status/identity tests, A1-405 static/account tests, final DEX/provenance checks and exact APK packaging all passed.
+- Independent prepublication APK verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) completed SUCCESS.
+- Private CI spool [51040727829](https://github.com/manufact-test/nomusic/actions/runs/51040727829) completed SUCCESS. This is only an isolated runner spool; it is **not** Floki root publication and does not make the version visible in the app.
+- The earlier artifact from build run `51028769365` is superseded because it preceded the main-sync commit. Its SHA `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c` must not be used.
+- Public stable remains 100.4 / `24025632` until the owner signs/merges this A1-502 source into `main`, then the protected owner approval and Floki root publication complete. No standalone APK or manual install.
+- After publication, perform the only accepted device test: existing HONOR 50 → CELIKOM → Обновления → Проверить → Скачать и установить. Collect the new diagnostic; do not infer runtime success from CI.
+

@@ -1,10 +1,13 @@
-## LATEST FOLLOW-UP — 22.12.2026: A1-502 source sync; rebuild required before any release
+## LATEST FOLLOW-UP — 22.12.2026: A1-502 100.5 built and independently verified; owner Main sign pending
 
-- Current stable pointer remains CELIKOM 100.4 / Android `24025632`, but the owner reported the A1-501 ID/status regression. Do not treat 100.4 as accepted for this task; A1-502 is intended to replace it.
-- **The earlier private A1-502 artifact is superseded and MUST NOT be promoted:** build run `51028769365`, source commit `c594504c7cd53e09d9fff04341523c28b9246041`, APK SHA-256 `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`. It was built before the feature branch was made a descendant of current `main`.
-- The working candidate branch now includes current `main` as an ancestor (sync commit `b6fa6da33d073870a534f5dd1f9a0a3c927ca420)); current branch head before this ledger update was `f6852941c7095c253f70fab96d3949e330754e21`. The current source diff retains the A1-502 ID/UI changes on top of current main.
-- Rebuild the same next monotonic candidate CELIKOM 100.5 / `24025633` from the synced branch and rerun the complete prebuild/source gates. Do not reuse the superseded APK, verify run, or isolated spool entry.
-- No stable promotion request, protected owner approval, Floki root publication, public stable manifest, or HONOR 50 OTA has been completed for A1-502. No standalone APK/manual installation.
+- Current public stable pointer remains CELIKOM 100.4 / Android `24025632`, with the A1-501 ID/status regression reported by the owner. It is not accepted for this task.
+- **Current A1-502 candidate:** CELIKOM 100.5 / `24025633`; source build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS from main-synced source commit `c83d2b92354864b0d25ffac4d9133618ef79851e`.
+- Exact signed APK SHA-256: `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; persistent owner signer and package identity verified; `UPDATE_EXISTING` only.
+- Independent exact APK verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS; isolated private CI spool [51040727829](https://github.com/manufact-test/nomusic/actions/runs/51040727829) SUCCESS.
+- Previous pre-sync candidate run `51028769365` / source `c594504c7cd53e09d9fff04341523c28b9246041` / SHA `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c` is superseded; never promote it.
+- **No stable promotion yet:** the isolated runner spool is not Floki root publication. Stable feed still points to 100.4. Protected approval, Floki root publication and HONOR 50 in-app OTA are pending.
+- Next: owner signs/merges A1-502 PR into `main` through the established `нот` flow; then exact 100.5 promotion request → protected owner approval → Floki root publication → external HTTPS hash/size verification → in-app OTA on the existing HONOR 50. No manual APK.
+- MAIN/GOLD `24025620`, audio engine, Stop/Start, My Wave, source switching and server logic remain untouched.
 
 ---
 
