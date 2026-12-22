@@ -1,4 +1,19 @@
-## LATEST HANDOFF — 21.12.2026: owner reports CELIKOM 100.2 working after OTA
+## LATEST HANDOFF — 22.12.2026: A1-501 / CELIKOM 100.4 published; HONOR 50 OTA pending
+
+**Read first:** `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
+
+- Stable 100.4 / Android `24025632` is live. Exact APK SHA-256 `b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`, size 72,540,198 bytes, persistent owner signer unchanged.
+- Build [50903954984](https://github.com/manufact-test/nomusic/actions/runs/50903954984), independent verification [50906241284](https://github.com/manufact-test/nomusic/actions/runs/50906241284), owner approval [50906531850](https://github.com/manufact-test/nomusic/actions/runs/50906531850), and Floki root publication [50998848655](https://github.com/manufact-test/nomusic/actions/runs/50998848655) all SUCCESS.
+- Floki's final log independently confirms the root HTTPS receipt, real GitHub approval, exact stable feed and exact public APK bytes. Final marker `A1_501_STABLE_PROMOTION_100_4_PASS`.
+- PR #163 merged into `main` at `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`. The one-time root maintenance payload has been restored to the reviewed safe no-op.
+- **Only immediate remaining gate:** owner performs the real in-app OTA from installed 100.3 to 100.4 on HONOR 50. Never send or manually install a separate APK; do not uninstall or clear data.
+- After OTA, check 100.4/account/data, tap highlight, the previously wrong Yandex ID `93`, a second known valid track, and a short playback/Stop/Start smoke test. Obtain a fresh diagnostic TXT if anything fails.
+- Build provenance records `native_runtime_tested=false` and `audio_tested=false`. No audio fix is claimed. My Wave repeated-loading remains open/unproven. MAIN/GOLD `24025620` untouched.
+- Older release-gate blockers below are historical and superseded for the successful A1-501 publication; retain them only as background, not as current release status.
+
+---
+
+## HISTORICAL HANDOFF — 21.12.2026: owner reports CELIKOM 100.2 working after OTA
 
 **Читать первым:** `docs/android/CELIKOM-POST-1002-HONOR50-OTA-CONFIRMED-AND-NEXT-UI-BATCH-HANDOFF-20261221.md`.
 

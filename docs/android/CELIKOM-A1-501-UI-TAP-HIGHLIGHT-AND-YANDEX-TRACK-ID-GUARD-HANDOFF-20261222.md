@@ -1,46 +1,52 @@
-# CELIKOM A1-501 — UI tap highlight and Yandex track ID guard
+# CELIKOM A1-501 — 100.4 published; HONOR 50 OTA acceptance pending
 
-**Date:** 22.12.2026  
-**Candidate:** CELIKOM 100.4 / Android `versionCode 24025632`  
-**Status:** source changes prepared; owner-signed candidate and device OTA verification are pending.
+**Updated:** 22.12.2026  
+**Public stable:** CELIKOM **100.4** / Android `versionCode 24025632`  
+**Status:** Floki publication SUCCESS; the owner's in-app OTA and device acceptance are the only immediate remaining release gate.
 
-## Baseline
+## Exact release identity
 
-- Current stable before this task: CELIKOM 100.3 / Android `24025631`.
-- Latest device diagnostic supplied during this task reports `V24025631` and marker `A1499_UI_20261221`.
-- The user confirms the current-song title and artist are correct, but one submitted suggestion displayed Yandex track ID `93`; its generated Yandex Music link opened a different performer.
-- Existing owner signer, package and update feed remain unchanged. The next candidate is an in-place update only; do not uninstall, clear app data or install a private APK manually.
+- Source commit: `a2b260d6c3bc195617a18d089a689bd2a292fffa`, branch `feature/android-main-update-center-20261220`.
+- PR [#163](https://github.com/manufact-test/nomusic/pull/163) merged into `main`; merge commit `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`.
+- Owner build [50903954984](https://github.com/manufact-test/nomusic/actions/runs/50903954984) SUCCESS; build artifact `17482452250`.
+- Independent exact APK verification [50906241284](https://github.com/manufact-test/nomusic/actions/runs/50906241284) SUCCESS; verified manifest artifact `17483930479`.
+- Protected owner approval [50906531850](https://github.com/manufact-test/nomusic/actions/runs/50906531850) SUCCESS; reviewer `manufact-test`; environment `android-stable-production`.
+- Floki root publication [50998848655](https://github.com/manufact-test/nomusic/actions/runs/50998848655) SUCCESS. Final log markers: `A1_497_ROOT_ORIGIN_PRIVATE_HTTPS_RECEIPT_REVERIFIED 24025632`, `A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED 50906531850`, `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED 24025632`, `A1_501_STABLE_PROMOTION_100_4_PASS`.
+- APK: `CELIKOM-A1-497-24025632-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size **72,540,198 bytes**; SHA-256 **`b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`**.
+- Package: `pro.celikom.yandex.nativeclonelab`; persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
+- Floki independently rechecked the root-owned private HTTPS receipt, the actual GitHub deployment approval, public stable manifest/feed and exact immutable + generic APK bytes. This is a real server publication, not merely a GitHub artifact or runner spool.
+- The one-time Floki maintenance request was restored to the previously reviewed safe no-op after successful publication. No pending root operation remains.
 
-## A1-501 changes
+## A1-501 changes included in 100.4
 
-1. **Tap highlight:** apply `-webkit-tap-highlight-color: transparent` globally to all WebView elements. Existing focus-visible styling and control behavior remain intact.
-2. **Public Yandex ID guard:** a short numeric MediaSession token such as `93` must not be exposed as a public `/track/{id}` key. The customer panel now accepts only 5–24 digit public IDs for status/action submission. It applies the guard both to the current-state ID and to the metadata-status fallback.
-3. **Fail closed:** if the metadata resolver supplies a valid public ID, that ID remains usable. If no valid ID can be verified, CELIKOM keeps the detected title/artist but does not submit a proposal with the short ID or create a misleading link.
-4. **OTA UX retained:** resumable DownloadManager reuse, hidden progress before active download, and plain-language install copy are already present in 100.3 and must remain unchanged.
+1. **Blue Android/WebView tap flash removed globally** with `-webkit-tap-highlight-color: transparent`; existing focus-visible feedback and button behavior are retained.
+2. **Short numeric MediaSession IDs are rejected as public Yandex track IDs.** The value `93` must not become a `/track/93` suggestion or link.
+3. The guard applies to the current-state ID, metadata fallback, visible catalogue status and proposal action. If a valid public Yandex ID cannot be verified, CELIKOM keeps the detected title/artist but fails closed instead of submitting a misleading ID/link.
+4. Existing 100.3 updater UX remains: resume/reuse an already downloaded APK after interrupted installation, keep progress hidden before an active download, show the full-width green progress while downloading, and use plain-language installation copy.
 
-## Explicitly unchanged
+## Frozen scope
 
-- Audio playback/replacement core, My Wave, Stop/Start implementation, account/session logic, upload behavior, server/API, website/admin panel, Windows build and MAIN/GOLD `24025620`.
-- No backend link-format workaround: the root issue is the identifier passed into the suggestion record, not the admin link template.
+No intended changes to the audio/playback core, My Wave, Stop/Start implementation, account/session logic, upload behavior, server/API, website/admin panel, Windows build or MAIN/GOLD `24025620`. Do not infer that the audio path was runtime-tested by CI.
 
-## Validation required before release
+## Required HONOR 50 OTA — still pending
 
-- Source-scope gate remains based on accepted `24025620` source and must pass on `feature/android-main-update-center-20261220`.
-- Owner build must produce exactly one persistent-owner-signed APK at `24025632`, verify the package/signer and `UPDATE_EXISTING` contract, and retain a private build artifact only.
-- Protected owner approval and Floki root publication are separate steps. Do not change the public stable feed until the exact candidate SHA and approval are verified.
-- The user must receive the update through CELIKOM → Обновления. Do not send a standalone APK for manual installation.
+The last device diagnostic before this release showed `V24025631` / CELIKOM 100.3. The owner has **not yet confirmed installation of 100.4**.
 
-## User acceptance checklist
+1. On the existing HONOR 50 installation, open CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
+2. Confirm the app reports/opens as **100.4**, the account remains connected, and existing data is present. Do not uninstall CELIKOM, clear data or install a standalone APK.
+3. Tap buttons, links, inputs, selectors, checkboxes and expandable sections. Confirm the blue tap flash is gone while normal focus feedback and actions still work.
+4. Re-test the exact song that previously produced ID `93`. Its title and artist should remain correct. A proposal must either use a verified public Yandex ID whose link opens that exact track, or remain unavailable rather than sending `93`.
+5. Test another known track with a normal long public Yandex ID to ensure valid proposals still work.
+6. Briefly test playback and Stop/Start. This is a regression smoke test only, not evidence that A1-501 changed or fixed audio behavior.
+7. If any failure occurs, capture a fresh CELIKOM diagnostic TXT and the relevant screen. Diagnose the first failing stage before changing code.
 
-1. Update from the installed 100.3 through the in-app **Обновления** button. Confirm the footer shows **100.4**, the account remains connected and existing data is present.
-2. Tap buttons, links, inputs, selectors, checkboxes and expandable sections. The blue tap flash should be gone; focus-visible feedback should still work.
-3. Re-test the same song that previously produced ID `93`. Title and artist must remain correct. A suggestion must either use a long, verified Yandex ID whose link opens that exact track, or remain unavailable rather than sending `93`.
-4. Test another known track with a normal long Yandex ID; its suggestion and link should still work.
-5. Check the existing updater behavior: progress is hidden before a download starts; after an interrupted install, the already downloaded file can be reused; install wording remains plain and understandable.
-6. Do a short normal playback and Stop/Start smoke test. No broader audio behavior is claimed as changed by A1-501.
+## Evidence limits / open items
 
-## Version and release safety
+- Build provenance explicitly records `native_runtime_tested=false` and `audio_tested=false`. A successful signed build and server publication do not prove device OTA or live audio behavior.
+- Repeated My Wave loading remains an open question; it is not proven fixed or reproduced by this release.
+- The owner has not yet completed the 100.4 OTA acceptance checklist above.
+- Do not send a standalone APK. The only requested phone delivery is the built-in stable update button.
 
-- 100.3 / 24025631 remains the current stable release until the new candidate passes all checks and the protected promotion is approved.
-- 100.4 / 24025632 is the next monotonic candidate. Never downgrade an installed package or change the persistent signer.
-- The in-app OTA is the only requested delivery path for the user's phone.
+## Next-chat instruction
+
+Read this document first, then `docs/android/NEXT-CHAT.md`, the version ledger, and the historical A1-497 distribution handoff. The immediate task is to wait for the owner's in-app OTA result and inspect any diagnostics/screenshots. Do not create another build, change the stable feed or touch the audio core without new evidence and explicit scope.

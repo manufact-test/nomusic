@@ -1,4 +1,19 @@
-## LATEST HANDOFF — 21.12.2026: owner reports CELIKOM 100.2 working after OTA
+## LATEST RELEASE — 22.12.2026: CELIKOM 100.4 published to Stable; HONOR 50 OTA pending
+
+- Current public stable: CELIKOM **100.4** / Android `24025632`. Previous stable: CELIKOM 100.3 / Android `24025631`.
+- Exact signed APK: `CELIKOM-A1-497-24025632-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size **72,540,198 bytes**; SHA-256 **`b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`**.
+- Package `pro.celikom.yandex.nativeclonelab`; persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
+- Source commit `a2b260d6c3bc195617a18d089a689bd2a292fffa`; PR #163 merged to main at `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`.
+- Owner build [50903954984](https://github.com/manufact-test/nomusic/actions/runs/50903954984) SUCCESS; build artifact `17482452250`. Independent verification [50906241284](https://github.com/manufact-test/nomusic/actions/runs/50906241284) SUCCESS; verified metadata artifact `17483930479`.
+- Protected owner approval [50906531850](https://github.com/manufact-test/nomusic/actions/runs/50906531850) SUCCESS. Floki root publication [50998848655](https://github.com/manufact-test/nomusic/actions/runs/50998848655) SUCCESS. Root reverified the exact owner-only HTTPS receipt, actual GitHub environment approval, public stable feed and exact immutable + generic APK bytes. Final marker: `A1_501_STABLE_PROMOTION_100_4_PASS`.
+- A1-501 changes: remove blue WebView tap flash; reject short numeric MediaSession tokens such as `93` as public Yandex track IDs and fail closed if a valid public ID cannot be verified. No intended audio-core change.
+- **HONOR 50 OTA acceptance is still pending.** Last pre-release device diagnostic showed `V24025631`. The owner must update through CELIKOM → Обновления → Проверить обновления → Скачать и установить. No standalone APK, uninstall or data clearing.
+- Build provenance explicitly says `native_runtime_tested=false`, `audio_tested=false`. The server publication is confirmed; phone OTA, UI acceptance, track-ID behavior and audio smoke test are not yet owner-confirmed. Repeated My Wave loading remains open/unproven.
+- MAIN/GOLD `24025620` unchanged. One-time Floki maintenance request was restored to the reviewed safe no-op after publication.
+
+---
+
+## HISTORICAL HANDOFF — 21.12.2026: owner reports CELIKOM 100.2 working after OTA
 
 **Читать первым:** `docs/android/CELIKOM-POST-1002-HONOR50-OTA-CONFIRMED-AND-NEXT-UI-BATCH-HANDOFF-20261221.md`.
 
