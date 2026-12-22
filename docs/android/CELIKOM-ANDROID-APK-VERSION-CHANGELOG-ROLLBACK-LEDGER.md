@@ -1,13 +1,10 @@
-## Current release state — 2026-12-22
+## LATEST FOLLOW-UP — 22.12.2026: A1-502 source sync; rebuild required before any release
 
-- **Next candidate:** CELIKOM 100.5, Android versionCode `24025633`.
-- **Source commit:** `c594504c7cd53e09d9fff04341523c28b9246041` on `feature/android-main-update-center-20261220` (current branch also contains a merge sync from current `main`).
-- **Signed owner build:** run [51028769365](https://github.com/manufact-test/nomusic/actions/runs/51028769365), successful; private artifact ID `17535500737`.
-- **APK SHA-256:** `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`.
-- **Verification:** Android source-only checks passed in run [51028769396](https://github.com/manufact-test/nomusic/actions/runs/51028769396); owner prepublication verification passed in run [51030594670](https://github.com/manufact-test/nomusic/actions/runs/51030594670); isolated private Floki staging passed in run [51030777318](https://github.com/manufact-test/nomusic/actions/runs/51030777318).
-- **ID correction:** MediaSession ID remains internal; only a canonical URI or verified FileInfo/source-bound Publisher ID may be used publicly. No fallback query/link is made with an unverified numeric ID such as `93` or `32100`. Metadata `NOT_INDEXED` with no public ID displays `none` while keeping Suggest/Upload disabled.
-- **UI batch retained:** installation-ready wording, compact `CELIKOM 100.5` footer, and available Suggest/Upload actions in the collapsed notification row. Existing 100.4 UI changes remain in the source.
-- **Publication state:** not published. Main's current public marker remains 100.4, which has the known ID regression and is not considered verified. No public OTA feed update or Floki root deployment has occurred. The 100.5 promotion request is intentionally still pending until the normal PR is merged and owner approval is requested.
+- Current stable pointer remains CELIKOM 100.4 / Android `24025632`, but the owner reported the A1-501 ID/status regression. Do not treat 100.4 as accepted for this task; A1-502 is intended to replace it.
+- **The earlier private A1-502 artifact is superseded and MUST NOT be promoted:** build run `51028769365`, source commit `c594504c7cd53e09d9fff04341523c28b9246041`, APK SHA-256 `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`. It was built before the feature branch was made a descendant of current `main`.
+- The working candidate branch now includes current `main` as an ancestor (sync commit `b6fa6da33d073870a534f5dd1f9a0a3c927ca420)); current branch head before this ledger update was `f6852941c7095c253f70fab96d3949e330754e21`. The current source diff retains the A1-502 ID/UI changes on top of current main.
+- Rebuild the same next monotonic candidate CELIKOM 100.5 / `24025633` from the synced branch and rerun the complete prebuild/source gates. Do not reuse the superseded APK, verify run, or isolated spool entry.
+- No stable promotion request, protected owner approval, Floki root publication, public stable manifest, or HONOR 50 OTA has been completed for A1-502. No standalone APK/manual installation.
 
 ---
 
