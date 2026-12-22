@@ -3,7 +3,7 @@
 Дата: 22.12.2026  
 Репозиторий: manufact-test/nomusic  
 Рабочая ветка: только main  
-Статус: handoff подготовлен; код, APK, Stable feed и Floki не менялись.
+Статус: A1-506 source fix и Main signing path 24025636 подготовлены; APK/Stable feed/Floki пока не менялись.
 
 ## 1. Задача владельца — точная формулировка
 
@@ -20,7 +20,7 @@
 - Public Stable: CELIKOM 100.7 / Android versionCode 24025635.
 - Подписанный APK SHA-256: f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6; размер 72,540,198 bytes.
 - Build: 51124676484; source checks: 51124676422; exact verification: 51126185802; isolated stage: 51126378145; protected owner approval: 51129145682; Floki publication: 51130795471 — все SUCCESS.
-- Последний проверенный HEAD main при подготовке handoff: ce0cb8fe8d17e54f4153096fd16fd7220984a3b7. Это документационный commit; его родитель c459dfe757f338ab18f6aecdfc92ecb4bf61e796 также документационный.
+- Source fix commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`. Main signing workflow version-config commits: builder `f9b60b9e7b1e3dfdb2abbe869699ad49dcded89f`, prebuild gate `ac03397dbc21a680c1bca3ffc9eefedbb41b9f6e`, owner workflow `a337bc511ee0b2555d0ae756d32f072a70accd1f`.
 - Кодовая основа опубликованной 100.7: c87fea3401260a3cfb1faf58277357d4d6d056bc. Важное изменение этого commit — «keep FileInfo UI ID for current song lifetime».
 - 100.7 уже опубликована. Не пытаться переиздать 24025635. Если исправление пройдёт все проверки, следующий монотонный кандидат ожидается 24025636 / CELIKOM 100.8; перед сборкой обязательно сверить version ledger и main.
 
@@ -212,7 +212,7 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 1. Работа только в актуальном main. Не продолжать старые feature branches и не оживлять закрытые PR #158/#165 ради обхода Main.
 2. Сначала код + tests + source-only checks. Показать точный diff и результаты.
 3. Следующий versionCode при отсутствии нового релиза — 24025636 / CELIKOM 100.8. Проверить ledger и workflow selectors перед сборкой.
-4. Владелец запускает привычный Main build/signing flow через существующий «нот»/owner workflow; не изобретать новый signing path и не подписывать/публиковать самостоятельно.
+4. Владелец запускает штатный Main signing flow здесь: https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml . В GitHub Actions выбрать branch `main` → `Run workflow`. Workflow уже настроен на 24025636 / 100.8. Это private signed build; APK вручную не скачивать и не устанавливать.
 5. Использовать существующие workflow:
    - .github/workflows/android-a1-497-owner-private.yml — owner candidate build from main;
    - .github/workflows/android-a1-497-owner-stage.yml — exact isolated staging;
@@ -241,19 +241,19 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - Source-only workflow **51145421360 — SUCCESS**. Prebuild gate и source contracts/JVM regressions завершились успешно; APK не собирался.
 - `javac --release 17` успешно скомпилировал и запустил `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest`.
 - Подтверждения из лога: 16 strict Yandex Track ID link cases; 277 current-song/stale-action/version-state cases; 215 metadata-first status checks; A1-405 HTTP → real JVM Presence → embedded WebPanel JS integration PASS.
-- Owner-private validation workflow **51145421561 — SUCCESS**. EXACT full-diff gate, protected audio/lifecycle checks, private generator tests и WebView DOM/static contracts прошли. `build-and-deliver` — **SKIPPED**.
+- Owner-private source validation **51145421561 — SUCCESS** (A1-506 source state; build skipped). После переключения signing version на 24025636 owner workflow validation **51149528456 — SUCCESS**; exact full-diff gate, GOLDEN/audio/lifecycle guards, generator tests и WebView contracts прошли; `build-and-deliver` корректно **SKIPPED** на push.
 - Итоговый source-only diff относительно pre-A1-506 main затронул только Android panel/current-song/presence/notification и их тесты/контрактные тесты. Audio core, FileInfo transport, server, updater, Windows и GOLD не затронуты.
 
 ### Что ещё НЕ сделано
 
-- Не создавался APK, не запускались signing/promotion, Floki root publication или Stable mutation.
+- APK ещё не создан: owner signing workflow ожидает ручного `Run workflow` на `main`. Не запускались protected promotion, Floki root publication или Stable mutation.
 - CELIKOM 100.7 / Android `24025635` остаётся текущим Public Stable.
 - Телефонная проверка и OTA на HONOR 50 ещё не выполнены. CI PASS не является runtime acceptance.
 
 ### Следующий шаг владельца
 
-1. Сверить version ledger и запустить привычный Main signing flow через существующий «нот»/owner workflow.
-2. Следующий кандидат — **24025636 / CELIKOM 100.8**, если ledger/workflow не покажет другого. Новый signing path не создавать.
+1. Открыть [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml), branch `main`, нажать `Run workflow`. Кандидат и все version guards уже переключены на **24025636 / CELIKOM 100.8**; validation run [51149528456](https://github.com/manufact-test/nomusic/actions/runs/51149528456) SUCCESS.
+2. После успешного build-run помощник продолжает exact artifact verification → owner-stage → Floki staging/root gates. APK вручную не устанавливать; тест только штатным in-app OTA после публикации.
 3. После подписания — обычные protected approval → Floki root publication → независимая HTTPS/SHA/size/signer verification.
 4. Обновить существующую установку HONOR 50 только штатной кнопкой CELIKOM → Обновления. Никаких APK для ручной установки, uninstall или очистки данных.
 5. На телефоне проверить статусы, Suggest/Upload, «Вернуть оригинал», последовательные треки и правильный публичный Track ID в admin. Затем прислать свежий diagnostic TXT.
