@@ -1,13 +1,11 @@
-## LATEST HANDOFF — 22.12.2026: A1-502 post-100.4 regression and UI batch
+## LATEST HANDOFF — 22.12.2026: A1-505 / CELIKOM 100.6 runtime FileInfo identity failure
 
-**Read first:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
+**Read first:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
 
-- 100.4 / Android `24025632` is installed on the owner's device; diagnostic marker `A1501_UI_TRACK_ID_GUARD_20261222`.
-- The earlier A1-501 OTA-pending note is superseded. Metadata-only tracks can receive `NOT_INDEXED`; the status-only fallback may use internal ID `93`, so its `NONE` result does not validate `93` as a public ID. The UI's public-ID early return still displays `UNKNOWN`.
-- Roll back only that status-display short-circuit. Preserve public-ID validation for proposal actions and links; never use internal ID `93` as a public Yandex ID.
-- Batch tasks: OTA installation-ready copy/wrapping; footer `CELIKOM 100.4` without `Версия`; available notification actions visible immediately while collapsed.
-- Use the established Main signing flow via `нот`, protected owner approval, Floki publication, and in-app OTA only. No standalone APK/manual install.
-- See A1-502 for exact code paths, regression tests, frozen scope and owner acceptance.
+- Stable: 100.6 / Android `24025634`, SHA-256 `f2a99a5073160c14ab39ecf09e06cdfc56f43f5a025c17a6b5e8ee473bba1a80`; owner approval and Floki publication succeeded.
+- 100.6 diagnostic: FileInfo `trackId` is captured 10 times, but every FileInfo capture reports `NO_EXACT_PRODUCER_WITNESS`; strict current-revision join is unavailable/stale. Retrofit/OkHttp response hooks do not match live methods.
+- Не выполнять старые A1-501/A1-502 status-display rollback instructions ниже как текущую задачу. Сохранять public-ID guard; никогда не использовать внутренний ID `93`.
+- Продолжать от `main`. Исправить exact MediaItem/source witness и отдельно исследовать response correlation. Следующий кандидат 100.7 / `24025635` — только после тестов и owner approval. Реальное in-app OTA; без ручного APK.
 
 ---
 
