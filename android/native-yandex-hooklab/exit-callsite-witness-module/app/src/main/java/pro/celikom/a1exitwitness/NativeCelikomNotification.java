@@ -162,8 +162,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
         String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
             state.song,state.ownerEpoch);
-        String exact=NativeCurrentSong.publicTrackIdForUi(
-            state,sourcePublicTrackId,null);
+        String exact=NativeCurrentSong.publicTrackIdForUi(sourcePublicTrackId);
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
