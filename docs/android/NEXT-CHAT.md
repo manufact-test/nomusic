@@ -1,4 +1,4 @@
-## LATEST HANDOFF — 22.12.2026 · A1-506 source fix passed; owner signing and HONOR 50 OTA pending
+## LATEST HANDOFF — 22.12.2026 · A1-506 source fix passed; Main signing workflow ready for 24025636
 
 **Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md).
 
@@ -7,9 +7,9 @@
 - Unbound FileInfo UI candidates no longer become public IDs. Suggest/Upload/admin/notification actions require the source-bound public Yandex Track ID or canonical current-song Yandex URI ID. Internal MediaSession ID `93` remains internal.
 - Metadata-only positive statuses without a source-bound public ID are hidden as UNKNOWN; NOT_INDEXED may still show NONE. «Вернуть оригинал» button, WebView action and native handler restored.
 - Source-only workflow [51145421360](https://github.com/manufact-test/nomusic/actions/runs/51145421360) **SUCCESS**: prebuild gate, source contracts, Java 17 compilation, JVM regressions and WebView integration.
-- Owner-private validation [51145421561](https://github.com/manufact-test/nomusic/actions/runs/51145421561) **SUCCESS**; `build-and-deliver` was **SKIPPED**. No APK, signing, protected promotion, Floki publication or OTA was performed.
+- Owner-private validation [51145421561](https://github.com/manufact-test/nomusic/actions/runs/51145421561) **SUCCESS**; `build-and-deliver` skipped on push. Main signing workflow version pins were then aligned to **24025636 / 100.8**; validation [51149528456](https://github.com/manufact-test/nomusic/actions/runs/51149528456) **SUCCESS**, build job skipped as intended.
 - No changes to audio core, FileInfo network/strict join, Start/Stop, My Wave, server/admin schema, OTA updater, Windows or MAIN/GOLD `24025620`.
-- Next: owner starts the existing Main signing flow through the habitual «нот»/owner workflow. Planned candidate is **24025636 / 100.8**, subject to the version ledger and workflow selectors. Then protected approval → Floki publication → exact HTTPS/hash/signer verification → in-app OTA on the existing HONOR 50.
+- **Сейчас действие владельца:** открыть [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml), выбрать branch `main` и нажать **Run workflow**. Workflow уже pinned на **24025636 / 100.8**. Он создаст private signed candidate; APK не скачивать и не устанавливать вручную. После успешного run дальнейшие exact verification, Floki staging/publication и OTA gates выполняю я.
 - No manual APK, uninstall or data clearing. Device acceptance remains pending; do not close A1-506 until the owner confirms the real OTA and provides fresh diagnostics.
 
 ---
