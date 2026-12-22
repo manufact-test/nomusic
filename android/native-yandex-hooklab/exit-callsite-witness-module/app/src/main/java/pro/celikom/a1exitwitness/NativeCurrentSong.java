@@ -532,6 +532,7 @@ final class NativeCurrentSong {
     /** Merge only independently verified public Yandex IDs for UI actions. */
     /** Accept one source-derived current-song ID; never a metadata lookup fallback. */
     static String publicTrackIdForUi(String candidate) {
+        if(candidate==null)return null;
         return NativeYandexTrackLink.publicTrackId(candidate);
     }
 
