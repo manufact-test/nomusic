@@ -59,7 +59,7 @@ class ApprovalSafety(unittest.TestCase):
             self.assertEqual(a.verify_environment("mock"),good)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
-        older={"approved":{"version_code":24025627,"sha256":"a"*64,
+        older={"approved":{"version_code":24025635,"sha256":"a"*64,
             "source_run":123,"owner_accepted":True}}
         with self.assertRaisesRegex(RuntimeError,"PUBLIC_VERSION_DOWNGRADE"):
             a.check_monotonic(older,new)
