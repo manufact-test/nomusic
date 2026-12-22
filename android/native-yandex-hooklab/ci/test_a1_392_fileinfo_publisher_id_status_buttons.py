@@ -163,6 +163,8 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         publisher = PANEL.split(
             "private static String publisherTrackIdForState", 1
         )[1].split("private String publisherForAction", 1)[0]
+        self.assertIn("state.hasPublisherIdentity()", publisher)
+        self.assertIn("NativeYandexTrackLink.publicTrackId(state.publisherTrackId)", publisher)
         self.assertIn("state.publicTrackId()", publisher)
         action = PANEL.split(
             "private String publisherForAction", 1
@@ -188,18 +190,17 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("NativeYandexTrackLink.publicTrackId(input)", OWNER)
         self.assertIn("if(trackId==null", OWNER)
 
-    def test_restore_button_is_back_in_its_original_slot_and_calls_native_restore(self):
-        self.assertIn('data-action=\\"restore\\"', PANEL)
-        self.assertIn("Вернуть оригинал", PANEL)
+    def test_1002_controls_keep_only_upload_and_suggest_visible(self):
         html = PANEL.split('private static final String ORIGINAL_HTML = "', 1)[1].split(
-            '";\n\n    private static final String NATIVE_JS', 1
+            '";\\n\\n    private static final String NATIVE_JS', 1
         )[0]
-        self.assertLess(html.index('data-action=\\"restore\\"'),
-                        html.index('data-action=\\"add\\"'))
-        self.assertIn('if(a===\\"restore\\"){send(\\"restore\\");return;}', PANEL)
-        handler = PANEL.split('case "restore":', 1)[1].split('case "login":', 1)[0]
-        self.assertIn("commands.restore();", handler)
-        self.assertIn("snapshot();", handler)
+        self.assertNotIn('data-action=\\\\"restore\\\\"', html)
+        self.assertNotIn("Вернуть оригинал", html)
+        upload = html.index('data-action=\\\\"add\\\\"')
+        suggest = html.index('data-action=\\\\"suggest\\\\"')
+        self.assertLess(upload, suggest)
+        self.assertIn('data-action=\\\\"start\\\\"', html)
+        self.assertIn('data-action=\\\\"stop\\\\"', html)
 
     def test_existing_status_rules_still_control_both_actions(self):
         for status in ('"approved"', '"pending"', '"none"'):
