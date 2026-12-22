@@ -19,7 +19,7 @@ class A1495(unittest.TestCase):
         expected={J+n+".java" for n in (
             "NativeWindowSongPresence","NativeCelikomWebPanel","ExitCallsiteWitness",
             "NativeCurrentSong","NativeYandexTrackLink","NativeCelikomNotification",
-            "NativeOwnerUpdateCenter")}
+            "NativeOwnerUpdateCenter","NativeOwnerControlPlane")}
         self.assertEqual(java,expected)
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)

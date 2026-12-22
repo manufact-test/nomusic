@@ -12,6 +12,7 @@ UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 SONG=(SRC/"NativeCurrentSong.java").read_text(encoding="utf-8")
 TRACK_LINK=(SRC/"NativeYandexTrackLink.java").read_text(encoding="utf-8")
+OWNER_CONTROL=(SRC/"NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
     def test_only_accepted_stable_feed_in_app(self):
@@ -85,6 +86,11 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('return isPublicYandexTrackId(state.publicTrackId())', WEB)
         self.assertNotIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
         self.assertIn('return isPublicYandexTrackId(exact)?exact:null;', WEB)
+        self.assertIn('String trackId=NativeYandexTrackLink.publicTrackId(input);', OWNER_CONTROL)
+        self.assertIn('String trackId=NativeYandexTrackLink.publicTrackId(suppliedTrack);', OWNER_CONTROL)
+        self.assertIn('NativeYandexTrackLink.publicTrackId(songState.publicTrackId())', OWNER_CONTROL)
+        self.assertNotIn('NativeYandexTrackLink.trackId(song.id)', OWNER_CONTROL)
+        self.assertNotIn('NativeYandexTrackLink.trackId(input)', OWNER_CONTROL)
         self.assertIn('if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;', WEB)
         self.assertIn('if(!isPublicYandexTrackId(publicId))', WEB)
         self.assertIn('boolean selectedPublicId=isPublicYandexTrackId(', WEB)
