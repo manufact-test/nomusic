@@ -48,7 +48,7 @@ class Fixture(BaseHTTPRequestHandler):
         self.hits.append((parsed.path, q, parsed.query))
         if parsed.path == "/api/v1/tracks/version-status":
             must(q.get("service") == ["yandex"], "Wrong exact service")
-            must(q.get("track_id") in (["19900"], ["19901"], ["19902"], ["32100"]),
+            must(q.get("track_id") in (["19900"], ["19901"], ["19902"]),
                  "Unverified exact publisher ID")
             status = "approved" if q["track_id"] == ["19900"] else "none"
             result = {"status": "none" if q["track_id"] == ["19902"] else status,
@@ -87,7 +87,7 @@ class Fixture(BaseHTTPRequestHandler):
                 ("Café déjà", "Unicode", ""): ("19105", "approved"),
                 ("Трек с NBSP", "Whitespace", ""): ("19106", "pending"),
                 ("Café é", "Conflict", ""): ("19107", "approved"),
-                ("Cafe\u0301 e\u0301", "Conflict", ""): ("9108", "none"),
+                ("Cafe\u0301 e\u0301", "Conflict", ""): ("19108", "none"),
                 # Test-only mock of a pre-existing catalogue row; never proof of live DB.
                 ("Хлоп-Хлоп", "GUF, Птаха", "Город дорог"): ("42498648", "approved"),
                 # Floki's approved 48591944 stores album='', while Yandex

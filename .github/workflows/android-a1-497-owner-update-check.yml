@@ -16,6 +16,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
@@ -37,6 +39,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
       - 'android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py'
       - 'android/native-yandex-hooklab/ci/test_a1_397_song_identity_correlation.py'
@@ -77,6 +81,7 @@ jobs:
           python3 -m unittest discover -s "$ci" -p test_a1_495_status_trace_contract.py -v
           python3 -m unittest discover -s "$ci" -p test_a1_497_private_owner_update.py -v
           python3 -m unittest discover -s "$ci" -p test_a1_498_ota_diagnostics.py -v
+          python3 -B "$ci/test_a1_405_http_js_integration.py"
           mkdir -p "$RUNNER_TEMP/a1-497-owner-check" "$RUNNER_TEMP/a1-502-public-id-jvm"
           javac --release 17 -encoding UTF-8 \
             -cp "$ANDROID_HOME/platforms/android-35/android.jar:$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" \
