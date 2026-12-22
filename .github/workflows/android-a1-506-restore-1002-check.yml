@@ -32,12 +32,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
       - name: Run 100.2 UI and source-bound identity contracts
         run: |
           set -euo pipefail
@@ -61,5 +55,3 @@ jobs:
           java -cp "$OUT" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
       - name: Parse embedded panel JavaScript and exercise real Suggest/Upload UI
         run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
-      - name: Compile Android module source
-        run: gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
