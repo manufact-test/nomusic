@@ -16,7 +16,8 @@ import urllib.error
 import urllib.request
 
 REPO="manufact-test/nomusic"
-BRANCH="feature/android-main-update-center-20261220"
+SOURCE_BRANCH="main"
+APPROVAL_BRANCH="feature/android-main-update-center-20261220"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")
@@ -60,7 +61,7 @@ def verify_source(r,token):
     j=api(f"/repos/{REPO}/actions/runs/{r['source_run']}",token)
     check(j["status"]=="completed" and j["conclusion"]=="success"
           and j["head_sha"]==r["source_commit"]
-          and j["head_branch"]==BRANCH
+          and j["head_branch"]==SOURCE_BRANCH
           and j["head_repository"]["full_name"]==REPO
           and re.fullmatch(r".github/workflows/android-a1-[0-9]{3}-owner-private.yml",
                            j["path"].split("@")[0]) is not None,"SOURCE_RUN_MISMATCH")
@@ -115,7 +116,7 @@ def check_monotonic(marker,new):
 
 def record(r,token):
     check(os.environ.get("GITHUB_REPOSITORY")==REPO and
-          os.environ.get("GITHUB_REF_NAME")==BRANCH and
+          os.environ.get("GITHUB_REF_NAME")==APPROVAL_BRANCH and
           os.environ.get("GITHUB_EVENT_NAME")=="push","UNTRUSTED_EVENT")
     verify_source(r,token)
     verify_environment(token)
