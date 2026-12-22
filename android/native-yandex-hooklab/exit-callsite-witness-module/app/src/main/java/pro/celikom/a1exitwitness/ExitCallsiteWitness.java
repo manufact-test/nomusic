@@ -275,7 +275,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         final long ownerEpoch,metadataSequence,metadataCallbackSequence;
         final long callbackSequence,snapshotRevision,capturedAtMs;
         final MediaItemSourceJoinCapture sourceJoinCapture;
-        volatile String publicTrackId;
         volatile boolean publicIdAuditEmitted;
         MediaMetadataRevisionWitness(MediaMetadataReadbackWitness readback,
                 long metadataSequence,long metadataCallbackSequence,long callbackSequence,
@@ -6353,15 +6352,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         MediaItemSourceJoinCapture capture=witness.sourceJoinCapture;
         if(!revalidateCurrentSourceJoinCaptureForUi(
                 capture,snapshot,ownerEpoch,witness.ownerEpoch))return null;
-        Object source=capture.source.get(),item=capture.mediaItem.get();
-        String id=witness.publicTrackId;
-        if(NativeYandexTrackLink.isPublicTrackId(id)) {
-            if(!STAGE_B_AUDIO.currentSourceMatchesPublicTrackId(source,item,id))return null;
-        } else {
-            id=STAGE_B_AUDIO.exactPublicTrackIdForCurrentSource(source,item);
-            if(!NativeYandexTrackLink.isPublicTrackId(id))return null;
-            witness.publicTrackId=id;
-        }
+        Object track=capture.track.get(),wrapper=capture.wrapper.get(),album=capture.album.get();
+        String id=STAGE_B_AUDIO.exactPublisherTrackIdForCreator(wrapper,track,album);
         if(!NativeYandexTrackLink.isPublicTrackId(id)
                 ||CURRENT_CUSTOMER_SONG.snapshot()!=snapshot
                 ||owner.ownerEpoch()!=ownerEpoch

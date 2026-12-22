@@ -494,7 +494,7 @@ final class NativeCelikomWebPanel {
         if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
         String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
             state.song,state.ownerEpoch);
-        return NativeCurrentSong.publicTrackIdForUi(state,sourcePublicTrackId,null);
+        return NativeCurrentSong.publicTrackIdForUi(sourcePublicTrackId);
     }
 
     /** Status/action-only ID tied to the already displayed revision. */

@@ -516,16 +516,6 @@ final class NativeCurrentSong {
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
     /** Merge only independently verified public Yandex IDs for UI actions. */
-    static String publicTrackIdForUi(State state,String exactSourceTrackId,
-            String catalogueTrackId) {
-        if(state==null||state.song==null||state.revision!=state.song.revision)return null;
-        String exact=state.publisherTrackIdOwnerEpoch==state.ownerEpoch
-            ?NativeYandexTrackLink.publicTrackId(state.publisherTrackId):null;
-        String metadata=NativeYandexTrackLink.publicTrackId(
-            state.song.metadataPublisherTrackId);
-        return publicTrackIdForUi(exact,metadata,exactSourceTrackId,catalogueTrackId);
-    }
-
     static String publicTrackIdForUi(String... candidates) {
         if(candidates==null)return null;
         String selected=null;
