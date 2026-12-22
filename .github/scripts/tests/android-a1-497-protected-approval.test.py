@@ -75,6 +75,23 @@ class ApprovalSafety(unittest.TestCase):
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
         with patch.object(a,"api",return_value=good):
             self.assertEqual(a.verify_environment("mock"),good)
+    def test_environment_branch_allowlist_must_include_approval_branch(self):
+        env={"protection_rules":[{"type":"required_reviewers",
+            "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
+            "deployment_branch_policy":{"custom_branch_policies":True}}
+        branch={"protected":False}
+        policies={"branch_policies":[{"name":"main","type":"branch"}]}
+        with patch.object(a,"api",side_effect=[env,branch,policies]):
+            with self.assertRaisesRegex(RuntimeError,"APPROVAL_BRANCH_NOT_ALLOWED"):
+                a.verify_environment("mock")
+    def test_environment_allows_exact_approval_branch(self):
+        env={"protection_rules":[{"type":"required_reviewers",
+            "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
+            "deployment_branch_policy":{"custom_branch_policies":True}}
+        branch={"protected":False}
+        policies={"branch_policies":[{"name":a.APPROVAL_BRANCH,"type":"branch"}]}
+        with patch.object(a,"api",side_effect=[env,branch,policies]):
+            self.assertEqual(a.verify_environment("mock"),env)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
         older={"approved":{"version_code":24025638,"sha256":"a"*64,
