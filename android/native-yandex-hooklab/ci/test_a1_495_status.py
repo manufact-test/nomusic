@@ -40,9 +40,40 @@ class A1495(unittest.TestCase):
                         activity.getApplicationContext(),ownerControl(activity),
                         CURRENT_CUSTOMER_SONG);
                     syncCustomerSongState();"""
-        self.assertEqual(source(J+"ExitCallsiteWitness.java"),
-                         before.replace("                    autoStartOwnerIfSession(activity);\n"
-                                        "                    syncCustomerSongState();",replacement))
+        expected=before.replace("                    autoStartOwnerIfSession(activity);\n"
+                                    "                    syncCustomerSongState();",replacement)
+        expected=expected.replace(
+            "    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();",
+            "    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();\n"
+            "    private final java.util.concurrent.atomic.AtomicInteger customerMediaUriIdentityEvents =\n"
+            "        new java.util.concurrent.atomic.AtomicInteger();")
+        expected=expected.replace(
+            "        long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);\n"
+            "        return NativeCurrentSong.Metadata.from(mediaId,mediaUri,duration,title,artist,album);",
+            """        long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
+        NativeCurrentSong.Metadata parsed=NativeCurrentSong.Metadata.from(
+            mediaId,mediaUri,duration,title,artist,album);
+        if(customerMediaUriIdentityEvents.getAndIncrement()<32) {
+            String mediaIdTrack=NativeYandexTrackLink.trackId(mediaId);
+            String mediaIdPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
+            String mediaUriPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
+            String identity;
+            if(mediaUriPublic!=null&&mediaIdPublic==null&&mediaIdTrack!=null)
+                identity="SHORT_MEDIA_ID_WITH_PUBLIC_URI";
+            else if(mediaUriPublic!=null&&mediaIdPublic!=null)
+                identity=mediaUriPublic.equals(mediaIdPublic)
+                    ?"PUBLIC_IDS_MATCH":"PUBLIC_IDS_CONFLICT";
+            else if(mediaUriPublic!=null)identity="MEDIA_URI_PUBLIC_ID";
+            else if(mediaIdPublic!=null)identity="MEDIA_ID_PUBLIC_ID";
+            else if(mediaIdTrack!=null)identity="SHORT_OR_INTERNAL_MEDIA_ID";
+            else identity=mediaUri==null||mediaUri.isEmpty()
+                ?"MEDIA_URI_ABSENT":"MEDIA_URI_NO_PUBLIC_ID";
+            emit("CUSTOMER_CURRENT_SONG","MEDIA_URI_IDENTITY",identity);
+        }
+        return parsed;""")
+        self.assertEqual(source(J+"ExitCallsiteWitness.java"),expected)
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
