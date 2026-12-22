@@ -13,14 +13,11 @@ final class NativeCurrentSong {
     interface Observer { void onChanged(State state); }
 
     static final class Metadata {
-        final String id,metadataPublisherTrackId,title,artist,album;
+        final String id, title, artist, album;
         final long durationMs;
 
-        private Metadata(String id,String metadataPublisherTrackId,
-                String title,String artist,String album,long durationMs) {
+        private Metadata(String id,String title,String artist,String album,long durationMs) {
             this.id=id;
-            this.metadataPublisherTrackId=NativeYandexTrackLink.publicTrackId(
-                metadataPublisherTrackId);
             this.title=label(title);
             this.artist=label(artist);
             this.album=label(album);
@@ -31,16 +28,10 @@ final class NativeCurrentSong {
                 String title,String artist,String album) {
             String idFromMediaId=NativeYandexTrackLink.trackId(mediaId);
             String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);
-            String publicMediaId=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
-            String publicMediaUri=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
-            // MEDIA_ID may be a short app-local MediaSession key (for example 93).
-            // Preserve it for snapshot pinning; keep a canonical long MEDIA_URI ID
-            // separately for Yandex links and proposal requests.
-            if(publicMediaId!=null&&publicMediaUri!=null
-                    &&!publicMediaId.equals(publicMediaUri))return null;
+            if(idFromMediaId!=null&&idFromMediaUri!=null
+                    &&!idFromMediaId.equals(idFromMediaUri))return null;
             String id=idFromMediaId!=null?idFromMediaId:idFromMediaUri;
-            String publicId=publicMediaId!=null?publicMediaId:publicMediaUri;
-            return id==null?null:new Metadata(id,publicId,title,artist,album,durationMs);
+            return id==null?null:new Metadata(id,title,artist,album,durationMs);
         }
     }
 
@@ -88,13 +79,7 @@ final class NativeCurrentSong {
             new java.util.LinkedHashMap<>();
         private long nextSequence;
 
-        // Unbound FileInfo captures remain request-correlation evidence only.
-        // They are never promoted to a current-song public identity.
-        static void clearUiActionCandidates() {}
-        static void clearUiActionCandidatesForOwnerEpoch(long ownerEpoch) {}
-        static void clearUiActionCandidatesForSession(Object session) {}
-
-        void record(String key,String publisherTrackId,Object mediaSession,
+        synchronized void record(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs) {
             record(key,publisherTrackId,mediaSession,ownerEpoch,metadataSequence,songRevision,
@@ -106,7 +91,7 @@ final class NativeCurrentSong {
          * been proven to be an explicit next-song prefetch. Callback order alone is
          * never sufficient to classify a request as prefetch.
          */
-        void record(String key,String publisherTrackId,Object mediaSession,
+        synchronized void record(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs,
                 boolean prefetchProven) {
@@ -114,19 +99,16 @@ final class NativeCurrentSong {
                 songRevision,callbackSequence,metadataCallbackSequence,nowMs,prefetchProven);
         }
 
-        Request recordAndGet(String key,String publisherTrackId,Object mediaSession,
+        synchronized Request recordAndGet(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs,
                 boolean prefetchProven) {
-            Request request;
-            synchronized(this) {
-                if(key==null||key.isEmpty()||publisherTrackId==null)return null;
-                request=new Request(key,publisherTrackId,++nextSequence,nowMs,
-                    mediaSession,ownerEpoch,metadataSequence,songRevision,
-                    callbackSequence,metadataCallbackSequence,prefetchProven);
-                requests.put(key,request);
-                while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
-            }
+            if(key==null||key.isEmpty()||publisherTrackId==null)return null;
+            Request request=new Request(key,publisherTrackId,++nextSequence,nowMs,
+                mediaSession,ownerEpoch,metadataSequence,songRevision,
+                callbackSequence,metadataCallbackSequence,prefetchProven);
+            requests.put(key,request);
+            while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
             return request;
         }
 
@@ -288,29 +270,21 @@ final class NativeCurrentSong {
                         ||request.mediaSession.get()!=session)continue;
                 iterator.remove();
             }
-            clearUiActionCandidatesForSession(session);
         }
     }
 
     static final class Snapshot {
-        final String id,title,artist,album,metadataPublisherTrackId;
-        final long durationMs,revision;
+        final String id, title, artist, album;
+        final long durationMs, revision;
 
         Snapshot(String id,String title,String artist,String album,
                 long durationMs,long revision) {
-            this(id,title,artist,album,durationMs,revision,null);
-        }
-
-        Snapshot(String id,String title,String artist,String album,
-                long durationMs,long revision,String metadataPublisherTrackId) {
             this.id=id;
             this.title=title;
             this.artist=artist;
             this.album=album;
             this.durationMs=durationMs;
             this.revision=revision;
-            this.metadataPublisherTrackId=NativeYandexTrackLink.publicTrackId(
-                metadataPublisherTrackId);
         }
 
         boolean canSuggest() {return id!=null;}
@@ -437,22 +411,9 @@ final class NativeCurrentSong {
             this.sessionSuspended=sessionSuspended;
         }
 
-        String publicTrackId() {
-            if(song==null||!(revision==song.revision))return null;
-            String exact=publisherTrackId!=null&&publisherTrackIdOwnerEpoch==ownerEpoch
-                ?NativeYandexTrackLink.publicTrackId(publisherTrackId):null;
-            String metadata=NativeYandexTrackLink.publicTrackId(
-                song.metadataPublisherTrackId);
-            if(exact!=null&&metadata!=null&&!exact.equals(metadata))return null;
-            return exact!=null?exact:metadata;
-        }
-
-        /** UI/admin actions may use a current-revision FileInfo request ID; audio stays strict. */
-        /** UI/admin compatibility alias; only source-bound or canonical URI identity is public. */
-        String uiActionPublicTrackId() { return publicTrackId(); }
-
         boolean hasPublisherIdentity() {
-            return publicTrackId()!=null;
+            return song!=null&&publisherTrackId!=null&&!publisherTrackId.isEmpty()
+                &&revision==song.revision&&publisherTrackIdOwnerEpoch==ownerEpoch;
         }
 
         boolean canSuggest() {
@@ -486,9 +447,9 @@ final class NativeCurrentSong {
         String versionLabel() {
             if(song==null)return "";
             if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
-            // Missing UI action identity means that the song is still being correlated.
-            // State.publicTrackId() remains strict for audio/grant identity.
-            if(uiActionPublicTrackId()==null)
+            // Missing exact Publisher identity means that the song is still being
+            // correlated. It is not a failed presence/API check.
+            if(!hasPublisherIdentity())
                 return "Определяем песню для проверки версии CELIKOM…";
             if(versionStatusRefreshing)return "Проверяем наличие версии CELIKOM…";
             if("none".equals(versionStatus))return "Версия песни CELIKOM ещё не загружена";
@@ -529,13 +490,6 @@ final class NativeCurrentSong {
     private boolean versionStatusFromSignedGrant;
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
-    /** Merge only independently verified public Yandex IDs for UI actions. */
-    /** Accept one source-derived current-song ID; never a metadata lookup fallback. */
-    static String publicTrackIdForUi(String candidate) {
-        if(candidate==null)return null;
-        return NativeYandexTrackLink.publicTrackId(candidate);
-    }
-
     // Exact publisher FileInfo Track ID; never aliases Snapshot.id (MediaSession).
     private String publisherTrackId;
     private long publisherTrackIdRevision=-1L;
@@ -551,12 +505,9 @@ final class NativeCurrentSong {
     }
 
     private void observe(Metadata metadata,boolean forceNewSession) {
-        boolean changed=false,clearUiCandidates=false;
-        long currentOwnerEpoch;
+        boolean changed=false;
         synchronized(this) {
-            currentOwnerEpoch=ownerEpoch;
             if(metadata==null) {
-                clearUiCandidates=true;
                 if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null
                         ||sessionSuspended) {
                     current=null;
@@ -576,15 +527,12 @@ final class NativeCurrentSong {
                     &&current.title.equals(metadata.title)
                     &&current.artist.equals(metadata.artist)
                     &&current.album.equals(metadata.album)
-                    &&current.durationMs==metadata.durationMs
-                    &&Objects.equals(current.metadataPublisherTrackId,
-                        metadata.metadataPublisherTrackId);
+                    &&current.durationMs==metadata.durationMs;
                 if(!sameMetadata||forceNewSession) {
                     revision++;
                     playbackStatus="unknown";
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
-                        metadata.album,metadata.durationMs,revision,
-                        metadata.metadataPublisherTrackId);
+                        metadata.album,metadata.durationMs,revision);
                     // Presence is pinned to the exact selected session and metadata revision.
                     versionStatus="unknown";
                     versionFailure="";
@@ -592,13 +540,10 @@ final class NativeCurrentSong {
                     if(forceNewSession)sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
-                    clearUiCandidates=true;
                     changed=true;
                 }
             }
         }
-        if(clearUiCandidates)
-            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(currentOwnerEpoch);
         if(changed)publish();
     }
 
@@ -672,18 +617,16 @@ final class NativeCurrentSong {
         return publisherTrackIdRevision==metadataRevision?publisherTrackId:null;
     }
 
-    /** Drop captured public IDs when the owner session generation changes. */
+    /** Drop a captured publisher ID when the owner session generation changes. */
     void invalidatePublisherTrackIdForOwnerEpoch(long currentOwnerEpoch) {
-        boolean changed=false,clearUiCandidates;
+        boolean changed=false;
         synchronized(this) {
-            clearUiCandidates=currentOwnerEpoch<0L||this.ownerEpoch!=currentOwnerEpoch;
             if(publisherTrackId!=null
                     &&(currentOwnerEpoch<0L||publisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
                 clearPublisherTrackIdLocked();
                 changed=true;
             }
         }
-        if(clearUiCandidates)PublisherFileInfoRevisionCorrelation.clearUiActionCandidates();
         if(changed)publish();
     }
 
@@ -954,10 +897,8 @@ final class NativeCurrentSong {
     void setOwnerEpoch(long value) {
         if(value<0L)value=0L;
         boolean changed=false;
-        long previousOwnerEpoch=-1L;
         synchronized(this) {
             if(ownerEpoch!=value) {
-                previousOwnerEpoch=ownerEpoch;
                 ownerEpoch=value;
                 clearPublisherTrackIdLocked();
                 clearSignedGrantApprovalLocked();
@@ -967,18 +908,12 @@ final class NativeCurrentSong {
                 changed=true;
             }
         }
-        if(changed) {
-            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(previousOwnerEpoch);
-            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(value);
-            publish();
-        }
+        if(changed)publish();
     }
 
     void setSignedIn(boolean value) {
-        boolean changed=false,clearUiCandidates=false;
-        long currentOwnerEpoch;
+        boolean changed=false;
         synchronized(this) {
-            currentOwnerEpoch=ownerEpoch;
             if(signedIn!=value) {
                 signedIn=value;
                 if(!value) {
@@ -987,13 +922,10 @@ final class NativeCurrentSong {
                     versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
-                    clearUiCandidates=true;
                 }
                 changed=true;
             }
         }
-        if(clearUiCandidates)
-            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(currentOwnerEpoch);
         if(changed)publish();
     }
 

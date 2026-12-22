@@ -88,16 +88,14 @@ public final class NativeCurrentSongTest {
         check(NativeCurrentSong.Metadata.from(null,"https://example.com/track/123",
             180000L,"Song","Artist","Album")==null,
             "foreign media URLs fail closed");
-        check(NativeCurrentSong.Metadata.from(
-            "https://music.yandex.ru/track/12345",
+        check(NativeCurrentSong.Metadata.from("12345",
             "https://music.yandex.ru/track/67890",180000L,
             "Song","Artist","Album")==null,
-            "conflicting canonical public URIs fail closed");
+            "conflicting exact publisher identifiers fail closed");
 
         NativeCurrentSong.Metadata url=NativeCurrentSong.Metadata.from(null,
             "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
         check(url!=null&&"98765".equals(url.id),"canonical Yandex track URI accepted");
-
 
         NativeCurrentSong orderedState=new NativeCurrentSong();
         NativeCurrentSong.State orderedInitial=orderedState.state();
@@ -107,7 +105,7 @@ public final class NativeCurrentSongTest {
                 &&orderedOwner.stateSequence>orderedInitial.stateSequence,
             "owner epoch change advances the immutable UI state sequence");
         NativeCurrentSong.Metadata orderedMetadata=NativeCurrentSong.Metadata.from(
-            "93",null,182000L,"Song A","Artist A","Album A");
+            "12345",null,182000L,"Song A","Artist A","Album A");
         orderedState.observe(orderedMetadata);
         NativeCurrentSong.Snapshot orderedSong=orderedState.snapshot();
         NativeCurrentSong.State orderedMetadataState=orderedState.state();
@@ -133,112 +131,9 @@ public final class NativeCurrentSongTest {
                 &&orderedNewOwner.revision==orderedRevision,
             "owner epoch change invalidates old Publisher Track ID without changing song revision");
 
-        // A1-506: unbound FileInfo request candidates are never public UI/admin identity.
-        NativeCurrentSong uiActionState=new NativeCurrentSong();
-        uiActionState.setOwnerEpoch(51L);
-        uiActionState.observe(NativeCurrentSong.Metadata.from(
-            "93",null,182000L,"Song UI","Artist UI","Album UI"));
-        uiActionState.setSignedIn(true);
-        NativeCurrentSong.Snapshot uiActionSong=uiActionState.snapshot();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiRequests=
-            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
-        Object uiSession=new Object();
-        long uiOneHourAgo=System.currentTimeMillis()-3600000L;
-        uiRequests.recordAndGet("ui-action-hour-old","9876543210123",uiSession,51L,
-            1L,uiActionSong.revision,1L,1L,uiOneHourAgo,false);
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null
-                &&uiActionState.publisherTrackIdForRevision(uiActionSong.revision,51L)==null,
-            "an hour-old unbound FileInfo candidate cannot become a public UI/admin/audio ID");
-        uiActionState.setVersionStatus(uiActionSong,"none");
-        check(!uiActionState.state().canSuggest()&&!uiActionState.state().canUpload(),
-            "NONE without a source-bound public ID keeps Suggest and Upload disabled");
-        uiRequests.recordAndGet("ui-action-current-unbound","9876543210123",uiSession,51L,
-            1L,uiActionSong.revision,2L,1L,System.currentTimeMillis(),false);
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null,
-            "a fresh FileInfo candidate without an exact MediaItem/current-source join remains unbound");
-        check(uiActionState.setPublisherTrackId(uiActionSong,"9876543210123",51L),
-            "strict current-source Publisher identity is accepted for the pinned revision");
-        check("9876543210123".equals(uiActionState.state().publicTrackId())
-                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
-                &&"9876543210123".equals(uiActionState.publisherTrackIdForRevision(
-                    uiActionSong.revision,51L))
-                &&uiActionState.state().canSuggest()&&uiActionState.state().canUpload(),
-            "only the exact source-bound public ID unlocks both current-song actions");
-        uiRequests.recordAndGet("ui-action-short","93",uiSession,51L,
-            1L,uiActionSong.revision,3L,1L,System.currentTimeMillis(),false);
-        check("9876543210123".equals(uiActionState.state().publicTrackId())
-                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
-            "internal MediaSession ID 93 cannot replace the source-bound public ID");
-        check(NativeYandexTrackLink.publicTrackId("93")==null,
-            "internal MediaSession ID 93 is never a public Yandex Track ID");
-        uiActionState.observe(NativeCurrentSong.Metadata.from(
-            "94",null,182000L,"Song UI next","Artist UI","Album UI"));
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null,
-            "a new song revision clears the previous source-bound public ID");
-        uiRequests.recordAndGet("ui-action-late","1111111111111",uiSession,51L,
-            1L,uiActionSong.revision,4L,1L,System.currentTimeMillis(),false);
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null,
-            "late FileInfo candidate from the previous song cannot affect the next revision");
-        NativeCurrentSong.Snapshot uiActionNext=uiActionState.snapshot();
-        uiRequests.recordAndGet("ui-action-next-unbound","1111111111111",uiSession,51L,
-            2L,uiActionNext.revision,5L,2L,System.currentTimeMillis(),false);
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null,
-            "the next song's unbound FileInfo candidate also remains non-actionable");
-        uiActionState.setVersionStatus(uiActionNext,"none");
-        check(uiActionState.setPublisherTrackId(uiActionNext,"1111111111111",51L)
-                &&"1111111111111".equals(uiActionState.state().publicTrackId())
-                &&uiActionState.state().canSuggest()&&uiActionState.state().canUpload(),
-            "the next song unlocks only after its own exact Publisher ID is bound");
-        uiActionState.setOwnerEpoch(52L);
-        check(uiActionState.state().publicTrackId()==null
-                &&uiActionState.state().uiActionPublicTrackId()==null,
-            "owner epoch change clears the public UI/admin identity");
-
-        NativeCurrentSong uiConflictState=new NativeCurrentSong();
-        uiConflictState.setOwnerEpoch(61L);
-        uiConflictState.observe(NativeCurrentSong.Metadata.from(
-            "95",null,182000L,"Song conflict","Artist","Album"));
-        NativeCurrentSong.Snapshot uiConflictSong=uiConflictState.snapshot();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiConflictRequests=
-            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
-        Object conflictSession=new Object();
-        long conflictNow=System.currentTimeMillis();
-        uiConflictRequests.recordAndGet("ui-conflict-a","2222222222222",conflictSession,61L,
-            1L,uiConflictSong.revision,1L,1L,conflictNow,false);
-        uiConflictRequests.recordAndGet("ui-conflict-b","3333333333333",conflictSession,61L,
-            1L,uiConflictSong.revision,2L,1L,System.currentTimeMillis(),false);
-        check(uiConflictState.state().publicTrackId()==null
-                &&uiConflictState.state().uiActionPublicTrackId()==null,
-            "conflicting unbound FileInfo IDs cannot authorize a current song");
-
-        NativeCurrentSong uiUriState=new NativeCurrentSong();
-        uiUriState.setOwnerEpoch(71L);
-        uiUriState.observe(NativeCurrentSong.Metadata.from(
-            "93","https://music.yandex.ru/track/4444444",182000L,
-            "Song URI","Artist","Album"));
-        uiUriState.setSignedIn(true);
-        NativeCurrentSong.Snapshot uiUriSong=uiUriState.snapshot();
-        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiUriRequests=
-            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
-        uiUriRequests.recordAndGet("ui-uri","5555555555555",new Object(),71L,
-            1L,uiUriSong.revision,1L,1L,System.currentTimeMillis(),false);
-        check("93".equals(uiUriSong.id)
-                &&"4444444".equals(uiUriState.state().publicTrackId())
-                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId()),
-            "MediaSession ID 93 stays internal while the canonical Yandex URI supplies the public ID");
-        uiUriState.setVersionStatus(uiUriSong,"none");
-        check(uiUriState.state().canSuggest()&&uiUriState.state().canUpload(),
-            "canonical public URI identity can authorize actions for its exact current revision");
-
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
-        check(first!=null&&first.metadataPublisherTrackId==null,
-            "long numeric MediaSession ID remains internal without a public URI");
+        check(first!=null,"exact numeric publisher ID accepted");
         state.observe(first);
         NativeCurrentSong.Snapshot pinned=state.snapshot();
         check(pinned!=null&&"12345".equals(pinned.id),"exact ID stored");
@@ -1272,73 +1167,6 @@ public final class NativeCurrentSongTest {
                 &&!sessionBoundary.state().canUpload(),
             "a different MediaSession with identical metadata starts a new fail-closed identity");
 
-        check(NativeYandexTrackLink.publicTrackId("93")==null,
-            "short MediaSession ID is never a public Yandex track ID");
-        check("987654321".equals(NativeYandexTrackLink.publicTrackId(
-                "https://music.yandex.ru/track/987654321")),
-            "canonical Yandex media URI exposes its public track ID");
-        NativeCurrentSong.Metadata splitMetadata=NativeCurrentSong.Metadata.from(
-            "93","https://music.yandex.ru/track/987654321",182000L,
-            "Song URI","Artist URI","Album URI");
-        check(splitMetadata!=null&&"93".equals(splitMetadata.id)
-                &&"987654321".equals(splitMetadata.metadataPublisherTrackId),
-            "short MediaSession ID and long public media URI remain separate");
-        NativeCurrentSong splitState=new NativeCurrentSong();
-        splitState.setOwnerEpoch(51L);
-        splitState.observe(splitMetadata);
-        splitState.setSignedIn(true);
-        NativeCurrentSong.Snapshot splitPin=splitState.snapshot();
-        check(splitPin!=null&&"93".equals(splitPin.id)
-                &&"987654321".equals(splitState.state().publicTrackId()),
-            "public URI ID is tied to the exact displayed MediaSession snapshot");
-        check("987654321".equals(NativeCurrentSong.publicTrackIdForUi(
-                "987654321")),
-            "separate exact current-source public ID is accepted for UI actions");
-        check(NativeCurrentSong.publicTrackIdForUi("93")==null,
-            "a short internal MediaSession ID is rejected as a public UI link ID");
-        NativeCurrentSong.Metadata internalOnlyMetadata=NativeCurrentSong.Metadata.from(
-            "93",null,182000L,"Song internal","Artist","Album");
-        NativeCurrentSong internalOnlyState=new NativeCurrentSong();
-        internalOnlyState.setOwnerEpoch(52L);
-        internalOnlyState.observe(internalOnlyMetadata);
-        check("93".equals(internalOnlyState.snapshot().id)
-                &&"987654321".equals(NativeCurrentSong.publicTrackIdForUi("987654321")),
-            "verified source public ID is separate from internal MediaSession ID 93");
-        check(NativeCurrentSong.publicTrackIdForUi(internalOnlyState.snapshot().id)==null,
-            "internal MediaSession ID 93 is never emitted as a public Yandex ID");
-        NativeCurrentSong fileInfoBoundState=new NativeCurrentSong();
-        fileInfoBoundState.setOwnerEpoch(53L);
-        fileInfoBoundState.observe(internalOnlyMetadata);
-        fileInfoBoundState.setSignedIn(true);
-        NativeCurrentSong.Snapshot fileInfoBoundPin=fileInfoBoundState.snapshot();
-        check(fileInfoBoundState.setPublisherTrackId(
-                fileInfoBoundPin,"9876543210123",53L),
-            "strictly joined FileInfo publisher ID binds to the exact current revision");
-        check("93".equals(fileInfoBoundState.state().song.id)
-                &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
-            "internal MediaSession 93 stays pinned while the exact public FileInfo ID drives actions");
-        fileInfoBoundState.setVersionStatus(fileInfoBoundPin,"none");
-        check(fileInfoBoundState.state().canSuggest()
-                &&fileInfoBoundState.state().canUpload(),
-            "a valid exact FileInfo public ID restores Suggest and Upload for a missing catalogue version");
-        check(fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
-                &&fileInfoBoundState.state().publicTrackId()==null
-                &&!fileInfoBoundState.state().canSuggest()
-                &&!fileInfoBoundState.state().canUpload(),
-            "short numeric FileInfo value 93 is never exposed as a public action ID");
-        splitState.setVersionStatus(splitPin,"none");
-        check(splitState.state().canSuggest(),
-            "verified public URI ID can authorize a metadata-only suggestion");
-        NativeCurrentSong.Metadata noPublicMetadata=NativeCurrentSong.Metadata.from(
-            "93",null,182000L,"Song URI","Artist URI","Album URI");
-        check(noPublicMetadata!=null&&"93".equals(noPublicMetadata.id)
-                &&noPublicMetadata.metadataPublisherTrackId==null,
-            "short internal ID without a public URI remains internal only");
-        check(NativeCurrentSong.Metadata.from(
-                "https://music.yandex.ru/track/123456",
-                "https://music.yandex.ru/track/654321",182000L,
-                "Conflict","Artist","Album")==null,
-            "conflicting long public URI IDs fail closed");
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }

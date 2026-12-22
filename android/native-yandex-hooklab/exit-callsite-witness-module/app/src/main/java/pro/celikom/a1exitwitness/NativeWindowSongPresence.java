@@ -66,12 +66,13 @@ final class NativeWindowSongPresence {
     private static final java.util.LinkedHashMap<String,Verified> VERIFIED =
         new java.util.LinkedHashMap<String,Verified>(32,0.75f,true);
     private static final class Verified {
-        final String status,metadataId;
+        final String status,metadataId,fallbackId;
         final boolean pending;
         final long atMs;
-        Verified(String status,String metadataId,boolean pending,long atMs) {
+        Verified(String status,String metadataId,String fallbackId,
+                boolean pending,long atMs) {
             this.status=status;this.metadataId=metadataId;
-            this.pending=pending;this.atMs=atMs;
+            this.fallbackId=fallbackId;this.pending=pending;this.atMs=atMs;
         }
     }
     private static String keyPart(String value) {
@@ -101,11 +102,11 @@ final class NativeWindowSongPresence {
         }
     }
     private void rememberVerifiedLocked() {
-        if(cacheKey==null||view.refreshing||!valid(view.status))return;
-        // A metadata NOT_INDEXED result is cacheable as catalogue NONE even when
-        // no public Yandex ID is available. It never authorizes a proposal.
+        if(cacheKey==null||view.refreshing||!valid(view.status)
+                ||exactTrackId==null&&metadataTrackId==null
+                    &&currentTrackFallbackId==null)return;
         Verified entry=new Verified(view.status,metadataTrackId,
-            localPending,System.currentTimeMillis());
+            currentTrackFallbackId,localPending,System.currentTimeMillis());
         synchronized(VERIFIED_LOCK) {
             VERIFIED.put(cacheKey,entry);
             while(VERIFIED.size()>VERIFIED_STATUS_MAX)
@@ -116,7 +117,7 @@ final class NativeWindowSongPresence {
     private final Provider provider;
     private final Runnable changed;
     private String cacheScope,cacheKey;
-    private String songId,exactTrackId,metadataTrackId;
+    private String songId,exactTrackId,metadataTrackId,currentTrackFallbackId;
     private String title="",artist="",album="";
     private long durationMs,revision=-1L,ownerEpoch=-1L,generation;
     private boolean signedIn,closed,localPending;
@@ -145,11 +146,11 @@ final class NativeWindowSongPresence {
             boolean signedIn,String title,String artist,String album,long durationMs,
             String accountScope) {
         // Keep the exact source-bound Publisher ID as the first choice.
-        // Otherwise resolve the already-displayed metadata against the catalogue.
-        // The MediaSession ID is never a substitute for a public Yandex Track ID.
+        // Otherwise resolve the already-displayed metadata against the catalogue;
+        // only a definitive NOT_INDEXED result may fall back to the current Yandex ID.
         String id=displayedId==null?null:displayedId.trim();
         if(id!=null&&id.isEmpty())id=null;
-        String exact=NativeYandexTrackLink.publicTrackId(publisherId);
+        String exact=NativeYandexTrackLink.trackId(publisherId);
         String nextTitle=title==null?"":title.trim();
         String nextArtist=artist==null?"":artist.trim();
         String nextAlbum=album==null?"":album.trim();
@@ -180,11 +181,13 @@ final class NativeWindowSongPresence {
             this.cacheKey=signedIn?verifiedKey(accountScope,id,exact,
                 revision,nextTitle,nextArtist,nextAlbum,durationMs):null;
             localPending=false;
+            currentTrackFallbackId=null;
             request=++generation;
             Verified existing=cached(cacheKey);
             cacheHit=existing!=null;
             if(cacheHit) {
                 metadataTrackId=existing.metadataId;
+                currentTrackFallbackId=existing.fallbackId;
                 localPending=existing.pending;
                 view=new View(existing.status,false,"");
             } else {
@@ -215,9 +218,11 @@ final class NativeWindowSongPresence {
         synchronized(this) {
             if(closed)return;
             request=++generation;
-            // Refresh only the exact public ID or the displayed metadata lookup.
-            // Never promote the MediaSession ID to a Yandex catalogue key.
+            // A previous numeric fallback proves only status for that numeric ID,
+            // not that it still names the current edition. Always retry metadata
+            // first on refresh so newly catalogued aliases can replace it.
             publisherId=exactTrackId;
+            currentTrackFallbackId=null;
             t=title;a=artist;al=album;metadataDuration=durationMs;
             exactQuery=songId!=null&&signedIn&&publisherId!=null;
             metadataQuery=songId!=null&&signedIn&&publisherId==null&&canResolveMetadata();
@@ -248,17 +253,18 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** Status-only lookup identity; metadata-resolved IDs are never admin/action identity. */
+    /** Exact Publisher, metadata-resolved, or NOT_INDEXED current-song ID for status/actions; never audio. */
     synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
         if(!matches(displayedId,revision,ownerEpoch))return null;
-        return exactTrackId!=null?exactTrackId:metadataTrackId;
+        return exactTrackId!=null?exactTrackId:
+            metadataTrackId!=null?metadataTrackId:currentTrackFallbackId;
     }
 
     synchronized boolean matchesPublisher(String displayedId,String publisherId,
             long revision,long ownerEpoch) {
         return publisherId!=null&&Objects.equals(
             publisherForStatus(displayedId,revision,ownerEpoch),
-            NativeYandexTrackLink.publicTrackId(publisherId));
+            NativeYandexTrackLink.trackId(publisherId));
     }
 
     /** Keep a successful submission pending until newer proof exists. */
@@ -319,16 +325,22 @@ final class NativeWindowSongPresence {
 
     private void applyMetadata(long request,String publisherId,String status,String error) {
         boolean notify;
+        String currentTrackFallback=null;
         synchronized(this) {
-            if(closed||!signedIn||request!=generation||exactTrackId!=null)return;
-            String candidate=NativeYandexTrackLink.publicTrackId(publisherId);
+            if(closed||!signedIn||request!=generation||exactTrackId!=null
+                    ||currentTrackFallbackId!=null)return;
+            String candidate=NativeYandexTrackLink.trackId(publisherId);
             if(candidate==null&&"not_indexed".equalsIgnoreCase(error)) {
-                // NOT_INDEXED is a definitive catalogue miss for the displayed
-                // metadata. Preserve the song and report no CELIKOM version, but
-                // do not manufacture a public Yandex ID from the MediaSession ID.
+                // Metadata is already the first choice: preserve a unique
+                // catalogue match (including APPROVED/PENDING). Only when the
+                // server confirms NOT_INDEXED do we use the canonical Yandex
+                // track ID already carried by this exact current-song snapshot.
+                currentTrackFallback=NativeYandexTrackLink.trackId(songId);
+            }
+            if(currentTrackFallback!=null) {
+                currentTrackFallbackId=currentTrackFallback;
                 metadataTrackId=null;
-                view=localPending?new View("pending",false,"")
-                    :new View("none",false,"");
+                view=new View("checking",true,"");
             }else if(candidate==null||error!=null&&!error.isEmpty()||!valid(status)) {
                 metadataTrackId=null;
                 view=localPending?new View("pending",false,"")
@@ -344,6 +356,7 @@ final class NativeWindowSongPresence {
             notify=true;
         }
         if(notify)changed.run();
+        if(currentTrackFallback!=null)query(request,currentTrackFallback);
     }
 
     /** Status-only URL, shared verbatim by Android and the JVM HTTP-fixture tests. */
@@ -781,15 +794,6 @@ final class NativeWindowSongPresence {
      * must never be downgraded by the UI's independent metadata/numeric lookup.
      * This is a read-only status merge: NO player/decoder/source modifications.
      */
-    /** Positive catalogue status requires a source-bound public ID; metadata lookup alone is status-only. */
-    static String statusForCurrentIdentity(View presence,boolean hasCurrentPublicId) {
-        if(presence==null)return "unknown";
-        String status=presence.refreshing?"checking":presence.status;
-        if(!hasCurrentPublicId&&("approved".equals(status)||"pending".equals(status)))
-            return "unknown";
-        return status;
-    }
-
     static String selectedVersionStatus(String catalogueStatus,
             String exactPublisherStatus,boolean exactPublisherCurrent,
             boolean selectedSignedGrant) {
