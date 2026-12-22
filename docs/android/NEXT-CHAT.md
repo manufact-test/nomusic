@@ -16,8 +16,6 @@
 
 ---
 
----
-
 ## HISTORICAL HANDOFF — 22.12.2026: CELIKOM 100.4 published; pre-OTA pending snapshot (superseded)
 
 **Читать первым:** `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
