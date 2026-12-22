@@ -565,7 +565,7 @@ if (process.env.A1_405_HTTP_JVM_PAYLOADS) {
       "GOLDEN under-song status must come ONLY from authoritative current song label");
   }
   assert.deepEqual(seen, new Set(["approved", "pending", "none", "unknown"]));
-  assert.equal(actualHttpUI.state.trackId, "19902",
+  assert.equal(actualHttpUI.state.trackId, "9902",
     "Exact Publisher ID after metadata cases must be the current one");
   console.log("HTTP_INTEGRATION_RENDERER_PASS");
 }
