@@ -49,7 +49,7 @@ def gh_json(path):
     return json.loads(raw)
 
 def gh_run(run_id,workflow,source=False):
-    run=gh_json("/actions/runs/"+str(run_id))
+    run=gh_json("/repos/"+REPO+"/actions/runs/"+str(run_id))
     require(run.get("status")=="completed" and run.get("conclusion")=="success","RUN_NOT_SUCCESS")
     require(run.get("head_repository",{}).get("full_name")==REPO
             and run.get("head_branch")=="main"
