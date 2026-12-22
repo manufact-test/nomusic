@@ -530,6 +530,7 @@ final class NativeCurrentSong {
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
     /** Merge only independently verified public Yandex IDs for UI actions. */
+    /** Accept one source-derived current-song ID; never a metadata lookup fallback. */
     static String publicTrackIdForUi(String candidate) {
         return NativeYandexTrackLink.publicTrackId(candidate);
     }
