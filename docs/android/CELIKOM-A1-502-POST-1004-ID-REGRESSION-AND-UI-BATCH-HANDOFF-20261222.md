@@ -43,7 +43,7 @@ In `NativeCelikomWebPanel.java`:
 - `isPublicYandexTrackId()` accepts only 5–24 digit public IDs.
 - `publisherTrackIdForState()` and `publisherForAction()` reject a short token such as `93`. That protection is necessary for proposal IDs and links.
 - However, `windowVersionStatus()` also has an early return: if the status-side ID is not a 5–24 digit public ID, it returns `checking/unknown` before merging the already resolved `NativeWindowSongPresence.View`.
-- This short-circuit discards a valid metadata/status-only result such as `NONE`. That is why a song whose title/artist/album/duration are available can be shown as “песня не определена” or as an unknown version state.
+- This short-circuit discards the status resolver's result entirely. A definitive metadata `NOT_INDEXED` result should be represented as “no CELIKOM version”; the later exact fallback `NONE` may be keyed by `93` and must not be used to establish a public ID. That is why a song whose title/artist/album/duration are available can be shown as “песня не определена” or as an unknown version state.
 
 In `NativeWindowSongPresence.java`:
 
