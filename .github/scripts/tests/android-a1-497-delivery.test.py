@@ -42,6 +42,13 @@ def fixture(code=24025626):
     return m,proof
 
 class A1ReleaseTests(unittest.TestCase):
+    def test_stage_workflows_reject_pre_1009_candidates(self):
+        owner_stage=(ROOT.parent/"workflows/android-a1-497-owner-stage.yml").read_text()
+        floki_stage=(ROOT.parent/"workflows/android-a1-497-floki-owner.yml").read_text()
+        floor="24025637<=data['version_code']<=24025799"
+        self.assertIn(floor,owner_stage)
+        self.assertIn(floor,floki_stage)
+
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
@@ -112,11 +119,12 @@ class A1ReleaseTests(unittest.TestCase):
                 returncode=0,stdout=json.dumps(marker).encode())):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
     def test_protected_record_sets_exact_approval_marker_after_real_owner_review(self):
-        request={"schema":1,"channel":"stable","publish":True,
-                 "version_code":24025626,"sha256":"7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78",
-                 "source_run":50672518214,
-                 "source_commit":"06369db6f999e1c9eec37309dd74d5b6e779b06f",
-                 "baseline_24025625_ui_checked":True,"ota_test_after_promotion":True}
+        request={"schema":2,"channel":"stable","publish":True,
+                 "version_code":24025637,"sha256":"a"*64,
+                 "source_run":12345,"source_commit":"b"*40,
+                 "baseline_version_code":24025630,
+                 "baseline_source_commit":approval.BASELINE_SOURCE_COMMIT,
+                 "ota_test_after_promotion":True}
         stored={}
         event={"state":"approved","user":{"login":"manufact-test"},
                "environments":[{"name":"android-stable-production"}]}
@@ -141,7 +149,7 @@ class A1ReleaseTests(unittest.TestCase):
                 self.assertEqual(stored["marker"]["approved"]["source_run"],50672518214)
 
     def test_root_requires_real_manufact_test_approval_event(self):
-        marker={"version_code":24025626,"sha256":"a"*64,"source_run":50666379093,
+        marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
                 "approval_run":123456789,"owner_accepted":True}
         source_commit="f"*40
         run={"head_repository":{"full_name":"manufact-test/nomusic"},
@@ -152,9 +160,12 @@ class A1ReleaseTests(unittest.TestCase):
                     "environments":[{"name":"android-stable-production"}]}]
         environment={"protection_rules":[{"type":"required_reviewers",
                        "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
-        requested={"schema":1,"channel":"stable","publish":True,
+        requested={"schema":2,"channel":"stable","publish":True,
                    "version_code":marker["version_code"],"sha256":marker["sha256"],
-                   "source_run":marker["source_run"],"source_commit":source_commit}
+                   "source_run":marker["source_run"],"source_commit":source_commit,
+                   "baseline_version_code":24025630,
+                   "baseline_source_commit":approval.BASELINE_SOURCE_COMMIT,
+                   "ota_test_after_promotion":True}
         class Reply:
             status=200
             def __init__(self,url,body):self.url=url;self.body=body
@@ -170,6 +181,8 @@ class A1ReleaseTests(unittest.TestCase):
                 url=request.full_url
                 if url.endswith("/approvals"):result=self.approval
                 elif url.endswith("/environments/android-stable-production"):result=environment
+                elif "/compare/" in url:
+                    result={"status":"ahead","merge_base_commit":{"sha":approval.BASELINE_SOURCE_COMMIT}}
                 elif "/contents/.github/release/android-a1-497-promotion-request.json?" in url:
                     result={"encoding":"base64","content":base64.b64encode(
                         json.dumps(self.request).encode()).decode()}
@@ -189,6 +202,14 @@ class A1ReleaseTests(unittest.TestCase):
                         root.check_real_github_approval(marker,source_commit)
                 wrong_request=dict(requested,sha256="b"*64)
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
+                        root.check_real_github_approval(marker,source_commit)
+            wrong_baseline=dict(requested,baseline_source_commit="f"*40)
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_baseline)):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
+                        root.check_real_github_approval(marker,source_commit)
+            old_candidate=dict(requested,version_code=24025636)
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,old_candidate)):
                 with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
                         root.check_real_github_approval(marker,source_commit)
     def test_root_rejects_control_characters_in_github_token(self):

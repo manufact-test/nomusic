@@ -12,9 +12,11 @@ spec=importlib.util.spec_from_file_location("a1497approval",SRC)
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 
 def request():
-    return {"schema":1,"channel":"stable","version_code":24025634,
-            "sha256":"a"*64,"source_run":50666379093,
-            "source_commit":"b"*40,"baseline_24025625_ui_checked":True,"ota_test_after_promotion":True,"publish":True}
+    return {"schema":2,"channel":"stable","version_code":24025637,
+            "sha256":"a"*64,"source_run":12345,
+            "source_commit":"b"*40,"baseline_version_code":24025630,
+            "baseline_source_commit":a.BASELINE_SOURCE_COMMIT,
+            "ota_test_after_promotion":True,"publish":True}
 
 class ApprovalSafety(unittest.TestCase):
     def setUp(self):
@@ -26,10 +28,12 @@ class ApprovalSafety(unittest.TestCase):
     def write(self):self.file.write_text(json.dumps(self.data))
     def parse(self):return a.parse_request(self.file)
     def test_owner_accepted_explicit_request(self):
-        self.assertEqual(self.parse()["version_code"],24025634)
+        self.assertEqual(self.parse()["version_code"],24025637)
         self.assertTrue(a.approval_record(self.parse(),approval_run=777)["approved"]["owner_accepted"])
-    def test_no_verified_baseline_denied(self):
-        self.data["baseline_24025625_ui_checked"]=False;self.write()
+    def test_only_the_owner_accepted_1002_baseline_is_allowed(self):
+        self.data["baseline_version_code"]=24025625;self.write()
+        with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
+        self.data=request();self.data["baseline_source_commit"]="f"*40;self.write()
         with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
     def test_post_promotion_ota_requirement(self):
         self.data["ota_test_after_promotion"]=False;self.write()
@@ -38,10 +42,22 @@ class ApprovalSafety(unittest.TestCase):
         self.data["publish"]=False;self.write()
         with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
     def test_wrong_version_and_hash_denied(self):
-        self.data["version_code"]=24025625;self.write()
+        self.data["version_code"]=24025636;self.write()
         with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
         self.data=request();self.data["sha256"]="f"*63;self.write()
         with self.assertRaisesRegex(RuntimeError,"REQUEST_IDENTITY"):self.parse()
+    def test_source_must_descend_from_exact_1002_baseline(self):
+        r=request()
+        run={"status":"completed","conclusion":"success","head_sha":r["source_commit"],
+             "head_branch":"main","head_repository":{"full_name":"manufact-test/nomusic"},
+             "path":".github/workflows/android-a1-497-owner-private.yml@refs/heads/main"}
+        good={"status":"ahead","merge_base_commit":{"sha":a.BASELINE_SOURCE_COMMIT}}
+        with patch.object(a,"api",side_effect=[run,good]):
+            a.verify_source(r,"mock")
+        wrong={"status":"ahead","merge_base_commit":{"sha":"f"*40}}
+        with patch.object(a,"api",side_effect=[run,wrong]):
+            with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):
+                a.verify_source(r,"mock")
     def test_unprotected_environment_denied(self):
         with patch.object(a,"api",return_value={"protection_rules":[]}):
             with self.assertRaisesRegex(RuntimeError,"REQUIRED_OWNER_REVIEWER_MISSING"):
@@ -59,7 +75,7 @@ class ApprovalSafety(unittest.TestCase):
             self.assertEqual(a.verify_environment("mock"),good)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
-        older={"approved":{"version_code":24025635,"sha256":"a"*64,
+        older={"approved":{"version_code":24025636,"sha256":"a"*64,
             "source_run":123,"owner_accepted":True}}
         with self.assertRaisesRegex(RuntimeError,"PUBLIC_VERSION_DOWNGRADE"):
             a.check_monotonic(older,new)

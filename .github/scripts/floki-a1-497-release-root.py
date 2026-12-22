@@ -27,6 +27,9 @@ APPROVAL=".github/release/android-a1-customer-stable.json"
 BASIC=Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
+BASELINE_VERSION_CODE=24025630
+BASELINE_SOURCE_COMMIT="8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"
+MIN_PROMOTION_VERSION_CODE=24025637
 ORIGIN="https://celikom.com"
 SHA=re.compile(r"[a-f0-9]{64}\Z")
 LABEL=re.compile(r"a1-(24025[0-9]{3})-([a-f0-9]{64})\Z")
@@ -330,7 +333,7 @@ def check_real_github_approval(a, expected_source_commit):
     run=github_json("/actions/runs/"+str(run_id))
     require(type(run) is dict
             and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
-            and run.get("head_branch") in ("main","feature/android-main-update-center-20261220")
+            and run.get("head_branch")=="main"
             and str(run.get("path","")).split("@")[0]==
                 ".github/workflows/android-a1-497-protected-promotion.yml"
             and run.get("event")=="push"
@@ -338,6 +341,11 @@ def check_real_github_approval(a, expected_source_commit):
             and run.get("conclusion") not in ("failure","cancelled")
             and re.fullmatch(r"[a-f0-9]{40}",str(run.get("head_sha",""))) is not None,
             "GITHUB_APPROVAL_SOURCE")
+    comparison=github_json("/compare/"+BASELINE_SOURCE_COMMIT+"..."+expected_source_commit)
+    merge_base=comparison.get("merge_base_commit") or {}
+    require(comparison.get("status")=="ahead" and
+            merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
+            "GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
     events=github_json("/actions/runs/"+str(run_id)+"/approvals")
     require(type(events) is list and any(
         item.get("state")=="approved"
@@ -358,8 +366,15 @@ def check_real_github_approval(a, expected_source_commit):
     raw=base64.b64decode(request["content"])
     require(len(raw)<4096,"GITHUB_APPROVAL_REQUEST_OVERSIZE")
     pinned=json.loads(raw)
-    require(type(pinned) is dict and pinned.get("schema")==1
-            and pinned.get("channel")=="stable" and pinned.get("publish") is True
+    require(type(pinned) is dict and set(pinned)=={
+                "schema","channel","version_code","sha256","source_run","source_commit",
+                "baseline_version_code","baseline_source_commit","ota_test_after_promotion","publish"}
+            and pinned.get("schema")==2 and pinned.get("channel")=="stable"
+            and pinned.get("publish") is True and pinned.get("ota_test_after_promotion") is True
+            and pinned.get("baseline_version_code")==BASELINE_VERSION_CODE
+            and pinned.get("baseline_source_commit")==BASELINE_SOURCE_COMMIT
+            and type(pinned.get("version_code")) is int
+            and pinned["version_code"]>=MIN_PROMOTION_VERSION_CODE
             and pinned.get("version_code")==a["version_code"]
             and pinned.get("sha256")==a["sha256"]
             and pinned.get("source_run")==a["source_run"]

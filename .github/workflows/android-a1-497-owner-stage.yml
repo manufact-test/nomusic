@@ -30,7 +30,7 @@ jobs:
           p='.github/release/android-a1-497-owner-stage.json'
           data=json.load(open(p))
           assert set(data)=={'schema','channel','run_id','attempt','source_commit','apk_sha256','version_code'},'REQUEST_FIELDS'
-          assert data['schema']==1 and data['channel']=='owner-only' and 24025622<=data['version_code']<=24025799
+          assert data['schema']==1 and data['channel']=='owner-only' and 24025637<=data['version_code']<=24025799
           assert type(data['run_id']) is int and data['run_id']>0 and data['attempt']==1
           assert re.fullmatch(r'[0-9a-f]{40}',data['source_commit'])
           assert re.fullmatch(r'[0-9a-f]{64}',data['apk_sha256'])

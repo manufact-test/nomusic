@@ -21,6 +21,9 @@ ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")
 COMMIT=re.compile(r"[a-f0-9]{40}\Z")
+BASELINE_VERSION_CODE=24025630
+BASELINE_SOURCE_COMMIT="8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"
+MIN_PROMOTION_VERSION_CODE=24025637
 
 def check(ok,why):
     if not ok:raise RuntimeError("A1_497_PRODUCTION_"+why)
@@ -28,13 +31,16 @@ def check(ok,why):
 def parse_request(path):
     data=json.loads(Path(path).read_text(encoding="utf-8"))
     check(type(data) is dict and set(data)=={
-        "schema","channel","version_code","sha256","source_run",
-        "source_commit","baseline_24025625_ui_checked","ota_test_after_promotion","publish"},"REQUEST_SCHEMA")
-    check(data["schema"]==1 and data["channel"]=="stable" and
-          data["publish"] is True and data["baseline_24025625_ui_checked"] is True and
-           data["ota_test_after_promotion"] is True and
+        "schema","channel","version_code","sha256","source_run","source_commit",
+        "baseline_version_code","baseline_source_commit","ota_test_after_promotion","publish"},
+        "REQUEST_SCHEMA")
+    check(data["schema"]==2 and data["channel"]=="stable" and
+          data["publish"] is True and data["ota_test_after_promotion"] is True and
+          type(data["baseline_version_code"]) is int and
+          data["baseline_version_code"]==BASELINE_VERSION_CODE and
+          data["baseline_source_commit"]==BASELINE_SOURCE_COMMIT and
           type(data["version_code"]) is int and
-          24025626<=data["version_code"]<=2147483647 and
+          MIN_PROMOTION_VERSION_CODE<=data["version_code"]<=2147483647 and
           type(data["source_run"]) is int and data["source_run"]>0 and
           type(data["sha256"]) is str and HEX.fullmatch(data["sha256"]) is not None and
           type(data["source_commit"]) is str and
@@ -62,8 +68,13 @@ def verify_source(r,token):
           and j["head_sha"]==r["source_commit"]
           and j["head_branch"]==BRANCH
           and j["head_repository"]["full_name"]==REPO
-          and re.fullmatch(r".github/workflows/android-a1-[0-9]{3}-owner-private.yml",
-                           j["path"].split("@")[0]) is not None,"SOURCE_RUN_MISMATCH")
+          and j["path"].split("@")[0]==".github/workflows/android-a1-497-owner-private.yml",
+          "SOURCE_RUN_MISMATCH")
+    comparison=api(f"/repos/{REPO}/compare/{BASELINE_SOURCE_COMMIT}...{r['source_commit']}",token)
+    merge_base=comparison.get("merge_base_commit") or {}
+    check(comparison.get("status")=="ahead" and
+          merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
+          "BASELINE_SOURCE_NOT_ANCESTOR")
     return j
 
 def verify_environment(token):
