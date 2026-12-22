@@ -1,10 +1,25 @@
-# CELIKOM A1-501 — 100.4 published; HONOR 50 OTA acceptance pending
+# CELIKOM A1-501 — 100.4 published; post-OTA regression diagnosed
 
 **Updated:** 22.12.2026  
 **Public stable:** CELIKOM **100.4** / Android `versionCode 24025632`  
-**Status:** Floki publication SUCCESS; the owner's in-app OTA and device acceptance are the only immediate remaining release gate.
+**Status:** Floki publication SUCCESS; 100.4 is now confirmed installed by the owner's diagnostic. A post-OTA ID/status regression is documented in A1-502.
 
 ## Exact release identity
+
+## POST-OTA FOLLOW-UP — 22.12.2026: 100.4 installed; ID/status regression found
+
+The previous “HONOR 50 OTA pending” status below is superseded. The owner supplied `CELIKOM-A1-Diagnostics-1797925304534.txt`; it records build marker `A1501_UI_TRACK_ID_GUARD_20261222` and `V24025632`, confirming that 100.4 is running on the device.
+
+The diagnostic confirms the regression described in the A1-502 handoff:
+
+- Exact publisher-ID tracks can still return `APPROVED`.
+- Metadata-only tracks are observed as `METADATA_WITH_ALBUM`, but the visible payload becomes `UNKNOWN` / `CTA_S0_U0`.
+- On one metadata-only track, the metadata resolver returns `NOT_INDEXED`; the status-only fallback then returns `NONE` and is applied, but `windowVersionStatus()` still reports `UNKNOWN`.
+- The cause is the new public-ID early return in `NativeCelikomWebPanel.windowVersionStatus()`. It discards status already resolved from metadata when the selected song has no verified long public ID.
+- Keep the public-ID guard for proposal actions and links. Never submit or link `93`. Roll back only the status-display short-circuit and separate internal MediaSession ID from public Publisher Track ID.
+
+**Next work:** read `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`. It contains the full diagnosis, exact code areas, all three collected UI tasks, regression tests and release workflow. No code/build/release change was made during this documentation handoff.
+
 
 - Source commit: `a2b260d6c3bc195617a18d089a689bd2a292fffa`, branch `feature/android-main-update-center-20261220`.
 - PR [#163](https://github.com/manufact-test/nomusic/pull/163) merged into `main`; merge commit `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`.
@@ -28,7 +43,7 @@
 
 No intended changes to the audio/playback core, My Wave, Stop/Start implementation, account/session logic, upload behavior, server/API, website/admin panel, Windows build or MAIN/GOLD `24025620`. Do not infer that the audio path was runtime-tested by CI.
 
-## Required HONOR 50 OTA — still pending
+## Historical pre-OTA checklist — superseded by the 22.12.2026 diagnostic
 
 The last device diagnostic before this release showed `V24025631` / CELIKOM 100.3. The owner has **not yet confirmed installation of 100.4**.
 
