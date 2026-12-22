@@ -199,6 +199,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertLess(upload, suggest)
         self.assertIn(r'data-action=\"start\"', html)
         self.assertIn(r'data-action=\"stop\"', html)
+        self.assertNotIn("if(a==" + chr(92) + '"restore"', PANEL)
 
     def test_existing_status_rules_still_control_both_actions(self):
         for status in ('"approved"', '"pending"', '"none"'):
