@@ -136,7 +136,7 @@ class A1ReleaseTests(unittest.TestCase):
             stored["marker"]=marker
             return {}
         with patch.dict(os.environ,{"GITHUB_REPOSITORY":"manufact-test/nomusic",
-                                    "GITHUB_REF_NAME":"main",
+                                    "GITHUB_REF_NAME":approval.APPROVAL_BRANCH,
                                     "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ID":"50683904616"}):
             with patch.object(approval,"verify_source",return_value=None), \
                  patch.object(approval,"verify_environment",return_value=None), \
@@ -153,8 +153,8 @@ class A1ReleaseTests(unittest.TestCase):
                 "approval_run":123456789,"owner_accepted":True}
         source_commit="f"*40
         run={"head_repository":{"full_name":"manufact-test/nomusic"},
-             "head_branch":"main",
-             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/main",
+             "head_branch":approval.APPROVAL_BRANCH,
+             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/"+approval.APPROVAL_BRANCH,
              "event":"push","status":"in_progress","conclusion":None,"head_sha":"1"*40}
         approvals=[{"state":"approved","user":{"login":"manufact-test"},
                     "environments":[{"name":"android-stable-production"}]}]
