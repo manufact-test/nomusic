@@ -62,6 +62,22 @@ def api(path,token,method="GET",value=None):
         check(len(raw)<150_000,"API_OVERSIZE")
         return json.loads(raw)
 
+def is_ancestor(base,head,token):
+    pending=[head]
+    visited=set()
+    while pending and len(visited)<512:
+        sha=pending.pop()
+        if sha==base:return True
+        if sha in visited:continue
+        visited.add(sha)
+        commit=api(f"/repos/{REPO}/git/commits/{sha}",token)
+        check(commit.get("sha")==sha and type(commit.get("parents")) is list,
+              "COMMIT_GRAPH_INVALID")
+        pending.extend(parent.get("sha") for parent in commit["parents"]
+                       if type(parent) is dict and COMMIT.fullmatch(str(parent.get("sha",""))))
+    check(not pending,"COMMIT_GRAPH_LIMIT")
+    return False
+
 def verify_source(r,token):
     j=api(f"/repos/{REPO}/actions/runs/{r['source_run']}",token)
     check(j["status"]=="completed" and j["conclusion"]=="success"
@@ -70,10 +86,7 @@ def verify_source(r,token):
           and j["head_repository"]["full_name"]==REPO
           and j["path"].split("@")[0]==".github/workflows/android-a1-497-owner-private.yml",
           "SOURCE_RUN_MISMATCH")
-    comparison=api(f"/repos/{REPO}/compare/{BASELINE_SOURCE_COMMIT}...{r['source_commit']}?per_page=1",token)
-    merge_base=comparison.get("merge_base_commit") or {}
-    check(comparison.get("status")=="ahead" and
-          merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
+    check(is_ancestor(BASELINE_SOURCE_COMMIT,r["source_commit"],token),
           "BASELINE_SOURCE_NOT_ANCESTOR")
     return j
 

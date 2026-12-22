@@ -174,15 +174,18 @@ class A1ReleaseTests(unittest.TestCase):
             def geturl(self):return self.url
             def read(self,limit):return json.dumps(self.body).encode()[:limit]
         class FakeOpener:
-            def __init__(self,approval,request=None):
+            def __init__(self,approval,request=None,parents=None):
                 self.approval=approval
                 self.request=request if request is not None else requested
+                self.parents=parents if parents is not None else [approval.BASELINE_SOURCE_COMMIT]
             def open(self,request,timeout=0):
                 url=request.full_url
                 if url.endswith("/approvals"):result=self.approval
                 elif url.endswith("/environments/android-stable-production"):result=environment
-                elif "/compare/" in url:
-                    result={"status":"ahead","merge_base_commit":{"sha":approval.BASELINE_SOURCE_COMMIT}}
+                elif "/git/commits/" in url:
+                    commit_sha=url.rsplit("/",1)[1]
+                    parents=self.parents if commit_sha==source_commit else []
+                    result={"sha":commit_sha,"parents":[{"sha":p} for p in parents]}
                 elif "/contents/.github/release/android-a1-497-promotion-request.json?" in url:
                     result={"encoding":"base64","content":base64.b64encode(
                         json.dumps(self.request).encode()).decode()}
@@ -211,6 +214,9 @@ class A1ReleaseTests(unittest.TestCase):
             old_candidate=dict(requested,version_code=24025636)
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,old_candidate)):
                 with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
+                        root.check_real_github_approval(marker,source_commit)
+            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,requested,parents=["f"*40])):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR"):
                         root.check_real_github_approval(marker,source_commit)
     def test_root_rejects_control_characters_in_github_token(self):
         marker={"version_code":24025626,"sha256":"a"*64,"source_run":50672518214,
