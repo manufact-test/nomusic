@@ -156,7 +156,8 @@ class A1397SongIdentityCorrelationTests(unittest.TestCase):
             "song.artist",
         ]:
             self.assertIn(field, publish)
-        self.assertIn("state.publisherTrackIdOwnerEpoch!=state.ownerEpoch", PANEL)
+        self.assertIn("NativeCurrentSong.publicTrackIdForUi(state.publicTrackId())", PANEL)
+        self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
         self.assertIn("songState.addObserver(songObserver)", PANEL)
         self.assertIn("songState.removeObserver(songObserver)", PANEL)
         self.assertIn('"versionStatusRefreshing",refreshing', publish)
