@@ -88,7 +88,112 @@ final class NativeCurrentSong {
             new java.util.LinkedHashMap<>();
         private long nextSequence;
 
-        synchronized void record(String key,String publisherTrackId,Object mediaSession,
+        private static final Object UI_ACTION_LOCK=new Object();
+        private static final java.util.LinkedHashMap<String,UiActionCandidate> UI_ACTION_CANDIDATES=
+            new java.util.LinkedHashMap<>();
+
+        private static final class UiActionCandidate {
+            String publisherTrackId;
+            final long ownerEpoch,songRevision;
+            long capturedAtMs;
+            final java.lang.ref.WeakReference<Object> mediaSession;
+            boolean conflicted;
+            UiActionCandidate(Request request,String publicId,Object session) {
+                publisherTrackId=publicId;
+                ownerEpoch=request.ownerEpoch;
+                songRevision=request.songRevision;
+                capturedAtMs=request.capturedAtMs;
+                mediaSession=new java.lang.ref.WeakReference<>(session);
+            }
+        }
+
+        private static String uiActionKey(long ownerEpoch,long songRevision) {
+            return ownerEpoch+":"+songRevision;
+        }
+
+        private static void purgeUiActionCandidatesLocked(long nowMs) {
+            java.util.Iterator<java.util.Map.Entry<String,UiActionCandidate>> iterator=
+                UI_ACTION_CANDIDATES.entrySet().iterator();
+            while(iterator.hasNext()) {
+                UiActionCandidate candidate=iterator.next().getValue();
+                long age=nowMs-candidate.capturedAtMs;
+                if(candidate.mediaSession.get()==null||age<0L||age>REQUEST_TTL_MS)
+                    iterator.remove();
+            }
+        }
+
+        private static boolean recordUiActionCandidate(Request request) {
+            if(request==null||request.songRevision<0L||request.ownerEpoch<0L
+                    ||request.prefetchProven||request.mediaSession==null)return false;
+            String publicId=NativeYandexTrackLink.publicTrackId(request.publisherTrackId);
+            Object session=request.mediaSession.get();
+            long nowMs=System.currentTimeMillis();
+            long age=nowMs-request.capturedAtMs;
+            if(publicId==null||session==null||age<0L||age>REQUEST_TTL_MS)return false;
+            boolean changed=false;
+            synchronized(UI_ACTION_LOCK) {
+                purgeUiActionCandidatesLocked(nowMs);
+                String key=uiActionKey(request.ownerEpoch,request.songRevision);
+                UiActionCandidate previous=UI_ACTION_CANDIDATES.get(key);
+                if(previous==null) {
+                    UI_ACTION_CANDIDATES.put(key,new UiActionCandidate(request,publicId,session));
+                    changed=true;
+                } else if(!previous.conflicted) {
+                    Object previousSession=previous.mediaSession.get();
+                    if(previousSession!=session
+                            ||!Objects.equals(previous.publisherTrackId,publicId)) {
+                        previous.publisherTrackId=null;
+                        previous.conflicted=true;
+                        changed=true;
+                    } else {
+                        previous.capturedAtMs=request.capturedAtMs;
+                    }
+                }
+                while(UI_ACTION_CANDIDATES.size()>64)
+                    UI_ACTION_CANDIDATES.remove(UI_ACTION_CANDIDATES.keySet().iterator().next());
+            }
+            return changed;
+        }
+
+        static String uiActionPublicTrackIdForRevision(long revision,long ownerEpoch,long nowMs) {
+            if(revision<0L||ownerEpoch<0L)return null;
+            synchronized(UI_ACTION_LOCK) {
+                purgeUiActionCandidatesLocked(nowMs);
+                UiActionCandidate candidate=UI_ACTION_CANDIDATES.get(
+                    uiActionKey(ownerEpoch,revision));
+                if(candidate==null||candidate.conflicted)return null;
+                return NativeYandexTrackLink.publicTrackId(candidate.publisherTrackId);
+            }
+        }
+
+        static void clearUiActionCandidates() {
+            synchronized(UI_ACTION_LOCK) {UI_ACTION_CANDIDATES.clear();}
+        }
+
+        static void clearUiActionCandidatesForOwnerEpoch(long ownerEpoch) {
+            synchronized(UI_ACTION_LOCK) {
+                if(ownerEpoch<0L) {UI_ACTION_CANDIDATES.clear();return;}
+                java.util.Iterator<java.util.Map.Entry<String,UiActionCandidate>> iterator=
+                    UI_ACTION_CANDIDATES.entrySet().iterator();
+                while(iterator.hasNext()) {
+                    if(iterator.next().getValue().ownerEpoch==ownerEpoch)iterator.remove();
+                }
+            }
+        }
+
+        static void clearUiActionCandidatesForSession(Object session) {
+            if(session==null)return;
+            synchronized(UI_ACTION_LOCK) {
+                java.util.Iterator<java.util.Map.Entry<String,UiActionCandidate>> iterator=
+                    UI_ACTION_CANDIDATES.entrySet().iterator();
+                while(iterator.hasNext()) {
+                    UiActionCandidate candidate=iterator.next().getValue();
+                    if(candidate.mediaSession.get()==session)iterator.remove();
+                }
+            }
+        }
+
+        void record(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs) {
             record(key,publisherTrackId,mediaSession,ownerEpoch,metadataSequence,songRevision,
@@ -100,7 +205,7 @@ final class NativeCurrentSong {
          * been proven to be an explicit next-song prefetch. Callback order alone is
          * never sufficient to classify a request as prefetch.
          */
-        synchronized void record(String key,String publisherTrackId,Object mediaSession,
+        void record(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs,
                 boolean prefetchProven) {
@@ -108,16 +213,21 @@ final class NativeCurrentSong {
                 songRevision,callbackSequence,metadataCallbackSequence,nowMs,prefetchProven);
         }
 
-        synchronized Request recordAndGet(String key,String publisherTrackId,Object mediaSession,
+        Request recordAndGet(String key,String publisherTrackId,Object mediaSession,
                 long ownerEpoch,long metadataSequence,long songRevision,
                 long callbackSequence,long metadataCallbackSequence,long nowMs,
                 boolean prefetchProven) {
-            if(key==null||key.isEmpty()||publisherTrackId==null)return null;
-            Request request=new Request(key,publisherTrackId,++nextSequence,nowMs,
-                mediaSession,ownerEpoch,metadataSequence,songRevision,
-                callbackSequence,metadataCallbackSequence,prefetchProven);
-            requests.put(key,request);
-            while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
+            Request request;
+            synchronized(this) {
+                if(key==null||key.isEmpty()||publisherTrackId==null)return null;
+                request=new Request(key,publisherTrackId,++nextSequence,nowMs,
+                    mediaSession,ownerEpoch,metadataSequence,songRevision,
+                    callbackSequence,metadataCallbackSequence,prefetchProven);
+                requests.put(key,request);
+                while(requests.size()>64)requests.remove(requests.keySet().iterator().next());
+            }
+            if(recordUiActionCandidate(request))
+                NativeCurrentSong.publishActiveUiActionCandidateChange();
             return request;
         }
 
@@ -279,6 +389,7 @@ final class NativeCurrentSong {
                         ||request.mediaSession.get()!=session)continue;
                 iterator.remove();
             }
+            clearUiActionCandidatesForSession(session);
         }
     }
 
@@ -381,7 +492,7 @@ final class NativeCurrentSong {
 
     static final class State {
         final Snapshot song;
-        final String publisherTrackId,uiActionPublisherTrackId;
+        final String publisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
         final boolean signedIn,versionStatusRefreshing,sessionSuspended;
         final long revision,ownerEpoch,stateSequence,publisherTrackIdOwnerEpoch;
@@ -412,19 +523,8 @@ final class NativeCurrentSong {
                 String connectionStatus,String playbackStatus,boolean signedIn,
                 boolean versionStatusRefreshing,long revision,long ownerEpoch,
                 long stateSequence,long publisherTrackIdOwnerEpoch,boolean sessionSuspended) {
-            this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
-                playbackStatus,signedIn,versionStatusRefreshing,revision,ownerEpoch,
-                stateSequence,publisherTrackIdOwnerEpoch,sessionSuspended,null);
-        }
-
-        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
-                String connectionStatus,String playbackStatus,boolean signedIn,
-                boolean versionStatusRefreshing,long revision,long ownerEpoch,
-                long stateSequence,long publisherTrackIdOwnerEpoch,boolean sessionSuspended,
-                String uiActionPublisherTrackId) {
             this.song=song;
             this.publisherTrackId=publisherTrackId;
-            this.uiActionPublisherTrackId=uiActionPublisherTrackId;
             this.versionStatus=versionStatus;
             this.versionFailure=versionFailure;
             this.connectionStatus=connectionStatus;
@@ -448,7 +548,7 @@ final class NativeCurrentSong {
             return exact!=null?exact:metadata;
         }
 
-        /** UI/admin actions only. Audio and grant paths must continue using strict publicTrackId(). */
+        /** UI/admin actions may use a current-revision FileInfo request ID; audio stays strict. */
         String uiActionPublicTrackId() {
             if(song==null||revision!=song.revision)return null;
             String exact=publisherTrackId!=null&&publisherTrackIdOwnerEpoch==ownerEpoch
@@ -457,7 +557,8 @@ final class NativeCurrentSong {
             if(exact!=null&&metadata!=null&&!exact.equals(metadata))return null;
             if(exact!=null)return exact;
             if(metadata!=null)return metadata;
-            return NativeYandexTrackLink.publicTrackId(uiActionPublisherTrackId);
+            return PublisherFileInfoRevisionCorrelation.uiActionPublicTrackIdForRevision(
+                revision,ownerEpoch,System.currentTimeMillis());
         }
 
         boolean hasPublisherIdentity() {
@@ -495,9 +596,9 @@ final class NativeCurrentSong {
         String versionLabel() {
             if(song==null)return "";
             if(!signedIn)return "Войдите, чтобы проверить версию песни CELIKOM";
-            // Missing exact Publisher identity means that the song is still being
-            // correlated. It is not a failed presence/API check.
-            if(!hasPublisherIdentity())
+            // Missing UI action identity means that the song is still being correlated.
+            // State.publicTrackId() remains strict for audio/grant identity.
+            if(uiActionPublicTrackId()==null)
                 return "Определяем песню для проверки версии CELIKOM…";
             if(versionStatusRefreshing)return "Проверяем наличие версии CELIKOM…";
             if("none".equals(versionStatus))return "Версия песни CELIKOM ещё не загружена";
@@ -518,8 +619,21 @@ final class NativeCurrentSong {
         }
     }
 
+    private static volatile java.lang.ref.WeakReference<NativeCurrentSong> activeUiActionState;
+
     private final CopyOnWriteArrayList<Observer> observers=new CopyOnWriteArrayList<>();
     private Snapshot current;
+
+    NativeCurrentSong() {
+        activeUiActionState=new java.lang.ref.WeakReference<>(this);
+        PublisherFileInfoRevisionCorrelation.clearUiActionCandidates();
+    }
+
+    private static void publishActiveUiActionCandidateChange() {
+        java.lang.ref.WeakReference<NativeCurrentSong> active=activeUiActionState;
+        NativeCurrentSong state=active==null?null:active.get();
+        if(state!=null)state.publish();
+    }
     private long revision;
     private long ownerEpoch;
     private long stateSequence;
@@ -556,12 +670,6 @@ final class NativeCurrentSong {
     private long publisherTrackIdRevision=-1L;
     private long publisherTrackIdOwnerEpoch=-1L;
 
-    // UI/admin-only FileInfo request ID. Never consumed by audio grants or source routing.
-    private String uiActionPublisherTrackId;
-    private long uiActionPublisherTrackIdRevision=-1L;
-    private long uiActionPublisherTrackIdOwnerEpoch=-1L;
-    private boolean uiActionPublisherTrackIdConflicted;
-
     void observe(Metadata metadata) {
         observe(metadata,false);
     }
@@ -572,11 +680,13 @@ final class NativeCurrentSong {
     }
 
     private void observe(Metadata metadata,boolean forceNewSession) {
-        boolean changed=false;
+        boolean changed=false,clearUiCandidates=false;
+        long currentOwnerEpoch;
         synchronized(this) {
+            currentOwnerEpoch=ownerEpoch;
             if(metadata==null) {
+                clearUiCandidates=true;
                 if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null
-                        ||uiActionPublisherTrackId!=null||uiActionPublisherTrackIdConflicted
                         ||sessionSuspended) {
                     current=null;
                     playbackStatus="unknown";
@@ -586,7 +696,6 @@ final class NativeCurrentSong {
                     sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
-                    clearUiActionPublisherTrackIdLocked();
                     revision++;
                     changed=true;
                 }
@@ -612,11 +721,13 @@ final class NativeCurrentSong {
                     if(forceNewSession)sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
-                    clearUiActionPublisherTrackIdLocked();
+                    clearUiCandidates=true;
                     changed=true;
                 }
             }
         }
+        if(clearUiCandidates)
+            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(currentOwnerEpoch);
         if(changed)publish();
     }
 
@@ -634,13 +745,9 @@ final class NativeCurrentSong {
                 &&publisherTrackIdOwnerEpoch==ownerEpoch;
         String exactPublisherId=exactPublisherTrackId?publisherTrackId:null;
         long exactPublisherOwnerEpoch=exactPublisherTrackId?publisherTrackIdOwnerEpoch:-1L;
-        String uiActionId=current!=null
-                &&uiActionPublisherTrackIdRevision==current.revision
-                &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch
-                &&!uiActionPublisherTrackIdConflicted?uiActionPublisherTrackId:null;
         return new State(current,exactPublisherId,versionStatus,versionFailure,
             connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision,
-            ownerEpoch,stateSequence,exactPublisherOwnerEpoch,sessionSuspended,uiActionId);
+            ownerEpoch,stateSequence,exactPublisherOwnerEpoch,sessionSuspended);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -664,49 +771,6 @@ final class NativeCurrentSong {
         }
         if(changed)publish();
         return true;
-    }
-
-    /**
-     * Store the public ID from the original FileInfo API request for UI/admin actions only.
-     * The selected MediaSession snapshot and owner epoch pin it; the strict audio join is
-     * deliberately untouched and this ID never grants audio admission.
-     */
-    boolean setUiActionPublisherTrackId(Snapshot pinned,String fileInfoTrackId,long ownerEpoch) {
-        String publicId=NativeYandexTrackLink.publicTrackId(fileInfoTrackId);
-        if(pinned==null||ownerEpoch<0L||publicId==null)return false;
-        boolean changed=false,accepted=false;
-        synchronized(this) {
-            if(this.ownerEpoch!=ownerEpoch||!matchesCurrentSnapshotLocked(pinned))return false;
-            String exact=publisherTrackIdRevision==pinned.revision
-                    &&publisherTrackIdOwnerEpoch==ownerEpoch
-                ?NativeYandexTrackLink.publicTrackId(publisherTrackId):null;
-            String metadata=NativeYandexTrackLink.publicTrackId(current.metadataPublisherTrackId);
-            if((exact!=null&&!exact.equals(publicId))
-                    ||(metadata!=null&&!metadata.equals(publicId)))return false;
-            if(uiActionPublisherTrackIdConflicted
-                    &&uiActionPublisherTrackIdRevision==pinned.revision
-                    &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch)return false;
-            if(uiActionPublisherTrackId!=null
-                    &&uiActionPublisherTrackIdRevision==pinned.revision
-                    &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch
-                    &&!uiActionPublisherTrackId.equals(publicId)) {
-                uiActionPublisherTrackId=null;
-                uiActionPublisherTrackIdConflicted=true;
-                changed=true;
-            } else {
-                changed=!Objects.equals(uiActionPublisherTrackId,publicId)
-                    ||uiActionPublisherTrackIdRevision!=pinned.revision
-                    ||uiActionPublisherTrackIdOwnerEpoch!=ownerEpoch
-                    ||uiActionPublisherTrackIdConflicted;
-                uiActionPublisherTrackId=publicId;
-                uiActionPublisherTrackIdRevision=pinned.revision;
-                uiActionPublisherTrackIdOwnerEpoch=ownerEpoch;
-                uiActionPublisherTrackIdConflicted=false;
-                accepted=true;
-            }
-        }
-        if(changed)publish();
-        return accepted;
     }
 
     /** Roll back only the exact ID/revision/owner tuple after a failed post-bind recheck. */
@@ -739,20 +803,16 @@ final class NativeCurrentSong {
 
     /** Drop captured public IDs when the owner session generation changes. */
     void invalidatePublisherTrackIdForOwnerEpoch(long currentOwnerEpoch) {
-        boolean changed=false;
+        boolean changed=false,clearUiCandidates;
         synchronized(this) {
+            clearUiCandidates=currentOwnerEpoch<0L||this.ownerEpoch!=currentOwnerEpoch;
             if(publisherTrackId!=null
                     &&(currentOwnerEpoch<0L||publisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
                 clearPublisherTrackIdLocked();
                 changed=true;
             }
-            if((uiActionPublisherTrackId!=null||uiActionPublisherTrackIdConflicted)
-                    &&(currentOwnerEpoch<0L
-                        ||uiActionPublisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
-                clearUiActionPublisherTrackIdLocked();
-                changed=true;
-            }
         }
+        if(clearUiCandidates)PublisherFileInfoRevisionCorrelation.clearUiActionCandidates();
         if(changed)publish();
     }
 
@@ -790,13 +850,6 @@ final class NativeCurrentSong {
         publisherTrackId=null;
         publisherTrackIdRevision=-1L;
         publisherTrackIdOwnerEpoch=-1L;
-    }
-
-    private void clearUiActionPublisherTrackIdLocked() {
-        uiActionPublisherTrackId=null;
-        uiActionPublisherTrackIdRevision=-1L;
-        uiActionPublisherTrackIdOwnerEpoch=-1L;
-        uiActionPublisherTrackIdConflicted=false;
     }
 
     /** Record positive presence only after the existing signed grant was accepted. */
@@ -1030,11 +1083,12 @@ final class NativeCurrentSong {
     void setOwnerEpoch(long value) {
         if(value<0L)value=0L;
         boolean changed=false;
+        long previousOwnerEpoch=-1L;
         synchronized(this) {
             if(ownerEpoch!=value) {
+                previousOwnerEpoch=ownerEpoch;
                 ownerEpoch=value;
                 clearPublisherTrackIdLocked();
-                clearUiActionPublisherTrackIdLocked();
                 clearSignedGrantApprovalLocked();
                 versionStatus="unknown";
                 versionFailure="";
@@ -1042,12 +1096,18 @@ final class NativeCurrentSong {
                 changed=true;
             }
         }
-        if(changed)publish();
+        if(changed) {
+            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(previousOwnerEpoch);
+            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(value);
+            publish();
+        }
     }
 
     void setSignedIn(boolean value) {
-        boolean changed=false;
+        boolean changed=false,clearUiCandidates=false;
+        long currentOwnerEpoch;
         synchronized(this) {
+            currentOwnerEpoch=ownerEpoch;
             if(signedIn!=value) {
                 signedIn=value;
                 if(!value) {
@@ -1056,11 +1116,13 @@ final class NativeCurrentSong {
                     versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
-                    clearUiActionPublisherTrackIdLocked();
+                    clearUiCandidates=true;
                 }
                 changed=true;
             }
         }
+        if(clearUiCandidates)
+            PublisherFileInfoRevisionCorrelation.clearUiActionCandidatesForOwnerEpoch(currentOwnerEpoch);
         if(changed)publish();
     }
 

@@ -139,26 +139,32 @@ public final class NativeCurrentSongTest {
             "93",null,182000L,"Song UI","Artist UI","Album UI"));
         uiActionState.setSignedIn(true);
         NativeCurrentSong.Snapshot uiActionSong=uiActionState.snapshot();
-        check(uiActionState.setUiActionPublisherTrackId(
-                uiActionSong,"9876543210123",51L),
-            "FileInfo public ID is captured for UI/admin on the exact current MediaSession revision");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiRequests=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object uiSession=new Object();
+        long uiNow=System.currentTimeMillis();
+        uiRequests.recordAndGet("ui-action-a","9876543210123",uiSession,51L,
+            1L,uiActionSong.revision,1L,1L,uiNow,false);
         check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
                 &&uiActionState.state().publicTrackId()==null
                 &&uiActionState.publisherTrackIdForRevision(uiActionSong.revision,51L)==null,
-            "UI/admin ID is available to the panel but never becomes strict audio Publisher Track ID");
-        check(!uiActionState.setUiActionPublisherTrackId(uiActionSong,"93",51L)
-                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
+            "FileInfo public ID is available to UI/admin but never becomes strict audio Publisher Track ID");
+        uiRequests.recordAndGet("ui-action-short","93",uiSession,51L,
+            1L,uiActionSong.revision,2L,1L,System.currentTimeMillis(),false);
+        check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
             "internal MediaSession ID 93 is rejected and cannot replace the public UI ID");
         uiActionState.observe(NativeCurrentSong.Metadata.from(
             "94",null,182000L,"Song UI next","Artist UI","Album UI"));
-        check(uiActionState.state().uiActionPublicTrackId()==null
-                &&!uiActionState.setUiActionPublisherTrackId(
-                    uiActionSong,"1111111111111",51L),
+        check(uiActionState.state().uiActionPublicTrackId()==null,
+            "a new song revision clears the previous UI/admin ID");
+        uiRequests.recordAndGet("ui-action-late","1111111111111",uiSession,51L,
+            1L,uiActionSong.revision,3L,1L,System.currentTimeMillis(),false);
+        check(uiActionState.state().uiActionPublicTrackId()==null,
             "late FileInfo ID from the previous song cannot affect the next revision");
         NativeCurrentSong.Snapshot uiActionNext=uiActionState.snapshot();
-        check(uiActionState.setUiActionPublisherTrackId(
-                uiActionNext,"1111111111111",51L)
-                &&"1111111111111".equals(uiActionState.state().uiActionPublicTrackId()),
+        uiRequests.recordAndGet("ui-action-next","1111111111111",uiSession,51L,
+            2L,uiActionNext.revision,4L,2L,System.currentTimeMillis(),false);
+        check("1111111111111".equals(uiActionState.state().uiActionPublicTrackId()),
             "the next song receives only its own FileInfo public ID");
         uiActionState.setOwnerEpoch(52L);
         check(uiActionState.state().uiActionPublicTrackId()==null,
@@ -169,11 +175,15 @@ public final class NativeCurrentSongTest {
         uiConflictState.observe(NativeCurrentSong.Metadata.from(
             "95",null,182000L,"Song conflict","Artist","Album"));
         NativeCurrentSong.Snapshot uiConflictSong=uiConflictState.snapshot();
-        check(uiConflictState.setUiActionPublisherTrackId(
-                uiConflictSong,"2222222222222",61L)
-                &&!uiConflictState.setUiActionPublisherTrackId(
-                    uiConflictSong,"3333333333333",61L)
-                &&uiConflictState.state().uiActionPublicTrackId()==null,
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiConflictRequests=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        Object conflictSession=new Object();
+        long conflictNow=System.currentTimeMillis();
+        uiConflictRequests.recordAndGet("ui-conflict-a","2222222222222",conflictSession,61L,
+            1L,uiConflictSong.revision,1L,1L,conflictNow,false);
+        uiConflictRequests.recordAndGet("ui-conflict-b","3333333333333",conflictSession,61L,
+            1L,uiConflictSong.revision,2L,1L,System.currentTimeMillis(),false);
+        check(uiConflictState.state().uiActionPublicTrackId()==null,
             "conflicting FileInfo IDs for one song revision fail closed");
 
         NativeCurrentSong uiUriState=new NativeCurrentSong();
@@ -182,10 +192,12 @@ public final class NativeCurrentSongTest {
             "96","https://music.yandex.ru/track/4444444",182000L,
             "Song URI","Artist","Album"));
         NativeCurrentSong.Snapshot uiUriSong=uiUriState.snapshot();
-        check(!uiUriState.setUiActionPublisherTrackId(
-                uiUriSong,"5555555555555",71L)
-                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId()),
-            "FileInfo UI ID cannot override a conflicting canonical Yandex URI ID");
+        NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiUriRequests=
+            new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
+        uiUriRequests.recordAndGet("ui-uri","5555555555555",new Object(),71L,
+            1L,uiUriSong.revision,1L,1L,System.currentTimeMillis(),false);
+        check("4444444".equals(uiUriState.state().uiActionPublicTrackId()),
+            "canonical Yandex URI ID takes priority over a conflicting FileInfo UI candidate");
 
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
