@@ -19,6 +19,7 @@ ALLOWED={
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java",
     "android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py",
+    "android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs",
     "android/native-yandex-hooklab/ci/test_a1_393_presence_state_ui_stability.py",
     "android/native-yandex-hooklab/ci/test_a1_495_status.py",
     "android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts",
