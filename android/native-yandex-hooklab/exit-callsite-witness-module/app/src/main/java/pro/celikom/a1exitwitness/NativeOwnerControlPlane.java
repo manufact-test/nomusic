@@ -888,7 +888,7 @@ final class NativeOwnerControlPlane {
     /** Pin a one-tap request to the exact current MediaSession snapshot. */
     void requestTrack(String input,String artist,String title,
             java.util.function.BooleanSupplier stillCurrent,Status callback) {
-        String trackId=NativeYandexTrackLink.publicTrackId(input);
+        String trackId=NativeYandexTrackLink.trackId(input);
         if(trackId==null || !safeLabel(artist) || !safeLabel(title)) {
             if(callback!=null)callback.done("invalid_track_request");
             return;
@@ -1121,7 +1121,7 @@ final class NativeOwnerControlPlane {
     /** Extension-parity song report to the same support inbox; no raw diagnostics. */
     void customerSupportSong(String message,String suppliedTrack,String category,
             CustomerData callback) {
-        String trackId=NativeYandexTrackLink.publicTrackId(suppliedTrack);
+        String trackId=NativeYandexTrackLink.trackId(suppliedTrack);
         if(trackId==null || !java.util.Arrays.asList(
                 "not_replacing","wrong_version","audio_issue","other").contains(category)
                 || message==null || message.trim().length()<3
@@ -1157,11 +1157,7 @@ final class NativeOwnerControlPlane {
             String category,NativeCurrentSong.State songState,
             java.util.function.BooleanSupplier stillCurrent,
             CustomerData callback) {
-        boolean exactSnapshot=song!=null&&songState!=null&&songState.song!=null
-            &&songState.song.revision==song.revision
-            &&songState.song.id.equals(song.id);
-        String trackId=exactSnapshot
-            ?NativeYandexTrackLink.publicTrackId(songState.publicTrackId()):null;
+        String trackId=song==null?null:NativeYandexTrackLink.trackId(song.id);
         if(trackId==null||song==null||!safeLabel(song.title)||!safeLabel(song.artist)
                 ||!safeLabel(song.album)
                 ||!java.util.Arrays.asList(
