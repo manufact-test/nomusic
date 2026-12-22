@@ -1,4 +1,20 @@
-## RELEASE RECORD — 22.12.2026: CELIKOM 100.7 published to Stable; HONOR 50 OTA pending
+## CURRENT HANDOFF — 22.12.2026: A1-506 UI/status regression + public Yandex Track ID
+
+- Current public Stable remains CELIKOM **100.7 / Android 24025635**; exact signed APK SHA-256 `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`. No new candidate/build/publication in A1-506.
+- Owner reports false «доступна для подмены» statuses with disabled Suggest/Upload in 100.7; also requires correct public Yandex Track ID in admin and strict rejection of internal MediaSession ID `93`.
+- UI/status behavior target: owner-selected 24025565 source tree at commit `5ea054478b7e5c360002f9853a290a8d5a584afd`. This is not the same identifier as the separate 100.2 release `24025630`.
+- 100.7 code source commit: `c87fea3401260a3cfb1faf58277357d4d6d056bc`; current main was `ce0cb8fe8d17e54f4153096fd16fd7220984a3b7` before A1-506 doc-only commits.
+- Suspected regression in c87fea3: removed the age/REQUEST_TTL_MS check from UiActionCandidate; current UI status consumes uiActionPublicTrackId while action eligibility still requires strict publicTrackId/publisher match. A stale/unbound FileInfo candidate can therefore make status and button state disagree. Confirm with focused regression tests; do not state as runtime-proven from the 100.6 TXT.
+- Owner diagnostic `CELIKOM-A1-Diagnostics-1797956381682.txt` reports `V24025634`, not 100.7; 10/10 `NO_EXACT_PRODUCER_WITNESS`, 11 `WITNESS_STORED_WEAK`, no `EXACT_CURRENT_SOURCE_HANDOFF`, strict join unavailable/stale. Keep this as historical 100.6 evidence.
+- Detailed implementation plan, exact methods, test matrix, frozen scope and release gates: `docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md`.
+- No full rollback. No unbound FileInfo ID, title/duration/time heuristic or short ID may become a public identity. Preserve current public-ID guard and fail closed without exact proof.
+- No changes to audio core, FileInfo network/strict join, Start/Stop, My Wave, server/admin schema, OTA updater, Windows or MAIN/GOLD `24025620`.
+- All source/tests in main. Next expected candidate only after green checks and ledger review: `24025636 / 100.8`. Owner signs through the existing «нот»/Main workflow; then protected approval, Floki root publication, exact external HTTPS/hash verification and in-app OTA on existing HONOR 50. No manual APK/uninstall/data clear.
+- A1-506 handoff changed docs only; no source/APK/Stable/Floki mutation.
+
+---
+
+## HISTORICAL RELEASE RECORD — 22.12.2026: CELIKOM 100.7 published to Stable; pre-A1-506 status
 
 - Current public Stable: CELIKOM **100.7** / Android `24025635`.
 - Exact signed APK SHA-256: `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`; size **72,540,198 bytes**. Package `pro.celikom.yandex.nativeclonelab`; persistent owner signer unchanged; install mode `UPDATE_EXISTING`.
