@@ -2,7 +2,7 @@ name: CELIKOM A1-497 exact owner APK prepublication verification
 # Only an exact signed/reverified candidate selector update starts this non-public job.
 on:
   push:
-    branches: [feature/android-main-update-center-20261220]
+    branches: [main]
     paths:
       - '.github/release/android-a1-497-owner-stage.json'
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 jobs:
   verify-candidate:
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -40,7 +40,7 @@ jobs:
           with urllib.request.urlopen(req,timeout=25) as response:
               run=json.load(response)
           assert run['status']=='completed' and run['conclusion']=='success','SOURCE_BUILD_NOT_SUCCESS'
-          assert run['head_branch']=='feature/android-main-update-center-20261220'
+          assert run['head_branch']=='main'
           assert run['head_sha']==data['source_commit'] and run['run_attempt']==data['attempt'],'SOURCE_COMMIT_INVALID'
           assert run['head_repository']['full_name']=='manufact-test/nomusic','SOURCE_REPO_INVALID'
           assert run['path'].split('@')[0]=='.github/workflows/android-a1-497-owner-private.yml','SOURCE_WORKFLOW_INVALID'
