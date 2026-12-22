@@ -11,6 +11,16 @@
 - **Device acceptance pending:** HONOR 50 was last confirmed on 100.4 / `24025632`. Owner must update only via CELIKOM's in-app updater. No standalone APK/manual installation. Do not claim OTA/audio/runtime acceptance until the owner confirms.
 - A1-502 includes the ID/status correction and three UI fixes. Previous unaccepted UI changes remain in the batch for owner verification. Strict FileInfo correlation and audio engine untouched. MAIN/GOLD `24025620`, Stop/Start, My Wave, source switching and Windows untouched. Source branch is not yet merged into `main`; wait for device acceptance before closeout.
 
+
+### Repository/source state and next-chat instruction
+
+- A1-502 source branch: `feature/android-main-update-center-20261220`, HEAD `2c16d69929a2839f97a7e3877b919cde05c72e6d`; exact APK source commit `c83d2b92354864b0d25ffac4d9133618ef79851e`.
+- PR [#165](https://github.com/manufact-test/nomusic/pull/165) is closed without merge; PR [#164](https://github.com/manufact-test/nomusic/pull/164) is closed without merge (Draft). Do not treat A1-502 as merged into `main`; do not reopen/merge/cherry-pick without the owner's explicit decision.
+- The current conversation confirms public 100.5 publication, but does not confirm installation on HONOR 50. Last explicitly device-confirmed version remains 100.4 / `24025632`.
+- The next chat must read `README.md`, `docs/android/NEXT-CHAT.md`, the A1-502 and A1-501 handoffs, A1-497 updater/root-gate documents, and this ledger; then wait for the owner to send the next correction batch. No code changes, build, OTA or server publication before that batch arrives.
+
+---
+
 ---
 
 ## LATEST FOLLOW-UP — 22.12.2026: CELIKOM 100.4 installed; post-OTA regression diagnosed

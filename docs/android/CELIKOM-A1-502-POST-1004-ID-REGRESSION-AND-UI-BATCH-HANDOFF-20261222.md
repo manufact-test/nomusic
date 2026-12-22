@@ -1,31 +1,32 @@
-## LATEST STATUS — 22.12.2026: A1-502 100.5 published; device OTA acceptance pending
+## LATEST HANDOFF — 22.12.2026: CELIKOM 100.5 опубликована; следующий чат ждёт правки владельца
 
-**Current public stable:** CELIKOM 100.5 / Android `24025633`  
-**Previous device-confirmed version:** 100.4 / `24025632`  
-**A1-502 source commit:** `c83d2b92354864b0d25ffac4d9133618ef79851e` on `feature/android-main-update-center-20261220`.
+**Сейчас:** публичный Stable — CELIKOM 100.5 / Android `24025633`. Точный APK SHA-256 `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`, размер 72 540 198 байт, пакет и подпись владельца сохранены, `UPDATE_EXISTING`.
 
-### Exact release evidence
+- Build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS; независимая проверка APK [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS.
+- Owner approval [51046670525](https://github.com/manufact-test/nomusic/actions/runs/51046670525), attempt 2 — SUCCESS.
+- Floki root publication [51051181979](https://github.com/manufact-test/nomusic/actions/runs/51051181979), attempt 2 — SUCCESS. Stable feed и обе публичные APK-ссылки проверены с Floki по HTTPS; точные SHA и размер совпали.
+- Stable feed: `https://celikom.com/updates/android/a1-stable.json`. Immutable APK: `https://celikom.com/releases/android/a1/24025633-228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11.apk`. Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- Maintenance request возвращён в no-op; commit `984bdfb6be7f7793a9e5b2b68e844a82697221b2`, run [51051862687](https://github.com/manufact-test/nomusic/actions/runs/51051862687) SUCCESS.
 
-- Signed APK SHA-256: `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; size **72,540,198 bytes**; package `pro.celikom.yandex.nativeclonelab`; existing owner signer; `UPDATE_EXISTING`.
-- Source build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS; independent exact-APK verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS.
-- Protected owner approval [51046670525](https://github.com/manufact-test/nomusic/actions/runs/51046670525), attempt 2, SUCCESS; reviewer `manufact-test`, environment `android-stable-production`.
-- Floki root publication [51051181979](https://github.com/manufact-test/nomusic/actions/runs/51051181979), attempt 2, SUCCESS. Root independently checked approval event, exact request/source/SHA, root-origin private HTTPS receipt, signer and APK bytes. Root verifier was updated from installed blob `dcd5420d5470c254f584adefdb50863847f83422` to reviewed `ce57d9fec770cf58ce6482ca0a4ccd7336eb77a8` because the former rejected friendly manifest versionName `100.5`.
-- Published stable JSON, immutable APK and generic APK were externally fetched over HTTPS by the Floki root script and matched exact SHA/size. Final log marker: `A1_502_1005_STABLE_PUBLICATION_AND_EXTERNAL_HTTPS_SHA_VERIFIED`.
-- The first root attempt found that CI02's isolated spool was not the Floki root spool. The same unchanged signed artifact was staged on CI01; no rebuild or re-sign was performed. Root precheck then passed.
-- Floki maintenance request restored to safe no-op; commit `984bdfb6be7f7793a9e5b2b68e844a82697221b2`, run [51051862687](https://github.com/manufact-test/nomusic/actions/runs/51051862687) SUCCESS.
+### Следующий чат — только ознакомление и ожидание
 
-### Current state and next step
+Владелец пришлёт новый пакет правок в следующем чате. Сначала прочитать README и перечисленные в `docs/android/NEXT-CHAT.md` документы, проверить текущие ветки и PR, затем **ждать**. Не менять код, не собирать APK, не запускать OTA/Floki-публикацию и не задавать вопросы о правках до их получения.
 
-- Stable feed: `https://celikom.com/updates/android/a1-stable.json`.
-- Stable APK SHA is `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; size 72,540,198 bytes.
-- The user has **not yet confirmed the HONOR 50 OTA**. The device was last confirmed on 100.4 / `24025632`. Test only through the existing app: CELIKOM → Обновления → Проверить обновления → Скачать и установить. No separate APK, manual install, uninstall or data clearing.
-- After OTA, verify app version/account/data, the song previously represented by internal ID `93`, metadata-only/unindexed song title and artist, proposal/public Yandex link ID, update-ready message, footer label, and collapsed notification actions. Keep audio/runtime claims pending until actually tested.
-- All three UI changes and the ID/status correction are in this batch. Strict FileInfo producer/revision correlation, audio engine, decoders, Stop/Start, My Wave, source switching, MAIN/GOLD `24025620`, and Windows pipeline remain protected.
-- Source remains on `feature/android-main-update-center-20261220`; no merge into `main` has been made. Wait for device acceptance before source closeout or another build.
+### GitHub/source state
+
+- A1-502 branch: `feature/android-main-update-center-20261220`, HEAD `2c16d69929a2839f97a7e3877b919cde05c72e6d`; APK source commit `c83d2b92354864b0d25ffac4d9133618ef79851e`.
+- PR [#165](https://github.com/manufact-test/nomusic/pull/165) закрыт без merge; PR [#164](https://github.com/manufact-test/nomusic/pull/164) закрыт без merge (Draft). A1-502 не считать влитым в `main`; ничего не переоткрывать/мержить/cherry-pick'ать без отдельного решения владельца.
+- В текущей переписке подтверждена публикация 100.5, но не подтверждена установка 100.5 на HONOR 50. Последняя явно подтверждённая версия устройства — 100.4 / `24025632`. Не выдумывать результат OTA; сейчас это не задача следующего чата.
+
+### Защищённые границы
+
+Короткий внутренний MediaSession ID (например, `93`) не является публичным Yandex Track ID. Не использовать его для API/предложений/ссылок. Не ослаблять strict FileInfo producer/revision correlation. MAIN/GOLD `24025620`, audio engine, decoders, Stop/Start, My Wave, source switching, server logic и Windows pipeline не трогать без прямого указания владельца.
 
 ---
 
-# CELIKOM A1-502 — post-100.4 ID regression and Android UI batch handoff
+---
+
+# HISTORICAL DIAGNOSTIC HANDOFF — CELIKOM A1-502 post-100.4 ID regression and Android UI batch
 
 **Date:** 22.12.2026  
 **Repository:** `manufact-test/nomusic`  
