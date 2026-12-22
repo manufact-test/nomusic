@@ -70,6 +70,12 @@ jobs:
         with:
           node-version: '24'
       - uses: android-actions/setup-android@v4
+      - name: Rehearse exact main 100.6 prebuild gate (no APK)
+        env:
+          CELIKOM_A1_EXPECTED_BRANCH: main
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025634'
+          CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
+        run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)
         run: |
           set -Eeuo pipefail
