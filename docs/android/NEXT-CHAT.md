@@ -1,17 +1,18 @@
-## LATEST HANDOFF — 22.12.2026 · A1-506: восстановить UI/status 24025565 и исправить публичный Track ID
+## LATEST HANDOFF — 22.12.2026 · A1-506 source fix passed; owner signing and HONOR 50 OTA pending
 
 **Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md).
 
-- Public Stable уже опубликован: **CELIKOM 100.7 / Android 24025635**. APK SHA-256 `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`; build 51124676484, protected approval 51129145682, Floki publication 51130795471 — SUCCESS.
-- Кодовая основа 100.7: `c87fea3401260a3cfb1faf58277357d4d6d056bc`. Проверенный main до A1-506 documentation update: `ce0cb8fe8d17e54f4153096fd16fd7220984a3b7`.
-- Владелец сообщает о регрессии 100.7: часть песен ошибочно получает статус «доступна для подмены», но Suggest / Upload неактивны. Отдельная цель — передавать правильный публичный Yandex Track ID в admin, никогда не отправлять внутренний MediaSession ID `93`.
-- Последний точный source-state для восстановления кнопок/status, указанный владельцем: **24025565**, дерево commit `5ea054478b7e5c360002f9853a290a8d5a584afd`. Не путать его с release 100.2 / `24025630`; не делать полный rollback.
-- Приложенный `CELIKOM-A1-Diagnostics-1797956381682.txt` содержит `V24025634` (100.6), поэтому не считать его runtime-диагностикой 100.7. Он показывает 10/10 `NO_EXACT_PRODUCER_WITNESS`, 11 `WITNESS_STORED_WEAK`, 0 `EXACT_CURRENT_SOURCE_HANDOFF`, strict join unavailable/stale.
-- Проверяемая source-level причина: commit `c87fea3` удалил TTL из UI FileInfo candidate; долгоживущий unbound candidate используется в UI status, хотя native action eligibility требует строгую identity. Подробный разбор и точный план исправления — в A1-506 handoff.
-- Следующий чат: прочитать A1-506, сверить diff 24025565 ↔ 100.7, доказать регрессию тестом, сделать минимальный патч и source-only tests. **Не трогать** audio core, FileInfo network/strict join, Start/Stop, My Wave, сервер, OTA updater, Windows и MAIN/GOLD `24025620`.
-- Только main. После зелёных тестов владелец запускает привычный «нот»/Main signing flow. Следующий кандидат — `24025636 / 100.8` только после проверки ledger. Затем protected approval → Floki root publication → HTTPS/hash verification → обычное in-app OTA на HONOR 50. Ручной APK, uninstall и очистка данных запрещены.
-- В этом handoff изменена только документация: source, APK, Stable feed и Floki не менялись.
+- Current Public Stable remains **CELIKOM 100.7 / Android 24025635**. No new APK or Stable publication was created.
+- A1-506 source fix is in `main`; source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
+- Unbound FileInfo UI candidates no longer become public IDs. Suggest/Upload/admin/notification actions require the source-bound public Yandex Track ID or canonical current-song Yandex URI ID. Internal MediaSession ID `93` remains internal.
+- Metadata-only positive statuses without a source-bound public ID are hidden as UNKNOWN; NOT_INDEXED may still show NONE. «Вернуть оригинал» button, WebView action and native handler restored.
+- Source-only workflow [51145421360](https://github.com/manufact-test/nomusic/actions/runs/51145421360) **SUCCESS**: prebuild gate, source contracts, Java 17 compilation, JVM regressions and WebView integration.
+- Owner-private validation [51145421561](https://github.com/manufact-test/nomusic/actions/runs/51145421561) **SUCCESS**; `build-and-deliver` was **SKIPPED**. No APK, signing, protected promotion, Floki publication or OTA was performed.
+- No changes to audio core, FileInfo network/strict join, Start/Stop, My Wave, server/admin schema, OTA updater, Windows or MAIN/GOLD `24025620`.
+- Next: owner starts the existing Main signing flow through the habitual «нот»/owner workflow. Planned candidate is **24025636 / 100.8**, subject to the version ledger and workflow selectors. Then protected approval → Floki publication → exact HTTPS/hash/signer verification → in-app OTA on the existing HONOR 50.
+- No manual APK, uninstall or data clearing. Device acceptance remains pending; do not close A1-506 until the owner confirms the real OTA and provides fresh diagnostics.
 
+---
 ---
 
 ## HISTORICAL HANDOFF — 22.12.2026: CELIKOM 100.7 published; pre-A1-506 device gate
