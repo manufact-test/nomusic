@@ -229,16 +229,11 @@ public final class NativeCurrentSongTest {
             1L,uiUriSong.revision,1L,1L,System.currentTimeMillis(),false);
         check("93".equals(uiUriSong.id)
                 &&"4444444".equals(uiUriState.state().publicTrackId())
-                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId())
-                &&!uiUriState.state().hasPublisherIdentity(),
-            "MediaSession ID 93 stays internal; URI ID is public data but not a Publisher join");
+                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId()),
+            "MediaSession ID 93 stays internal while the canonical Yandex URI supplies the public ID");
         uiUriState.setVersionStatus(uiUriSong,"none");
-        check(!uiUriState.state().canSuggest()&&!uiUriState.state().canUpload(),
-            "canonical URI alone does not bypass the 100.2 source-bound action gate");
-        check(uiUriState.setPublisherTrackId(uiUriSong,"4444444",71L),
-            "exact current-source Publisher ID joins the canonical URI identity");
         check(uiUriState.state().canSuggest()&&uiUriState.state().canUpload(),
-            "the two contribution actions unlock after exact public Publisher join");
+            "canonical public URI identity can authorize actions for its exact current revision");
 
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
