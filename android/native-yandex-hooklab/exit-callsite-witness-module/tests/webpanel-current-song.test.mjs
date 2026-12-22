@@ -23,14 +23,13 @@ const htmlMatch = javaSource.match(
 assert.ok(htmlMatch, "Could not extract the actual ORIGINAL_HTML Java string");
 const originalHtml = JSON.parse(htmlMatch[1]);
 const primaryActionsIndex = originalHtml.indexOf('<div class="primary-actions"');
-const restoreActionIndex = originalHtml.indexOf('data-action="restore"');
 const uploadActionIndex = originalHtml.indexOf('data-action="add"');
-assert.ok(primaryActionsIndex >= 0 && restoreActionIndex > primaryActionsIndex
-  && uploadActionIndex > restoreActionIndex,
-  "Restore Original must remain between primary controls and Upload");
-assert.match(originalHtml, /data-action="restore">Вернуть оригинал<\/button>/);
-assert.match(script, /if\(a==="restore"\)\{send\("restore"\);return;\}/);
-assert.match(javaSource, /case "restore":\s*commands\.restore\(\);\s*snapshot\(\);/);
+const suggestActionIndex = originalHtml.indexOf('data-action="suggest"');
+assert.ok(primaryActionsIndex >= 0 && uploadActionIndex > primaryActionsIndex
+  && suggestActionIndex > uploadActionIndex,
+  "100.2 order: primary controls, Upload, then Suggest");
+assert.doesNotMatch(originalHtml, /data-action="restore"|Вернуть оригинал/,
+  "the removed Restore Original button must not be visible");
 const startup = script.slice(script.lastIndexOf('accountView("login");'));
 assert.equal(startup.includes('send("refresh-song")'), false,
   "WebPanel startup must hydrate the current snapshot without a presence request");
