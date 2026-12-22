@@ -1,15 +1,18 @@
-## LATEST HANDOFF — 22.12.2026: CELIKOM 100.7 published; HONOR 50 OTA pending
+## LATEST HANDOFF — 22.12.2026: 100.8 UI regression; corrected OTA target is 100.9
 
-**Read first:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
+**Read first:** `docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md`.
 
-- Public Stable: **100.7 / Android `24025635`**, signed APK SHA-256 `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`, size **72,540,198 bytes**.
-- Build from `main` commit `c87fea3401260a3cfb1faf58277357d4d6d056bc`: [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484) SUCCESS. Exact verification [51126185802](https://github.com/manufact-test/nomusic/actions/runs/51126185802), isolated staging [51126378145](https://github.com/manufact-test/nomusic/actions/runs/51126378145), protected owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682), Floki root publication [51130795471](https://github.com/manufact-test/nomusic/actions/runs/51130795471) — SUCCESS.
-- Root publication rechecked the root-origin private HTTPS receipt and authenticated GitHub owner approval. Stable manifest, immutable APK and generic APK were externally fetched; both APK URLs passed full SHA-256 and exact-size checks.
-- One-time maintenance request restored to safe no-op; [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS.
-- Stable feed: `https://celikom.com/updates/android/a1-stable.json`; immutable APK: `https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk`; generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
-- Next: real in-app OTA on the existing HONOR 50. Last documented device marker was `V24025634`; if unchanged, expected OTA is `24025634 → 24025635`. No manual APK, uninstall or data clearing.
-- A1-505 remains open until the owner confirms the OTA and supplies a fresh diagnostic. Do not infer functional acceptance from the green publication workflow.
-- MAIN/GOLD `24025620`, Windows and audio core were not changed by this release transport.
+- Public Stable 100.8 / Android `24025636` is published, but contains the obsolete visible «Вернуть оригинал» button. Do not install or present it as the corrected version.
+- Owner's exact UI baseline is CELIKOM 100.2 / `24025630` / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Current main `ORIGINAL_HTML` and `NATIVE_JS` match it: Start, Stop, Upload, Suggest; no Restore button or click handler.
+- Targeted source regression [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660) PASS. Owner-private validation [51165905127](https://github.com/manufact-test/nomusic/actions/runs/51165905127) PASS; build skipped on push, no 100.9 APK exists.
+- Direct Gradle run [51165420484](https://github.com/manufact-test/nomusic/actions/runs/51165420484) omitted the official pinned-XAPK private-target generator. The owner-private build generates ephemeral private target classes before Gradle and removes them afterwards; do not commit generated stubs.
+- Stale source-only run [51165422878](https://github.com/manufact-test/nomusic/actions/runs/51165422878) failed on a stale `24025635` input. Align active source gates and all current build pins to **100.9 / 24025637** before owner signing.
+- After source gates, owner starts [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml) on `main` → **Run workflow**. The private signed artifact is verified, staged to Floki, then published only after exact protected owner approval. Do not rebuild/re-sign between approval and publication.
+- Public publication must verify stable JSON, immutable APK and generic APK over HTTPS with exact version/SHA/size/signer; owner manual route remains protected. Restore one-time maintenance request to safe no-op afterwards.
+- Owner receives 100.9 only through the existing in-app Update Center on HONOR 50. No manual APK, uninstall or data clearing. Fresh device diagnostic and owner acceptance are required.
+
+---
+
 ---
 
 ## HISTORICAL HANDOFF — 22.12.2026: A1-501 / CELIKOM 100.4 published; pre-OTA snapshot (superseded)
