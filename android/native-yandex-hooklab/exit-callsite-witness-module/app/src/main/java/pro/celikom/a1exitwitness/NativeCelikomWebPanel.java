@@ -492,11 +492,9 @@ final class NativeCelikomWebPanel {
 
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
         if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
-        if(state.publisherTrackId!=null
-                &&state.publisherTrackIdOwnerEpoch!=state.ownerEpoch
-                &&!isPublicYandexTrackId(state.song.metadataPublisherTrackId))return null;
-        return isPublicYandexTrackId(state.publicTrackId())
-            ?state.publicTrackId():null;
+        String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
+            state.song,state.ownerEpoch);
+        return NativeCurrentSong.publicTrackIdForUi(state,sourcePublicTrackId,null);
     }
 
     /** Status/action-only ID tied to the already displayed revision. */
