@@ -194,13 +194,13 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         html = PANEL.split('private static final String ORIGINAL_HTML = "', 1)[1].split(
             '";\\n\\n    private static final String NATIVE_JS', 1
         )[0]
-        self.assertNotIn('data-action=\\\\"restore\\\\"', html)
+        self.assertNotIn(r'data-action=\"restore\"', html)
         self.assertNotIn("Вернуть оригинал", html)
-        upload = html.index('data-action=\\\\"add\\\\"')
-        suggest = html.index('data-action=\\\\"suggest\\\\"')
+        upload = html.index(r'data-action=\"add\"')
+        suggest = html.index(r'data-action=\"suggest\"')
         self.assertLess(upload, suggest)
-        self.assertIn('data-action=\\\\"start\\\\"', html)
-        self.assertIn('data-action=\\\\"stop\\\\"', html)
+        self.assertIn(r'data-action=\"start\"', html)
+        self.assertIn(r'data-action=\"stop\"', html)
 
     def test_existing_status_rules_still_control_both_actions(self):
         for status in ('"approved"', '"pending"', '"none"'):
