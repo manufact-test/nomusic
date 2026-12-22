@@ -485,18 +485,13 @@ final class NativeCelikomWebPanel {
         }
     }
 
-    /** A public Yandex /track/{id} key must not be a short MediaSession token. */
-    private static boolean isPublicYandexTrackId(String value) {
-        return NativeYandexTrackLink.isPublicTrackId(value);
-    }
-
-    // Only a source-bound Publisher ID or canonical Yandex Media URI ID is public here.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
-        if(state==null||state.song==null||state.revision!=state.song.revision)return null;
-        return state.publicTrackId();
+        if(state==null||state.song==null||state.revision!=state.song.revision
+                ||state.publisherTrackIdOwnerEpoch!=state.ownerEpoch)return null;
+        return state.publisherTrackId;
     }
 
-    /** Admin actions require the exact public ID bound to this current source revision. */
+    /** Status/action-only ID tied to the already displayed revision. */
     private String publisherForAction(NativeCurrentSong.Snapshot pinned) {
         if(pinned==null)return null;
         NativeCurrentSong.State state=songState.state();
@@ -504,7 +499,8 @@ final class NativeCelikomWebPanel {
                 ||state.revision!=pinned.revision
                 ||state.ownerEpoch!=control.ownerEpoch())return null;
         String exact=publisherTrackIdForState(state);
-        return isPublicYandexTrackId(exact)?exact:null;
+        return exact!=null?exact:windowPresence.publisherForStatus(
+            pinned.id,pinned.revision,state.ownerEpoch);
     }
 
     private boolean matchesPublisherForAction(NativeCurrentSong.Snapshot pinned,
@@ -542,7 +538,9 @@ final class NativeCelikomWebPanel {
         state=latest;
         song=state.song;
         publisherTrackId=publisherTrackIdForState(state);
-        if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;
+        if(publisherTrackId==null&&song!=null)
+            publisherTrackId=windowPresence.publisherForStatus(
+                song.id,state.revision,state.ownerEpoch);
         NativeWindowSongPresence.View presence=windowPresence.view();
         String displayedStatus=windowVersionStatus(state,presence);
         boolean refreshing=presence.refreshing
@@ -578,14 +576,11 @@ final class NativeCelikomWebPanel {
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
         }
-        long publisherTrackIdOwnerEpoch=publisherTrackId==null?-1L:
-            state.publisherTrackIdOwnerEpoch==state.ownerEpoch
-                ?state.publisherTrackIdOwnerEpoch:state.ownerEpoch;
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,
             "trackId",publisherTrackId==null?"":publisherTrackId,
-            "publisherTrackIdOwnerEpoch",publisherTrackIdOwnerEpoch,
+            "publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch,
             "revision",state.revision,
             "ownerEpoch",state.ownerEpoch,
             "stateSequence",state.stateSequence,
@@ -621,20 +616,17 @@ final class NativeCelikomWebPanel {
 
     private String windowVersionStatus(NativeCurrentSong.State state,
             NativeWindowSongPresence.View presence) {
-        if(presence==null)return "unknown";
-        String sourcePublicId=publisherTrackIdForState(state);
-        boolean exactSourceIdentity=isPublicYandexTrackId(sourcePublicId);
-        if(!exactSourceIdentity)
-            return NativeWindowSongPresence.statusForCurrentIdentity(presence,false);
-        // Keep a signed approval only when it is pinned to this exact public ID,
-        // revision and owner epoch; an unbound FileInfo candidate cannot reach here.
+        // The working source-bound Publisher status or accepted signed grant
+        // for THIS selected revision beats an independent metadata/numeric miss.
         boolean selected=state!=null&&state.song!=null&&state.signedIn
             &&state.revision==state.song.revision
             &&state.ownerEpoch==control.ownerEpoch();
         return NativeWindowSongPresence.selectedVersionStatus(
-            presence.status,state.versionStatus,
-            selected&&!state.versionStatusRefreshing,
-            selected&&songState.hasSignedGrantApproval(state.song,state.ownerEpoch));
+            presence.status,state==null?"unknown":state.versionStatus,
+            selected&&state.hasPublisherIdentity()
+                &&!state.versionStatusRefreshing,
+            selected&&songState.hasSignedGrantApproval(
+                state.song,state.ownerEpoch));
     }
 
     private boolean canSuggestWindow(NativeCurrentSong.State state,String status,
@@ -876,10 +868,6 @@ final class NativeCelikomWebPanel {
             case "stop":
                 ++manualModeActionGeneration;
                 commands.stop();
-                snapshot();
-                return;
-            case "restore":
-                commands.restore();
                 snapshot();
                 return;
             case "login":

@@ -160,21 +160,21 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(!active||!permissionGranted())return;
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
-        String exact=NativeCurrentSong.publicTrackIdForUi(state.publicTrackId());
+        String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
         NativeWindowSongPresence.View view=catalogue.view();
-        // Status-only metadata resolution must never supply a public notification link.
-        String actionTrackId=exact;
-        boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
-            state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
+        String catalogueId=catalogue.publisherForStatus(
+            state.song.id,state.song.revision,state.ownerEpoch);
+        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
+            state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
             ||"pending".equals(state.versionStatus)
             ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
-            ||actionTrackId!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
-                actionTrackId,state.song.revision)
-                ||owner.hasVerifiedCurrentTrackReplacement(actionTrackId));
+            ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
+                exact,state.song.revision)
+                ||owner.hasVerifiedCurrentTrackReplacement(exact));
         boolean actions=showActions(state,view,matched,positiveEvidence,
             session&&owner.ownerEpoch()==state.ownerEpoch);
         ensureChannel();
