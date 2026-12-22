@@ -142,33 +142,61 @@ public final class NativeCurrentSongTest {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiRequests=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         Object uiSession=new Object();
-        long uiNow=System.currentTimeMillis()-3600000L;
-        uiRequests.recordAndGet("ui-action-a","9876543210123",uiSession,51L,
-            1L,uiActionSong.revision,1L,1L,uiNow,false);
-        check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
-                &&uiActionState.state().publicTrackId()==null
+        long uiOneHourAgo=System.currentTimeMillis()-3600000L;
+        uiRequests.recordAndGet("ui-action-hour-old","9876543210123",uiSession,51L,
+            1L,uiActionSong.revision,1L,1L,uiOneHourAgo,false);
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null
                 &&uiActionState.publisherTrackIdForRevision(uiActionSong.revision,51L)==null,
-            "FileInfo public ID is available to UI/admin but never becomes strict audio Publisher Track ID");
-        uiRequests.recordAndGet("ui-action-short","93",uiSession,51L,
+            "an hour-old unbound FileInfo candidate cannot become a public UI/admin/audio ID");
+        uiActionState.setVersionStatus(uiActionSong,"none");
+        check(!uiActionState.state().canSuggest()&&!uiActionState.state().canUpload(),
+            "NONE without a source-bound public ID keeps Suggest and Upload disabled");
+        uiRequests.recordAndGet("ui-action-current-unbound","9876543210123",uiSession,51L,
             1L,uiActionSong.revision,2L,1L,System.currentTimeMillis(),false);
-        check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
-            "internal MediaSession ID 93 is rejected and cannot replace the public UI ID");
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null,
+            "a fresh FileInfo candidate without an exact MediaItem/current-source join remains unbound");
+        check(uiActionState.setPublisherTrackId(uiActionSong,"9876543210123",51L),
+            "strict current-source Publisher identity is accepted for the pinned revision");
+        check("9876543210123".equals(uiActionState.state().publicTrackId())
+                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
+                &&"9876543210123".equals(uiActionState.publisherTrackIdForRevision(
+                    uiActionSong.revision,51L))
+                &&uiActionState.state().canSuggest()&&uiActionState.state().canUpload(),
+            "only the exact source-bound public ID unlocks both current-song actions");
+        uiRequests.recordAndGet("ui-action-short","93",uiSession,51L,
+            1L,uiActionSong.revision,3L,1L,System.currentTimeMillis(),false);
+        check("9876543210123".equals(uiActionState.state().publicTrackId())
+                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
+            "internal MediaSession ID 93 cannot replace the source-bound public ID");
+        check(NativeYandexTrackLink.publicTrackId("93")==null,
+            "internal MediaSession ID 93 is never a public Yandex Track ID");
         uiActionState.observe(NativeCurrentSong.Metadata.from(
             "94",null,182000L,"Song UI next","Artist UI","Album UI"));
-        check(uiActionState.state().uiActionPublicTrackId()==null,
-            "a new song revision clears the previous UI/admin ID");
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null,
+            "a new song revision clears the previous source-bound public ID");
         uiRequests.recordAndGet("ui-action-late","1111111111111",uiSession,51L,
-            1L,uiActionSong.revision,3L,1L,System.currentTimeMillis(),false);
-        check(uiActionState.state().uiActionPublicTrackId()==null,
-            "late FileInfo ID from the previous song cannot affect the next revision");
+            1L,uiActionSong.revision,4L,1L,System.currentTimeMillis(),false);
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null,
+            "late FileInfo candidate from the previous song cannot affect the next revision");
         NativeCurrentSong.Snapshot uiActionNext=uiActionState.snapshot();
-        uiRequests.recordAndGet("ui-action-next","1111111111111",uiSession,51L,
-            2L,uiActionNext.revision,4L,2L,System.currentTimeMillis(),false);
-        check("1111111111111".equals(uiActionState.state().uiActionPublicTrackId()),
-            "the next song receives only its own FileInfo public ID");
+        uiRequests.recordAndGet("ui-action-next-unbound","1111111111111",uiSession,51L,
+            2L,uiActionNext.revision,5L,2L,System.currentTimeMillis(),false);
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null,
+            "the next song's unbound FileInfo candidate also remains non-actionable");
+        uiActionState.setVersionStatus(uiActionNext,"none");
+        check(uiActionState.setPublisherTrackId(uiActionNext,"1111111111111",51L)
+                &&"1111111111111".equals(uiActionState.state().publicTrackId())
+                &&uiActionState.state().canSuggest()&&uiActionState.state().canUpload(),
+            "the next song unlocks only after its own exact Publisher ID is bound");
         uiActionState.setOwnerEpoch(52L);
-        check(uiActionState.state().uiActionPublicTrackId()==null,
-            "owner epoch change clears the UI/admin FileInfo ID");
+        check(uiActionState.state().publicTrackId()==null
+                &&uiActionState.state().uiActionPublicTrackId()==null,
+            "owner epoch change clears the public UI/admin identity");
 
         NativeCurrentSong uiConflictState=new NativeCurrentSong();
         uiConflictState.setOwnerEpoch(61L);
@@ -183,21 +211,28 @@ public final class NativeCurrentSongTest {
             1L,uiConflictSong.revision,1L,1L,conflictNow,false);
         uiConflictRequests.recordAndGet("ui-conflict-b","3333333333333",conflictSession,61L,
             1L,uiConflictSong.revision,2L,1L,System.currentTimeMillis(),false);
-        check(uiConflictState.state().uiActionPublicTrackId()==null,
-            "conflicting FileInfo IDs for one song revision fail closed");
+        check(uiConflictState.state().publicTrackId()==null
+                &&uiConflictState.state().uiActionPublicTrackId()==null,
+            "conflicting unbound FileInfo IDs cannot authorize a current song");
 
         NativeCurrentSong uiUriState=new NativeCurrentSong();
         uiUriState.setOwnerEpoch(71L);
         uiUriState.observe(NativeCurrentSong.Metadata.from(
-            "96","https://music.yandex.ru/track/4444444",182000L,
+            "93","https://music.yandex.ru/track/4444444",182000L,
             "Song URI","Artist","Album"));
+        uiUriState.setSignedIn(true);
         NativeCurrentSong.Snapshot uiUriSong=uiUriState.snapshot();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiUriRequests=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         uiUriRequests.recordAndGet("ui-uri","5555555555555",new Object(),71L,
             1L,uiUriSong.revision,1L,1L,System.currentTimeMillis(),false);
-        check("4444444".equals(uiUriState.state().uiActionPublicTrackId()),
-            "canonical Yandex URI ID takes priority over a conflicting FileInfo UI candidate");
+        check("93".equals(uiUriSong.id)
+                &&"4444444".equals(uiUriState.state().publicTrackId())
+                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId()),
+            "MediaSession ID 93 stays internal while the canonical Yandex URI supplies the public ID");
+        uiUriState.setVersionStatus(uiUriSong,"none");
+        check(uiUriState.state().canSuggest()&&uiUriState.state().canUpload(),
+            "canonical public URI identity can authorize actions for its exact current revision");
 
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
