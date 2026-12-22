@@ -842,20 +842,40 @@ public final class NativeWindowSongPresenceTest {
                 ownerResolved.view().refreshing,true,true,false,true,true,false),
             "Approved remaster must keep both CTA buttons disabled");
 
-        // A1-494: refresh repeats metadata before using GOLDEN fallback.
+        // A1-502: without a URI/FileInfo-bound public ID, refresh must never
+        // promote the MediaSession ID to a public Yandex key.
         int numericMetadataBefore=numericReplies.size();
         int numericExactBefore=numericQueries.size();
         numeric.refresh();
         check(numericReplies.size()==numericMetadataBefore+1
                 &&numericQueries.size()==numericExactBefore,
-            "Refresh must first rerun canonical metadata, not query numeric ID directly");
+            "Refresh reruns metadata when no source-bound public ID exists");
         numericReplies.get(numericReplies.size()-1).done(null,"unknown","not_indexed");
-        check(numericQueries.size()==numericExactBefore+1
-                &&"12347".equals(numericQueries.get(numericExactBefore).publisherId),
-            "After metadata NOT_INDEXED the same current Yandex ID is checked");
-        numericQueries.get(numericExactBefore).done("none");
-        check("none".equals(status(numeric)),
-            "Refresh of the same absent song restores verified NONE");
+        check(numericQueries.size()==numericExactBefore
+                &&"none".equals(status(numeric))
+                &&numeric.publisherForStatus("12347",111,2)==null,
+            "NOT_INDEXED refresh never queries the internal MediaSession ID");
+
+        final ArrayList<Pending> uriQueries=new ArrayList<>();
+        NativeWindowSongPresence.Provider uriApi=new NativeWindowSongPresence.Provider() {
+            @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                uriQueries.add(new Pending(id,reply));
+            }
+            @Override public void resolve(String title,String artist,String album,long duration,
+                    NativeWindowSongPresence.MetadataReply reply) {
+                throw new AssertionError("A canonical Media URI ID must bypass metadata guessing");
+            }
+        };
+        NativeWindowSongPresence uriBacked=new NativeWindowSongPresence(uriApi,()->{});
+        uriBacked.observe("93","987654321",112,2,true,
+            "Song with split IDs","Artist","Album",182000L);
+        check(uriQueries.size()==1
+                &&"987654321".equals(uriQueries.get(0).publisherId),
+            "Canonical URI-backed public ID is queried; internal MediaSession ID 93 is never sent");
+        uriQueries.get(0).done("none");
+        check("none".equals(status(uriBacked))
+                &&"987654321".equals(uriBacked.publisherForStatus("93",112,2)),
+            "URI-backed public ID remains available for the admin link after NOT_INDEXED");
 
         // A1-438: a fresh C popup must reuse a verified same-account status,
         // even after only the owner mode epoch changes. Different sessions,
