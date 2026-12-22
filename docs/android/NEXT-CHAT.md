@@ -1,50 +1,41 @@
-## LATEST HANDOFF — 22.12.2026: CELIKOM 100.5 опубликована; следующий чат ожидает пакет правок владельца
+## LATEST HANDOFF — 22.12.2026: A1-505 / 100.6 FileInfo identity join is failing on device
 
-**Задача следующего чата:** ознакомиться с проектом CELIKOM Android, актуальной документацией и состоянием GitHub, после чего **остановиться и ждать правки владельца**. Пользователь пришлёт новый пакет изменений уже в следующем чате. До получения этого пакета не начинать самостоятельную разработку, не менять код, не собирать APK и не запускать публикацию.
+**Прочитать первым:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
 
-### Подтверждённое состояние релиза
+**Задача следующего чата:** продолжить исправление CELIKOM Android. Не ждать косметических правок владельца: текущая задача уже определена диагностикой 100.6. Сначала полностью разобраться в точной runtime-цепочке, затем внести минимальное доказанное исправление, протестировать и подготовить следующий owner candidate.
 
-- Текущий публичный Stable: **CELIKOM 100.5 / Android `24025633`**.
-- Подписанный APK SHA-256: `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; размер **72 540 198 байт**; пакет `pro.celikom.yandex.nativeclonelab`; подпись владельца сохранена; режим обновления `UPDATE_EXISTING`.
-- Сборка [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) — SUCCESS; независимая проверка точного APK [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) — SUCCESS.
-- Защищённое подтверждение владельца [51046670525](https://github.com/manufact-test/nomusic/actions/runs/51046670525), повтор 2 — SUCCESS; environment `android-stable-production`.
-- Публикация через Floki root [51051181979](https://github.com/manufact-test/nomusic/actions/runs/51051181979), повтор 2 — SUCCESS. Root независимо подтвердил GitHub approval, приватную root-origin квитанцию и точные байты APK. Stable JSON, immutable APK и generic APK проверены внешними HTTPS-запросами с совпадением SHA-256 и размера.
-- Итоговый маркер: `A1_502_1005_STABLE_PUBLICATION_AND_EXTERNAL_HTTPS_SHA_VERIFIED`.
-- Публичные адреса: feed `https://celikom.com/updates/android/a1-stable.json`; immutable APK `https://celikom.com/releases/android/a1/24025633-228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11.apk`; generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
-- Временный Floki maintenance request возвращён в безопасный no-op: commit `984bdfb6be7f7793a9e5b2b68e844a82697221b2`; run [51051862687](https://github.com/manufact-test/nomusic/actions/runs/51051862687) — SUCCESS. Не использовать этот временный запрос для новых операций.
+### Подтверждённое состояние
 
-### Важное состояние GitHub — не потерять
+- Публичный Stable: **CELIKOM 100.6 / Android `24025634`**.
+- APK SHA-256: `f2a99a5073160c14ab39ecf09e06cdfc56f43f5a025c17a6b5e8ee473bba1a80`.
+- Код A1-503 находится в `main`: `83faf969188bce0255f29ec43e708574e11cf088`.
+- Build [51085701809](https://github.com/manufact-test/nomusic/actions/runs/51085701809), source checks [51085701986](https://github.com/manufact-test/nomusic/actions/runs/51085701986), owner approval [51104454428](https://github.com/manufact-test/nomusic/actions/runs/51104454428) и Floki publication [51106276138](https://github.com/manufact-test/nomusic/actions/runs/51106276138) — SUCCESS.
+- Диагностика HONOR 50 подтверждает активную `V24025634`, но функциональная приёмка не пройдена.
 
-- A1-502 исходники находятся в ветке `feature/android-main-update-center-20261220`, её текущий HEAD на момент фиксации: `2c16d69929a2839f97a7e3877b919cde05c72e6d`.
-- APK 100.5 собран из source commit `c83d2b92354864b0d25ffac4d9133618ef79851e`.
-- PR [#165](https://github.com/manufact-test/nomusic/pull/165) закрыт **без merge**; PR [#164](https://github.com/manufact-test/nomusic/pull/164) тоже закрыт без merge и был Draft. Ветка A1-502 существует, но изменения не следует считать влитыми в `main`.
-- Не открывать PR заново, не мержить, не cherry-pick'ать и не переносить исходники автоматически. Перед будущим релизом сначала сверить ветки/PR и согласовать с владельцем правильный путь. Владелец сохраняет контроль над Main и привычным подписанием через «нот».
+### Что сломано
 
-### HONOR 50 — не делать неподтверждённых выводов
+- FileInfo API перехватывает `trackId` — 10 захватов.
+- Все 10 FileInfo captures сообщают `NO_EXACT_PRODUCER_WITNESS`.
+- Есть 11 `WITNESS_STORED_WEAK`, но нет доказанного exact handoff producer MediaItem к текущему renderer source.
+- `FILEINFO_BIND` не проходит строгую привязку к текущей MediaSession revision: `STRICT_JOIN_UNAVAILABLE` / `STRICT_JOIN_STALE`.
+- Retrofit/OkHttp Call/Response hooks не находят ожидаемые runtime-методы. Ответы не связываются с исходным запросом.
+- В большинстве сохранённых UI payload кнопки имеют `CTA_S0_U0`; это native eligibility failure, а не CSS.
 
-- В этой переписке подтверждены approval и публикация 100.5, но **результат установки 100.5 на HONOR 50 не сообщён**. Последняя явно подтверждённая диагностикой версия телефона — 100.4 / `24025632`.
-- Не записывать 100.5 как установленную на телефоне без подтверждения владельца. Но сейчас не превращать OTA в самостоятельную задачу следующего чата: приоритет — дождаться нового пакета правок. Если владелец сам сообщит результат OTA, зафиксировать его.
+**Критически важно:** внутренний ID `93` остаётся внутренним. Не возвращать его в публичные действия, не ослаблять strict join и не угадывать ID по метаданным/таймингам.
 
-### Что уже вошло в A1-502
+### Порядок работы
 
-1. Исправление разделения внутреннего MediaSession ID и публичного Yandex Track ID: короткий ID вроде `93` нельзя отправлять в API, использовать для предложения или строить из него публичную ссылку. Не ослаблять защиту публичного ID.
-2. Исправление отображения песни без версии CELIKOM: сохранять доступные метаданные и показывать корректное отсутствие версии, а не терять песню в UNKNOWN.
-3. Три UI-изменения: текст/переносы сообщения о готовом обновлении; компактный footer `CELIKOM 100.5` без слова «Версия»; доступные действия уведомления сразу в свёрнутом виде.
+1. Открыть только `main`, прочитать A1-505 и проверить актуальный HEAD/diff. Не начинать со старой feature-ветки.
+2. По диагностике и коду доказать, почему producer MediaItem не соединяется с точным current renderer source witness. Отдельно выяснить, почему Retrofit/OkHttp hooks не совпадают с фактическим runtime Call.
+3. Инструментировать точные причины отказа без raw IDs, URL, токенов или response body.
+4. Исправить только первый доказанный failing gate. Не менять audio core, Exo/Media3 playback, decoder, PCM, Stop/Start и MAIN/GOLD `24025620`.
+5. Добавить regression tests для ID `93`, exact MediaItem identity, owner epoch/revision, stale/parallel responses, кнопок и response correlation. Пройти полный source-only/prebuild gate.
+6. Следующий кандидат — **CELIKOM 100.7 / versionCode `24025635`**. Сборку не запускать до готового diff и тестов.
+7. Выпускать только через существующий Main flow: owner candidate → exact verification/stage → protected approval `android-stable-production` → Floki root publication → возврат maintenance request в safe no-op → реальное OTA на HONOR 50.
 
-Строгую корреляцию FileInfo producer/revision не ослабляли. MAIN/GOLD `24025620`, audio engine, decoders, Stop/Start, My Wave, source switching, server logic и Windows pipeline остаются вне этого пакета.
+**Не давать ручной APK и не просить uninstall/очистку данных.** Успешная CI или публикация не означает, что задача решена: закрытие только после реальной проверки владельцем на HONOR 50.
 
-### Что следующий чат обязан прочитать
-
-1. `README.md`.
-2. `docs/android/NEXT-CHAT.md` — этот актуальный handoff.
-3. `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
-4. `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
-5. `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md`.
-6. `docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md`.
-7. `docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md`.
-8. PR #165 и его текущее состояние (closed, unmerged).
-
-После чтения ответить владельцу коротко: проект и состояние изучены, готов принимать пакет правок. **Не начинать изменения до того, как владелец их пришлёт.**
+Исторические записи ниже сохранены для контекста, но не заменяют актуальное ДЗ A1-505.
 
 ---
 
