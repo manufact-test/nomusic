@@ -1,3 +1,13 @@
+## A1-507 / 23.12.2026 — CELIKOM 100.10 / 24025638: 100.2 UI/status/song behavior restored in main; signed-candidate build requested
+
+- Scope: restore 100.2 current song identity, metadata status and Suggest/Upload button behavior, including the legacy current-song fallback. Public Track ID redesign is deliberately deferred to a separate future task; this release does not claim to correct it.
+- Exact behavior baseline: 100.2 / 24025630 / `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. NativeCurrentSong.java, NativeWindowSongPresence.java and NativeOwnerControlPlane.java are restored to that source; panel and notification behaviors are restored selectively, leaving the Update Center intact and no Restore button.
+- Protected MAIN/GOLD 24025620, audio core, FileInfo strict network/join, server, Windows and already published 100.9 SHA remain unchanged. Candidate 100.10 is not yet signed, approved or public in this snapshot.
+- Source-only gate [51193841390](https://github.com/manufact-test/nomusic/actions/runs/51193841390) SUCCESS; owner-private source validation [51193840939](https://github.com/manufact-test/nomusic/actions/runs/51193840939) SUCCESS. Follow the A1-497 owner signing → exact verification → isolated Floki stage/root receipt → protected GitHub approval → root publication/HTTPS/no-op → owner HONOR 50 OTA path.
+- Source changes are only in main. The protected approval branch is a release gate, not a source/development branch. Do not mark the restore accepted before a fresh diagnostic from HONOR 50.
+
+---
+
 ## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.9 PUBLIC STABLE / HONOR 50 QA PENDING
 
 **Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
