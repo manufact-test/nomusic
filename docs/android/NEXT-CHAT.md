@@ -1,27 +1,27 @@
 ## LATEST HANDOFF — 22.12.2026: CELIKOM 100.7 published; HONOR 50 OTA acceptance pending
 
-**Прочитать первым:** \`docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md\`.
+**Прочитать первым:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
 
 ### Подтверждённый релиз
-- Public Stable: **CELIKOM 100.7 / Android versionCode \`24025635\`**.
-- Exact signed APK SHA-256: \`f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6\`; size **72,540,198 bytes**.
-- Package \`pro.celikom.yandex.nativeclonelab\`; persistent owner signer unchanged; \`UPDATE_EXISTING\`.
-- Source/build from \`main\`: commit \`c87fea3401260a3cfb1faf58277357d4d6d056bc\`; build [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484) SUCCESS; source-only checks [51124676422](https://github.com/manufact-test/nomusic/actions/runs/51124676422) SUCCESS.
+- Public Stable: **CELIKOM 100.7 / Android versionCode `24025635`**.
+- Exact signed APK SHA-256: `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`; size **72,540,198 bytes**.
+- Package `pro.celikom.yandex.nativeclonelab`; persistent owner signer unchanged; `UPDATE_EXISTING`.
+- Source/build from `main`: commit `c87fea3401260a3cfb1faf58277357d4d6d056bc`; build [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484) SUCCESS; source-only checks [51124676422](https://github.com/manufact-test/nomusic/actions/runs/51124676422) SUCCESS.
 - Exact prepublication verification [51126185802](https://github.com/manufact-test/nomusic/actions/runs/51126185802) and isolated owner-data stage [51126378145](https://github.com/manufact-test/nomusic/actions/runs/51126378145) SUCCESS.
-- Protected owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682) SUCCESS. Approval request pinned the exact main-built run/SHA; the accepted marker was recorded on \`main\`.
+- Protected owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682) SUCCESS. Approval request pinned the exact main-built run/SHA; the accepted marker was recorded on `main`.
 - Floki root publication [51130795471](https://github.com/manufact-test/nomusic/actions/runs/51130795471) SUCCESS. Root reverified the root-origin private HTTPS receipt and actual GitHub approval, then published the stable manifest and APK. Both immutable and generic public APK URLs returned HTTPS 200 and passed full SHA-256/size verification.
-- Temporary Floki maintenance request restored to safe no-op; confirmation [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS. Current \`main\` after restoration: \`ea01159e0d9e33a26cb2f3cda4bb2d2865d32d92\`.
-- Stable feed: \`https://celikom.com/updates/android/a1-stable.json\`.
-- Immutable APK: \`https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk\`.
-- Generic APK: \`https://celikom.com/downloads/android/CELIKOM-Android-stable.apk\`.
+- Temporary Floki maintenance request restored to safe no-op; confirmation [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS. Current `main` after restoration: `ea01159e0d9e33a26cb2f3cda4bb2d2865d32d92`.
+- Stable feed: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 
 ### Единственный следующий шаг — реальное OTA на HONOR 50
-- Последняя документированная диагностика показывала \`V24025634\`; если эта версия ещё стоит на телефоне, ожидаемый переход — **24025634 → 24025635**.
+- Последняя документированная диагностика показывала `V24025634`; если эта версия ещё стоит на телефоне, ожидаемый переход — **24025634 → 24025635**.
 - На существующей установке CELIKOM открыть **Обновления → Проверить обновления → Скачать и установить**.
 - **Не скачивать APK вручную**, не удалять приложение и не очищать данные.
 - После завершения сообщить результат и прислать свежую диагностику TXT. Проверить сохранность входа/данных, работу CELIKOM и оригинальных треков, Stop/Start и «Мою волну».
 - Публикация 100.7 подтверждена сервером; функциональная приёмка на устройстве ещё НЕ подтверждена. Не объявлять A1-505 закрытой до реального OTA и анализа свежей диагностики.
-- MAIN/GOLD \`24025620\`, Windows-пайплайн и музыкальное ядро не менялись в ходе этой публикации.
+- MAIN/GOLD `24025620`, Windows-пайплайн и музыкальное ядро не менялись в ходе этой публикации.
 
 Исторические записи ниже сохранены; при конфликте ориентироваться на этот верхний блок и A1-505 handoff.
 ---
@@ -67,7 +67,6 @@
 - После публикации обновить HONOR 50 из CELIKOM поверх установленной 24025629. Не удалять приложение, не очищать данные и не устанавливать APK вручную. После OTA проверить аккаунт/данные, воспроизведение, Stop/Start и My Wave после паузы/блокировки/повторного открытия; сохранить диагностику.
 - Важно: первая загрузка 24025630 из старой 24025629 покажет старый progress UI. Новый зелёный full-width progress и footer 100.2 появятся после установки 24025630.
 
----
 ---
 
 # CURRENT HANDOFF — 27.11.2026 (BETA25 delivered; owner phone test pending)

@@ -1,25 +1,25 @@
 # CELIKOM A1-505 — 100.7 published; HONOR 50 OTA acceptance pending
 
 Дата: 22.12.2026  
-Репозиторий: \`manufact-test/nomusic\`  
-Рабочая ветка: **только \`main\`**.
+Репозиторий: `manufact-test/nomusic`  
+Рабочая ветка: **только `main`**.
 
 ## Текущее подтверждённое состояние
 
-- CELIKOM **100.7**, Android \`versionCode 24025635\`, публичный Stable.
-- Подписанный APK SHA-256: \`f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6\`; размер **72,540,198 bytes**.
-- Package: \`pro.celikom.yandex.nativeclonelab\`; подпись владельца сохранена; \`UPDATE_EXISTING\`.
-- Source commit on \`main\`: \`c87fea3401260a3cfb1faf58277357d4d6d056bc\`.
+- CELIKOM **100.7**, Android `versionCode 24025635`, публичный Stable.
+- Подписанный APK SHA-256: `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`; размер **72,540,198 bytes**.
+- Package: `pro.celikom.yandex.nativeclonelab`; подпись владельца сохранена; `UPDATE_EXISTING`.
+- Source commit on `main`: `c87fea3401260a3cfb1faf58277357d4d6d056bc`.
 - Build [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484), source checks [51124676422](https://github.com/manufact-test/nomusic/actions/runs/51124676422), exact verification [51126185802](https://github.com/manufact-test/nomusic/actions/runs/51126185802), isolated stage [51126378145](https://github.com/manufact-test/nomusic/actions/runs/51126378145), owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682), Floki root publication [51130795471](https://github.com/manufact-test/nomusic/actions/runs/51130795471) — SUCCESS.
 - Root publication independently checked the exact owner-only HTTPS receipt and real GitHub deployment approval. The stable manifest and both public APK routes were fetched over HTTPS; immutable and generic APKs both returned 200 and passed full SHA-256 + exact-size verification.
 - Temporary root maintenance request restored to safe no-op; [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS.
-- Stable feed: \`https://celikom.com/updates/android/a1-stable.json\`.
-- Immutable APK: \`https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk\`.
-- Generic APK: \`https://celikom.com/downloads/android/CELIKOM-Android-stable.apk\`.
+- Stable feed: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 
 ## Следующий шаг — только реальное OTA на HONOR 50
 
-Последняя документированная диагностика показывала \`V24025634\`. Если эта версия ещё установлена, ожидаемый переход — **24025634 → 24025635**.
+Последняя документированная диагностика показывала `V24025634`. Если эта версия ещё установлена, ожидаемый переход — **24025634 → 24025635**.
 
 1. На существующей установке CELIKOM открыть **Обновления → Проверить обновления → Скачать и установить**.
 2. Не скачивать APK вручную, не удалять приложение, не очищать данные и не менять аккаунт.
@@ -30,9 +30,9 @@
 
 ## Неизменные ограничения
 
-- Не возвращать внутренний ID \`93\` в публичные действия, ссылки или уведомления.
+- Не возвращать внутренний ID `93` в публичные действия, ссылки или уведомления.
 - Не ослаблять strict join и не угадывать public Track ID по title/duration/таймингам.
-- Не менять audio core, Exo/Media3 playback, decoder, PCM, Stop/Start или MAIN/GOLD \`24025620\` без отдельного подтверждённого основания.
+- Не менять audio core, Exo/Media3 playback, decoder, PCM, Stop/Start или MAIN/GOLD `24025620` без отдельного подтверждённого основания.
 - Не давать отдельный APK для ручной установки.
 - Windows release pipeline не трогать.
 
@@ -43,7 +43,7 @@
 
 ## 1. Сначала прочитать
 
-1. Этот документ — актуальное техническое ДЗ.
+1. Этот раздел фиксирует исторический технический контекст 100.6; актуальная задача — OTA 100.7.
 2. `docs/android/NEXT-CHAT.md` — точка входа.
 3. `docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md` — релизная история.
 4. `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md` — только исторический контекст; старый план больше не выполнять.
