@@ -48,7 +48,27 @@ public final class NativeWindowSongPresenceTest {
             "Publisher status in flight must be checking and fail closed");
     }
 
+    private static void testSourceIdentityStatusGate() {
+        NativeWindowSongPresence.View approved=new NativeWindowSongPresence.View("approved",false,"");
+        NativeWindowSongPresence.View pending=new NativeWindowSongPresence.View("pending",false,"");
+        NativeWindowSongPresence.View none=new NativeWindowSongPresence.View("none",false,"");
+        NativeWindowSongPresence.View checking=new NativeWindowSongPresence.View("approved",true,"");
+        check("approved".equals(NativeWindowSongPresence.statusForCurrentIdentity(approved,true)),
+            "exact source-bound public ID keeps the approved catalogue status");
+        check("pending".equals(NativeWindowSongPresence.statusForCurrentIdentity(pending,true)),
+            "exact source-bound public ID keeps the pending catalogue status");
+        check("unknown".equals(NativeWindowSongPresence.statusForCurrentIdentity(approved,false)),
+            "metadata-only APPROVED cannot become the visible current-song status");
+        check("unknown".equals(NativeWindowSongPresence.statusForCurrentIdentity(pending,false)),
+            "metadata-only PENDING cannot become the visible current-song status");
+        check("none".equals(NativeWindowSongPresence.statusForCurrentIdentity(none,false)),
+            "metadata NOT_INDEXED may still report that no CELIKOM version is indexed");
+        check("checking".equals(NativeWindowSongPresence.statusForCurrentIdentity(checking,false)),
+            "a refresh remains checking instead of reusing an unverified positive status");
+    }
+
     public static void main(String[] args) {
+        testSourceIdentityStatusGate();
         check("none".equals(NativeWindowSongPresence.exactCatalogueStatus(
                 "none","pending","requested")),
             "An already submitted proposal must not become an uploaded audio version");
