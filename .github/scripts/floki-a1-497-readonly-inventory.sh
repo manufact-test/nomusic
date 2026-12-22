@@ -152,4 +152,4 @@ SOURCE=1e7d3a20ca6a74b46cd1865d89e5912e5d0e45ad
 if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}"; then echo A1_497_SITE_SOURCE_PRESENT; else echo A1_497_SITE_SOURCE_MISSING; fi
 if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220; then echo A1_497_SITE_SOURCE_TRUSTED; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
 
-echo A1_497_POST_1009_ROOT_IMPORT_AUDIT
+echo A1_497_POST_ROOT_CONSUMER_UPDATE_HASH_AUDIT
