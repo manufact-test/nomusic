@@ -3,9 +3,25 @@
 Дата: 22.12.2026  
 Репозиторий: manufact-test/nomusic  
 Рабочая ветка: только main  
-Статус: Public Stable остаётся CELIKOM 100.8 / 24025636. CELIKOM 100.9 / 24025637 уже подписана, независимо проверена, передана в root-private staging и подтверждена root-owned HTTPS receipt; ожидается единственное protected deployment approval перед публичной публикацией.
+Статус на 23.12.2026: **CELIKOM 100.9 / 24025637 опубликована** через protected approval и Floki root; реальная OTA и диагностика HONOR 50 ожидаются. См. свежий handoff ниже.
 
-## 0. Состояние кандидата 100.9 на 23.12.2026
+## 0. АКТУАЛЬНО: 100.9 опубликована, работа с диагностикой впереди
+
+**Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
+
+- **Public Stable: CELIKOM 100.9 / Android versionCode `24025637`**. Подписанный APK из `main`: build [51172883143](https://github.com/manufact-test/nomusic/actions/runs/51172883143), source `64cc5fe4ddd76fa0c114756efdc78d6f1ab95464`, SHA-256 `2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d`, размер **72 540 198 байт**; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- Independent verification [51174581790](https://github.com/manufact-test/nomusic/actions/runs/51174581790) PASS; isolated Floki stage [51174817864](https://github.com/manufact-test/nomusic/actions/runs/51174817864) PASS; root-owned private HTTPS receipt verified. Actual owner approval [51186580015](https://github.com/manufact-test/nomusic/actions/runs/51186580015) **SUCCESS**, reviewer `manufact-test`, protected environment `android-stable-production`. Approved marker `.github/release/android-a1-customer-stable.json` committed in `main`.
+- **Floki root publication:** [51187947246](https://github.com/manufact-test/nomusic/actions/runs/51187947246) **SUCCESS**: root verified real GitHub approval, immutable APK SHA/size, private origin receipt, public immutable and generic APK, stable HTTPS manifest and restored active root timer. Log markers: `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_497_ROOT_PUBLICATION_COMPLETE`, `A1_497_PUBLIC_HTTPS_FEED_VERIFIED`, `A1_497_ROOT_TIMER_RESTORED_ACTIVE`.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`. Immutable APK: `https://celikom.com/releases/android/a1/24025637-2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d.apk`. Generic URL: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- **Post-publication cleanup:** `.github/deploy/floki-maintenance-request.sh` возвращён в безопасный **no-op** commit `ac81eb6e0863d2ac38f36b68dbc608206767dd63`; confirmation [51189484270](https://github.com/manufact-test/nomusic/actions/runs/51189484270) **SUCCESS**. Не оставлять активный root-promotion payload в репозитории.
+- **Владелец ещё НЕ подтвердил установку и поведение 100.9 на HONOR 50.** Следующий чат ничего не правит, не публикует и не запускает сборки до его диагностики TXT, скриншотов и списка правок. При реальной OTA использовать только CELIKOM → Обновления → Проверить обновления → Скачать и установить. Никаких APK вручную, uninstall/очистки данных.
+- **Эталон UI/поиска:** 100.2 / `24025630` / `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Восстановлены Start/Stop, «Загрузить версию», «Предложить песню», нет «Вернуть оригинал»; canonical public Yandex Track ID, не внутренний MediaSession ID `93`. Истинное поведение поиска, My Wave, NOT_INDEXED, кнопок и admin подтверждать по новой диагностике, не считать runtime QA доказанной зелёными тестами.
+- **Выпуск следующих версий:** только product source в `main`; новое значение versionCode должно быть **строго больше `24025637`** (условно `24025638`/100.10 только после постановки задачи). Собирать и stage/publish должен помощник, используя штатный marker `[build-only-a1-497]`, exact owner-stage, Floki-stage, root receipt, protected promotion через разрешённую только для review ветку `feature/android-main-update-center-20261220`. **Единственное обязательное действие владельца в GitHub — `Review deployments → Approve and deploy`. Никаких `Run workflow`.** Полный проверенный порядок описан в новом handoff.
+- MAIN/GOLD `24025620`, аудиоядро, FileInfo strict join/network, Windows, server/admin, существующий OTA механизм и оригинальные подписанные файлы/SHA не менять без прямого задания. Следующий шаг — дождаться от владельца диагностики и задач, сначала проанализировать их.
+
+---
+
+## 0A. ИСТОРИЯ: состояние кандидата 100.9 до публикации (не текущий статус)
 
 - Selected owner-signed build: [51172883143](https://github.com/manufact-test/nomusic/actions/runs/51172883143), `main`, source commit `64cc5fe4ddd76fa0c114756efdc78d6f1ab95464`, versionCode `24025637`.
 - Exact APK: `2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d`, size **72,540,198 bytes**, package `pro.celikom.yandex.nativeclonelab`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
