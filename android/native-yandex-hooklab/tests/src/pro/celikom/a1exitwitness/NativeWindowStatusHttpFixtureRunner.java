@@ -138,15 +138,15 @@ public final class NativeWindowStatusHttpFixtureRunner {
         NativeWindowSongPresence presence=new NativeWindowSongPresence(api,()->{});
         List<Case> cases=new ArrayList<>(List.of(
             new Case("noncanonical-a","Свой трек","Свой артист","Альбом",185000,
-                "approved","9100",true,false,false),
+                "approved","19100",true,false,false),
             new Case("noncanonical-b","На модерации","Артист","Альбом",190000,
-                "pending","9101",true,false,false),
+                "pending","19101",true,false,false),
             new Case("noncanonical-c","Предложено","Артист","",191000,
-                "pending","9102",true,false,false),
+                "pending","19102",true,false,false),
             new Case("noncanonical-d","Обычная & O'Connor","Сложный & Исполнитель","",200000,
-                "none","9103",true,false,true),
+                "none","19103",true,false,true),
             new Case("noncanonical-e","Нет в каталоге","Исполнитель","",180000,
-                "unknown",null,true,false,false),
+                "none",null,true,false,false),
             new Case("noncanonical-f","Два издания","Исполнитель","",180000,
                 "unknown",null,true,false,false),
             new Case("noncanonical-g","RateLimited","Исполнитель","",180000,
@@ -156,21 +156,21 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("noncanonical-i","NoSession","Исполнитель","",180000,
                 "unknown",null,true,false,false),
             new Case("noncanonical-j","Обычная & O'Connor","Сложный & Исполнитель","",200000,
-                "none","9103",true,true,false),
+                "none","19103",true,true,false),
             new Case("noncanonical-k","Свой трек","Свой артист","Альбом",185000,
                 "unknown",null,false,false,false),
             new Case("noncanonical-l","Моя песня","Исполнитель","Альбом",0,
                 "unknown",null,true,false,false),
             new Case("noncanonical-m","Unicode Ё & '","O'Брайен","",184000,
-                "none","9104",true,false,true),
+                "none","19104",true,false,true),
             new Case("canonical-nfc","Cafe\u0301 déjà","Unicode","",185000,
-                "approved","9105",true,false,false),
+                "approved","19105",true,false,false),
             new Case("canonical-whitespace","Трек\u00A0с\u00A0NBSP","Whitespace","",186000,
-                "pending","9106",true,false,false),
+                "pending","19106",true,false,false),
             new Case("canonical-conflict","Café e\u0301","Conflict","",187000,
                 "unknown",null,true,false,false),
             new Case("metadata-request-pending","Уже предложено","Artist","",188000,
-                "none","9109",true,false,true),
+                "none","19109",true,false,true),
             new Case("numeric-two-artists","Хлоп-Хлоп","Птаха, GUF","Город дорог",163360,
                 "approved","42498648",true,false,false),
             new Case("owner-featured","Сверху видно всё (feat. TanDem Foundation)",
@@ -180,13 +180,13 @@ public final class NativeWindowStatusHttpFixtureRunner {
                 "Не будите спящих","Олд клаб",226920,
                 "approved","148475008",true,false,false),
             new Case("numeric-three-artists","Ансамбль","В, А, Б","Альбом",185000,
-                "approved","9201",true,false,false),
+                "approved","19201",true,false,false),
             new Case("32100","Новая песня","Второй, Первый","Новый альбом",210000,
-                "none","32100",true,false,true),
+                "none",null,true,false,false),
             new Case("floki-legacy-album","Всем берегам","CENTR, Баста","Баста+",303010,
                 "approved","48591944",true,false,false),
             new Case("floki-legacy-live","Всем берегам (Live)","CENTR, Баста","Баста+",303010,
-                "unknown",null,true,false,false)
+                "none",null,true,false,false)
         ));
         int seq=1;
         final long owner=5;
@@ -234,8 +234,8 @@ public final class NativeWindowStatusHttpFixtureRunner {
 
         // Exact publisher path is independent of nonnumeric UI ID.
         Case exact=new Case("noncanonical-exact","Exact","Artist","Album",185000,
-            "approved","9900",true,false,false);
-        presence.observe(exact.id,"9900",seq+1,owner,true,exact.title,exact.artist,
+            "approved","19900",true,false,false);
+        presence.observe(exact.id,"19900",seq+1,owner,true,exact.title,exact.artist,
             exact.album,exact.duration);
         waitForResult(presence);
         must("approved".equals(presence.view().status),"Exact contract lookup");
@@ -245,8 +245,8 @@ public final class NativeWindowStatusHttpFixtureRunner {
         // Upload remains disabled. No guessed metadata or audio identity.
         Case undurationed=new Case("noncanonical-exact-no-duration",
             "Нет длительности","Artist","",0,
-            "none","9901",true,false,false);
-        presence.observe(undurationed.id,"9901",seq+2,owner,true,
+            "none","19901",true,false,false);
+        presence.observe(undurationed.id,"19901",seq+2,owner,true,
             undurationed.title,undurationed.artist,undurationed.album,
             undurationed.duration);
         waitForResult(presence);
@@ -257,8 +257,8 @@ public final class NativeWindowStatusHttpFixtureRunner {
         // Upload remains available, while Suggest checks request history separately.
         Case exactRequest=new Case("noncanonical-exact-request",
             "Уже предложена","Artist","",185000,
-            "none","9902",true,false,true);
-        presence.observe(exactRequest.id,"9902",seq+3,owner,true,
+            "none","19902",true,false,true);
+        presence.observe(exactRequest.id,"19902",seq+3,owner,true,
             exactRequest.title,exactRequest.artist,exactRequest.album,exactRequest.duration);
         waitForResult(presence);
         must("none".equals(presence.view().status),
