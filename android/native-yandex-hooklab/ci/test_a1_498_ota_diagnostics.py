@@ -226,7 +226,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;",NOTIFICATION)
         self.assertIn("String catalogueId=catalogue.publisherForStatus(",NOTIFICATION)
         self.assertIn("String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);",SONG)
-        self.assertIn('new View("none",false,"")',PRESENCE)
-        self.assertNotIn("currentTrackFallbackId",PRESENCE)
+        self.assertIn('currentTrackFallbackId',PRESENCE)
+        self.assertIn('view=new View("checking",true,"")',PRESENCE)
 
 if __name__=="__main__":unittest.main()
