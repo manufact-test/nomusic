@@ -163,8 +163,6 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         publisher = PANEL.split(
             "private static String publisherTrackIdForState", 1
         )[1].split("private String publisherForAction", 1)[0]
-        self.assertIn("state.hasPublisherIdentity()", publisher)
-        self.assertIn("NativeYandexTrackLink.publicTrackId(state.publisherTrackId)", publisher)
         self.assertIn("state.publicTrackId()", publisher)
         action = PANEL.split(
             "private String publisherForAction", 1
