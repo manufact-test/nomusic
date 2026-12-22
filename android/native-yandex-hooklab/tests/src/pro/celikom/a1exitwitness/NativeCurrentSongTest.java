@@ -1207,6 +1207,24 @@ public final class NativeCurrentSongTest {
             "internal MediaSession ID 93 is never emitted as a public Yandex ID");
         check(NativeCurrentSong.publicTrackIdForUi("93","93")==null,
             "short internal IDs are rejected even when supplied as action candidates");
+        NativeCurrentSong fileInfoBoundState=new NativeCurrentSong();
+        fileInfoBoundState.setOwnerEpoch(53L);
+        fileInfoBoundState.observe(internalOnlyMetadata);
+        fileInfoBoundState.setSignedIn(true);
+        NativeCurrentSong.Snapshot fileInfoBoundPin=fileInfoBoundState.snapshot();
+        check(fileInfoBoundState.setPublisherTrackId(
+                fileInfoBoundPin,"9876543210123",53L),
+            "strictly joined FileInfo publisher ID binds to the exact current revision");
+        check("93".equals(fileInfoBoundState.state().song.id)
+                &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
+            "internal MediaSession 93 stays pinned while the exact public FileInfo ID drives actions");
+        check(!fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
+                &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
+            "internal MediaSession 93 cannot replace the bound public action ID");
+        fileInfoBoundState.setVersionStatus(fileInfoBoundPin,"none");
+        check(fileInfoBoundState.state().canSuggest()
+                &&fileInfoBoundState.state().canUpload(),
+            "a valid exact FileInfo public ID restores Suggest and Upload for a missing catalogue version");
         splitState.setVersionStatus(splitPin,"none");
         check(splitState.state().canSuggest(),
             "verified public URI ID can authorize a metadata-only suggestion");
