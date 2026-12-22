@@ -103,6 +103,8 @@ if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e 'refs/heads/m
 else
   echo A1_497_MIRROR_MAIN_ROOT_CONSUMER_MISSING
 fi
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse refs/heads/main | sed 's/^/A1_497_MIRROR_MAIN_COMMIT=/'
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show 'refs/heads/main:.github/release/android-a1-customer-stable.json' | python3 -c 'import json,sys; d=json.load(sys.stdin); a=d.get("approved"); print("A1_497_MIRROR_APPROVAL_MARKER", "null" if a is None else str(a.get("version_code"))+" "+str(a.get("source_run")))'
 candidate='a1-24025637-2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d'
 receipt="/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/$candidate.json"
 if test -f "$receipt" && test ! -L "$receipt"; then
