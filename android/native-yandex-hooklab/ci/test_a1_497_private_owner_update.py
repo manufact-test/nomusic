@@ -10,6 +10,8 @@ ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
 UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+SONG=(SRC/"NativeCurrentSong.java").read_text(encoding="utf-8")
+TRACK_LINK=(SRC/"NativeYandexTrackLink.java").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
     def test_only_accepted_stable_feed_in_app(self):
@@ -53,7 +55,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
                        'removeObsoleteDownload(app,next)', 'report("ready"',
                        'report("installing"'):
             self.assertIn(needle,UPDATER,needle)
-        self.assertIn('Обновление готово. Завершите установку',UPDATER)
+        self.assertIn('Обновление готово. Подтвердите установку в\\u00A0окне\\u00A0Android.',UPDATER)
         self.assertNotIn('APK проверена. Подтвердите установку',UPDATER)
 
     def test_progress_hidden_until_download_and_ready_install_button(self):
@@ -74,10 +76,14 @@ class SingleStableUpdateSafety(unittest.TestCase):
 
     def test_short_media_session_id_never_becomes_public_yandex_track_id(self):
         self.assertIn('private static boolean isPublicYandexTrackId(String value)', WEB)
-        self.assertIn('value.matches("[1-9][0-9]{4,23}")', WEB)
+        self.assertIn('value!=null&&value.matches("[1-9][0-9]{4,23}")', TRACK_LINK)
+        self.assertIn('static String publicTrackIdFromUri(String raw)', TRACK_LINK)
+        self.assertIn('publicTrackIdFromUri(mediaId)', SONG)
+        self.assertIn('publicTrackIdFromUri(mediaUri)', SONG)
         self.assertIsNone(re.fullmatch(r'[1-9][0-9]{4,23}', '93'))
         self.assertIsNotNone(re.fullmatch(r'[1-9][0-9]{4,23}', '12345'))
-        self.assertIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
+        self.assertIn('return isPublicYandexTrackId(state.publicTrackId())', WEB)
+        self.assertNotIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
         self.assertIn('return isPublicYandexTrackId(exact)?exact:null;', WEB)
         self.assertIn('if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;', WEB)
         self.assertIn('if(!isPublicYandexTrackId(publicId))', WEB)
