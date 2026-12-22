@@ -1218,14 +1218,15 @@ public final class NativeCurrentSongTest {
         check("93".equals(fileInfoBoundState.state().song.id)
                 &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
             "internal MediaSession 93 stays pinned while the exact public FileInfo ID drives actions");
-        check(fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
-                &&fileInfoBoundState.state().publicTrackId()==null
-                &&!fileInfoBoundState.state().canSuggest(),
-            "short numeric FileInfo value 93 is never exposed as a public action ID");
         fileInfoBoundState.setVersionStatus(fileInfoBoundPin,"none");
         check(fileInfoBoundState.state().canSuggest()
                 &&fileInfoBoundState.state().canUpload(),
             "a valid exact FileInfo public ID restores Suggest and Upload for a missing catalogue version");
+        check(fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
+                &&fileInfoBoundState.state().publicTrackId()==null
+                &&!fileInfoBoundState.state().canSuggest()
+                &&!fileInfoBoundState.state().canUpload(),
+            "short numeric FileInfo value 93 is never exposed as a public action ID");
         splitState.setVersionStatus(splitPin,"none");
         check(splitState.state().canSuggest(),
             "verified public URI ID can authorize a metadata-only suggestion");
