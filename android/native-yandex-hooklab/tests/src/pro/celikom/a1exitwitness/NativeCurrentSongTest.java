@@ -1189,6 +1189,25 @@ public final class NativeCurrentSongTest {
         check(splitPin!=null&&"93".equals(splitPin.id)
                 &&"987654321".equals(splitState.state().publicTrackId()),
             "public URI ID is tied to the exact displayed MediaSession snapshot");
+        check("987654321".equals(NativeCurrentSong.publicTrackIdForUi(
+                splitState.state(),"987654321",null)),
+            "separate exact current-source public ID is accepted for UI actions");
+        check(NativeCurrentSong.publicTrackIdForUi(
+                splitState.state(),"123456789",null)==null,
+            "conflicting source and metadata public IDs fail closed");
+        NativeCurrentSong.Metadata internalOnlyMetadata=NativeCurrentSong.Metadata.from(
+            "93",null,182000L,"Song internal","Artist","Album");
+        NativeCurrentSong internalOnlyState=new NativeCurrentSong();
+        internalOnlyState.setOwnerEpoch(52L);
+        internalOnlyState.observe(internalOnlyMetadata);
+        check("987654321".equals(NativeCurrentSong.publicTrackIdForUi(
+                internalOnlyState.state(),"987654321",null)),
+            "verified source public ID is separate from internal MediaSession ID 93");
+        check(NativeCurrentSong.publicTrackIdForUi(
+                internalOnlyState.state(),"93",null)==null,
+            "internal MediaSession ID 93 is never emitted as a public Yandex ID");
+        check(NativeCurrentSong.publicTrackIdForUi("93","93")==null,
+            "short internal IDs are rejected even when supplied as action candidates");
         splitState.setVersionStatus(splitPin,"none");
         check(splitState.state().canSuggest(),
             "verified public URI ID can authorize a metadata-only suggestion");

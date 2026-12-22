@@ -137,6 +137,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private volatile long ownerNextTrackIntentGeneration;
     private NativeCurrentSong.Snapshot ownerManualStartSong;
     private static final NativeCurrentSong CURRENT_CUSTOMER_SONG=new NativeCurrentSong();
+    private static volatile ExitCallsiteWitness MAIN_PROCESS_INSTANCE;
 
     static void markCurrentCustomerSongVersionApproved(NativeOwnerControlPlane control,
             String trackId,long revision,long ownerEpoch) {
@@ -274,6 +275,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         final long ownerEpoch,metadataSequence,metadataCallbackSequence;
         final long callbackSequence,snapshotRevision,capturedAtMs;
         final MediaItemSourceJoinCapture sourceJoinCapture;
+        volatile String publicTrackId;
+        volatile boolean publicIdAuditEmitted;
         MediaMetadataRevisionWitness(MediaMetadataReadbackWitness readback,
                 long metadataSequence,long metadataCallbackSequence,long callbackSequence,
                 long snapshotRevision,long capturedAtMs,
@@ -291,6 +294,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private volatile MediaMetadataRevisionWitness currentSourcePublicTrackIdWitness;
     private boolean customerMetadataHookReady;
     private boolean customerControllerMetadataHookReady;
     private boolean mediaItemSessionProducerHookReady;
@@ -791,6 +795,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         installCloneAccountTypeBridge();
         if (isPassportProcess()) armPassport();
         else {
+            if(PACKAGE.equals(Application.getProcessName()))MAIN_PROCESS_INSTANCE=this;
             NATIVE_EARLY_ADMISSION.setCurrentSongUiRefresh(
                 this::scheduleCustomerSongVersionStatusRefresh);
             arm();
@@ -5078,6 +5083,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             hook(concrete).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(chain -> {
                     boolean fileInfoCall = false;
+                    boolean publisherTrackIdObserved = false;
                     NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request fileInfoRequest=null;
                     try {
                         Object receiver = chain.getThisObject();
@@ -5099,8 +5105,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // Keep the accepted Stage B issuer witness on
                                         // the ORIGINAL signed proxy event; status
                                         // correlation must not suppress audio evidence.
-                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
-                                            values[known.trackArgumentIndex]);
+                                        Object observedTrackId=values[known.trackArgumentIndex];
+                                        if(observedTrackId!=null
+                                                &&NativeYandexTrackLink.publicTrackId(
+                                                    String.valueOf(observedTrackId))!=null)
+                                            publisherTrackIdObserved=true;
+                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(observedTrackId);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
                                             Object signedTrackId=values[known.trackArgumentIndex];
@@ -5183,6 +5193,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                         } catch (Throwable ignored) { }
                     }
+                    if(publisherTrackIdObserved)
+                        scheduleCustomerSongVersionStatusRefresh(false);
                     return callResult;
                 });
         } catch (Throwable ignored) {
@@ -6261,6 +6273,107 @@ public final class ExitCallsiteWitness extends XposedModule {
             &&snapshot.revision>=0L;
     }
 
+    private boolean revalidateCurrentSourceJoinCaptureForUi(
+            MediaItemSourceJoinCapture capture,NativeCurrentSong.Snapshot snapshot,
+            long ownerEpoch,long witnessOwnerEpoch) {
+        if(capture==null||snapshot==null||ownerEpoch<0L||witnessOwnerEpoch<0L
+                ||witnessOwnerEpoch>ownerEpoch||capture.ownerEpoch!=witnessOwnerEpoch
+                ||capture.callSequence<=0L)return false;
+        Object engine=capture.engine.get(),holder=capture.holder.get();
+        Object period=capture.period.get(),source=capture.source.get();
+        Object item=capture.mediaItem.get(),playbackId=capture.playbackId.get();
+        Object holderId=capture.holderId.get();
+        if(engine==null||holder==null||period==null||source==null||item==null
+                ||playbackId==null||holderId==null)return false;
+        Object[] current=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness(item);
+        if(current==null||current.length<8||current[0]!=period||current[1]!=source
+                ||current[2]!=item||current[3]!=playbackId||current[4]!=holderId
+                ||!(current[5] instanceof Long)
+                ||((Long)current[5]).longValue()!=capture.sourceGeneration
+                ||current[6]!=engine||current[7]!=holder)return false;
+        Object[] identity=STAGE_B_AUDIO.exactCurrentSourceIdentity(source,item);
+        return identity!=null&&identity.length>=5
+            &&identity[0]==capture.track.get()
+            &&identity[1]==capture.wrapper.get()
+            &&identity[2]==capture.album.get()
+            &&identity[3]==source&&identity[4]==item
+            &&snapshot.revision>=0L;
+    }
+
+    static String currentPublicTrackIdForSnapshot(
+            NativeCurrentSong.Snapshot snapshot,long ownerEpoch) {
+        ExitCallsiteWitness instance=MAIN_PROCESS_INSTANCE;
+        return instance==null?null:
+            instance.currentPublicTrackIdForSnapshotInternal(snapshot,ownerEpoch);
+    }
+
+    private String currentPublicTrackIdForSnapshotInternal(
+            NativeCurrentSong.Snapshot snapshot,long ownerEpoch) {
+        if(snapshot==null||ownerEpoch<0L||CURRENT_CUSTOMER_SONG.snapshot()!=snapshot)
+            return null;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        if(owner==null||owner.ownerEpoch()!=ownerEpoch)return null;
+        MediaMetadataRevisionWitness witness=currentSourcePublicTrackIdWitness;
+        if(witness==null||witness.snapshotRevision!=snapshot.revision
+                ||witness.ownerEpoch<0L||witness.ownerEpoch>ownerEpoch
+                ||witness.sourceJoinCapture==null)return null;
+        Object witnessSession=witness.session.get();
+        Object selectedSession;
+        NativeCurrentSong.Metadata currentMetadata;
+        long metadataSequence=0L,callbackSequence=0L,metadataCallbackSequence=0L;
+        boolean selected,active;
+        synchronized(customerMediaSessionLock) {
+            selectedSession=currentCustomerMediaSession;
+            selected=selectedSession!=null&&selectedSession==witnessSession;
+            active=selectedSession!=null
+                &&customerActiveMediaSessions.containsKey(selectedSession);
+            currentMetadata=selectedSession==null?null:customerSessionMetadata.get(selectedSession);
+            Long metadata=selectedSession==null?null:
+                customerSessionMetadataSequences.get(selectedSession);
+            Long callback=selectedSession==null?null:
+                customerActiveMediaSessions.get(selectedSession);
+            Long metadataCallback=selectedSession==null?null:
+                customerSessionMetadataCallbackSequences.get(selectedSession);
+            metadataSequence=metadata==null?0L:metadata.longValue();
+            callbackSequence=callback==null?0L:callback.longValue();
+            metadataCallbackSequence=metadataCallback==null
+                ?0L:metadataCallback.longValue();
+        }
+        if(!selected||!active||currentMetadata==null
+                ||!snapshot.id.equals(currentMetadata.id)
+                ||metadataSequence!=witness.metadataSequence
+                ||metadataCallbackSequence!=witness.metadataCallbackSequence
+                ||callbackSequence<witness.callbackSequence)return null;
+        Object selectedToken;
+        try {
+            selectedToken=((android.media.session.MediaSession)selectedSession).getSessionToken();
+        } catch(Throwable ignored) {return null;}
+        if(!PublisherFileInfoRevisionJoin.sameSessionToken(
+                witness.sessionToken,selectedToken))return null;
+        MediaItemSourceJoinCapture capture=witness.sourceJoinCapture;
+        if(!revalidateCurrentSourceJoinCaptureForUi(
+                capture,snapshot,ownerEpoch,witness.ownerEpoch))return null;
+        Object source=capture.source.get(),item=capture.mediaItem.get();
+        String id=witness.publicTrackId;
+        if(NativeYandexTrackLink.isPublicTrackId(id)) {
+            if(!STAGE_B_AUDIO.currentSourceMatchesPublicTrackId(source,item,id))return null;
+        } else {
+            id=STAGE_B_AUDIO.exactPublicTrackIdForCurrentSource(source,item);
+            if(!NativeYandexTrackLink.isPublicTrackId(id))return null;
+            witness.publicTrackId=id;
+        }
+        if(!NativeYandexTrackLink.isPublicTrackId(id)
+                ||CURRENT_CUSTOMER_SONG.snapshot()!=snapshot
+                ||owner.ownerEpoch()!=ownerEpoch
+                ||!revalidateCurrentSourceJoinCaptureForUi(
+                    capture,snapshot,ownerEpoch,witness.ownerEpoch))return null;
+        if(!witness.publicIdAuditEmitted) {
+            witness.publicIdAuditEmitted=true;
+            emit("CUSTOMER_CURRENT_SONG","SOURCE_PUBLIC_TRACK_ID","EXACT_CURRENT_MEDIAITEM");
+        }
+        return id;
+    }
+
     private void pruneCustomerMetadataWitnessesLocked(long nowMs) {
         for(int i=customerMetadataReadbackWitnesses.size()-1;i>=0;i--) {
             MediaMetadataReadbackWitness witness=customerMetadataReadbackWitnesses.get(i);
@@ -6441,6 +6554,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             metadataCallbackSequence=metadataCallbackValue==null
                 ?0L:metadataCallbackValue.longValue();
         }
+        if(selected)currentSourcePublicTrackIdWitness=null;
         Object selectedToken;
         try {
             selectedToken=((android.media.session.MediaSession)session).getSessionToken();
@@ -6472,9 +6586,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if(previous.session.get()==session)
                     customerMetadataRevisionWitnesses.remove(i);
             }
-            customerMetadataRevisionWitnesses.add(new MediaMetadataRevisionWitness(
+            MediaMetadataRevisionWitness witness=new MediaMetadataRevisionWitness(
                 readback,metadataSequence,metadataCallbackSequence,callbackSequence,
-                snapshot.revision,nowMs,sourceJoinCapture));
+                snapshot.revision,nowMs,sourceJoinCapture);
+            customerMetadataRevisionWitnesses.add(witness);
+            currentSourcePublicTrackIdWitness=sourceJoinCapture!=null
+                &&sourceJoinCapture.ownerEpoch==ownerEpoch
+                &&sourceJoinCapture.callSequence>0L?witness:null;
         }
         emit("CUSTOMER_CURRENT_SONG","METADATA_REVISION","READBACK_SETTER_MATCH");
     }
