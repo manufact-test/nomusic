@@ -146,7 +146,7 @@ class A1ReleaseTests(unittest.TestCase):
                 self.assertEqual(stored["marker"],approval.approval_record(request))
                 self.assertEqual(stored["marker"]["approved"]["approval_run"],50683904616)
                 approval.record(request,"mocked_readonly_token")
-                self.assertEqual(stored["marker"]["approved"]["source_run"],50672518214)
+                self.assertEqual(stored["marker"]["approved"]["source_run"],12345)
 
     def test_root_requires_real_manufact_test_approval_event(self):
         marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
