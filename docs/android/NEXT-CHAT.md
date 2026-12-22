@@ -1,3 +1,16 @@
+## Current release state — 2026-12-22
+
+- **Next candidate:** CELIKOM 100.5, Android versionCode `24025633`.
+- **Source commit:** `c594504c7cd53e09d9fff04341523c28b9246041` on `feature/android-main-update-center-20261220` (current branch also contains a merge sync from current `main`).
+- **Signed owner build:** run [51028769365](https://github.com/manufact-test/nomusic/actions/runs/51028769365), successful; private artifact ID `17535500737`.
+- **APK SHA-256:** `2cc7dd1c578fa642d1e981bd07b2cf9cb5c43305426dccc7920f38b77ad2126c`.
+- **Verification:** Android source-only checks passed in run [51028769396](https://github.com/manufact-test/nomusic/actions/runs/51028769396); owner prepublication verification passed in run [51030594670](https://github.com/manufact-test/nomusic/actions/runs/51030594670); isolated private Floki staging passed in run [51030777318](https://github.com/manufact-test/nomusic/actions/runs/51030777318).
+- **ID correction:** MediaSession ID remains internal; only a canonical URI or verified FileInfo/source-bound Publisher ID may be used publicly. No fallback query/link is made with an unverified numeric ID such as `93` or `32100`. Metadata `NOT_INDEXED` with no public ID displays `none` while keeping Suggest/Upload disabled.
+- **UI batch retained:** installation-ready wording, compact `CELIKOM 100.5` footer, and available Suggest/Upload actions in the collapsed notification row. Existing 100.4 UI changes remain in the source.
+- **Publication state:** not published. Main's current public marker remains 100.4, which has the known ID regression and is not considered verified. No public OTA feed update or Floki root deployment has occurred. The 100.5 promotion request is intentionally still pending until the normal PR is merged and owner approval is requested.
+
+---
+
 ## LATEST HANDOFF — 22.12.2026: 100.4 OTA confirmed; ID/status regression and UI batch ready
 
 **Читать первым:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
