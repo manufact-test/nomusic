@@ -13,7 +13,6 @@
 - No manual APK, uninstall or data clearing. Device acceptance remains pending; do not close A1-506 until the owner confirms the real OTA and provides fresh diagnostics.
 
 ---
----
 
 ## HISTORICAL HANDOFF — 22.12.2026: CELIKOM 100.7 published; pre-A1-506 device gate
 
