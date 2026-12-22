@@ -1,7 +1,8 @@
-name: CELIKOM A1-497/A1-502 Android source-only checks (no APK)
+name: CELIKOM A1-503 Android source-only checks (no APK)
 on:
   push:
     branches:
+      - main
       - feature/android-main-update-center-20261220
       - feature/android-a1-500-ota-1003-20261221
     paths:
