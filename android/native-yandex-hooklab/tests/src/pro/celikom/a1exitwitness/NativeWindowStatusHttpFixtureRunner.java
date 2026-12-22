@@ -186,7 +186,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("floki-legacy-album","Всем берегам","CENTR, Баста","Баста+",303010,
                 "approved","48591944",true,false,false),
             new Case("floki-legacy-live","Всем берегам (Live)","CENTR, Баста","Баста+",303010,
-                "unknown",null,true,false,false)
+                "none",null,true,false,false)
         ));
         int seq=1;
         final long owner=5;
