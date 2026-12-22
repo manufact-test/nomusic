@@ -6355,9 +6355,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 capture,snapshot,ownerEpoch,witness.ownerEpoch))return null;
         Object source=capture.source.get(),item=capture.mediaItem.get();
         String id=witness.publicTrackId;
-        if(!NativeYandexTrackLink.isPublicTrackId(id)) {
+        if(NativeYandexTrackLink.isPublicTrackId(id)) {
+            if(!STAGE_B_AUDIO.currentSourceMatchesPublicTrackId(source,item,id))return null;
+        } else {
             id=STAGE_B_AUDIO.exactPublicTrackIdForCurrentSource(source,item);
-            if(NativeYandexTrackLink.isPublicTrackId(id))witness.publicTrackId=id;
+            if(!NativeYandexTrackLink.isPublicTrackId(id))return null;
+            witness.publicTrackId=id;
         }
         if(!NativeYandexTrackLink.isPublicTrackId(id)
                 ||CURRENT_CUSTOMER_SONG.snapshot()!=snapshot
