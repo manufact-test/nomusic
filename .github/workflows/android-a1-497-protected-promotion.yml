@@ -32,7 +32,7 @@ jobs:
   approved-publication:
     name: Record owner-approved Android A1 SHA for root-only publication (no rebuild)
     needs: verify-owner-request
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
     environment: android-stable-production
     runs-on: ubuntu-latest
     timeout-minutes: 12
