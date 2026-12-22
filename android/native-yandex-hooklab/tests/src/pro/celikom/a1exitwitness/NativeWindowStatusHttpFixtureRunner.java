@@ -146,7 +146,7 @@ public final class NativeWindowStatusHttpFixtureRunner {
             new Case("noncanonical-d","Обычная & O'Connor","Сложный & Исполнитель","",200000,
                 "none","19103",true,false,true),
             new Case("noncanonical-e","Нет в каталоге","Исполнитель","",180000,
-                "unknown",null,true,false,false),
+                "none",null,true,false,false),
             new Case("noncanonical-f","Два издания","Исполнитель","",180000,
                 "unknown",null,true,false,false),
             new Case("noncanonical-g","RateLimited","Исполнитель","",180000,
