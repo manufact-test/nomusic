@@ -1,13 +1,20 @@
-## LATEST HANDOFF — 22.12.2026 · restore 100.2 UI; 100.8 must not be installed
+## LATEST HANDOFF — 22.12.2026 · A1-506 UI 100.2 restored in source; finish 100.9 / 24025637
 
-**Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md).
+**Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md). Затем этот файл, [A1-497 root/release gates](CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md) и [APK version ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
 
-- Public Stable 100.8 / 24025636 is live but contains the obsolete visible «Вернуть оригинал» button. Do not install it as the corrected build.
-- Owner's exact UI baseline: CELIKOM 100.2 / 24025630 / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Current main `ORIGINAL_HTML` and `NATIVE_JS` match 100.2 exactly: Start, Stop, Upload, Suggest; no Restore button or click handler.
-- Current canonical Yandex Media URI public ID is retained; internal MediaSession ID `93` never leaves the app. Metadata search and strict current-song identity remain; no unbound FileInfo candidate or raw MediaSession fallback.
-- Targeted checks [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660): Python contract PASS, JVM tests PASS, embedded WebPanel JS PASS. Full Android Gradle compile is blocked by missing `PrivateMediaItemSessionProducerTarget` in unchanged `ExitCallsiteWitness.java:6168-6169`; no APK was built.
-- Owner-private source validation [51163953745](https://github.com/manufact-test/nomusic/actions/runs/51163953745) PASS; `build-and-deliver` SKIPPED. Do not trigger the current signing selector: it still targets 100.8 / 24025636.
-- Next candidate expected 100.9 / 24025637 after ledger and selector verification. No manual APK, uninstall or data clearing. Device OTA remains pending.
+- **Точная UI-цель:** CELIKOM 100.2 / Android `24025630` / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. В текущем main `ORIGINAL_HTML` и `NATIVE_JS` совпадают с 100.2: Start, Stop, Upload, Suggest; Restore button и WebView handler отсутствуют.
+- Canonical public ID из Yandex Media URI сохраняется; MediaSession ID `93` остаётся внутренним. Metadata search сохранён, но поиск/определение песен ещё нужно подтвердить на HONOR 50; raw MediaSession fallback не восстанавливать.
+- **Public Stable 100.8 / 24025636 имеет известную UI-регрессию** (лишняя Restore button). Не предлагать и не устанавливать её как исправленную версию.
+- Source regression [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660) PASS. Owner-private validation [51165905127](https://github.com/manufact-test/nomusic/actions/runs/51165905127) PASS, но `build-and-deliver` SKIPPED на push — APK 100.9 нет.
+- Прямой Gradle run [51165420484](https://github.com/manufact-test/nomusic/actions/runs/51165420484) без штатного XAPK private-target generator не является доказанным product blocker: официальный owner workflow генерирует `PrivateMediaItemSessionProducerTarget.java` и другие private targets перед Gradle, затем удаляет их. Не добавлять заглушки/генерированные файлы в Git.
+- Устаревший source-only workflow [51165422878](https://github.com/manufact-test/nomusic/actions/runs/51165422878) падает, потому что передаёт `24025635`, тогда как prebuild gate ждёт `24025636`. Исправить его вместе с переходом на следующий кандидат.
+- **Следующая версия: CELIKOM 100.9 / versionCode 24025637.** Согласованно обновить pins в `a1_497_prebuild_gate.py`, `owner_2025_lspatch2_namespaced_clone_arm13.py`, `android-a1-497-owner-private.yml` и `android-a1-497-owner-update-check.yml`. Проверить все активные selectors; не менять исторические release records.
+- После source gates владелец вручную запускает [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml), branch `main` → **Run workflow**. Затем точная проверка artifact через `android-a1-497-owner-stage.yml`, isolated Floki staging через `android-a1-497-floki-owner.yml`, private root receipt, protected `android-stable-production` approval, Floki root publication и независимая HTTPS/SHA/size/signer проверка.
+- `floki-maintenance-request.sh` сейчас safe no-op. Для 100.9 его одноразово готовят только под exact owner-approved SHA, root publication и затем обязательно возвращают в no-op; root timer должен остаться включённым.
+- Доставка владельцу — только штатная OTA на HONOR 50: CELIKOM → Обновления → Проверить обновления → Скачать и установить. Никакого ручного APK, uninstall или очистки данных. После OTA — свежая диагностика и проверка song search/status/buttons/admin public ID.
+- Не менять audio core, FileInfo network/strict join, server/admin, Update Center implementation, Windows или MAIN/GOLD `24025620`. Не закрывать задачу без подтверждения владельца и анализа свежей диагностики.
+
+**Текущий этап:** подготовить и проверить source/version gates для 100.9. APK 100.9 ещё не собрана, owner approval и публикация не запускались.
 
 ---
 
