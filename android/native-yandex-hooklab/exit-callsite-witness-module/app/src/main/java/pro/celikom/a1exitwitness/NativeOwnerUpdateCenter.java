@@ -34,7 +34,7 @@ final class NativeOwnerUpdateCenter {
     private static final String PACKAGE="pro.celikom.yandex.nativeclonelab";
     private static final String SIGNER="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf";
     // Unique marker for the 100.4 owner candidate; monotonic versionCode is pinned by CI.
-    private static final String BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222";
+    private static final String BUILD_ID="A1502_PUBLIC_TRACK_ID_SEPARATION_UI_20261222";
     private static final long MAX_BYTES=200L*1024*1024;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler UI=new Handler(Looper.getMainLooper());
@@ -371,7 +371,7 @@ final class NativeOwnerUpdateCenter {
                 }finally{staging.delete();}
                 if(closed)return;
                 phase="install";
-                report("installing","Обновление готово. Завершите установку в появившемся окне.",target.code,100);
+                report("installing","Обновление готово. Подтвердите установку в\u00A0окне\u00A0Android.",target.code,100);
                 Intent intent=new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri,"application/vnd.android.package-archive");
                 intent.setClipData(ClipData.newRawUri("CELIKOM",uri));
