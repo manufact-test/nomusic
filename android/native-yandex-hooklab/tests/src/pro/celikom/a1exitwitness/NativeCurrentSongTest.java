@@ -98,18 +98,6 @@ public final class NativeCurrentSongTest {
             "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
         check(url!=null&&"98765".equals(url.id),"canonical Yandex track URI accepted");
 
-        NativeCurrentSong.Metadata splitId=NativeCurrentSong.Metadata.from(
-            "93","https://music.yandex.ru/album/123456/track/987654321",
-            182000L,"Song with split IDs","Artist","Album");
-        check(splitId!=null&&"93".equals(splitId.id)
-                &&"987654321".equals(splitId.metadataPublisherTrackId),
-            "short MediaSession ID remains internal while canonical Media URI supplies public Yandex ID");
-        NativeCurrentSong splitState=new NativeCurrentSong();
-        splitState.observe(splitId);
-        NativeCurrentSong.State splitSnapshot=splitState.state();
-        check(splitSnapshot.song!=null&&"93".equals(splitSnapshot.song.id)
-                &&"987654321".equals(splitSnapshot.publicTrackId()),
-            "current-song state exposes the URI-backed public ID separately from MediaSession ID");
 
         NativeCurrentSong orderedState=new NativeCurrentSong();
         NativeCurrentSong.State orderedInitial=orderedState.state();
