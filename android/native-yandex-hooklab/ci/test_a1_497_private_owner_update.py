@@ -92,7 +92,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn('NativeCurrentSong.publicTrackIdForUi(state.publicTrackId())', NOTIFICATION)
         self.assertIn('String actionTrackId=exact;', NOTIFICATION)
         self.assertNotIn('catalogue.publisherForStatus(', NOTIFICATION.split('private void update(',1)[1])
-        self.assertIn('state.publicTrackId(),catalogueId', NOTIFICATION)
+        self.assertNotIn('state.publicTrackId(),catalogueId', NOTIFICATION)
         self.assertNotIn('currentPublicTrackIdForSnapshot', EXIT)
         self.assertIn('state.publicTrackId()', WEB)
         self.assertNotIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
@@ -110,8 +110,12 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertNotIn('NativeYandexTrackLink.trackId(song.id)', OWNER_CONTROL)
         self.assertNotIn('NativeYandexTrackLink.trackId(input)', OWNER_CONTROL)
         self.assertIn('if(!isPublicYandexTrackId(publisherTrackId))publisherTrackId=null;', WEB)
-        self.assertIn('if(!isPublicYandexTrackId(publicId))', WEB)
-        self.assertIn('boolean selectedPublicId=isPublicYandexTrackId(', WEB)
+        self.assertIn('boolean exactSourceIdentity=isPublicYandexTrackId(sourcePublicId);', WEB)
+        self.assertIn('statusForCurrentIdentity(presence,false)', WEB)
+        action = WEB.split('private String publisherForAction',1)[1].split(
+            'private boolean matchesPublisherForAction',1)[0]
+        self.assertNotIn('windowPresence.publisherForStatus', action)
+        self.assertIn('return isPublicYandexTrackId(exact)?exact:null;', WEB)
 
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
