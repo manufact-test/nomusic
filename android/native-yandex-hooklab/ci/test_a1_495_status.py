@@ -58,13 +58,13 @@ class A1495(unittest.TestCase):
             String mediaUriPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
             String identity;
             if(mediaUriPublic!=null&&mediaIdPublic==null&&mediaIdTrack!=null)
-                identity="SHORT_MEDIA_ID_WITH_PUBLIC_URI";
+                identity="NUMERIC_MEDIA_ID_WITH_PUBLIC_URI";
             else if(mediaUriPublic!=null&&mediaIdPublic!=null)
                 identity=mediaUriPublic.equals(mediaIdPublic)
                     ?"PUBLIC_IDS_MATCH":"PUBLIC_IDS_CONFLICT";
             else if(mediaUriPublic!=null)identity="MEDIA_URI_PUBLIC_ID";
             else if(mediaIdPublic!=null)identity="MEDIA_ID_PUBLIC_ID";
-            else if(mediaIdTrack!=null)identity="SHORT_OR_INTERNAL_MEDIA_ID";
+            else if(mediaIdTrack!=null)identity="NUMERIC_MEDIA_ID_ONLY";
             else identity=mediaUri==null||mediaUri.isEmpty()
                 ?"MEDIA_URI_ABSENT":"MEDIA_URI_NO_PUBLIC_ID";
             emit("CUSTOMER_CURRENT_SONG","MEDIA_URI_IDENTITY",identity);
