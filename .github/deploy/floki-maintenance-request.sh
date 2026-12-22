@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -296,7 +297,13 @@ with tempfile.TemporaryDirectory(prefix="celikom-a1-497-1009-root-",dir="/root")
                  "EXISTING_ROOT_SPOOL_CONTENT")
     else:
         other=[p for p in SPOOL.iterdir() if p.name!="receipts"]
-        need(not other,"ROOT_SPOOL_NOT_EMPTY")
+        for stale in other:
+            match=re.fullmatch(r"a1-([0-9]{8})-([a-f0-9]{64})",stale.name)
+            info=stale.lstat()
+            need(match is not None and int(match.group(1))<24025626
+                 and stat.S_ISDIR(info.st_mode) and info.st_uid==runner_uid
+                 and stat.S_IMODE(info.st_mode)==0o700,
+                 "ROOT_SPOOL_UNEXPECTED_MEMBER")
         incoming=Path(tempfile.mkdtemp(prefix=".incoming-1009-",dir=SPOOL))
         os.chown(incoming,runner_uid,runner_gid)
         os.chmod(incoming,0o700)
