@@ -30,6 +30,8 @@ assert.ok(primaryActionsIndex >= 0 && uploadActionIndex > primaryActionsIndex
   "100.2 order: primary controls, Upload, then Suggest");
 assert.doesNotMatch(originalHtml, /data-action="restore"|Вернуть оригинал/,
   "the removed Restore Original button must not be visible");
+assert.doesNotMatch(script, /if\(a==="restore"\)/,
+  "the removed Restore Original click handler must not remain in WebView JS");
 const startup = script.slice(script.lastIndexOf('accountView("login");'));
 assert.equal(startup.includes('send("refresh-song")'), false,
   "WebPanel startup must hydrate the current snapshot without a presence request");
