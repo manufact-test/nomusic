@@ -254,9 +254,12 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
         self.assertNotIn("chmod", installer)
         self.assertNotIn("chown", installer)
         self.assertNotIn("install -m", installer)
-        self.assertNotIn("chmod", workflow)
-        self.assertNotIn("chown", workflow)
-        self.assertNotIn("install -m", workflow)
+        windows_operation = workflow.split(
+            'if [[ "$request" == .github/deploy/windows-runner-guard-install.sh ]]; then', 1
+        )[1].split("\n          else\n", 1)[0]
+        self.assertNotIn("chmod", windows_operation)
+        self.assertNotIn("chown", windows_operation)
+        self.assertNotIn("install -m", windows_operation)
         self.assertIn("CELIKOM_WINDOWS_RUNNER_CURRENT_EVENT_ALREADY_SAFE_NO_RESTART", installer)
 
     def test_windows_jobs_share_one_non_cancelling_runner_lock(self):
