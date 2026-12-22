@@ -133,6 +133,7 @@ public final class NativeCurrentSongTest {
                 &&orderedNewOwner.revision==orderedRevision,
             "owner epoch change invalidates old Publisher Track ID without changing song revision");
 
+        // A1-506: unbound FileInfo request candidates are never public UI/admin identity.
         NativeCurrentSong uiActionState=new NativeCurrentSong();
         uiActionState.setOwnerEpoch(51L);
         uiActionState.observe(NativeCurrentSong.Metadata.from(
