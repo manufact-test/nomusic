@@ -1139,3 +1139,11 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Temporary main maintenance command cleared** to previous safe no-op in commit `c134723b42cc5ec8f884f7ca74e0b18f8a5965ed`; GitHub Actions run `50679885458` SUCCESS. Old v24025622/23/24 remain historical, never OTA target.
 - Authoritative handoff/runbook: `docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md` and `docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md` (new priority sections dated 21.12). No changes to music, Stop/Start, My Wave, Windows binaries, payment or extension.
 
+
+
+### A1-506 owner signing trigger — 22.12.2026
+
+- Main owner candidate is pinned to **24025636 / CELIKOM 100.8** in the existing private owner workflow, prebuild gate and packager.
+- The owner does not launch Actions manually. The owner-private signing run is triggered by the assistant's controlled Main documentation commit carrying the existing `[build-only-a1-497]` marker; the build job remains private and produces only the owner artifact.
+- The user-facing approval is a separate later GitHub deployment review for environment `android-stable-production` — `Review deployments → Approve and deploy`. Do not send the user a workflow_dispatch/Run workflow link.
+- Current step: trigger and monitor the private signed build; no APK, Stable feed, Floki publication or deployment approval has been created yet.
