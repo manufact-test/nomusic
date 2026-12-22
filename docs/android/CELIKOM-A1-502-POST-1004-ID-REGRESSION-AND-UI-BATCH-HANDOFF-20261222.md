@@ -139,11 +139,12 @@ Implemented source behavior:
 - `MediaSession` ID and public Yandex Track ID are separate fields. A raw numeric `MEDIA_ID` (including `93`) is an internal snapshot key only; a public ID is extracted from a canonical Yandex URI or an independently verified source-bound ID.
 - Metadata `NOT_INDEXED` produces catalogue `NONE` without any fallback query using the MediaSession ID. It does not create a public link or authorize a proposal.
 - Existing FileInfo/revision joins remain strict. Conflicting canonical public URI IDs fail closed.
+- The outbound request boundary in `NativeOwnerControlPlane` also requires a public ID for suggestions and song-support reports; the current-song support path reads `State.publicTrackId()` for the exact snapshot instead of sending `song.id`.
 - Diagnostic `MEDIA_URI_IDENTITY` reports only a bounded source category (no raw ID, URL or media data).
 - Notification actions use MediaStyle compact indexes; unavailable PendingIntents are omitted.
 - OTA ready copy and compact app-version footer are updated.
 
-Changed source/test files: `NativeYandexTrackLink`, `NativeCurrentSong`, `NativeWindowSongPresence`, `NativeCelikomWebPanel`, `NativeCelikomNotification`, `NativeOwnerUpdateCenter`, `ExitCallsiteWitness`, focused Java tests and source-contract tests.
+Changed source/test files: `NativeYandexTrackLink`, `NativeCurrentSong`, `NativeWindowSongPresence`, `NativeCelikomWebPanel`, `NativeCelikomNotification`, `NativeOwnerUpdateCenter`, `NativeOwnerControlPlane`, `ExitCallsiteWitness`, focused Java tests and source-contract tests.
 
 Verification status:
 - Draft PR checks: CI, A1-497 Android stable-only Update Center checks (no APK), and Windows integration CI were started.

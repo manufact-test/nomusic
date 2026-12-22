@@ -4,6 +4,7 @@
 - Draft PR [#164](https://github.com/manufact-test/nomusic/pull/164) contains the A1-502 correction and the three approved UI changes. Branch: `fix/a1-502-public-yandex-id-ui-batch-20261222`; base `main` commit `36416d223caff30e6d2ece77716ebdf91af4a069`.
 - MediaSession/internal ID is now kept only for current-song snapshot/revision pinning. Public Yandex ID is extracted from a canonical Yandex URI or an independently verified source-bound ID; a raw numeric `MEDIA_ID`, including `93`, is not promoted to a public ID.
 - Metadata `NOT_INDEXED` is represented as “no CELIKOM version” without querying the short MediaSession ID. The public action/link guard and strict FileInfo/revision joins remain fail-closed.
+- Outbound suggestion and song-support requests now validate public IDs in `NativeOwnerControlPlane`; current-song support uses the exact snapshot's effective public ID, never the internal `song.id`.
 - The PR also adds privacy-safe `MEDIA_URI_IDENTITY` source-category diagnostics, MediaStyle compact notification actions, non-breaking-space OTA ready copy and the compact `CELIKOM 100.4` footer.
 - PR checks started: general CI, A1-497 Android stable-only Update Center checks (no APK), and Windows integration CI. Results remain to be inspected.
 - **No APK build, signing, owner approval, Floki publication, merge or HONOR 50 device test has been performed for PR #164.**
