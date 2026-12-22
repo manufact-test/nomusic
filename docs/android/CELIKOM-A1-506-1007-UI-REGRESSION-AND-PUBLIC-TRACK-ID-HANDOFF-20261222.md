@@ -132,7 +132,7 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 
 ### E. Восстановление панели
 
-В `ORIGINAL_HTML` CELIKOM 100.2 кнопки «Вернуть оригинал» **нет**. После `primary-actions` расположен `mode-note`, затем Upload, затем Suggest. Текущий `ORIGINAL_HTML` должен совпадать с 100.2 побайтно после декодирования Java string. Оставить только две существующие кнопки Upload и Suggest; не добавлять Restore и не менять их формы/обработчики.
+В `ORIGINAL_HTML` CELIKOM 100.2 кнопки «Вернуть оригинал» **нет**. После `primary-actions` расположен `mode-note`, затем Upload, затем Suggest. Текущий `ORIGINAL_HTML` и `NATIVE_JS` должны совпадать с 100.2 побайтно после декодирования Java string: нет ни Restore-кнопки, ни её WebView click handler. Оставить только две существующие кнопки Upload и Suggest; не менять их формы/обработчики.
 
 ## 6. План исправления — выполнять по порядку
 
@@ -227,7 +227,7 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - `NativeCelikomWebPanel`: public ID для Suggest/Upload/admin и WebView берётся только из `State.publicTrackId()` — strict source-bound Publisher ID или canonical Yandex Media URI ID. Metadata resolver ID не используется как action ID и не передаётся в JS как публичный Track ID.
 - Metadata-only `APPROVED/PENDING` без source-bound public ID отображается как `UNKNOWN`; metadata `NOT_INDEXED` может показывать `NONE`. Signed approval сохраняется только при точном ID + текущих revision/owner epoch.
 - `NativeCelikomNotification`: notification action/link использует только exact source-derived ID; metadata status lookup больше не подставляется как fallback.
-- Удалена лишняя кнопка Restore: `ORIGINAL_HTML` текущего `main` теперь точно совпадает с `ORIGINAL_HTML` CELIKOM 100.2. Оставлены Upload и Suggest. Native handler из 100.2 не является видимой кнопкой и не меняет DOM.
+- Удалены лишняя кнопка Restore и добавленный для неё WebView click handler: `ORIGINAL_HTML` и `NATIVE_JS` текущего `main` теперь точно совпадают с соответствующими константами CELIKOM 100.2. Оставлены Upload и Suggest. Java `case restore` остаётся как в 100.2, но видимого DOM/JS пути к нему нет.
 - Strict FileInfo/MediaItem join, request TTL, FileInfo network hooks, audio core, Start/Stop, My Wave, сервер, OTA и Windows не менялись.
 
 ### Проверки после восстановления 100.2 UI
