@@ -1,4 +1,15 @@
-## LATEST RELEASE — 22.12.2026: CELIKOM 100.4 published to Stable; HONOR 50 OTA pending
+## LATEST FOLLOW-UP — 22.12.2026: CELIKOM 100.4 installed; post-OTA regression diagnosed
+
+- Owner diagnostic `CELIKOM-A1-Diagnostics-1797925304534.txt` confirms marker `A1501_UI_TRACK_ID_GUARD_20261222` and Android `24025632` on device.
+- The prior “HONOR 50 OTA pending” release note is superseded: the in-app update reached the device.
+- A1-501's short-ID guard has a status-display regression: metadata-only current songs can reach a definitive metadata `NOT_INDEXED` / status-only `NONE`, but `NativeCelikomWebPanel.windowVersionStatus()` returns `UNKNOWN` before merging that result.
+- Required correction: roll back only the status-display early return; keep the long-public-ID requirement for suggestion/action/link generation. Never submit or link `93`; separate MediaSession ID from public Publisher Track ID.
+- Next work is A1-502: fix the regression and implement the three collected UI corrections together. Full diagnosis, tests, frozen scope and release steps: `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
+- Current 100.4 release identity, APK SHA, signer, PR #163 and publication evidence remain exactly as recorded below. No new release or rollback has been made.
+
+---
+
+## RELEASE RECORD — 22.12.2026: CELIKOM 100.4 published to Stable; pre-OTA snapshot (superseded)
 
 - Current public stable: CELIKOM **100.4** / Android `24025632`. Previous stable: CELIKOM 100.3 / Android `24025631`.
 - Exact signed APK: `CELIKOM-A1-497-24025632-UPDATE-CENTER-OWNER-CANDIDATE.apk`; size **72,540,198 bytes**; SHA-256 **`b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`**.
