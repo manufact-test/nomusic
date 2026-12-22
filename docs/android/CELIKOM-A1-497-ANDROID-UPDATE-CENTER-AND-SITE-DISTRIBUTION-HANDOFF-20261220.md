@@ -3,7 +3,7 @@
 **Read first:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
 
 - 100.4 / Android `24025632` is installed on the owner's device; diagnostic marker `A1501_UI_TRACK_ID_GUARD_20261222`.
-- The earlier A1-501 OTA-pending note is superseded. Metadata-only tracks can receive a status-only `NONE`, but the UI's public-ID early return still displays `UNKNOWN`.
+- The earlier A1-501 OTA-pending note is superseded. Metadata-only tracks can receive `NOT_INDEXED`; the status-only fallback may use internal ID `93`, so its `NONE` result does not validate `93` as a public ID. The UI's public-ID early return still displays `UNKNOWN`.
 - Roll back only that status-display short-circuit. Preserve public-ID validation for proposal actions and links; never use internal ID `93` as a public Yandex ID.
 - Batch tasks: OTA installation-ready copy/wrapping; footer `CELIKOM 100.4` without `Версия`; available notification actions visible immediately while collapsed.
 - Use the established Main signing flow via `нот`, protected owner approval, Floki publication, and in-app OTA only. No standalone APK/manual install.
