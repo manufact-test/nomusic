@@ -1,6 +1,6 @@
 #!/bin/bash
 # A1-497: read-only audit of existing Floki server (no secrets or APK bytes).
-# A1-506: confirm mirror main and installed root-consumer identity after branch-gate update.
+# A1-506: post-owner-approval read-only audit of mirror, root receipt, consumer and public stable state.
 set -Eeuo pipefail
 for path in /srv/celikom-releases /srv/celikom-releases/public /srv/celikom-releases/owner-downloads /srv/celikom-releases/public/windows-customer-stable /srv/celikom-releases/public/android-a1-stable /srv/celikom-releases/public/android-ota-stable /etc/nginx/sites-enabled/celikom-site-https; do
   if test -e "$path"; then
