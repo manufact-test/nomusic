@@ -1218,9 +1218,10 @@ public final class NativeCurrentSongTest {
         check("93".equals(fileInfoBoundState.state().song.id)
                 &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
             "internal MediaSession 93 stays pinned while the exact public FileInfo ID drives actions");
-        check(!fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
-                &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
-            "internal MediaSession 93 cannot replace the bound public action ID");
+        check(fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
+                &&fileInfoBoundState.state().publicTrackId()==null
+                &&!fileInfoBoundState.state().canSuggest(),
+            "short numeric FileInfo value 93 is never exposed as a public action ID");
         fileInfoBoundState.setVersionStatus(fileInfoBoundPin,"none");
         check(fileInfoBoundState.state().canSuggest()
                 &&fileInfoBoundState.state().canUpload(),
