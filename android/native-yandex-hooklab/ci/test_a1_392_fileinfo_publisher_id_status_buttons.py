@@ -126,6 +126,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("state.uiActionPublicTrackId()", PANEL)
         self.assertIn("String uiActionPublicTrackId()", SONG)
         self.assertIn("NativeYandexTrackLink.publicTrackId(fileInfoTrackId)", SONG)
+        strict_state_id=SONG.split("String publicTrackId()",1)[1].split(
+            "String uiActionPublicTrackId()",1)[0]
+        self.assertNotIn("uiActionPublisherTrackId", strict_state_id)
         self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
         self.assertIn("windowPresence.observe(song==null?null:song.id,publisherTrackId", panel)
         self.assertNotIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)

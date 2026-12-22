@@ -448,7 +448,7 @@ final class NativeCurrentSong {
             return exact!=null?exact:metadata;
         }
 
-        /** UI/admin ID may use the exact FileInfo request argument; audio identity stays strict. */
+        /** UI/admin actions only. Audio and grant paths must continue using strict publicTrackId(). */
         String uiActionPublicTrackId() {
             if(song==null||revision!=song.revision)return null;
             String exact=publisherTrackId!=null&&publisherTrackIdOwnerEpoch==ownerEpoch
