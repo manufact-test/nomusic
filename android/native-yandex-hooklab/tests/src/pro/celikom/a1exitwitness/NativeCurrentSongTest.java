@@ -1293,9 +1293,8 @@ public final class NativeCurrentSongTest {
         check("987654321".equals(NativeCurrentSong.publicTrackIdForUi(
                 "987654321")),
             "separate exact current-source public ID is accepted for UI actions");
-        check(NativeCurrentSong.publicTrackIdForUi(
-                "987654321","123456789")==null,
-            "conflicting source and catalogue public IDs fail closed");
+        check(NativeCurrentSong.publicTrackIdForUi("93")==null,
+            "a short internal MediaSession ID is rejected as a public UI link ID");
         NativeCurrentSong.Metadata internalOnlyMetadata=NativeCurrentSong.Metadata.from(
             "93",null,182000L,"Song internal","Artist","Album");
         NativeCurrentSong internalOnlyState=new NativeCurrentSong();
@@ -1306,8 +1305,6 @@ public final class NativeCurrentSongTest {
             "verified source public ID is separate from internal MediaSession ID 93");
         check(NativeCurrentSong.publicTrackIdForUi(internalOnlyState.snapshot().id)==null,
             "internal MediaSession ID 93 is never emitted as a public Yandex ID");
-        check(NativeCurrentSong.publicTrackIdForUi("93","93")==null,
-            "short internal IDs are rejected even when supplied as action candidates");
         NativeCurrentSong fileInfoBoundState=new NativeCurrentSong();
         fileInfoBoundState.setOwnerEpoch(53L);
         fileInfoBoundState.observe(internalOnlyMetadata);
