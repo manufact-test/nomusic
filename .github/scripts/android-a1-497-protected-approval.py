@@ -94,12 +94,24 @@ def verify_environment(token):
     env=api(f"/repos/{REPO}/environments/{ENVIRONMENT}",token)
     rules=env.get("protection_rules") or []
     approved=False
+    safe_rules=[]
     for rule in rules:
-        if rule.get("type")!="required_reviewers":continue
+        reviewers=[]
         for reviewer in rule.get("reviewers") or []:
             person=reviewer.get("reviewer") or {}
+            reviewers.append({"type":reviewer.get("type"),"login":person.get("login"),
+                              "slug":person.get("slug")})
             if reviewer.get("type")=="User" and person.get("login")=="manufact-test":
                 approved=True
+        safe_rules.append({"type":rule.get("type"),
+                           "prevent_self_review":rule.get("prevent_self_review"),
+                           "reviewers":reviewers})
+    branch=api(f"/repos/{REPO}/branches/{BRANCH}",token)
+    print("A1_497_ENVIRONMENT_CONFIG",json.dumps({
+        "deployment_branch_policy":env.get("deployment_branch_policy"),
+        "protection_rules":safe_rules,
+        "main_branch_protected":branch.get("protected")
+    },sort_keys=True))
     check(approved,"REQUIRED_OWNER_REVIEWER_MISSING")
     return env
 
