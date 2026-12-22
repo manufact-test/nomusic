@@ -4,7 +4,7 @@
 
 - CELIKOM 100.4 / Android `24025632` is the current public stable and is confirmed installed by the new owner diagnostic.
 - Diagnostic: `CELIKOM-A1-Diagnostics-1797925304534.txt`; marker `A1501_UI_TRACK_ID_GUARD_20261222`; version `V24025632`.
-- Regression: metadata-only songs produce `WINDOW_STATUS_PAYLOAD=UNKNOWN / CTA_S0_U0` even after the metadata resolver reports `NOT_INDEXED` and the status-only result `NONE` is applied. The early public-ID return in `NativeCelikomWebPanel.windowVersionStatus()` discards that result.
+- Regression: metadata-only songs produce `WINDOW_STATUS_PAYLOAD=UNKNOWN / CTA_S0_U0` even after the metadata resolver reports `NOT_INDEXED` and a status-only fallback (potentially keyed by internal `93`) reports `NONE`. That fallback does not validate `93` as a public ID. The early public-ID return in `NativeCelikomWebPanel.windowVersionStatus()` discards that result.
 - Keep the public-ID guard for action/link submission. Never send or link internal ID `93`; find a verified long Yandex ID separately. Do not loosen FileInfo producer/revision joins.
 - Implement the three collected UI tasks in the same batch: (1) polish OTA installation-ready copy and wrapping; (2) footer `CELIKOM 100.4` without `Версия`; (3) show available `Предложить` / `Загрузить` actions immediately in the collapsed Android notification, with unavailable actions omitted.
 - Work in the established Main release flow; owner signs in Main through `нот`. No standalone APK or manual install. Test only via the in-app update button after protected approval and Floki publication.
