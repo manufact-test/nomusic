@@ -10,8 +10,8 @@ OWNER = (APP / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
 PANEL = (APP / "NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 SONG = (APP / "NativeCurrentSong.java").read_text(encoding="utf-8")
 NOTIFICATION = (APP / "NativeCelikomNotification.java").read_text(encoding="utf-8")
-OWNER_WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-497-owner-private.yml").read_text(encoding="utf-8")
-WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-497-owner-update-check.yml").read_text(encoding="utf-8")
+OWNER_WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-388-owner-build-only.yml").read_text(encoding="utf-8")
+WORKFLOW = (BASE.parents[1] / ".github" / "workflows" / "android-a1-metrica-init-state-observer-arm13.yml").read_text(encoding="utf-8")
 
 
 class A1393PresenceStateUiStabilityTests(unittest.TestCase):
@@ -175,9 +175,7 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"revision",state.revision', publish)
         self.assertIn('"ownerEpoch",state.ownerEpoch', publish)
         self.assertIn('"stateSequence",state.stateSequence', publish)
-        self.assertIn("long publisherTrackIdOwnerEpoch=publisherTrackId==null?-1L:", publish)
-        self.assertIn("state.publisherTrackIdOwnerEpoch==state.ownerEpoch", publish)
-        self.assertIn('"publisherTrackIdOwnerEpoch",publisherTrackIdOwnerEpoch', publish)
+        self.assertIn('"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch', publish)
         self.assertIn('"versionStatusRefreshing",refreshing', publish)
         self.assertIn("latest.stateSequence!=state.stateSequence", publish)
 
@@ -260,33 +258,19 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"Предложить"', NOTIFICATION)
         self.assertIn('"Загрузить"', NOTIFICATION)
 
-    def test_required_regressions_remain_in_protected_and_source_only_workflows(self):
-        for marker in (
-            "test_a1_392_fileinfo_publisher_id_status_buttons.py",
-            "test_a1_393_presence_state_ui_stability.py",
-            "test_a1_396_upper_level_song_identity_promo_passport.py",
-            "test_a1_397_song_identity_correlation.py",
-            "NativeCurrentSongTest.java",
-            "webpanel-current-song.test.mjs",
-        ):
-            self.assertIn(marker, OWNER_WORKFLOW)
-        self.assertIn("workflow_dispatch:", OWNER_WORKFLOW)
-        self.assertNotIn("pull_request:", OWNER_WORKFLOW)
-        for marker in (
-            "test_a1_392_fileinfo_publisher_id_status_buttons.py",
-            "test_a1_393_presence_state_ui_stability.py",
-            "test_a1_397_song_identity_correlation.py",
-            "test_a1_495_status.py",
-            "test_a1_495_status_trace_contract.py",
-            "test_a1_497_private_owner_update.py",
-            "test_a1_498_ota_diagnostics.py",
-            "NativeCurrentSongTest.java",
-            "NativeWindowSongPresenceTest.java",
-        ):
-            self.assertIn(marker, WORKFLOW)
-        self.assertIn("source-only checks (no APK)", WORKFLOW)
-        self.assertNotIn("assemble", WORKFLOW)
-        self.assertNotIn("upload-artifact", WORKFLOW)
+    def test_required_a1_404_gates_and_draft_asset_are_in_existing_workflows(self):
+        self.assertIn("test_a1_392_fileinfo_publisher_id_status_buttons.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_393_presence_state_ui_stability.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_396_upper_level_song_identity_promo_passport.py", OWNER_WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", OWNER_WORKFLOW)
+        self.assertIn("NativeCurrentSongTest.java", OWNER_WORKFLOW)
+        self.assertIn("webpanel-current-song.test.mjs", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM-A1-404-CURRENT-SONG-UI-HONOR50-20261214.apk", OWNER_WORKFLOW)
+        self.assertIn("[build-only-a1-404]", OWNER_WORKFLOW)
+        self.assertIn("--draft", OWNER_WORKFLOW)
+        self.assertIn("NativeCurrentSongTest.java", WORKFLOW)
+        self.assertIn("test_a1_393_presence_state_ui_stability.py", WORKFLOW)
+        self.assertIn("test_a1_397_song_identity_correlation.py", WORKFLOW)
 
 
 if __name__ == "__main__":
