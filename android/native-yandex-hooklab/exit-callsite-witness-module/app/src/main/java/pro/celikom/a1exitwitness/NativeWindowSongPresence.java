@@ -248,7 +248,7 @@ final class NativeWindowSongPresence {
             &&this.revision==revision&&this.ownerEpoch==ownerEpoch;
     }
 
-    /** Exact Publisher, metadata-resolved, or NOT_INDEXED current-song ID for status/actions; never audio. */
+    /** Status-only lookup identity; metadata-resolved IDs are never admin/action identity. */
     synchronized String publisherForStatus(String displayedId,long revision,long ownerEpoch) {
         if(!matches(displayedId,revision,ownerEpoch))return null;
         return exactTrackId!=null?exactTrackId:metadataTrackId;
@@ -781,6 +781,15 @@ final class NativeWindowSongPresence {
      * must never be downgraded by the UI's independent metadata/numeric lookup.
      * This is a read-only status merge: NO player/decoder/source modifications.
      */
+    /** Positive catalogue status requires a source-bound public ID; metadata lookup alone is status-only. */
+    static String statusForCurrentIdentity(View presence,boolean hasCurrentPublicId) {
+        if(presence==null)return "unknown";
+        String status=presence.refreshing?"checking":presence.status;
+        if(!hasCurrentPublicId&&("approved".equals(status)||"pending".equals(status)))
+            return "unknown";
+        return status;
+    }
+
     static String selectedVersionStatus(String catalogueStatus,
             String exactPublisherStatus,boolean exactPublisherCurrent,
             boolean selectedSignedGrant) {
