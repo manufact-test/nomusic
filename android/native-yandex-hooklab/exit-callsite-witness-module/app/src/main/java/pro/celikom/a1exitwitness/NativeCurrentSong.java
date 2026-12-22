@@ -530,16 +530,8 @@ final class NativeCurrentSong {
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
     /** Merge only independently verified public Yandex IDs for UI actions. */
-    static String publicTrackIdForUi(String... candidates) {
-        if(candidates==null)return null;
-        String selected=null;
-        for(String candidate:candidates) {
-            String id=NativeYandexTrackLink.publicTrackId(candidate);
-            if(id==null)continue;
-            if(selected!=null&&!selected.equals(id))return null;
-            selected=id;
-        }
-        return selected;
+    static String publicTrackIdForUi(String candidate) {
+        return NativeYandexTrackLink.publicTrackId(candidate);
     }
 
     // Exact publisher FileInfo Track ID; never aliases Snapshot.id (MediaSession).
