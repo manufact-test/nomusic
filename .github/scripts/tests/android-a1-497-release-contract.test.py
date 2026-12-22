@@ -72,7 +72,7 @@ class ReleaseContractTest(unittest.TestCase):
         self.proof["product_release"]=True;self.dump()
         with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):self.verify()
     def test_wrong_source(self):
-        self.proof["source_branch"]="main";self.dump()
+        self.proof["source_branch"]="feature/android-main-update-center-20261220";self.dump()
         with self.assertRaisesRegex(ValueError,"PROVENANCE_INVALID"):self.verify()
     def test_wrong_run(self):
         self.proof["workflow_run_id"]=456;self.dump()
@@ -88,5 +88,8 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertEqual(module.friendly_version(24025629),"100.1")
         self.assertEqual(module.friendly_version(24025630),"100.2")
         self.assertEqual(module.friendly_version(24025631),"100.3")
+        self.assertEqual(module.friendly_version(24025632),"100.4")
+        self.assertEqual(module.friendly_version(24025633),"100.5")
+        self.assertEqual(module.friendly_version(24025634),"100.6")
 
 if __name__=="__main__":unittest.main()
