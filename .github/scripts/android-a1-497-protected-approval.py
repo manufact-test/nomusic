@@ -107,7 +107,7 @@ def verify_environment(token):
         safe_rules.append({"type":rule.get("type"),
                            "prevent_self_review":rule.get("prevent_self_review"),
                            "reviewers":reviewers})
-    branch=api(f"/repos/{REPO}/branches/{BRANCH}",token)
+    branch=api(f"/repos/{REPO}/branches/{SOURCE_BRANCH}",token)
     try:
         branch_policy_result=api(
             f"/repos/{REPO}/environments/{ENVIRONMENT}/deployment-branch-policies?per_page=100",
