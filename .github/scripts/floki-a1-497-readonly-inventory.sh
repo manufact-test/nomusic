@@ -85,6 +85,35 @@ fi
 for target in celikom-mirror-sync.service celikom-android-a1-497.service celikom-android-a1-497.timer; do
   systemctl show "$target" -p Id -p ActiveState -p Result -p ExecMainStatus --no-pager
 done
+
+echo A1_497_ROOT_CANDIDATE_INSPECTION
+consumer=/usr/local/lib/celikom-android-a1/consumer.py
+if test -f "$consumer" && test ! -L "$consumer"; then
+  stat -c 'A1_497_ROOT_CONSUMER owner=%u:%g mode=%a size=%s' "$consumer"
+  sha256sum "$consumer" | awk '{print "A1_497_ROOT_CONSUMER_SHA256="$1}'
+else
+  echo A1_497_ROOT_CONSUMER_MISSING
+fi
+candidate='a1-24025637-2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d'
+receipt="/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/$candidate.json"
+if test -f "$receipt" && test ! -L "$receipt"; then
+  stat -c 'A1_497_ROOT_RECEIPT owner=%u:%g mode=%a size=%s' "$receipt"
+  python3 - "$receipt" <<'PYRECEIPT'
+import json,sys
+d=json.load(open(sys.argv[1]))
+for k in ('schema','channel','https_verified','version_code','sha256','size','source_run','source_commit'):
+ print('A1_497_ROOT_RECEIPT_FIELD',k,d.get(k))
+PYRECEIPT
+else
+  echo A1_497_ROOT_RECEIPT_MISSING
+fi
+folder="/srv/celikom/ci-runner/runner/celikom-a1-497-spool/$candidate"
+if test -d "$folder" && test ! -L "$folder"; then
+  stat -c 'A1_497_ROOT_SPOOL_FOLDER owner=%u:%g mode=%a' "$folder"
+  find "$folder" -maxdepth 1 -type f -printf 'A1_497_ROOT_SPOOL_FILE %f %u:%g %m %s bytes\\n'
+else
+  echo A1_497_ROOT_SPOOL_FOLDER_MISSING
+fi
 if test -f /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk; then
   sha256sum /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk | awk '{print "A1_497_PRIVATE_OWNER_LATEST_SHA256="$1}'
 fi
