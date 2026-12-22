@@ -216,7 +216,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertEqual(f"100.{max(0,24025631-24025628)}","100.3")
         self.assertEqual(f"100.{max(0,24025632-24025628)}","100.4")
         self.assertEqual(f"100.{max(0,24025633-24025628)}","100.5")
-        self.assertEqual(f"100.{max(0,24025634-24025628)}","100.6")
+        self.assertEqual(f"100.{max(0,24025635-24025628)}","100.6")
         self.assertIn('Обновление готово. Подтвердите установку в\\u00A0окне\\u00A0Android.',UPDATER)
         self.assertIn('CELIKOM "+',WEB)
         self.assertNotIn("Версия CELIKOM",WEB)

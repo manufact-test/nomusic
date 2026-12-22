@@ -427,7 +427,7 @@ def name_one(apk,editor,root,index,keystore):
         except UnsafeManifest:
             stop("A1_463_OWN_COMPONENT_MANIFEST_REJECTED")
     if UPDATE_CENTER and is_base:
-        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME") in (A1_496_BRANCH,A1_502_MAIN_BRANCH) and int(VERSION) in (24025621, 24025622, 24025623, 24025624, 24025625, 24025626, 24025629, 24025630, 24025631, 24025632, 24025633, 24025634)):
+        if not (RESTART_TRIAL and os.getenv("GITHUB_REF_NAME") in (A1_496_BRANCH,A1_502_MAIN_BRANCH) and int(VERSION) in (24025621, 24025622, 24025623, 24025624, 24025625, 24025626, 24025629, 24025630, 24025631, 24025632, 24025633, 24025634, 24025635)):
             stop("A1_496_PERMISSION_BRANCH_VERSION_GUARD")
         try:
             changed=add_update_install_permission(changed,base_split=True)
@@ -826,10 +826,11 @@ def run(xapk):
                 (A1_496_BRANCH, 24025631),
                 (A1_496_BRANCH, 24025632),
                 (A1_496_BRANCH, 24025633),
+                (A1_502_MAIN_BRANCH, 24025635),
                 (A1_502_MAIN_BRANCH, 24025634),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
-            int(VERSION)<=24025593 or
+            int(VERSION)<=24025634 or
             os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL")!="0"):
         stop("A1_463_EXPERIMENT_BRANCH_BUILD_ONLY_VERSION_AND_UPDATE_REQUIRED")
     if not build_only:
