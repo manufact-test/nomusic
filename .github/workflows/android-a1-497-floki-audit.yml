@@ -68,3 +68,5 @@ jobs:
             code=$(curl -sSL --max-redirs 0 --max-time 12 -o /dev/null -w '%{http_code}' "https://celikom.com$target" || true)
             echo "A1_497_HTTPS $target $code"
           done
+
+# 2026-12-22: trigger read-only Floki audit after owner approval for 24025632.
