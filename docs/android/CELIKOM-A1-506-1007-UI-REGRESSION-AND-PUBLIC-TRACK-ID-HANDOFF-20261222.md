@@ -201,59 +201,116 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 - Не делать полный rollback 100.7 и не копировать целиком старый ORIGINAL_HTML/CSS.
 - Не выдавать 100.6 diagnostic за свежую диагностику 100.7.
 
-## 8. Правильный путь в main и выпуск
+## 8. Фактическое состояние после восстановления UI 100.2 — 22.12.2026
 
-1. Работа только в актуальном main. Не продолжать старые feature branches и не оживлять закрытые PR #158/#165 ради обхода Main.
-2. Сначала код + tests + source-only checks. Показать точный diff и результаты.
-3. Следующий versionCode при отсутствии нового релиза — 24025636 / CELIKOM 100.8. Проверить ledger и workflow selectors перед сборкой.
-4. Владелец запускает штатный Main signing flow здесь: https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml . В GitHub Actions выбрать branch `main` → `Run workflow`. Workflow уже настроен на 24025636 / 100.8. Это private signed build; APK вручную не скачивать и не устанавливать.
-5. Использовать существующие workflow:
-   - .github/workflows/android-a1-497-owner-private.yml — owner candidate build from main;
-   - .github/workflows/android-a1-497-owner-stage.yml — exact isolated staging;
-   - .github/workflows/android-a1-497-floki-owner.yml — owner artifact delivery/staging;
-   - .github/workflows/android-a1-497-protected-promotion.yml — protected approval in android-stable-production.
-6. После owner approval — Floki root publication, independent HTTPS verification of stable manifest + immutable APK + generic APK, exact signer/source/SHA/size. После публикации вернуть одноразовый maintenance request в safe no-op и проверить no-op run.
-7. Только затем владелец обновляет существующий HONOR 50 через CELIKOM → Обновления → Проверить обновления → Скачать и установить. Никакого ручного APK, uninstall или очистки данных.
-8. После OTA проверить версию, вход/данные, две кнопки Upload/Suggest, определение подряд идущих треков, My Wave, треки с/без CELIKOM version и правильный ID в admin. Кнопки Restore быть не должно.
-9. Закрывать задачу только после подтверждения владельца и анализа свежей диагностики. Зелёная CI/Floki публикация сама по себе не подтверждает runtime.
+### Что уже сделано в main
 
-## 9. Итог реализации и следующий шаг — 22.12.2026
+- Эталон владельца: CELIKOM 100.2 / versionCode `24025630` / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`.
+- Декодированные Java-константы `ORIGINAL_HTML` и `NATIVE_JS` в текущем main совпадают с 100.2. В DOM есть Start/Stop, Upload («Загрузить версию») и Suggest («Предложить песню»); кнопки Restore и её WebView click handler нет.
+- Публичный ID из canonical Yandex Media URI сохранён. Внутренний MediaSession ID `93` остаётся внутренним; не отправляется в API, admin, URL или notification action.
+- Metadata resolver оставлен. Raw fallback по произвольному MediaSession ID из 100.2 не восстановлен: это могло бы снова отправить `93` как публичный Track ID. Поэтому runtime-поведение поиска/определения песен ещё требуется подтвердить на телефоне; нельзя объявлять его полностью принятым только по совпадению UI.
+- Audio core, Start/Stop implementation, My Wave, FileInfo network/strict join, server/admin, OTA implementation, Windows и MAIN/GOLD `24025620` не менялись.
 
-### Реализация в main
+### Что проверено
 
-Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
+- [A1-506 source regression workflow 51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660) — SUCCESS: A1-392 UI/source contract, три pure-Java suite (`NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest`) и embedded WebPanel JS прошли.
+- [Owner-private validation 51165905127](https://github.com/manufact-test/nomusic/actions/runs/51165905127) — SUCCESS: `validate-private-target-generators` прошёл; `build-and-deliver` был SKIPPED, потому что это был push, а не ручной запуск. APK 100.9 не собиралась.
+- [Owner-update-check 51165422878](https://github.com/manufact-test/nomusic/actions/runs/51165422878) — FAILURE на шаге `Rehearse exact main 100.7 prebuild gate`: workflow передавал versionCode `24025635`, тогда как текущий `a1_497_prebuild_gate.py` уже ожидает `24025636`. Это устаревшая конфигурация source-only workflow, а не доказанная ошибка продуктового кода. Исправить вместе с переходом на 100.9.
+- [Отдельная прямая Gradle-попытка 51165420484](https://github.com/manufact-test/nomusic/actions/runs/51165420484) завершилась ошибкой отсутствующего `PrivateMediaItemSessionProducerTarget`. Это **не подтверждённый compile blocker продукта**: прямой запуск пропустил штатный приватный generator. В официальном `android-a1-497-owner-private.yml` перед Gradle build скачивается pinned signed XAPK, генерируются временные private target Java-файлы, включая `PrivateMediaItemSessionProducerTarget.java`, затем выполняется `:app:assembleDebug`, а временные файлы удаляются. Не добавлять заглушку/копию этого класса в Git и не переписывать `ExitCallsiteWitness.java` ради прямого запуска без generator.
+- APK 100.9 пока нет. Public Stable остаётся 100.8 / `24025636`, SHA-256 `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; в ней опубликован неправильный UI с лишней Restore-кнопкой. Не считать 100.8 исправленной и не предлагать её как целевое обновление.
+- Последняя документированная версия HONOR 50 — `24025635`; фактическую текущую версию перед OTA уточнить по свежей диагностике, не предполагать её.
 
-- `NativeCurrentSong`: удалено хранилище unbound UI FileInfo candidates и их promotion в public ID. `uiActionPublicTrackId()` оставлен только как compatibility alias к `publicTrackId()`. `publicTrackIdForUi()` принимает один source-derived ID, без списка fallback candidates.
-- `NativeCelikomWebPanel`: public ID для Suggest/Upload/admin и WebView берётся только из `State.publicTrackId()` — strict source-bound Publisher ID или canonical Yandex Media URI ID. Metadata resolver ID не используется как action ID и не передаётся в JS как публичный Track ID.
-- Metadata-only `APPROVED/PENDING` без source-bound public ID отображается как `UNKNOWN`; metadata `NOT_INDEXED` может показывать `NONE`. Signed approval сохраняется только при точном ID + текущих revision/owner epoch.
-- `NativeCelikomNotification`: notification action/link использует только exact source-derived ID; metadata status lookup больше не подставляется как fallback.
-- Удалены лишняя кнопка Restore и добавленный для неё WebView click handler: `ORIGINAL_HTML` и `NATIVE_JS` текущего `main` теперь точно совпадают с соответствующими константами CELIKOM 100.2. Оставлены Upload и Suggest. Java `case restore` остаётся как в 100.2, но видимого DOM/JS пути к нему нет.
-- Strict FileInfo/MediaItem join, request TTL, FileInfo network hooks, audio core, Start/Stop, My Wave, сервер, OTA и Windows не менялись.
+## 9. Полное ДЗ следующему чату — довести CELIKOM 100.9 до готовой OTA-доставки
 
-### Проверки после восстановления 100.2 UI
+**Цель:** исправленный интерфейс и безопасное определение текущей песни должны попасть в подписанную CELIKOM **100.9 / Android versionCode `24025637`**, пройти штатную проверку, owner approval и Floki publication. После этого владелец получает обновление только через встроенный Update Center на HONOR 50.
 
-- Workflow [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660): A1-392 UI/source-bound contract **PASS**; pure-Java `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest` **PASS**; embedded WebPanel JS / Suggest / Upload **PASS**.
-- Отдельная полная Android Gradle compile попытка [51165420484](https://github.com/manufact-test/nomusic/actions/runs/51165420484) **FAILED** на двух ссылках в неизменённом `ExitCallsiteWitness.java:6168-6169`: отсутствует `PrivateMediaItemSessionProducerTarget`. Сам source-regression workflow [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660) **SUCCESS**: A1-392, три JVM suite и WebPanel JS прошли. До устранения compile blocker нельзя собирать APK.
-- APK не собиралась и не публиковалась. Owner-private workflow после изменений оставил `build-and-deliver` **SKIPPED**.
-- Декодированный `ORIGINAL_HTML` текущего main **побайтно совпадает с CELIKOM 100.2**: Start, Stop, Upload, Suggest; Restore отсутствует.
-- Metadata search и canonical public ID из Media URI сохранены. Raw MediaSession fallback из 100.2 не возвращён, поскольку без source proof он может превратить внутренний числовой ID в публичный; `93` остаётся внутренним. Unbound FileInfo candidates не используются.
-- Изменённый продуктовый участок — только HTML панели и gate/тесты его UI; аудиоядро, FileInfo network/strict join, сервер/admin, OTA implementation, Windows и MAIN/GOLD не менялись.
+### Этап 1. Ознакомиться и зафиксировать состояние
 
-### Текущее состояние после публикации — 22.12.2026
+1. Прочитать `README.md`, `docs/android/NEXT-CHAT.md`, этот handoff, `CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md`, `CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md` и `CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md`.
+2. Проверить актуальный HEAD `main`, source workflows и release selectors. Работать только в `main`; не продолжать старые feature branches, не открывать закрытые PR и не делать полный rollback.
+3. Сверить текущие `NativeCurrentSong`, `NativeWindowSongPresence`, `NativeCelikomWebPanel` и тесты с 100.2. UI уже приведён к эталону; отдельно убедиться, что metadata search/current-song detection ведёт себя корректно. Не возвращать raw MediaSession fallback. Если `93` — внутренний snapshot ID, он не должен участвовать в status lookup, ссылке, Suggest/Upload или admin request.
+4. Если для поиска песен требуется изменение, сначала воспроизвести регрессию тестом: две соседние песни, My Wave, быстрый Next, песня без CELIKOM version, `NOT_INDEXED`, canonical URI с публичным ID, отсутствие/конфликт публичного ID. Исправлять только источник/сопоставление текущей песни; не трогать FileInfo network hooks, strict join, audio core и сервер.
+5. Показать точный diff и тестовые результаты. Не объявлять song search/runtime принятым до проверки на HONOR 50.
 
-- **Public Stable: CELIKOM 100.8 / versionCode 24025636** уже опубликована. В ней была лишняя кнопка Restore; не считать её правильным финальным UI и не устанавливать как целевую версию. Source correction находится в `main`; следующая монотонная версия ожидается 100.9 / 24025637 после проверки version ledger.
-- APK SHA-256: `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; размер **72,540,198 bytes**; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
-- Stable feed: https://celikom.com/updates/android/a1-stable.json
-- Immutable APK: https://celikom.com/releases/android/a1/24025636-ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e.apk
-- Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
-- Закрытая ручная owner APK route без Basic auth продолжает возвращать **401**. Periodic root importer timer после публикации повторно включён.
-- Одноразовый Floki maintenance request восстановлен в безопасный no-op и проверен: [51158450927](https://github.com/manufact-test/nomusic/actions/runs/51158450927) SUCCESS. Последующая private validation [51158417834](https://github.com/manufact-test/nomusic/actions/runs/51158417834) SUCCESS; `build-and-deliver` SKIPPED (повторной APK-сборки не было).
-- **Не завершено:** source CI correction, новый подписанный 100.9 / 24025637, публикация и OTA на HONOR 50. Не запускать повторный билд 100.8 / 24025636.
+### Этап 2. Перевести все активные build gates на 100.9 / 24025637
 
-### Следующий шаг владельца
+Сейчас активные selectors ещё настроены на 100.8 / 24025636. Нельзя запускать owner signing workflow до согласованного обновления всех текущих version pins.
 
-1. Пока не устанавливать 100.8 / 24025636, если она ещё не установлена.
-2. Дождаться source CI и подготовки новой версии 100.9 / 24025637. Если 100.8 уже установлена, не удалять приложение и не очищать данные — дождаться штатного OTA 100.9.
-3. После выпуска 100.9 проверить вход/данные, поиск песен, Suggest/Upload, последовательные треки, My Wave и публичный Track ID в admin. Прислать свежую диагностику.
+1. `android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py`:
+   - изменить ожидаемый `CELIKOM_A1_SOURCE_VERSION_CODE` с `24025636` на `24025637`;
+   - обновить candidate version в proof JSON;
+   - обновить assertion на main-branch version в builder;
+   - оставить owner-accepted base `912db04859785b414d94b40e32ced8d468d28e3a` / MAIN-GOLD `24025620` без изменений.
+2. `android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py`:
+   - добавить `24025637` в main-branch разрешённый список для Update Center permission;
+   - добавить mapping `(A1_502_MAIN_BRANCH, 24025637)`;
+   - сохранить все исторические версии и проверки monotonicity.
+3. `.github/workflows/android-a1-497-owner-private.yml`:
+   - обновить workflow name с 100.8/24025636 на 100.9/24025637;
+   - обновить оба `CELIKOM_A1_SOURCE_VERSION_CODE`;
+   - обновить все активные APK filename, output assertions, README-текст и artifact name с `24025636` на `24025637`;
+   - не менять signer, package, namespace, `UPDATE_EXISTING`, trial flags и сам build pipeline.
+4. `.github/workflows/android-a1-497-owner-update-check.yml`:
+   - сейчас он падает, потому что называется проверкой 100.7 и передаёт `24025635` в уже обновлённый prebuild gate;
+   - привести его source version/name к 100.9 / 24025637, чтобы все активные source-only checks проверяли один и тот же кандидат.
+5. Проверить поиском все **активные** workflow/scripts/tests/selectors на hardcoded `24025636`, `24025635` и `100.8`. Обновлять только текущие build pins. Не переписывать исторические release records, SHA, уже подписанные APK и журналы предыдущих релизов.
+6. Убедиться, что release-contract helper, Floki root consumer, artifact-name regex и version ranges принимают `24025637` и рассчитывают friendly version `100.9`. Не ослаблять проверку подписи, package, SHA, размера или monotonic version.
 
-**Статус задачи: SOURCE CORRECTION IN PROGRESS / 100.8 MUST NOT BE TREATED AS FINAL UI.** 100.9 не собирать и не публиковать до успешных source-only/JVM/JS/Android compile checks.
+### Этап 3. Source validation и правильная подписанная сборка
+
+1. Запустить/проверить A1-506 UI/source regression workflow, Python contracts, JVM suites, embedded WebView JS и актуальный prebuild gate.
+2. Убедиться, что `android-a1-497-owner-update-check.yml` больше не падает на устаревшем versionCode.
+3. Проверить owner-private validation workflow. На push job `validate-private-target-generators` выполняется, но `build-and-deliver` штатно SKIPPED. Это ожидаемо.
+4. Только после PASS всех source gates владелец вручную запускает [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml): branch `main` → **Run workflow**. Не запускать его до обновления всех pins.
+5. Официальный build job сам:
+   - скачивает pinned signed Yandex XAPK из приватного release;
+   - генерирует ephemeral private target sources;
+   - собирает Android module и единый owner-signed APK;
+   - проверяет DEX/package/signer/version;
+   - удаляет ephemeral private source files;
+   - публикует только private Actions artifact с APK, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt` и инструкцией.
+6. Не выполнять прямой `gradle assembleDebug` без XAPK target generators и не добавлять generated private classes в Git. Build job должен завершиться SUCCESS. Зафиксировать точные build run ID/attempt, source commit, artifact ID, APK filename, SHA-256 и size. Не пересобирать после верификации без новой причины.
+
+### Этап 4. Независимая проверка и private staging
+
+1. После успешного build заполнить `.github/release/android-a1-497-owner-stage.json` точными значениями этого run: `version_code=24025637`, `run_id`, `attempt`, `source_commit`, `apk_sha256`. Push запускает `android-a1-497-owner-stage.yml`; он проверяет уже собранные байты, не пересобирая APK.
+2. Получить SUCCESS verification run и artifact `celikom-a1-497-24025637-exact-unpublished-ota-metadata`.
+3. Только после этого заполнить `.github/release/android-a1-497-floki-stage.json` точными `version_code`, `build_run`, `verify_run`, `source_commit`, `apk_sha256`.
+4. Push запускает `android-a1-497-floki-owner.yml`. Это **изолированный CI staging**, не root и не public release. Проверить точные source/build/verify run identities, artifact names, APK SHA и provenance.
+5. Дождаться root importer на Floki. Root должен сам подтвердить signer/package/version, SHA/size, private manifest, root-owned HTTPS receipt и закрытый owner download. До approval public Stable должен остаться на 100.8. Runner spool не считать root receipt.
+
+### Этап 5. Защищённое owner approval и публикация
+
+1. Перед созданием promotion request проверить актуальный `.github/scripts/android-a1-497-protected-approval.py`. Сейчас его request schema всё ещё содержит устаревшее поле `baseline_24025625_ui_checked`. Привести доказательство baseline к фактически принятому владельцем UI 100.2 / `24025630` согласованно в script, tests и request. Не подменять evidence произвольным `true`; не ослаблять обязательность owner approval и post-promotion OTA commitment.
+2. Создать **один** точный `.github/release/android-a1-497-promotion-request.json` с versionCode 24025637, точным APK SHA, source run/commit, подтверждённым baseline и обязательством проверить OTA после публикации. Не переиспользовать старые run ID/SHA от 100.8.
+3. Push запускает `android-a1-497-protected-promotion.yml`. Preflight обязан пройти. Job `approved-publication` должен ждать protected environment `android-stable-production`.
+4. Когда workflow покажет конкретный pending deployment, дать владельцу ссылку именно на этот run и попросить один раз нажать **Review deployments → Approve and deploy**. Без явного owner approval ничего публично не публиковать.
+5. После approval проверить, что marker `.github/release/android-a1-customer-stable.json` содержит именно 24025637, точный SHA, source run и approval run.
+6. Сейчас `.github/deploy/floki-maintenance-request.sh` намеренно является safe no-op после публикации 100.8. Для 100.9 подготовить одноразовый root publication request с точными CODE/SHA/source run/approval run/source commit и обязательным bridge marker `# A1_497_GH_API_READONLY_APPROVAL_BRIDGE`. Запускать через существующий `floki-temporary-maintenance.yml` и штатный SSH maintenance gateway. Краткоживущий GitHub read token передаётся только в root invocation, не записывается в Git/логи/Floki.
+7. Root publisher обязан независимо проверить GitHub approval пользователя `manufact-test` в `android-stable-production`, root-origin private HTTPS receipt, signer/package/source/SHA/size и только затем атомарно опубликовать stable manifest, immutable APK и generic APK. Никакого rebuild/re-sign на стадии публикации.
+8. После публикации проверить HTTPS 200 и точные байты для:
+   - `https://celikom.com/updates/android/a1-stable.json` — `versionCode=24025637`, `versionName=100.9`, правильные SHA/size;
+   - immutable APK `https://celikom.com/releases/android/a1/24025637-<SHA>.apk`;
+   - generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+   Повторно проверить, что закрытый owner manual APK route без Basic auth возвращает 401.
+9. Вернуть `.github/deploy/floki-maintenance-request.sh` в safe no-op отдельным commit и проверить no-op run. Убедиться, что periodic root importer timer включён. Не оставлять одноразовый production payload активным.
+
+### Этап 6. Передача владельцу и реальная OTA-приёмка
+
+1. Не присылать непроверенный APK, GitHub artifact или ссылку на старую 100.8 как способ обновления. Владелец получает новую версию через единственный штатный путь: HONOR 50 → CELIKOM → **Обновления → Проверить обновления → Скачать и установить**.
+2. Не удалять CELIKOM, не очищать данные, не устанавливать APK вручную. Обновление должно идти поверх существующей установки с постоянным signer.
+3. После установки владелец присылает свежий diagnostic TXT. Проверить реальный versionCode 24025637, вход/сохранение данных, отображение текущей песни, metadata search, корректный статус, две кнопки Upload/Suggest, отсутствие Restore, переходы между песнями и My Wave.
+4. В admin/API проверить, что уходит canonical public Yandex Track ID текущей песни; `93` не появляется ни в `track_id`, ни в URL/notification.
+5. Проверить несколько песен с CELIKOM version и без неё, включая последовательное переключение. Если поиск/определение не совпадает с ожидаемым 100.2, разбирать свежую диагностику; не менять аудио и другие части.
+6. Только после подтверждения владельца и анализа диагностики отметить OTA/runtime acceptance. Build PASS, private staging, owner approval и public publication сами по себе не доказывают работу приложения на телефоне.
+
+### Запреты и границы
+
+- Не трогать аудиоядро, playback, decoder/PCM, FileInfo network hooks, strict join, server/admin API, Update Center implementation, Windows, сайт, платежи и MAIN/GOLD `24025620`.
+- Не возвращать Restore button.
+- Не превращать MediaSession ID `93` или другой неподтверждённый внутренний ID в public Yandex Track ID.
+- Не ослаблять source identity/owner epoch/revision checks, подпись, package, SHA, size, version monotonicity или protected approval.
+- Не собирать 100.8 повторно, не использовать его APK/manifest/SHA для 100.9.
+- Не публиковать Stable до точного owner approval. Не объявлять runtime завершённым без OTA и свежей диагностики.
+
+**Текущий статус:** UI 100.2 восстановлен в source; targeted checks PASS. 100.8 остаётся опубликованной с известной UI-регрессией. Следующая цель — 100.9 / 24025637. Активные version pins, source-only workflow и release selectors ещё требуют согласованного обновления. APK 100.9 не собрана; public release и HONOR 50 OTA 100.9 не выполнялись.
