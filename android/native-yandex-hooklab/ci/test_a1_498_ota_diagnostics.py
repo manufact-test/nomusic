@@ -223,7 +223,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("setShowActionsInCompactView(0)",NOTIFICATION)
         self.assertIn("setShowActionsInCompactView(0,1)",NOTIFICATION)
         self.assertIn("state.publicTrackId()",NOTIFICATION)
-        self.assertIn("NativeYandexTrackLink.publicTrackId(mediaUri)",SONG)
+        self.assertIn("NativeYandexTrackLink.publicTrackIdFromUri(mediaUri)",SONG)
         self.assertIn('new View("none",false,"")',PRESENCE)
         self.assertNotIn("currentTrackFallbackId",PRESENCE)
 

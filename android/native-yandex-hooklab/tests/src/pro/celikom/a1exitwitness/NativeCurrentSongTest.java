@@ -88,10 +88,11 @@ public final class NativeCurrentSongTest {
         check(NativeCurrentSong.Metadata.from(null,"https://example.com/track/123",
             180000L,"Song","Artist","Album")==null,
             "foreign media URLs fail closed");
-        check(NativeCurrentSong.Metadata.from("12345",
+        check(NativeCurrentSong.Metadata.from(
+            "https://music.yandex.ru/track/12345",
             "https://music.yandex.ru/track/67890",180000L,
             "Song","Artist","Album")==null,
-            "conflicting exact publisher identifiers fail closed");
+            "conflicting canonical public URIs fail closed");
 
         NativeCurrentSong.Metadata url=NativeCurrentSong.Metadata.from(null,
             "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
@@ -133,7 +134,8 @@ public final class NativeCurrentSongTest {
 
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
-        check(first!=null,"exact numeric publisher ID accepted");
+        check(first!=null&&first.metadataPublisherTrackId==null,
+            "long numeric MediaSession ID remains internal without a public URI");
         state.observe(first);
         NativeCurrentSong.Snapshot pinned=state.snapshot();
         check(pinned!=null&&"12345".equals(pinned.id),"exact ID stored");
@@ -1194,10 +1196,11 @@ public final class NativeCurrentSongTest {
         check(noPublicMetadata!=null&&"93".equals(noPublicMetadata.id)
                 &&noPublicMetadata.metadataPublisherTrackId==null,
             "short internal ID without a public URI remains internal only");
-        check(NativeCurrentSong.Metadata.from("123456",
+        check(NativeCurrentSong.Metadata.from(
+                "https://music.yandex.ru/track/123456",
                 "https://music.yandex.ru/track/654321",182000L,
                 "Conflict","Artist","Album")==null,
-            "conflicting long public IDs fail closed");
+            "conflicting long public URI IDs fail closed");
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }

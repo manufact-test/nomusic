@@ -37,6 +37,14 @@ final class NativeYandexTrackLink {
         return value!=null&&value.matches("[1-9][0-9]{4,23}");
     }
 
+    /** Only a canonical Yandex URL in MediaMetadata is proof of a public URI ID. */
+    static String publicTrackIdFromUri(String raw) {
+        if(raw==null)return null;
+        String value=raw.trim();
+        if(!value.startsWith("https://"))return null;
+        return publicTrackId(value);
+    }
+
     private static boolean exactId(String value) {
         return value != null && value.matches("[1-9][0-9]{0,23}");
     }

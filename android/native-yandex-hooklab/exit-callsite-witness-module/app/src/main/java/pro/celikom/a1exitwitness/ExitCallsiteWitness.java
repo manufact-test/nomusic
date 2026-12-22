@@ -10969,8 +10969,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             mediaId,mediaUri,duration,title,artist,album);
         if(customerMediaUriIdentityEvents.getAndIncrement()<32) {
             String mediaIdTrack=NativeYandexTrackLink.trackId(mediaId);
-            String mediaIdPublic=NativeYandexTrackLink.publicTrackId(mediaId);
-            String mediaUriPublic=NativeYandexTrackLink.publicTrackId(mediaUri);
+            String mediaIdPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
+            String mediaUriPublic=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
             String identity;
             if(mediaUriPublic!=null&&mediaIdPublic==null&&mediaIdTrack!=null)
                 identity="SHORT_MEDIA_ID_WITH_PUBLIC_URI";

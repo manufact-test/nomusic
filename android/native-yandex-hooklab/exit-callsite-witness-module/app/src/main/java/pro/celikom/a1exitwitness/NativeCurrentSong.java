@@ -31,8 +31,8 @@ final class NativeCurrentSong {
                 String title,String artist,String album) {
             String idFromMediaId=NativeYandexTrackLink.trackId(mediaId);
             String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);
-            String publicMediaId=NativeYandexTrackLink.publicTrackId(mediaId);
-            String publicMediaUri=NativeYandexTrackLink.publicTrackId(mediaUri);
+            String publicMediaId=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
+            String publicMediaUri=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
             // MEDIA_ID may be a short app-local MediaSession key (for example 93).
             // Preserve it for snapshot pinning; keep a canonical long MEDIA_URI ID
             // separately for Yandex links and proposal requests.
@@ -288,8 +288,7 @@ final class NativeCurrentSong {
 
         Snapshot(String id,String title,String artist,String album,
                 long durationMs,long revision) {
-            this(id,title,artist,album,durationMs,revision,
-                NativeYandexTrackLink.publicTrackId(id));
+            this(id,title,artist,album,durationMs,revision,null);
         }
 
         Snapshot(String id,String title,String artist,String album,
