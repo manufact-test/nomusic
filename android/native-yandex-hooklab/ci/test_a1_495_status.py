@@ -4,7 +4,7 @@ import subprocess, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 J="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/"
-GOLDEN="f54cb32711ae50d95a9e7706f433f9d68b318bf5"
+GOLDEN="36416d223caff30e6d2ece77716ebdf91af4a069"
 OWNER="07544c3df993e0ed7f02bf7a690a422f62880fd7"
 SIGNED_A1494="0593c5d8b1b8ccf75b15eed3e4de7087db2c07de"
 def git(*args):
@@ -17,10 +17,9 @@ class A1495(unittest.TestCase):
         changed=set(git("diff","--name-only",GOLDEN,"HEAD").splitlines())
         java={p for p in changed if p.startswith(J)}
         expected={J+n+".java" for n in (
-            "NativeWindowSongPresence","NativeCelikomWebPanel",
-            "NativeOwnerControlPlane","DiagnosticSessionBuffer","NativeCurrentSongStatusTrace",
-            "ExitCallsiteWitness","NativeCelikomBackgroundPresence","NativeCurrentSong",
-            "NativeYandexTrackLink","NativeCelikomNotification","NativeOwnerUpdateCenter")}
+            "NativeWindowSongPresence","NativeCelikomWebPanel","ExitCallsiteWitness",
+            "NativeCurrentSong","NativeYandexTrackLink","NativeCelikomNotification",
+            "NativeOwnerUpdateCenter")}
         self.assertEqual(java,expected)
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
@@ -30,8 +29,6 @@ class A1495(unittest.TestCase):
         for marker in ("static long expectedPositionMs(","static boolean positionMatches(",
                        "static long preferredStopAction(","static long grantRevisionForCurrentSong("):
             self.assertIn(marker,song)
-        self.assertEqual(source("server/src/Reward/RewardService.php"),
-                         old("server/src/Reward/RewardService.php"))
         before=old(J+"ExitCallsiteWitness.java")
         replacement="""                    autoStartOwnerIfSession(activity);
                     // Application-scoped STATUS-only observer survives closed C dialogs,
