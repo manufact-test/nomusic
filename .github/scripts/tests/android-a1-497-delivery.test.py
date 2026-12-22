@@ -31,7 +31,7 @@ def fixture(code=24025626):
        "notesRu":"Обновление CELIKOM"}
     proof={"schema":1,"distribution_only":True,
            "source_repository":"manufact-test/nomusic",
-           "source_branch":"feature/android-main-update-center-20261220",
+           "source_branch":"main",
            "workflow_run_id":50664336133,"workflow_run_attempt":1,
            "source_commit":"5e3f120d9be58deba6332ab343a5590823ae5671",
            "owner_signer_verified":True,"owner_signer_sha256":root.CERT,
@@ -46,6 +46,11 @@ class A1ReleaseTests(unittest.TestCase):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
         self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025626,"a"*64))
+    def test_legacy_feature_receipt_remains_accepted_for_existing_1005(self):
+        m,proof=fixture(24025633)
+        proof["source_branch"]="feature/android-main-update-center-20261220"
+        self.assertEqual(root.validate(m,proof),(24025633,"a"*64,proof["apk"]))
+        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025633,"a"*64))
     def test_friendly_100_2_manifest_is_accepted_by_root_and_spool(self):
         m,proof=fixture(24025630)
         self.assertEqual(m["versionName"],"100.2")
@@ -117,7 +122,7 @@ class A1ReleaseTests(unittest.TestCase):
             stored["marker"]=marker
             return {}
         with patch.dict(os.environ,{"GITHUB_REPOSITORY":"manufact-test/nomusic",
-                                    "GITHUB_REF_NAME":"feature/android-main-update-center-20261220",
+                                    "GITHUB_REF_NAME":"main",
                                     "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ID":"50683904616"}):
             with patch.object(approval,"verify_source",return_value=None), \
                  patch.object(approval,"verify_environment",return_value=None), \
@@ -134,8 +139,8 @@ class A1ReleaseTests(unittest.TestCase):
                 "approval_run":123456789,"owner_accepted":True}
         source_commit="f"*40
         run={"head_repository":{"full_name":"manufact-test/nomusic"},
-             "head_branch":"feature/android-main-update-center-20261220",
-             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/feature/android-main-update-center-20261220",
+             "head_branch":"main",
+             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/main",
              "event":"push","status":"in_progress","conclusion":None,"head_sha":"1"*40}
         approvals=[{"state":"approved","user":{"login":"manufact-test"},
                     "environments":[{"name":"android-stable-production"}]}]
