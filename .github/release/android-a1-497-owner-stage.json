@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "channel": "owner-only",
-  "run_id": 51124676484,
+  "run_id": 51150593967,
   "attempt": 1,
-  "source_commit": "c87fea3401260a3cfb1faf58277357d4d6d056bc",
-  "apk_sha256": "f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6",
-  "version_code": 24025635
+  "source_commit": "fad7b5c33518dcec25516cfe242762e55b84e8de",
+  "apk_sha256": "ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e",
+  "version_code": 24025636
 }
