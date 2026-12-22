@@ -88,14 +88,16 @@ public final class NativeCurrentSongTest {
         check(NativeCurrentSong.Metadata.from(null,"https://example.com/track/123",
             180000L,"Song","Artist","Album")==null,
             "foreign media URLs fail closed");
-        check(NativeCurrentSong.Metadata.from("12345",
+        check(NativeCurrentSong.Metadata.from(
+            "https://music.yandex.ru/track/12345",
             "https://music.yandex.ru/track/67890",180000L,
             "Song","Artist","Album")==null,
-            "conflicting exact publisher identifiers fail closed");
+            "conflicting canonical public URIs fail closed");
 
         NativeCurrentSong.Metadata url=NativeCurrentSong.Metadata.from(null,
             "https://music.yandex.ru/track/98765",182000L,"Song URL","Artist","Album");
         check(url!=null&&"98765".equals(url.id),"canonical Yandex track URI accepted");
+
 
         NativeCurrentSong orderedState=new NativeCurrentSong();
         NativeCurrentSong.State orderedInitial=orderedState.state();
@@ -105,7 +107,7 @@ public final class NativeCurrentSongTest {
                 &&orderedOwner.stateSequence>orderedInitial.stateSequence,
             "owner epoch change advances the immutable UI state sequence");
         NativeCurrentSong.Metadata orderedMetadata=NativeCurrentSong.Metadata.from(
-            "12345",null,182000L,"Song A","Artist A","Album A");
+            "93",null,182000L,"Song A","Artist A","Album A");
         orderedState.observe(orderedMetadata);
         NativeCurrentSong.Snapshot orderedSong=orderedState.snapshot();
         NativeCurrentSong.State orderedMetadataState=orderedState.state();
@@ -133,7 +135,8 @@ public final class NativeCurrentSongTest {
 
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
-        check(first!=null,"exact numeric publisher ID accepted");
+        check(first!=null&&first.metadataPublisherTrackId==null,
+            "long numeric MediaSession ID remains internal without a public URI");
         state.observe(first);
         NativeCurrentSong.Snapshot pinned=state.snapshot();
         check(pinned!=null&&"12345".equals(pinned.id),"exact ID stored");
@@ -1167,6 +1170,76 @@ public final class NativeCurrentSongTest {
                 &&!sessionBoundary.state().canUpload(),
             "a different MediaSession with identical metadata starts a new fail-closed identity");
 
+        check(NativeYandexTrackLink.publicTrackId("93")==null,
+            "short MediaSession ID is never a public Yandex track ID");
+        check("987654321".equals(NativeYandexTrackLink.publicTrackId(
+                "https://music.yandex.ru/track/987654321")),
+            "canonical Yandex media URI exposes its public track ID");
+        NativeCurrentSong.Metadata splitMetadata=NativeCurrentSong.Metadata.from(
+            "93","https://music.yandex.ru/track/987654321",182000L,
+            "Song URI","Artist URI","Album URI");
+        check(splitMetadata!=null&&"93".equals(splitMetadata.id)
+                &&"987654321".equals(splitMetadata.metadataPublisherTrackId),
+            "short MediaSession ID and long public media URI remain separate");
+        NativeCurrentSong splitState=new NativeCurrentSong();
+        splitState.setOwnerEpoch(51L);
+        splitState.observe(splitMetadata);
+        splitState.setSignedIn(true);
+        NativeCurrentSong.Snapshot splitPin=splitState.snapshot();
+        check(splitPin!=null&&"93".equals(splitPin.id)
+                &&"987654321".equals(splitState.state().publicTrackId()),
+            "public URI ID is tied to the exact displayed MediaSession snapshot");
+        check("987654321".equals(NativeCurrentSong.publicTrackIdForUi(
+                "987654321")),
+            "separate exact current-source public ID is accepted for UI actions");
+        check(NativeCurrentSong.publicTrackIdForUi(
+                "987654321","123456789")==null,
+            "conflicting source and catalogue public IDs fail closed");
+        NativeCurrentSong.Metadata internalOnlyMetadata=NativeCurrentSong.Metadata.from(
+            "93",null,182000L,"Song internal","Artist","Album");
+        NativeCurrentSong internalOnlyState=new NativeCurrentSong();
+        internalOnlyState.setOwnerEpoch(52L);
+        internalOnlyState.observe(internalOnlyMetadata);
+        check("93".equals(internalOnlyState.snapshot().id)
+                &&"987654321".equals(NativeCurrentSong.publicTrackIdForUi("987654321")),
+            "verified source public ID is separate from internal MediaSession ID 93");
+        check(NativeCurrentSong.publicTrackIdForUi(internalOnlyState.snapshot().id)==null,
+            "internal MediaSession ID 93 is never emitted as a public Yandex ID");
+        check(NativeCurrentSong.publicTrackIdForUi("93","93")==null,
+            "short internal IDs are rejected even when supplied as action candidates");
+        NativeCurrentSong fileInfoBoundState=new NativeCurrentSong();
+        fileInfoBoundState.setOwnerEpoch(53L);
+        fileInfoBoundState.observe(internalOnlyMetadata);
+        fileInfoBoundState.setSignedIn(true);
+        NativeCurrentSong.Snapshot fileInfoBoundPin=fileInfoBoundState.snapshot();
+        check(fileInfoBoundState.setPublisherTrackId(
+                fileInfoBoundPin,"9876543210123",53L),
+            "strictly joined FileInfo publisher ID binds to the exact current revision");
+        check("93".equals(fileInfoBoundState.state().song.id)
+                &&"9876543210123".equals(fileInfoBoundState.state().publicTrackId()),
+            "internal MediaSession 93 stays pinned while the exact public FileInfo ID drives actions");
+        fileInfoBoundState.setVersionStatus(fileInfoBoundPin,"none");
+        check(fileInfoBoundState.state().canSuggest()
+                &&fileInfoBoundState.state().canUpload(),
+            "a valid exact FileInfo public ID restores Suggest and Upload for a missing catalogue version");
+        check(fileInfoBoundState.setPublisherTrackId(fileInfoBoundPin,"93",53L)
+                &&fileInfoBoundState.state().publicTrackId()==null
+                &&!fileInfoBoundState.state().canSuggest()
+                &&!fileInfoBoundState.state().canUpload(),
+            "short numeric FileInfo value 93 is never exposed as a public action ID");
+        splitState.setVersionStatus(splitPin,"none");
+        check(splitState.state().canSuggest(),
+            "verified public URI ID can authorize a metadata-only suggestion");
+        NativeCurrentSong.Metadata noPublicMetadata=NativeCurrentSong.Metadata.from(
+            "93",null,182000L,"Song URI","Artist URI","Album URI");
+        check(noPublicMetadata!=null&&"93".equals(noPublicMetadata.id)
+                &&noPublicMetadata.metadataPublisherTrackId==null,
+            "short internal ID without a public URI remains internal only");
+        check(NativeCurrentSong.Metadata.from(
+                "https://music.yandex.ru/track/123456",
+                "https://music.yandex.ru/track/654321",182000L,
+                "Conflict","Artist","Album")==null,
+            "conflicting long public URI IDs fail closed");
         System.out.println("PASS: "+cases+" current-song, stale-action and version-state cases");
     }
 }

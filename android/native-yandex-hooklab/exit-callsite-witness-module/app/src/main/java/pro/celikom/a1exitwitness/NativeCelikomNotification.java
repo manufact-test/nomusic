@@ -160,21 +160,23 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(!active||!permissionGranted())return;
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
-        String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;
+        String exact=NativeCurrentSong.publicTrackIdForUi(state.publicTrackId());
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
         NativeWindowSongPresence.View view=catalogue.view();
         String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
-        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
-            state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
+        String actionTrackId=NativeCurrentSong.publicTrackIdForUi(
+            state.publicTrackId(),catalogueId);
+        boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
+            state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
             ||"pending".equals(state.versionStatus)
             ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
-            ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
-                exact,state.song.revision)
-                ||owner.hasVerifiedCurrentTrackReplacement(exact));
+            ||actionTrackId!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
+                actionTrackId,state.song.revision)
+                ||owner.hasVerifiedCurrentTrackReplacement(actionTrackId));
         boolean actions=showActions(state,view,matched,positiveEvidence,
             session&&owner.ownerEpoch()==state.ownerEpoch);
         ensureChannel();
@@ -204,15 +206,32 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         // Only a verified NONE may display actions. Approved, pending, checking,
         // unknown and stale identity must not show buttons in the shade.
         // The panel still rechecks the exact song and server gates on tap.
+        int compactActionCount=0;
         if(actions) {
             PendingIntent action=activityIntent("suggest",state.song,REQUEST_SUGGEST);
-            if(action!=null)builder.addAction(new Notification.Action.Builder(
-                smallIcon,"Предложить",action).build());
+            if(action!=null) {
+                builder.addAction(new Notification.Action.Builder(
+                    smallIcon,"Предложить",action).build());
+                compactActionCount++;
+            }
         }
         if(actions&&state.song.canUpload()) {
             PendingIntent action=activityIntent("upload",state.song,REQUEST_UPLOAD);
-            if(action!=null)builder.addAction(new Notification.Action.Builder(
-                smallIcon,"Загрузить",action).build());
+            if(action!=null) {
+                builder.addAction(new Notification.Action.Builder(
+                    smallIcon,"Загрузить",action).build());
+                compactActionCount++;
+            }
+        }
+        // MediaStyle explicitly places available actions in the collapsed row.
+        // Action indexes are compact because unavailable PendingIntents are omitted.
+        if(Build.VERSION.SDK_INT>=21) {
+            if(compactActionCount==1)
+                builder.setStyle(new Notification.MediaStyle()
+                    .setShowActionsInCompactView(0));
+            else if(compactActionCount>=2)
+                builder.setStyle(new Notification.MediaStyle()
+                    .setShowActionsInCompactView(0,1));
         }
         try {manager.notify(NOTIFICATION_ID,builder.build());}catch(Throwable ignored) {}
     }

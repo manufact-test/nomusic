@@ -12,7 +12,7 @@ spec=importlib.util.spec_from_file_location("a1497approval",SRC)
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 
 def request():
-    return {"schema":1,"channel":"stable","version_code":24025626,
+    return {"schema":1,"channel":"stable","version_code":24025634,
             "sha256":"a"*64,"source_run":50666379093,
             "source_commit":"b"*40,"baseline_24025625_ui_checked":True,"ota_test_after_promotion":True,"publish":True}
 
@@ -26,7 +26,7 @@ class ApprovalSafety(unittest.TestCase):
     def write(self):self.file.write_text(json.dumps(self.data))
     def parse(self):return a.parse_request(self.file)
     def test_owner_accepted_explicit_request(self):
-        self.assertEqual(self.parse()["version_code"],24025626)
+        self.assertEqual(self.parse()["version_code"],24025634)
         self.assertTrue(a.approval_record(self.parse(),approval_run=777)["approved"]["owner_accepted"])
     def test_no_verified_baseline_denied(self):
         self.data["baseline_24025625_ui_checked"]=False;self.write()
@@ -59,7 +59,7 @@ class ApprovalSafety(unittest.TestCase):
             self.assertEqual(a.verify_environment("mock"),good)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
-        older={"approved":{"version_code":24025627,"sha256":"a"*64,
+        older={"approved":{"version_code":24025635,"sha256":"a"*64,
             "source_run":123,"owner_accepted":True}}
         with self.assertRaisesRegex(RuntimeError,"PUBLIC_VERSION_DOWNGRADE"):
             a.check_monotonic(older,new)

@@ -96,7 +96,7 @@ def validate(m,proof):
     require(type(proof) is dict and proof.get("schema")==1 and
             proof.get("distribution_only") is True and
             proof.get("source_repository")=="manufact-test/nomusic" and
-            proof.get("source_branch")=="feature/android-main-update-center-20261220" and
+            proof.get("source_branch") in ("main","feature/android-main-update-center-20261220") and
             proof.get("source_version_code")==str(code) and
             proof.get("apk_sha256")==h and proof.get("apk_size")==m["sizeBytes"] and
             proof.get("owner_signer_verified") is True and
@@ -330,7 +330,7 @@ def check_real_github_approval(a, expected_source_commit):
     run=github_json("/actions/runs/"+str(run_id))
     require(type(run) is dict
             and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
-            and run.get("head_branch")=="feature/android-main-update-center-20261220"
+            and run.get("head_branch") in ("main","feature/android-main-update-center-20261220")
             and str(run.get("path","")).split("@")[0]==
                 ".github/workflows/android-a1-497-protected-promotion.yml"
             and run.get("event")=="push"
