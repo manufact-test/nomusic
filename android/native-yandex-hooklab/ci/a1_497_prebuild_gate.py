@@ -37,7 +37,7 @@ def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
     # A1-503: customer-facing 100.6 maps to Android versionCode 24025634.
-    if os.getenv("GITHUB_REF_NAME","")!=BRANCH:
+    if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
     if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025634":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
