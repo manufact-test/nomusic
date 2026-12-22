@@ -94,6 +94,15 @@ if test -f "$consumer" && test ! -L "$consumer"; then
 else
   echo A1_497_ROOT_CONSUMER_MISSING
 fi
+for unit in celikom-android-a1-497.service celikom-android-a1-497.timer; do
+  printf 'A1_497_ROOT_UNIT_ACTIVE %s %s\n' "$unit" "$(systemctl is-active "$unit" 2>/dev/null || true)"
+done
+MIRROR=/home/celikom-mirror/github-mirror.git
+if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e 'refs/heads/main:.github/scripts/floki-a1-497-release-root.py' 2>/dev/null; then
+  git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show 'refs/heads/main:.github/scripts/floki-a1-497-release-root.py' | sha256sum | awk '{print "A1_497_MIRROR_MAIN_ROOT_CONSUMER_SHA256="$1}'
+else
+  echo A1_497_MIRROR_MAIN_ROOT_CONSUMER_MISSING
+fi
 candidate='a1-24025637-2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d'
 receipt="/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/$candidate.json"
 if test -f "$receipt" && test ! -L "$receipt"; then
@@ -113,6 +122,19 @@ if test -d "$folder" && test ! -L "$folder"; then
   find "$folder" -maxdepth 1 -type f -printf 'A1_497_ROOT_SPOOL_FILE %f %u:%g %m %s bytes\\n'
 else
   echo A1_497_ROOT_SPOOL_FOLDER_MISSING
+fi
+runner_folder="/home/runner/celikom-a1-497-spool/$candidate"
+if test -d "$runner_folder" && test ! -L "$runner_folder"; then
+  stat -c 'A1_497_HOST_RUNNER_SPOOL_FOLDER owner=%u:%g mode=%a' "$runner_folder"
+  find "$runner_folder" -maxdepth 1 -type f -printf 'A1_497_HOST_RUNNER_SPOOL_FILE %f %u:%g %m %s bytes\\n'
+else
+  echo A1_497_HOST_RUNNER_SPOOL_FOLDER_MISSING
+fi
+runner_receipt="/home/runner/celikom-a1-497-spool/receipts/$candidate.json"
+if test -f "$runner_receipt" && test ! -L "$runner_receipt"; then
+  stat -c 'A1_497_HOST_RUNNER_RECEIPT owner=%u:%g mode=%a size=%s' "$runner_receipt"
+else
+  echo A1_497_HOST_RUNNER_RECEIPT_MISSING
 fi
 if test -f /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk; then
   sha256sum /srv/celikom-releases/owner-downloads/CELIKOM-A1-owner-latest.apk | awk '{print "A1_497_PRIVATE_OWNER_LATEST_SHA256="$1}'
