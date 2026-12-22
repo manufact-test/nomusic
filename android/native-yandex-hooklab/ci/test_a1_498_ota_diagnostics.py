@@ -223,9 +223,9 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("new Notification.MediaStyle()",NOTIFICATION)
         self.assertIn("setShowActionsInCompactView(0)",NOTIFICATION)
         self.assertIn("setShowActionsInCompactView(0,1)",NOTIFICATION)
-        self.assertIn("NativeCurrentSong.publicTrackIdForUi(",NOTIFICATION)
-        self.assertIn("state.publicTrackId()",NOTIFICATION)
-        self.assertIn("NativeYandexTrackLink.publicTrackIdFromUri(mediaUri)",SONG)
+        self.assertIn("String exact=state.hasPublisherIdentity()?state.publisherTrackId:null;",NOTIFICATION)
+        self.assertIn("String catalogueId=catalogue.publisherForStatus(",NOTIFICATION)
+        self.assertIn("String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);",SONG)
         self.assertIn('new View("none",false,"")',PRESENCE)
         self.assertNotIn("currentTrackFallbackId",PRESENCE)
 
