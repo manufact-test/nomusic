@@ -1,4 +1,18 @@
-## LATEST RELEASE STATUS — 22.12.2026: CELIKOM 100.8 published; HONOR 50 OTA acceptance pending
+## LATEST RELEASE STATUS — 22.12.2026: 100.8 has a UI regression; do not OTA it
+
+- Public Stable is CELIKOM **100.8 / versionCode 24025636**, APK SHA-256 `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`.
+- **Known release regression:** 100.8 contains an obsolete visible «Вернуть оригинал» button. Owner corrected the UI baseline to CELIKOM 100.2 / versionCode 24025630 / merge commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Do not install 100.8 as the intended correction.
+- Source correction is in `main`: current `ORIGINAL_HTML` now matches 100.2 byte-for-byte after Java-string decoding. Visible controls are Start, Stop, Upload and Suggest; Restore is absent.
+- Canonical public ID from the current Yandex Media URI remains valid; internal MediaSession ID `93` is never sent as a public ID. Metadata search and strict identity checks remain enabled; raw MediaSession fallback is not restored.
+- Targeted source tests [51163953980](https://github.com/manufact-test/nomusic/actions/runs/51163953980): A1-392 contract PASS, Java current-song/presence/public-ID tests PASS, embedded WebPanel JS PASS.
+- **Full Android Gradle compile is currently blocked** by unresolved `PrivateMediaItemSessionProducerTarget` references in unchanged `ExitCallsiteWitness.java:6168-6169`. No APK was built. Owner-private validation [51163953745](https://github.com/manufact-test/nomusic/actions/runs/51163953745) succeeded with `build-and-deliver` SKIPPED.
+- Next monotonic candidate is expected to be **CELIKOM 100.9 / versionCode 24025637**, subject to version-ledger and workflow-selector verification. Do not run the existing 100.8 signing selector.
+- **HONOR 50:** do not manually install an APK, uninstall the app or clear data. Wait for corrected 100.9 and then use the in-app OTA. Runtime acceptance remains open.
+- MAIN/GOLD `24025620`, audio core, server/admin, FileInfo network/strict join, OTA implementation and Windows remain untouched.
+- Full context: `docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md`.
+
+---
+
 
 - Public Android Stable: **CELIKOM 100.8 / versionCode 24025636**.
 - Exact signed APK SHA-256: `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; size **72,540,198 bytes**; package `pro.celikom.yandex.nativeclonelab`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
