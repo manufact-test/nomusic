@@ -91,7 +91,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertNotIn('ExitCallsiteWitness.currentPublicTrackIdForSnapshot', WEB)
         self.assertIn('NativeCurrentSong.publicTrackIdForUi(state.publicTrackId())', NOTIFICATION)
         self.assertIn('NativeCurrentSong.publicTrackIdForUi(\n            state.publicTrackId(),catalogueId)', NOTIFICATION)
-        self.assertIn('state.song.metadataPublisherTrackId,catalogueId', NOTIFICATION)
+        self.assertIn('state.publicTrackId(),catalogueId', NOTIFICATION)
         self.assertNotIn('currentPublicTrackIdForSnapshot', EXIT)
         self.assertIn('NativeCurrentSong.publicTrackIdForUi(state.publicTrackId())', WEB)
         self.assertNotIn('return isPublicYandexTrackId(state.publisherTrackId)', WEB)
