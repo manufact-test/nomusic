@@ -1,4 +1,19 @@
-## LATEST HANDOFF — 22.12.2026: CELIKOM 100.4 published; HONOR 50 OTA pending
+## LATEST HANDOFF — 22.12.2026: 100.4 OTA confirmed; ID/status regression and UI batch ready
+
+**Читать первым:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
+
+- CELIKOM 100.4 / Android `24025632` is the current public stable and is confirmed installed by the new owner diagnostic.
+- Diagnostic: `CELIKOM-A1-Diagnostics-1797925304534.txt`; marker `A1501_UI_TRACK_ID_GUARD_20261222`; version `V24025632`.
+- Regression: metadata-only songs produce `WINDOW_STATUS_PAYLOAD=UNKNOWN / CTA_S0_U0` even after the metadata resolver reports `NOT_INDEXED` and the status-only result `NONE` is applied. The early public-ID return in `NativeCelikomWebPanel.windowVersionStatus()` discards that result.
+- Keep the public-ID guard for action/link submission. Never send or link internal ID `93`; find a verified long Yandex ID separately. Do not loosen FileInfo producer/revision joins.
+- Implement the three collected UI tasks in the same batch: (1) polish OTA installation-ready copy and wrapping; (2) footer `CELIKOM 100.4` without `Версия`; (3) show available `Предложить` / `Загрузить` actions immediately in the collapsed Android notification, with unavailable actions omitted.
+- Work in the established Main release flow; owner signs in Main through `нот`. No standalone APK or manual install. Test only via the in-app update button after protected approval and Floki publication.
+- Next monotonic candidate, if needed: 100.5 / `24025633` (verify the ledger and build pins first). MAIN/GOLD `24025620` and the audio core remain frozen.
+- Read the A1-502 handoff for exact evidence, files, tests and acceptance criteria. No code change or new build was made in the documentation handoff.
+
+---
+
+## HISTORICAL HANDOFF — 22.12.2026: CELIKOM 100.4 published; pre-OTA pending snapshot (superseded)
 
 **Читать первым:** `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
 
