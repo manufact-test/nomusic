@@ -223,15 +223,40 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 8. После OTA проверить версию, вход/данные, кнопки, «Вернуть оригинал», несколько подряд треков, My Wave, треки с/без CELIKOM version, Suggest/Upload и правильный ID в admin. Прислать свежий diagnostic TXT с реальной 100.8.
 9. Закрывать задачу только после подтверждения владельца и анализа свежей диагностики. Зелёная CI/Floki публикация сама по себе не подтверждает runtime.
 
-## 9. Первое действие следующего чата
+## 9. Итог реализации и следующий шаг — 22.12.2026
 
-Прочитать:
-1. Этот документ.
-2. docs/android/NEXT-CHAT.md.
-3. docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md — только как историческое доказательство отсутствия exact witness в 100.6, не как разрешение менять FileInfo/audio.
-4. docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md — исторический ID/status context.
-5. docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md.
-6. docs/android/CELIKOM-A1-497-ANDROID-UPDATE-CENTER-AND-SITE-DISTRIBUTION-HANDOFF-20261220.md и CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md — только release path.
+### Реализация в main
 
-Затем сверить main HEAD, diff 24025565 ↔ 100.7, подтвердить/опровергнуть гипотезу с долгоживущим UI candidate и подготовить минимальный патч с тестами. Не уходить в обсуждение собственного завершения/передачи, не делать несогласованные изменения, не собирать APK до зелёных тестов и решения владельца.
+Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
+
+- `NativeCurrentSong`: удалено хранилище unbound UI FileInfo candidates и их promotion в public ID. `uiActionPublicTrackId()` оставлен только как compatibility alias к `publicTrackId()`. `publicTrackIdForUi()` принимает один source-derived ID, без списка fallback candidates.
+- `NativeCelikomWebPanel`: public ID для Suggest/Upload/admin и WebView берётся только из `State.publicTrackId()` — strict source-bound Publisher ID или canonical Yandex Media URI ID. Metadata resolver ID не используется как action ID и не передаётся в JS как публичный Track ID.
+- Metadata-only `APPROVED/PENDING` без source-bound public ID отображается как `UNKNOWN`; metadata `NOT_INDEXED` может показывать `NONE`. Signed approval сохраняется только при точном ID + текущих revision/owner epoch.
+- `NativeCelikomNotification`: notification action/link использует только exact source-derived ID; metadata status lookup больше не подставляется как fallback.
+- Восстановлена кнопка «Вернуть оригинал»: исходное место между основными controls и Upload, WebView JS action и native `commands.restore()` handler.
+- Strict FileInfo/MediaItem join, request TTL, FileInfo network hooks, audio core, Start/Stop, My Wave, сервер, OTA и Windows не менялись.
+
+### Проверки
+
+- Source-only workflow **51145421360 — SUCCESS**. Prebuild gate и source contracts/JVM regressions завершились успешно; APK не собирался.
+- `javac --release 17` успешно скомпилировал и запустил `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest`.
+- Подтверждения из лога: 16 strict Yandex Track ID link cases; 277 current-song/stale-action/version-state cases; 215 metadata-first status checks; A1-405 HTTP → real JVM Presence → embedded WebPanel JS integration PASS.
+- Owner-private validation workflow **51145421561 — SUCCESS**. EXACT full-diff gate, protected audio/lifecycle checks, private generator tests и WebView DOM/static contracts прошли. `build-and-deliver` — **SKIPPED**.
+- Итоговый source-only diff относительно pre-A1-506 main затронул только Android panel/current-song/presence/notification и их тесты/контрактные тесты. Audio core, FileInfo transport, server, updater, Windows и GOLD не затронуты.
+
+### Что ещё НЕ сделано
+
+- Не создавался APK, не запускались signing/promotion, Floki root publication или Stable mutation.
+- CELIKOM 100.7 / Android `24025635` остаётся текущим Public Stable.
+- Телефонная проверка и OTA на HONOR 50 ещё не выполнены. CI PASS не является runtime acceptance.
+
+### Следующий шаг владельца
+
+1. Сверить version ledger и запустить привычный Main signing flow через существующий «нот»/owner workflow.
+2. Следующий кандидат — **24025636 / CELIKOM 100.8**, если ledger/workflow не покажет другого. Новый signing path не создавать.
+3. После подписания — обычные protected approval → Floki root publication → независимая HTTPS/SHA/size/signer verification.
+4. Обновить существующую установку HONOR 50 только штатной кнопкой CELIKOM → Обновления. Никаких APK для ручной установки, uninstall или очистки данных.
+5. На телефоне проверить статусы, Suggest/Upload, «Вернуть оригинал», последовательные треки и правильный публичный Track ID в admin. Затем прислать свежий diagnostic TXT.
+
+Задача остаётся открытой до реального OTA и подтверждения владельца на HONOR 50.
 
