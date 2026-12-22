@@ -1,6 +1,22 @@
-## LATEST HANDOFF — 22.12.2026: CELIKOM 100.7 published; HONOR 50 OTA acceptance pending
+## LATEST HANDOFF — 22.12.2026 · A1-506: восстановить UI/status 24025565 и исправить публичный Track ID
 
-**Прочитать первым:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
+**Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md).
+
+- Public Stable уже опубликован: **CELIKOM 100.7 / Android 24025635**. APK SHA-256 `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`; build 51124676484, protected approval 51129145682, Floki publication 51130795471 — SUCCESS.
+- Кодовая основа 100.7: `c87fea3401260a3cfb1faf58277357d4d6d056bc`. Проверенный main до A1-506 documentation update: `ce0cb8fe8d17e54f4153096fd16fd7220984a3b7`.
+- Владелец сообщает о регрессии 100.7: часть песен ошибочно получает статус «доступна для подмены», но Suggest / Upload неактивны. Отдельная цель — передавать правильный публичный Yandex Track ID в admin, никогда не отправлять внутренний MediaSession ID `93`.
+- Последний точный source-state для восстановления кнопок/status, указанный владельцем: **24025565**, дерево commit `5ea054478b7e5c360002f9853a290a8d5a584afd`. Не путать его с release 100.2 / `24025630`; не делать полный rollback.
+- Приложенный `CELIKOM-A1-Diagnostics-1797956381682.txt` содержит `V24025634` (100.6), поэтому не считать его runtime-диагностикой 100.7. Он показывает 10/10 `NO_EXACT_PRODUCER_WITNESS`, 11 `WITNESS_STORED_WEAK`, 0 `EXACT_CURRENT_SOURCE_HANDOFF`, strict join unavailable/stale.
+- Проверяемая source-level причина: commit `c87fea3` удалил TTL из UI FileInfo candidate; долгоживущий unbound candidate используется в UI status, хотя native action eligibility требует строгую identity. Подробный разбор и точный план исправления — в A1-506 handoff.
+- Следующий чат: прочитать A1-506, сверить diff 24025565 ↔ 100.7, доказать регрессию тестом, сделать минимальный патч и source-only tests. **Не трогать** audio core, FileInfo network/strict join, Start/Stop, My Wave, сервер, OTA updater, Windows и MAIN/GOLD `24025620`.
+- Только main. После зелёных тестов владелец запускает привычный «нот»/Main signing flow. Следующий кандидат — `24025636 / 100.8` только после проверки ledger. Затем protected approval → Floki root publication → HTTPS/hash verification → обычное in-app OTA на HONOR 50. Ручной APK, uninstall и очистка данных запрещены.
+- В этом handoff изменена только документация: source, APK, Stable feed и Floki не менялись.
+
+---
+
+## HISTORICAL HANDOFF — 22.12.2026: CELIKOM 100.7 published; pre-A1-506 device gate
+
+**Историческая техническая справка:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
 
 ### Подтверждённый релиз
 - Public Stable: **CELIKOM 100.7 / Android versionCode `24025635`**.
