@@ -160,21 +160,26 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(!active||!permissionGranted())return;
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
-        String exact=state.publicTrackId();
+        String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
+            state.song,state.ownerEpoch);
+        String exact=NativeCurrentSong.publicTrackIdForUi(
+            state,sourcePublicTrackId,null);
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
         NativeWindowSongPresence.View view=catalogue.view();
         String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
-        boolean matched=catalogueId!=null&&catalogue.matchesPublisher(
-            state.song.id,catalogueId,state.song.revision,state.ownerEpoch);
+        String actionTrackId=NativeCurrentSong.publicTrackIdForUi(
+            state,sourcePublicTrackId,catalogueId);
+        boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
+            state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
             ||"pending".equals(state.versionStatus)
             ||songState.hasSignedGrantApproval(state.song,state.ownerEpoch)
-            ||exact!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
-                exact,state.song.revision)
-                ||owner.hasVerifiedCurrentTrackReplacement(exact));
+            ||actionTrackId!=null&&owner!=null&&(owner.hasFreshFileInfoGrant(
+                actionTrackId,state.song.revision)
+                ||owner.hasVerifiedCurrentTrackReplacement(actionTrackId));
         boolean actions=showActions(state,view,matched,positiveEvidence,
             session&&owner.ownerEpoch()==state.ownerEpoch);
         ensureChannel();
