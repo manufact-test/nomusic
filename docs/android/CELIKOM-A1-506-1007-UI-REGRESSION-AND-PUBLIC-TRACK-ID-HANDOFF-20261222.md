@@ -252,6 +252,7 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - Immutable APK: https://celikom.com/releases/android/a1/24025636-ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e.apk
 - Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
 - Закрытая ручная owner APK route без Basic auth продолжает возвращать **401**. Periodic root importer timer после публикации повторно включён.
+- Одноразовый Floki maintenance request восстановлен в безопасный no-op и проверен: [51158450927](https://github.com/manufact-test/nomusic/actions/runs/51158450927) SUCCESS. Последующая private validation [51158417834](https://github.com/manufact-test/nomusic/actions/runs/51158417834) SUCCESS; `build-and-deliver` SKIPPED (повторной APK-сборки не было).
 - **Не завершено:** фактическая OTA-установка и runtime-приёмка на HONOR 50. Последняя зафиксированная версия телефона — 24025635; цель — штатный переход **24025635 → 24025636**.
 
 ### Следующий шаг владельца
