@@ -491,12 +491,10 @@ final class NativeCelikomWebPanel {
     }
 
     // The old stale-state guard was state.publisherTrackIdOwnerEpoch!=state.ownerEpoch.
-    // Action IDs now ignore that state field entirely and require current-source proof.
+    // Action IDs ignore that field and use only a canonical public ID from MediaMetadata.mediaUri.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
         if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
-        String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
-            state.song,state.ownerEpoch);
-        return NativeCurrentSong.publicTrackIdForUi(sourcePublicTrackId);
+        return NativeCurrentSong.publicTrackIdForUi(state.song.metadataPublisherTrackId);
     }
 
     /** Status/action-only ID tied to the already displayed revision. */
