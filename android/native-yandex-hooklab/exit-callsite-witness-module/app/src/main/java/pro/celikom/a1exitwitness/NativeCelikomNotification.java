@@ -165,10 +165,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
         NativeWindowSongPresence.View view=catalogue.view();
-        String catalogueId=catalogue.publisherForStatus(
-            state.song.id,state.song.revision,state.ownerEpoch);
-        String actionTrackId=NativeCurrentSong.publicTrackIdForUi(
-            state.publicTrackId(),catalogueId);
+        // Status-only metadata resolution must never supply a public notification link.
+        String actionTrackId=exact;
         boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
             state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
