@@ -21,7 +21,7 @@ PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 st=CONSUMER.lstat()
 assert stat.S_ISREG(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022, "A1_504_ROOT_CONSUMER_UNSAFE"
 data=CONSUMER.read_bytes()
-blob=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\\0"+data).hexdigest()
+blob=hashlib.sha1(b"blob "+str(len(data)).encode()+bytes([0])+data).hexdigest()
 assert blob=="9a7c6ff180e7f26cf4eea6915a2db27e308cc6a3", "A1_504_ROOT_CONSUMER_VERSION_MISMATCH"
 compile(data.decode("utf-8"),str(CONSUMER),"exec")
 print("A1_504_REVIEWED_MAIN_ROOT_CONSUMER_CONFIRMED",flush=True)
