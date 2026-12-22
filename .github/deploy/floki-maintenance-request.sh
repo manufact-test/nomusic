@@ -76,7 +76,7 @@ def stream_to(response,dest,limit,expected=None):
     return total
 
 def download_artifact(artifact_id,expected_name,expected_run,expected_size,dest):
-    meta=gh_json("/actions/artifacts/"+str(artifact_id))
+    meta=gh_json("/repos/"+REPO+"/actions/artifacts/"+str(artifact_id))
     require(meta.get("id")==artifact_id and meta.get("name")==expected_name
             and meta.get("expired") is False
             and meta.get("size_in_bytes")==expected_size
