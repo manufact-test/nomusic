@@ -1184,3 +1184,5 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - **Next gate — HONOR 50 runtime OTA:** last documented installed version `24025635`; verify in-app OTA `24025635 → 24025636` using CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not manually install the APK, uninstall CELIKOM or clear data. Require a fresh diagnostic TXT and owner confirmation before closing A1-506.
 
 - **Post-publication cleanup:** maintenance request restored to safe no-op; [51158450927](https://github.com/manufact-test/nomusic/actions/runs/51158450927) SUCCESS. Follow-up private validation [51158417834](https://github.com/manufact-test/nomusic/actions/runs/51158417834) SUCCESS; build-and-deliver SKIPPED.
+
+- 2026-12-23: Owner-only 100.9 signed build is being triggered through the workflow's existing `[build-only-a1-497]` main-commit path. This keeps the user out of the build operation; the only owner action remains the later protected deployment approval. Do not treat this trigger note as evidence of a build result; record the exact run/artifact/SHA only after GitHub confirms them.
