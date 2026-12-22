@@ -17,6 +17,20 @@ assert.ok(literalMatch, "Could not extract the actual embedded NATIVE_JS Java st
 
 const script = JSON.parse(literalMatch[1]);
 new Script(script, { filename: "native-celikom-panel.js" });
+const htmlMatch = javaSource.match(
+  /private static final String ORIGINAL_HTML = ("(?:\\.|[^"\\])*");/s
+);
+assert.ok(htmlMatch, "Could not extract the actual ORIGINAL_HTML Java string");
+const originalHtml = JSON.parse(htmlMatch[1]);
+const primaryActionsIndex = originalHtml.indexOf('<div class="primary-actions"');
+const restoreActionIndex = originalHtml.indexOf('data-action="restore"');
+const uploadActionIndex = originalHtml.indexOf('data-action="add"');
+assert.ok(primaryActionsIndex >= 0 && restoreActionIndex > primaryActionsIndex
+  && uploadActionIndex > restoreActionIndex,
+  "Restore Original must remain between primary controls and Upload");
+assert.match(originalHtml, /data-action="restore">Вернуть оригинал<\/button>/);
+assert.match(script, /if\(a==="restore"\)\{send\("restore"\);return;\}/);
+assert.match(javaSource, /case "restore":\s*commands\.restore\(\);\s*snapshot\(\);/);
 const startup = script.slice(script.lastIndexOf('accountView("login");'));
 assert.equal(startup.includes('send("refresh-song")'), false,
   "WebPanel startup must hydrate the current snapshot without a presence request");
