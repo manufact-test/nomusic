@@ -1,4 +1,18 @@
-# CELIKOM A1-505 — 100.7 published; HONOR 50 OTA acceptance pending
+## SUPERSEDED FOR CURRENT WORK — A1-506 (22.12.2026)
+
+Текущая задача больше не является «только OTA 100.7» и не должна продолжать старый широкий A1-505 audio/FileInfo investigation.
+
+**Сначала читать:** `docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md`.
+
+- 100.7 / 24025635 опубликована. Владелец сообщает о регрессии UI/status и кнопок; attached diagnostic `CELIKOM-A1-Diagnostics-1797956381682.txt` содержит V24025634 (100.6), поэтому не доказывает runtime 100.7.
+- A1-505 diagnostic facts remain historical: 10/10 FileInfo captures had no exact producer MediaItem witness; strict join unavailable/stale; no exact current-source handoff. Do not weaken the join.
+- В A1-506 scope входит восстановление status/button behavior по owner-selected 24025565, устранение долгоживущего unbound UI FileInfo candidate и корректная передача public Yandex Track ID в admin.
+- Не менять FileInfo network/Retrofit/OkHttp implementation, strict join, audio core, decoder, playback, Stop/Start, My Wave, server/admin schema, OTA updater, Windows or MAIN/GOLD 24025620.
+- Не выполнять исторический план ниже как самостоятельное ДЗ, не собирать APK и не публиковать до зелёных focused/source tests и owner approval.
+
+---
+
+# HISTORICAL — CELIKOM A1-505: 100.7 publication and 100.6 FileInfo/MediaItem diagnosis (superseded by A1-506)
 
 Дата: 22.12.2026  
 Репозиторий: `manufact-test/nomusic`  
