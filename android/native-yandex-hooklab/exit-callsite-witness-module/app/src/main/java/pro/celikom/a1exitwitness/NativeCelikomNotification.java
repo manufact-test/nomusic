@@ -170,7 +170,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
         String actionTrackId=NativeCurrentSong.publicTrackIdForUi(
-            state,sourcePublicTrackId,catalogueId);
+            sourcePublicTrackId,catalogueId);
         boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
             state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
