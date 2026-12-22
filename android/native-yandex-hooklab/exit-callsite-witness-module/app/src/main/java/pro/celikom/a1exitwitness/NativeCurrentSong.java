@@ -95,14 +95,12 @@ final class NativeCurrentSong {
         private static final class UiActionCandidate {
             String publisherTrackId;
             final long ownerEpoch,songRevision;
-            long capturedAtMs;
             final java.lang.ref.WeakReference<Object> mediaSession;
             boolean conflicted;
             UiActionCandidate(Request request,String publicId,Object session) {
                 publisherTrackId=publicId;
                 ownerEpoch=request.ownerEpoch;
                 songRevision=request.songRevision;
-                capturedAtMs=request.capturedAtMs;
                 mediaSession=new java.lang.ref.WeakReference<>(session);
             }
         }
@@ -111,14 +109,12 @@ final class NativeCurrentSong {
             return ownerEpoch+":"+songRevision;
         }
 
-        private static void purgeUiActionCandidatesLocked(long nowMs) {
+        private static void purgeUiActionCandidatesLocked() {
             java.util.Iterator<java.util.Map.Entry<String,UiActionCandidate>> iterator=
                 UI_ACTION_CANDIDATES.entrySet().iterator();
             while(iterator.hasNext()) {
                 UiActionCandidate candidate=iterator.next().getValue();
-                long age=nowMs-candidate.capturedAtMs;
-                if(candidate.mediaSession.get()==null||age<0L||age>REQUEST_TTL_MS)
-                    iterator.remove();
+                if(candidate.mediaSession.get()==null)iterator.remove();
             }
         }
 
@@ -127,12 +123,10 @@ final class NativeCurrentSong {
                     ||request.prefetchProven||request.mediaSession==null)return false;
             String publicId=NativeYandexTrackLink.publicTrackId(request.publisherTrackId);
             Object session=request.mediaSession.get();
-            long nowMs=System.currentTimeMillis();
-            long age=nowMs-request.capturedAtMs;
-            if(publicId==null||session==null||age<0L||age>REQUEST_TTL_MS)return false;
+            if(publicId==null||session==null)return false;
             boolean changed=false;
             synchronized(UI_ACTION_LOCK) {
-                purgeUiActionCandidatesLocked(nowMs);
+                purgeUiActionCandidatesLocked();
                 String key=uiActionKey(request.ownerEpoch,request.songRevision);
                 UiActionCandidate previous=UI_ACTION_CANDIDATES.get(key);
                 if(previous==null) {
@@ -145,8 +139,6 @@ final class NativeCurrentSong {
                         previous.publisherTrackId=null;
                         previous.conflicted=true;
                         changed=true;
-                    } else {
-                        previous.capturedAtMs=request.capturedAtMs;
                     }
                 }
                 while(UI_ACTION_CANDIDATES.size()>64)
@@ -155,10 +147,10 @@ final class NativeCurrentSong {
             return changed;
         }
 
-        static String uiActionPublicTrackIdForRevision(long revision,long ownerEpoch,long nowMs) {
+        static String uiActionPublicTrackIdForRevision(long revision,long ownerEpoch) {
             if(revision<0L||ownerEpoch<0L)return null;
             synchronized(UI_ACTION_LOCK) {
-                purgeUiActionCandidatesLocked(nowMs);
+                purgeUiActionCandidatesLocked();
                 UiActionCandidate candidate=UI_ACTION_CANDIDATES.get(
                     uiActionKey(ownerEpoch,revision));
                 if(candidate==null||candidate.conflicted)return null;
@@ -558,7 +550,7 @@ final class NativeCurrentSong {
             if(exact!=null)return exact;
             if(metadata!=null)return metadata;
             return PublisherFileInfoRevisionCorrelation.uiActionPublicTrackIdForRevision(
-                revision,ownerEpoch,System.currentTimeMillis());
+                revision,ownerEpoch);
         }
 
         boolean hasPublisherIdentity() {

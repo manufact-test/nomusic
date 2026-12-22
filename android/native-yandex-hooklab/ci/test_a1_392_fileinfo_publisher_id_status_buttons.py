@@ -62,6 +62,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("requestSong==null?-1L:requestSong.revision", capture)
         self.assertIn("recordUiActionCandidate(request)", SONG)
         self.assertIn("uiActionPublicTrackIdForRevision", SONG)
+        ui_registry=SONG.split("private static boolean recordUiActionCandidate",1)[1].split(
+            "static String uiActionPublicTrackIdForRevision",1)[0]
+        self.assertNotIn("REQUEST_TTL_MS", ui_registry)
         self.assertNotIn("setUiActionPublisherTrackId", capture)
         self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(\s*requestSong,requestSession,null,recorded.sequence\)")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)

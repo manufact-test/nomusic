@@ -142,7 +142,7 @@ public final class NativeCurrentSongTest {
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation uiRequests=
             new NativeCurrentSong.PublisherFileInfoRevisionCorrelation();
         Object uiSession=new Object();
-        long uiNow=System.currentTimeMillis();
+        long uiNow=System.currentTimeMillis()-3600000L;
         uiRequests.recordAndGet("ui-action-a","9876543210123",uiSession,51L,
             1L,uiActionSong.revision,1L,1L,uiNow,false);
         check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
