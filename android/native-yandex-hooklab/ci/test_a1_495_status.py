@@ -17,10 +17,15 @@ class A1495(unittest.TestCase):
         changed=set(git("diff","--name-only",GOLDEN,"HEAD").splitlines())
         java={p for p in changed if p.startswith(J)}
         expected={J+n+".java" for n in (
-            "NativeWindowSongPresence","NativeCelikomWebPanel","ExitCallsiteWitness",
-            "NativeCurrentSong","NativeYandexTrackLink","NativeCelikomNotification",
-            "NativeOwnerUpdateCenter","NativeOwnerControlPlane")}
+            "NativeCelikomWebPanel","ExitCallsiteWitness",
+            "NativeYandexTrackLink","NativeCelikomNotification",
+            "NativeOwnerUpdateCenter")}
         self.assertEqual(java,expected)
+        # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
+        for name in ("NativeCurrentSong","NativeWindowSongPresence",
+                     "NativeOwnerControlPlane"):
+            self.assertEqual(source(J+name+".java"),
+                             old(J+name+".java","8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"))
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
         for filename in ("StageBAudioEvidence","NativeModeAudioCacheKeyScope"):
