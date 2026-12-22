@@ -1,4 +1,23 @@
-## RELEASE RECORD — 22.12.2026: CELIKOM 100.6 published to Stable; A1-505 runtime defect OPEN
+## RELEASE RECORD — 22.12.2026: CELIKOM 100.7 published to Stable; HONOR 50 OTA pending
+
+- Current public Stable: CELIKOM **100.7** / Android \`24025635\`.
+- Exact signed APK SHA-256: \`f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6\`; size **72,540,198 bytes**. Package \`pro.celikom.yandex.nativeclonelab\`; persistent owner signer unchanged; install mode \`UPDATE_EXISTING\`.
+- A1-505 source commit on \`main\`: \`c87fea3401260a3cfb1faf58277357d4d6d056bc\`.
+- Build [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484) and source-only checks [51124676422](https://github.com/manufact-test/nomusic/actions/runs/51124676422) SUCCESS.
+- Exact APK verification [51126185802](https://github.com/manufact-test/nomusic/actions/runs/51126185802) and isolated owner-data staging [51126378145](https://github.com/manufact-test/nomusic/actions/runs/51126378145) SUCCESS.
+- Protected owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682) SUCCESS; approved marker written to \`main\`, exact request pinned to the main-built source run/commit/SHA.
+- Floki root publication [51130795471](https://github.com/manufact-test/nomusic/actions/runs/51130795471) SUCCESS. Root verified its own owner-only HTTPS receipt, authenticated GitHub approval, exact APK signer/source/hash, then published stable manifest + immutable APK + generic APK. Both public APK routes returned HTTPS 200 and passed full SHA-256 and exact-size checks.
+- One-time maintenance request restored to safe no-op; [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS.
+- Stable feed: \`https://celikom.com/updates/android/a1-stable.json\`.
+- Immutable APK: \`https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk\`.
+- Generic APK: \`https://celikom.com/downloads/android/CELIKOM-Android-stable.apk\`.
+- Last documented HONOR 50 diagnostic showed \`V24025634\`; if still installed, the required in-app OTA is \`24025634 → 24025635\`. No manual APK.
+- **Device acceptance is pending.** Do not call A1-505 fixed/accepted until the owner completes the real OTA and a fresh diagnostic confirms current runtime behavior. The 100.6 strict-join diagnosis below is historical input for comparison.
+- MAIN/GOLD \`24025620\`, Windows release pipeline and audio core unchanged by the release transport.
+
+---
+
+## HISTORICAL RELEASE RECORD — 22.12.2026: CELIKOM 100.6 published before 100.7
 
 - Current public Stable: CELIKOM **100.6** / Android `24025634`.
 - Exact signed APK SHA-256: `f2a99a5073160c14ab39ecf09e06cdfc56f43f5a025c17a6b5e8ee473bba1a80`. Package `pro.celikom.yandex.nativeclonelab`; persistent owner signer unchanged; install mode `UPDATE_EXISTING`.
@@ -14,8 +33,6 @@
 - Keep 100.6 as the current public Stable baseline. Do not roll back to 100.5 or restore internal ID `93`. Next corrected candidate: **100.7 / versionCode 24025635**, only after A1-505 source/tests pass and owner approves.
 - Main source and release flow only. No manual APK; next device acceptance must use the existing CELIKOM in-app OTA on HONOR 50.
 - Detailed diagnosis and DЗ: `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
-
----
 
 ## HISTORICAL RELEASE RECORD — 22.12.2026: CELIKOM 100.5 published to Stable
 

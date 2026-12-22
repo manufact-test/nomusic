@@ -1,42 +1,29 @@
-## LATEST HANDOFF — 22.12.2026: A1-505 / 100.6 FileInfo identity join is failing on device
+## LATEST HANDOFF — 22.12.2026: CELIKOM 100.7 published; HONOR 50 OTA acceptance pending
 
-**Прочитать первым:** `docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md`.
+**Прочитать первым:** \`docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md\`.
 
-**Задача следующего чата:** продолжить исправление CELIKOM Android. Не ждать косметических правок владельца: текущая задача уже определена диагностикой 100.6. Сначала полностью разобраться в точной runtime-цепочке, затем внести минимальное доказанное исправление, протестировать и подготовить следующий owner candidate.
+### Подтверждённый релиз
+- Public Stable: **CELIKOM 100.7 / Android versionCode \`24025635\`**.
+- Exact signed APK SHA-256: \`f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6\`; size **72,540,198 bytes**.
+- Package \`pro.celikom.yandex.nativeclonelab\`; persistent owner signer unchanged; \`UPDATE_EXISTING\`.
+- Source/build from \`main\`: commit \`c87fea3401260a3cfb1faf58277357d4d6d056bc\`; build [51124676484](https://github.com/manufact-test/nomusic/actions/runs/51124676484) SUCCESS; source-only checks [51124676422](https://github.com/manufact-test/nomusic/actions/runs/51124676422) SUCCESS.
+- Exact prepublication verification [51126185802](https://github.com/manufact-test/nomusic/actions/runs/51126185802) and isolated owner-data stage [51126378145](https://github.com/manufact-test/nomusic/actions/runs/51126378145) SUCCESS.
+- Protected owner approval [51129145682](https://github.com/manufact-test/nomusic/actions/runs/51129145682) SUCCESS. Approval request pinned the exact main-built run/SHA; the accepted marker was recorded on \`main\`.
+- Floki root publication [51130795471](https://github.com/manufact-test/nomusic/actions/runs/51130795471) SUCCESS. Root reverified the root-origin private HTTPS receipt and actual GitHub approval, then published the stable manifest and APK. Both immutable and generic public APK URLs returned HTTPS 200 and passed full SHA-256/size verification.
+- Temporary Floki maintenance request restored to safe no-op; confirmation [51131178540](https://github.com/manufact-test/nomusic/actions/runs/51131178540) SUCCESS. Current \`main\` after restoration: \`ea01159e0d9e33a26cb2f3cda4bb2d2865d32d92\`.
+- Stable feed: \`https://celikom.com/updates/android/a1-stable.json\`.
+- Immutable APK: \`https://celikom.com/releases/android/a1/24025635-f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6.apk\`.
+- Generic APK: \`https://celikom.com/downloads/android/CELIKOM-Android-stable.apk\`.
 
-### Подтверждённое состояние
+### Единственный следующий шаг — реальное OTA на HONOR 50
+- Последняя документированная диагностика показывала \`V24025634\`; если эта версия ещё стоит на телефоне, ожидаемый переход — **24025634 → 24025635**.
+- На существующей установке CELIKOM открыть **Обновления → Проверить обновления → Скачать и установить**.
+- **Не скачивать APK вручную**, не удалять приложение и не очищать данные.
+- После завершения сообщить результат и прислать свежую диагностику TXT. Проверить сохранность входа/данных, работу CELIKOM и оригинальных треков, Stop/Start и «Мою волну».
+- Публикация 100.7 подтверждена сервером; функциональная приёмка на устройстве ещё НЕ подтверждена. Не объявлять A1-505 закрытой до реального OTA и анализа свежей диагностики.
+- MAIN/GOLD \`24025620\`, Windows-пайплайн и музыкальное ядро не менялись в ходе этой публикации.
 
-- Публичный Stable: **CELIKOM 100.6 / Android `24025634`**.
-- APK SHA-256: `f2a99a5073160c14ab39ecf09e06cdfc56f43f5a025c17a6b5e8ee473bba1a80`.
-- Код A1-503 находится в `main`: `83faf969188bce0255f29ec43e708574e11cf088`.
-- Build [51085701809](https://github.com/manufact-test/nomusic/actions/runs/51085701809), source checks [51085701986](https://github.com/manufact-test/nomusic/actions/runs/51085701986), owner approval [51104454428](https://github.com/manufact-test/nomusic/actions/runs/51104454428) и Floki publication [51106276138](https://github.com/manufact-test/nomusic/actions/runs/51106276138) — SUCCESS.
-- Диагностика HONOR 50 подтверждает активную `V24025634`, но функциональная приёмка не пройдена.
-
-### Что сломано
-
-- FileInfo API перехватывает `trackId` — 10 захватов.
-- Все 10 FileInfo captures сообщают `NO_EXACT_PRODUCER_WITNESS`.
-- Есть 11 `WITNESS_STORED_WEAK`, но нет доказанного exact handoff producer MediaItem к текущему renderer source.
-- `FILEINFO_BIND` не проходит строгую привязку к текущей MediaSession revision: `STRICT_JOIN_UNAVAILABLE` / `STRICT_JOIN_STALE`.
-- Retrofit/OkHttp Call/Response hooks не находят ожидаемые runtime-методы. Ответы не связываются с исходным запросом.
-- В большинстве сохранённых UI payload кнопки имеют `CTA_S0_U0`; это native eligibility failure, а не CSS.
-
-**Критически важно:** внутренний ID `93` остаётся внутренним. Не возвращать его в публичные действия, не ослаблять strict join и не угадывать ID по метаданным/таймингам.
-
-### Порядок работы
-
-1. Открыть только `main`, прочитать A1-505 и проверить актуальный HEAD/diff. Не начинать со старой feature-ветки.
-2. По диагностике и коду доказать, почему producer MediaItem не соединяется с точным current renderer source witness. Отдельно выяснить, почему Retrofit/OkHttp hooks не совпадают с фактическим runtime Call.
-3. Инструментировать точные причины отказа без raw IDs, URL, токенов или response body.
-4. Исправить только первый доказанный failing gate. Не менять audio core, Exo/Media3 playback, decoder, PCM, Stop/Start и MAIN/GOLD `24025620`.
-5. Добавить regression tests для ID `93`, exact MediaItem identity, owner epoch/revision, stale/parallel responses, кнопок и response correlation. Пройти полный source-only/prebuild gate.
-6. Следующий кандидат — **CELIKOM 100.7 / versionCode `24025635`**. Сборку не запускать до готового diff и тестов.
-7. Выпускать только через существующий Main flow: owner candidate → exact verification/stage → protected approval `android-stable-production` → Floki root publication → возврат maintenance request в safe no-op → реальное OTA на HONOR 50.
-
-**Не давать ручной APK и не просить uninstall/очистку данных.** Успешная CI или публикация не означает, что задача решена: закрытие только после реальной проверки владельцем на HONOR 50.
-
-Исторические записи ниже сохранены для контекста, но не заменяют актуальное ДЗ A1-505.
-
+Исторические записи ниже сохранены; при конфликте ориентироваться на этот верхний блок и A1-505 handoff.
 ---
 
 ---
