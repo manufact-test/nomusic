@@ -230,13 +230,14 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - Удалена лишняя кнопка Restore: `ORIGINAL_HTML` текущего `main` теперь точно совпадает с `ORIGINAL_HTML` CELIKOM 100.2. Оставлены Upload и Suggest. Native handler из 100.2 не является видимой кнопкой и не меняет DOM.
 - Strict FileInfo/MediaItem join, request TTL, FileInfo network hooks, audio core, Start/Stop, My Wave, сервер, OTA и Windows не менялись.
 
-### Проверки
+### Проверки после восстановления 100.2 UI
 
-- Source-only workflow **51145421360 — SUCCESS**. Prebuild gate и source contracts/JVM regressions завершились успешно; APK не собирался.
-- `javac --release 17` успешно скомпилировал и запустил `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest`.
-- Подтверждения из лога: 16 strict Yandex Track ID link cases; 277 current-song/stale-action/version-state cases; 215 metadata-first status checks; A1-405 HTTP → real JVM Presence → embedded WebPanel JS integration PASS.
-- Owner-private source validation **51145421561 — SUCCESS** (A1-506 source state; build skipped). После переключения signing version на 24025636 owner workflow validation **51149528456 — SUCCESS**; exact full-diff gate, GOLDEN/audio/lifecycle guards, generator tests и WebView contracts прошли; `build-and-deliver` корректно **SKIPPED** на push.
-- Итоговый source-only diff относительно pre-A1-506 main затронул только Android panel/current-song/presence/notification и их тесты/контрактные тесты. Audio core, FileInfo transport, server, updater, Windows и GOLD не затронуты.
+- Workflow [51163953980](https://github.com/manufact-test/nomusic/actions/runs/51163953980): A1-392 UI/source-bound contract **PASS**; pure-Java `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest` **PASS**; embedded WebPanel JS / Suggest / Upload **PASS**.
+- Полная Android Gradle compile **FAILED** на двух уже существующих ссылках в `ExitCallsiteWitness.java:6168-6169`: отсутствует `PrivateMediaItemSessionProducerTarget`. Этот файл и соответствующий witness-код в рамках задачи не менялись. До исправления отдельного compile blocker нельзя утверждать, что Android module compile прошёл.
+- APK не собиралась и не публиковалась. Owner-private workflow после изменений оставил `build-and-deliver` **SKIPPED**.
+- Декодированный `ORIGINAL_HTML` текущего main **побайтно совпадает с CELIKOM 100.2**: Start, Stop, Upload, Suggest; Restore отсутствует.
+- Metadata search и canonical public ID из Media URI сохранены. Raw MediaSession fallback из 100.2 не возвращён, поскольку без source proof он может превратить внутренний числовой ID в публичный; `93` остаётся внутренним. Unbound FileInfo candidates не используются.
+- Изменённый продуктовый участок — только HTML панели и gate/тесты его UI; аудиоядро, FileInfo network/strict join, сервер/admin, OTA implementation, Windows и MAIN/GOLD не менялись.
 
 ### Текущее состояние после публикации — 22.12.2026
 
