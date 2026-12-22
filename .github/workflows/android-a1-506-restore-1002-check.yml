@@ -1,0 +1,65 @@
+name: CELIKOM A1-506 restore 100.2 UI and current-song gates
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
+      - '.github/workflows/android-a1-506-restore-1002-check.yml'
+permissions:
+  contents: read
+jobs:
+  source-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Run 100.2 UI and source-bound identity contracts
+        run: |
+          set -euo pipefail
+          python3 android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py -v
+      - name: Compile and run pure-Java current-song, presence and public-ID regressions
+        run: |
+          set -euo pipefail
+          J=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          T=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          OUT="$RUNNER_TEMP/a1-506-jvm"
+          mkdir -p "$OUT"
+          javac --release 17 -d "$OUT" \
+            "$J/NativeYandexTrackLink.java" \
+            "$J/NativeCurrentSong.java" \
+            "$J/NativeWindowSongPresence.java" \
+            "$T/NativeYandexTrackLinkTest.java" \
+            "$T/NativeCurrentSongTest.java" \
+            "$T/NativeWindowSongPresenceTest.java"
+          java -cp "$OUT" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
+          java -cp "$OUT" pro.celikom.a1exitwitness.NativeCurrentSongTest
+          java -cp "$OUT" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+      - name: Parse embedded panel JavaScript and exercise real Suggest/Upload UI
+        run: node android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs
+      - name: Compile Android module source
+        run: gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
