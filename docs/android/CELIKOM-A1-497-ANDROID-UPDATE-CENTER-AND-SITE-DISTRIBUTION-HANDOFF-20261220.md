@@ -1,40 +1,52 @@
-## CURRENT VERIFIED STATE — 21.12.2026: A1-499 UI CANDIDATE BUILT; 24025630 = 100.2
+## LATEST HANDOFF — 22.12.2026: A1-502 post-100.4 regression and UI batch
 
-- Stable baseline: Android 24025629, user-confirmed real in-app OTA on HONOR 50 from 24025628 to 24025629; current stable is presented as CELIKOM 100.1.
-- Next owner candidate: Android versionCode=24025630, CELIKOM display version 100.2.
-- Owner-private build workflow: [run 50829337605](https://github.com/manufact-test/nomusic/actions/runs/50829337605) — SUCCESS. Source commit: 69d877728cf6ca7616eb77580de96094e41ad222.
-- Private artifact ID: 17451495043, celikom-a1-497-24025630-update-center-owner-test-private.
-- APK: CELIKOM-A1-497-24025630-UPDATE-CENTER-OWNER-CANDIDATE.apk; size 72,536,102 bytes; SHA-256 cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62.
-- Package: pro.celikom.yandex.nativeclonelab; versionCode 24025630; publisher versionName remains 2025.10.4 #120.1gpr; persistent owner signer SHA-256 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf.
-- The APK is owner-signed and verified for UPDATE_EXISTING. This is a private build-only candidate: product_release=false, native_runtime_tested=false, audio_tested=false. It has not been installed on HONOR 50 and is not published to the stable feed.
-- MAIN/GOLD 24025620 and the current stable feed 24025629 remain untouched. PR #158 is the integration vehicle for the Android Update Center and A1-499 changes; do not interpret this private artifact as a public OTA offer.
+**Read first:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
 
-### CELIKOM human version mapping
+- 100.4 / Android `24025632` is installed on the owner's device; diagnostic marker `A1501_UI_TRACK_ID_GUARD_20261222`.
+- The earlier A1-501 OTA-pending note is superseded. Metadata-only tracks can receive `NOT_INDEXED`; the status-only fallback may use internal ID `93`, so its `NONE` result does not validate `93` as a public ID. The UI's public-ID early return still displays `UNKNOWN`.
+- Roll back only that status-display short-circuit. Preserve public-ID validation for proposal actions and links; never use internal ID `93` as a public Yandex ID.
+- Batch tasks: OTA installation-ready copy/wrapping; footer `CELIKOM 100.4` without `Версия`; available notification actions visible immediately while collapsed.
+- Use the established Main signing flow via `нот`, protected owner approval, Floki publication, and in-app OTA only. No standalone APK/manual install.
+- See A1-502 for exact code paths, regression tests, frozen scope and owner acceptance.
 
-- 24025629 → 100.1
-- 24025630 → 100.2
-- 24025631 → 100.3
-
-Android versionCode remains monotonic and is retained internally for PackageManager/OTA. The user-facing app footer, update message, website release card and new feed versionName use the short CELIKOM version. Legacy numeric manifests remain accepted for compatibility. The publisher package versionName is intentionally preserved.
-
-### A1-499 UI changes
-
-- Compact, consistent vertical spacing across Account, Promo, Benefits, Support and Update panels; the Account-to-Promo gap is reduced.
-- Update status text fills the available card width.
-- Download progress is full-width, rounded and CELIKOM mint-green (#66e0bf → #8fffd2) with a dark track.
-- Bottom-of-panel footer shows the installed CELIKOM version, e.g. Версия CELIKOM 100.2.
-- New app copy: Доступна новая версия 100.2; redundant · Обновление CELIKOM suffix removed from new feed notes.
-
-### Important first-OTA limitation
-
-The currently installed 24025629 contains the old updater UI. During the first download of 24025630, its progress bar will therefore still use the old appearance. The new green full-width progress bar and installed-version footer become visible after 24025630 is installed and will apply to subsequent updates. The old updater can still display the new friendly feed label 100.2 without the redundant suffix.
-
-### Next owner/device gate
-
-After the separate protected owner approval publishes the exact 24025630 candidate, update the existing HONOR 50 installation through CELIKOM → Обновления. Do not manually install the APK, uninstall CELIKOM or clear data. Confirm the system install permission if Android asks for it. Then check account/data retention, playback, Stop/Start, and reproduce the My Wave pause → screen lock → reopen sequence. Export a fresh diagnostic and compare whether the loading/status symptom recurs. No causal claim before that test.
-
-No audio-core, Stop/Start, My Wave, account backend or publisher audio behavior was changed in A1-499.
 ---
+
+## HISTORICAL HANDOFF — 22.12.2026: A1-501 / CELIKOM 100.4 published; pre-OTA snapshot (superseded)
+
+**Read first:** `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
+
+- Stable 100.4 / Android `24025632` is live. Exact APK SHA-256 `b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`, size 72,540,198 bytes, persistent owner signer unchanged.
+- Build [50903954984](https://github.com/manufact-test/nomusic/actions/runs/50903954984), independent verification [50906241284](https://github.com/manufact-test/nomusic/actions/runs/50906241284), owner approval [50906531850](https://github.com/manufact-test/nomusic/actions/runs/50906531850), and Floki root publication [50998848655](https://github.com/manufact-test/nomusic/actions/runs/50998848655) all SUCCESS.
+- Floki's final log independently confirms the root HTTPS receipt, real GitHub approval, exact stable feed and exact public APK bytes. Final marker `A1_501_STABLE_PROMOTION_100_4_PASS`.
+- PR #163 merged into `main` at `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`. The one-time root maintenance payload has been restored to the reviewed safe no-op.
+- **Only immediate remaining gate:** owner performs the real in-app OTA from installed 100.3 to 100.4 on HONOR 50. Never send or manually install a separate APK; do not uninstall or clear data.
+- After OTA, check 100.4/account/data, tap highlight, the previously wrong Yandex ID `93`, a second known valid track, and a short playback/Stop/Start smoke test. Obtain a fresh diagnostic TXT if anything fails.
+- Build provenance records `native_runtime_tested=false` and `audio_tested=false`. No audio fix is claimed. My Wave repeated-loading remains open/unproven. MAIN/GOLD `24025620` untouched.
+- Older release-gate blockers below are historical and superseded for the successful A1-501 publication; retain them only as background, not as current release status.
+
+---
+
+## HISTORICAL HANDOFF — 21.12.2026: owner reports CELIKOM 100.2 working after OTA
+
+**Читать первым:** `docs/android/CELIKOM-POST-1002-HONOR50-OTA-CONFIRMED-AND-NEXT-UI-BATCH-HANDOFF-20261221.md`.
+
+- Current public stable: CELIKOM `100.2` / Android `24025630`; GitHub owner approval [50837603541](https://github.com/manufact-test/nomusic/actions/runs/50837603541) SUCCESS and Floki root publication [50839844626](https://github.com/manufact-test/nomusic/actions/runs/50839844626) SUCCESS. Exact APK SHA-256: `cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62`.
+- Владелец после проверки сообщил: «Да, всё восстановилось. Всё появилось». По его оценке, новая версия работает. Свежего TXT пока нет: нельзя считать отдельно доказанным устранение повторной загрузки «Моей волны» или аудиодиагностических замечаний.
+- PR #158 merged в `main`. MAIN/GOLD `24025620` не трогать. Следующий релиз проводить снова через `main`, owner approval в `android-stable-production`, Floki root publication, затем **обязательно OTA кнопкой на HONOR 50** — без отдельной ручной установки APK.
+- Есть будущие мелкие визуальные правки; пользователь отправит всё пакетом. **Сейчас ничего не менять, не собирать и не публиковать.** Прочитать документы и ждать правок.
+
+---
+
+## CURRENT VERIFIED STATE — 21.12.2026: CELIKOM 100.2 published to stable; HONOR 50 OTA test pending
+
+- Stable baseline installed on HONOR 50: Android 24025629 = CELIKOM 100.1. New public stable: Android 24025630 = CELIKOM 100.2.
+- Build 50829337605 and independent manifest verification 50835176887 both passed.
+- Exact signed APK SHA-256: cfb34a7dbece92e046f07e763a4a623721f173342c6d9b2d397ae42e6d063d62; size 72,536,102 bytes; persistent owner signer unchanged.
+- PR #158 is merged into main (merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b). MAIN/GOLD 24025620 remains untouched.
+- Owner deployment approval 50837603541 succeeded. Floki root publication 50839844626 succeeded: exact signature, private HTTPS receipt, GitHub approval, public stable feed and APK bytes were independently verified. Final log: A1_499_STABLE_PROMOTION_100_2_PASS.
+- Stable feed is now 24025630 / 100.2. Never install the APK manually. The required device acceptance test is only through CELIKOM → Обновления → Проверить обновления → Скачать и установить on the existing HONOR 50 installation.
+- First download uses the old blue/narrow progress UI from installed 100.1; the new green full-width progress and compact UI are visible after 100.2 is installed.
+- Older release-gate and blocker notes below are historical. This current state supersedes their earlier candidate/baseline status.
 
 ## CURRENT VERIFIED STATE — 21.12.2026: REAL OTA SUCCESS ON HONOR 50 (24025628 → 24025629)
 
