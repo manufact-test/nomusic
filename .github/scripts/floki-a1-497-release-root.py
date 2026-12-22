@@ -24,6 +24,7 @@ OWNER=Path("/srv/celikom-releases/owner-downloads")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
 APPROVAL=".github/release/android-a1-customer-stable.json"
+APPROVAL_BRANCH="feature/android-main-update-center-20261220"
 BASIC=Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
@@ -333,7 +334,7 @@ def check_real_github_approval(a, expected_source_commit):
     run=github_json("/actions/runs/"+str(run_id))
     require(type(run) is dict
             and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
-            and run.get("head_branch")=="main"
+            and run.get("head_branch")==APPROVAL_BRANCH
             and str(run.get("path","")).split("@")[0]==
                 ".github/workflows/android-a1-497-protected-promotion.yml"
             and run.get("event")=="push"
