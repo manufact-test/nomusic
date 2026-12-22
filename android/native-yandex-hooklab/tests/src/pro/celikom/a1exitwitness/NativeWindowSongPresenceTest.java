@@ -122,7 +122,7 @@ public final class NativeWindowSongPresenceTest {
         // Sixteen My Wave changes, with the old callbacks delivered backwards.
         ArrayList<Pending> oldReplies=new ArrayList<>();
         for(int i=0;i<16;i++) {
-            c.observe(String.valueOf(300+i),String.valueOf(900+i),5+i,1,true);
+            c.observe(String.valueOf(300+i),String.valueOf(90000+i),5+i,1,true);
             checking(c);
             oldReplies.add(api.last());
         }
@@ -388,15 +388,12 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("12346",null,109,2,true,"Чужая песня","Артист","Альбом",185000);
         checking(numeric);
         numericReplies.get(1).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==1
-                &&"12346".equals(numericQueries.get(0).publisherId),
-            "GOLDEN: only final metadata NOT_INDEXED triggers current Yandex track ID lookup");
-        numericQueries.get(0).done("none");
-        check("none".equals(status(numeric))
-                &&"12346".equals(numeric.publisherForStatus("12346",109,2))
-                &&NativeWindowSongPresence.allowsSuggest(status(numeric),false,
-                    true,true,false,true,true,false),
-            "GOLDEN: real absent My Wave song shows NONE and activates Suggest/Upload");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12346",109,2)==null,
+            "A definitive metadata miss returns NONE without querying internal MediaSession ID");
+        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),
+                numeric.view().refreshing,true,true,false,true,false,false),
+            "Metadata-only NONE without a public ID keeps Suggest and Upload locked");
 
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
@@ -424,25 +421,19 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("42498648",null,110,2,true,
             "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
         numericReplies.get(2).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==2
-                &&"42498648".equals(numericQueries.get(1).publisherId),
-            "GOLDEN: definitive miss queries current displayed numeric ID only");
-        numericQueries.get(1).done("approved");
-        check("approved".equals(status(numeric))
-                &&!NativeWindowSongPresence.allowsSuggest(status(numeric),false,
-                    true,true,false,true,true,false),
-            "Existing version remains approved and both buttons stay locked");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("42498648",110,2)==null,
+            "Known metadata miss cannot promote the displayed numeric ID to a public key");
+        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),
+                numeric.view().refreshing,true,true,false,true,false,false),
+            "A numeric MediaSession ID alone never unlocks Suggest or Upload");
 
         numeric.observe("12347",null,111,2,true,
             "Другая песня","Артист","Альбом",163360);
         numericReplies.get(3).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==3
-                &&"12347".equals(numericQueries.get(2).publisherId),
-            "GOLDEN: new song ID gets its own fresh verified status");
-        numericQueries.get(2).done("none");
-        check("none".equals(status(numeric))
-                &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
-            "Repeated NOT_INDEXED does not retain prior song approval");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12347",111,2)==null,
+            "A new metadata NOT_INDEXED result remains NONE without a public ID");
 
         // A1-405: resolve any two-credit order using only the already-shown
         // metadata and the catalogue's unique-row response, not MediaSession ID.
