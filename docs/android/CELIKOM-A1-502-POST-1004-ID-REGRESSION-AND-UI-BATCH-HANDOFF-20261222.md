@@ -4,7 +4,7 @@
 **Repository:** `manufact-test/nomusic`  
 **Current public stable:** CELIKOM **100.4** / Android `versionCode 24025632`  
 **Installed device build:** confirmed by diagnostic marker `A1501_UI_TRACK_ID_GUARD_20261222` and `V24025632`  
-**Status:** regression diagnosed from the owner's diagnostic; source correction and the three collected UI changes are next. No code change or new APK was made in this handoff.
+**Status:** source correction and all three collected UI changes are implemented in draft PR #164. PR checks are running; no merge, APK build/signing, feed update or publication has been performed.
 
 ## Read first
 
@@ -22,7 +22,7 @@ Owner diagnostic: `CELIKOM-A1-Diagnostics-1797925304534.txt` (22.12.2026). Attac
 - Exact signed APK SHA-256: `b495fe8277d6b7dc5e75c09ae2311b9fc8e806114f07135fd23375e473bcf3d2`; size 72,540,198 bytes.
 - Persistent owner signer and package are unchanged.
 - PR #163 is merged to `main` at `7738e40cf43cae24dbceefdd17d1f58d020fdb6f`.
-- Current repository `main` before this documentation update: `9f08622f13176197d872945d4bcdd62be6998c90`.
+- Current repository `main` base for A1-502 PR #164: `36416d223caff30e6d2ece77716ebdf91af4a069`.
 - The new diagnostic confirms that the device is running 100.4; the earlier A1-501 statement that HONOR 50 OTA was still pending is superseded.
 
 ## 1. Regression: songs without a CELIKOM catalogue version become UNKNOWN
@@ -73,16 +73,19 @@ Implement all three items together with the ID/status correction.
 
 File: `NativeOwnerUpdateCenter.java`.
 
-Current message:
+Previous message:
 `Обновление готово. Завершите установку в появившемся окне.`
 
-Improve wording, punctuation, typography and wrapping. It must read naturally in Russian, fit narrow Android widths, and must not leave an awkward final word/fragment alone on a new line. Preserve the existing ready/retry/install behavior and the retained DownloadManager file.
+Implemented in PR #164:
+`Обновление готово. Подтвердите установку в окне Android.`
+
+The non-breaking spaces keep `в окне Android` together. Existing ready/retry/install behavior and the retained DownloadManager file remain unchanged.
 
 ### Task 2 — version footer
 
 File: `NativeCelikomWebPanel.java`, method `appVersionFooter()`.
 
-Current footer is `Версия CELIKOM 100.4`. Remove the redundant word `Версия`; display the compact form `CELIKOM 100.4`, matching the desktop presentation. Keep the actual version dynamically bound to `displayVersion()`.
+Previous footer was `Версия CELIKOM 100.4`. PR #164 changes it to `CELIKOM 100.4`, with the actual version still dynamically bound to `displayVersion()`.
 
 ### Task 3 — notification shade actions visible immediately
 
@@ -93,7 +96,7 @@ When `Предложить` and/or `Загрузить` are available, show the 
 - Keep the existing availability/security checks: show only actions that are actually allowed for the current song/revision/session.
 - If an action is unavailable, omit that button entirely.
 - `Загрузить` remains conditional on `canUpload()`.
-- Inspect the current `Notification.Builder.addAction()` implementation and implement a supported compact/collapsed presentation (MediaStyle compact actions or an appropriate custom collapsed view only if compatible). Verify the real collapsed view on HONOR 50; do not assume the builder's expanded action row is visible while collapsed.
+- PR #164 uses `Notification.MediaStyle.setShowActionsInCompactView()` for the actions that are actually added. Verify the real collapsed view on HONOR 50; do not assume the builder's expanded action row is visible while collapsed.
 - Preserve PendingIntent identity, current-song pinning, owner/session checks and existing action destinations.
 
 ## 3. Required regression tests
@@ -109,7 +112,7 @@ Add focused tests before building:
 - OTA message wrapping is checked at narrow phone widths; footer shows `CELIKOM 100.4` without `Версия`.
 - Existing updater resume/reuse, package/signer verification and install permission flow remain unchanged.
 
-## 4. Frozen scope — do not touch
+## 5. Frozen scope — do not touch
 
 - MAINLINE-1/audio engine, decoder, source switching, playback/cache, Stop/Start internals, My Wave and audio grants.
 - Server/API/catalogue schema, accounts/session, upload moderation, website/admin panel, Windows build.
@@ -117,7 +120,7 @@ Add focused tests before building:
 - Do not weaken FileInfo producer witnesses or strict revision joins to force an ID match.
 - Do not change the public stable feed before the complete source/test/signing/approval gates.
 
-## 5. Release and owner workflow
+## 6. Release and owner workflow
 
 - Work in the established **Main** release flow. The owner signs in Main through the existing **«нот»** workflow; do not invent a different signing path.
 - Current stable is 100.4 / `24025632`. If a new release is required, the next monotonic candidate is expected to be 100.5 / `24025633`; verify the version ledger and every workflow/source pin before assigning it. Never reuse or downgrade `24025632`.
@@ -126,10 +129,31 @@ Add focused tests before building:
 - The phone test is **only** the built-in CELIKOM → Обновления → Проверить обновления → Скачать и установить flow on the existing installation.
 - Never send a standalone APK, never ask the owner to install an APK manually, never uninstall CELIKOM or clear its data for this test.
 
+## 4. Implementation state — PR #164 (draft, unmerged)
+
+Branch: `fix/a1-502-public-yandex-id-ui-batch-20261222`  
+PR: [#164](https://github.com/manufact-test/nomusic/pull/164)  
+Base: `main` at `36416d223caff30e6d2ece77716ebdf91af4a069`.
+
+Implemented source behavior:
+- `MediaSession` ID and public Yandex Track ID are separate fields. A raw numeric `MEDIA_ID` (including `93`) is an internal snapshot key only; a public ID is extracted from a canonical Yandex URI or an independently verified source-bound ID.
+- Metadata `NOT_INDEXED` produces catalogue `NONE` without any fallback query using the MediaSession ID. It does not create a public link or authorize a proposal.
+- Existing FileInfo/revision joins remain strict. Conflicting canonical public URI IDs fail closed.
+- Diagnostic `MEDIA_URI_IDENTITY` reports only a bounded source category (no raw ID, URL or media data).
+- Notification actions use MediaStyle compact indexes; unavailable PendingIntents are omitted.
+- OTA ready copy and compact app-version footer are updated.
+
+Changed source/test files: `NativeYandexTrackLink`, `NativeCurrentSong`, `NativeWindowSongPresence`, `NativeCelikomWebPanel`, `NativeCelikomNotification`, `NativeOwnerUpdateCenter`, `ExitCallsiteWitness`, focused Java tests and source-contract tests.
+
+Verification status:
+- Draft PR checks: CI, A1-497 Android stable-only Update Center checks (no APK), and Windows integration CI were started.
+- No APK build, signing, owner approval, Floki publication, merge or device test has been run for this PR.
+- Stable 100.4 / `24025632` and MAIN/GOLD `24025620` remain untouched. `24025633` / 100.5 is only the next candidate, not an assigned build.
+
 ## First actions for the next chat
 
-1. Read the five documents listed at the top and inspect the original diagnostic TXT.
-2. Reproduce the status regression in a focused test and trace the exact `93` source; distinguish internal ID from real catalogue ID.
-3. Apply the minimal status-only rollback while retaining the public action/link guard.
-4. Implement UI tasks 1–3 in the same batch, then run all required tests.
-5. Report the exact source changes and test evidence. Do not announce success until the owner completes the in-app OTA and verifies the collapsed notification on HONOR 50.
+1. Read this handoff, `NEXT-CHAT.md`, the version ledger and the A1-497 OTA workflow handoff.
+2. Inspect PR #164 and wait for its checks; fix only concrete failures within the approved ID/UI scope.
+3. Review the diff to confirm no earlier unaccepted work was removed and no audio/server/OTA release path was changed.
+4. Do not merge or build without the owner's explicit approval. If approved later, use the established owner signing and in-app OTA flow.
+5. After a later approved build is installed on HONOR 50, verify that the real public Yandex ID reaches admin, that `93` is never sent or linked, and that notification actions are visible while collapsed.
