@@ -1,4 +1,17 @@
-## LATEST HANDOFF — 22.12.2026: A1-501 / CELIKOM 100.4 published; HONOR 50 OTA pending
+## LATEST HANDOFF — 22.12.2026: A1-502 post-100.4 regression and UI batch
+
+**Read first:** `docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md`.
+
+- 100.4 / Android `24025632` is installed on the owner's device; diagnostic marker `A1501_UI_TRACK_ID_GUARD_20261222`.
+- The earlier A1-501 OTA-pending note is superseded. Metadata-only tracks can receive a status-only `NONE`, but the UI's public-ID early return still displays `UNKNOWN`.
+- Roll back only that status-display short-circuit. Preserve public-ID validation for proposal actions and links; never use internal ID `93` as a public Yandex ID.
+- Batch tasks: OTA installation-ready copy/wrapping; footer `CELIKOM 100.4` without `Версия`; available notification actions visible immediately while collapsed.
+- Use the established Main signing flow via `нот`, protected owner approval, Floki publication, and in-app OTA only. No standalone APK/manual install.
+- See A1-502 for exact code paths, regression tests, frozen scope and owner acceptance.
+
+---
+
+## HISTORICAL HANDOFF — 22.12.2026: A1-501 / CELIKOM 100.4 published; pre-OTA snapshot (superseded)
 
 **Read first:** `docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md`.
 
