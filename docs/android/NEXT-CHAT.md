@@ -3,7 +3,7 @@
 **Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md).
 
 - Public Stable 100.8 / 24025636 is live but contains the obsolete visible «Вернуть оригинал» button. Do not install it as the corrected build.
-- Owner's exact UI baseline: CELIKOM 100.2 / 24025630 / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Current main `ORIGINAL_HTML` matches 100.2 exactly: Start, Stop, Upload, Suggest; no Restore.
+- Owner's exact UI baseline: CELIKOM 100.2 / 24025630 / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. Current main `ORIGINAL_HTML` and `NATIVE_JS` match 100.2 exactly: Start, Stop, Upload, Suggest; no Restore button or click handler.
 - Current canonical Yandex Media URI public ID is retained; internal MediaSession ID `93` never leaves the app. Metadata search and strict current-song identity remain; no unbound FileInfo candidate or raw MediaSession fallback.
 - Targeted checks [51163953980](https://github.com/manufact-test/nomusic/actions/runs/51163953980): Python contract PASS, JVM tests PASS, embedded WebPanel JS PASS. Full Android Gradle compile is blocked by missing `PrivateMediaItemSessionProducerTarget` in unchanged `ExitCallsiteWitness.java:6168-6169`; no APK was built.
 - Owner-private source validation [51163953745](https://github.com/manufact-test/nomusic/actions/runs/51163953745) PASS; `build-and-deliver` SKIPPED. Do not trigger the current signing selector: it still targets 100.8 / 24025636.
