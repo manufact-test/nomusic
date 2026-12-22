@@ -16,7 +16,8 @@ import urllib.error
 import urllib.request
 
 REPO="manufact-test/nomusic"
-BRANCH="main"
+SOURCE_BRANCH="main"
+APPROVAL_BRANCH="feature/android-main-update-center-20261220"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")
@@ -82,7 +83,7 @@ def verify_source(r,token):
     j=api(f"/repos/{REPO}/actions/runs/{r['source_run']}",token)
     check(j["status"]=="completed" and j["conclusion"]=="success"
           and j["head_sha"]==r["source_commit"]
-          and j["head_branch"]==BRANCH
+          and j["head_branch"]==SOURCE_BRANCH
           and j["head_repository"]["full_name"]==REPO
           and j["path"].split("@")[0]==".github/workflows/android-a1-497-owner-private.yml",
           "SOURCE_RUN_MISMATCH")
@@ -117,6 +118,11 @@ def verify_environment(token):
     except Exception as error:
         branch_policies=[]
         branch_policy_error=type(error).__name__
+    policy=env.get("deployment_branch_policy") or {}
+    if policy.get("custom_branch_policies"):
+        check(branch_policy_error is None and any(
+            item.get("name")==APPROVAL_BRANCH and item.get("type")=="branch"
+            for item in branch_policies), "APPROVAL_BRANCH_NOT_ALLOWED")
     print("A1_497_ENVIRONMENT_CONFIG",json.dumps({
         "deployment_branch_policy":env.get("deployment_branch_policy"),
         "deployment_branch_policies":branch_policies,
