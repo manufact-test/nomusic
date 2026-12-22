@@ -1,4 +1,4 @@
-## CURRENT HANDOFF — 22.12.2026: A1-506 source fix passed; next owner candidate not built
+## CURRENT HANDOFF — 22.12.2026: A1-506 source fix passed; 100.8 Main signing path ready
 
 - Current Public Stable remains CELIKOM **100.7 / Android 24025635**; signed APK SHA-256 `f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6`.
 - A1-506 source fix is committed to `main`; source commit `b50cfc268de6434764644d7cf6cbb447c47385d9`.
@@ -8,7 +8,8 @@
 - Owner-private validation [51145421561](https://github.com/manufact-test/nomusic/actions/runs/51145421561) **SUCCESS**; exact diff gate and protected source checks passed; `build-and-deliver` **SKIPPED**.
 - No APK build, signer action, protected promotion, Floki publication, Stable feed mutation or HONOR 50 OTA occurred. Public Stable remains 100.7.
 - Audio core, strict FileInfo/MediaItem join and network hooks, Start/Stop, My Wave, server/admin schema, OTA updater, Windows and MAIN/GOLD `24025620` remain untouched.
-- Planned next candidate: **24025636 / CELIKOM 100.8**, only after checking current version ledger and workflow selectors. Owner starts the existing Main signing flow; do not create a new signing path.
+- Main signing path is now pinned to **24025636 / CELIKOM 100.8** in `.github/workflows/android-a1-497-owner-private.yml`, `a1_497_prebuild_gate.py` and the packager's main version allowlist. Workflow validation [51149528456](https://github.com/manufact-test/nomusic/actions/runs/51149528456) SUCCESS; `build-and-deliver` was skipped because this was a push event.
+- **Owner action:** [open Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml), select `main`, click `Run workflow`. No manual APK install; after the private signed build I continue exact verification and Floki/OTA stages.
 - After signing: protected approval → Floki root publication → independent HTTPS/SHA/size/signer verification → in-app OTA on existing HONOR 50. No manual APK, uninstall or data clearing.
 - **Runtime acceptance is still pending.** Do not close A1-506 until the owner confirms OTA and the fresh device diagnostic verifies buttons/status/public admin ID.
 
