@@ -175,7 +175,9 @@ class A1393PresenceStateUiStabilityTests(unittest.TestCase):
         self.assertIn('"revision",state.revision', publish)
         self.assertIn('"ownerEpoch",state.ownerEpoch', publish)
         self.assertIn('"stateSequence",state.stateSequence', publish)
-        self.assertIn('"publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch', publish)
+        self.assertIn("long publisherTrackIdOwnerEpoch=publisherTrackId==null?-1L:", publish)
+        self.assertIn("state.publisherTrackIdOwnerEpoch==state.ownerEpoch", publish)
+        self.assertIn('"publisherTrackIdOwnerEpoch",publisherTrackIdOwnerEpoch', publish)
         self.assertIn('"versionStatusRefreshing",refreshing', publish)
         self.assertIn("latest.stateSequence!=state.stateSequence", publish)
 
