@@ -60,11 +60,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", capture)
         self.assertRegex(capture, r"recentFileInfoRequests\.recordAndGet\(")
         self.assertIn("requestSong==null?-1L:requestSong.revision", capture)
-        self.assertIn("recordUiActionCandidate(request)", SONG)
-        self.assertIn("uiActionPublicTrackIdForRevision", SONG)
-        ui_registry=SONG.split("private static boolean recordUiActionCandidate",1)[1].split(
-            "static String uiActionPublicTrackIdForRevision",1)[0]
-        self.assertNotIn("REQUEST_TTL_MS", ui_registry)
+        self.assertNotIn("recordUiActionCandidate", SONG)
+        self.assertNotIn("UI_ACTION_CANDIDATES", SONG)
+        self.assertNotIn("uiActionPublicTrackIdForRevision", SONG)
         self.assertNotIn("setUiActionPublisherTrackId", capture)
         self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(\s*requestSong,requestSession,null,recorded.sequence\)")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
@@ -124,8 +122,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         panel = self.panel_method()
         self.assertIn("publisherTrackIdForState(state)", panel)
         self.assertNotIn("control.currentPublisherTrackIdForRevision(song.revision)", panel)
-        self.assertIn("state.uiActionPublicTrackId()", PANEL)
-        self.assertIn("String uiActionPublicTrackId()", SONG)
+        self.assertIn("state.publicTrackId()", PANEL)
+        self.assertIn("String publicTrackId()", SONG)
+        self.assertIn("String uiActionPublicTrackId() { return publicTrackId(); }", SONG)
         self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
         self.assertIn("windowPresence.observe(song==null?null:song.id,publisherTrackId", panel)
         self.assertNotIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)
@@ -142,16 +141,65 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertNotIn('text("[data-track-id]"', PANEL)
         self.assertIn("final String publisherTrackId;", SONG)
         self.assertIn("publisherTrackIdRevision", SONG)
-        self.assertIn("UI_ACTION_CANDIDATES", SONG)
-        self.assertIn("clearUiActionCandidatesForOwnerEpoch", SONG)
+        self.assertNotIn("UI_ACTION_CANDIDATES", SONG)
+        self.assertIn("String publicTrackId()", SONG)
 
     def test_stale_revision_owner_epoch_and_logout_clear_the_publisher_id(self):
         self.assertIn("clearPublisherTrackIdLocked();", SONG)
-        self.assertIn("clearUiActionCandidatesForSession", SONG)
+        self.assertNotIn("UI_ACTION_CANDIDATES", SONG)
         self.assertIn("invalidatePublisherTrackIdForOwnerEpoch", EXIT)
         self.assertIn("publisherTrackIdOwnerEpoch!=ownerEpoch", SONG)
         self.assertIn("logout clears the current publisher ID", CURRENT_TEST)
         self.assertIn("metadata revision change clears the previous publisher ID", CURRENT_TEST)
+
+    def test_unbound_fileinfo_candidates_never_become_public_ui_or_admin_identity(self):
+        self.assertNotIn("UI_ACTION_CANDIDATES", SONG)
+        self.assertNotIn("recordUiActionCandidate", SONG)
+        self.assertIn("String uiActionPublicTrackId() { return publicTrackId(); }", SONG)
+        self.assertIn('NativeYandexTrackLink.publicTrackId("93")==null', CURRENT_TEST)
+        self.assertIn("unbound FileInfo candidate", CURRENT_TEST)
+
+    def test_status_and_cta_require_the_same_source_bound_public_id(self):
+        publisher = PANEL.split(
+            "private static String publisherTrackIdForState", 1
+        )[1].split("private String publisherForAction", 1)[0]
+        self.assertIn("state.publicTrackId()", publisher)
+        action = PANEL.split(
+            "private String publisherForAction", 1
+        )[1].split("private boolean matchesPublisherForAction", 1)[0]
+        self.assertNotIn("windowPresence.publisherForStatus", action)
+        panel = self.panel_method()
+        self.assertNotIn("windowPresence.publisherForStatus", panel)
+        status = PANEL.split(
+            "private String windowVersionStatus", 1
+        )[1].split("private boolean canSuggestWindow", 1)[0]
+        self.assertIn("statusForCurrentIdentity", status)
+        self.assertIn("selectedVersionStatus", status)
+        presence = (APP / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
+        self.assertIn('!hasCurrentPublicId&&("approved".equals(status)||"pending".equals(status))', presence)
+
+    def test_metadata_resolver_id_is_status_only_and_request_requires_public_track_id(self):
+        presence = (APP / "NativeWindowSongPresence.java").read_text(encoding="utf-8")
+        self.assertIn("Status-only lookup identity", presence)
+        action = PANEL.split(
+            "private String publisherForAction", 1
+        )[1].split("private boolean matchesPublisherForAction", 1)[0]
+        self.assertNotIn("windowPresence.publisherForStatus", action)
+        self.assertIn("NativeYandexTrackLink.publicTrackId(input)", OWNER)
+        self.assertIn("if(trackId==null", OWNER)
+
+    def test_restore_button_is_back_in_its_original_slot_and_calls_native_restore(self):
+        self.assertIn('data-action=\\"restore\\"', PANEL)
+        self.assertIn("Вернуть оригинал", PANEL)
+        html = PANEL.split('private static final String ORIGINAL_HTML = "', 1)[1].split(
+            '";\n\n    private static final String NATIVE_JS', 1
+        )[0]
+        self.assertLess(html.index('data-action=\\"restore\\"'),
+                        html.index('data-action=\\"add\\"'))
+        self.assertIn('if(a===\\"restore\\"){send(\\"restore\\");return;}', PANEL)
+        handler = PANEL.split('case "restore":', 1)[1].split('case "login":', 1)[0]
+        self.assertIn("commands.restore();", handler)
+        self.assertIn("snapshot();", handler)
 
     def test_existing_status_rules_still_control_both_actions(self):
         for status in ('"approved"', '"pending"', '"none"'):
