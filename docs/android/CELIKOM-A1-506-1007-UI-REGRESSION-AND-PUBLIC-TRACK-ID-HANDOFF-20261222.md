@@ -3,7 +3,7 @@
 Дата: 22.12.2026  
 Репозиторий: manufact-test/nomusic  
 Рабочая ветка: только main  
-Статус: A1-506 source fix и Main signing path 24025636 подготовлены; APK/Stable feed/Floki пока не менялись.
+Статус: CELIKOM 100.8 / 24025636 подписана, одобрена владельцем и опубликована в Public Stable; ожидается реальная OTA-приёмка на HONOR 50.
 
 ## 1. Задача владельца — точная формулировка
 
@@ -17,12 +17,12 @@
 
 ## 2. Зафиксированное состояние репозитория и релиза
 
-- Public Stable: CELIKOM 100.7 / Android versionCode 24025635.
-- Подписанный APK SHA-256: f1030468d0cf2bc1a7f0b7868f2ef94f156e1ac7ba0f5ba9818d7868ba0648c6; размер 72,540,198 bytes.
-- Build: 51124676484; source checks: 51124676422; exact verification: 51126185802; isolated stage: 51126378145; protected owner approval: 51129145682; Floki publication: 51130795471 — все SUCCESS.
+- Public Stable: CELIKOM 100.8 / Android versionCode 24025636 (owner-approved and live since 22.12.2026).
+- Подписанный APK SHA-256: `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; размер 72,540,198 bytes; owner signer сохранён; `UPDATE_EXISTING`.
+- Build 100.8: [51150593967](https://github.com/manufact-test/nomusic/actions/runs/51150593967) SUCCESS; exact artifact verification: [51152348121](https://github.com/manufact-test/nomusic/actions/runs/51152348121) SUCCESS; root owner-private receipt/HTTPS: [51154537255](https://github.com/manufact-test/nomusic/actions/runs/51154537255) SUCCESS; owner approval: [51155598770](https://github.com/manufact-test/nomusic/actions/runs/51155598770) SUCCESS; final Floki publication + independent HTTPS: [51157809475](https://github.com/manufact-test/nomusic/actions/runs/51157809475) SUCCESS.
 - Source fix commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`. Main signing workflow version-config commits: builder `f9b60b9e7b1e3dfdb2abbe869699ad49dcded89f`, prebuild gate `ac03397dbc21a680c1bca3ffc9eefedbb41b9f6e`, owner workflow `a337bc511ee0b2555d0ae756d32f072a70accd1f`.
 - Кодовая основа опубликованной 100.7: c87fea3401260a3cfb1faf58277357d4d6d056bc. Важное изменение этого commit — «keep FileInfo UI ID for current song lifetime».
-- 100.7 уже опубликована. Не пытаться переиздать 24025635. Если исправление пройдёт все проверки, следующий монотонный кандидат ожидается 24025636 / CELIKOM 100.8; перед сборкой обязательно сверить version ledger и main.
+- 100.7 / 24025635 — предыдущая стабильная версия. 100.8 / 24025636 уже опубликована; дальнейший шаг — штатная OTA `24025635 → 24025636` на HONOR 50. Не устанавливать APK вручную и не удалять приложение.
 
 ### Важное различие версий и эталонов
 
@@ -244,19 +244,20 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - Owner-private source validation **51145421561 — SUCCESS** (A1-506 source state; build skipped). После переключения signing version на 24025636 owner workflow validation **51149528456 — SUCCESS**; exact full-diff gate, GOLDEN/audio/lifecycle guards, generator tests и WebView contracts прошли; `build-and-deliver` корректно **SKIPPED** на push.
 - Итоговый source-only diff относительно pre-A1-506 main затронул только Android panel/current-song/presence/notification и их тесты/контрактные тесты. Audio core, FileInfo transport, server, updater, Windows и GOLD не затронуты.
 
-### Что ещё НЕ сделано
+### Текущее состояние после публикации — 22.12.2026
 
-- APK ещё не создан: owner signing workflow ожидает ручного `Run workflow` на `main`. Не запускались protected promotion, Floki root publication или Stable mutation.
-- CELIKOM 100.7 / Android `24025635` остаётся текущим Public Stable.
-- Телефонная проверка и OTA на HONOR 50 ещё не выполнены. CI PASS не является runtime acceptance.
+- **Public Stable: CELIKOM 100.8 / versionCode 24025636.** Публикация подтверждена Floki root workflow [51157809475](https://github.com/manufact-test/nomusic/actions/runs/51157809475): exact owner approval независимо проверен на root; private HTTPS receipt повторно проверен; stable manifest, immutable APK и generic APK опубликованы и сверены по HTTPS, SHA-256 и размеру.
+- APK SHA-256: `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; размер **72,540,198 bytes**; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
+- Stable feed: https://celikom.com/updates/android/a1-stable.json
+- Immutable APK: https://celikom.com/releases/android/a1/24025636-ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e.apk
+- Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+- Закрытая ручная owner APK route без Basic auth продолжает возвращать **401**. Periodic root importer timer после публикации повторно включён.
+- **Не завершено:** фактическая OTA-установка и runtime-приёмка на HONOR 50. Последняя зафиксированная версия телефона — 24025635; цель — штатный переход **24025635 → 24025636**.
 
 ### Следующий шаг владельца
 
-1. Открыть [Main owner signing workflow](https://github.com/manufact-test/nomusic/actions/workflows/android-a1-497-owner-private.yml), branch `main`, нажать `Run workflow`. Кандидат и все version guards уже переключены на **24025636 / CELIKOM 100.8**; validation run [51149528456](https://github.com/manufact-test/nomusic/actions/runs/51149528456) SUCCESS.
-2. После успешного build-run помощник продолжает exact artifact verification → owner-stage → Floki staging/root gates. APK вручную не устанавливать; тест только штатным in-app OTA после публикации.
-3. После подписания — обычные protected approval → Floki root publication → независимая HTTPS/SHA/size/signer verification.
-4. Обновить существующую установку HONOR 50 только штатной кнопкой CELIKOM → Обновления. Никаких APK для ручной установки, uninstall или очистки данных.
-5. На телефоне проверить статусы, Suggest/Upload, «Вернуть оригинал», последовательные треки и правильный публичный Track ID в admin. Затем прислать свежий diagnostic TXT.
+1. На HONOR 50 открыть CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
+2. Установить обновление поверх текущего приложения через системный установщик Android. **Не скачивать APK по прямой ссылке, не удалять CELIKOM и не очищать данные.**
+3. После установки прислать свежий diagnostic TXT с версией 24025636. Затем проверить вход/сохранение данных, статусы и кнопки, Suggest/Upload, «Вернуть оригинал», последовательные треки и правильный публичный Track ID в admin.
 
-Задача остаётся открытой до реального OTA и подтверждения владельца на HONOR 50.
-
+**Статус задачи: RELEASED / DEVICE OTA ACCEPTANCE PENDING.** Успешная публикация не подменяет реальную проверку на телефоне.
