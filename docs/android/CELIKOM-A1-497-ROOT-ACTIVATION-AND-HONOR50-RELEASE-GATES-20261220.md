@@ -1,3 +1,18 @@
+## LATEST RELEASE STATUS — 22.12.2026: A1-502 CELIKOM 100.5 published; HONOR 50 OTA pending
+
+- Public Android stable is now **CELIKOM 100.5 / versionCode 24025633**. Previous device-confirmed build was 100.4 / 24025632.
+- Exact signed APK SHA-256 `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; size 72,540,198 bytes; package and persistent owner signer unchanged; `UPDATE_EXISTING`.
+- Build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS; independent verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS.
+- Owner protected approval [51046670525](https://github.com/manufact-test/nomusic/actions/runs/51046670525), attempt 2, SUCCESS. Floki root publication [51051181979](https://github.com/manufact-test/nomusic/actions/runs/51051181979), attempt 2, SUCCESS.
+- Root imported the exact candidate, independently verified the root-origin private HTTPS receipt and real GitHub deployment approval, updated its verifier to reviewed blob `ce57d9fec770cf58ce6482ca0a4ccd7336eb77a8` to support the friendly `100.5` manifest versionName, and published stable feed + immutable + generic APK.
+- External HTTPS checks from Floki confirmed the stable feed and both APK paths; exact SHA and size matched. Final marker: `A1_502_1005_STABLE_PUBLICATION_AND_EXTERNAL_HTTPS_SHA_VERIFIED`.
+- The first root attempt correctly failed closed because the artifact was staged on isolated CI02. The same signed artifact was re-staged on CI01, where it reached the root spool; second root attempt passed. No rebuild or re-sign.
+- The one-time maintenance request is restored to the safe no-op. Main restore commit `984bdfb6be7f7793a9e5b2b68e844a82697221b2`; [51051862687](https://github.com/manufact-test/nomusic/actions/runs/51051862687) SUCCESS.
+- Stable feed: `https://celikom.com/updates/android/a1-stable.json`; immutable APK: `https://celikom.com/releases/android/a1/24025633-228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11.apk`; generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- **Still pending:** actual OTA on existing HONOR 50 through CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not use manual APK. After owner confirms, validate app/account/data, the ID 93 regression, UI batch and audio behavior. MAIN/GOLD 24025620 and Windows pipeline remain untouched.
+
+---
+
 ## 21.12.2026 — A1-497: GitHub owner approval + Floki Android stable RELEASED; HONOR 50 OTA still pending
 
 - **Published live Android stable versionCode 24025626** after actual GitHub protected owner approval. Approval run [50684355573](https://github.com/manufact-test/nomusic/actions/runs/50684355573) SUCCESS; reviewer `manufact-test`, environment `android-stable-production`. Exact approved marker on `main`: `.github/release/android-a1-customer-stable.json`; approval source run `50672518214`, source commit `06369db6f999e1c9eec37309dd74d5b6e779b06f`.

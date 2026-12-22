@@ -1,3 +1,18 @@
+## RELEASE RECORD — 22.12.2026: CELIKOM 100.5 published to Stable
+
+- Current public stable: CELIKOM **100.5** / Android `24025633`; previous device-confirmed version 100.4 / `24025632`.
+- Exact signed APK: SHA-256 `228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11`; size **72,540,198 bytes**. Package `pro.celikom.yandex.nativeclonelab`; persistent owner signer unchanged; install mode `UPDATE_EXISTING`.
+- Source commit `c83d2b92354864b0d25ffac4d9133618ef79851e` on `feature/android-main-update-center-20261220`; build [51038818535](https://github.com/manufact-test/nomusic/actions/runs/51038818535) SUCCESS; independent exact APK verification [51040365286](https://github.com/manufact-test/nomusic/actions/runs/51040365286) SUCCESS.
+- Protected owner approval [51046670525](https://github.com/manufact-test/nomusic/actions/runs/51046670525), attempt 2, SUCCESS; reviewer `manufact-test`, environment `android-stable-production`.
+- Floki root publication [51051181979](https://github.com/manufact-test/nomusic/actions/runs/51051181979), attempt 2, SUCCESS. Root-origin private HTTPS receipt, exact GitHub approval and pinned request/source/SHA were independently verified. Root verifier updated to reviewed blob `ce57d9fec770cf58ce6482ca0a4ccd7336eb77a8` to accept friendly `100.5` manifest versionName.
+- Public feed `https://celikom.com/updates/android/a1-stable.json`; immutable APK `https://celikom.com/releases/android/a1/24025633-228011d33a77e5da0b2c325b465b4fef47f6d1dfb09031df7ad137c5ca742f11.apk`; generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`. Floki independently fetched both APK routes over HTTPS and verified the exact SHA-256 and size. Log marker: `A1_502_1005_STABLE_PUBLICATION_AND_EXTERNAL_HTTPS_SHA_VERIFIED`.
+- Initial root attempt failed closed because the stage job landed on isolated CI02. The same exact signed artifact was re-staged on CI01, then root precheck/import/publication passed. No rebuild or re-sign.
+- One-time maintenance request restored to safe no-op in main commit `984bdfb6be7f7793a9e5b2b68e844a82697221b2`; [51051862687](https://github.com/manufact-test/nomusic/actions/runs/51051862687) SUCCESS.
+- **Device acceptance pending:** HONOR 50 was last confirmed on 100.4 / `24025632`. Owner must update only via CELIKOM's in-app updater. No standalone APK/manual installation. Do not claim OTA/audio/runtime acceptance until the owner confirms.
+- A1-502 includes the ID/status correction and three UI fixes. Previous unaccepted UI changes remain in the batch for owner verification. Strict FileInfo correlation and audio engine untouched. MAIN/GOLD `24025620`, Stop/Start, My Wave, source switching and Windows untouched. Source branch is not yet merged into `main`; wait for device acceptance before closeout.
+
+---
+
 ## LATEST FOLLOW-UP — 22.12.2026: CELIKOM 100.4 installed; post-OTA regression diagnosed
 
 - Owner diagnostic `CELIKOM-A1-Diagnostics-1797925304534.txt` confirms marker `A1501_UI_TRACK_ID_GUARD_20261222` and Android `24025632` on device.
