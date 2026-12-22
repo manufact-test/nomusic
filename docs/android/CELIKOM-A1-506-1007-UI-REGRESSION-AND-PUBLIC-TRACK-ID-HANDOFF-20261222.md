@@ -3,8 +3,18 @@
 Дата: 22.12.2026  
 Репозиторий: manufact-test/nomusic  
 Рабочая ветка: только main  
-Статус: CELIKOM 100.8 / 24025636 подписана, одобрена владельцем и опубликована в Public Stable; ожидается реальная OTA-приёмка на HONOR 50.
+Статус: Public Stable остаётся CELIKOM 100.8 / 24025636. CELIKOM 100.9 / 24025637 уже подписана, независимо проверена, передана в root-private staging и подтверждена root-owned HTTPS receipt; ожидается единственное protected deployment approval перед публичной публикацией.
 
+## 0. Состояние кандидата 100.9 на 23.12.2026
+
+- Selected owner-signed build: [51172883143](https://github.com/manufact-test/nomusic/actions/runs/51172883143), `main`, source commit `64cc5fe4ddd76fa0c114756efdc78d6f1ab95464`, versionCode `24025637`.
+- Exact APK: `2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d`, size **72,540,198 bytes**, package `pro.celikom.yandex.nativeclonelab`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- Independent APK verification: [51174581790](https://github.com/manufact-test/nomusic/actions/runs/51174581790) PASS. Isolated Floki stage: [51174817864](https://github.com/manufact-test/nomusic/actions/runs/51174817864) PASS. Root-only private import: [51179040076](https://github.com/manufact-test/nomusic/actions/runs/51179040076) PASS. Live root audit: [51179357121](https://github.com/manufact-test/nomusic/actions/runs/51179357121) PASS; receipt root-owned `0:0`, mode `0644`, `https_verified=true`, exact SHA/size/source run/commit.
+- Root consumer on Floki updated to the current main source hash `af852a199d4006ac45bfa469204524c0c0da598e9f2b3a2b4d1bf82d7a7383c1`; periodic root timer active.
+- Public Stable remains **100.8 / 24025636**. No 100.9 public manifest or APK has been published. The active approved marker was retired to `approved:null` while the previous 100.8 release remains live; the protected 100.9 request will create the next approval marker only after owner deployment approval.
+- The only owner action remaining before publication is the protected GitHub deployment approval: **Review deployments → Approve and deploy**. Root publication, public HTTPS byte verification, maintenance no-op restoration and OTA preparation remain internal tasks.
+- `.github/deploy/floki-maintenance-request.sh` is currently a one-shot root-only private staging request. Do not leave it active after publication; restore safe no-op and verify execution.
+- A second duplicate signed build [51173009045](https://github.com/manufact-test/nomusic/actions/runs/51173009045) is not selected. Do not use it for staging or promotion.
 ## 1. Задача владельца — точная формулировка
 
 В CELIKOM 100.7/100.8 владелец наблюдает регрессию UI/status. По прямому уточнению владельца эталон поведения кнопок и поиска — **CELIKOM 100.2 / versionCode 24025630 / merge commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`**. В 100.2 видны Start/Stop, Upload («Загрузить версию») и Suggest («Предложить песню»); кнопки «Вернуть оригинал» в DOM нет. Восстановить именно это состояние и поиск/определение текущей песни, не делая полного отката.
