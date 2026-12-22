@@ -228,7 +228,7 @@ with tempfile.TemporaryDirectory(prefix="celikom-a1-497-1010-root-",dir="/root")
          and manifest.get("channel")=="stable"
          and manifest.get("packageName")==PKG
          and manifest.get("signerSha256")==CERT
-         and manifest.get("versionCode")==CODE and manifest.get("versionName")=="100.9"
+         and manifest.get("versionCode")==CODE and manifest.get("versionName")=="100.10"
          and manifest.get("sizeBytes")==APK_SIZE and manifest.get("apkSha256")==APK_SHA
          and manifest.get("minSdk")==28
          and manifest.get("apkUrl")==f"https://celikom.com/releases/android/a1/{CODE}-{APK_SHA}.apk",
