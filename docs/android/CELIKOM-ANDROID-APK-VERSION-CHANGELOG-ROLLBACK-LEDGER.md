@@ -1147,3 +1147,17 @@ After A1-491 owner testing, strictly one item at a time: **№2** «Крылья
 - The owner does not launch Actions manually. The owner-private signing run is triggered by the assistant's controlled Main documentation commit carrying the existing `[build-only-a1-497]` marker; the build job remains private and produces only the owner artifact.
 - The user-facing approval is a separate later GitHub deployment review for environment `android-stable-production` — `Review deployments → Approve and deploy`. Do not send the user a workflow_dispatch/Run workflow link.
 - Current step: trigger and monitor the private signed build; no APK, Stable feed, Floki publication or deployment approval has been created yet.
+
+## A1-506 — CELIKOM 100.8 / 24025636 — PUBLIC STABLE RELEASE (22.12.2026)
+
+- **Status:** RELEASED. Owner approved the exact signed candidate through GitHub environment `android-stable-production`; no rebuild occurred after approval.
+- **Source commit:** `fad7b5c33518dcec25516cfe242762e55b84e8de`; owner signing build [51150593967](https://github.com/manufact-test/nomusic/actions/runs/51150593967) SUCCESS.
+- **Independent exact artifact verification:** [51152348121](https://github.com/manufact-test/nomusic/actions/runs/51152348121) SUCCESS.
+- **Version:** CELIKOM 100.8, Android `versionCode 24025636`, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- **APK SHA-256:** `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; size **72,540,198 bytes**.
+- **Owner signer SHA-256:** `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` (unchanged).
+- **Root-origin private receipt + authenticated HTTPS:** [51154537255](https://github.com/manufact-test/nomusic/actions/runs/51154537255) SUCCESS. Exact APK imported from the pinned GitHub Actions artifacts; root verified source, APK, package, signer and private HTTPS; public stable remained at 100.7 before owner approval.
+- **GitHub owner approval:** [51155598770](https://github.com/manufact-test/nomusic/actions/runs/51155598770) SUCCESS; approval reviewer `manufact-test`; exact version/SHA/source pinned in the main approval marker.
+- **Floki root publication:** [51157809475](https://github.com/manufact-test/nomusic/actions/runs/51157809475) SUCCESS. Root independently verified the real GitHub deployment approval and root-origin receipt, published stable manifest + immutable APK + generic APK, then fetched all public HTTPS routes and confirmed exact SHA/size. Owner manual APK route remains Basic-protected (unauthenticated 401). Periodic root importer timer re-enabled.
+- **Live stable URLs:** feed `https://celikom.com/updates/android/a1-stable.json`; immutable APK `https://celikom.com/releases/android/a1/24025636-ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e.apk`; generic APK `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- **Next gate — HONOR 50 runtime OTA:** last documented installed version `24025635`; verify in-app OTA `24025635 → 24025636` using CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not manually install the APK, uninstall CELIKOM or clear data. Require a fresh diagnostic TXT and owner confirmation before closing A1-506.
