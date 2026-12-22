@@ -452,10 +452,7 @@ final class NativeCurrentSong {
         String uiActionPublicTrackId() { return publicTrackId(); }
 
         boolean hasPublisherIdentity() {
-            if(song==null||revision!=song.revision||publisherTrackId==null
-                    ||publisherTrackIdOwnerEpoch!=ownerEpoch)return false;
-            String exact=NativeYandexTrackLink.publicTrackId(publisherTrackId);
-            return exact!=null&&exact.equals(publicTrackId());
+            return publicTrackId()!=null;
         }
 
         boolean canSuggest() {
