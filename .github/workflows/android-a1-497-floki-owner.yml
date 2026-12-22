@@ -2,7 +2,7 @@ name: CELIKOM A1-497 owner APK isolated CI staging (NOT Floki root)
 # Only an exact signed/reverified candidate selector update starts this non-public job.
 on:
   push:
-    branches: [feature/android-main-update-center-20261220]
+    branches: [main]
     paths:
       - '.github/release/android-a1-497-floki-stage.json'
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   owner-only-stage:
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
     runs-on: celikom-ci-smoke-only
     timeout-minutes: 18
 
@@ -33,7 +33,7 @@ jobs:
           assert type(data) is dict and set(data)=={
               'schema','channel','version_code','build_run','verify_run','source_commit','apk_sha256'}
           assert data['schema']==1 and data['channel']=='owner-only'
-          assert type(data['version_code']) is int and 24025622<=data['version_code']<=24025799
+          assert type(data['version_code']) is int and 24025637<=data['version_code']<=24025799
           assert all(type(data[k]) is int and data[k]>0 for k in ('build_run','verify_run'))
           assert re.fullmatch(r'[0-9a-f]{40}',data['source_commit'])
           assert re.fullmatch(r'[0-9a-f]{64}',data['apk_sha256'])
@@ -66,7 +66,7 @@ jobs:
               with urllib.request.urlopen(req,timeout=30) as resp: run=json.load(resp)
               assert run['status']=='completed' and run['conclusion']=='success',(number,'RUN_NOT_SUCCESS')
               assert run['head_repository']['full_name']=='manufact-test/nomusic'
-              assert run['head_branch']=='feature/android-main-update-center-20261220'
+              assert run['head_branch']=='main'
               assert run['path'].split('@')[0]==path,(number,'WRONG_WORKFLOW')
               if sha:assert run['head_sha']==sha,(number,'WRONG_SOURCE_COMMIT')
           print('A1_497_BOTH_EXACT_SIGNED_AND_VERIFIED_ACTIONS_RUNS_PASS')
