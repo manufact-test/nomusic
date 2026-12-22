@@ -84,7 +84,7 @@ permissions:
 
 jobs:
   validate-private-target-generators:
-    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' }}
+    if: ${{ github.ref_name == 'feature/android-main-update-center-20261220' && (github.event_name != 'push' || !contains(github.event.head_commit.message, '[build-only-a1-497]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

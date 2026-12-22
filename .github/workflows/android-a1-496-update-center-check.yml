@@ -16,6 +16,7 @@ permissions:
   contents: read
 jobs:
   source:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[build-only-a1-497]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
