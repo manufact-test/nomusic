@@ -70,7 +70,7 @@ def verify_source(r,token):
           and j["head_repository"]["full_name"]==REPO
           and j["path"].split("@")[0]==".github/workflows/android-a1-497-owner-private.yml",
           "SOURCE_RUN_MISMATCH")
-    comparison=api(f"/repos/{REPO}/compare/{BASELINE_SOURCE_COMMIT}...{r['source_commit']}",token)
+    comparison=api(f"/repos/{REPO}/compare/{BASELINE_SOURCE_COMMIT}...{r['source_commit']}?per_page=1",token)
     merge_base=comparison.get("merge_base_commit") or {}
     check(comparison.get("status")=="ahead" and
           merge_base.get("sha")==BASELINE_SOURCE_COMMIT,

@@ -52,8 +52,11 @@ class ApprovalSafety(unittest.TestCase):
              "head_branch":"main","head_repository":{"full_name":"manufact-test/nomusic"},
              "path":".github/workflows/android-a1-497-owner-private.yml@refs/heads/main"}
         good={"status":"ahead","merge_base_commit":{"sha":a.BASELINE_SOURCE_COMMIT}}
-        with patch.object(a,"api",side_effect=[run,good]):
+        with patch.object(a,"api",side_effect=[run,good]) as mocked_api:
             a.verify_source(r,"mock")
+        mocked_api.assert_any_call(
+            f"/repos/{a.REPO}/compare/{a.BASELINE_SOURCE_COMMIT}...{r['source_commit']}?per_page=1",
+            "mock")
         wrong={"status":"ahead","merge_base_commit":{"sha":"f"*40}}
         with patch.object(a,"api",side_effect=[run,wrong]):
             with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):

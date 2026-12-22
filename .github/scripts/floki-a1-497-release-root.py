@@ -341,7 +341,7 @@ def check_real_github_approval(a, expected_source_commit):
             and run.get("conclusion") not in ("failure","cancelled")
             and re.fullmatch(r"[a-f0-9]{40}",str(run.get("head_sha",""))) is not None,
             "GITHUB_APPROVAL_SOURCE")
-    comparison=github_json("/compare/"+BASELINE_SOURCE_COMMIT+"..."+expected_source_commit)
+    comparison=github_json("/compare/"+BASELINE_SOURCE_COMMIT+"..."+expected_source_commit+"?per_page=1")
     merge_base=comparison.get("merge_base_commit") or {}
     require(comparison.get("status")=="ahead" and
             merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
