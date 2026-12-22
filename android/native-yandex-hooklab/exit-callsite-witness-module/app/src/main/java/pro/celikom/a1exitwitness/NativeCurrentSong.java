@@ -13,11 +13,14 @@ final class NativeCurrentSong {
     interface Observer { void onChanged(State state); }
 
     static final class Metadata {
-        final String id, title, artist, album;
+        final String id,metadataPublisherTrackId,title,artist,album;
         final long durationMs;
 
-        private Metadata(String id,String title,String artist,String album,long durationMs) {
+        private Metadata(String id,String metadataPublisherTrackId,
+                String title,String artist,String album,long durationMs) {
             this.id=id;
+            this.metadataPublisherTrackId=NativeYandexTrackLink.publicTrackId(
+                metadataPublisherTrackId);
             this.title=label(title);
             this.artist=label(artist);
             this.album=label(album);
@@ -28,10 +31,16 @@ final class NativeCurrentSong {
                 String title,String artist,String album) {
             String idFromMediaId=NativeYandexTrackLink.trackId(mediaId);
             String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);
-            if(idFromMediaId!=null&&idFromMediaUri!=null
-                    &&!idFromMediaId.equals(idFromMediaUri))return null;
+            String publicMediaId=NativeYandexTrackLink.publicTrackIdFromUri(mediaId);
+            String publicMediaUri=NativeYandexTrackLink.publicTrackIdFromUri(mediaUri);
+            // MEDIA_ID may be a short app-local MediaSession key (for example 93).
+            // Preserve it for snapshot pinning; keep a canonical long MEDIA_URI ID
+            // separately for Yandex links and proposal requests.
+            if(publicMediaId!=null&&publicMediaUri!=null
+                    &&!publicMediaId.equals(publicMediaUri))return null;
             String id=idFromMediaId!=null?idFromMediaId:idFromMediaUri;
-            return id==null?null:new Metadata(id,title,artist,album,durationMs);
+            String publicId=publicMediaId!=null?publicMediaId:publicMediaUri;
+            return id==null?null:new Metadata(id,publicId,title,artist,album,durationMs);
         }
     }
 
@@ -274,17 +283,24 @@ final class NativeCurrentSong {
     }
 
     static final class Snapshot {
-        final String id, title, artist, album;
-        final long durationMs, revision;
+        final String id,title,artist,album,metadataPublisherTrackId;
+        final long durationMs,revision;
 
         Snapshot(String id,String title,String artist,String album,
                 long durationMs,long revision) {
+            this(id,title,artist,album,durationMs,revision,null);
+        }
+
+        Snapshot(String id,String title,String artist,String album,
+                long durationMs,long revision,String metadataPublisherTrackId) {
             this.id=id;
             this.title=title;
             this.artist=artist;
             this.album=album;
             this.durationMs=durationMs;
             this.revision=revision;
+            this.metadataPublisherTrackId=NativeYandexTrackLink.publicTrackId(
+                metadataPublisherTrackId);
         }
 
         boolean canSuggest() {return id!=null;}
@@ -411,9 +427,18 @@ final class NativeCurrentSong {
             this.sessionSuspended=sessionSuspended;
         }
 
+        String publicTrackId() {
+            if(song==null||!(revision==song.revision))return null;
+            String exact=publisherTrackId!=null&&publisherTrackIdOwnerEpoch==ownerEpoch
+                ?NativeYandexTrackLink.publicTrackId(publisherTrackId):null;
+            String metadata=NativeYandexTrackLink.publicTrackId(
+                song.metadataPublisherTrackId);
+            if(exact!=null&&metadata!=null&&!exact.equals(metadata))return null;
+            return exact!=null?exact:metadata;
+        }
+
         boolean hasPublisherIdentity() {
-            return song!=null&&publisherTrackId!=null&&!publisherTrackId.isEmpty()
-                &&revision==song.revision&&publisherTrackIdOwnerEpoch==ownerEpoch;
+            return publicTrackId()!=null;
         }
 
         boolean canSuggest() {
@@ -527,12 +552,15 @@ final class NativeCurrentSong {
                     &&current.title.equals(metadata.title)
                     &&current.artist.equals(metadata.artist)
                     &&current.album.equals(metadata.album)
-                    &&current.durationMs==metadata.durationMs;
+                    &&current.durationMs==metadata.durationMs
+                    &&Objects.equals(current.metadataPublisherTrackId,
+                        metadata.metadataPublisherTrackId);
                 if(!sameMetadata||forceNewSession) {
                     revision++;
                     playbackStatus="unknown";
                     current=new Snapshot(metadata.id,metadata.title,metadata.artist,
-                        metadata.album,metadata.durationMs,revision);
+                        metadata.album,metadata.durationMs,revision,
+                        metadata.metadataPublisherTrackId);
                     // Presence is pinned to the exact selected session and metadata revision.
                     versionStatus="unknown";
                     versionFailure="";

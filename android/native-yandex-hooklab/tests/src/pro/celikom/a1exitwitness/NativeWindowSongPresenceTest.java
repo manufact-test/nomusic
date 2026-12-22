@@ -76,9 +76,9 @@ public final class NativeWindowSongPresenceTest {
         c.refresh();
         check(api.count()==0&&"unknown".equals(status(c)),
             "Manual refresh cannot invent an authoritative Publisher ID");
-        c.observe("100","900",1,1,true);
+        c.observe("100","90000",1,1,true);
         checking(c);
-        check(api.count()==1&&"900".equals(api.last().publisherId),
+        check(api.count()==1&&"90000".equals(api.last().publisherId),
             "Only the exact publisher ID may reach the catalogue API");
         api.last().done("approved");
         check("approved".equals(status(c)),
@@ -86,7 +86,7 @@ public final class NativeWindowSongPresenceTest {
         check(c.view().label(true).equals("Версия песни CELIKOM доступна для подмены"),
             "Approved wording must match Chrome/desktop");
         check(notifications[0]>0,"Status result must notify the UI");
-        c.observe("100","900",1,1,true);
+        c.observe("100","90000",1,1,true);
         check(api.count()==1,"Duplicate media state does not repeat the API read");
         c.refresh();
         checking(c);
@@ -100,10 +100,10 @@ public final class NativeWindowSongPresenceTest {
             "Pending wording must match Chrome/desktop");
 
         // The same song may reappear, but its OLD reply may not unlock buttons.
-        c.observe("200","920",2,1,true);
+        c.observe("200","92000",2,1,true);
         Pending b=api.last();
         checking(c);
-        c.observe("100","900",3,1,true);
+        c.observe("100","90000",3,1,true);
         Pending aNew=api.last();
         checking(c);
         b.done("approved");
@@ -122,7 +122,7 @@ public final class NativeWindowSongPresenceTest {
         // Sixteen My Wave changes, with the old callbacks delivered backwards.
         ArrayList<Pending> oldReplies=new ArrayList<>();
         for(int i=0;i<16;i++) {
-            c.observe(String.valueOf(300+i),String.valueOf(900+i),5+i,1,true);
+            c.observe(String.valueOf(300+i),String.valueOf(90000+i),5+i,1,true);
             checking(c);
             oldReplies.add(api.last());
         }
@@ -131,11 +131,11 @@ public final class NativeWindowSongPresenceTest {
         oldReplies.get(15).done("approved");
         check("approved".equals(status(c)),
             "The final My Wave own song gets its OWN approved status");
-        c.observe("500","950",21,1,true);
+        c.observe("500","95000",21,1,true);
         api.last().done("none");
         check("none".equals(status(c)),
             "My Wave ordinary song is NONE only after exact publisher proof");
-        c.observe("501","951",22,1,true);
+        c.observe("501","95100",22,1,true);
         api.last().done("pending");
         check("pending".equals(status(c)),
             "My Wave reviewing song gets the exact pending state");
@@ -145,8 +145,8 @@ public final class NativeWindowSongPresenceTest {
         int before=api.count();
         check("unknown".equals(status(c))&&api.count()==before,
             "Unbound ID cannot be sent even when syntactically numeric");
-        c.observe("600","960",23,1,true);
-        check("960".equals(api.last().publisherId),
+        c.observe("600","96000",23,1,true);
+        check("96000".equals(api.last().publisherId),
             "Late exact Publisher ID launches a status-only query");
         api.last().fail("http_5xx");
         check("unknown".equals(status(c))&&!c.view().refreshing,
@@ -154,12 +154,12 @@ public final class NativeWindowSongPresenceTest {
 
         // Same displayed song / same revision with a corrected Publisher ID:
         // the older catalogue answer must not authorize the newly bound ID.
-        c.observe("699","969",230,1,true);
+        c.observe("699","96900",230,1,true);
         Pending wrongPublisher=api.last();
-        c.observe("699","968",230,1,true);
+        c.observe("699","96800",230,1,true);
         Pending correctedPublisher=api.last();
-        check(!c.matchesPublisher("699","969",230,1)
-                &&c.matchesPublisher("699","968",230,1),
+        check(!c.matchesPublisher("699","96900",230,1)
+                &&c.matchesPublisher("699","96800",230,1),
             "Publisher correction must invalidate the previous status identity");
         wrongPublisher.done("none");
         checking(c);
@@ -168,53 +168,53 @@ public final class NativeWindowSongPresenceTest {
             "Only the new publisher key may apply to same revision");
 
         // Pending belongs to one exact catalogue ID, never merely UI revision.
-        c.observe("700","970",24,1,true);
+        c.observe("700","97000",24,1,true);
         Pending beforeSubmit=api.last();
         c.markPending("700",24,1);
         check("pending".equals(status(c)),"Successful submission locks actions");
         beforeSubmit.done("none");
         check("pending".equals(status(c)),"Old pre-submission NONE is stale");
         int queryCount=api.count();
-        c.observe("700","970",24,1,true);
+        c.observe("700","97000",24,1,true);
         check("pending".equals(status(c))&&api.count()==queryCount,
             "Repeated same-ID observation preserves valid submitted pending");
-        c.observe("700","971",24,1,true);
+        c.observe("700","97100",24,1,true);
         checking(c);
         api.last().done("none");
         check("none".equals(status(c)),
             "New exact Publisher ID must not inherit previous row's pending");
-        c.observe("710","980",25,1,true);
+        c.observe("710","98000",25,1,true);
         api.last().done("approved");
         c.markPending("710",25,1);
         check("approved".equals(status(c)),
             "Successful approval cannot be downgraded by late submit");
-        c.observe("720","990",26,1,true);
+        c.observe("720","99000",26,1,true);
         api.last().fail("http_429");
         check("unknown".equals(status(c))
                 &&c.view().label(true).contains("ограничена"),
             "Rate limit has no fake NONE and retains established error text");
 
         // Validate account change and old callback dropping.
-        c.observe("not-a-yandex-track","999",27,1,true);
+        c.observe("not-a-yandex-track","99900",27,1,true);
         checking(c);
-        check("999".equals(api.last().publisherId),
+        check("99900".equals(api.last().publisherId),
             "An exact Publisher ID is valid despite a noncanonical displayed UI ID");
         api.last().done("approved");
         check("approved".equals(status(c)),
             "A noncanonical UI ID must not mask proved catalogue approval");
-        c.observe("800","1000",28,1,true);
+        c.observe("800","10000",28,1,true);
         Pending oldOwner=api.last();
-        c.observe("800","1000",28,2,true);
+        c.observe("800","10000",28,2,true);
         Pending newOwner=api.last();
         oldOwner.done("approved");
         checking(c);
         newOwner.done("none");
         check("none".equals(status(c)),
             "Owner epoch invalidates prior status callbacks");
-        c.observe("800","1000",28,2,false);
+        c.observe("800","10000",28,2,false);
         check("unknown".equals(status(c))&&c.view().label(false).contains("Войдите"),
             "Logout discards state and disables actions");
-        c.observe("801","1001",29,3,true);
+        c.observe("801","10010",29,3,true);
         Pending closing=api.last();
         c.close();
         closing.done("approved");
@@ -244,9 +244,9 @@ public final class NativeWindowSongPresenceTest {
         check(metadataQueries.size()==1&&metadataQueries.get(0)
                 .equals("Трек|Артист|Альбом|185000"),
             "Missing Publisher ID triggers only status-side metadata resolver");
-        metadataReplies.get(0).done("9100","approved","");
+        metadataReplies.get(0).done("91000","approved","");
         check("approved".equals(status(fallback))
-                &&fallback.matchesPublisher("media-session-5000","9100",100,1),
+                &&fallback.matchesPublisher("media-session-5000","91000",100,1),
             "Unique catalogue metadata may display approved on this exact revision");
         fallback.observe("other-media-session",null,101,1,true,
             "Другая","Артист","Альбом",185000);
@@ -255,13 +255,13 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("media-session-5000",null,102,1,true,
             "Трек","Артист","Альбом",185000);
         checking(fallback);
-        oldMetadata.done("9101","none","");
+        oldMetadata.done("91001","none","");
         checking(fallback);
         check(fallback.publisherForStatus("media-session-5000",102,1)==null,
             "A-B-A cannot inherit metadata resolver result from prior revision");
-        metadataReplies.get(2).done("9100","none","");
+        metadataReplies.get(2).done("91000","none","");
         check("none".equals(status(fallback))&&fallback.matchesPublisher(
-            "media-session-5000","9100",102,1),
+            "media-session-5000","91000",102,1),
             "Fresh current metadata catalogue NONE gives current checked ID");
         check(!fallback.observe("media-session-5000",null,102,1,true,
                 "Трек","Артист","Альбом",185000),
@@ -269,11 +269,11 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("media-session-5002",null,103,1,true,"Нет в каталоге","Артист","",185000);
         checking(fallback);
         metadataReplies.get(3).done(null,"unknown","not_indexed");
-        check("unknown".equals(status(fallback))
+        check("none".equals(status(fallback))
                 &&fallback.publisherForStatus("media-session-5002",103,1)==null,
-            "Missing metadata match MUST NEVER become NONE or enable actions");
-        check("Песня пока не найдена в каталоге CELIKOM".equals(fallback.view().label(true)),
-            "NOT_INDEXED must describe a catalogue miss, not a network error or verified NONE");
+            "Definitive NOT_INDEXED is a catalogue NONE without inventing a public ID");
+        check("Версия песни CELIKOM ещё не загружена".equals(fallback.view().label(true)),
+            "NOT_INDEXED is shown as no CELIKOM version while the song remains identified");
         check(!NativeWindowSongPresence.allowsSuggest(status(fallback),
                 fallback.view().refreshing,true,true,false,true,false,false),
             "NOT_INDEXED must not unlock Suggest without a verified catalogue ID");
@@ -290,9 +290,9 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("media-session-5004",null,105,1,true,"Кандидат","Артист","Альбом",185000);
         NativeWindowSongPresence.MetadataReply switchedOwner=metadataReplies.get(5);
         fallback.observe("media-session-5004",null,105,2,true,"Кандидат","Артист","Альбом",185000);
-        switchedOwner.done("9104","none","");
+        switchedOwner.done("91004","none","");
         checking(fallback);
-        metadataReplies.get(6).done("9104","pending","");
+        metadataReplies.get(6).done("91004","pending","");
         check("pending".equals(status(fallback))
                 &&fallback.publisherForStatus("media-session-5004",105,1)==null,
             "Account generation must reject prior user metadata replies");
@@ -301,9 +301,9 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("media-session-5004",null,105,2,true,
             "Кандидат другой","Артист","Альбом",185000);
         checking(fallback);
-        metadataReplies.get(7).done("9105","none","");
+        metadataReplies.get(7).done("91005","none","");
         check("none".equals(status(fallback))
-                &&fallback.matchesPublisher("media-session-5004","9105",105,2),
+                &&fallback.matchesPublisher("media-session-5004","91005",105,2),
             "revised metadata in same displayed revision must clear old pending");
         // Unknown/failed lookups must terminate checking and never return NONE.
         fallback.observe("unicode-&&-О'Коннор",null,106,2,true,
@@ -318,9 +318,9 @@ public final class NativeWindowSongPresenceTest {
         fallback.observe("metadata-no-session-identifier",null,107,2,true,
             "Июль & Дождь","O'Connor","",198000);
         checking(fallback);
-        metadataReplies.get(metadataReplies.size()-1).done("9108","pending","");
+        metadataReplies.get(metadataReplies.size()-1).done("91008","pending","");
         check("pending".equals(status(fallback))
-                &&fallback.matchesPublisher("metadata-no-session-identifier","9108",107,2),
+                &&fallback.matchesPublisher("metadata-no-session-identifier","91008",107,2),
             "Pending works without a canonical displayed ID");
         fallback.close();
         check(!fallback.matches("metadata-no-session-identifier",107,2),
@@ -380,23 +380,20 @@ public final class NativeWindowSongPresenceTest {
         checking(numeric);
         check(numericReplies.size()==1&&numericQueries.isEmpty(),
             "Canonical song still checks existing catalogue metadata first");
-        numericReplies.get(0).done("9109","approved","");
+        numericReplies.get(0).done("91009","approved","");
         check("approved".equals(status(numeric))
-                &&numeric.matchesPublisher("12345","9109",108,2),
+                &&numeric.matchesPublisher("12345","91009",108,2),
             "Unique catalogue metadata keeps its canonical service_track_id and APPROVED status");
 
         numeric.observe("12346",null,109,2,true,"Чужая песня","Артист","Альбом",185000);
         checking(numeric);
         numericReplies.get(1).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==1
-                &&"12346".equals(numericQueries.get(0).publisherId),
-            "GOLDEN: only final metadata NOT_INDEXED triggers current Yandex track ID lookup");
-        numericQueries.get(0).done("none");
-        check("none".equals(status(numeric))
-                &&"12346".equals(numeric.publisherForStatus("12346",109,2))
-                &&NativeWindowSongPresence.allowsSuggest(status(numeric),false,
-                    true,true,false,true,true,false),
-            "GOLDEN: real absent My Wave song shows NONE and activates Suggest/Upload");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12346",109,2)==null,
+            "A definitive metadata miss returns NONE without querying internal MediaSession ID");
+        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),
+                numeric.view().refreshing,true,true,false,true,false,false),
+            "Metadata-only NONE without a public ID keeps Suggest and Upload locked");
 
         // 24025560 owner audio is frozen. This audit reports exact field
         // disagreement for the known catalogue reference but MUST NOT grant
@@ -424,25 +421,19 @@ public final class NativeWindowSongPresenceTest {
         numeric.observe("42498648",null,110,2,true,
             "Хлоп-Хлоп","Птаха, GUF","Город дорог",163360);
         numericReplies.get(2).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==2
-                &&"42498648".equals(numericQueries.get(1).publisherId),
-            "GOLDEN: definitive miss queries current displayed numeric ID only");
-        numericQueries.get(1).done("approved");
-        check("approved".equals(status(numeric))
-                &&!NativeWindowSongPresence.allowsSuggest(status(numeric),false,
-                    true,true,false,true,true,false),
-            "Existing version remains approved and both buttons stay locked");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("42498648",110,2)==null,
+            "Known metadata miss cannot promote the displayed numeric ID to a public key");
+        check(!NativeWindowSongPresence.allowsSuggest(status(numeric),
+                numeric.view().refreshing,true,true,false,true,false,false),
+            "A numeric MediaSession ID alone never unlocks Suggest or Upload");
 
         numeric.observe("12347",null,111,2,true,
             "Другая песня","Артист","Альбом",163360);
         numericReplies.get(3).done(null,"unknown","not_indexed");
-        check("checking".equals(status(numeric))&&numericQueries.size()==3
-                &&"12347".equals(numericQueries.get(2).publisherId),
-            "GOLDEN: new song ID gets its own fresh verified status");
-        numericQueries.get(2).done("none");
-        check("none".equals(status(numeric))
-                &&"12347".equals(numeric.publisherForStatus("12347",111,2)),
-            "Repeated NOT_INDEXED does not retain prior song approval");
+        check("none".equals(status(numeric))&&numericQueries.isEmpty()
+                &&numeric.publisherForStatus("12347",111,2)==null,
+            "A new metadata NOT_INDEXED result remains NONE without a public ID");
 
         // A1-405: resolve any two-credit order using only the already-shown
         // metadata and the catalogue's unique-row response, not MediaSession ID.
@@ -499,8 +490,8 @@ public final class NativeWindowSongPresenceTest {
                 "Empty/duplicate artist credits must not be permuted");
         }
 
-        // GOLDEN only: final definitive NOT_INDEXED triggers status-only lookup
-        // of the current numeric Yandex ID; an exact source-bound ID takes priority.
+        // A1-502: definitive NOT_INDEXED never promotes the MediaSession ID
+        // to a public Yandex key; a later exact source-bound ID remains usable.
         final int[] missingMetadataRequests={0};
         final ArrayList<String> missingExactIds=new ArrayList<>();
         NativeWindowSongPresence missing=new NativeWindowSongPresence(
@@ -519,18 +510,18 @@ public final class NativeWindowSongPresenceTest {
             },()->{});
         missing.observe("32100",null,121,2,true,
             "Новая песня","Второй, Первый","Новый альбом",210000);
-        check(missingMetadataRequests[0]>=2&&missingExactIds.size()==1
-                &&"32100".equals(missingExactIds.get(0))
-                &&"none".equals(status(missing)),
-            "GOLDEN My Wave: absent catalogue row checks the current Yandex track ID and returns NONE");
-        check(NativeWindowSongPresence.allowsSuggest(status(missing),
-                missing.view().refreshing,true,true,false,true,true,false),
-            "Verified absent My Wave song activates Suggest and Upload");
+        check(missingMetadataRequests[0]>=2&&missingExactIds.isEmpty()
+                &&"none".equals(status(missing))
+                &&missing.publisherForStatus("32100",121,2)==null,
+            "GOLDEN My Wave: NOT_INDEXED returns NONE without querying internal MediaSession ID");
+        check(!NativeWindowSongPresence.allowsSuggest(status(missing),
+                missing.view().refreshing,true,true,false,true,false,false),
+            "A metadata-only NONE without a public Yandex ID keeps Suggest locked");
         missing.observe("32100","981234",122,2,true,
             "Новая песня","Второй, Первый","Новый альбом",210000);
-        check(missingExactIds.size()==2&&"981234".equals(missingExactIds.get(1))
+        check(missingExactIds.size()==1&&"981234".equals(missingExactIds.get(0))
                 &&"none".equals(status(missing)),
-            "New independently source-bound publisher ID takes priority over prior fallback");
+            "New independently source-bound public ID is queried exactly");
         check(NativeWindowSongPresence.allowsSuggest(status(missing),
                 missing.view().refreshing,true,true,false,true,true,false),
             "Verified source-bound real NONE retains Suggest/Upload");
@@ -549,11 +540,11 @@ public final class NativeWindowSongPresenceTest {
                         if(path.equals(NativeWindowSongPresence.metadataStatusPath(
                                 t,"Б, А, В",al,d))) {
                             conflictHits[0]++;
-                            response.done("8500","approved","");
+                            response.done("85000","approved","");
                         } else if(path.equals(NativeWindowSongPresence.metadataStatusPath(
                                 t,"В, А, Б",al,d))) {
                             conflictHits[0]++;
-                            response.done("8501","none","");
+                            response.done("85001","none","");
                         } else {
                             response.done(null,"unknown","not_indexed");
                         }
@@ -764,8 +755,8 @@ public final class NativeWindowSongPresenceTest {
         ambiguousRequests.get(0).done(null,"unknown","not_indexed");
         check(ambiguousRequests.size()==7,
             "A1-492 conflicting responses run with bounded six read window");
-        ambiguousRequests.get(2).done("8001","approved","");
-        ambiguousRequests.get(1).done("8002","none","");
+        ambiguousRequests.get(2).done("80010","approved","");
+        ambiguousRequests.get(1).done("80020","none","");
         check(ambiguousReplies[0]==1&&ambiguousFinal[0]==null
                 &&"unknown".equals(ambiguousFinal[1])
                 &&"ambiguous".equals(ambiguousFinal[2]),
@@ -851,20 +842,40 @@ public final class NativeWindowSongPresenceTest {
                 ownerResolved.view().refreshing,true,true,false,true,true,false),
             "Approved remaster must keep both CTA buttons disabled");
 
-        // A1-494: refresh repeats metadata before using GOLDEN fallback.
+        // A1-502: without a URI/FileInfo-bound public ID, refresh must never
+        // promote the MediaSession ID to a public Yandex key.
         int numericMetadataBefore=numericReplies.size();
         int numericExactBefore=numericQueries.size();
         numeric.refresh();
         check(numericReplies.size()==numericMetadataBefore+1
                 &&numericQueries.size()==numericExactBefore,
-            "Refresh must first rerun canonical metadata, not query numeric ID directly");
+            "Refresh reruns metadata when no source-bound public ID exists");
         numericReplies.get(numericReplies.size()-1).done(null,"unknown","not_indexed");
-        check(numericQueries.size()==numericExactBefore+1
-                &&"12347".equals(numericQueries.get(numericExactBefore).publisherId),
-            "After metadata NOT_INDEXED the same current Yandex ID is checked");
-        numericQueries.get(numericExactBefore).done("none");
-        check("none".equals(status(numeric)),
-            "Refresh of the same absent song restores verified NONE");
+        check(numericQueries.size()==numericExactBefore
+                &&"none".equals(status(numeric))
+                &&numeric.publisherForStatus("12347",111,2)==null,
+            "NOT_INDEXED refresh never queries the internal MediaSession ID");
+
+        final ArrayList<Pending> uriQueries=new ArrayList<>();
+        NativeWindowSongPresence.Provider uriApi=new NativeWindowSongPresence.Provider() {
+            @Override public void query(String id,NativeWindowSongPresence.Reply reply) {
+                uriQueries.add(new Pending(id,reply));
+            }
+            @Override public void resolve(String title,String artist,String album,long duration,
+                    NativeWindowSongPresence.MetadataReply reply) {
+                throw new AssertionError("A canonical Media URI ID must bypass metadata guessing");
+            }
+        };
+        NativeWindowSongPresence uriBacked=new NativeWindowSongPresence(uriApi,()->{});
+        uriBacked.observe("93","987654321",112,2,true,
+            "Song with split IDs","Artist","Album",182000L);
+        check(uriQueries.size()==1
+                &&"987654321".equals(uriQueries.get(0).publisherId),
+            "Canonical URI-backed public ID is queried; internal MediaSession ID 93 is never sent");
+        uriQueries.get(0).done("none");
+        check("none".equals(status(uriBacked))
+                &&"987654321".equals(uriBacked.publisherForStatus("93",112,2)),
+            "URI-backed public ID remains available for the admin link after NOT_INDEXED");
 
         // A1-438: a fresh C popup must reuse a verified same-account status,
         // even after only the owner mode epoch changes. Different sessions,

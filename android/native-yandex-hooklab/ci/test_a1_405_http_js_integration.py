@@ -48,14 +48,14 @@ class Fixture(BaseHTTPRequestHandler):
         self.hits.append((parsed.path, q, parsed.query))
         if parsed.path == "/api/v1/tracks/version-status":
             must(q.get("service") == ["yandex"], "Wrong exact service")
-            must(q.get("track_id") in (["9900"], ["9901"], ["9902"], ["32100"]),
+            must(q.get("track_id") in (["19900"], ["19901"], ["19902"]),
                  "Unverified exact publisher ID")
-            status = "approved" if q["track_id"] == ["9900"] else "none"
-            result = {"status": "none" if q["track_id"] == ["9902"] else status,
-                      "request_status": "pending" if q["track_id"] == ["9902"] else "none",
-                      "state": "requested" if q["track_id"] == ["9902"] else status,
-                      "can_suggest": status == "none" and q["track_id"] != ["9902"],
-                      "can_upload": status == "none" and q["track_id"] != ["9902"]}
+            status = "approved" if q["track_id"] == ["19900"] else "none"
+            result = {"status": "none" if q["track_id"] == ["19902"] else status,
+                      "request_status": "pending" if q["track_id"] == ["19902"] else "none",
+                      "state": "requested" if q["track_id"] == ["19902"] else status,
+                      "can_suggest": status == "none" and q["track_id"] != ["19902"],
+                      "can_upload": status == "none" and q["track_id"] != ["19902"]}
         else:
             must(parsed.path == "/api/v1/tracks/version-status-by-metadata",
                  "Unexpected API route")
@@ -79,21 +79,21 @@ class Fixture(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             catalogue = {
-                ("Свой трек", "Свой артист", "Альбом"): ("9100", "approved"),
-                ("На модерации", "Артист", "Альбом"): ("9101", "pending"),
-                ("Предложено", "Артист", ""): ("9102", "pending"),
-                ("Обычная & O'Connor", "Сложный & Исполнитель", ""): ("9103", "none"),
-                ("Unicode Ё & '", "O'Брайен", ""): ("9104", "none"),
-                ("Café déjà", "Unicode", ""): ("9105", "approved"),
-                ("Трек с NBSP", "Whitespace", ""): ("9106", "pending"),
-                ("Café é", "Conflict", ""): ("9107", "approved"),
-                ("Cafe\u0301 e\u0301", "Conflict", ""): ("9108", "none"),
+                ("Свой трек", "Свой артист", "Альбом"): ("19100", "approved"),
+                ("На модерации", "Артист", "Альбом"): ("19101", "pending"),
+                ("Предложено", "Артист", ""): ("19102", "pending"),
+                ("Обычная & O'Connor", "Сложный & Исполнитель", ""): ("19103", "none"),
+                ("Unicode Ё & '", "O'Брайен", ""): ("19104", "none"),
+                ("Café déjà", "Unicode", ""): ("19105", "approved"),
+                ("Трек с NBSP", "Whitespace", ""): ("19106", "pending"),
+                ("Café é", "Conflict", ""): ("19107", "approved"),
+                ("Cafe\u0301 e\u0301", "Conflict", ""): ("19108", "none"),
                 # Test-only mock of a pre-existing catalogue row; never proof of live DB.
                 ("Хлоп-Хлоп", "GUF, Птаха", "Город дорог"): ("42498648", "approved"),
                 # Floki's approved 48591944 stores album='', while Yandex
                 # displays Баста+; the client may probe that exact legacy tuple.
                 ("Всем берегам", "Баста, CENTR", ""): ("48591944", "approved"),
-                ("Ансамбль", "А, Б, В", "Альбом"): ("9201", "approved"),
+                ("Ансамбль", "А, Б, В", "Альбом"): ("19201", "approved"),
                 # Production-confirmed SQL rows, represented as local HTTP fixtures.
                 # These are tests of the general resolver, not runtime hardcoded IDs.
                 ("Сверху видно всё", "GUF, Tandem Foundation", "Дома"):
@@ -106,7 +106,7 @@ class Fixture(BaseHTTPRequestHandler):
             elif title == "Уже предложено":
                 # Request history is independent of audio-version status and upload eligibility.
                 result = {"status": "none", "request_status": "pending", "state": "requested",
-                          "track_id": "9109", "match": "unique_catalogue_metadata"}
+                          "track_id": "19109", "match": "unique_catalogue_metadata"}
             elif (title, artist, album) not in catalogue:
                 result = {"status": "unknown", "reason": "not_indexed"}
             else:
