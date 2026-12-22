@@ -492,10 +492,8 @@ final class NativeCelikomWebPanel {
 
     // Only a source-bound Publisher ID or canonical Yandex Media URI ID is public here.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
-        if(state==null||state.song==null||state.revision!=state.song.revision
-                ||!state.hasPublisherIdentity())return null;
-        String exact=NativeYandexTrackLink.publicTrackId(state.publisherTrackId);
-        return exact!=null&&exact.equals(state.publicTrackId())?exact:null;
+        if(state==null||state.song==null||state.revision!=state.song.revision)return null;
+        return state.publicTrackId();
     }
 
     /** Admin actions require the exact public ID bound to this current source revision. */
