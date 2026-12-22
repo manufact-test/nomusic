@@ -232,8 +232,8 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 
 ### Проверки после восстановления 100.2 UI
 
-- Workflow [51163953980](https://github.com/manufact-test/nomusic/actions/runs/51163953980): A1-392 UI/source-bound contract **PASS**; pure-Java `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest` **PASS**; embedded WebPanel JS / Suggest / Upload **PASS**.
-- Полная Android Gradle compile **FAILED** на двух уже существующих ссылках в `ExitCallsiteWitness.java:6168-6169`: отсутствует `PrivateMediaItemSessionProducerTarget`. Этот файл и соответствующий witness-код в рамках задачи не менялись. До исправления отдельного compile blocker нельзя утверждать, что Android module compile прошёл.
+- Workflow [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660): A1-392 UI/source-bound contract **PASS**; pure-Java `NativeYandexTrackLinkTest`, `NativeCurrentSongTest`, `NativeWindowSongPresenceTest` **PASS**; embedded WebPanel JS / Suggest / Upload **PASS**.
+- Отдельная полная Android Gradle compile попытка [51165420484](https://github.com/manufact-test/nomusic/actions/runs/51165420484) **FAILED** на двух ссылках в неизменённом `ExitCallsiteWitness.java:6168-6169`: отсутствует `PrivateMediaItemSessionProducerTarget`. Сам source-regression workflow [51165738660](https://github.com/manufact-test/nomusic/actions/runs/51165738660) **SUCCESS**: A1-392, три JVM suite и WebPanel JS прошли. До устранения compile blocker нельзя собирать APK.
 - APK не собиралась и не публиковалась. Owner-private workflow после изменений оставил `build-and-deliver` **SKIPPED**.
 - Декодированный `ORIGINAL_HTML` текущего main **побайтно совпадает с CELIKOM 100.2**: Start, Stop, Upload, Suggest; Restore отсутствует.
 - Metadata search и canonical public ID из Media URI сохранены. Raw MediaSession fallback из 100.2 не возвращён, поскольку без source proof он может превратить внутренний числовой ID в публичный; `93` остаётся внутренним. Unbound FileInfo candidates не используются.
