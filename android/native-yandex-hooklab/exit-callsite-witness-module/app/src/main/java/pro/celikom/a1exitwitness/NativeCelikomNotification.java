@@ -160,9 +160,8 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(!active||!permissionGranted())return;
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
-        String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
-            state.song,state.ownerEpoch);
-        String exact=NativeCurrentSong.publicTrackIdForUi(sourcePublicTrackId);
+        String exact=NativeCurrentSong.publicTrackIdForUi(
+            state.song.metadataPublisherTrackId);
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
@@ -170,7 +169,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         String catalogueId=catalogue.publisherForStatus(
             state.song.id,state.song.revision,state.ownerEpoch);
         String actionTrackId=NativeCurrentSong.publicTrackIdForUi(
-            sourcePublicTrackId,catalogueId);
+            state.song.metadataPublisherTrackId,catalogueId);
         boolean matched=actionTrackId!=null&&catalogue.matchesPublisher(
             state.song.id,actionTrackId,state.song.revision,state.ownerEpoch);
         boolean positiveEvidence="approved".equals(state.versionStatus)
