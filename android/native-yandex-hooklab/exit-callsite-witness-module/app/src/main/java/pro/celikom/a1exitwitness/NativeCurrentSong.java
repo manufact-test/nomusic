@@ -515,7 +515,7 @@ final class NativeCurrentSong {
     private boolean versionStatusFromSignedGrant;
     private long signedGrantOwnerEpoch=-1L;
     private long signedGrantRevision=-1L;
-    // Exact publisher FileInfo Track ID; never aliases Snapshot.id (MediaSession).
+    /** Merge only independently verified public Yandex IDs for UI actions. */
     static String publicTrackIdForUi(State state,String exactSourceTrackId,
             String catalogueTrackId) {
         if(state==null||state.song==null||state.revision!=state.song.revision)return null;
@@ -538,6 +538,7 @@ final class NativeCurrentSong {
         return selected;
     }
 
+    // Exact publisher FileInfo Track ID; never aliases Snapshot.id (MediaSession).
     private String publisherTrackId;
     private long publisherTrackIdRevision=-1L;
     private long publisherTrackIdOwnerEpoch=-1L;
