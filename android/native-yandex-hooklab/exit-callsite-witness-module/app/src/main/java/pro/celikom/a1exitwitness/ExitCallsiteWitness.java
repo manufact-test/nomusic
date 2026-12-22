@@ -593,6 +593,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =
         new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger customerMediaUriIdentityEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     // Restored owner-accepted MAINLINE-1 audio-only FileInfo request evidence.
     // UI status still uses the separate exact Request/MediaSession correlation.
     private final java.util.LinkedHashMap<String,Long> playbackFileInfoRequestTrackIds =
@@ -10963,7 +10965,26 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
         String album=metadata.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM);
         long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
-        return NativeCurrentSong.Metadata.from(mediaId,mediaUri,duration,title,artist,album);
+        NativeCurrentSong.Metadata parsed=NativeCurrentSong.Metadata.from(
+            mediaId,mediaUri,duration,title,artist,album);
+        if(customerMediaUriIdentityEvents.getAndIncrement()<32) {
+            String mediaIdTrack=NativeYandexTrackLink.trackId(mediaId);
+            String mediaIdPublic=NativeYandexTrackLink.publicTrackId(mediaId);
+            String mediaUriPublic=NativeYandexTrackLink.publicTrackId(mediaUri);
+            String identity;
+            if(mediaUriPublic!=null&&mediaIdPublic==null&&mediaIdTrack!=null)
+                identity="SHORT_MEDIA_ID_WITH_PUBLIC_URI";
+            else if(mediaUriPublic!=null&&mediaIdPublic!=null)
+                identity=mediaUriPublic.equals(mediaIdPublic)
+                    ?"PUBLIC_IDS_MATCH":"PUBLIC_IDS_CONFLICT";
+            else if(mediaUriPublic!=null)identity="MEDIA_URI_PUBLIC_ID";
+            else if(mediaIdPublic!=null)identity="MEDIA_ID_PUBLIC_ID";
+            else if(mediaIdTrack!=null)identity="SHORT_OR_INTERNAL_MEDIA_ID";
+            else identity=mediaUri==null||mediaUri.isEmpty()
+                ?"MEDIA_URI_ABSENT":"MEDIA_URI_NO_PUBLIC_ID";
+            emit("CUSTOMER_CURRENT_SONG","MEDIA_URI_IDENTITY",identity);
+        }
+        return parsed;
     }
 
     private synchronized void installReadOnlyCurrentSongMetadata() {

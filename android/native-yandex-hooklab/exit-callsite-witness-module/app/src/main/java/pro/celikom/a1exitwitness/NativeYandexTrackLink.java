@@ -28,6 +28,15 @@ final class NativeYandexTrackLink {
         return null;
     }
 
+    static String publicTrackId(String raw) {
+        String id=trackId(raw);
+        return isPublicTrackId(id)?id:null;
+    }
+
+    static boolean isPublicTrackId(String value) {
+        return value!=null&&value.matches("[1-9][0-9]{4,23}");
+    }
+
     private static boolean exactId(String value) {
         return value != null && value.matches("[1-9][0-9]{0,23}");
     }

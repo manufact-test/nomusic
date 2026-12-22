@@ -6,6 +6,9 @@ ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
 UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+NOTIFICATION=(SRC/"NativeCelikomNotification.java").read_text(encoding="utf-8")
+SONG=(SRC/"NativeCurrentSong.java").read_text(encoding="utf-8")
+PRESENCE=(SRC/"NativeWindowSongPresence.java").read_text(encoding="utf-8")
 
 class RecoverFromSilentOtaCheck(unittest.TestCase):
     def test_errors_are_classified_without_sensitive_details(self):
@@ -66,7 +69,7 @@ class RecoverFromSilentOtaCheck(unittest.TestCase):
 
     def test_exported_owner_diagnostics_prove_build_and_system_signer_gate(self):
         for needle in (
-            'BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222"',
+            'BUILD_ID="A1502_PUBLIC_TRACK_ID_SEPARATION_UI_20261222"',
             'diagnostic("BUILD_MARKER","ACTIVE",BUILD_ID)',
             'Class.forName("pro.celikom.a1exitwitness.ExitCallsiteWitness")',
             '"customerSongStatusTraceContext".equals(method.getName())',
@@ -194,7 +197,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('Math.max(0L,code-24025628L)',UPDATER)
         self.assertIn('return "100."+minor;',UPDATER)
         self.assertIn('Доступна новая версия "+displayVersion(next.code)',UPDATER)
-        self.assertIn('BUILD_ID="A1501_UI_TRACK_ID_GUARD_20261222"',UPDATER)
+        self.assertIn('BUILD_ID="A1502_PUBLIC_TRACK_ID_SEPARATION_UI_20261222"',UPDATER)
         self.assertIn('appVersionFooter()',WEB)
         self.assertIn('NativeOwnerUpdateCenter.displayVersion(info.getLongVersionCode())',WEB)
         self.assertIn('data-app-version',WEB)
@@ -212,5 +215,16 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertEqual(f"100.{max(0,24025630-24025628)}","100.2")
         self.assertEqual(f"100.{max(0,24025631-24025628)}","100.3")
         self.assertEqual(f"100.{max(0,24025632-24025628)}","100.4")
+        self.assertEqual(f"100.{max(0,24025633-24025628)}","100.5")
+        self.assertIn('Обновление готово. Подтвердите установку в\\u00A0окне\\u00A0Android.',UPDATER)
+        self.assertIn("CELIKOM "+",WEB)
+        self.assertNotIn("Версия CELIKOM",WEB)
+        self.assertIn("new Notification.MediaStyle()",NOTIFICATION)
+        self.assertIn("setShowActionsInCompactView(0)",NOTIFICATION)
+        self.assertIn("setShowActionsInCompactView(0,1)",NOTIFICATION)
+        self.assertIn("state.publicTrackId()",NOTIFICATION)
+        self.assertIn("NativeYandexTrackLink.publicTrackId(mediaUri)",SONG)
+        self.assertIn('new View("none",false,"")',PRESENCE)
+        self.assertNotIn("currentTrackFallbackId",PRESENCE)
 
 if __name__=="__main__":unittest.main()

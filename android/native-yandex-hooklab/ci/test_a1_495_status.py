@@ -19,12 +19,17 @@ class A1495(unittest.TestCase):
         expected={J+n+".java" for n in (
             "NativeWindowSongPresence","NativeCelikomWebPanel",
             "NativeOwnerControlPlane","DiagnosticSessionBuffer","NativeCurrentSongStatusTrace",
-            "ExitCallsiteWitness","NativeCelikomBackgroundPresence")}
+            "ExitCallsiteWitness","NativeCelikomBackgroundPresence","NativeCurrentSong",
+            "NativeYandexTrackLink","NativeCelikomNotification","NativeOwnerUpdateCenter")}
         self.assertEqual(java,expected)
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
-        for filename in ("NativeCurrentSong","StageBAudioEvidence","NativeModeAudioCacheKeyScope"):
+        for filename in ("StageBAudioEvidence","NativeModeAudioCacheKeyScope"):
             self.assertEqual(source(J+filename+".java"),old(J+filename+".java"))
+        song=source(J+"NativeCurrentSong.java")
+        for marker in ("static long expectedPositionMs(","static boolean positionMatches(",
+                       "static long preferredStopAction(","static long grantRevisionForCurrentSong("):
+            self.assertIn(marker,song)
         self.assertEqual(source("server/src/Reward/RewardService.php"),
                          old("server/src/Reward/RewardService.php"))
         before=old(J+"ExitCallsiteWitness.java")
@@ -64,9 +69,11 @@ class A1495(unittest.TestCase):
         pres=source(J+"NativeWindowSongPresence.java")
         self.assertIn("VERIFIED_STATUS_TTL_MS=600_000L",pres)
         self.assertNotIn('+":"+revision+keyPart(title)',pres)
-        self.assertIn("currentTrackFallbackId",pres)
-        self.assertIn("currentTrackFallback=NativeYandexTrackLink.trackId(songId)",pres)
-        self.assertIn("if(currentTrackFallback!=null)query(request,currentTrackFallback);",pres)
+        self.assertNotIn("currentTrackFallbackId",pres)
+        self.assertNotIn("currentTrackFallback=NativeYandexTrackLink.trackId(songId)",pres)
+        self.assertNotIn("if(currentTrackFallback!=null)query(request,currentTrackFallback);",pres)
+        self.assertIn('"not_indexed".equalsIgnoreCase(error)',pres)
+        self.assertIn('new View("none",false,"")',pres)
     def test_version(self):
         s=source("android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py")
         self.assertIn('(A1_495_BRANCH, 24025620),',s)
