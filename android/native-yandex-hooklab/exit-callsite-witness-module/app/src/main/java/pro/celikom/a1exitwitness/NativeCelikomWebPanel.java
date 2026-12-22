@@ -490,11 +490,12 @@ final class NativeCelikomWebPanel {
         return NativeYandexTrackLink.isPublicTrackId(value);
     }
 
-    // The old stale-state guard was state.publisherTrackIdOwnerEpoch!=state.ownerEpoch.
-    // Action IDs ignore that field and use only a canonical public ID from MediaMetadata.mediaUri.
+    // State.publicTrackId() accepts only a public ID from the exact current revision:
+    // either a strictly FileInfo-joined publisher ID or a canonical MediaMetadata URI ID.
+    // It rejects stale owner epochs, short internal IDs such as 93 and conflicting IDs.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
         if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
-        return NativeCurrentSong.publicTrackIdForUi(state.song.metadataPublisherTrackId);
+        return NativeCurrentSong.publicTrackIdForUi(state.publicTrackId());
     }
 
     /** Status/action-only ID tied to the already displayed revision. */
