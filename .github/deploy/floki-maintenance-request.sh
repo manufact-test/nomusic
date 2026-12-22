@@ -39,7 +39,7 @@ VERIFY_ARTIFACT=17596247528
 VERIFY_ARTIFACT_NAME="celikom-a1-497-24025637-exact-unpublished-ota-metadata"
 VERIFY_ARTIFACT_SIZE=465
 VERIFY_ARTIFACT_SHA="02c28448ced9290643bb136c4fbc4d648e9fc62f0c6c440171a794a2db581999"
-ROOT_CONSUMER_SHA="bd50e48ff01b521ba05685169705afe0f0fe5c1a960a45a77e771c9c2f920b90"
+ROOT_CONSUMER_SHA="ca6210d3700b5c35a7ecf4387a15f07bcc207b10c32a0941aa16e151902f0626"
 SPOOL=Path("/srv/celikom/ci-runner/runner/celikom-a1-497-spool")
 RECEIPTS=SPOOL/"receipts"
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
@@ -243,7 +243,8 @@ with tempfile.TemporaryDirectory(prefix="celikom-a1-497-1009-root-",dir="/root")
     consumer_sha=hashlib.sha256(consumer_source).hexdigest()
     need(consumer_sha==ROOT_CONSUMER_SHA
          and b'BASELINE_VERSION_CODE=24025630' in consumer_source
-         and b'MIN_PROMOTION_VERSION_CODE=24025637' in consumer_source,
+         and b'MIN_PROMOTION_VERSION_CODE=24025637' in consumer_source
+         and b'APPROVAL_BRANCH="feature/android-main-update-center-20261220"' in consumer_source,
          "ROOT_CONSUMER_SOURCE_IDENTITY")
     compile(consumer_source.decode("utf-8"),str(CONSUMER),"exec")
     old_info=CONSUMER.lstat()
