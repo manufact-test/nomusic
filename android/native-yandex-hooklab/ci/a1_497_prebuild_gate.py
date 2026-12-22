@@ -36,10 +36,10 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-506: customer-facing 100.9 maps to Android versionCode 24025637.
+    # A1-506: customer-facing 100.10 maps to Android versionCode 24025638.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025637":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025638":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -66,7 +66,7 @@ def main():
     assert '(A1_496_BRANCH, 24025631),' in builder
     assert '(A1_496_BRANCH, 24025632),' in builder
     assert '(A1_496_BRANCH, 24025633),' in builder
-    assert '(A1_502_MAIN_BRANCH, 24025637),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025638),' in builder
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -77,14 +77,14 @@ def main():
     assert '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' in updater
     panel=(ROOT/J/"NativeCelikomWebPanel.java").read_text()
     assert '-webkit-tap-highlight-color: transparent !important;' in panel
-    assert 'isPublicYandexTrackId' in panel
+    assert 'windowPresence.publisherForStatus(' in panel
     if len(sys.argv)>1:
         folder=Path(sys.argv[1])
         folder.mkdir(parents=True,exist_ok=True)
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025637,
+               "candidate_versionCode":24025638,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
