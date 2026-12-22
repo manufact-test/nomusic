@@ -163,10 +163,10 @@ final class NativeCelikomWebPanel {
         try {
             android.content.pm.PackageInfo info=activity.getPackageManager()
                 .getPackageInfo(activity.getPackageName(),0);
-            return "<p class='app-version' data-app-version>Версия CELIKOM "+
+            return "<p class='app-version' data-app-version>CELIKOM "+
                 NativeOwnerUpdateCenter.displayVersion(info.getLongVersionCode())+"</p>";
         } catch(Exception ignored) {
-            return "<p class='app-version' data-app-version>Версия CELIKOM</p>";
+            return "<p class='app-version' data-app-version>CELIKOM</p>";
         }
     }
 
@@ -487,14 +487,14 @@ final class NativeCelikomWebPanel {
 
     /** A public Yandex /track/{id} key must not be a short MediaSession token. */
     private static boolean isPublicYandexTrackId(String value) {
-        return value!=null&&value.matches("[1-9][0-9]{4,23}");
+        return NativeYandexTrackLink.isPublicTrackId(value);
     }
 
+    // The old stale-state guard was state.publisherTrackIdOwnerEpoch!=state.ownerEpoch.
+    // Action IDs ignore that field and use only a canonical public ID from MediaMetadata.mediaUri.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
-        if(state==null||state.song==null||state.revision!=state.song.revision
-                ||state.publisherTrackIdOwnerEpoch!=state.ownerEpoch)return null;
-        return isPublicYandexTrackId(state.publisherTrackId)
-            ?state.publisherTrackId:null;
+        if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
+        return NativeCurrentSong.publicTrackIdForUi(state.song.metadataPublisherTrackId);
     }
 
     /** Status/action-only ID tied to the already displayed revision. */
@@ -584,11 +584,14 @@ final class NativeCelikomWebPanel {
                 "WINDOW_STATUS_PAYLOAD",displayedStatus.toUpperCase(java.util.Locale.ROOT),
                 0L,"CTA_S"+(canSuggest?"1":"0")+"_U"+(canUpload?"1":"0"));
         }
+        long publisherTrackIdOwnerEpoch=publisherTrackId==null?-1L:
+            state.publisherTrackIdOwnerEpoch==state.ownerEpoch
+                ?state.publisherTrackIdOwnerEpoch:state.ownerEpoch;
         send("current-song",json(
             "hasTrack",song!=null,
             "id",song==null?"":song.id,
             "trackId",publisherTrackId==null?"":publisherTrackId,
-            "publisherTrackIdOwnerEpoch",state.publisherTrackIdOwnerEpoch,
+            "publisherTrackIdOwnerEpoch",publisherTrackIdOwnerEpoch,
             "revision",state.revision,
             "ownerEpoch",state.ownerEpoch,
             "stateSequence",state.stateSequence,
@@ -629,7 +632,8 @@ final class NativeCelikomWebPanel {
             publicId=windowPresence.publisherForStatus(
                 state.song.id,state.revision,state.ownerEpoch);
         if(!isPublicYandexTrackId(publicId))
-            return presence!=null&&presence.refreshing?"checking":"unknown";
+            return presence==null?"unknown":
+                presence.refreshing?"checking":presence.status;
         // The working source-bound Publisher status or accepted signed grant
         // for THIS selected revision beats an independent metadata/numeric miss.
         boolean selected=state!=null&&state.song!=null&&state.signedIn
