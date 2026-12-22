@@ -381,7 +381,7 @@ final class NativeCurrentSong {
 
     static final class State {
         final Snapshot song;
-        final String publisherTrackId;
+        final String publisherTrackId,uiActionPublisherTrackId;
         final String versionStatus, versionFailure, connectionStatus, playbackStatus;
         final boolean signedIn,versionStatusRefreshing,sessionSuspended;
         final long revision,ownerEpoch,stateSequence,publisherTrackIdOwnerEpoch;
@@ -412,8 +412,19 @@ final class NativeCurrentSong {
                 String connectionStatus,String playbackStatus,boolean signedIn,
                 boolean versionStatusRefreshing,long revision,long ownerEpoch,
                 long stateSequence,long publisherTrackIdOwnerEpoch,boolean sessionSuspended) {
+            this(song,publisherTrackId,versionStatus,versionFailure,connectionStatus,
+                playbackStatus,signedIn,versionStatusRefreshing,revision,ownerEpoch,
+                stateSequence,publisherTrackIdOwnerEpoch,sessionSuspended,null);
+        }
+
+        State(Snapshot song,String publisherTrackId,String versionStatus,String versionFailure,
+                String connectionStatus,String playbackStatus,boolean signedIn,
+                boolean versionStatusRefreshing,long revision,long ownerEpoch,
+                long stateSequence,long publisherTrackIdOwnerEpoch,boolean sessionSuspended,
+                String uiActionPublisherTrackId) {
             this.song=song;
             this.publisherTrackId=publisherTrackId;
+            this.uiActionPublisherTrackId=uiActionPublisherTrackId;
             this.versionStatus=versionStatus;
             this.versionFailure=versionFailure;
             this.connectionStatus=connectionStatus;
@@ -435,6 +446,18 @@ final class NativeCurrentSong {
                 song.metadataPublisherTrackId);
             if(exact!=null&&metadata!=null&&!exact.equals(metadata))return null;
             return exact!=null?exact:metadata;
+        }
+
+        /** UI/admin ID may use the exact FileInfo request argument; audio identity stays strict. */
+        String uiActionPublicTrackId() {
+            if(song==null||revision!=song.revision)return null;
+            String exact=publisherTrackId!=null&&publisherTrackIdOwnerEpoch==ownerEpoch
+                ?NativeYandexTrackLink.publicTrackId(publisherTrackId):null;
+            String metadata=NativeYandexTrackLink.publicTrackId(song.metadataPublisherTrackId);
+            if(exact!=null&&metadata!=null&&!exact.equals(metadata))return null;
+            if(exact!=null)return exact;
+            if(metadata!=null)return metadata;
+            return NativeYandexTrackLink.publicTrackId(uiActionPublisherTrackId);
         }
 
         boolean hasPublisherIdentity() {
@@ -533,6 +556,12 @@ final class NativeCurrentSong {
     private long publisherTrackIdRevision=-1L;
     private long publisherTrackIdOwnerEpoch=-1L;
 
+    // UI/admin-only FileInfo request ID. Never consumed by audio grants or source routing.
+    private String uiActionPublisherTrackId;
+    private long uiActionPublisherTrackIdRevision=-1L;
+    private long uiActionPublisherTrackIdOwnerEpoch=-1L;
+    private boolean uiActionPublisherTrackIdConflicted;
+
     void observe(Metadata metadata) {
         observe(metadata,false);
     }
@@ -547,6 +576,7 @@ final class NativeCurrentSong {
         synchronized(this) {
             if(metadata==null) {
                 if(current!=null||!"unknown".equals(playbackStatus)||publisherTrackId!=null
+                        ||uiActionPublisherTrackId!=null||uiActionPublisherTrackIdConflicted
                         ||sessionSuspended) {
                     current=null;
                     playbackStatus="unknown";
@@ -556,6 +586,7 @@ final class NativeCurrentSong {
                     sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
+                    clearUiActionPublisherTrackIdLocked();
                     revision++;
                     changed=true;
                 }
@@ -581,6 +612,7 @@ final class NativeCurrentSong {
                     if(forceNewSession)sessionSuspended=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
+                    clearUiActionPublisherTrackIdLocked();
                     changed=true;
                 }
             }
@@ -602,9 +634,13 @@ final class NativeCurrentSong {
                 &&publisherTrackIdOwnerEpoch==ownerEpoch;
         String exactPublisherId=exactPublisherTrackId?publisherTrackId:null;
         long exactPublisherOwnerEpoch=exactPublisherTrackId?publisherTrackIdOwnerEpoch:-1L;
+        String uiActionId=current!=null
+                &&uiActionPublisherTrackIdRevision==current.revision
+                &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch
+                &&!uiActionPublisherTrackIdConflicted?uiActionPublisherTrackId:null;
         return new State(current,exactPublisherId,versionStatus,versionFailure,
             connectionStatus,playbackStatus,signedIn,versionStatusRefreshing,revision,
-            ownerEpoch,stateSequence,exactPublisherOwnerEpoch,sessionSuspended);
+            ownerEpoch,stateSequence,exactPublisherOwnerEpoch,sessionSuspended,uiActionId);
     }
 
     synchronized boolean same(Snapshot pinned,boolean requiresDuration) {
@@ -628,6 +664,49 @@ final class NativeCurrentSong {
         }
         if(changed)publish();
         return true;
+    }
+
+    /**
+     * Store the public ID from the original FileInfo API request for UI/admin actions only.
+     * The selected MediaSession snapshot and owner epoch pin it; the strict audio join is
+     * deliberately untouched and this ID never grants audio admission.
+     */
+    boolean setUiActionPublisherTrackId(Snapshot pinned,String fileInfoTrackId,long ownerEpoch) {
+        String publicId=NativeYandexTrackLink.publicTrackId(fileInfoTrackId);
+        if(pinned==null||ownerEpoch<0L||publicId==null)return false;
+        boolean changed=false,accepted=false;
+        synchronized(this) {
+            if(this.ownerEpoch!=ownerEpoch||!matchesCurrentSnapshotLocked(pinned))return false;
+            String exact=publisherTrackIdRevision==pinned.revision
+                    &&publisherTrackIdOwnerEpoch==ownerEpoch
+                ?NativeYandexTrackLink.publicTrackId(publisherTrackId):null;
+            String metadata=NativeYandexTrackLink.publicTrackId(current.metadataPublisherTrackId);
+            if((exact!=null&&!exact.equals(publicId))
+                    ||(metadata!=null&&!metadata.equals(publicId)))return false;
+            if(uiActionPublisherTrackIdConflicted
+                    &&uiActionPublisherTrackIdRevision==pinned.revision
+                    &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch)return false;
+            if(uiActionPublisherTrackId!=null
+                    &&uiActionPublisherTrackIdRevision==pinned.revision
+                    &&uiActionPublisherTrackIdOwnerEpoch==ownerEpoch
+                    &&!uiActionPublisherTrackId.equals(publicId)) {
+                uiActionPublisherTrackId=null;
+                uiActionPublisherTrackIdConflicted=true;
+                changed=true;
+            } else {
+                changed=!Objects.equals(uiActionPublisherTrackId,publicId)
+                    ||uiActionPublisherTrackIdRevision!=pinned.revision
+                    ||uiActionPublisherTrackIdOwnerEpoch!=ownerEpoch
+                    ||uiActionPublisherTrackIdConflicted;
+                uiActionPublisherTrackId=publicId;
+                uiActionPublisherTrackIdRevision=pinned.revision;
+                uiActionPublisherTrackIdOwnerEpoch=ownerEpoch;
+                uiActionPublisherTrackIdConflicted=false;
+                accepted=true;
+            }
+        }
+        if(changed)publish();
+        return accepted;
     }
 
     /** Roll back only the exact ID/revision/owner tuple after a failed post-bind recheck. */
@@ -658,13 +737,19 @@ final class NativeCurrentSong {
         return publisherTrackIdRevision==metadataRevision?publisherTrackId:null;
     }
 
-    /** Drop a captured publisher ID when the owner session generation changes. */
+    /** Drop captured public IDs when the owner session generation changes. */
     void invalidatePublisherTrackIdForOwnerEpoch(long currentOwnerEpoch) {
         boolean changed=false;
         synchronized(this) {
             if(publisherTrackId!=null
                     &&(currentOwnerEpoch<0L||publisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
                 clearPublisherTrackIdLocked();
+                changed=true;
+            }
+            if((uiActionPublisherTrackId!=null||uiActionPublisherTrackIdConflicted)
+                    &&(currentOwnerEpoch<0L
+                        ||uiActionPublisherTrackIdOwnerEpoch!=currentOwnerEpoch)) {
+                clearUiActionPublisherTrackIdLocked();
                 changed=true;
             }
         }
@@ -705,6 +790,13 @@ final class NativeCurrentSong {
         publisherTrackId=null;
         publisherTrackIdRevision=-1L;
         publisherTrackIdOwnerEpoch=-1L;
+    }
+
+    private void clearUiActionPublisherTrackIdLocked() {
+        uiActionPublisherTrackId=null;
+        uiActionPublisherTrackIdRevision=-1L;
+        uiActionPublisherTrackIdOwnerEpoch=-1L;
+        uiActionPublisherTrackIdConflicted=false;
     }
 
     /** Record positive presence only after the existing signed grant was accepted. */
@@ -942,6 +1034,7 @@ final class NativeCurrentSong {
             if(ownerEpoch!=value) {
                 ownerEpoch=value;
                 clearPublisherTrackIdLocked();
+                clearUiActionPublisherTrackIdLocked();
                 clearSignedGrantApprovalLocked();
                 versionStatus="unknown";
                 versionFailure="";
@@ -963,6 +1056,7 @@ final class NativeCurrentSong {
                     versionStatusRefreshing=false;
                     clearSignedGrantApprovalLocked();
                     clearPublisherTrackIdLocked();
+                    clearUiActionPublisherTrackIdLocked();
                 }
                 changed=true;
             }

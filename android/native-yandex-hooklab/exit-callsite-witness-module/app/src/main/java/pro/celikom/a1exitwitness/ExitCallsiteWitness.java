@@ -6084,8 +6084,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             requestMetadataCallbackSequence=metadataCallbackSequence==null
                 ?0L:metadataCallbackSequence.longValue();
         }
-        // This FileInfo proxy boundary has no exact next-song prefetch provenance.
-        // Keep prefetchProven=false, but do not interpret that as proof of current source.
+        // This FileInfo request carries the public Yandex ID. The UI-only handoff below
+        // pins it to the same selected MediaSession snapshot/owner epoch; audio still uses
+        // the unchanged strict source join and does not consume this UI field.
         long capturedAtMs=android.os.SystemClock.elapsedRealtime();
         NativeCurrentSong.PublisherFileInfoRevisionCorrelation.Request recorded=
             recentFileInfoRequests.recordAndGet(digest,id,requestSession,ownerEpoch,
@@ -6115,6 +6116,21 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Pass the exact object created above. Stage B must not reconstruct it
         // from the raw ID or correlate it by a callback-time window.
         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded);
+        boolean currentRequestSession;
+        synchronized(customerMediaSessionLock) {
+            currentRequestSession=requestSession!=null
+                &&currentCustomerMediaSession==requestSession;
+        }
+        boolean uiActionIdBound=requestSong!=null&&currentRequestSession
+            &&recorded.songRevision==requestSong.revision
+            &&recorded.ownerEpoch==ownerEpoch&&!recorded.prefetchProven
+            &&CURRENT_CUSTOMER_SONG.setUiActionPublisherTrackId(
+                requestSong,recorded.publisherTrackId,ownerEpoch);
+        emit("CUSTOMER_CURRENT_SONG","FILEINFO_UI_ACTION_ID",
+            uiActionIdBound?"BOUND_CURRENT_SESSION_REVISION":
+                requestSong==null?"NO_CURRENT_SESSION_SNAPSHOT":
+                !currentRequestSession?"SESSION_CHANGED":
+                recorded.prefetchProven?"KNOWN_PREFETCH":"REJECTED_OR_CONFLICT");
         boolean bound=bindPendingFileInfoRequestTrackId(
             requestSong,requestSession,null,recorded.sequence);
         if(bound)scheduleCustomerSongVersionStatusRefresh(false);

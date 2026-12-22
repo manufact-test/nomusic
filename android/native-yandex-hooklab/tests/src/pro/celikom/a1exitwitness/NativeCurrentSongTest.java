@@ -133,6 +133,60 @@ public final class NativeCurrentSongTest {
                 &&orderedNewOwner.revision==orderedRevision,
             "owner epoch change invalidates old Publisher Track ID without changing song revision");
 
+        NativeCurrentSong uiActionState=new NativeCurrentSong();
+        uiActionState.setOwnerEpoch(51L);
+        uiActionState.observe(NativeCurrentSong.Metadata.from(
+            "93",null,182000L,"Song UI","Artist UI","Album UI"));
+        uiActionState.setSignedIn(true);
+        NativeCurrentSong.Snapshot uiActionSong=uiActionState.snapshot();
+        check(uiActionState.setUiActionPublisherTrackId(
+                uiActionSong,"9876543210123",51L),
+            "FileInfo public ID is captured for UI/admin on the exact current MediaSession revision");
+        check("9876543210123".equals(uiActionState.state().uiActionPublicTrackId())
+                &&uiActionState.state().publicTrackId()==null
+                &&uiActionState.publisherTrackIdForRevision(uiActionSong.revision,51L)==null,
+            "UI/admin ID is available to the panel but never becomes strict audio Publisher Track ID");
+        check(!uiActionState.setUiActionPublisherTrackId(uiActionSong,"93",51L)
+                &&"9876543210123".equals(uiActionState.state().uiActionPublicTrackId()),
+            "internal MediaSession ID 93 is rejected and cannot replace the public UI ID");
+        uiActionState.observe(NativeCurrentSong.Metadata.from(
+            "94",null,182000L,"Song UI next","Artist UI","Album UI"));
+        check(uiActionState.state().uiActionPublicTrackId()==null
+                &&!uiActionState.setUiActionPublisherTrackId(
+                    uiActionSong,"1111111111111",51L),
+            "late FileInfo ID from the previous song cannot affect the next revision");
+        NativeCurrentSong.Snapshot uiActionNext=uiActionState.snapshot();
+        check(uiActionState.setUiActionPublisherTrackId(
+                uiActionNext,"1111111111111",51L)
+                &&"1111111111111".equals(uiActionState.state().uiActionPublicTrackId()),
+            "the next song receives only its own FileInfo public ID");
+        uiActionState.setOwnerEpoch(52L);
+        check(uiActionState.state().uiActionPublicTrackId()==null,
+            "owner epoch change clears the UI/admin FileInfo ID");
+
+        NativeCurrentSong uiConflictState=new NativeCurrentSong();
+        uiConflictState.setOwnerEpoch(61L);
+        uiConflictState.observe(NativeCurrentSong.Metadata.from(
+            "95",null,182000L,"Song conflict","Artist","Album"));
+        NativeCurrentSong.Snapshot uiConflictSong=uiConflictState.snapshot();
+        check(uiConflictState.setUiActionPublisherTrackId(
+                uiConflictSong,"2222222222222",61L)
+                &&!uiConflictState.setUiActionPublisherTrackId(
+                    uiConflictSong,"3333333333333",61L)
+                &&uiConflictState.state().uiActionPublicTrackId()==null,
+            "conflicting FileInfo IDs for one song revision fail closed");
+
+        NativeCurrentSong uiUriState=new NativeCurrentSong();
+        uiUriState.setOwnerEpoch(71L);
+        uiUriState.observe(NativeCurrentSong.Metadata.from(
+            "96","https://music.yandex.ru/track/4444444",182000L,
+            "Song URI","Artist","Album"));
+        NativeCurrentSong.Snapshot uiUriSong=uiUriState.snapshot();
+        check(!uiUriState.setUiActionPublisherTrackId(
+                uiUriSong,"5555555555555",71L)
+                &&"4444444".equals(uiUriState.state().uiActionPublicTrackId()),
+            "FileInfo UI ID cannot override a conflicting canonical Yandex URI ID");
+
         NativeCurrentSong.Metadata first=NativeCurrentSong.Metadata.from(
             "12345",null,182000L,"Song A","Artist A","Album A");
         check(first!=null&&first.metadataPublisherTrackId==null,

@@ -58,6 +58,13 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("requestCallbackSequence", capture)
         self.assertIn("requestMetadataCallbackSequence", capture)
         self.assertIn("STAGE_B_AUDIO.onPublisherAnnotatedTrackId(recorded)", capture)
+        self.assertIn("CURRENT_CUSTOMER_SONG.setUiActionPublisherTrackId(", capture)
+        self.assertIn("recorded.publisherTrackId", capture)
+        self.assertIn("currentCustomerMediaSession==requestSession", capture)
+        self.assertIn("recorded.songRevision==requestSong.revision", capture)
+        self.assertIn("recorded.ownerEpoch==ownerEpoch", capture)
+        self.assertIn("!recorded.prefetchProven", capture)
+        self.assertLess(capture.index("setUiActionPublisherTrackId"), capture.index("bindPendingFileInfoRequestTrackId"))
         self.assertRegex(capture, r"bindPendingFileInfoRequestTrackId\(\s*requestSong,requestSession,null,recorded.sequence\)")
         self.assertNotIn("publisherTrackId.equals(current.id)", EXIT)
         binding = EXIT.split(
@@ -108,7 +115,7 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("fileInfoRequestRevision.forPublisherTrackId(trackId)", OWNER)
         self.assertNotIn("bridge.currentPublisherTrackIdForUi()", helper)
 
-    def test_legacy_audio_uses_publisher_but_window_uses_displayed_song_id(self):
+    def test_audio_identity_stays_strict_but_window_uses_ui_action_public_id(self):
         status = self.status_method()
         self.assertIn("control.currentPublisherTrackIdForRevision(pinned.revision)", status)
         self.assertIn('track_id="+publisherTrackId', status)
@@ -116,7 +123,9 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         panel = self.panel_method()
         self.assertIn("publisherTrackIdForState(state)", panel)
         self.assertNotIn("control.currentPublisherTrackIdForRevision(song.revision)", panel)
-        self.assertIn("NativeCurrentSong.publicTrackIdForUi(state.publicTrackId())", PANEL)
+        self.assertIn("state.uiActionPublicTrackId()", PANEL)
+        self.assertIn("String uiActionPublicTrackId()", SONG)
+        self.assertIn("NativeYandexTrackLink.publicTrackId(fileInfoTrackId)", SONG)
         self.assertIn("publisherTrackIdOwnerEpoch==ownerEpoch", SONG)
         self.assertIn("windowPresence.observe(song==null?null:song.id,publisherTrackId", panel)
         self.assertNotIn("control.hasFreshFileInfoGrant(publisherTrackId,song.revision)", panel)
@@ -131,11 +140,14 @@ class A1392FileInfoPublisherIdStatusButtonsTests(unittest.TestCase):
         self.assertIn("publisherTrackIdOwnerEpoch", PANEL)
         self.assertIn("currentSongState.id", PANEL)
         self.assertNotIn('text("[data-track-id]"', PANEL)
-        self.assertIn("final String publisherTrackId;", SONG)
+        self.assertIn("final String publisherTrackId,uiActionPublisherTrackId;", SONG)
         self.assertIn("publisherTrackIdRevision", SONG)
+        self.assertIn("uiActionPublisherTrackIdRevision", SONG)
+        self.assertIn("UI/admin ID is available to the panel but never becomes strict audio Publisher Track ID", CURRENT_TEST)
 
     def test_stale_revision_owner_epoch_and_logout_clear_the_publisher_id(self):
         self.assertIn("clearPublisherTrackIdLocked();", SONG)
+        self.assertIn("clearUiActionPublisherTrackIdLocked();", SONG)
         self.assertIn("invalidatePublisherTrackIdForOwnerEpoch", EXIT)
         self.assertIn("publisherTrackIdOwnerEpoch!=ownerEpoch", SONG)
         self.assertIn("logout clears the current publisher ID", CURRENT_TEST)
