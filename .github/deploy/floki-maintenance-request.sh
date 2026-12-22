@@ -236,6 +236,23 @@ with tempfile.TemporaryDirectory(prefix="celikom-a1-497-1009-root-",dir="/root")
     need(any(line.startswith(APK_SHA+"  ") for line in sums),"BUILD_SHA256SUMS")
     apk=build_files[APK_NAME]
     need(apk.is_file() and apk.stat().st_size==APK_SIZE,"APK_TEMP_FILE")
+    main_ref=api_json("/git/ref/heads/main")
+    expected_main=(main_ref.get("object") or {}).get("sha")
+    need(re.fullmatch(r"[a-f0-9]{40}",str(expected_main)) is not None,
+         "GITHUB_MAIN_REF_INVALID")
+    sync_env=os.environ.copy()
+    sync_env.pop("CELIKOM_A1_GH_READ_TOKEN",None)
+    sync=subprocess.run(["/usr/bin/systemctl","start","celikom-mirror-sync.service"],
+        capture_output=True,text=True,timeout=240,env=sync_env)
+    need(sync.returncode==0,"MIRROR_SYNC_FAILED")
+    mirror_head=subprocess.run([
+        "/usr/bin/git","-c","safe.directory="+str(MIRROR),
+        "--git-dir="+str(MIRROR),"rev-parse","refs/heads/main"
+    ],capture_output=True,text=True,timeout=30,env=sync_env)
+    need(mirror_head.returncode==0 and mirror_head.stdout.strip()==expected_main,
+         "MIRROR_MAIN_NOT_CURRENT")
+    print("A1_497_ROOT_GITHUB_MIRROR_SYNCED",expected_main)
+
     approval=json.loads(git_show(ROOT_APPROVAL))
     need(approval.get("schema")==1 and approval.get("channel")=="stable"
          and approval.get("approved") is None,"OLD_APPROVAL_MARKER_NOT_RETIRED")
