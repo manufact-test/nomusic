@@ -177,7 +177,7 @@ class A1ReleaseTests(unittest.TestCase):
             def __init__(self,approval,request=None,parents=None):
                 self.approval=approval
                 self.request=request if request is not None else requested
-                self.parents=parents if parents is not None else [approval.BASELINE_SOURCE_COMMIT]
+                self.parents=parents if parents is not None else [root.BASELINE_SOURCE_COMMIT]
             def open(self,request,timeout=0):
                 url=request.full_url
                 if url.endswith("/approvals"):result=self.approval
