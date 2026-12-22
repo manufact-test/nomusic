@@ -160,8 +160,7 @@ public final class NativeCelikomNotification implements NativeCurrentSong.Observ
         if(!active||!permissionGranted())return;
         NativeOwnerControlPlane owner=currentOwner();
         boolean session=state.signedIn&&owner!=null&&owner.hasSession();
-        String exact=NativeCurrentSong.publicTrackIdForUi(
-            state.song.metadataPublisherTrackId);
+        String exact=NativeCurrentSong.publicTrackIdForUi(state.song.metadataPublisherTrackId);
         catalogue.observe(state.song.id,exact,state.song.revision,state.ownerEpoch,
             session,state.song.title,state.song.artist,state.song.album,
             state.song.durationMs);
