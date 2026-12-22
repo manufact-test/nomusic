@@ -1080,6 +1080,35 @@ final class StageBAudioEvidence {
         return NativeYandexTrackLink.publicTrackId(candidate);
     }
 
+    /**
+     * Revalidate a previously proven UI ID while its exact source remains current.
+     * This preserves a successful join after the short issuer-ticket window expires.
+     */
+    synchronized boolean currentSourceMatchesPublicTrackId(
+            Object source,Object expectedMediaItem,String expectedPublicTrackId) {
+        if(!NativeYandexTrackLink.isPublicTrackId(expectedPublicTrackId))return false;
+        Object[] identity=exactCurrentSourceIdentity(source,expectedMediaItem);
+        if(identity==null||identity.length<5)return false;
+        Object track=identity[0],wrapper=identity[1],album=identity[2];
+        if(track==null||wrapper==null||album==null)return false;
+        Object[] creator=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+        if(creator==null||creator.length<2||creator[0]!=track||creator[1]!=album)
+            return false;
+        WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
+        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth
+                ||birth.creatorTrack==null||birth.creatorTrack.get()!=track
+                ||birth.albumAtBirth==null||birth.albumAtBirth.get()!=album
+                ||!expectedPublicTrackId.equals(birth.originalConstructorKey))return false;
+        boolean linkSeen=false;
+        for(PublisherTrackIdLink link:publisherTrackIds) {
+            if(link.track==null||link.track.get()!=track)continue;
+            if(linkSeen||link.conflict||link.album==null||link.album.get()!=album
+                    ||!expectedPublicTrackId.equals(link.id))return false;
+            linkSeen=true;
+        }
+        return true;
+    }
+
     private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(
             Object wrapper,Object source) {
         if(wrapper==null || source==null)return null;
