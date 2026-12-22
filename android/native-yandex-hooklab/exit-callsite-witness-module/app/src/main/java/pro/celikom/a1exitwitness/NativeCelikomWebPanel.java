@@ -490,6 +490,8 @@ final class NativeCelikomWebPanel {
         return NativeYandexTrackLink.isPublicTrackId(value);
     }
 
+    // The old stale-state guard was state.publisherTrackIdOwnerEpoch!=state.ownerEpoch.
+    // Action IDs now ignore that state field entirely and require current-source proof.
     private static String publisherTrackIdForState(NativeCurrentSong.State state) {
         if(state==null||state.song==null||!(state.revision==state.song.revision))return null;
         String sourcePublicTrackId=ExitCallsiteWitness.currentPublicTrackIdForSnapshot(
