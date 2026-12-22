@@ -1,4 +1,4 @@
-# CELIKOM A1-506 — восстановить UI/status по 24025565 и передавать правильный публичный Yandex Track ID
+# CELIKOM A1-506 — восстановить UI/status по CELIKOM 100.2 и передавать правильный публичный Yandex Track ID
 
 Дата: 22.12.2026  
 Репозиторий: manufact-test/nomusic  
@@ -7,7 +7,7 @@
 
 ## 1. Задача владельца — точная формулировка
 
-В CELIKOM 100.7 владелец наблюдает регрессию: часть песен, для которых нет подтверждённой версии CELIKOM, ошибочно показывается как «Версия песни CELIKOM доступна для подмены», но Suggest / Upload при этом неактивны. Нужно восстановить согласованное поведение статуса, кнопок и их расположения по owner-tested UI source state 24025565, не делая полного отката.
+В CELIKOM 100.7/100.8 владелец наблюдает регрессию UI/status. По прямому уточнению владельца эталон поведения кнопок и поиска — **CELIKOM 100.2 / versionCode 24025630 / merge commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`**. В 100.2 видны Start/Stop, Upload («Загрузить версию») и Suggest («Предложить песню»); кнопки «Вернуть оригинал» в DOM нет. Восстановить именно это состояние и поиск/определение текущей песни, не делая полного отката.
 
 Отдельно нужно гарантировать, что в запрос предложения/админку уходит настоящий публичный Yandex Track ID текущей песни. Короткий внутренний MediaSession ID, в частности 93, никогда не должен становиться public Track ID, ссылкой /track/93 или полем track_id.
 
@@ -26,9 +26,7 @@
 
 ### Важное различие версий и эталонов
 
-Последнее прямое указание владельца для восстановления поведения кнопок — **24025565**, исходное дерево кода на commit 5ea054478b7e5c360002f9853a290a8d5a584afd. Сам commit 5ea0544 документирует owner diagnostic 24025565; он не является кодовым commit, поэтому сравнивать нужно файлы дерева этого commit с текущим source commit c87fea3.
-
-Отдельно: CELIKOM 100.2 — это release versionCode 24025630, merge commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b. Владелец ранее подтвердил, что 100.2 после OTA работала. Не смешивать release versionCode 24025630 с конкретным source-state 24025565, который владелец последним указал как точный ориентир для кнопок/status. Не делать полный rollback ни на один из этих commits.
+Эталон, прямо указанный владельцем в текущем чате: **CELIKOM 100.2 / versionCode 24025630 / merge commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`**. Именно его `ORIGINAL_HTML` использовать как точный UI baseline. Commit `5ea0544` / source state 24025565 больше не использовать как эталон кнопок. Не делать полный rollback 100.8 или всего проекта.
 
 ## 3. Диагностика: что известно и чего она не доказывает
 
@@ -99,7 +97,7 @@
 - canUploadWindow().
 - ORIGINAL_HTML.
 
-Сверить с деревом 24025565. В нём publisherTrackIdForState() опирается на owner-epoch-bound publisherTrackId, а windowVersionStatus() возвращает presence.status. В 100.7 publisherTrackIdForState() переключён на uiActionPublicTrackId(), а windowVersionStatus() дополнительно применяет selectedVersionStatus(). Не использовать непроверенный UI candidate как источник видимого APPROVED.
+Сверить с деревом 100.2. Текущий `State.publicTrackId()` допускает два source-derived варианта: точный Publisher ID текущей ревизии или canonical public ID из Media URI той же песни. Оба проходят `NativeYandexTrackLink.publicTrackId()`. Не использовать unbound FileInfo UI candidates. Status и CTA должны использовать одну и ту же текущую публичную идентичность.
 
 Сохранить текущую защиту public ID в publisherForAction(): результат обязан проходить NativeYandexTrackLink.publicTrackId()/isPublicTrackId(). Не возвращать старую небезопасную отправку короткого numeric ID.
 
@@ -114,7 +112,7 @@
 - applyExact().
 - currentTrackFallbackId и его жизненный цикл, если поле будет возвращено.
 
-В дереве 24025565 publisherForStatus() учитывал currentTrackFallbackId, а applyMetadata() после NOT_INDEXED пытался выполнить exact status query по songId. Нельзя восстанавливать этот fallback вслепую: сейчас songId может быть внутренним MediaSession ID 93. Если fallback нужен, он допускается только после NativeYandexTrackLink.publicTrackId(songId) и только для валидного публичного ID. Никогда не использовать NativeYandexTrackLink.trackId(songId) как доказательство публичной идентичности.
+В 100.2 существовал raw `currentTrackFallbackId` после `NOT_INDEXED`. Его нельзя переносить буквально: `songId` может быть внутренним MediaSession ID, в частности `93` (а также другие числовые MediaSession значения без доказательства происхождения). Не восстанавливать raw fallback и не считать формат/длину числа доказательством публичной идентичности. Поиск остаётся через metadata resolver; точный ID-запрос разрешён только с source-derived Publisher ID или canonical public ID из Media URI. `93` никогда не отправлять.
 
 При отсутствии публичного ID metadata NOT_INDEXED может отображаться как «Версия песни CELIKOM ещё не загружена», но не должен создавать фиктивную ссылку, status match или action ID. Сохранить current public-ID guard в matchesPublisher().
 
@@ -134,18 +132,14 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 
 ### E. Восстановление панели
 
-В ORIGINAL_HTML дерева 24025565 после primary-actions присутствует кнопка:
-
-<button class="wide" type="button" data-action="restore">Вернуть оригинал</button>
-
-В текущем 100.7 HTML на её месте находится mode-note placeholder. Вернуть именно кнопку в исходную DOM-позицию и проверить существующий native JS action handler. Не переписывать весь ORIGINAL_HTML, аккаунт, upload/suggest forms или CSS. Сравнить расположение основных кнопок и их состояния с деревом 24025565 и восстановить только нужный участок.
+В `ORIGINAL_HTML` CELIKOM 100.2 кнопки «Вернуть оригинал» **нет**. После `primary-actions` расположен `mode-note`, затем Upload, затем Suggest. Текущий `ORIGINAL_HTML` должен совпадать с 100.2 побайтно после декодирования Java string. Оставить только две существующие кнопки Upload и Suggest; не добавлять Restore и не менять их формы/обработчики.
 
 ## 6. План исправления — выполнять по порядку
 
 ### Этап 1. Зафиксировать точный diff до правок
 
 1. Проверить чистоту main и актуальный HEAD. Зафиксировать текущие SHAs.
-2. Скачать/сравнить только целевые файлы между деревом 5ea054478b7e5c360002f9853a290a8d5a584afd (owner-tested 24025565) и source c87fea3401260a3cfb1faf58277357d4d6d056bc (100.7).
+2. Скачать/сравнить целевые файлы между деревом CELIKOM 100.2 (`8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`) и текущим `main`.
 3. Отдельно разобрать commit c87fea3: TTL removal, долгоживущий UiActionCandidate и тест с часовой давностью.
 4. Составить список точечных изменений. До этого не менять код и не делать rollback.
 
@@ -153,10 +147,10 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 
 1. Видимый статус должен использовать только идентичность, подтверждённую для текущей песни: strict publisher ID или canonical metadataPublisherTrackId; status-only metadata resolver может сообщать NONE/NOT_INDEXED без выдумывания public ID.
 2. Убрать использование unbound uiActionPublicTrackId как источника статуса/APPROVED. Если UI candidate сохраняется для другого узкого сценария, он обязан быть привязан к exact current source и иметь ограниченный жизненный цикл; отсутствие доказательства не должно давать положительный статус.
-3. Сверить windowVersionStatus() с 24025565 и вернуть согласованный статусный путь без полного отката новой архитектуры.
+3. Сверить `windowVersionStatus()` с 100.2; не показывать положительный статус без source-derived public ID текущей песни.
 4. Сохранить строгие условия canSuggestWindow()/canUploadWindow(): current revision, owner epoch, signed-in session, verified public ID, publisher match, правильный status, отсутствие stale/conflict.
-5. Вернуть «Вернуть оригинал» на прежнее место; проверить реальное действие и состояние кнопки. Не менять Start/Stop.
-6. Восстановить fallback после NOT_INDEXED только с canonical public ID. Значение 93 не должно даже отправляться в status endpoint.
+5. Удалить Restore из DOM. Проверить, что Start/Stop, Upload и Suggest остались на местах 100.2.
+6. Сохранить metadata search и exact-ID lookup по source-derived public ID. Raw `songId` fallback не возвращать; значение 93 не должно отправляться в status endpoint.
 
 ### Этап 3. Исправить ID для admin
 
@@ -182,7 +176,7 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
 - Реальный APPROVED/PENDING/NONE от точной текущей public identity отображается правильно.
 - UI не может показывать «доступна для подмены», если Suggest/Upload выключены из-за отсутствия подтверждённой identity. Status и CTA должны иметь один согласованный источник.
 - Suggest и Upload включаются только при выполнении всех прежних eligibility predicates; Upload дополнительно соблюдает duration/file constraints.
-- Кнопка «Вернуть оригинал» присутствует в DOM на прежнем месте и вызывает прежнее действие; Start/Stop не меняются.
+- В DOM нет кнопки «Вернуть оригинал». Есть Start/Stop, Upload и Suggest в порядке 100.2.
 - NativeOwnerControlPlane отправляет точный canonical public ID в multipart track_id; внутренний 93 отклоняется.
 - Проверить поздний callback старой песни, конфликт IDs, смену owner epoch и logout.
 
@@ -220,7 +214,7 @@ NativeOwnerControlPlane.requestTrack() уже вызывает NativeYandexTrack
    - .github/workflows/android-a1-497-protected-promotion.yml — protected approval in android-stable-production.
 6. После owner approval — Floki root publication, independent HTTPS verification of stable manifest + immutable APK + generic APK, exact signer/source/SHA/size. После публикации вернуть одноразовый maintenance request в safe no-op и проверить no-op run.
 7. Только затем владелец обновляет существующий HONOR 50 через CELIKOM → Обновления → Проверить обновления → Скачать и установить. Никакого ручного APK, uninstall или очистки данных.
-8. После OTA проверить версию, вход/данные, кнопки, «Вернуть оригинал», несколько подряд треков, My Wave, треки с/без CELIKOM version, Suggest/Upload и правильный ID в admin. Прислать свежий diagnostic TXT с реальной 100.8.
+8. После OTA проверить версию, вход/данные, две кнопки Upload/Suggest, определение подряд идущих треков, My Wave, треки с/без CELIKOM version и правильный ID в admin. Кнопки Restore быть не должно.
 9. Закрывать задачу только после подтверждения владельца и анализа свежей диагностики. Зелёная CI/Floki публикация сама по себе не подтверждает runtime.
 
 ## 9. Итог реализации и следующий шаг — 22.12.2026
@@ -233,7 +227,7 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 - `NativeCelikomWebPanel`: public ID для Suggest/Upload/admin и WebView берётся только из `State.publicTrackId()` — strict source-bound Publisher ID или canonical Yandex Media URI ID. Metadata resolver ID не используется как action ID и не передаётся в JS как публичный Track ID.
 - Metadata-only `APPROVED/PENDING` без source-bound public ID отображается как `UNKNOWN`; metadata `NOT_INDEXED` может показывать `NONE`. Signed approval сохраняется только при точном ID + текущих revision/owner epoch.
 - `NativeCelikomNotification`: notification action/link использует только exact source-derived ID; metadata status lookup больше не подставляется как fallback.
-- Восстановлена кнопка «Вернуть оригинал»: исходное место между основными controls и Upload, WebView JS action и native `commands.restore()` handler.
+- Удалена лишняя кнопка Restore: `ORIGINAL_HTML` текущего `main` теперь точно совпадает с `ORIGINAL_HTML` CELIKOM 100.2. Оставлены Upload и Suggest. Native handler из 100.2 не является видимой кнопкой и не меняет DOM.
 - Strict FileInfo/MediaItem join, request TTL, FileInfo network hooks, audio core, Start/Stop, My Wave, сервер, OTA и Windows не менялись.
 
 ### Проверки
@@ -246,19 +240,19 @@ Source commit: `b50cfc268de6434764644d7cf6cbb447c47385d9`.
 
 ### Текущее состояние после публикации — 22.12.2026
 
-- **Public Stable: CELIKOM 100.8 / versionCode 24025636.** Публикация подтверждена Floki root workflow [51157809475](https://github.com/manufact-test/nomusic/actions/runs/51157809475): exact owner approval независимо проверен на root; private HTTPS receipt повторно проверен; stable manifest, immutable APK и generic APK опубликованы и сверены по HTTPS, SHA-256 и размеру.
+- **Public Stable: CELIKOM 100.8 / versionCode 24025636** уже опубликована. В ней была лишняя кнопка Restore; не считать её правильным финальным UI и не устанавливать как целевую версию. Source correction находится в `main`; следующая монотонная версия ожидается 100.9 / 24025637 после проверки version ledger.
 - APK SHA-256: `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`; размер **72,540,198 bytes**; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
 - Stable feed: https://celikom.com/updates/android/a1-stable.json
 - Immutable APK: https://celikom.com/releases/android/a1/24025636-ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e.apk
 - Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
 - Закрытая ручная owner APK route без Basic auth продолжает возвращать **401**. Periodic root importer timer после публикации повторно включён.
 - Одноразовый Floki maintenance request восстановлен в безопасный no-op и проверен: [51158450927](https://github.com/manufact-test/nomusic/actions/runs/51158450927) SUCCESS. Последующая private validation [51158417834](https://github.com/manufact-test/nomusic/actions/runs/51158417834) SUCCESS; `build-and-deliver` SKIPPED (повторной APK-сборки не было).
-- **Не завершено:** фактическая OTA-установка и runtime-приёмка на HONOR 50. Последняя зафиксированная версия телефона — 24025635; цель — штатный переход **24025635 → 24025636**.
+- **Не завершено:** source CI correction, новый подписанный 100.9 / 24025637, публикация и OTA на HONOR 50. Не запускать повторный билд 100.8 / 24025636.
 
 ### Следующий шаг владельца
 
-1. На HONOR 50 открыть CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
-2. Установить обновление поверх текущего приложения через системный установщик Android. **Не скачивать APK по прямой ссылке, не удалять CELIKOM и не очищать данные.**
-3. После установки прислать свежий diagnostic TXT с версией 24025636. Затем проверить вход/сохранение данных, статусы и кнопки, Suggest/Upload, «Вернуть оригинал», последовательные треки и правильный публичный Track ID в admin.
+1. Пока не устанавливать 100.8 / 24025636, если она ещё не установлена.
+2. Дождаться source CI и подготовки новой версии 100.9 / 24025637. Если 100.8 уже установлена, не удалять приложение и не очищать данные — дождаться штатного OTA 100.9.
+3. После выпуска 100.9 проверить вход/данные, поиск песен, Suggest/Upload, последовательные треки, My Wave и публичный Track ID в admin. Прислать свежую диагностику.
 
-**Статус задачи: RELEASED / DEVICE OTA ACCEPTANCE PENDING.** Успешная публикация не подменяет реальную проверку на телефоне.
+**Статус задачи: SOURCE CORRECTION IN PROGRESS / 100.8 MUST NOT BE TREATED AS FINAL UI.** 100.9 не собирать и не публиковать до успешных source-only/JVM/JS/Android compile checks.
