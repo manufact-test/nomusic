@@ -56,6 +56,12 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertEqual(m["versionName"],"100.2")
         self.assertEqual(root.validate(m,proof),(24025630,"a"*64,proof["apk"]))
         self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025630,"a"*64))
+    def test_main_100_6_manifest_is_accepted_by_root_and_spool(self):
+        m,proof=fixture(24025634)
+        proof["source_branch"]="main"
+        self.assertEqual(m["versionName"],"100.6")
+        self.assertEqual(root.validate(m,proof),(24025634,"a"*64,proof["apk"]))
+        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025634,"a"*64))
     def test_retired_v24025624_cannot_enter_private_staging(self):
         m,proof=fixture()
         m["versionCode"]=24025624
