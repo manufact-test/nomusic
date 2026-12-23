@@ -285,6 +285,9 @@ class A1495(unittest.TestCase):
         a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
         a1513_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1513_trace_start)
         trace=trace[:a1513_trace_start]+trace[a1513_trace_end:]
+        trace=trace.replace(
+            "\n\n\n    private String descriptorConstructorTrackRelation(",
+            "\n\n    private String descriptorConstructorTrackRelation(",1)
         trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
         trace_start=trace.index("    static final class SourceSetterIdentity {")
         trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
