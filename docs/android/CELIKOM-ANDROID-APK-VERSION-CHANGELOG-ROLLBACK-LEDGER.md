@@ -1,4 +1,17 @@
-## A1-507 / 23.12.2026 — CELIKOM 100.10 / 24025638: 100.2 UI/status/song behavior restored in main; signed-candidate build requested
+## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.10 PUBLIC STABLE / HONOR 50 QA PENDING
+
+- **Public Stable: CELIKOM 100.10 / Android versionCode `24025638`**. Source commit `9b315242449eef9e60612139444c86eaab026708`; owner-signed build [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925) SUCCESS; APK SHA-256 `808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08`, size **72 540 198 bytes**; package `pro.celikom.yandex.nativeclonelab`, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- Exact independent APK verification [51195183249](https://github.com/manufact-test/nomusic/actions/runs/51195183249) PASS; isolated Floki stage [51195317520](https://github.com/manufact-test/nomusic/actions/runs/51195317520) PASS; root private HTTPS receipt [51195849431](https://github.com/manufact-test/nomusic/actions/runs/51195849431) PASS.
+- Protected owner approval [51196189598](https://github.com/manufact-test/nomusic/actions/runs/51196189598) attempt 2 SUCCESS; GitHub event confirms reviewer `manufact-test`, environment `android-stable-production`. Root publication [51274816975](https://github.com/manufact-test/nomusic/actions/runs/51274816975) SUCCESS; root verified approval, private HTTPS receipt, immutable APK, generic APK, stable manifest and restored active timer.
+- Maintenance cleanup [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) SUCCESS; `.github/deploy/floki-maintenance-request.sh` restored to harmless no-op.
+- Public manifest: https://celikom.com/updates/android/a1-stable.json. Immutable APK: https://celikom.com/releases/android/a1/24025638-808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08.apk. Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk.
+- Release intent: restore CELIKOM 100.2 / `24025630` UI, current-song detection, status and Upload/Suggest behavior. The separate canonical public Yandex Track ID correction for admin is deferred; do not claim it was fixed in 100.10.
+- **HONOR 50 installation and runtime acceptance are pending.** Install only via CELIKOM → Обновления → Проверить обновления → Скачать и установить. No manual APK, uninstall or data clear. Await fresh diagnostic TXT and owner feedback before accepting the behavior or making further changes.
+- Next versionCode must be strictly greater than `24025638`. Product code stays in `main`; protected approval branch is only a gate. Preserve MAIN/GOLD `24025620`, audio core, FileInfo strict network/join, Windows, server/admin and OTA architecture unless explicitly instructed.
+
+---
+
+## A1-507 PRE-PUBLICATION SNAPSHOT / 23.12.2026 — 100.10 candidate before signing
 
 - Scope: restore 100.2 current song identity, metadata status and Suggest/Upload button behavior, including the legacy current-song fallback. Public Track ID redesign is deliberately deferred to a separate future task; this release does not claim to correct it.
 - Exact behavior baseline: 100.2 / 24025630 / `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`. NativeCurrentSong.java, NativeWindowSongPresence.java and NativeOwnerControlPlane.java are restored to that source; panel and notification behaviors are restored selectively, leaving the Update Center intact and no Restore button.
@@ -8,7 +21,7 @@
 
 ---
 
-## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.9 PUBLIC STABLE / HONOR 50 QA PENDING
+## HISTORICAL APK LEDGER — 23.12.2026: CELIKOM 100.9 PUBLIC STABLE (superseded by 100.10)
 
 **Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
 
