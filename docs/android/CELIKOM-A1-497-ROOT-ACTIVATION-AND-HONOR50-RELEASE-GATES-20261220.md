@@ -11,7 +11,7 @@
 - The existing release pipeline documented below remains the required path for any later approved release. Do not run it during A1-508 research.
 
 ---
-## LATEST RELEASE STATUS — 23.12.2026: 100.9 private candidate root-staged; protected approval pending
+## HISTORICAL RELEASE STATUS — 23.12.2026: 100.9 private candidate before 100.10 publication
 
 - Public Stable is CELIKOM **100.8 / versionCode 24025636**, APK SHA-256 `ab14ee520c002341129b7c2aff70c3c22e670a813f77a5282adefbc605d0254e`. It is published and owner-approved, but has a known UI regression: the obsolete visible «Вернуть оригинал» button. Do not treat 100.8 as the corrected version.
 - Owner's exact UI baseline is **CELIKOM 100.2 / 24025630 / commit `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`**. Current main `ORIGINAL_HTML` and `NATIVE_JS` match 100.2: Start, Stop, Upload, Suggest; no Restore button or WebView handler.
