@@ -302,6 +302,9 @@ class A1495(unittest.TestCase):
             "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
             "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }")
         renderer=renderer.replace(
+            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
+            "interface CurrentPeriodSourceProbe { void observe(Object source); }")
+        renderer=renderer.replace(
             "private Object observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {",
             "private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {")
         renderer=renderer.replace("        Object exactSelectedMediaItem=null;\n","")
