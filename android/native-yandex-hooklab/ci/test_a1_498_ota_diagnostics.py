@@ -266,12 +266,14 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',PRESENCE)
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',WEB)
 
-    def test_a1_509_next_candidate_version_is_monotonic_and_owner_only(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025639'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025638',OWNER_WORKFLOW)
-        self.assertIn('24025639',BUILDER)
-        self.assertIn('24025639',GATE)
-        self.assertIn('candidate_versionCode":24025639',GATE)
-        self.assertNotIn('24025639',UPDATER)
+    def test_a1_511_next_candidate_version_is_monotonic_and_owner_only(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025640'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025639',OWNER_WORKFLOW)
+        self.assertIn('A1-511',OWNER_WORKFLOW)
+        self.assertIn('100.12',OWNER_WORKFLOW)
+        self.assertIn('24025640',BUILDER)
+        self.assertIn('24025640',GATE)
+        self.assertIn('candidate_versionCode":24025640',GATE)
+        self.assertNotIn('24025640',UPDATER)
 
 if __name__=="__main__":unittest.main()
