@@ -11603,6 +11603,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static final Object A1_513_IDB_COVERAGE_LOCK = new Object();
     private static long a1_513IdbJoinAttempts;
+    private static long a1_513IdbExactChains;
     private static long a1_513IdbJoinSuccesses;
 
     private static String a1513DiagnosticThreadToken() {
@@ -11633,7 +11634,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         long sequence;
         synchronized(A1_513_IDB_COVERAGE_LOCK) {
             sequence=++a1_513IdbJoinAttempts;
-            if(exact)a1_513IdbJoinSuccesses++;
+            if(exact)a1_513IdbExactChains++;
         }
         String metadataStatus="NOT_ATTRIBUTED";
         String title="UNKNOWN",artist="UNKNOWN",album="UNKNOWN";
@@ -11663,10 +11664,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         String creatorKey=identity==null?null:identity.creatorKey;
         String publicId=exact&&NativeYandexTrackLink.isPublicTrackId(creatorKey)
             ?publicTrackIdDiagnosticText(creatorKey):"NONE";
+        boolean complete=exact
+            &&"EXACT_TRACK_MEDIAITEM_METADATA".equals(metadataStatus)
+            &&!"NONE".equals(publicId);
+        if(complete) {
+            synchronized(A1_513_IDB_COVERAGE_LOCK) {
+                a1_513IdbJoinSuccesses++;
+            }
+        }
         String line="event=A1_513_IDB_CURRENT_PERIOD_MEDIAITEM"
             +";build=A1_513_SAME_READ_SELECTED_MEDIAITEM_20261223"
             +";seq="+sequence
             +";outcome="+safeDiagnosticToken(status)
+            +";idb_complete="+(complete?"YES":"NO")
             +";idb_id="+publicId
             +";creator_key_candidate="+(creatorKey==null?"NONE":publicTrackIdDiagnosticText(creatorKey))
             +";identity_status="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.status)
@@ -11704,15 +11714,17 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private static String a1513IdbReadOnlyCoverageLine() {
-        final long attempts,successes;
+        final long attempts,exactChains,successes;
         synchronized(A1_513_IDB_COVERAGE_LOCK) {
             attempts=a1_513IdbJoinAttempts;
+            exactChains=a1_513IdbExactChains;
             successes=a1_513IdbJoinSuccesses;
         }
         return "event=A1_513_IDB_READONLY_COVERAGE;origin=A1_513"
             +";join_attempts="+attempts
-            +";join_successes="+successes
-            +";join_rejected="+(attempts-successes)
+            +";exact_chains="+exactChains
+            +";complete_successes="+successes
+            +";join_rejected_or_metadata_incomplete="+(attempts-successes)
             +";"+STAGE_B_AUDIO.a1513IdbReadOnlySummary();
     }
 
