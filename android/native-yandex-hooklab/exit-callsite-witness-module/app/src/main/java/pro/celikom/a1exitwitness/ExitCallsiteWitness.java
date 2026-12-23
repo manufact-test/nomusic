@@ -11605,8 +11605,19 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static long a1_513IdbJoinAttempts;
     private static long a1_513IdbJoinSuccesses;
 
+    private static String a1513DiagnosticThreadToken() {
+        try {
+            if(Looper.getMainLooper()!=null
+                    &&Thread.currentThread()==Looper.getMainLooper().getThread())
+                return "MAIN";
+        } catch(Throwable ignored) { }
+        return "OTHER";
+    }
+
     private static void emitA1513IdBDiagnostic(String event,String fields) {
-        String line="event="+safeDiagnosticToken(event)+";"+fields+";thread=OTHER";
+        String line="event="+safeDiagnosticToken(event)+";"+fields
+            +";observed_at_ms="+android.os.SystemClock.elapsedRealtime()
+            +";thread="+a1513DiagnosticThreadToken();
         archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
@@ -11630,19 +11641,23 @@ public final class ExitCallsiteWitness extends XposedModule {
             Object metadata=publicTrackIdDiagnosticField(selectedMediaItem,"mediaMetadata");
             if(metadata==null)metadataStatus="EXACT_MEDIAITEM_METADATA_UNAVAILABLE";
             else {
-                String value=publicTrackIdDiagnosticLabel(metadata,"title");
-                if(value==null||value.isEmpty())
-                    value=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
-                title=publicTrackIdDiagnosticText(value);
-                value=publicTrackIdDiagnosticLabel(metadata,"artist");
-                if(value==null||value.isEmpty())
-                    value=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
-                artist=publicTrackIdDiagnosticText(value);
-                value=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
-                if(value==null||value.isEmpty())
-                    value=publicTrackIdDiagnosticLabel(metadata,"album");
-                album=publicTrackIdDiagnosticText(value);
-                metadataStatus="EXACT_TRACK_MEDIAITEM_METADATA";
+                String titleValue=publicTrackIdDiagnosticLabel(metadata,"title");
+                if(titleValue==null||titleValue.isEmpty())
+                    titleValue=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
+                String artistValue=publicTrackIdDiagnosticLabel(metadata,"artist");
+                if(artistValue==null||artistValue.isEmpty())
+                    artistValue=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
+                String albumValue=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
+                if(albumValue==null||albumValue.isEmpty())
+                    albumValue=publicTrackIdDiagnosticLabel(metadata,"album");
+                title=publicTrackIdDiagnosticText(titleValue);
+                artist=publicTrackIdDiagnosticText(artistValue);
+                album=publicTrackIdDiagnosticText(albumValue);
+                metadataStatus=titleValue!=null&&!titleValue.isEmpty()
+                    &&artistValue!=null&&!artistValue.isEmpty()
+                    &&albumValue!=null&&!albumValue.isEmpty()
+                        ?"EXACT_TRACK_MEDIAITEM_METADATA"
+                        :"EXACT_MEDIAITEM_METADATA_PARTIAL";
             }
         }
         String creatorKey=identity==null?null:identity.creatorKey;
@@ -11680,7 +11695,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";track_album="+album
             +";proof="+(exact
                 ?"EXACT_PERIOD_SOURCE_TRACK_WRAPPER_ALBUM_CHILD_FACTORY_PREPARE_AND_FILEINFO_ARGUMENT"
-                :"NONE");
+                :"NONE")
+            +";observed_at_ms="+android.os.SystemClock.elapsedRealtime()
+            +";thread="+a1513DiagnosticThreadToken();
         archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
