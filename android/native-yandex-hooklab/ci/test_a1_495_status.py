@@ -13,8 +13,8 @@ def source(path): return (ROOT/path).read_text(encoding="utf-8")
 def old(path,rev=SIGNED_A1494):
     return subprocess.check_output(["git","show",f"{rev}:{path}"],cwd=ROOT).decode()
 
-def without_a1_509_candidate_diagnostics(text):
-    """Remove only the explicitly marked read-only A1-509 instrumentation before the A1-495 golden comparison."""
+def without_a1_509_and_a1_511_diagnostic_additions(text):
+    """Remove only exact read-only A1-509/A1-511 diagnostics before the A1-495 golden comparison."""
     def replace_once(value,before,after="",label="A1-509 block"):
         count=value.count(before)
         if count!=1:
@@ -114,6 +114,39 @@ label="original creator candidate wrapper")
                             return result;
                         } finally {""",
 label="TCA constructor candidate call")
+
+    # A1-511 additions are deliberately normalized out only for the historical
+    # A1-495 golden comparison; their exact files are checked separately below.
+    text=replace_once(text,
+"""    // A1-511: exact current Period -> Source -> creator Track -> public ID.
+    // Read-only, bounded and separate from ID-A/status/CTA state.
+    private static final String CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD =
+        "A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223";
+    private static final Object CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK = new Object();
+    private static final Set<String> CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_KEYS =
+        new HashSet<>();
+    private static int currentPeriodSourceIdDiagnosticEvents;
+    private static final int MAX_CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_EVENTS = 192;
+""",label="A1-511 bounded diagnostics constants")
+
+    text=replace_once(text,
+"""            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source) -> {
+                String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
+                emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
+                    "ACTIVE_PERIOD",relation);
+                StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+                    STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+                emitCurrentPeriodSourceTrackIdJoin(period,source,identity,relation);
+            });""",
+"""            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe(source -> {
+                String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
+                emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
+                    "ACTIVE_PERIOD",relation);
+            });""",label="A1-511 current Period read-only callback")
+
+    start=text.index("    private static String currentPeriodObjectToken(Object value) {")
+    end=text.index("    private static Object publicTrackIdDiagnosticField(Object target,String name) {",start)
+    text=text[:start]+text[end:]
     return text
 
 class A1495(unittest.TestCase):
@@ -123,7 +156,8 @@ class A1495(unittest.TestCase):
         expected={J+n+".java" for n in (
             "NativeCelikomWebPanel","ExitCallsiteWitness",
             "NativeYandexTrackLink","NativeCelikomNotification",
-            "NativeOwnerUpdateCenter")}
+            "NativeOwnerUpdateCenter","NativeRendererStreamEvidence",
+            "NativeSourceBatchTrace","StageBAudioEvidence")}
         self.assertEqual(java,expected)
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
         for name in ("NativeCurrentSong","NativeWindowSongPresence",
@@ -132,8 +166,65 @@ class A1495(unittest.TestCase):
                              old(J+name+".java","8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"))
         self.assertEqual(git("merge-base",GOLDEN,"HEAD"),GOLDEN)
         self.assertEqual(git("merge-base",OWNER,"HEAD"),OWNER)
-        for filename in ("StageBAudioEvidence","NativeModeAudioCacheKeyScope"):
-            self.assertEqual(source(J+filename+".java"),old(J+filename+".java"))
+        self.assertEqual(source(J+"NativeModeAudioCacheKeyScope.java"),
+                         old(J+"NativeModeAudioCacheKeyScope.java"))
+
+        stage=source(J+"StageBAudioEvidence.java")
+        stage_start=stage.index("    /**\\n     * A1-511 read-only ID-B inspection")
+        stage_end=stage.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",stage_start)
+        inspection=stage.split("synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[1].split(
+            "    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",1)[0]
+        self.assertIn("A1-511 read-only ID-B inspection",stage)
+        for forbidden in ("frames.add(","candidate.invalid=","candidate.successful=",
+                          "markSuccessful(","NativeReplacementLifecycle",
+                          "NativeTrackIdentityGate","onTrackChanged("):
+            self.assertNotIn(forbidden,inspection)
+        stage=stage[:stage_start]+stage[stage_end:]
+        self.assertEqual(stage,old(J+"StageBAudioEvidence.java"))
+
+        trace=source(J+"NativeSourceBatchTrace.java")
+        trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\\n","")
+        trace_start=trace.index("    static final class SourceSetterIdentity {")
+        trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
+        trace=trace[:trace_start]+trace[trace_end:]
+        trace_start=trace.index("    /**\\n     * A1-511 read-only lookup of a successful historical original setter")
+        trace_end=trace.index("    /**\\n     * Source/Track/Album matches across sessions",trace_start)
+        trace=trace[:trace_start]+trace[trace_end:]
+        self.assertEqual(trace,old(J+"NativeSourceBatchTrace.java"))
+
+        renderer=source(J+"NativeRendererStreamEvidence.java")
+        renderer=renderer.replace(
+            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
+            "interface CurrentPeriodSourceProbe { void observe(Object source); }")
+        renderer=renderer.replace(
+            "        // Current period's directly observed source and period for read-only\\n"
+            "        // identity diagnostics. Never passed to admission, identity or audio routing.\\n"
+            "        final Object readonlyCurrentSource,readonlyCurrentPeriod;",
+            "        // Current period's directly observed source for read-only Timeline\\n"
+            "        // comparison. Never passed to admission, identity or audio routing.\\n"
+            "        final Object readonlyCurrentSource;")
+        renderer=renderer.replace(
+            "        ActivePeriodSourceRead(boolean selectedWh6Same,\\n"
+            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\\n"
+            "                Object readonlyCurrentPeriod,int scopedAlbumReason) {",
+            "        ActivePeriodSourceRead(boolean selectedWh6Same,\\n"
+            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\\n"
+            "                int scopedAlbumReason) {")
+        renderer=renderer.replace(
+            "            this.readonlyCurrentSource=readonlyCurrentSource;\\n"
+            "            this.readonlyCurrentPeriod=readonlyCurrentPeriod;",
+            "            this.readonlyCurrentSource=readonlyCurrentSource;")
+        renderer=renderer.replace(
+            "            selectedWh6SameAtRead,lateSource,readonlySource,\\n"
+            "            readonlySource==null?null:admissionObservedPeriod,scopedAlbumReason);",
+            "            selectedWh6SameAtRead,lateSource,readonlySource,scopedAlbumReason);")
+        renderer=renderer.replace(
+            "                            currentPeriodSourceProbe.observe(\\n"
+            "                                activePeriodRead.readonlyCurrentPeriod,\\n"
+            "                                activePeriodRead.readonlyCurrentSource);",
+            "                            currentPeriodSourceProbe.observe(\\n"
+            "                                activePeriodRead.readonlyCurrentSource);")
+        self.assertEqual(renderer,old(J+"NativeRendererStreamEvidence.java"))
         song=source(J+"NativeCurrentSong.java")
         for marker in ("static long expectedPositionMs(","static boolean positionMatches(",
                        "static long preferredStopAction(","static long grantRevisionForCurrentSong("):
@@ -182,7 +273,7 @@ class A1495(unittest.TestCase):
         actual=source(J+"ExitCallsiteWitness.java")
         self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
-        self.assertEqual(without_a1_509_candidate_diagnostics(actual),expected)
+        self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
