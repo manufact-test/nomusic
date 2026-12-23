@@ -219,9 +219,6 @@ label="TCA constructor candidate call")
 """                output.write((a1513IdbReadOnlyCoverageLine()+"\\n")
                     .getBytes(StandardCharsets.UTF_8));
 """,label="A1-513 coverage export")
-    start=text.index("    private static final Object A1_513_IDB_COVERAGE_LOCK = new Object();")
-    end=text.index("    private static String currentPeriodSourceIdCoverageLine() {",start)
-    text=text[:start]+text[end:]
     return text
 
 class A1495(unittest.TestCase):
