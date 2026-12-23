@@ -144,30 +144,37 @@ A1-511 product source commit: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.
 A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.  
 Dedicated source-validation run: `51332845750` — **SUCCESS**.
 
-### CELIKOM 100.12 / versionCode 24025640 — release preflight
+### CELIKOM 100.12 / versionCode 24025640 — signed, approved and publicly published
 
-- Version-specific owner build configuration is prepared on `main`.
-- Exact A1-511 source/test allowlist and required-path checks are enabled in `a1_497_prebuild_gate.py`.
-- Main packager version allowlists include `24025640`; owner workflow and source-only workflow are pinned to 100.12.
-- Golden status/audio contract allows only the exact A1-511 read-only additions in `ExitCallsiteWitness`, `NativeRendererStreamEvidence`, `NativeSourceBatchTrace` and `StageBAudioEvidence`; all pre-existing audio/status behaviour remains compared against its accepted baseline.
-- Source-only workflow run `51347026026` — **SUCCESS**: exact prebuild gate, existing source contracts, JVM suites and all three A1-511 JVM regression suites PASS.
-- Owner-private validation run `51346773195` — **SUCCESS**: exact full-diff gate, private target generator syntax/tests and protected source checks PASS. `build-and-deliver` was skipped on ordinary push, as designed.
+- Version-specific prebuild gate, exact A1-511 source/test allowlist and main version allowlists passed.
+- Source-only run `51347026026` — **SUCCESS**: exact prebuild gate, existing source contracts, JVM regressions and A1-511 tests PASS.
+- Owner-private validation run `51346773195` — **SUCCESS**: exact full-diff gate, private target generators and protected source checks PASS; `build-and-deliver` was skipped on ordinary push as designed.
 - Separate A1-511 compile/JVM run `51332845750` — **SUCCESS**.
-- Version candidate: CELIKOM 100.12 / Android versionCode `24025640`.
-- Public Stable remains CELIKOM 100.11 / `24025639`.
+- Owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) — **SUCCESS**. CELIKOM 100.12 / versionCode `24025640`; package `pro.celikom.yandex.nativeclonelab`; `UPDATE_EXISTING`; APK size **72 548 390 bytes**; SHA-256 `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Exact independent APK verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) — **SUCCESS**.
+- Isolated Floki CI staging [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — **SUCCESS**; exact private candidate staged.
+- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — **SUCCESS**. The real deployment approval was independently rechecked by the root consumer.
+- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — **SUCCESS**. Root matched the mirror to current GitHub `main`, matched the installed root consumer to the reviewed source, reverified the owner-only HTTPS receipt, independently checked the GitHub approval, published the immutable APK, generic APK and stable feed, verified public HTTPS bytes and restored the active timer.
+- Root log confirmations: `A1_497_ROOT_ORIGIN_PRIVATE_HTTPS_RECEIPT_REVERIFIED`, `A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED`, `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_511_10012_ROOT_PUBLICATION_AND_TIMER_RESTORE_COMPLETE`.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- Public Stable is now **100.12 / 24025640**. The previous HONOR 50 installation remains 100.11 until the owner performs the in-app OTA.
 
-### Signed build / distribution state
+### Следующий шаг — HONOR 50 runtime QA
 
-The current marker commit `[build-only-a1-497]` starts the штатный owner-private signed build. The build job is gated behind a fresh successful `validate-private-target-generators` job.
+Владелец устанавливает 100.12 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить. Не выдавать APK для ручной установки, не просить удалять CELIKOM или очищать данные.
 
-Until the build and its artifact checks finish:
-- no 100.12 APK is considered created or verified;
-- no owner-stage selector has been advanced;
-- no Floki stage or root HTTPS receipt exists for 100.12;
-- no protected promotion request or OTA publication has occurred.
+После OTA владелец просто слушает свою «Мою волну» как обычно — фиксированный список песен не нужен. Затем присылает свежую диагностику с marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
 
-After a successful owner build, continue the exact A1-497 release procedure: verify one signed APK, versionCode, persistent signer, SHA-256 and provenance; update the exact owner-stage selector; run independent verification; update the exact Floki-stage selector; verify the root-owned private HTTPS receipt; then prepare one protected promotion.
+Проверить:
+- все `A1_CURRENT_PERIOD_TRACK_ID_JOIN` по seq и observed_at_ms;
+- `period_token`, `source_token`, `track_token`, `wrapper_token`;
+- creator key против setter ID;
+- setter_epoch против snapshot revision/id/title;
+- outcome и причины отказа;
+- owner_epoch и границы сессии.
 
-The only owner action remains **Review deployments → Approve and deploy**. Do not ask the owner to run a workflow, install a private APK manually, uninstall CELIKOM or clear data. Public Stable and the installed 100.11 remain unchanged until protected approval and root publication complete.
+Успех — повторяемый `EXACT_CURRENT_PERIOD_CREATOR_ID`, в котором candidate ID подтверждён точной связью текущего Period Source, оригинального Track creator и успешного setter frame. Одного совпадения с названием недостаточно.
 
-For HONOR 50 the owner receives **no fixed song checklist**. After the approved in-app OTA, they simply listen to My Wave normally and send a fresh diagnostic containing marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
+**Неприкосновенно:** ID-A, определение песни, общие статусы, условия доступности/открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API, админка, Windows и MAIN/GOLD `24025620`. ID-B не подключать к UI или административной цепочке до последнего этапа исходного ТЗ.

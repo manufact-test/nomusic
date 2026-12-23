@@ -1,4 +1,4 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.12 candidate; Public Stable 100.11; A1-511
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.12 PUBLIC STABLE; A1-511 OTA QA pending
 
 **Главная задача:** [CELIKOM-A1-511 — привязка публичного Track ID к текущему Period Source](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
 
@@ -6,17 +6,21 @@
 
 **Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Техническую цепочку выполняет ассистент; единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
 
-### Public Stable 100.11 — подтверждённое состояние
+### Public Stable 100.12 — опубликована и проверена по HTTPS
 
-- CELIKOM 100.11 / versionCode `24025639`.
-- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
-- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`.
-- Размер: 72 544 294 байта; package `pro.celikom.yandex.nativeclonelab`.
+- CELIKOM 100.12 / Android versionCode `24025640`.
+- Source commit: `c95553591a9aaacafc90482b38dc1763661dada5`.
+- Owner-signed build: [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) — **SUCCESS**.
+- APK SHA-256: `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`.
+- Размер: **72 548 390 байт**; package `pro.celikom.yandex.nativeclonelab`; режим `UPDATE_EXISTING`.
 - Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- HONOR 50: 100.11 установлена через штатное OTA; фактический versionCode подтверждён диагностикой.
-- Последняя диагностика: `CELIKOM-A1-Diagnostics-1798023091581.txt`; marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`.
-- Floki publication run `51310609399` — SUCCESS; maintenance cleanup `51311176880` — SUCCESS. Root maintenance request возвращён в safe no-op, root timer подтверждён активным.
+- Independent APK verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) — **SUCCESS**.
+- Isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — **SUCCESS**.
+- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — **SUCCESS**; reviewer `manufact-test`, environment `android-stable-production`.
+- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — **SUCCESS**. Root reverified the private HTTPS receipt, independently checked the real GitHub deployment approval, published the immutable APK, generic APK and stable feed, verified the public HTTPS bytes and restored the active root timer.
 - Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 
 ### A1-511 — реализованная read-only диагностика ID-B
 
@@ -28,27 +32,18 @@
 - ID-A, определение песни, общие статусы, кнопки, аудиопатч, FileInfo strict join, API и админка не менялись.
 - Исходное ТЗ и полный разбор: [A1-511 handoff](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
 
-### CELIKOM 100.12 / versionCode 24025640 — preflight PASS
+### Что осталось
 
-- Candidate предназначен только для read-only диагностики A1-511; Public Stable пока остаётся 100.11.
-- Version-specific prebuild gate, main branch version allowlist, owner workflow и source-only workflow обновлены под `24025640`.
-- Prebuild gate требует все точные A1-511 source/test paths; golden audio/status contract нормализует только точные read-only диагностические добавления и продолжает проверять неизменность старого поведения.
-- Source-only run `51347026026` — **SUCCESS**: prebuild, прежние source contracts, JVM regressions и отдельные A1-511 tests PASS.
-- Owner-private validation run `51346773195` — **SUCCESS**: exact full-diff gate, private target generators и protected source checks PASS. `build-and-deliver` был **SKIPPED** на обычном push, как и предусмотрено.
-- Отдельная A1-511 compile/JVM validation run `51332845750` — **SUCCESS**.
-- Сейчас выполняется только штатный подписанный owner build по marker commit `[build-only-a1-497]`. До его завершения APK, independent verification, Floki stage и OTA не считать готовыми.
+1. Владелец устанавливает 100.12 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить.
+2. После OTA слушает свою «Мою волну» как обычно — **без фиксированного списка песен**.
+3. После сессии присылает свежую диагностику с marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
+4. Проверить реальные `A1_CURRENT_PERIOD_TRACK_ID_JOIN`, exact creator key ↔ setter ID, outcome и причины отказа. Не считать успешный build/JVM/HTTPS доказательством корректности runtime candidate.
 
-### Что делать после owner build
+100.12 — диагностический выпуск A1-511, а не разрешение подключать ID-B к UI или админке. До последнего этапа исходного ТЗ ID-B остаётся отдельной внутренней read-only диагностикой.
 
-1. Проверить приватный подписанный APK, SHA-256, размер, versionCode `24025640` и постоянную подпись владельца.
-2. Запустить точную независимую проверку через owner-stage selector.
-3. Выполнить isolated Floki stage и проверить root-owned HTTPS receipt.
-4. Подготовить единственный protected promotion. Единственное действие владельца в GitHub — **Review deployments → Approve and deploy**.
-5. После root publication и проверки публичного manifest владелец обновляет HONOR 50 только через штатный CELIKOM → Обновления.
+**Неприкосновенно:** ID-A, общие статусы, определение песни, условия доступности/открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API, админка, Windows и MAIN/GOLD `24025620`.
 
-Для HONOR 50 **не выдавать фиксированный список песен**. Владелец просто слушает свою «Мою волну» как обычно; старые названия и ссылки вспоминать не нужно. После сессии присылает свежую диагностику с marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
-
-**Неприкосновенно:** ID-A, общие статусы, определение песни, условия доступности/открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API, админка, Windows и MAIN/GOLD `24025620`. ID-B не подключать к UI или административной цепочке до последнего этапа исходного ТЗ.
+---
 
 ---
 
