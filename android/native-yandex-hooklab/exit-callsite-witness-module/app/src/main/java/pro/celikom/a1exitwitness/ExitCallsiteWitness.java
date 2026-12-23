@@ -4110,13 +4110,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emitMode0Once("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
                             "STRICT_SELECTED_RENDERER",late);
                 });
-            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source) -> {
+            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source,selectedMediaItem) -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
                 emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
                     "ACTIVE_PERIOD",relation);
                 StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
                     STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
-                emitCurrentPeriodSourceTrackIdJoin(period,source,identity,relation);
+                emitCurrentPeriodSourceTrackIdJoin(
+                    period,source,identity,relation,selectedMediaItem);
             });
         installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
@@ -4160,6 +4161,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     @Override public void beforeOriginalPeriodPrepare(
                             long generation,Object track,Object album,Object source,
                             Object period,Object originalDataSourceCandidate) {
+                        String idbPreparedStatus=STAGE_B_AUDIO.recordA1513IdBPreparedPeriod(
+                            period,source,track,album,originalDataSourceCandidate,generation);
+                        emitA1513IdBDiagnostic("A1_513_IDB_PREPARED_PERIOD",
+                            "status="+safeDiagnosticToken(idbPreparedStatus)
+                            +";period_token="+currentPeriodObjectToken(period)
+                            +";source_token="+currentPeriodObjectToken(source)
+                            +";track_token="+currentPeriodObjectToken(track)
+                            +";album_token="+currentPeriodObjectToken(album)
+                            +";data_source_token="+currentPeriodObjectToken(originalDataSourceCandidate)
+                            +";setter_epoch="+generation);
                         // The preceding production observer has already
                         // recorded the exact same original period. If a
                         // second/prefetch period poisoned this generation,
@@ -5403,6 +5414,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             null,null,null,fileInfoObservedSong);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);
                                         if (known.originalFileInfoApi) {
+                                            String idbIssuerStatus=
+                                                STAGE_B_AUDIO.recordA1513IdBIssuerEvidence(issuerTrackId);
+                                            emitA1513IdBDiagnostic("A1_513_IDB_ISSUER_EVIDENCE",
+                                                "status="+safeDiagnosticToken(idbIssuerStatus)
+                                                +";id="+(issuerTrackId instanceof String
+                                                    ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE"));
                                             recordA1512IssuerCandidate(issuerTrackId);
                                             reconcileA1512LateIdBForLiveCurrentSource();
                                             fileInfoCall = true;
@@ -6469,6 +6486,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.os.SystemClock.elapsedRealtime());
         emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER",
             stored?"WITNESS_STORED_WEAK":"WITNESS_STORE_UNAVAILABLE");
+        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
+            frame.mediaItem,frame.ownerEpoch,frame.callSequence);
+        emitA1513IdBDiagnostic("A1_513_IDB_PRODUCER_FRAME",
+            "status="+safeDiagnosticToken(idbProducerStatus)
+            +";media_item_token="+currentPeriodObjectToken(frame.mediaItem)
+            +";owner_epoch="+frame.ownerEpoch
+            +";call_sequence="+frame.callSequence);
     }
 
     private synchronized void installMediaItemSessionProducerWitness(ClassLoader loader) {
@@ -8862,6 +8886,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             signedChildCallProof);
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);
+                                    String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
+                                        originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),originalFactory,setter,
+                                        signedChildCallProof,sameEpoch);
+                                    emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
+                                        "status="+safeDiagnosticToken(idbChildBirthStatus)
+                                        +";child_token="+currentPeriodObjectToken(originalChild)
+                                        +";parent_item_token="+currentPeriodObjectToken(chain.getArg(2))
+                                        +";derived_item_token="+currentPeriodObjectToken(derivedChildOf6)
+                                        +";descriptor_token="+currentPeriodObjectToken(chain.getArg(1))
+                                        +";factory_token="+currentPeriodObjectToken(originalFactory)
+                                        +";source_token="+currentPeriodObjectToken(source)
+                                        +";track_token="+currentPeriodObjectToken(setter[1])
+                                        +";wrapper_token="+currentPeriodObjectToken(setter[0])
+                                        +";setter_epoch="+((Long)setter[4]).longValue()
+                                        +";same_setter_epoch="+(sameEpoch?"YES":"NO"));
                                 }
                                 String mode1Link=STAGE_B_AUDIO
                                     .classifyOriginalMode1ReturnAtMode0(chain.getArg(2));
@@ -11395,7 +11435,9 @@ public final class ExitCallsiteWitness extends XposedModule {
      * Global MediaSession snapshot metadata is exported separately.
      */
     private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
-            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation) {
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation,
+            Object selectedMediaItem) {
+        emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
         if(identity==null)return;
         String idbBindStatus=tryBindA1512LateIdBForCurrentSource(period,source,identity);
         NativeSourceBatchTrace setterTrace=NATIVE_EARLY_ADMISSION.sourceBatchTrace();
@@ -11557,6 +11599,104 @@ public final class ExitCallsiteWitness extends XposedModule {
         archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
+    }
+
+    private static final Object A1_513_IDB_COVERAGE_LOCK = new Object();
+    private static long a1_513IdbJoinAttempts;
+    private static long a1_513IdbJoinSuccesses;
+
+    private static void emitA1513IdBDiagnostic(String event,String fields) {
+        String line="event="+safeDiagnosticToken(event)+";"+fields+";thread=OTHER";
+        archiveA1512CriticalEvent(line);
+        Log.i(TAG,line);
+        appendLocalDiagnosticEvent(line);
+    }
+
+    private static void emitA1513IdBCurrentPeriodWitness(Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,Object selectedMediaItem) {
+        StageBAudioEvidence.A1513IdBMediaItemIdentity resolved=
+            STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
+                period,source,selectedMediaItem,identity);
+        String status=resolved==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":resolved.status;
+        boolean exact="EXACT".equals(status);
+        long sequence;
+        synchronized(A1_513_IDB_COVERAGE_LOCK) {
+            sequence=++a1_513IdbJoinAttempts;
+            if(exact)a1_513IdbJoinSuccesses++;
+        }
+        String metadataStatus="NOT_ATTRIBUTED";
+        String title="UNKNOWN",artist="UNKNOWN",album="UNKNOWN";
+        if(exact) {
+            Object metadata=publicTrackIdDiagnosticField(selectedMediaItem,"mediaMetadata");
+            if(metadata==null)metadataStatus="EXACT_MEDIAITEM_METADATA_UNAVAILABLE";
+            else {
+                String value=publicTrackIdDiagnosticLabel(metadata,"title");
+                if(value==null||value.isEmpty())
+                    value=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
+                title=publicTrackIdDiagnosticText(value);
+                value=publicTrackIdDiagnosticLabel(metadata,"artist");
+                if(value==null||value.isEmpty())
+                    value=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
+                artist=publicTrackIdDiagnosticText(value);
+                value=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
+                if(value==null||value.isEmpty())
+                    value=publicTrackIdDiagnosticLabel(metadata,"album");
+                album=publicTrackIdDiagnosticText(value);
+                metadataStatus="EXACT_TRACK_MEDIAITEM_METADATA";
+            }
+        }
+        String creatorKey=identity==null?null:identity.creatorKey;
+        String publicId=exact&&NativeYandexTrackLink.isPublicTrackId(creatorKey)
+            ?publicTrackIdDiagnosticText(creatorKey):"NONE";
+        String line="event=A1_513_IDB_CURRENT_PERIOD_MEDIAITEM"
+            +";build=A1_513_SAME_READ_SELECTED_MEDIAITEM_20261223"
+            +";seq="+sequence
+            +";outcome="+safeDiagnosticToken(status)
+            +";idb_id="+publicId
+            +";creator_key_candidate="+(creatorKey==null?"NONE":publicTrackIdDiagnosticText(creatorKey))
+            +";identity_status="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.status)
+            +";period_token="+currentPeriodObjectToken(period)
+            +";source_token="+currentPeriodObjectToken(source)
+            +";track_token="+currentPeriodObjectToken(identity==null?null:identity.track)
+            +";wrapper_token="+currentPeriodObjectToken(identity==null?null:identity.wrapper)
+            +";album_token="+currentPeriodObjectToken(identity==null?null:identity.album)
+            +";selected_media_item_token="+currentPeriodObjectToken(selectedMediaItem)
+            +";parent_media_item_token="+currentPeriodObjectToken(resolved==null?null:resolved.parentItem)
+            +";original_child_token="+currentPeriodObjectToken(resolved==null?null:resolved.originalChild)
+            +";descriptor_token="+currentPeriodObjectToken(resolved==null?null:resolved.descriptor)
+            +";child_factory_token="+currentPeriodObjectToken(resolved==null?null:resolved.childFactory)
+            +";outer_factory_token="+currentPeriodObjectToken(resolved==null?null:resolved.outerFactory)
+            +";nested_factory_token="+currentPeriodObjectToken(resolved==null?null:resolved.nestedFactory)
+            +";data_source_token="+currentPeriodObjectToken(resolved==null?null:resolved.dataSource)
+            +";setter_epoch="+(identity==null?-1L:identity.setterEpoch)
+            +";issuer_exact="+(resolved!=null&&resolved.issuerEvidenceExact?"YES":"NO")
+            +";issuer_status="+safeDiagnosticToken(resolved==null?"NOT_CONFIRMED":resolved.issuerEvidenceStatus)
+            +";producer_exact="+(resolved!=null&&resolved.producerFrameExact?"YES":"NO")
+            +";producer_status="+safeDiagnosticToken(resolved==null?"NOT_CONFIRMED":resolved.producerFrameStatus)
+            +";factory_chain_status="+safeDiagnosticToken(resolved==null?"NOT_CONFIRMED":resolved.factoryChainStatus)
+            +";metadata_status="+metadataStatus
+            +";track_title="+title
+            +";track_artist="+artist
+            +";track_album="+album
+            +";proof="+(exact
+                ?"EXACT_PERIOD_SOURCE_TRACK_WRAPPER_ALBUM_CHILD_FACTORY_PREPARE_AND_FILEINFO_ARGUMENT"
+                :"NONE");
+        archiveA1512CriticalEvent(line);
+        Log.i(TAG,line);
+        appendLocalDiagnosticEvent(line);
+    }
+
+    private static String a1513IdbReadOnlyCoverageLine() {
+        final long attempts,successes;
+        synchronized(A1_513_IDB_COVERAGE_LOCK) {
+            attempts=a1_513IdbJoinAttempts;
+            successes=a1_513IdbJoinSuccesses;
+        }
+        return "event=A1_513_IDB_READONLY_COVERAGE;origin=A1_513"
+            +";join_attempts="+attempts
+            +";join_successes="+successes
+            +";join_rejected="+(attempts-successes)
+            +";"+STAGE_B_AUDIO.a1513IdbReadOnlySummary();
     }
 
     private static String currentPeriodSourceIdCoverageLine() {
@@ -13918,6 +14058,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if (output == null) throw new IOException("DOWNLOAD_STREAM_UNAVAILABLE");
                 MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN");
                 output.write((currentPeriodSourceIdCoverageLine()+"\n")
+                    .getBytes(StandardCharsets.UTF_8));
+                output.write((a1513IdbReadOnlyCoverageLine()+"\n")
                     .getBytes(StandardCharsets.UTF_8));
                 writeA1512CriticalArchive(output);
                 NativeA1481ForensicJournal.export(context,output);
