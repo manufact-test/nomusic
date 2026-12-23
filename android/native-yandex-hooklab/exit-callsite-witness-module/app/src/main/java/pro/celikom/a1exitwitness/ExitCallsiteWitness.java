@@ -302,7 +302,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity) {
         if(identity==null)return "IDENTITY_UNAVAILABLE";
         if(identity.setterEpoch<0L || identity.creatorKey==null
-                || !NativeGrantContract.isExactTrackId(identity.creatorKey)
+                || !NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)
                 || (identity.candidateId!=null
                     && !identity.creatorKey.equals(identity.candidateId))
                 || identity.track==null || identity.wrapper==null

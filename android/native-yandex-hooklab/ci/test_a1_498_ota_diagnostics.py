@@ -268,7 +268,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
 
     def test_a1_512_idb_comes_from_exact_track_creator_and_mediaitem_not_fileinfo_gate(self):
         for needle in (
-            'NativeGrantContract.isExactTrackId(identity.creatorKey)',
+            'NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)',
             'STAGE_B_AUDIO.exactCurrentSourceIdentity(source,witness[2])',
             'identity.setterEpoch',
             'event=A1_IDB_EXACT_CURRENT_TRACK_CREATOR_JOIN',
