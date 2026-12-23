@@ -3282,16 +3282,28 @@ final class StageBAudioEvidence {
 
 
     synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
-            String albumBridgeStatus,Object item,Object descriptor,Object[] setter) {
-        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridgeStatus)||item==null||descriptor==null
-                ||setter==null||setter.length<5||!(setter[4] instanceof Long))return null;
+            Object item,Object descriptor,Object[] setter) {
+        if(item==null||descriptor==null||setter==null||setter.length<5
+                ||!(setter[4] instanceof Long))return null;
         Object wrapper=setter[0],track=setter[1],albumOrToken=setter[2],source=setter[3];
         long epoch=((Long)setter[4]).longValue();
         if(wrapper==null||track==null||albumOrToken==null||source==null||epoch<0L)return null;
         Object[] creator=exactOriginalChildCoroutineCreator(item);
-        if(creator==null||creator.length<4||creator[0]!=wrapper||creator[1]!=track||creator[2]!=albumOrToken||creator[3]!=source)return null;
+        if(creator==null||creator.length<4||creator[0]!=wrapper||creator[1]!=track
+                ||creator[3]!=source)return null;
         if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))return null;
-        if(sourceBatchTrace==null||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(epoch,wrapper,track,albumOrToken,source))return null;
+        if(sourceBatchTrace==null
+                ||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    epoch,wrapper,track,albumOrToken,source))return null;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null||link.track==null||link.track.get()!=track||link.playerSourceConflicted
+                ||link.playerSource==null||link.playerSource.get()!=source
+                ||findByDescriptor(descriptor)!=link)return null;
+        Object linkAlbum=exactAlbumForLink(link);
+        if(linkAlbum==null)return null;
+        String idbAlbumBridge=sourceBatchTrace.sourceSetterAlbumBridgeForA1513IdB(
+            epoch,track,source,wrapper,descriptor,linkAlbum,creator[2],wrapper,albumOrToken);
+        if(!"A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(idbAlbumBridge))return null;
         return new OriginalChildCallProof(item,wrapper,track,albumOrToken,source,descriptor,epoch);
     }
 
