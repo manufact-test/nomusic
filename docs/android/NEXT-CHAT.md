@@ -1,50 +1,67 @@
 ## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.11; A1-511 READ-ONLY ID-B ДИАГНОСТИКА
 
-**Главная задача следующего чата:** [CELIKOM-A1-511 — привязка публичного Track ID к текущему Period Source](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
+**Главная задача:** [CELIKOM-A1-511 — привязка публичного Track ID к текущему Period Source](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
 
-**Исходное неизменное ТЗ ID-A / ID-B:** [CELIKOM-A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Его формулировки ID-A, ID-B и жёсткие запреты обязательны; не перефразировать и не ослаблять.
+**Исходное неизменное ТЗ ID-A / ID-B:** [CELIKOM-A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Формулировки ID-A, ID-B и жёсткие запреты обязательны; не перефразировать и не ослаблять.
 
-**Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Если будет подготовлен диагностический выпуск, всю техническую цепочку выполняет ассистент; единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
+**Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Техническую цепочку выполняет ассистент; единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
 
-### Текущий релиз и устройство
+### Public Stable 100.11 — подтверждённое состояние
 
-- **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**.
+- CELIKOM 100.11 / versionCode `24025639`.
+- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
+- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`.
+- Размер: 72 544 294 байта; package `pro.celikom.yandex.nativeclonelab`.
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - HONOR 50: 100.11 установлена через штатное OTA; фактический versionCode подтверждён диагностикой.
 - Последняя диагностика: `CELIKOM-A1-Diagnostics-1798023091581.txt`; marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`.
-- Исходная диагностика и ручные проверки ссылок сохранены в A1-510. Старые ссылки повторно открывать не нужно.
+- Floki publication run `51310609399` — SUCCESS; maintenance cleanup `51311176880` — SUCCESS. Root maintenance request возвращён в safe no-op, root timer подтверждён активным.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
 
-### Что установлено исследованием A1-510
+### Что установлено A1-510
 
 - Candidate ID из TCA constructor и snapshot MediaSession фиксировались рядом по времени, но это не доказывало принадлежность одного и того же Track.
 - Предварительное создание следующего Track могло сдвигать ID относительно названия текущего snapshot. Простое смещение таблицы запрещено.
-- FileInfo response не даёт доказательства: все 16 наблюдений имели `REQUEST_TRACK_UNSEEN`.
-- ID-A и существующий `FILEINFO_STRICT_CURRENT_JOIN` не меняются.
+- Все 16 наблюдений FileInfo response имели `REQUEST_TRACK_UNSEEN`.
+- FileInfo strict join не ослаблять.
 
 ### Что добавлено в A1-511
 
 - Read-only lookup успешного historical Source Setter по точным ссылкам Track + Source + Wrapper и Album либо wrapper-token.
-- Lookup просматривает bounded history, а не только последний setter. Поэтому следующий prefetched Track не должен подменять ID уже выбранного текущего Period.
-- Новый join сопоставляет точный текущий Period Source, существующий TrackSourceLink, оригинальный tCa creator key и ID из успешного setter frame. ID выводится как candidate только при уникальной связи и полном равенстве двух ID.
-- Существующий renderer callback уже вызывается только после строгой проверки current PeriodID + SLOT_B. Он теперь передаёт в диагностический observer тот же Period и Source; нового hook и дополнительных чтений Yandex-объектов нет.
+- Lookup просматривает bounded history, а не только последний setter. Следующий prefetched Track не должен подменять ID уже выбранного текущего Period.
+- Новый join сопоставляет точный текущий Period Source, существующий TrackSourceLink, оригинальный tCa creator key и ID из успешного setter frame. Candidate выдаётся только при уникальной связи и полном равенстве двух ID.
+- Существующий renderer callback уже вызывается после строгой проверки current PeriodID + SLOT_B. Он теперь передаёт в диагностический observer тот же Period и Source; нового hook и дополнительных чтений Yandex-объектов нет.
 - Новый event: `A1_CURRENT_PERIOD_TRACK_ID_JOIN`. В нём есть sequence, elapsed timestamp, owner_epoch, snapshot revision/id/title, Period/Source/Track/Wrapper/Album identity tokens, setter epoch и причина отказа.
-- Добавлены regression tests: historical setter против следующего prefetch, wrapper-token Album, track-only source, дублирующий Source и несовпадение creator key с setter ID.
+- Добавлены regression tests для historical setter vs next prefetch, wrapper-token Album, track-only source, дублирующего Source и несовпадения creator key с setter ID.
+- Source commit A1-511: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.
+- Compile/JVM workflow добавлен в commit `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.
+
+### Результат автоматических проверок после A1-511 commit
+
+Два старых workflow, относящихся к выпуску/проверке именно 100.11, остановились на своих authorization gates:
+
+- `51329057200`: `A1_497_UNAUTHORIZED_ANDROID_CHANGES` — новые A1-511 diagnostic files не входят в allowlist прежнего 100.11 prebuild gate.
+- `51329057302`: `A1-488 mandatory EXACT full-diff evidence gate` остановил owner-private workflow; `build-and-deliver` был **skipped**.
+
+Это не результат компиляции A1-511 и не основание ослаблять старые release gates. Их не менять. APK не собирался, Floki publication и OTA не запускались.
+
+Для A1-511 добавлен отдельный workflow `.github/workflows/android-a1-511-current-period-track-id-jvm.yml`. Он выполняет compile-only Android Java task и JVM regression tests, без APK и публикации. Он был добавлен отдельным commit; для запуска нужен следующий matching push в main.
 
 ### Что делать сейчас
 
-1. Прочитать README, NEXT-CHAT, A1-511, затем A1-510 и A1-508; ограничения ID-A/ID-B из A1-508 сохранять дословно.
-2. Проверить source-only CI и Java regression tests. Никаких APK или OTA до успешной проверки исходников.
-3. После PASS подготовить отдельный read-only diagnostic release по штатной процедуре. VersionCode должен быть строго больше `24025639`; Public Stable не менять до owner approval.
-4. Для проверки на HONOR 50 **не выдавать владельцу фиксированный список песен**. Он просто слушает свою «Мою волну» как обычно; не нужно вспоминать названия старых треков или повторно открывать прежние ссылки.
-5. Получить новую диагностику и проверить, появляется ли `A1_CURRENT_PERIOD_TRACK_ID_JOIN` с `EXACT_CURRENT_PERIOD_CREATOR_ID`. Если связи нет, разбирать записанную причину отказа, не ослабляя строгие проверки.
+1. Дождаться результата отдельного A1-511 compile/JVM workflow. Если он падает — исправить код и повторить проверку. Старые A1-497/A1-488 gates не обходить и не ослаблять.
+2. После PASS подготовить отдельный read-only diagnostic release по штатной процедуре. VersionCode строго больше `24025639`; Public Stable не менять до owner approval.
+3. Для HONOR 50 **не выдавать владельцу фиксированный список песен**. Он просто слушает свою «Мою волну» как обычно; не нужно вспоминать названия старых треков или повторно открывать прежние ссылки.
+4. После диагностического OTA получить новую диагностику и проверить `A1_CURRENT_PERIOD_TRACK_ID_JOIN`. При отсутствии exact join разбирать outcome/reason, не ослабляя строгие проверки.
 
 **Неприкосновенно:** ID-A, общие статусы, определение песни, условия открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API и админка. ID-B не подключать к UI или административной цепочке на этом этапе. Никаких изменений админки до последнего этапа исходного ТЗ.
 
 ### Текущий статус
 
-- Read-only диагностический код и regression tests подготовлены в рабочем изменении A1-511.
-- Source-only validation: ожидается.
-- APK/build, owner-stage, Floki publication и OTA: ещё не выполнялись.
-- После source validation следующий шаг — диагностический выпуск, затем обычное прослушивание My Wave и новая диагностика.
+- A1-511 read-only diagnostic code и regression tests в `main`.
+- Compile/JVM workflow добавлен; validation run ожидается после matching push.
+- APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись.
+- Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
 
 ---
 

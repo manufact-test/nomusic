@@ -138,12 +138,26 @@ Snapshot записывается как отдельное contemporaneous obse
 
 Успех — повторяемый `EXACT_CURRENT_PERIOD_CREATOR_ID`, в котором candidate ID подтверждён точной связью текущего Period Source, оригинального Track creator и успешного setter frame. Одного совпадения с названием недостаточно.
 
-## 7. Выпуск
+## 7. Проверка и выпуск
 
-На момент создания этого handoff:
-- source-only validation ещё ожидается;
-- APK/build не создавались;
-- OTA и публикация не запускались.
+A1-511 source commit: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.  
+A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.
 
-После PASS source-only CI диагностическая сборка может быть подготовлена штатной процедурой A1-497. VersionCode должен быть выше `24025639`. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
+После source commit два старых workflow, предназначенных для выпуска/проверки именно 100.11, остановились на authorization gates:
+- run `51329057200`: `A1_497_UNAUTHORIZED_ANDROID_CHANGES` — диагностические файлы A1-511 не входят в allowlist прежнего 100.11 prebuild gate;
+- run `51329057302`: `A1-488 mandatory EXACT full-diff evidence gate` остановил owner-private workflow; `build-and-deliver` был skipped.
+
+Это не результат компиляции A1-511. APK не создавался. Старые release gates не менять и не ослаблять.
+
+Для A1-511 добавлен отдельный workflow:
+`.github/workflows/android-a1-511-current-period-track-id-jvm.yml`.
+
+Он выполняет:
+- compile-only task `:app:compileDebugJavaWithJavac`;
+- JVM regression tests для `NativeSourceBatchTraceTest`, `NativeRamilTrackOnlyLineageTest` и `NativeRendererStreamEvidenceTest`;
+- проверку, что защищённые ID-A/status/admin/audio файлы не менялись.
+
+Workflow не выполняет `assembleDebug`, не создаёт APK и не публикует OTA. Поскольку workflow добавлен отдельным commit, для его первого запуска требуется следующий matching push в main.
+
+После PASS отдельной A1-511 проверки диагностическая сборка может быть подготовлена штатной процедурой A1-497. VersionCode должен быть выше `24025639`. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
 
