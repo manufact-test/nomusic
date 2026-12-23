@@ -1970,6 +1970,10 @@ public final class NativeSourceBatchTraceTest {
         verify("SETTER_NOT_TARGET_TRACK".equals(trace.sourceSetterAlbumBridge(
             track,source,wrapper,descriptor,album,wrapper,wrapper,album)),
             "a1513_legacy_album_bridge_does_not_get_setter_id_fallback");
+        verify("A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
+            trace.sourceSetterAlbumBridgeForA1513IdB(
+                90L,track,source,wrapper,descriptor,album,wrapper,wrapper,album)),
+            "a1513_independent_album_bridge_without_setter_id");
         trace.sourceScopedFactoryEntry(track,source,descriptor,album);
         trace.sourceScopedFactory(track,source,descriptor,album,outer);
         trace.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
