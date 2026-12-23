@@ -1262,11 +1262,15 @@ final class NativeSourceBatchTrace {
             &&childDescriptor==descriptor&&entryDescriptor==descriptor&&returnedDescriptor==descriptor;
         if(!exactBuilderLedger&&!directChildFactoryDescriptorChain)
             return "A1513_IDB_BUILDER_DESCRIPTOR_LEDGER_NOT_EXACT";
-        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(f.sourceChildSetterAlbumBridge))
-            return "A1513_IDB_SETTER_ALBUM_BRIDGE_NOT_EXACT";
+        // ID-B must not depend on the legacy publisher-ID bridge: a successful
+        // historical setter may have no setter ID. The exact setter tuple above,
+        // child album references, and constructor wrapper identity prove the
+        // same relationship without changing the existing A1-512 bridge.
         if(!"SAME_REF".equals(f.sourceChildLinkAlbum)||!"SAME_REF".equals(f.sourceChildInputAlbum)
                 ||!"SAME_REF".equals(f.sourceFactoryAlbum))
             return "A1513_IDB_ALBUM_REFERENCE_MISMATCH";
+        if(!"SAME_REF".equals(f.childDescriptorWrapper))
+            return "A1513_IDB_CHILD_WRAPPER_REFERENCE_NOT_EXACT";
         if(!"CONSTRUCTED".equals(f.childDescriptorCtor)||!"CONSTRUCTED".equals(f.sourceFactoryCtor))
             return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
         if(childDescriptor!=descriptor||entryDescriptor!=descriptor||returnedDescriptor!=descriptor)
@@ -1274,6 +1278,9 @@ final class NativeSourceBatchTrace {
         DescriptorObservation observed=descriptorObservation(descriptor,false);
         if(observed==null||!observed.constructed)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_UNAVAILABLE";
         if(observed.conflict)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_CONFLICT";
+        Object constructorWrapper=observed.constructorWrapper==null?null:observed.constructorWrapper.get();
+        if(constructorWrapper!=wrapper)
+            return "A1513_IDB_CONSTRUCTOR_WRAPPER_MISMATCH";
         Object constructorTrack=observed.constructorTrack==null?null:observed.constructorTrack.get();
         Object constructorAlbum=observed.constructorAlbum==null?null:observed.constructorAlbum.get();
         if(observed.constructorTrack==null&&observed.constructorAlbum==null) {
