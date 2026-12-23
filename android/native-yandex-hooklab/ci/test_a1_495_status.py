@@ -29,6 +29,10 @@ def without_a1_509_candidate_diagnostics(text):
     start=text.index("    /**\n     * A1-509 owner-only candidate journal.")
     end=text.index("    private NativeCurrentSong.Metadata currentSongMetadata(Object candidate) {",start)
     text=text[:start]+text[end:]
+    text=replace_once(text,
+        "\\n\\n\\n    private NativeCurrentSong.Metadata currentSongMetadata",
+        "\\n\\n    private NativeCurrentSong.Metadata currentSongMetadata",
+        "helper block spacing")
 
     text=replace_once(text,
 """        emitPublicTrackIdCandidate("MEDIASESSION_MEDIA_ID","METADATA_KEY_MEDIA_ID",
