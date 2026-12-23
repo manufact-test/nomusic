@@ -1242,9 +1242,9 @@ final class NativeSourceBatchTrace {
         if(!hasExactSuccessfulTupleInSetterGeneration(generation,wrapper,track,album,source))
             return "A1513_IDB_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
         if(f.setterWrapper==null||f.setterWrapper.get()!=wrapper
-                ||f.setterTrack==null||f.setterTrack.get()!=track
-                ||f.setterAlbum==null||f.setterAlbum.get()!=album
-                ||f.setterSource==null||f.setterSource.get()!=source)
+                ||f.track==null||f.track.get()!=track
+                ||f.album==null||f.album.get()!=album
+                ||f.source==null||f.source.get()!=source)
             return "A1513_IDB_HISTORICAL_SETTER_REFERENCE_MISMATCH";
         if(f.sourceQualifiedChildCount!=1)return "A1513_IDB_CHILD_NOT_UNIQUE";
         if(f.sourceFactoryEntryCallbacks!=1||f.sourceFactoryCallbacks!=1)
