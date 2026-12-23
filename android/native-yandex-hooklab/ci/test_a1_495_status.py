@@ -49,11 +49,15 @@ def without_a1_509_candidate_diagnostics(text):
 """,label="retained MediaItem candidate call")
 
     text=replace_once(text,
+"""                            NativeCurrentSong.Snapshot fileInfoObservedSong=
+                                CURRENT_CUSTOMER_SONG.snapshot();
+""",label="FileInfo context capture")
+    text=replace_once(text,
 """                                        Object issuerTrackId=values[known.trackArgumentIndex];
                                         emitPublicTrackIdCandidate("FILEINFO_API_ARGUMENT","trackId",
                                             issuerTrackId,known.originalFileInfoApi
                                                 ?"ORIGINAL_FILEINFO_API":"OTHER_ISSUER_API",
-                                            null,null,null,null);
+                                            null,null,null,fileInfoObservedSong);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);""",
 """                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
                                             values[known.trackArgumentIndex]);""",
@@ -87,7 +91,9 @@ label="FileInfo argument candidate call")
 label="original creator candidate wrapper")
 
     text=replace_once(text,
-"""                        Object originalConstructorKey=chain.getArg(0);
+"""                        NativeCurrentSong.Snapshot constructorObservedSong=creatorScope
+                            ?CURRENT_CUSTOMER_SONG.snapshot():null;
+                        Object originalConstructorKey=chain.getArg(0);
                         try {
                             Object result=chain.proceed();
                             try { STAGE_B_AUDIO.onNativeTrackWrapperCreated(
@@ -96,7 +102,8 @@ label="original creator candidate wrapper")
                             if(creatorScope)
                                 emitPublicTrackIdCandidate("TCA_CREATOR_CONSTRUCTOR_KEY",
                                     "constructor.String",originalConstructorKey,
-                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,null);
+                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,
+                                    constructorObservedSong);
                             return result;
                         } finally {""",
 """                        try {

@@ -5100,6 +5100,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                         Object invoked = chain.getArg(1);
                         Object args = chain.getArg(2);
                         if (invoked instanceof Method && args instanceof Object[]) {
+                            NativeCurrentSong.Snapshot fileInfoObservedSong=
+                                CURRENT_CUSTOMER_SONG.snapshot();
                             synchronized (ExitCallsiteWitness.this) {
                                 for (IssuerTrackProxyLink known : issuerTrackProxyLinks) {
                                     if (known.handler.get() != receiver
@@ -5119,7 +5121,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         emitPublicTrackIdCandidate("FILEINFO_API_ARGUMENT","trackId",
                                             issuerTrackId,known.originalFileInfoApi
                                                 ?"ORIGINAL_FILEINFO_API":"OTHER_ISSUER_API",
-                                            null,null,null,null);
+                                            null,null,null,fileInfoObservedSong);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
@@ -7121,6 +7123,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 creatorTrackScope=true;
                             } catch(Throwable ignored) { }
                         }
+                        NativeCurrentSong.Snapshot constructorObservedSong=creatorScope
+                            ?CURRENT_CUSTOMER_SONG.snapshot():null;
                         Object originalConstructorKey=chain.getArg(0);
                         try {
                             Object result=chain.proceed();
@@ -7130,7 +7134,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if(creatorScope)
                                 emitPublicTrackIdCandidate("TCA_CREATOR_CONSTRUCTOR_KEY",
                                     "constructor.String",originalConstructorKey,
-                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,null);
+                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,
+                                    constructorObservedSong);
                             return result;
                         } finally {
                             if(creatorTrackScope) {
@@ -11056,10 +11061,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         String titleToken=publicTrackIdDiagnosticText(displayTitle);
         String artistToken=publicTrackIdDiagnosticText(displayArtist);
         String albumToken=publicTrackIdDiagnosticText(displayAlbum);
+        long observedAtMs=android.os.SystemClock.elapsedRealtime();
+        boolean anonymousObservation=snapshot==null
+            &&(displayTitle==null||displayTitle.isEmpty())
+            &&(displayArtist==null||displayArtist.isEmpty());
         String key=safeDiagnosticToken(source)+"|"+safeDiagnosticToken(field)
             +"|"+(candidate==null?"NONE":candidate)+"|"+rawHint
             +"|"+kind+"|"+safeDiagnosticToken(scope)+"|"+revision+"|"
-            +ownerEpoch+"|"+titleToken+"|"+artistToken+"|"+albumToken;
+            +ownerEpoch+"|"+titleToken+"|"+artistToken+"|"+albumToken
+            +"|obs="+(anonymousObservation?observedAtMs:0L);
         final int sequence;
         synchronized(PUBLIC_TRACK_ID_DIAGNOSTIC_LOCK) {
             if(PUBLIC_TRACK_ID_DIAGNOSTIC_KEYS.contains(key)
@@ -11081,6 +11091,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";scope="+safeDiagnosticToken(scope)
             +";revision="+revision
             +";owner_epoch="+ownerEpoch
+            +";observed_at_ms="+observedAtMs
             +";snapshot_id="+(snapshotId==null?"NONE":publicTrackIdDiagnosticText(snapshotId))
             +";title="+titleToken
             +";artist="+artistToken
