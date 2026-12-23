@@ -59,7 +59,7 @@
 ### Текущий статус
 
 - A1-511 read-only diagnostic code и regression tests в `main`.
-- Первый A1-511 workflow run `51330407567` остановился на x64/ARM AAPT2 mismatch. Второй run `51330680170` дошёл до Gradle compile, но не имел ephemeral private target sources. Третий run `51331448259` остановился на чтении draft XAPK release asset: read-only token не видит private draft release. Workflow теперь использует contents:write только для чтения этого pinned asset; write-команд и публикации в нём нет.
+- Первый run `51330407567` остановился на x64/ARM AAPT2 mismatch; второй `51330680170` — на отсутствовавших ephemeral private targets; третий `51331448259` — на доступе к draft XAPK (исправлено contents:write только для чтения asset). Четвёртый run `51331737784`: Gradle compile и все три JVM suites PASS; последний protected-file guard не нашёл base commit из-за shallow checkout. В workflow включён fetch-depth: 0; ожидается повторный run.
 - APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись.
 - Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
 
