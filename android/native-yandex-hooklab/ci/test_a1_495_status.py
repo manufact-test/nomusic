@@ -283,7 +283,7 @@ class A1495(unittest.TestCase):
 
         trace=source(J+"NativeSourceBatchTrace.java")
         a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
-        a1513_trace_end=trace.index("    /**\n     * Source/Track/Album matches across sessions",a1513_trace_start)
+        a1513_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1513_trace_start)
         trace=trace[:a1513_trace_start]+trace[a1513_trace_end:]
         trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
         trace_start=trace.index("    static final class SourceSetterIdentity {")
