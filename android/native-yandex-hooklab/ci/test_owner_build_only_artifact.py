@@ -247,6 +247,54 @@ class OwnerBuildOnlyArtifactTests(unittest.TestCase):
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
         self.assertFalse(result["native_runtime_tested"])
 
+    def test_exports_a1_405_first_install_only_with_explicit_fresh_install_authorization(self):
+        report = self.accepted_report()
+        report["passport_sync_config_trial_only"] = True
+        report["independent_clone_owned_account_type_trial_only"] = True
+        report["owner_apk_install_mode"] = "FRESH_INSTALL_AUTHORIZED"
+        report["owner_apk_fresh_install_authorized"] = True
+        report["owner_apk_installed_cert_sha256"] = None
+        with patch.dict(os.environ, {
+            "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
+            "CELIKOM_A1_BUILD_FLAVOR": "combined",
+        }):
+            result = export_after_build_only(self.source, report, self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_405
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["name"], OUTPUT_NAME_405)
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["install_mode"], "FRESH_INSTALL_AUTHORIZED")
+        self.assertFalse(result["native_runtime_tested"])
+
+    def test_rejects_fresh_install_when_installed_signer_is_still_assumed(self):
+        report = self.accepted_report()
+        report["passport_sync_config_trial_only"] = True
+        report["independent_clone_owned_account_type_trial_only"] = True
+        report["owner_apk_install_mode"] = "FRESH_INSTALL_AUTHORIZED"
+        report["owner_apk_fresh_install_authorized"] = True
+        with patch.dict(os.environ, {
+            "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
+            "CELIKOM_A1_BUILD_FLAVOR": "combined",
+        }):
+            with self.assertRaisesRegex(ValueError, "OWNER_BUILD_ONLY_EXPORT_NOT_ACCEPTED"):
+                export_after_build_only(self.source, report, self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
+    def test_rejects_fresh_install_mode_without_fresh_install_authorization(self):
+        report = self.accepted_report()
+        report["passport_sync_config_trial_only"] = True
+        report["independent_clone_owned_account_type_trial_only"] = True
+        report["owner_apk_install_mode"] = "FRESH_INSTALL_AUTHORIZED"
+        report["owner_apk_fresh_install_authorized"] = False
+        report["owner_apk_installed_cert_sha256"] = None
+        with patch.dict(os.environ, {
+            "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
+            "CELIKOM_A1_BUILD_FLAVOR": "combined",
+        }):
+            with self.assertRaisesRegex(ValueError, "OWNER_BUILD_ONLY_EXPORT_NOT_ACCEPTED"):
+                export_after_build_only(self.source, report, self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
     def test_a1_405_export_requires_clone_owned_passport_account_type(self):
         with patch.dict(os.environ, {
             "CELIKOM_A1_BUILD_OUTPUT_VERSION": "405",
