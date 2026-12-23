@@ -36,6 +36,9 @@ ALLOWED={
     "android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py",
     "android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py",
     "android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py",
+    "android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py",
+    "android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py",
+    "android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
 }
 def git(*args):
