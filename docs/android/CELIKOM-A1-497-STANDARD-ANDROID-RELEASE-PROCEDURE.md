@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний реальный выпуск по этой процедуре: CELIKOM 100.12 / versionCode 24025640 — 23.12.2026.**
+**Последний реальный выпуск по этой процедуре: CELIKOM 100.13 / versionCode 24025641 — 23.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -70,7 +70,7 @@
 2. Используется существующий SSH maintenance gateway и секрет `FLOKI_DEPLOY_CONNECTION`. Не выполнять произвольный SSH/root доступ и не сохранять секреты в Git или логах.
 3. Одноразовый payload передаёт root краткоживущий GitHub Actions read token только в окружении процесса. Token не записывается на диск и не передаётся systemd.
 4. Root синхронизирует mirror с актуальным GitHub `main`, затем проверяет точный owner-approved marker и pinned promotion request.
-5. Root самостоятельно скачивает выбранные GitHub artifacts и проверяет provenance, source commit, APK name, package, owner signer, versionCode, размер и SHA-256.
+5. Root самостоятельно скачивает выбранные GitHub Actions artifacts и проверяет artifact ID/name/digest, workflow run, provenance, source commit, APK name, package, owner signer, versionCode, размер и APK SHA-256. Используются точные pinned build run и exact-verification run из selector.\n   - **Важно:** runner `celikom-ci-smoke-only` изолирован. Его `/home/runner/celikom-a1-497-spool` не является mount на Floki root и не виден root consumer. Маркер `A1_497_PRIVATE_SPOOL_READY` подтверждает только CI runner stage.\n   - Root maintenance payload с краткоживущим GitHub read token скачивает оба точных artifact ZIP напрямую с GitHub API, проверяет их archive digests/run identity, извлекает только APK, unpublished manifest и `BUILD-PROVENANCE.json`, затем атомарно помещает эти данные в root-side spool `/srv/celikom/ci-runner/runner/celikom-a1-497-spool` с UID существующего runner и правами 0700/0600. Только после этого запускается установленный root consumer. Не предполагать общую файловую систему и не использовать отключённый legacy `receive-a1-apk` workflow.
 6. Root импортирует APK как данные, создаёт root-owned private copy и owner-only HTTPS receipt. Проверяет защищённый owner URL: без авторизации — 401, с авторизацией — 200 и точные байты.
 7. Установленный root consumer независимо проверяет настоящий GitHub deployment approval: reviewer `manufact-test`, environment `android-stable-production`, exact approval run, request, source ancestry и SHA.
 8. Только после всех проверок root публикует immutable APK, generic stable APK и `a1-stable.json`. Публичные файлы и manifest повторно скачиваются по HTTPS и сравниваются с точным SHA/размером.
@@ -115,14 +115,19 @@
 - APK: 100.11 / 24025639; SHA-256 `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`; size 72,544,294 bytes.
 
 
-## Последний подтверждённый выпуск — CELIKOM 100.12 / 24025640
+## Последний подтверждённый выпуск — CELIKOM 100.13 / 24025641
 
-- Product source commit: `c95553591a9aaacafc90482b38dc1763661dada5`.
-- Owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) — SUCCESS; APK SHA-256 `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`; size 72 548 390 bytes; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
-- Exact independent verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) — SUCCESS.
-- Isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — SUCCESS.
-- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — SUCCESS.
-- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — SUCCESS; public immutable APK, generic APK and stable manifest verified over HTTPS; root timer restored active.
-- Post-publication no-op cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — SUCCESS.
-- The owner installed 100.12 through in-app OTA on HONOR 50; diagnostic confirms `version_code=24025640`.
-- Next diagnostic release must use a versionCode strictly greater than `24025640`. Follow this same approval and FlokiNET procedure; the owner's only action remains **Review deployments → Approve and deploy**.
+- Corrected product source commit: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`; release/marker commit: `77abdefe0839a0ab53e1c996956705ce16a2e8eb`.
+- Owner-signed build [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255) — SUCCESS; APK SHA-256 `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; size 72 552 486 bytes; package `pro.celikom.yandex.nativeclonelab`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
+- Exact independent verification [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871) — SUCCESS; isolated Floki CI stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968) — SUCCESS.
+- Protected owner approval [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) — SUCCESS; reviewer `manufact-test`, environment `android-stable-production`.
+- Floki root import + publication + HTTPS checks [51420487882](https://github.com/manufact-test/nomusic/actions/runs/51420487882) — SUCCESS; exact GitHub artifacts were imported to root-side spool, owner-only HTTPS receipt and real deployment approval independently verified, immutable APK, generic APK and stable manifest published and checked.
+- Idempotent root confirmation [51420595515](https://github.com/manufact-test/nomusic/actions/runs/51420595515) — SUCCESS; `A1_497_STABLE_ALREADY_ACCEPTED`, same exact SHA.
+- Maintenance no-op cleanup [51421445703](https://github.com/manufact-test/nomusic/actions/runs/51421445703) — SUCCESS; safe no-op commit `cb801e3c65173f9294a8d6f640643abd46abcd1b`; no pending root operation; timer active.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025641-829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- HONOR 50 remains on 100.12 / `24025640`; device OTA acceptance is pending. Install only through the in-app Update Center and obtain a fresh diagnostic before accepting the ID-B runtime result.
+
+## Предыдущий подтверждённый выпуск — CELIKOM 100.12 / 24025640
+
