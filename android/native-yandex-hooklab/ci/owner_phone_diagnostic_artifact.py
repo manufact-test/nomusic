@@ -242,7 +242,7 @@ def export_after_owner_approved_manual_test(
 
 
 def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
-    """Export a signed UPDATE_EXISTING owner APK without claiming runtime acceptance."""
+    """Export one signed private APK for an explicitly authorized install mode."""
     def normalized(value):
         text = str(value or "").strip().lower().replace(":", "")
         return text if len(text) == 64 and all(
@@ -250,6 +250,14 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
 
     signer = normalized(report.get("owner_apk_signer_sha256")) if isinstance(report, dict) else ""
     installed = normalized(report.get("owner_apk_installed_cert_sha256")) if isinstance(report, dict) else ""
+    install_mode = report.get("owner_apk_install_mode") if isinstance(report, dict) else None
+    fresh_install = report.get("owner_apk_fresh_install_authorized") is True if isinstance(report, dict) else False
+    if install_mode == "UPDATE_EXISTING":
+        install_authorized = not fresh_install and len(signer) == 64 and signer == installed
+    elif install_mode == "FRESH_INSTALL_AUTHORIZED":
+        install_authorized = fresh_install and len(signer) == 64 and not installed
+    else:
+        install_authorized = False
     accepted = (
         isinstance(report, dict)
         and report.get("verdict") == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
@@ -262,9 +270,7 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
         and report.get("own_readonly_witness_module_embedded") is True
         and report.get("owner_apk_signer_provenance") == "PERSISTENT_OWNER_SIGNER"
         and report.get("owner_apk_signer_verified") is True
-        and report.get("owner_apk_install_mode") == "UPDATE_EXISTING"
-        and report.get("owner_apk_fresh_install_authorized") is False
-        and len(signer) == 64 and signer == installed
+        and install_authorized
         and report.get("audio_or_account_tested") is False
         and report.get("owner_phone_touched") is False
         and report.get("binary_published") is False
@@ -341,7 +347,7 @@ def export_after_build_only(source_apk, report: dict, runner_temp) -> dict:
         "sha256": target_hash,
         "owner_build_only_test_only": True,
         "native_runtime_tested": False,
-        "install_mode": "UPDATE_EXISTING",
+        "install_mode": install_mode,
         "signer_provenance": "PERSISTENT_OWNER_SIGNER",
         "signer_sha256": signer,
     }
