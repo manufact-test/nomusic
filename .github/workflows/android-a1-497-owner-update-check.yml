@@ -1,4 +1,4 @@
-name: CELIKOM A1-509 Android 100.11 Track ID diagnostic source-only checks (no APK)
+name: CELIKOM A1-511 Android 100.12 Track ID diagnostic source-only checks (no APK)
 on:
   push:
     branches:
@@ -12,10 +12,16 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
@@ -40,10 +46,16 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomNotification.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeYandexTrackLinkTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/tests/webpanel-current-song.test.mjs'
       - 'android/native-yandex-hooklab/ci/test_a1_392_fileinfo_publisher_id_status_buttons.py'
@@ -75,10 +87,10 @@ jobs:
         with:
           node-version: '24'
       - uses: android-actions/setup-android@v4
-      - name: Rehearse exact main 100.11 prebuild gate (no APK)
+      - name: Rehearse exact main 100.12 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025639'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025640'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)
@@ -111,3 +123,24 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeYandexTrackLinkTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeCurrentSongTest
           java -cp "$RUNNER_TEMP/a1-502-public-id-jvm" pro.celikom.a1exitwitness.NativeWindowSongPresenceTest
+
+      - name: A1-511 current Period Track ID compile and JVM regressions (no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          module_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java"
+          native_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/app/src/main/java"
+          test_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/tests/src"
+          out="$RUNNER_TEMP/a1-511-jvm-regressions"
+          android_jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 \\
+            -cp "$android_jar" \\
+            -sourcepath "$module_src:$native_src:$test_src" \\
+            -d "$out" \\
+            "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \\
+            "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \\
+            "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java"
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
