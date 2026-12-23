@@ -104,8 +104,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final int MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS = 384;
     // A1-511: exact current Period -> Source -> creator Track -> public ID.
     // Read-only, bounded and separate from ID-A/status/CTA state.
-    // A1-511: exact current Period -> Source -> creator Track -> public ID.
-    // Read-only, bounded and separate from ID-A/status/CTA state.
     private static final String CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD =
         "A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223";
     private static final Object CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK = new Object();
