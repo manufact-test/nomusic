@@ -3807,7 +3807,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         wrapper,track,albumOrBetaToken);
                     emitPublicTrackIdCandidate("ORIGINAL_TRACK_SOURCE_CREATOR_ID","trackId",
                         candidate,candidate==null?"NO_EXACT_ID":"EXACT_CREATOR_ID",
-                        null,null,null,CURRENT_CUSTOMER_SONG.snapshot());
+                        null,null,null,null);
                     return candidate;
                 });
             NATIVE_RENDERER_EVIDENCE.setPublisherTrackIdPendingEvidence(
@@ -5119,7 +5119,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         emitPublicTrackIdCandidate("FILEINFO_API_ARGUMENT","trackId",
                                             issuerTrackId,known.originalFileInfoApi
                                                 ?"ORIGINAL_FILEINFO_API":"OTHER_ISSUER_API",
-                                            null,null,null,CURRENT_CUSTOMER_SONG.snapshot());
+                                            null,null,null,null);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
@@ -7130,8 +7130,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if(creatorScope)
                                 emitPublicTrackIdCandidate("TCA_CREATOR_CONSTRUCTOR_KEY",
                                     "constructor.String",originalConstructorKey,
-                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,
-                                    CURRENT_CUSTOMER_SONG.snapshot());
+                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,null);
                             return result;
                         } finally {
                             if(creatorTrackScope) {
