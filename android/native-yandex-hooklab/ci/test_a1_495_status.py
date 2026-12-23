@@ -499,6 +499,19 @@ class A1495(unittest.TestCase):
             "synchronized String classifyA1513IdBSourceFactoryChain(",1)[1].split(
             "private String descriptorConstructorTrackRelation(",1)[0]
         self.assertNotIn("sourceChildSetterAlbumBridge",idb_chain)
+        pin_block=stage.split(
+            "synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(",1)[1].split(
+            "synchronized String recordA1513IdBChildBirth(",1)[0]
+        record_block=stage.split(
+            "synchronized String recordA1513IdBChildBirth(",1)[1].split(
+            "synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",1)[0]
+        self.assertNotIn("NATIVE_EARLY_ADMISSION.generation()",pin_block)
+        self.assertNotIn("NATIVE_EARLY_ADMISSION.generation()",record_block)
+        self.assertIn("proof.generation",record_block)
+        idb_birth_block=exit_source.split(
+            "// ID-B records the historical child proof",1)[1].split(
+            "String mode1Link=",1)[0]
+        self.assertNotIn("sameEpoch",idb_birth_block)
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
