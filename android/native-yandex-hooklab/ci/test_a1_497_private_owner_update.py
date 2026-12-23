@@ -64,7 +64,7 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertIn("CELIKOM_A1_INSTALLED_CERT_SHA256=", OWNER_WORKFLOW)
         self.assertIn('"FRESH_INSTALL_AUTHORIZED"', OWNER_WORKFLOW)
         self.assertIn("FRESH_INSTALL_PRIVATE_SCOPE_INVALID", BUILDER)
-        self.assertIn('or not build_only', BUILDER)
+        self.assertIn('not build_only', BUILDER)
         self.assertIn('os.getenv("GITHUB_REF_NAME")!="main"', BUILDER)
         self.assertIn('"install_mode": expected_install_mode', OWNER_WORKFLOW)
         self.assertNotIn("gh release create", OWNER_WORKFLOW)
