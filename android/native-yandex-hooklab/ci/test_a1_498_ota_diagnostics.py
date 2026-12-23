@@ -281,14 +281,14 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('return "NO_RECENT_FILEINFO_ISSUER"',WITNESS)
         self.assertNotIn('return "ISSUER_KEY_MISMATCH"',WITNESS)
 
-    def test_a1_512_next_candidate_version_is_monotonic_and_owner_only(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025641'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025640',OWNER_WORKFLOW)
-        self.assertIn('A1-512',OWNER_WORKFLOW)
-        self.assertIn('100.13',OWNER_WORKFLOW)
-        self.assertIn('24025641',BUILDER)
-        self.assertIn('24025641',GATE)
-        self.assertIn('candidate_versionCode":24025641',GATE)
+    def test_a1_513_next_candidate_version_is_monotonic_and_owner_only(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025642'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025641',OWNER_WORKFLOW)
+        self.assertIn('A1-513',OWNER_WORKFLOW)
+        self.assertIn('100.14',OWNER_WORKFLOW)
+        self.assertIn('24025642',BUILDER)
+        self.assertIn('24025642',GATE)
+        self.assertIn('candidate_versionCode":24025642',GATE)
         self.assertNotIn('24025640',UPDATER)
 
 if __name__=="__main__":unittest.main()
