@@ -216,15 +216,6 @@ label="TCA constructor candidate call")
             +";call_sequence="+frame.callSequence);
 """,label="A1-513 producer frame observer")
     text=replace_once(text,
-"""    private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
-            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation,
-            Object selectedMediaItem) {
-        emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
-        if(identity==null)return;""",
-"""    private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
-            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation) {
-        if(identity==null)return;""",label="A1-513 current join signature")
-    text=replace_once(text,
 """                output.write((a1513IdbReadOnlyCoverageLine()+"\\n")
                     .getBytes(StandardCharsets.UTF_8));
 """,label="A1-513 coverage export")
