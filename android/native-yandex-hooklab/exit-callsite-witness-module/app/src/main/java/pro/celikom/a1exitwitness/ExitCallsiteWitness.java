@@ -8679,6 +8679,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         StageBAudioEvidence.OriginalChildCallProof signedChildCallProof=null;
+                        StageBAudioEvidence.OriginalChildCallProof idbSignedChildCallProof=null;
                         try {
                             STAGE_B_AUDIO.onOriginalChildEntered();
                             Object item=chain.getArg(2),descriptor=chain.getArg(1);
@@ -8749,6 +8750,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     NATIVE_RENDERER_EVIDENCE
                                                         .exactOriginalSetterGenerationAtMode0(
                                                             captured));
+                                        // ID-B has its own proof path. It validates
+                                        // the successful setter's exact object tuple
+                                        // and the real Album link without requiring
+                                        // the legacy publisher-ID target flag.
+                                        Object[] idbSetter=NATIVE_RENDERER_EVIDENCE
+                                            .exactOriginalSetterGenerationAtMode0(captured);
+                                        idbSignedChildCallProof=STAGE_B_AUDIO
+                                            .pinA1513IdBOriginalChildCallProof(
+                                                item,descriptor,idbSetter);
+                                        emitA1513IdBDiagnostic("A1_513_IDB_CHILD_CALL_PROOF",
+                                            "status="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
+                                            +";parent_item_token="+currentPeriodObjectToken(item)
+                                            +";descriptor_token="+currentPeriodObjectToken(descriptor)
+                                            +";setter_epoch="+(idbSetter!=null&&idbSetter.length>4
+                                                &&idbSetter[4] instanceof Long
+                                                ?((Long)idbSetter[4]).longValue():-1L));
                                     }
                                 }
                             }
@@ -8889,7 +8906,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
                                         originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),originalFactory,setter,
-                                        signedChildCallProof,sameEpoch);
+                                        idbSignedChildCallProof,sameEpoch);
                                     emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
                                         "status="+safeDiagnosticToken(idbChildBirthStatus)
                                         +";child_token="+currentPeriodObjectToken(originalChild)
@@ -8901,6 +8918,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         +";track_token="+currentPeriodObjectToken(setter[1])
                                         +";wrapper_token="+currentPeriodObjectToken(setter[0])
                                         +";setter_epoch="+((Long)setter[4]).longValue()
+                                        +";idb_call_proof="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
                                         +";same_setter_epoch="+(sameEpoch?"YES":"NO"));
                                 }
                                 String mode1Link=STAGE_B_AUDIO
