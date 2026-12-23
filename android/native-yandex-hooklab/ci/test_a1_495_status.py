@@ -152,13 +152,14 @@ label="TCA constructor candidate call")
 """,label="A1-511 bounded diagnostics constants")
 
     text=replace_once(text,
-"""            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source) -> {
+"""            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source,selectedMediaItem) -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
                 emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
                     "ACTIVE_PERIOD",relation);
                 StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
                     STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
-                emitCurrentPeriodSourceTrackIdJoin(period,source,identity,relation);
+                emitCurrentPeriodSourceTrackIdJoin(
+                    period,source,identity,relation,selectedMediaItem);
             });""",
 """            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe(source -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
@@ -166,6 +167,96 @@ label="TCA constructor candidate call")
                     "ACTIVE_PERIOD",relation);
             });""",label="A1-511 current Period read-only callback")
 
+    # A1-513 adds only a separate read-only ID-B witness registry and
+    # consumes references from already existing callbacks. Strip those additions
+    # before the historical A1-495 product/audio golden comparison.
+    text=text.replace(
+        "    private final A1513IdBReadOnlyWitness a1513IdbReadOnlyWitness = new A1513IdBReadOnlyWitness();\n","")
+    start=text.index("    static final class A1513IdBMediaItemIdentity {")
+    end=text.index("    synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",start)
+    text=text[:start]+text[end:]
+    start=text.index("    synchronized String recordA1513IdBIssuerEvidence(")
+    end=text.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",start)
+    text=text[:start]+text[end:]
+    start=text.index("    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(")
+    end=text.index("    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",start)
+    text=text[:start]+text[end:]
+
+    trace=source(J+"NativeSourceBatchTrace.java")
+    start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
+    end=trace.index("    /**\n     * Source/Track/Album matches across sessions",start)
+    trace=trace[:start]+trace[end:]
+    trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
+    trace_start=trace.index("    static final class SourceSetterIdentity {")
+    trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
+    trace=trace[:trace_start]+trace[trace_end:]
+    trace_start=trace.index("    /**\n     * A1-511 read-only lookup of a successful historical original setter")
+    trace_end=trace.index("    /**\n     * Source/Track/Album matches across sessions",trace_start)
+    trace=trace[:trace_start]+trace[trace_end:]
+    self.assertEqual(trace,old(J+"NativeSourceBatchTrace.java"))
+
+    renderer=source(J+"NativeRendererStreamEvidence.java")
+    # The A1-513 same-read selected MediaItem return is diagnostic only.
+    renderer=renderer.replace(
+        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
+        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }")
+    renderer=renderer.replace(
+        "private Object observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {",
+        "private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {")
+    renderer=renderer.replace("        Object exactSelectedMediaItem=null;\n","")
+    renderer=renderer.replace("if(probe==null || engine==null)return null;","if(probe==null || engine==null)return;")
+    renderer=renderer.replace(
+        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+        "                return null;\n"
+        "            }\n"
+        "            // A stable SLOT_B pointer",
+        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+        "                return;\n"
+        "            }\n"
+        "            // A stable SLOT_B pointer")
+    renderer=renderer.replace(
+        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+        "                return null;\n"
+        "            }\n"
+        "            probe.finalResult=true;",
+        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+        "                return;\n"
+        "            }\n"
+        "            probe.finalResult=true;")
+    renderer=renderer.replace("            exactSelectedMediaItem=selected;\n","")
+    renderer=renderer.replace("        return exactSelectedMediaItem;\n","")
+    renderer=renderer.replace(
+        "                Object selectedMediaItemSameRead=null;\n"
+        "                if(activePeriodRead!=null\n"
+        "                        && activePeriodRead.readonlyCurrentSource!=null\n"
+        "                        && livePeriodSourceMatched>beforeSourceSame)\n"
+        "                    selectedMediaItemSameRead=observeSelectedMediaItemSameRead(\n"
+        "                        live.engine.get(),live.holder.get(),\n"
+        "                        activePeriodRead.readonlyCurrentSource);",
+        "                if(activePeriodRead!=null\n"
+        "                        && activePeriodRead.readonlyCurrentSource!=null\n"
+        "                        && livePeriodSourceMatched>beforeSourceSame)\n"
+        "                    observeSelectedMediaItemSameRead(\n"
+        "                        live.engine.get(),live.holder.get(),\n"
+        "                        activePeriodRead.readonlyCurrentSource);")
+    renderer=renderer.replace(
+        "                            currentPeriodSourceProbe.observe(\n"
+        "                                activePeriodRead.readonlyCurrentPeriod,\n"
+        "                                activePeriodRead.readonlyCurrentSource,\n"
+        "                                selectedMediaItemSameRead);",
+        "                            currentPeriodSourceProbe.observe(\n"
+        "                                activePeriodRead.readonlyCurrentPeriod,\n"
+        "                                activePeriodRead.readonlyCurrentSource);")
+    renderer=renderer.replace(
+        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
+        "interface CurrentPeriodSourceProbe { void observe(Object source); }")
+    renderer=renderer.replace(
+        "                            currentPeriodSourceProbe.observe(\n"
+        "                                activePeriodRead.readonlyCurrentPeriod,\n"
+        "                                activePeriodRead.readonlyCurrentSource);",
+        "                            currentPeriodSourceProbe.observe(\n"
+        "                                activePeriodRead.readonlyCurrentSource);")
+    self.assertEqual(renderer,old(J+"NativeRendererStreamEvidence.java"))
     return text
 
 class A1495(unittest.TestCase):
@@ -176,7 +267,8 @@ class A1495(unittest.TestCase):
             "NativeCelikomWebPanel","ExitCallsiteWitness",
             "NativeYandexTrackLink","NativeCelikomNotification",
             "NativeOwnerUpdateCenter","NativeRendererStreamEvidence",
-            "NativeSourceBatchTrace","StageBAudioEvidence")}
+            "NativeSourceBatchTrace","StageBAudioEvidence",
+            "A1513IdBReadOnlyWitness")}
         self.assertEqual(java,expected)
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
         for name in ("NativeCurrentSong","NativeWindowSongPresence",
@@ -213,8 +305,57 @@ class A1495(unittest.TestCase):
 
         renderer=source(J+"NativeRendererStreamEvidence.java")
         renderer=renderer.replace(
-            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
-            "interface CurrentPeriodSourceProbe { void observe(Object source); }")
+            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
+            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }")
+        renderer=renderer.replace(
+            "private Object observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {",
+            "private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {")
+        renderer=renderer.replace("        Object exactSelectedMediaItem=null;\n","")
+        renderer=renderer.replace(
+            "if(probe==null || engine==null)return null;",
+            "if(probe==null || engine==null)return;")
+        renderer=renderer.replace(
+            "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+            "                return null;\n"
+            "            }\n"
+            "            // A stable SLOT_B pointer",
+            "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+            "                return;\n"
+            "            }\n"
+            "            // A stable SLOT_B pointer")
+        renderer=renderer.replace(
+            "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+            "                return null;\n"
+            "            }\n"
+            "            probe.finalResult=true;",
+            "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
+            "                return;\n"
+            "            }\n"
+            "            probe.finalResult=true;")
+        renderer=renderer.replace("            exactSelectedMediaItem=selected;\n","")
+        renderer=renderer.replace("        return exactSelectedMediaItem;\n","")
+        renderer=renderer.replace(
+            "                Object selectedMediaItemSameRead=null;\n"
+            "                if(activePeriodRead!=null\n"
+            "                        && activePeriodRead.readonlyCurrentSource!=null\n"
+            "                        && livePeriodSourceMatched>beforeSourceSame)\n"
+            "                    selectedMediaItemSameRead=observeSelectedMediaItemSameRead(\n"
+            "                        live.engine.get(),live.holder.get(),\n"
+            "                        activePeriodRead.readonlyCurrentSource);",
+            "                if(activePeriodRead!=null\n"
+            "                        && activePeriodRead.readonlyCurrentSource!=null\n"
+            "                        && livePeriodSourceMatched>beforeSourceSame)\n"
+            "                    observeSelectedMediaItemSameRead(\n"
+            "                        live.engine.get(),live.holder.get(),\n"
+            "                        activePeriodRead.readonlyCurrentSource);")
+        renderer=renderer.replace(
+            "                            currentPeriodSourceProbe.observe(\n"
+            "                                activePeriodRead.readonlyCurrentPeriod,\n"
+            "                                activePeriodRead.readonlyCurrentSource,\n"
+            "                                selectedMediaItemSameRead);",
+            "                            currentPeriodSourceProbe.observe(\n"
+            "                                activePeriodRead.readonlyCurrentPeriod,\n"
+            "                                activePeriodRead.readonlyCurrentSource);")
         renderer=renderer.replace(
             "        // Current period's directly observed source and period for read-only\n"
             "        // identity diagnostics. Never passed to admission, identity or audio routing.\n"
@@ -293,6 +434,35 @@ class A1495(unittest.TestCase):
         self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
         self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
+    def test_a1_513_idb_witness_is_wired_to_existing_read_only_callbacks(self):
+        exit_source=source(J+"ExitCallsiteWitness.java")
+        stage=source(J+"StageBAudioEvidence.java")
+        renderer=source(J+"NativeRendererStreamEvidence.java")
+        self.assertIn(
+            "setCurrentPeriodSourceProbe((period,source,selectedMediaItem) ->",
+            exit_source)
+        self.assertIn(
+            "classifyA1513IdBCurrentPeriodItem(",
+            stage)
+        for marker in (
+            "recordA1513IdBChildBirth(",
+            "recordA1513IdBPreparedPeriod(",
+            "recordA1513IdBIssuerEvidence(",
+            "recordA1513IdBProducerFrame(",
+            "emitA1513IdBCurrentPeriodWitness(",
+            "a1513IdbReadOnlyCoverageLine()"):
+            self.assertIn(marker,exit_source)
+        self.assertIn(
+            "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
+            renderer)
+        self.assertIn(
+            "selectedMediaItemSameRead=observeSelectedMediaItemSameRead(",
+            renderer)
+        self.assertIn(
+            "selectedMediaItem==r.child.derivedItem",
+            stage)
+        self.assertNotIn("NativeReplacementLifecycle",stage[stage.index(
+            "synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem("):])
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
