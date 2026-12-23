@@ -8743,29 +8743,32 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // this signed Child hook's invocation frame.
                                         // Revalidate the unchanged setter epoch after
                                         // chain.proceed(), never infer from a later Child.
-                                        if("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridge))
+                                        if("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridge)) {
                                             signedChildCallProof=STAGE_B_AUDIO
                                                 .pinExactOriginalChildCallProof(
                                                     albumBridge,item,descriptor,
                                                     NATIVE_RENDERER_EVIDENCE
                                                         .exactOriginalSetterGenerationAtMode0(
                                                             captured));
-                                        // ID-B has its own proof path. It validates
-                                        // the successful setter's exact object tuple
-                                        // and the real Album link without requiring
-                                        // the legacy publisher-ID target flag.
-                                        Object[] idbSetter=NATIVE_RENDERER_EVIDENCE
-                                            .exactOriginalSetterGenerationAtMode0(captured);
-                                        idbSignedChildCallProof=STAGE_B_AUDIO
-                                            .pinA1513IdBOriginalChildCallProof(
-                                                item,descriptor,idbSetter);
+                                            idbSignedChildCallProof=signedChildCallProof;
+                                        }
+                                        // Reuse the already exact legacy proof when
+                                        // available; run the independent ID-B bridge
+                                        // only when the legacy publisher-ID gate cannot
+                                        // provide a proof for this successful setter.
+                                        if(idbSignedChildCallProof==null) {
+                                            Object[] idbSetter=NATIVE_RENDERER_EVIDENCE
+                                                .exactOriginalSetterGenerationAtMode0(captured);
+                                            idbSignedChildCallProof=STAGE_B_AUDIO
+                                                .pinA1513IdBOriginalChildCallProof(
+                                                    item,descriptor,idbSetter);
+                                        }
                                         emitA1513IdBDiagnostic("A1_513_IDB_CHILD_CALL_PROOF",
                                             "status="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
                                             +";parent_item_token="+currentPeriodObjectToken(item)
                                             +";descriptor_token="+currentPeriodObjectToken(descriptor)
-                                            +";setter_epoch="+(idbSetter!=null&&idbSetter.length>4
-                                                &&idbSetter[4] instanceof Long
-                                                ?((Long)idbSetter[4]).longValue():-1L));
+                                            +";setter_epoch="+(idbSignedChildCallProof!=null
+                                                ?idbSignedChildCallProof.generation:-1L));
                                     }
                                 }
                             }
