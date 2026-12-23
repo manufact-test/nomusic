@@ -1,4 +1,4 @@
-# CELIKOM A1-506 — восстановить UI/status по CELIKOM 100.2 и передавать правильный публичный Yandex Track ID
+# HISTORICAL CELIKOM A1-506 — UI/status по CELIKOM 100.2 и прежние попытки с публичным Yandex Track ID
 
 
 > **ВАЖНО: ИСТОРИЧЕСКИЙ ДОКУМЕНТ.** Более широкая формулировка ниже, в которой публичный ID был объединён с общими статусами и доступностью действий, **заменена** точным разделением ID-A/ID-B в [A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md).
@@ -10,9 +10,9 @@
 Рабочая ветка: только main  
 Статус на 23.12.2026: **CELIKOM 100.9 / 24025637 опубликована** через protected approval и Floki root; реальная OTA и диагностика HONOR 50 ожидаются. См. свежий handoff ниже.
 
-## 0. АКТУАЛЬНО: 100.9 опубликована, работа с диагностикой впереди
+## 0. ИСТОРИЯ: 100.9 опубликована; затем заменена 100.10
 
-**Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
+**Текущая инструкция:** [A1-508 — отдельный публичный Yandex Track ID без изменения ID-A](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Весь этот документ ниже — историческая запись; релиз 100.9 заменён 100.10.
 
 - **Public Stable: CELIKOM 100.9 / Android versionCode `24025637`**. Подписанный APK из `main`: build [51172883143](https://github.com/manufact-test/nomusic/actions/runs/51172883143), source `64cc5fe4ddd76fa0c114756efdc78d6f1ab95464`, SHA-256 `2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d`, размер **72 540 198 байт**; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
 - Independent verification [51174581790](https://github.com/manufact-test/nomusic/actions/runs/51174581790) PASS; isolated Floki stage [51174817864](https://github.com/manufact-test/nomusic/actions/runs/51174817864) PASS; root-owned private HTTPS receipt verified. Actual owner approval [51186580015](https://github.com/manufact-test/nomusic/actions/runs/51186580015) **SUCCESS**, reviewer `manufact-test`, protected environment `android-stable-production`. Approved marker `.github/release/android-a1-customer-stable.json` committed in `main`.
