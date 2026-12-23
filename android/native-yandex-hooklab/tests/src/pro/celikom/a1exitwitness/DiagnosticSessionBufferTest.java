@@ -89,6 +89,23 @@ public final class DiagnosticSessionBufferTest {
         String utf8Text = new String(utf8Out.toByteArray(),StandardCharsets.UTF_8);
         check(!utf8Text.contains("\uFFFD") && utf8Text.contains("_TRUNCATED_EVENTS_1"),
             "TRUNCATION_KEEPS_VALID_UTF8");
+        DiagnosticSessionBuffer identityPriority = new DiagnosticSessionBuffer();
+        identityPriority.start();
+        for (int i = 0; i < 7000; i++) {
+            identityPriority.append(String.format(java.util.Locale.ROOT,
+                "event=IDB_FILL_%05d;origin=TEST;error=%0100d;thread=OTHER", i, i));
+        }
+        identityPriority.append("event=A1_CURRENT_PERIOD_TRACK_ID_JOIN;build=A1_512;seq=1;outcome=EXACT_CURRENT_PERIOD_CREATOR_ID;thread=OTHER");
+        identityPriority.append("event=A1_PUBLIC_TRACK_ID_CANDIDATE;source=FILEINFO_API_ARGUMENT;candidate=27323616;thread=OTHER");
+        ByteArrayOutputStream identityOut = new ByteArrayOutputStream();
+        identityPriority.writeTo(identityOut,"MAIN");
+        String identityText = new String(identityOut.toByteArray(),StandardCharsets.UTF_8);
+        check(identityText.contains("event=A1_CURRENT_PERIOD_TRACK_ID_JOIN;build=A1_512;seq=1"),
+            "A1_512_CURRENT_PERIOD_JOIN_SURVIVES_TAIL_EVICTION");
+        check(identityText.contains("source=FILEINFO_API_ARGUMENT;candidate=27323616"),
+            "A1_512_FILEINFO_ISSUER_CANDIDATE_SURVIVES_TAIL_EVICTION");
+        check(identityText.contains("BEGIN_RETAINED_2_EVICTED_0"),
+            "A1_512_PRIORITY_EVENTS_HAVE_EXPLICIT_RETENTION_COUNT");
         System.out.println("MAINLINE_DIAGNOSTIC_SESSION_BUFFER_PASS");
     }
 }

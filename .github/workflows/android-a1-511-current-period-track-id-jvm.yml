@@ -9,7 +9,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticSessionBuffer.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
       - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
@@ -193,9 +195,11 @@ jobs:
             -sourcepath "$module_src:$native_src:$test_src" \
             -d "$out" \
             "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/DiagnosticSessionBufferTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.DiagnosticSessionBufferTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
 

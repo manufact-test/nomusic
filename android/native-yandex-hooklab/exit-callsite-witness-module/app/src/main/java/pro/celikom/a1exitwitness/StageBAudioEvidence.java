@@ -754,9 +754,10 @@ final class StageBAudioEvidence {
             // merely because our owner-trial registry has an older ID.
             noteUnscopedPublisherId(id);
             // A Retrofit callback can arrive AFTER the original setter and
-            // even after first open. Reconcile this exact late publisher key
-            // against the current successful source, not a global prefetch.
+            // even after first open. Preserve the existing ID-A provenance
+            // reconciliation and run the separate read-only ID-B binding.
             reconcileLateIssuerForSelectedSource(id);
+            reconcileLateIdBForSelectedSource(id,true);
             if(allowed) {
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.ISSUER_TRACK_SCOPE_MISSING);
@@ -808,6 +809,13 @@ final class StageBAudioEvidence {
         if(match!=null) {
             if(match.album.get()!=album || !id.equals(match.id))
                 match.conflict=true;
+            else if(!match.conflict) {
+                // A scoped FileInfo callback can also arrive after the source
+                // setter. Retain its exact issuer ticket for the ID-B-only
+                // current-source reconciliation; ID-A remains untouched.
+                noteUnscopedPublisherId(id);
+                reconcileLateIdBForSelectedSource(id,true);
+            }
             return;
         }
         if(publisherTrackIds.size()>=32)publisherTrackIds.remove(0);
@@ -816,6 +824,8 @@ final class StageBAudioEvidence {
         link.album=new WeakReference<>(album);
         link.id=id;
         publisherTrackIds.add(link);
+        noteUnscopedPublisherId(id);
+        reconcileLateIdBForSelectedSource(id,true);
         AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
         if(prefetch!=null)prefetch.warm(id);
     }
@@ -962,6 +972,30 @@ final class StageBAudioEvidence {
     }
 
     /**
+     * ID-B-only late issuer reconciliation. It requires the exact original
+     * creator key, Track, Album, wrapper and current successful Source setter.
+     * It never calls the existing ID-A provenance updater and never affects
+     * the audio response result or any grant decision.
+     */
+    private boolean reconcileLateIdBForSelectedSource(
+            String issuerId,boolean requireFreshIssuerTicket) {
+        if(sourceBatchTrace==null || issuerId==null)return false;
+        boolean bound=false;
+        for(WrapperBirth birth:wrapperBirths) {
+            if(birth==null || birth.conflicted
+                    || !issuerId.equals(birth.originalConstructorKey))continue;
+            if(requireFreshIssuerTicket && !issuerTicketMatchesCreator(birth))continue;
+            Object wrapper=birth.wrapper==null?null:birth.wrapper.get();
+            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
+            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
+            if(wrapper==null || track==null || album==null)continue;
+            if(noteExactIdBAtSelectedSource(wrapper,track,album,issuerId,
+                    requireFreshIssuerTicket))bound=true;
+        }
+        return bound;
+    }
+
+    /**
      * A genuine 2xx FileInfo response matched to its own issuer invocation
      * only rechecks existing original creator/selected-source identity.
      * It does not mint a new ticket or authorize alternate audio.
@@ -1054,7 +1088,7 @@ final class StageBAudioEvidence {
      */
     static final class CurrentPeriodSourceTrackId {
         String status="UNRESOLVED";
-        String candidateId,creatorKey,setterId,setterAlbumKind,idOrigin;
+        String candidateId,creatorKey,setterId,setterAlbumKind,idOrigin,setterIdOrigin;
         Object track,wrapper,album,source;
         long setterEpoch=-1L;
         int creatorScope=-1;
@@ -1158,6 +1192,7 @@ final class StageBAudioEvidence {
         result.setterEpoch=setter.epoch;
         result.setterId=setter.publisherTrackId;
         result.setterAlbumKind=setter.albumKind;
+        result.setterIdOrigin=setter.idOrigin;
         if(!"EXACT_SOURCE_SETTER".equals(setter.status)) {
             result.status=setter.status;
             return result;
@@ -1274,14 +1309,22 @@ final class StageBAudioEvidence {
                 selected=candidate;
             }
         }
-        if(selected==null || !noteExactIssuerTicketAtSelectedSource(
-                selected.wrapper,selected.track,selected.album,request.publisherTrackId))
-            return PublisherFileInfoRevisionJoin.UNAVAILABLE;
+        if(selected==null)return PublisherFileInfoRevisionJoin.UNAVAILABLE;
+        // Keep the existing ID-A provenance decision and return contract.
+        boolean existingIdProvenance=noteExactIssuerTicketAtSelectedSource(
+            selected.wrapper,selected.track,selected.album,request.publisherTrackId);
         ArrayList<PublisherFileInfoRevisionJoin.Candidate> afterCandidates=
             publisherFileInfoCandidates(request,context);
         String after=PublisherFileInfoRevisionJoin.evaluate(request,context,afterCandidates);
-        return PublisherFileInfoRevisionJoin.MATCH.equals(after)
-            ?PublisherFileInfoRevisionJoin.MATCH:PublisherFileInfoRevisionJoin.STALE;
+        if(!PublisherFileInfoRevisionJoin.MATCH.equals(after))
+            return existingIdProvenance?PublisherFileInfoRevisionJoin.STALE:
+                PublisherFileInfoRevisionJoin.UNAVAILABLE;
+        // This additional observation is ID-B only. The strict FileInfo join
+        // still returns MATCH only through its pre-existing ID-A provenance.
+        noteExactIdBAtSelectedSource(selected.wrapper,selected.track,selected.album,
+            request.publisherTrackId,false);
+        return existingIdProvenance?PublisherFileInfoRevisionJoin.MATCH:
+            PublisherFileInfoRevisionJoin.UNAVAILABLE;
     }
 
     synchronized boolean onConfirmedOriginalFileInfoResponse(
@@ -1310,6 +1353,35 @@ final class StageBAudioEvidence {
         if(source==null)return false;
         return sourceBatchTrace.confirmExactIssuerForCurrentOriginalSource(
             wrapper,track,album,source,issuerId);
+    }
+
+    /**
+     * Bind only the secondary ID-B diagnostic value. A scoped FileInfo
+     * argument is accepted only when it equals the immutable creator key and
+     * the exact wrapper/Track/Album/Source tuple is still the current setter.
+     */
+    private boolean noteExactIdBAtSelectedSource(Object wrapper,Object track,
+            Object album,String issuerId,boolean requireFreshIssuerTicket) {
+        if(sourceBatchTrace==null || wrapper==null || track==null || album==null
+                || !NativeGrantContract.isExactTrackId(issuerId))return false;
+        WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
+        if(birth==null || birth.conflicted || !birth.creatorOwnerAtBirth
+                || birth.creatorTrack==null || birth.creatorTrack.get()!=track
+                || birth.albumAtBirth==null || birth.albumAtBirth.get()!=album
+                || !issuerId.equals(birth.originalConstructorKey))return false;
+        if(requireFreshIssuerTicket && !issuerTicketMatchesCreator(birth))return false;
+        Object[] creator=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+        if(creator==null || creator.length<2 || creator[0]!=track || creator[1]!=album)
+            return false;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=track || link.albumInstance==null
+                || link.albumInstance.get()!=album || link.playerSource==null)
+            return false;
+        Object source=link.playerSource.get();
+        return source!=null && sourceBatchTrace.bindExactIdBFromIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,birth.originalConstructorKey,issuerId);
     }
 
     synchronized String exactPublisherTrackIdForCreatorOrBeta(
