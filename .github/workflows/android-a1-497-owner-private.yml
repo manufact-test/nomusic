@@ -680,8 +680,13 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-          apk="$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          suffix="UPDATE-CENTER-OWNER-CANDIDATE"
+          if [[ "$CELIKOM_A1_ALLOW_FRESH_INSTALL" == "1" ]]; then
+            suffix="FIRST-INSTALL"
+          fi
+          apk="$bundle/CELIKOM-A1-497-24025641-$suffix.apk"
+          mv "$bundle/CELIKOM-A1-405-HONOR50-20261214.apk" "$apk"
+          echo "CELIKOM_A1_FINAL_APK_PATH=$apk" >> "$GITHUB_ENV"
           test -s "$apk"
           apksigner verify --verbose "$apk"
           echo "A1_405_OWNER_SIGNED_PACKAGE_VERIFIED_REDROID_NOT_TESTED"
@@ -694,15 +699,27 @@ jobs:
           apk="$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
           test -s "$apk"
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
-          # Correct the legacy historical README before owner download.
-          {
-             echo "CELIKOM A1-512 / 24025641 (100.13) — подписанный OTA candidate. Не устанавливать вручную: после отдельного protected owner approval он будет предложен через штатный раздел Обновления. MAIN/GOLD 24025620 не изменяется."
-             echo "Устанавливай поверх текущей версии; не удаляй CELIKOM и не очищай данные."
-             echo "Проверь открытие приложения, вход, Start/Stop, звук, шторку и единственный раздел Обновления."
-             echo "В Android есть только основной канал. Проверить обновления и Скачать работают ТОЛЬКО после одобренной публичной публикации."
-             echo "В тестовой APK НЕ должно быть раздела закрытых обновлений, логина или пароля. Тестовые APK скачиваются отдельно вручную."
-             echo "Это приватный артефакт проверки. Без подтверждения владельца в GitHub ничего не выпускается в MAIN."
-          } > "$bundle/README-A1-405-RU.tmp"
+          # Provide exact instructions for the selected private delivery mode.
+          if [[ "$CELIKOM_A1_ALLOW_FRESH_INSTALL" == "1" ]]; then
+            {
+              echo "CELIKOM 100.13 / versionCode 24025641 — ПОЛНАЯ APK ДЛЯ ПЕРВОЙ УСТАНОВКИ."
+              echo "Это один самостоятельный APK: внутри объединены все 16 проверенных исходных Yandex XAPK splits и CELIKOM LSPatch-модуль. Отдельно устанавливать split APK, XAPK или дополнительные файлы НЕ нужно."
+              echo "Устанавливать только если CELIKOM ещё не установлен на устройстве. Если CELIKOM уже есть — не удаляй его и не ставь эту first-install сборку поверх; используй штатное обновление."
+              echo "Официальную Яндекс Музыку не удаляй. CELIKOM имеет отдельный пакет pro.celikom.yandex.nativeclonelab."
+              echo "Открой APK на телефоне. Если Android спросит, разреши установку приложений из этого источника, вернись к APK и нажми Установить."
+              echo "После установки открой CELIKOM и выполни обычный вход в Яндекс ID. Не очищай данные и не удаляй другие приложения."
+              echo "Это приватная first-install сборка 100.13, не новая публичная версия и не публикация Stable. Native audio/account runtime на новом устройстве этой сборкой не подтверждён."
+            } > "$bundle/README-A1-405-RU.tmp"
+          else
+            {
+              echo "CELIKOM A1-512 / 24025641 (100.13) — подписанный OTA candidate. Не устанавливать вручную: после отдельного protected owner approval он будет предложен через штатный раздел Обновления. MAIN/GOLD 24025620 не изменяется."
+              echo "Устанавливай поверх текущей версии; не удаляй CELIKOM и не очищай данные."
+              echo "Проверь открытие приложения, вход, Start/Stop, звук, шторку и единственный раздел Обновления."
+              echo "В Android есть только основной канал. Проверить обновления и Скачать работают ТОЛЬКО после одобренной публичной публикации."
+              echo "В тестовой APK НЕ должно быть раздела закрытых обновлений, логина или пароля. Тестовые APK скачиваются отдельно вручную."
+              echo "Это приватный артефакт проверки. Без подтверждения владельца в GitHub ничего не выпускается в MAIN."
+            } > "$bundle/README-A1-405-RU.tmp"
+          fi
           mv "$bundle/README-A1-405-RU.tmp" "$bundle/README-A1-405-RU.txt"
           python3 - "$RUNNER_TEMP/a1-405-build-report.json" "$bundle" <<'PY'
           import hashlib, json, os, pathlib, re, subprocess, sys
