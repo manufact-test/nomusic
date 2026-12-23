@@ -1,31 +1,35 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — A1-508: ИССЛЕДОВАТЬ ID-B, НЕ ТРОГАЯ ID-A
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.11 ОПУБЛИКОВАНА; OTA НА HONOR 50 ОЖИДАЕТСЯ
 
-**Прочитать первым:** [CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md).
+**Прочитать первым:** [CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md](CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md).
 
-Текущая задача — только исследовать способ отдельно получать правильный публичный Yandex Track ID (ID-B). Код и админку пока не менять.
+**Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Она описывает всю цепочку и единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
 
-- **ID-A — существующий основной ID и вся нынешняя рабочая система.** Только он продолжает управлять определением текущей песни, проверкой «найдено/не найдено», «есть/нет версии», общими статусами, показом/скрытием и доступностью кнопок. Его источник, поля, проверки и поведение не менять.
-- **ID-B — дополнительный публичный Yandex Track ID.** Он нужен только для правильной административной идентификации и для зелёной отметки внутри соответствующей кнопки: «Предложить песню» — уже предложена; «Загрузить версию» — уже загружена.
-- ID-B не меняет общие статусы, наличие версии, поиск песни, видимость/доступность кнопок или их открытие/закрытие. Он не заменяет ID-A и не передаётся в существующие проверки ID-A.
-- **Порядок:** сначала карта ID-A и прошлых неудачных попыток; затем исследование независимого источника ID-B; затем отчёт с доказательствами и согласование. Реализация ID-B — только после отдельного одобрения. Проверка ID-B на телефоне — до административной интеграции. Админка и зелёные отметки кнопок — последний этап.
-- Следующий чат выполняет только этапы 1–4 документа A1-508. Никаких изменений Java/JS/patch, backend/admin, API, versionCode, сборок или OTA во время исследования.
-- Владелец сообщил, что прежнее рабочее поведение было восстановлено после отката. Не начинать повторное восстановление 100.2 и не менять ID-A. Если приложена свежая диагностика — установить по ней фактическую версию и использовать её как фактические данные, не запрашивая повторно уже переданные сведения.
-- Последний опубликованный Public Stable по ledger — **100.10 / 24025638**. Это факт публикации, а не утверждение о текущей версии на HONOR 50. Текущую установленную версию проверять по диагностике.
+### Текущий релиз
 
----
+- **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**.
+- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
+- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`.
+- Размер: **72 544 294 байта**; package `pro.celikom.yandex.nativeclonelab`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Source-only [51300868961](https://github.com/manufact-test/nomusic/actions/runs/51300868961), build [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992), exact verification [51302537009](https://github.com/manufact-test/nomusic/actions/runs/51302537009), isolated Floki stage [51302704871](https://github.com/manufact-test/nomusic/actions/runs/51302704871) — все SUCCESS.
+- Owner approval [51305854309](https://github.com/manufact-test/nomusic/actions/runs/51305854309) — SUCCESS. Root publication и публичные HTTPS проверки [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) — SUCCESS.
+- Cleanup no-op [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS. Maintenance request снова безопасный no-op; root timer восстановлен active.
 
-## RELEASE SNAPSHOT / 23.12.2026 — CELIKOM 100.10 PUBLIC STABLE
+### Что делает 100.11
 
-**Справка по релизу:** [`CELIKOM-A1-507-1010-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-507-1010-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Текущая задача и порядок действий — только в A1-508 выше.
+Добавлена ограниченная read-only диагностика кандидатов публичного Yandex Track ID:
+- marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`;
+- event `A1_PUBLIC_TRACK_ID_CANDIDATE`;
+- не более 384 дедуплицированных событий.
 
-- **Public Stable: CELIKOM 100.10 / Android `24025638`**. Source `9b315242449eef9e60612139444c86eaab026708`; подписанная owner-сборка [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925) SUCCESS; APK SHA-256 `808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08`, размер **72 540 198 байт**, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
-- Exact independent APK verification [51195183249](https://github.com/manufact-test/nomusic/actions/runs/51195183249) PASS; isolated Floki stage [51195317520](https://github.com/manufact-test/nomusic/actions/runs/51195317520) PASS; root private HTTPS receipt [51195849431](https://github.com/manufact-test/nomusic/actions/runs/51195849431) PASS.
-- Protected owner approval [51196189598](https://github.com/manufact-test/nomusic/actions/runs/51196189598) attempt 2 SUCCESS; actual `manufact-test` approval for `android-stable-production` independently verified. Root publication [51274816975](https://github.com/manufact-test/nomusic/actions/runs/51274816975) SUCCESS: immutable and generic APK HTTPS, stable manifest and root receipt verified; root timer restored active.
-- Maintenance cleanup [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) SUCCESS. `.github/deploy/floki-maintenance-request.sh` restored to harmless no-op in commit `02c20a774123cd4e68185ffecbe8ab3fe36eafa3`; no active request remains.
-- Public manifest: https://celikom.com/updates/android/a1-stable.json. Immutable APK: https://celikom.com/releases/android/a1/24025638-808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08.apk. Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk.
-- **Историческая инструкция на момент публикации 100.10:** ожидалась установка через штатный Update Center и свежая диагностика. Позднее владелец сообщил, что прежнее рабочее поведение восстановлено после отката. Эта старая инструкция больше не является текущей задачей; см. A1-508. Не просить повторную установку без конкретной причины.
-- 100.10 предназначена для восстановления существующего поведения по эталону 100.2 / `24025630`. Отдельная задача ID-B ограничена административной идентификацией и зелёными отметками внутри двух action-кнопок; она не должна менять ID-A, общие статусы или доступность кнопок.
-- Следующий versionCode строго больше `24025638`. Продуктовые изменения только в `main`; не менять MAIN/GOLD `24025620`, аудиоядро, FileInfo strict network/join, Windows, сервер/админку и OTA-механизм без прямого задания.
+**ID-A не менялся.** Диагностика не передаёт кандидаты обратно в ID-A, не меняет определение песни, общие статусы, наличие версии или доступность кнопок. ID-B не интегрирован в админку.
+
+### Следующий шаг владельца
+
+1. На существующем HONOR 50 открыть CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
+2. Не устанавливать APK вручную, не удалять приложение и не очищать данные.
+3. После установки прислать свежий полный диагностический TXT.
+
+Фактическую версию телефона пока не знаем. Не считать OTA принятой до диагностики и проверки поведения. После диагностики продолжить A1-508: исследовать ID-B отдельно, не трогая ID-A. Полное ТЗ: [A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md).
 
 ---
 

@@ -1,4 +1,6 @@
-# CELIKOM A1-507 — 100.10 опубликована; следующая задача A1-508
+> **ИСТОРИЧЕСКИЙ РЕЛИЗ.** Текущий Public Stable — CELIKOM 100.11 / 24025639. Актуальная OTA-инструкция и A1-509 диагностика находятся в [новом handoff](CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Постоянный порядок публикации — [standard release procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md).
+
+# HISTORICAL CELIKOM A1-507 — 100.10 опубликована; заменена 100.11
 
 **Дата:** 23.12.2026. **Репозиторий:** `manufact-test/nomusic`. **Продуктовая ветка:** `main`.
 

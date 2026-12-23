@@ -3,7 +3,7 @@
 **Дата:** 23.12.2026  
 **Репозиторий:** manufact-test/nomusic  
 **Рабочая ветка:** только main  
-**Этап:** исследование. Код, API, админку, сборку и OTA пока НЕ менять.
+**Этап:** после получения свежей диагностики 100.11 — исследование. Новые изменения кода, API, админки, сборки и OTA пока НЕ выполнять.
 
 ## 1. Задача — точная формулировка владельца
 
@@ -52,14 +52,18 @@ ID-B — **второй, вспомогательный идентификато
 
 ## 2. Текущее состояние и базовые точки
 
-- Последний опубликованный Public Stable по release ledger: **CELIKOM 100.10 / Android versionCode 24025638**.
-- Source commit: 9b315242449eef9e60612139444c86eaab026708.
-- Signed build: [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925).
-- Exact APK SHA-256: 808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08.
-- Owner подтвердил, что после предыдущего восстановления существующее поведение вернулось. Не открывать заново задачу восстановления UI/ID-A и не делать ещё один откат ради исследования ID-B.
-- Эталон восстановленного поведения: **100.2 / versionCode 24025630 / commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b**.
-- 100.10 сохраняет Update Center. Публичный Yandex Track ID для административной идентификации в этом релизе не заявлен как исправленный.
-- Фактическую версию, установленную на HONOR 50, устанавливать по свежей диагностике, если она приложена/передана. Не делать вывод только по номеру опубликованного Stable.
+- Последний опубликованный Public Stable: **CELIKOM 100.11 / Android versionCode 24025639**.
+- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
+- Owner-signed build: [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992) SUCCESS.
+- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`; размер 72 544 294 байта.
+- Exact verification [51302537009](https://github.com/manufact-test/nomusic/actions/runs/51302537009) PASS; isolated Floki CI stage [51302704871](https://github.com/manufact-test/nomusic/actions/runs/51302704871) PASS.
+- Owner approval [51305854309](https://github.com/manufact-test/nomusic/actions/runs/51305854309) SUCCESS; root publication [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) SUCCESS; no-op cleanup [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) SUCCESS.
+- **100.11 добавляет только bounded read-only диагностику кандидатов публичного Track ID**: marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`, event `A1_PUBLIC_TRACK_ID_CANDIDATE`, предел 384 дедуплицированных событий. Диагностика наблюдает существующие MediaSession, MediaItem, FileInfo request/response, strict current-join и creator-constructor значения.
+- Диагностический кандидат не передаётся обратно в ID-A. Релиз не меняет основную идентификацию, общие статусы, наличие версии, видимость/доступность кнопок, аудио или админку; ID-B пока не интегрирован.
+- **Первое действие до A1-508 research:** владелец устанавливает 100.11 на существующий HONOR 50 через CELIKOM → Обновления → Проверить обновления → Скачать и установить и передаёт свежий полный диагностический TXT. Не использовать ручной APK, uninstall или очистку данных.
+- Фактический versionCode HONOR 50 пока неизвестен. Подтвердить его только по новой диагностике; не выводить из опубликованного Stable.
+- Эталон восстановленного поведения остаётся **100.2 / versionCode 24025630 / commit 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b**.
+- После анализа диагностики продолжать только исследовательские этапы A1-508. Реализация ID-B — только после отдельного одобрения; админка и две зелёные отметки кнопок — последний этап.
 
 ## 3. Обязательное чтение перед исследованием
 
@@ -68,13 +72,14 @@ ID-B — **второй, вспомогательный идентификато
 1. README.md.
 2. Этот документ.
 3. docs/android/NEXT-CHAT.md.
-4. docs/android/CELIKOM-A1-507-1010-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md.
+4. docs/android/CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md.
 5. docs/android/CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md — читать как историю предыдущих попыток; его прежняя широкая формулировка задачи по ID/status/CTA **заменена точным разделением ID-A и ID-B из этого документа**.
 6. docs/android/CELIKOM-A1-505-1006-FILEINFO-MEDIAITEM-STRICT-JOIN-AND-OTA-HANDOFF-20261222.md.
 7. docs/android/CELIKOM-A1-502-POST-1004-ID-REGRESSION-AND-UI-BATCH-HANDOFF-20261222.md.
 8. docs/android/CELIKOM-A1-501-UI-TAP-HIGHLIGHT-AND-YANDEX-TRACK-ID-GUARD-HANDOFF-20261222.md.
 9. docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md.
-10. docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md — только чтобы знать неизменный порядок будущего релиза.
+10. docs/android/CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md.
+11. docs/android/CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md — единая подтверждённая процедура следующих выпусков.
 
 Проверить связанные исходные коммиты и все относящиеся к ним тесты. Если доступна свежая диагностика владельца — разобрать именно её, а не выдавать старый TXT за текущий.
 

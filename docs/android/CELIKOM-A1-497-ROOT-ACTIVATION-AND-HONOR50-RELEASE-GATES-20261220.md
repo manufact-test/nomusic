@@ -1,14 +1,31 @@
-## CURRENT RELEASE STATUS — 23.12.2026: 100.10 PUBLIC STABLE
+## CURRENT RELEASE STATUS — 23.12.2026: CELIKOM 100.11 PUBLIC STABLE; HONOR 50 OTA PENDING
 
-**Текущая следующая задача:** [A1-508 — отдельный публичный Yandex Track ID без изменения ID-A](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Во время исследования не запускать сборки и не менять OTA.
+**Текущая инструкция:** [A1-509 — 100.11 и read-only диагностика публичного Track ID](CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Перед продолжением A1-508 нужно получить свежую диагностику после реальной OTA на HONOR 50.
 
-- **Public Stable: CELIKOM 100.10 / Android versionCode `24025638`**. Source `9b315242449eef9e60612139444c86eaab026708`; owner-signed build [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925) SUCCESS; APK SHA-256 `808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08`, size **72 540 198 bytes**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
-- Independent APK verification [51195183249](https://github.com/manufact-test/nomusic/actions/runs/51195183249) PASS; isolated Floki stage [51195317520](https://github.com/manufact-test/nomusic/actions/runs/51195317520) PASS; root private HTTPS receipt [51195849431](https://github.com/manufact-test/nomusic/actions/runs/51195849431) PASS.
-- Protected owner approval [51196189598](https://github.com/manufact-test/nomusic/actions/runs/51196189598) SUCCESS; root publication [51274816975](https://github.com/manufact-test/nomusic/actions/runs/51274816975) SUCCESS; maintenance cleanup [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) SUCCESS. The Floki maintenance request is restored to safe no-op.
-- Owner confirmed that the previous working behavior was restored after rollback. Do not reopen the UI/ID-A restoration task. Determine the actual installed device build from a fresh diagnostic if supplied; do not infer it from Public Stable.
-- The accepted behavior baseline remains **100.2 / 24025630 / `8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`**.
-- A1-508 has a strict split: ID-A remains responsible for all existing song detection, general statuses and button visibility/availability. ID-B is a separate public Yandex Track ID used only for admin identity and the green inner state of Suggest/Upload buttons. Admin integration is the final stage after ID-B is proven on device.
-- The existing release pipeline documented below remains the required path for any later approved release. Do not run it during A1-508 research.
+**Постоянный порядок следующих выпусков:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Для публикации владелец выполняет только одно действие: **Review deployments → Approve and deploy**. Сборки, selectors, Floki, root publication, cleanup и документацию выполняет ассистент.
+
+- **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**.
+- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
+- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`; size **72 544 294 bytes**.
+- Package: `pro.celikom.yandex.nativeclonelab`; persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
+- Source-only run [51300868961](https://github.com/manufact-test/nomusic/actions/runs/51300868961), signed build [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992), exact verification [51302537009](https://github.com/manufact-test/nomusic/actions/runs/51302537009), isolated CI stage [51302704871](https://github.com/manufact-test/nomusic/actions/runs/51302704871) — SUCCESS.
+- Protected owner approval [51305854309](https://github.com/manufact-test/nomusic/actions/runs/51305854309) — SUCCESS. Floki root import + owner receipt + independent approval verification + public publication + immutable/generic/feed HTTPS checks [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) — SUCCESS.
+- Cleanup no-op [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS. `.github/deploy/floki-maintenance-request.sh` restored to safe no-op; root timer restored active.
+- Public manifest: https://celikom.com/updates/android/a1-stable.json
+- Immutable APK: https://celikom.com/releases/android/a1/24025639-763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8.apk
+- Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+
+### Scope of 100.11
+
+100.11 adds bounded read-only capture of existing public Track ID candidates (`A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`, event `A1_PUBLIC_TRACK_ID_CANDIDATE`, maximum 384 deduplicated events). It observes existing MediaSession, MediaItem, FileInfo request/response, strict current-join and creator-constructor values. It does not feed any candidate into ID-A, change audio, song detection, general statuses, presence or button availability, or integrate ID-B into admin.
+
+### HONOR 50 acceptance — NOT YET CONFIRMED
+
+- Public Stable publication is proven; actual installed phone version is still unknown.
+- Owner must update only through CELIKOM → Обновления → Проверить обновления → Скачать и установить.
+- No manual APK, uninstall or data clearing.
+- After OTA, collect a fresh full diagnostic TXT and verify the actual versionCode plus the new A1-509 candidate events.
+- Only after reviewing that diagnostic continue A1-508 research. ID-A remains untouchable; ID-B implementation/admin integration requires separate owner approval.
 
 ---
 ## HISTORICAL RELEASE STATUS — 23.12.2026: 100.9 private candidate before 100.10 publication
