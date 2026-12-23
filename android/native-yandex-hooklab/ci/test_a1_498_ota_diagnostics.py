@@ -9,6 +9,10 @@ WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
 NOTIFICATION=(SRC/"NativeCelikomNotification.java").read_text(encoding="utf-8")
 SONG=(SRC/"NativeCurrentSong.java").read_text(encoding="utf-8")
 PRESENCE=(SRC/"NativeWindowSongPresence.java").read_text(encoding="utf-8")
+WITNESS=(SRC/"ExitCallsiteWitness.java").read_text(encoding="utf-8")
+BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
+GATE=(ROOT/"ci/a1_497_prebuild_gate.py").read_text(encoding="utf-8")
+OWNER_WORKFLOW=(ROOT.parents[1]/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
 
 class RecoverFromSilentOtaCheck(unittest.TestCase):
     def test_errors_are_classified_without_sensitive_details(self):
@@ -228,5 +232,46 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn("String idFromMediaUri=NativeYandexTrackLink.trackId(mediaUri);",SONG)
         self.assertIn('currentTrackFallbackId',PRESENCE)
         self.assertIn('view=new View("checking",true,"")',PRESENCE)
+
+
+    def test_a1_509_public_track_id_candidates_are_observed_without_changing_id_a(self):
+        for needle in (
+            'A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223',
+            'event=A1_PUBLIC_TRACK_ID_CANDIDATE',
+            'MEDIASESSION_MEDIA_ID',
+            'MEDIASESSION_MEDIA_URI',
+            'FILEINFO_API_ARGUMENT',
+            'FILEINFO_RESPONSE_URL',
+            'FILEINFO_STRICT_CURRENT_JOIN',
+            'TCA_CREATOR_CONSTRUCTOR_KEY',
+            'ORIGINAL_TRACK_SOURCE_CREATOR_ID',
+            'MEDIAITEM_MEDIA_ID',
+            'MEDIAITEM_METADATA_TRACK_ID',
+            'MEDIAITEM_METADATA_MEDIA_ID',
+            'MEDIAITEM_REQUEST_URI',
+            'MEDIAITEM_LOCAL_URI',
+            'MEDIAITEM_METADATA_EXTRAS',
+            'MEDIAITEM_REQUEST_EXTRAS',
+            'appendLocalDiagnosticEvent(line)',
+            'NativeYandexTrackLink.trackId',
+            'NativeYandexTrackLink.isPublicTrackId',
+        ):
+            self.assertIn(needle,WITNESS,needle)
+        self.assertIn('NativeCurrentSong.Metadata parsed=NativeCurrentSong.Metadata.from(',WITNESS)
+        self.assertIn('CURRENT_CUSTOMER_SONG.setPublisherTrackId(',WITNESS)
+        self.assertIn('publisherForStatus(',PRESENCE)
+        self.assertIn('private boolean canSuggestWindow(',WEB)
+        self.assertIn('private boolean canUploadWindow(',WEB)
+        self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',SONG)
+        self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',PRESENCE)
+        self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',WEB)
+
+    def test_a1_509_next_candidate_version_is_monotonic_and_owner_only(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025639'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025638',OWNER_WORKFLOW)
+        self.assertIn('24025639',BUILDER)
+        self.assertIn('24025639',GATE)
+        self.assertIn('candidate_versionCode":24025639',GATE)
+        self.assertNotIn('24025639',UPDATER)
 
 if __name__=="__main__":unittest.main()

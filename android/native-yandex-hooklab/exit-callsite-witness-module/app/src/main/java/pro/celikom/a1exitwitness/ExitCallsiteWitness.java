@@ -93,6 +93,15 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final String DIAGNOSTIC_BUILD =
         "MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210";
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
+    // A1-509: bounded owner-only diagnostics for existing public Track ID candidates.
+    // These records observe existing values only; no candidate is fed back into ID-A.
+    private static final String PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD =
+        "A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223";
+    private static final Object PUBLIC_TRACK_ID_DIAGNOSTIC_LOCK = new Object();
+    private static final java.util.LinkedHashSet<String> PUBLIC_TRACK_ID_DIAGNOSTIC_KEYS =
+        new java.util.LinkedHashSet<>();
+    private static int publicTrackIdDiagnosticEvents;
+    private static final int MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS = 384;
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -3793,7 +3802,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             // original Track request scope and matching same tCa String key.
             // Not an album/edition proof; never enable substitution from it.
             NATIVE_RENDERER_EVIDENCE.setExactPublisherTrackIdEvidence(
-                STAGE_B_AUDIO::exactPublisherTrackIdForCreatorOrBeta);
+                (wrapper,track,albumOrBetaToken)->{
+                    String candidate=STAGE_B_AUDIO.exactPublisherTrackIdForCreatorOrBeta(
+                        wrapper,track,albumOrBetaToken);
+                    emitPublicTrackIdCandidate("ORIGINAL_TRACK_SOURCE_CREATOR_ID","trackId",
+                        candidate,candidate==null?"NO_EXACT_ID":"EXACT_CREATOR_ID",
+                        null,null,null,CURRENT_CUSTOMER_SONG.snapshot());
+                    return candidate;
+                });
             NATIVE_RENDERER_EVIDENCE.setPublisherTrackIdPendingEvidence(
                 STAGE_B_AUDIO::mayResolvePublisherTrackIdAfterFlow);
             STAGE_B_AUDIO.setSourceBatchTrace(NATIVE_EARLY_ADMISSION.sourceBatchTrace());
@@ -5099,11 +5115,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // Keep the accepted Stage B issuer witness on
                                         // the ORIGINAL signed proxy event; status
                                         // correlation must not suppress audio evidence.
-                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
-                                            values[known.trackArgumentIndex]);
+                                        Object issuerTrackId=values[known.trackArgumentIndex];
+                                        emitPublicTrackIdCandidate("FILEINFO_API_ARGUMENT","trackId",
+                                            issuerTrackId,known.originalFileInfoApi
+                                                ?"ORIGINAL_FILEINFO_API":"OTHER_ISSUER_API",
+                                            null,null,null,CURRENT_CUSTOMER_SONG.snapshot());
+                                        STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);
                                         if (known.originalFileInfoApi) {
                                             fileInfoCall = true;
-                                            Object signedTrackId=values[known.trackArgumentIndex];
+                                            Object signedTrackId=issuerTrackId;
                                             // MAINLINE-1 audio registration and grant warm-up
                                             // run BEFORE fallible MediaItem/status correlation.
                                             // A missing producer frame must not prevent sound.
@@ -5841,6 +5861,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         String bodyCategory = body == null ? "BODY_NULL" : responseBodyCategory(body);
         boolean recent = exactRequest!=null && trackId!=null
             && trackId.equals(exactRequest.publisherTrackId);
+        emitPublicTrackIdCandidate("FILEINFO_RESPONSE_URL","trackId",trackId,
+            recent?"REQUEST_TRACK_MATCH":"REQUEST_TRACK_UNSEEN",
+            null,null,null,CURRENT_CUSTOMER_SONG.snapshot());
         if(recent)
             emitFileInfoCorrelation(trackId,"FILEINFO_RESPONSE","REQUEST_TRACK_MATCH");
         else
@@ -6129,8 +6152,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     private MediaItemProducerCallFrame currentMediaItemProducerCallFrame() {
         java.util.ArrayDeque<MediaItemProducerCallFrame> stack=mediaItemProducerCallStack.get();
         MediaItemProducerCallFrame active=stack==null||stack.isEmpty()?null:stack.peek();
-        if(active!=null && captureCurrentSourceJoinForMediaItem(active)!=null)
+        if(active!=null && captureCurrentSourceJoinForMediaItem(active)!=null) {
+            emitCurrentMediaItemPublicTrackIdCandidates(active);
             return active;
+        }
 
         // The producer call may have returned or the FileInfo/MediaSession
         // callback may be on another thread. Resolve only the item already
@@ -6147,6 +6172,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         MediaItemProducerCallFrame frame=new MediaItemProducerCallFrame(
             retained.mediaItem,retained.ownerEpoch,retained.callSequence);
         if(captureCurrentSourceJoinForMediaItem(frame)==null)return null;
+        emitCurrentMediaItemPublicTrackIdCandidates(frame);
         emit("CUSTOMER_CURRENT_SONG","MEDIAITEM_SESSION_PRODUCER",
             "EXACT_CURRENT_SOURCE_HANDOFF");
         return frame;
@@ -6696,6 +6722,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 !bound?"STATE_REJECTED":"POST_BIND_REVALIDATION_FAILED");
             return false;
         }
+        emitPublicTrackIdCandidate("FILEINFO_STRICT_CURRENT_JOIN","trackId",
+            request.publisherTrackId,"STRICT_JOIN_MATCH",null,null,null,current);
         emitCustomerSongStatusTrace(requestTrace,"FILEINFO_BIND","BOUND",
             android.os.SystemClock.elapsedRealtime()-request.capturedAtMs,"STRICT_JOIN_MATCH");
         long identityWaitMs=-1L;
@@ -7093,11 +7121,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 creatorTrackScope=true;
                             } catch(Throwable ignored) { }
                         }
+                        Object originalConstructorKey=chain.getArg(0);
                         try {
                             Object result=chain.proceed();
                             try { STAGE_B_AUDIO.onNativeTrackWrapperCreated(
-                                chain.getThisObject(),chain.getArg(0)); }
+                                chain.getThisObject(),originalConstructorKey); }
                             catch (Throwable ignored) { }
+                            if(creatorScope)
+                                emitPublicTrackIdCandidate("TCA_CREATOR_CONSTRUCTOR_KEY",
+                                    "constructor.String",originalConstructorKey,
+                                    "EXACT_TCA_CREATOR_SCOPE",null,null,null,
+                                    CURRENT_CUSTOMER_SONG.snapshot());
                             return result;
                         } finally {
                             if(creatorTrackScope) {
@@ -10952,6 +10986,202 @@ public final class ExitCallsiteWitness extends XposedModule {
         return CURRENT_CUSTOMER_SONG.same(pinned,requiresDuration);
     }
 
+
+    /**
+     * A1-509 owner-only candidate journal. Values are read from existing
+     * callbacks/objects and exported only in the user-requested diagnostic TXT.
+     * This method never writes to NativeCurrentSong, a player, FileInfo request,
+     * status resolver, button state or administrative payload.
+     */
+    private static String publicTrackIdDiagnosticCandidate(Object raw) {
+        if(raw instanceof String || raw instanceof Number)
+            return NativeYandexTrackLink.trackId(String.valueOf(raw));
+        if(raw instanceof Uri)
+            return NativeYandexTrackLink.trackId(raw.toString());
+        return null;
+    }
+
+    private static String publicTrackIdDiagnosticRawHint(Object raw,String field) {
+        if(raw==null)return "NONE";
+        String value;
+        if(raw instanceof Uri)value=raw.toString();
+        else if(raw instanceof String || raw instanceof Number)value=String.valueOf(raw);
+        else return "UNSUPPORTED";
+        String lower=field==null?"":field.toLowerCase(java.util.Locale.ROOT);
+        boolean uriLike=raw instanceof Uri || lower.contains("uri")
+            || lower.contains("url") || lower.contains("link")
+            || value.startsWith("https://") || value.startsWith("http://");
+        if(uriLike) {
+            try {
+                Uri parsed=Uri.parse(value);
+                if(parsed.getScheme()!=null && parsed.getHost()!=null) {
+                    String path=parsed.getEncodedPath();
+                    value=parsed.getScheme()+"://"+parsed.getHost()+(path==null?"":path);
+                } else {
+                    int query=value.indexOf('?');
+                    if(query>=0)value=value.substring(0,query);
+                    int fragment=value.indexOf('#');
+                    if(fragment>=0)value=value.substring(0,fragment);
+                }
+            } catch(Throwable ignored) {
+                int query=value.indexOf('?');
+                if(query>=0)value=value.substring(0,query);
+            }
+        }
+        if(value.length()>128)value=value.substring(0,128);
+        return Uri.encode(value);
+    }
+
+    private static String publicTrackIdDiagnosticText(String value) {
+        if(value==null || value.isEmpty())return "UNKNOWN";
+        return Uri.encode(value.length()>96?value.substring(0,96):value);
+    }
+
+    private static void emitPublicTrackIdCandidate(String source,String field,Object raw,
+            String scope,String title,String artist,String album,
+            NativeCurrentSong.Snapshot snapshot) {
+        String candidate=publicTrackIdDiagnosticCandidate(raw);
+        String rawHint=publicTrackIdDiagnosticRawHint(raw,field);
+        String kind=raw==null?"NULL":raw instanceof Uri?"URI":
+            raw instanceof Number?"NUMBER":raw instanceof String?"STRING":"OTHER";
+        long revision=snapshot==null?-1L:snapshot.revision;
+        String snapshotId=snapshot==null?null:snapshot.id;
+        String displayTitle=title!=null&&!title.isEmpty()?title:
+            snapshot==null?null:snapshot.title;
+        String displayArtist=artist!=null&&!artist.isEmpty()?artist:
+            snapshot==null?null:snapshot.artist;
+        String displayAlbum=album!=null&&!album.isEmpty()?album:
+            snapshot==null?null:snapshot.album;
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        String titleToken=publicTrackIdDiagnosticText(displayTitle);
+        String artistToken=publicTrackIdDiagnosticText(displayArtist);
+        String albumToken=publicTrackIdDiagnosticText(displayAlbum);
+        String key=safeDiagnosticToken(source)+"|"+safeDiagnosticToken(field)
+            +"|"+(candidate==null?"NONE":candidate)+"|"+rawHint
+            +"|"+kind+"|"+safeDiagnosticToken(scope)+"|"+revision+"|"
+            +ownerEpoch+"|"+titleToken+"|"+artistToken+"|"+albumToken;
+        final int sequence;
+        synchronized(PUBLIC_TRACK_ID_DIAGNOSTIC_LOCK) {
+            if(PUBLIC_TRACK_ID_DIAGNOSTIC_KEYS.contains(key)
+                    ||publicTrackIdDiagnosticEvents>=MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS)
+                return;
+            PUBLIC_TRACK_ID_DIAGNOSTIC_KEYS.add(key);
+            publicTrackIdDiagnosticEvents++;
+            sequence=publicTrackIdDiagnosticEvents;
+        }
+        String line="event=A1_PUBLIC_TRACK_ID_CANDIDATE"
+            +";build="+PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD
+            +";seq="+sequence
+            +";source="+safeDiagnosticToken(source)
+            +";field="+safeDiagnosticToken(field)
+            +";candidate="+(candidate==null?"NONE":candidate)
+            +";public_shape="+(NativeYandexTrackLink.isPublicTrackId(candidate)?"YES":"NO")
+            +";raw_kind="+kind
+            +";raw_hint="+rawHint
+            +";scope="+safeDiagnosticToken(scope)
+            +";revision="+revision
+            +";owner_epoch="+ownerEpoch
+            +";snapshot_id="+(snapshotId==null?"NONE":publicTrackIdDiagnosticText(snapshotId))
+            +";title="+titleToken
+            +";artist="+artistToken
+            +";album="+albumToken;
+        Log.i(TAG,line);
+        appendLocalDiagnosticEvent(line);
+    }
+
+    private static Object publicTrackIdDiagnosticField(Object target,String name) {
+        if(target==null || name==null)return null;
+        for(Class<?> type=target.getClass();type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            try {
+                Field field=type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch(NoSuchFieldException missing) {
+                // Continue through the class hierarchy.
+            } catch(Throwable unavailable) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static String publicTrackIdDiagnosticLabel(Object target,String field) {
+        Object value=publicTrackIdDiagnosticField(target,field);
+        return value instanceof CharSequence?value.toString():null;
+    }
+
+    private static boolean publicTrackIdDiagnosticBundleKey(String key) {
+        if(key==null)return false;
+        String normalized=key.toLowerCase(java.util.Locale.ROOT)
+            .replaceAll("[^a-z0-9]","");
+        return normalized.equals("id") || normalized.equals("uri")
+            || normalized.equals("url") || normalized.equals("link")
+            || normalized.endsWith("trackid") || normalized.endsWith("mediaid")
+            || normalized.endsWith("trackuri") || normalized.endsWith("mediauri")
+            || normalized.endsWith("trackurl") || normalized.endsWith("tracklink");
+    }
+
+    private static void emitPublicTrackIdBundleCandidates(String source,Object rawBundle,
+            String title,String artist,String album) {
+        if(!(rawBundle instanceof Bundle)) {
+            emitPublicTrackIdCandidate(source,"BUNDLE_UNAVAILABLE",null,
+                "EXACT_CURRENT_MEDIAITEM",title,artist,album,null);
+            return;
+        }
+        boolean found=false;
+        int emitted=0;
+        try {
+            Bundle extras=(Bundle)rawBundle;
+            for(String key:extras.keySet()) {
+                if(!publicTrackIdDiagnosticBundleKey(key))continue;
+                Object value;
+                try { value=extras.get(key); }
+                catch(Throwable unavailable) { value=null; }
+                emitPublicTrackIdCandidate(source,key,value,
+                    "EXACT_CURRENT_MEDIAITEM",title,artist,album,null);
+                found=true;
+                if(++emitted>=16)break;
+            }
+        } catch(Throwable unavailable) {
+            emitPublicTrackIdCandidate(source,"BUNDLE_READ_FAILED",null,
+                "EXACT_CURRENT_MEDIAITEM",title,artist,album,null);
+            return;
+        }
+        if(!found)
+            emitPublicTrackIdCandidate(source,"NO_TRACK_ID_KEY",null,
+                "EXACT_CURRENT_MEDIAITEM",title,artist,album,null);
+    }
+
+    private void emitCurrentMediaItemPublicTrackIdCandidates(
+            MediaItemProducerCallFrame frame) {
+        if(frame==null || frame.mediaItem==null)return;
+        Object item=frame.mediaItem;
+        Object metadata=publicTrackIdDiagnosticField(item,"mediaMetadata");
+        Object requestMetadata=publicTrackIdDiagnosticField(item,"requestMetadata");
+        Object localConfiguration=publicTrackIdDiagnosticField(item,"localConfiguration");
+        String title=publicTrackIdDiagnosticLabel(metadata,"title");
+        if(title==null)title=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
+        String artist=publicTrackIdDiagnosticLabel(metadata,"artist");
+        String album=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
+        String scope="EXACT_CURRENT_TIMELINE_MEDIAITEM";
+        emitPublicTrackIdCandidate("MEDIAITEM_MEDIA_ID","mediaId",
+            publicTrackIdDiagnosticField(item,"mediaId"),scope,title,artist,album,null);
+        emitPublicTrackIdCandidate("MEDIAITEM_METADATA_TRACK_ID","mediaMetadata.trackId",
+            publicTrackIdDiagnosticField(metadata,"trackId"),scope,title,artist,album,null);
+        emitPublicTrackIdCandidate("MEDIAITEM_METADATA_MEDIA_ID","mediaMetadata.mediaId",
+            publicTrackIdDiagnosticField(metadata,"mediaId"),scope,title,artist,album,null);
+        emitPublicTrackIdCandidate("MEDIAITEM_REQUEST_URI","requestMetadata.mediaUri",
+            publicTrackIdDiagnosticField(requestMetadata,"mediaUri"),scope,title,artist,album,null);
+        emitPublicTrackIdCandidate("MEDIAITEM_LOCAL_URI","localConfiguration.uri",
+            publicTrackIdDiagnosticField(localConfiguration,"uri"),scope,title,artist,album,null);
+        emitPublicTrackIdBundleCandidates("MEDIAITEM_METADATA_EXTRAS",
+            publicTrackIdDiagnosticField(metadata,"extras"),title,artist,album);
+        emitPublicTrackIdBundleCandidates("MEDIAITEM_REQUEST_EXTRAS",
+            publicTrackIdDiagnosticField(requestMetadata,"extras"),title,artist,album);
+    }
+
     private NativeCurrentSong.Metadata currentSongMetadata(Object candidate) {
         if(!(candidate instanceof android.media.MediaMetadata))return null;
         android.media.MediaMetadata metadata=(android.media.MediaMetadata)candidate;
@@ -10965,6 +11195,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             android.media.MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
         String album=metadata.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM);
         long duration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
+        emitPublicTrackIdCandidate("MEDIASESSION_MEDIA_ID","METADATA_KEY_MEDIA_ID",
+            mediaId,"MEDIASESSION_SET_METADATA",title,artist,album,null);
+        emitPublicTrackIdCandidate("MEDIASESSION_MEDIA_URI","METADATA_KEY_MEDIA_URI",
+            mediaUri,"MEDIASESSION_SET_METADATA",title,artist,album,null);
         NativeCurrentSong.Metadata parsed=NativeCurrentSong.Metadata.from(
             mediaId,mediaUri,duration,title,artist,album);
         if(customerMediaUriIdentityEvents.getAndIncrement()<32) {
