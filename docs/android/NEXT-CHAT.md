@@ -1,45 +1,38 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.13 PUBLIC STABLE; HONOR 50 OTA PENDING; A1-512 ID-B RUNTIME CHECK
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.13 УСТАНОВЛЕНА; A1-513: EXACT ID-B ↔ MEDIAITEM
 
-**Главная задача:** [CELIKOM A1-512 — corrected 100.13 published; HONOR 50 OTA and ID-B runtime acceptance next](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
+**Главная задача:** [CELIKOM A1-513 — диагностика 100.13 и следующее ДЗ по точной связи ID-B с MediaItem](CELIKOM-A1-513-10013-MEDIAITEM-WITNESS-GAP-AND-NEXT-IDB-DIAGNOSTIC-HANDOFF-20261223.md).
 
-**Исходное неизменное ТЗ ID-A / ID-B:** [CELIKOM-A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Разделы с определениями ID-A / ID-B и запретами обязательны; не перефразировать и не ослаблять.
+**Исходное неизменное ТЗ ID-A / ID-B:** [CELIKOM-A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Определения ID-A / ID-B и жёсткие запреты обязательны; не перефразировать и не ослаблять.
 
-**Public Stable 100.13 — опубликована и проверена через Floki root.** HONOR 50 пока остаётся на 100.12 / `24025640`; реальное OTA и runtime acceptance ещё не подтверждены.
+### Текущая точка
 
-### CELIKOM 100.13 / 24025641 — точные данные релиза
+- CELIKOM 100.13 / versionCode `24025641` установлена на HONOR 50. Это подтверждено диагностикой `CELIKOM-A1-Diagnostics-1798055884723.txt`, строка `A1_481_FORENSIC;...;version_code=24025641`.
+- Public Stable 100.13 опубликована и проверена через Floki root. Product source commit: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
+- Текущий HEAD `main`: `2141a1620bfe6936f2a942790ae44906b60574ee`. После product source — 15 коммитов release metadata / documentation / maintenance; product source не менялся.
+- Полученная диагностика: 919 739 байт, 4 951 строка. В ней есть dedicated A1-512 critical archive: 127 событий, dropped=0.
 
-- Corrected product source commit: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`; release/marker commit: `77abdefe0839a0ab53e1c996956705ce16a2e8eb`.
-- Owner-signed build [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255) — SUCCESS. APK SHA-256: `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; size 72 552 486 bytes; package `pro.celikom.yandex.nativeclonelab`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
-- Exact independent verification [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871) — PASS. Isolated Floki CI stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968) — PASS.
-- Protected owner approval [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) — SUCCESS.
-- Floki root publication [51420487882](https://github.com/manufact-test/nomusic/actions/runs/51420487882) — SUCCESS; exact artifact/provenance import, root private HTTPS receipt, real GitHub approval, immutable APK, generic APK and stable manifest all verified.
-- Idempotent root confirmation [51420595515](https://github.com/manufact-test/nomusic/actions/runs/51420595515) — SUCCESS, same SHA already accepted.
-- No-op maintenance cleanup [51421445703](https://github.com/manufact-test/nomusic/actions/runs/51421445703) — SUCCESS; no pending root operation; root timer active.
-- Manifest: `https://celikom.com/updates/android/a1-stable.json`.
-- Immutable APK: `https://celikom.com/releases/android/a1/24025641-829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2.apk`.
-- Generic stable APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+### Результат 100.13 — ID-B пока НЕ доказан
 
-**Постоянное правило Floki:** `celikom-ci-smoke-only` is an isolated runner; `/home/runner/celikom-a1-497-spool` is not the Floki root spool. Root publication downloads the exact pinned Actions artifacts itself with the temporary read token, verifies their IDs/digests/provenance, and imports the data into the root-side spool. Do not assume a shared filesystem or use the disabled legacy `receive-a1-apk` route.
+- `A1_CURRENT_PERIOD_TRACK_ID_JOIN_COVERAGE`: calls=96, unique=19, duplicate_suppressed=77.
+- 13 записей `EXACT_CURRENT_PERIOD_CREATOR_ID`, 6 `SOURCE_SETTER_ID_UNAVAILABLE`.
+- Во всех 96 calls `mediaitem_exact=0`, `mediaitem_unavailable=96`; `idb_join_attempts=0`, `idb_join_successes=0`.
+- Все 19 уникальных join records в critical archive имеют `media_item_token=NONE`. 13 exact Source/Track/Wrapper/Album joins не означают 13 доказанных песен и не дают готовый ID-B.
+- Старый отказ setter epoch 14 из 100.12 теперь выглядит исправленным: seq 13 / epoch 14 имеет exact candidate и setter ID `43054703`. Текущие необъяснённые setter epochs: 3, 12, 16, 17.
+- Snapshot title/artist/album расходятся с candidate ID при смене песни. Не использовать snapshot metadata для атрибуции ID. Предыдущую таблицу из 13 песен не считать verified mapping.
 
-### A1-512 — текущий этап ID-B
+### Что делать следующему чату
 
-- В `main` реализован отдельный read-only ID-B join: публичный creator key берётся из конкретного Track, а Current Period, Source, Track, Wrapper, Album и MediaItem подтверждаются точными object references и совпадающим setter epoch. FileInfo API ID записывается отдельно как corroboration (match / mismatch / unavailable), но не блокирует точный ID-B.
-- Title / Artist / Album берутся из того же точного MediaItem. Глобальный snapshot остаётся отдельной диагностической записью.
-- Setter frame не изменяется и не получает задним числом ID. ID-A, `StageBAudioEvidence`, `NativeSourceBatchTrace`, audio/Player, FileInfo strict join, общие статусы, UI и admin не затрагивались.
-- В экспорт добавлен отдельный bounded critical archive для FileInfo candidates и ID-B joins.
-- Source-only A1-512 [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031), owner prebuild/protected checks [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202), Android compile/JVM/protected diff [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — PASS.
-- Старый приватный кандидат [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`, отклонён из-за ошибочного требования FileInfo equality. Не использовать.
+1. Полностью прочитать A1-513, NEXT-CHAT, A1-512, A1-511, A1-510 и A1-508, затем связанные source files/tests.
+2. Найти точную причину, почему при 96 current-period join calls нет ни одного MediaItem witness и `idb_join_attempts=0`.
+3. Доказать цепочку object references: current Period / selected SLOT_B → exact Source → original Track/creator → Wrapper/Album → exact MediaItem. Title/artist/album брать только с того же объекта.
+4. Разобрать missing setter epochs 3, 12, 16, 17 и event coverage. Не продолжать ошибочно расследовать epoch 14 как незакрытый.
+5. Если необходимо, добавить только минимальную read-only ID-B диагностику и tests; затем выпустить следующую диагностическую версию и повторить штатный HONOR 50 OTA/My Wave цикл до полного доказательства.
 
-### Следующий шаг владельца
+**Неприкосновенно:** ID-A, song detection, наличие версии, общие статусы, логика и доступность кнопок, audio/Player/patch/MediaSession/My Wave, FileInfo strict join/network, API, backend, admin, UI, две внутренние зелёные отметки, Windows и MAIN/GOLD `24025620`.
 
-1. На существующем HONOR 50 открыть CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
-2. Не устанавливать APK вручную, не удалять приложение и не очищать данные.
-3. После обновления прислать свежий TXT диагностики; проверить фактический `version_code=24025641`.
-4. Слушать My Wave как обычно; не составлять фиксированный список песен. Анализировать свежий TXT до полного доказательства ID-B.
+**Рабочая ветка только `main`.** Следующий versionCode строго больше `24025641`; сначала сверить ledger/pins. Релиз — только по A1-497 standard procedure. Единственное действие владельца в GitHub — **Review deployments → Approve and deploy**; никаких Run workflow. После root publication и cleanup владелец устанавливает обновление только через CELIKOM OTA и слушает My Wave как обычно — без фиксированного списка песен.
 
-**ID-B пока НЕ объявлять завершённым.** Админку/API/UI не трогать. Когда ID-B будет полностью подтверждён на HONOR 50, остановиться, доложить владельцу и ждать отдельного задания по административной интеграции.
-
-**Неприкосновенно:** ID-A, определение песни, проверка наличия версии, общие статусы, условия доступности/открытия/закрытия кнопок, audio/player/patch, FileInfo strict join, API, admin, две внутренние зелёные отметки, Windows и MAIN/GOLD `24025620`.
+**Админка закрыта до полного runtime-доказательства ID-B и отдельного задания владельца.** Когда ID-B полностью доказан, остановиться и доложить владельцу; самостоятельно админку не подключать.
 
 ---
 
