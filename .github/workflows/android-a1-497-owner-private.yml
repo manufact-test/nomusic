@@ -696,7 +696,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$CELIKOM_A1_FINAL_APK_PATH"
           test -s "$apk"
           cp docs/android/A1-405-COMBINED-HONOR50-OWNER-ACCEPTANCE-RU-20261214.txt "$bundle/README-A1-405-RU.txt"
           # Provide exact instructions for the selected private delivery mode.
@@ -727,28 +727,36 @@ jobs:
           lines = [line for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if line.strip()]
           report = json.loads(lines[-1])
           bundle = pathlib.Path(sys.argv[2])
-          apk = bundle / "CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk_candidates = sorted(bundle.glob("CELIKOM-A1-497-24025641-*.apk"))
+          assert len(apk_candidates) == 1, [p.name for p in apk_candidates]
+          apk = apk_candidates[0]
+          expected_install_mode = os.environ["CELIKOM_A1_DELIVERY_MODE"]
+          assert expected_install_mode in ("UPDATE_EXISTING", "FRESH_INSTALL_AUTHORIZED")
           artifact = report["owner_build_only_artifact"]
           assert report["verdict"] == "OWNER_PACKAGE_ONLY_BUILD_READY_NOT_RUNTIME_TESTED"
           assert report["native_runtime_tested"] is False
           assert report["owner_apk_signer_verified"] is True
-          assert report["owner_apk_install_mode"] == "UPDATE_EXISTING"
+          assert report["owner_apk_install_mode"] == expected_install_mode
           assert report["owner_apk_signer_provenance"] == "PERSISTENT_OWNER_SIGNER"
           assert report["passport_sync_config_trial_only"] is True
           assert report["independent_clone_owned_account_type_trial_only"] is True
-          assert report["owner_apk_fresh_install_authorized"] is False
+          assert report["owner_apk_fresh_install_authorized"] is (expected_install_mode == "FRESH_INSTALL_AUTHORIZED")
           assert report["owner_phone_touched"] is False
           assert report["binary_published"] is False
           assert report["audio_or_account_tested"] is False
           assert report["diagnostic_only_not_product_or_releasable"] is True
           assert artifact["owner_build_only_test_only"] is True
           assert artifact["native_runtime_tested"] is False
-          assert artifact["install_mode"] == "UPDATE_EXISTING"
+          assert artifact["install_mode"] == expected_install_mode
           assert artifact["sha256"] == hashlib.file_digest(apk.open("rb"), "sha256").hexdigest()
           signer = str(report["owner_apk_signer_sha256"]).replace(":", "").lower()
-          installed = str(report["owner_apk_installed_cert_sha256"]).replace(":", "").lower()
+          installed = str(report.get("owner_apk_installed_cert_sha256") or "").replace(":", "").lower()
           expected_signer = "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-          assert signer == expected_signer and signer == installed
+          assert signer == expected_signer
+          if expected_install_mode == "UPDATE_EXISTING":
+              assert signer == installed
+          else:
+              assert not installed and report["owner_apk_fresh_install_authorized"] is True
 
           badging = subprocess.check_output(["aapt", "dump", "badging", str(apk)], text=True)
           match = re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging)
@@ -797,6 +805,8 @@ jobs:
               "apk": apk.name,
               "apk_size": apk.stat().st_size,
               "apk_sha256": artifact["sha256"],
+              "install_mode": expected_install_mode,
+              "first_install_authorized": expected_install_mode == "FRESH_INSTALL_AUTHORIZED",
               "product_release": False,
           }
           (bundle / "BUILD-PROVENANCE.json").write_text(
