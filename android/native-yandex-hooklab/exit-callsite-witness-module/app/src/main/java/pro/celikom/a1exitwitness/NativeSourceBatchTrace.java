@@ -1254,9 +1254,7 @@ final class NativeSourceBatchTrace {
             return "A1513_IDB_CHILD_SOURCE_NOT_UNIQUE";
         Object childDescriptor=candidate.sourceChildDescriptor==null
             ?null:candidate.sourceChildDescriptor.get();
-        if(childDescriptor!=descriptor
-                ||(candidate.sourceFactoryChildDescriptor!=null
-                    &&candidate.sourceFactoryChildDescriptor.contains("CHILD_DESCRIPTOR_CONFLICT")))
+        if(childDescriptor!=descriptor||!"CONSTRUCTED".equals(candidate.childDescriptorCtor))
             return "A1513_IDB_CHILD_DESCRIPTOR_NOT_EXACT";
         if(!"SAME_REF".equals(candidate.childDescriptorWrapper))
             return "A1513_IDB_CHILD_WRAPPER_REFERENCE_NOT_EXACT";
