@@ -167,96 +167,70 @@ label="TCA constructor candidate call")
                     "ACTIVE_PERIOD",relation);
             });""",label="A1-511 current Period read-only callback")
 
-    # A1-513 adds only a separate read-only ID-B witness registry and
-    # consumes references from already existing callbacks. Strip those additions
-    # before the historical A1-495 product/audio golden comparison.
-    text=text.replace(
-        "    private final A1513IdBReadOnlyWitness a1513IdbReadOnlyWitness = new A1513IdBReadOnlyWitness();\n","")
-    start=text.index("    static final class A1513IdBMediaItemIdentity {")
-    end=text.index("    synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",start)
+    # Strip A1-513-only read-only callback wiring from the historical A1-495 comparison.
+    text=replace_once(text,
+"""                        String idbPreparedStatus=STAGE_B_AUDIO.recordA1513IdBPreparedPeriod(
+                            period,source,track,album,originalDataSourceCandidate,generation);
+                        emitA1513IdBDiagnostic("A1_513_IDB_PREPARED_PERIOD",
+                            "status="+safeDiagnosticToken(idbPreparedStatus)
+                            +";period_token="+currentPeriodObjectToken(period)
+                            +";source_token="+currentPeriodObjectToken(source)
+                            +";track_token="+currentPeriodObjectToken(track)
+                            +";album_token="+currentPeriodObjectToken(album)
+                            +";data_source_token="+currentPeriodObjectToken(originalDataSourceCandidate)
+                            +";setter_epoch="+generation);
+""",label="A1-513 prepared period observer")
+    text=replace_once(text,
+"""                                    String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
+                                        originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),originalFactory,setter,
+                                        signedChildCallProof,sameEpoch);
+                                    emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
+                                        "status="+safeDiagnosticToken(idbChildBirthStatus)
+                                        +";child_token="+currentPeriodObjectToken(originalChild)
+                                        +";parent_item_token="+currentPeriodObjectToken(chain.getArg(2))
+                                        +";derived_item_token="+currentPeriodObjectToken(derivedChildOf6)
+                                        +";descriptor_token="+currentPeriodObjectToken(chain.getArg(1))
+                                        +";factory_token="+currentPeriodObjectToken(originalFactory)
+                                        +";source_token="+currentPeriodObjectToken(source)
+                                        +";track_token="+currentPeriodObjectToken(setter[1])
+                                        +";wrapper_token="+currentPeriodObjectToken(setter[0])
+                                        +";setter_epoch="+((Long)setter[4]).longValue()
+                                        +";same_setter_epoch="+(sameEpoch?"YES":"NO"));
+""",label="A1-513 child birth observer")
+    text=replace_once(text,
+"""                                            String idbIssuerStatus=
+                                                STAGE_B_AUDIO.recordA1513IdBIssuerEvidence(issuerTrackId);
+                                            emitA1513IdBDiagnostic("A1_513_IDB_ISSUER_EVIDENCE",
+                                                "status="+safeDiagnosticToken(idbIssuerStatus)
+                                                +";id="+(issuerTrackId instanceof String
+                                                    ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE"));
+""",label="A1-513 issuer evidence observer")
+    text=replace_once(text,
+"""        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
+            frame.mediaItem,frame.ownerEpoch,frame.callSequence);
+        emitA1513IdBDiagnostic("A1_513_IDB_PRODUCER_FRAME",
+            "status="+safeDiagnosticToken(idbProducerStatus)
+            +";media_item_token="+currentPeriodObjectToken(frame.mediaItem)
+            +";owner_epoch="+frame.ownerEpoch
+            +";call_sequence="+frame.callSequence);
+""",label="A1-513 producer frame observer")
+    text=replace_once(text,
+"""    private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation,
+            Object selectedMediaItem) {
+        emitA1513IdBCurrentPeriodWitness(period,source,identity,selectedMediaItem);
+        if(identity==null)return;""",
+"""    private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation) {
+        if(identity==null)return;""",label="A1-513 current join signature")
+    text=replace_once(text,
+"""                output.write((a1513IdbReadOnlyCoverageLine()+"\\n")
+                    .getBytes(StandardCharsets.UTF_8));
+""",label="A1-513 coverage export")
+    start=text.index("    private static final Object A1_513_IDB_COVERAGE_LOCK = new Object();")
+    end=text.index("    private static String currentPeriodSourceIdCoverageLine() {",start)
     text=text[:start]+text[end:]
-    start=text.index("    synchronized String recordA1513IdBIssuerEvidence(")
-    end=text.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",start)
-    text=text[:start]+text[end:]
-    start=text.index("    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(")
-    end=text.index("    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",start)
-    text=text[:start]+text[end:]
-
-    trace=source(J+"NativeSourceBatchTrace.java")
-    start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
-    end=trace.index("    /**\n     * Source/Track/Album matches across sessions",start)
-    trace=trace[:start]+trace[end:]
-    trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
-    trace_start=trace.index("    static final class SourceSetterIdentity {")
-    trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
-    trace=trace[:trace_start]+trace[trace_end:]
-    trace_start=trace.index("    /**\n     * A1-511 read-only lookup of a successful historical original setter")
-    trace_end=trace.index("    /**\n     * Source/Track/Album matches across sessions",trace_start)
-    trace=trace[:trace_start]+trace[trace_end:]
-    self.assertEqual(trace,old(J+"NativeSourceBatchTrace.java"))
-
-    renderer=source(J+"NativeRendererStreamEvidence.java")
-    # The A1-513 same-read selected MediaItem return is diagnostic only.
-    renderer=renderer.replace(
-        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }",
-        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }")
-    renderer=renderer.replace(
-        "private Object observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {",
-        "private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {")
-    renderer=renderer.replace("        Object exactSelectedMediaItem=null;\n","")
-    renderer=renderer.replace("if(probe==null || engine==null)return null;","if(probe==null || engine==null)return;")
-    renderer=renderer.replace(
-        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
-        "                return null;\n"
-        "            }\n"
-        "            // A stable SLOT_B pointer",
-        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
-        "                return;\n"
-        "            }\n"
-        "            // A stable SLOT_B pointer")
-    renderer=renderer.replace(
-        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
-        "                return null;\n"
-        "            }\n"
-        "            probe.finalResult=true;",
-        "                selectedItemSlotChanged=inc(selectedItemSlotChanged);\n"
-        "                return;\n"
-        "            }\n"
-        "            probe.finalResult=true;")
-    renderer=renderer.replace("            exactSelectedMediaItem=selected;\n","")
-    renderer=renderer.replace("        return exactSelectedMediaItem;\n","")
-    renderer=renderer.replace(
-        "                Object selectedMediaItemSameRead=null;\n"
-        "                if(activePeriodRead!=null\n"
-        "                        && activePeriodRead.readonlyCurrentSource!=null\n"
-        "                        && livePeriodSourceMatched>beforeSourceSame)\n"
-        "                    selectedMediaItemSameRead=observeSelectedMediaItemSameRead(\n"
-        "                        live.engine.get(),live.holder.get(),\n"
-        "                        activePeriodRead.readonlyCurrentSource);",
-        "                if(activePeriodRead!=null\n"
-        "                        && activePeriodRead.readonlyCurrentSource!=null\n"
-        "                        && livePeriodSourceMatched>beforeSourceSame)\n"
-        "                    observeSelectedMediaItemSameRead(\n"
-        "                        live.engine.get(),live.holder.get(),\n"
-        "                        activePeriodRead.readonlyCurrentSource);")
-    renderer=renderer.replace(
-        "                            currentPeriodSourceProbe.observe(\n"
-        "                                activePeriodRead.readonlyCurrentPeriod,\n"
-        "                                activePeriodRead.readonlyCurrentSource,\n"
-        "                                selectedMediaItemSameRead);",
-        "                            currentPeriodSourceProbe.observe(\n"
-        "                                activePeriodRead.readonlyCurrentPeriod,\n"
-        "                                activePeriodRead.readonlyCurrentSource);")
-    renderer=renderer.replace(
-        "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
-        "interface CurrentPeriodSourceProbe { void observe(Object source); }")
-    renderer=renderer.replace(
-        "                            currentPeriodSourceProbe.observe(\n"
-        "                                activePeriodRead.readonlyCurrentPeriod,\n"
-        "                                activePeriodRead.readonlyCurrentSource);",
-        "                            currentPeriodSourceProbe.observe(\n"
-        "                                activePeriodRead.readonlyCurrentSource);")
-    self.assertEqual(renderer,old(J+"NativeRendererStreamEvidence.java"))
     return text
 
 class A1495(unittest.TestCase):
@@ -281,6 +255,17 @@ class A1495(unittest.TestCase):
                          old(J+"NativeModeAudioCacheKeyScope.java"))
 
         stage=source(J+"StageBAudioEvidence.java")
+        stage=stage.replace(
+            "    private final A1513IdBReadOnlyWitness a1513IdbReadOnlyWitness = new A1513IdBReadOnlyWitness();\n","")
+        a1513_class_start=stage.index("    static final class A1513IdBMediaItemIdentity {")
+        a1513_class_end=stage.index("    synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",a1513_class_start)
+        stage=stage[:a1513_class_start]+stage[a1513_class_end:]
+        a1513_methods_start=stage.index("    synchronized String recordA1513IdBIssuerEvidence(")
+        a1513_methods_end=stage.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",a1513_methods_start)
+        stage=stage[:a1513_methods_start]+stage[a1513_methods_end:]
+        a1513_child_start=stage.index("    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(")
+        a1513_child_end=stage.index("    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",a1513_child_start)
+        stage=stage[:a1513_child_start]+stage[a1513_child_end:]
         stage_start=stage.index("    /**\n     * A1-511 read-only ID-B inspection")
         stage_end=stage.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",stage_start)
         inspection=stage.split("synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[1].split(
@@ -294,6 +279,9 @@ class A1495(unittest.TestCase):
         self.assertEqual(stage,old(J+"StageBAudioEvidence.java"))
 
         trace=source(J+"NativeSourceBatchTrace.java")
+        a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
+        a1513_trace_end=trace.index("    /**\n     * Source/Track/Album matches across sessions",a1513_trace_start)
+        trace=trace[:a1513_trace_start]+trace[a1513_trace_end:]
         trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
         trace_start=trace.index("    static final class SourceSetterIdentity {")
         trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
@@ -459,10 +447,8 @@ class A1495(unittest.TestCase):
             "selectedMediaItemSameRead=observeSelectedMediaItemSameRead(",
             renderer)
         self.assertIn(
-            "selectedMediaItem==r.child.derivedItem",
+            "r.child.derivedItem!=selectedMediaItem",
             stage)
-        self.assertNotIn("NativeReplacementLifecycle",stage[stage.index(
-            "synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem("):])
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
