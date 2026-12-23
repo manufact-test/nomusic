@@ -1,24 +1,31 @@
-# CELIKOM A1-512 — 100.12 runtime result, ID-B coverage gaps and next diagnostic iteration
+# CELIKOM A1-512 — corrected 100.13 published; HONOR 50 OTA and ID-B runtime acceptance next
 
 **Дата:** 23.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Рабочая ветка:** исключительно `main`  
-**Текущий Public Stable и HONOR 50:** CELIKOM 100.12 / versionCode `24025640`  
-**Статус:** corrected A1-512 source and Android compilation verified; corrected 100.13 candidate built, exact-verified and passed isolated Floki CI stage. Protected owner approval/root publication are next. ID-B is NOT yet accepted as complete. Continue the read-only diagnostic/release/runtime cycle until full HONOR 50 evidence. Admin remains off-limits.
+**Public Stable:** CELIKOM 100.13 / versionCode `24025641`  
+**HONOR 50:** пока CELIKOM 100.12 / versionCode `24025640`; in-app OTA to 100.13 is pending.  
+**Статус:** corrected A1-512 implementation is built, independently verified, approved, published through Floki root, publicly verified and maintenance-cleaned. **ID-B is NOT yet accepted as complete.** Admin remains off-limits.
 
-## Corrected source verification — 23.12.2026
+## 100.13 exact release chain — 23.12.2026
 
-**Corrected product source commit:** `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
+- Corrected product source commit: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`; release/marker commit: `77abdefe0839a0ab53e1c996956705ce16a2e8eb`.
+- Owner-signed build [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255) — **SUCCESS**; CELIKOM 100.13 / versionCode `24025641`; APK SHA-256 `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; size **72 552 486 bytes**; package `pro.celikom.yandex.nativeclonelab`; persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
+- Exact independent APK verification [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871) — **SUCCESS**.
+- Isolated Floki CI stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968) — **SUCCESS**, `A1_497_PRIVATE_SPOOL_READY`.
+- Protected owner approval [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) — **SUCCESS**; reviewer `manufact-test`, environment `android-stable-production`; exact owner-approved SHA was recorded in `main`.
+- Root publication [51420487882](https://github.com/manufact-test/nomusic/actions/runs/51420487882) — **SUCCESS**. Root downloaded the exact pinned build and verification artifacts from GitHub Actions, verified archive digests and provenance, imported the APK into the root-side spool, created and reverified the owner-only HTTPS receipt, independently checked the actual GitHub deployment approval, and published the immutable APK, generic APK and stable manifest.
+- Idempotent root confirmation [51420595515](https://github.com/manufact-test/nomusic/actions/runs/51420595515) — **SUCCESS**, `A1_497_STABLE_ALREADY_ACCEPTED`; exact same APK/SHA, no rebuild or replacement.
+- Maintenance cleanup [51421445703](https://github.com/manufact-test/nomusic/actions/runs/51421445703) — **SUCCESS**. The maintenance request is restored to safe no-op in commit `cb801e3c65173f9294a8d6f640643abd46abcd1b`, marker `A1_512_10013_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`. No pending root operation; root timer is active.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
+- Immutable APK: `https://celikom.com/releases/android/a1/24025641-829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2.apk`.
+- Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 
-- Source-only A1-512 checks [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031) — **SUCCESS**.
-- Owner prebuild validation / protected source checks [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202) — **SUCCESS**.
-- Android source generation, full diagnostic Java compile, JVM regressions and protected-file diff [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — **SUCCESS**. The private generated target files were removed after compile.
+## Important Floki spool distinction
 
-**Superseded private build — DO NOT USE:** owner build [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`. That candidate used the earlier incorrect rule requiring FileInfo ID equality for ID-B. It was not staged, approved, published or installed. Do not use it for owner-stage, Floki-stage, approval or OTA.
+The runner labelled `celikom-ci-smoke-only` is isolated. Its `/home/runner/celikom-a1-497-spool` is **not** mounted on the Floki root host and must never be treated as the root spool. The successful 100.13 root payload therefore downloaded the exact pinned GitHub Actions artifacts directly to a temporary root directory using the short-lived read token, verified the artifact IDs/names/archive digests/run identities, and copied only the APK, unpublished manifest and build provenance into the root-side spool `/srv/celikom/ci-runner/runner/celikom-a1-497-spool` with its existing non-root UID and restrictive modes. The installed root consumer then performed its normal signature, provenance, private HTTPS receipt, owner approval and public publication checks. Do not assume a shared filesystem or revive the disabled legacy `receive-a1-apk` workflow.
 
-**Next release:** CELIKOM 100.13 / versionCode `24025641`. The current documentation commit carries the standard `[build-only-a1-497]` marker and requests one fresh owner-signed private candidate from the corrected source. It does not publish Stable or bypass exact verification, Floki stage, protected approval or root publication.
-
-## Implementation checkpoint — 23.12.2026
+## A1-512 implementation checkpoint
 
 **A1-512 read-only ID-B diagnostic implementation is in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
 
@@ -27,19 +34,19 @@
 - The resulting ID-B proof is stored in a separate bounded A1-512 journal. The actual setter ID remains independently reported as present or unavailable; no ID is written into the setter.
 - Title, artist and album are read from the exact linked MediaItem. The unrelated global customer-song snapshot is retained only as a separate observation.
 - The diagnostic export contains a bounded critical archive of FileInfo candidates, exact ID-B joins and current Period join events, with explicit event and drop counts.
+- Source-only checks [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031), owner prebuild/protected checks [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202), Android diagnostic compile/JVM/protected diff [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — all **SUCCESS**.
+- Superseded private build [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`, is rejected because it required FileInfo equality. Never use it.
 
-**Checks completed:**
-- A1-495 protected golden/status normalization — PASS.
-- A1-512 source contracts and JVM regression suites — PASS.
-- Android diagnostic Java compilation from the pinned signed Yandex XAPK — PASS.
-- Protected ID-A/status/admin/audio source diff — PASS.
-- Ephemeral private target files removed — PASS.
+## Next required action — real HONOR 50 OTA and fresh runtime evidence
 
-**Release state:** corrected 100.13 candidate is built, independently verified and passed isolated Floki CI stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968). Promotion preflight [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) is PASS; protected approved-publication is waiting for the owner's Review deployments → Approve and deploy. Root publication, HTTPS verification and no-op cleanup remain pending. HONOR 50 remains on 100.12 / 24025640; ID-B remains unaccepted until fresh runtime evidence is obtained.
-
-
+1. On the existing HONOR 50, open CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
+2. Do not install an APK manually, uninstall CELIKOM or clear data.
+3. After the update, confirm the app reports versionCode `24025641` and send a fresh diagnostic TXT.
+4. Continue using My Wave normally; do not provide a fixed song list or ask the owner to recall track names. Analyse the fresh TXT for exact ID-B joins, title/artist/album from the same MediaItem, setter availability and archive/drop counts.
+5. ID-B remains unaccepted until the runtime evidence proves it on HONOR 50. Do not touch admin/API/UI. Once ID-B is fully proven, stop and report the completed result; wait for the owner's separate admin instruction.
 
 ---
+
 
 ## 1. Обязательное чтение
 
