@@ -68,3 +68,5 @@ jobs:
             code=$(curl -sSL --max-redirs 0 --max-time 12 -o /dev/null -w '%{http_code}' "https://celikom.com$target" || true)
             echo "A1_497_HTTPS $target $code"
           done
+
+# A1-512 read-only path-mapping audit after 100.13 private CI spool.
