@@ -3,6 +3,7 @@ package pro.celikom.a1exitwitness;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.function.LongSupplier;
+import pro.celikom.yandex.nativehooklab.NativeGrantContract;
 
 /**
  * BETA57 read-only, bounded eight-stage source-first diagnostic.
@@ -354,6 +355,15 @@ final class NativeSourceBatchTrace {
             for(int i=0;i<stages.length;i++)stages[i]=State.MISSING;
         }
     }
+    static final class SourceSetterIdentity {
+        final String status,publisherTrackId,albumKind,idOrigin;
+        final long epoch;
+        SourceSetterIdentity(String status,String publisherTrackId,long epoch,
+                String albumKind,String idOrigin) {
+            this.status=status;this.publisherTrackId=publisherTrackId;this.epoch=epoch;
+            this.albumKind=albumKind;this.idOrigin=idOrigin;
+        }
+    }
     private final ArrayList<Frame> frames=new ArrayList<>();
     private long eventSequence;
     private int creatorTupleUnresolved,rendererTupleUnresolved,creatorSourceJoinRejected;
@@ -511,6 +521,67 @@ final class NativeSourceBatchTrace {
             else if(liveAlbum==album)tupleMatches++;
         }
         return !liveSourceAlbumLost && tupleMatches==1;
+    }
+
+    /**
+     * A1-511 read-only lookup of a successful historical original setter for
+     * the exact Track + Source currently selected by the renderer. Unlike the
+     * current-setter gate above, this deliberately scans the bounded history:
+     * a later prefetched setter must not steal the active Period's identity.
+     * It never changes frame state, admission, audio or the S01-S08 ledger.
+     */
+    synchronized SourceSetterIdentity inspectSuccessfulSetterForSourceReadOnly(
+            Object wrapper,Object track,Object independentAlbum,Object source) {
+        if(wrapper==null || track==null || source==null)
+            return new SourceSetterIdentity("SOURCE_INPUT_MISSING",null,-1L,null,null);
+        int matches=0;
+        boolean wrapperMismatch=false,albumWeakLost=false,albumMismatch=false;
+        Frame selected=null;
+        Object selectedAlbum=null;
+        for(Frame candidate:frames) {
+            if(candidate.track==null || candidate.track.get()!=track)continue;
+            Object candidateSource=candidate.source==null?null:candidate.source.get();
+            if(candidateSource!=source || candidate.invalid || !candidate.successful)continue;
+            matches++;
+            Object candidateWrapper=candidate.setterWrapper==null
+                ?null:candidate.setterWrapper.get();
+            Object candidateAlbum=candidate.album==null?null:candidate.album.get();
+            if(candidateWrapper!=wrapper) {
+                wrapperMismatch=true;
+                continue;
+            }
+            if(candidateAlbum==null) {
+                albumWeakLost=true;
+                continue;
+            }
+            if(candidateAlbum!=wrapper && candidateAlbum!=independentAlbum) {
+                albumMismatch=true;
+                continue;
+            }
+            selected=candidate;
+            selectedAlbum=candidateAlbum;
+        }
+        if(matches==0)
+            return new SourceSetterIdentity("NO_SUCCESSFUL_SETTER_FOR_SOURCE",
+                null,-1L,null,null);
+        if(matches>1)
+            return new SourceSetterIdentity("MULTIPLE_SUCCESSFUL_SETTERS_FOR_SOURCE",
+                null,-1L,null,null);
+        if(selected==null) {
+            String reason=wrapperMismatch?"SETTER_WRAPPER_MISMATCH":
+                albumWeakLost?"SETTER_ALBUM_WEAK_LOST":
+                albumMismatch?"SETTER_ALBUM_MISMATCH":"SETTER_TUPLE_UNRESOLVED";
+            return new SourceSetterIdentity(reason,null,-1L,null,null);
+        }
+        String albumKind=selectedAlbum==wrapper?"WRAPPER_TOKEN":"REAL_ALBUM";
+        if(!selected.identified || selected.originalPublisherId==null)
+            return new SourceSetterIdentity("SOURCE_SETTER_ID_UNAVAILABLE",null,
+                selected.epoch,albumKind,selected.idOrigin);
+        if(!NativeGrantContract.isExactTrackId(selected.originalPublisherId))
+            return new SourceSetterIdentity("SOURCE_SETTER_ID_INVALID",null,
+                selected.epoch,albumKind,selected.idOrigin);
+        return new SourceSetterIdentity("EXACT_SOURCE_SETTER",
+            selected.originalPublisherId,selected.epoch,albumKind,selected.idOrigin);
     }
 
     /**

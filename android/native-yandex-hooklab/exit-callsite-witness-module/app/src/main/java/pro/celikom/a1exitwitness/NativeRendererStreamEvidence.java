@@ -527,7 +527,7 @@ final class NativeRendererStreamEvidence {
     }
     // BETA105: exact current-period Source identity only. Called from the
     // existing strict current PeriodID + SLOT_B renderer read; no new hook.
-    interface CurrentPeriodSourceProbe { void observe(Object source); }
+    interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }
     private CurrentPeriodSourceProbe currentPeriodSourceProbe;
     synchronized void setCurrentPeriodSourceProbe(CurrentPeriodSourceProbe probe) {
         currentPeriodSourceProbe=probe;
@@ -1472,16 +1472,17 @@ final class NativeRendererStreamEvidence {
     private static final class ActivePeriodSourceRead {
         final boolean selectedWh6Same;
         final ExactOriginalSourceRead exactLateSource;
-        // Current period's directly observed source for read-only Timeline
-        // comparison. Never passed to admission, identity or audio routing.
-        final Object readonlyCurrentSource;
+        // Current period's directly observed source and period for read-only
+        // identity diagnostics. Never passed to admission, identity or audio routing.
+        final Object readonlyCurrentSource,readonlyCurrentPeriod;
         final int scopedAlbumReason;
         ActivePeriodSourceRead(boolean selectedWh6Same,
                 ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,
-                int scopedAlbumReason) {
+                Object readonlyCurrentPeriod,int scopedAlbumReason) {
             this.selectedWh6Same=selectedWh6Same;
             this.exactLateSource=exactLateSource;
             this.readonlyCurrentSource=readonlyCurrentSource;
+            this.readonlyCurrentPeriod=readonlyCurrentPeriod;
             this.scopedAlbumReason=scopedAlbumReason;
         }
     }
@@ -3744,7 +3745,8 @@ final class NativeRendererStreamEvidence {
                 && holderStillHasOriginalSource(currentHolder,source)
             ?source:null;
         return new ActivePeriodSourceRead(
-            selectedWh6SameAtRead,lateSource,readonlySource,scopedAlbumReason);
+            selectedWh6SameAtRead,lateSource,readonlySource,
+            readonlySource==null?null:admissionObservedPeriod,scopedAlbumReason);
     }
 
     /**
@@ -5056,6 +5058,7 @@ final class NativeRendererStreamEvidence {
                     if(currentPeriodSourceProbe!=null) {
                         try {
                             currentPeriodSourceProbe.observe(
+                                activePeriodRead.readonlyCurrentPeriod,
                                 activePeriodRead.readonlyCurrentSource);
                         } catch(Throwable ignored) { }
                     }

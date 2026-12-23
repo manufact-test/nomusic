@@ -2087,6 +2087,55 @@ public final class NativeSourceBatchTraceTest {
             "b94_unrelated_first_open_does_not_change_target_session");
     }
 
+    private static void testA1511HistoricalCurrentPeriodSourceSetterLookup() {
+        Object track=new Object(),album=new Object(),wrapper=new Object(),source=new Object();
+        Object nextTrack=new Object(),nextAlbum=new Object(),nextWrapper=new Object();
+        Object nextSource=new Object();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(101L);
+        trace.pending(101L,wrapper,track,album,source);
+        trace.identified(101L,"123456789");
+        trace.completed(101L,true);
+        trace.begin(102L);
+        trace.pending(102L,nextWrapper,nextTrack,nextAlbum,nextSource);
+        trace.identified(102L,"987654321");
+        trace.completed(102L,true);
+
+        NativeSourceBatchTrace.SourceSetterIdentity selected=
+            trace.inspectSuccessfulSetterForSourceReadOnly(wrapper,track,album,source);
+        verify("EXACT_SOURCE_SETTER".equals(selected.status),
+            "a1511_historical_source_frame_found_after_next_prefetch");
+        verify("123456789".equals(selected.publisherTrackId)
+                && selected.epoch==101L && "REAL_ALBUM".equals(selected.albumKind),
+            "a1511_current_period_keeps_its_own_creator_id_not_latest_setter");
+
+        NativeSourceBatchTrace tokenTrace=new NativeSourceBatchTrace();
+        tokenTrace.begin(103L);
+        tokenTrace.pending(103L,wrapper,track,wrapper,source);
+        tokenTrace.identified(103L,"123456789");
+        tokenTrace.completed(103L,true);
+        NativeSourceBatchTrace.SourceSetterIdentity token=
+            tokenTrace.inspectSuccessfulSetterForSourceReadOnly(
+                wrapper,track,album,source);
+        verify("EXACT_SOURCE_SETTER".equals(token.status)
+                && "WRAPPER_TOKEN".equals(token.albumKind),
+            "a1511_original_wrapper_token_is_not_mislabelled_real_album");
+
+        NativeSourceBatchTrace ambiguous=new NativeSourceBatchTrace();
+        ambiguous.begin(104L);
+        ambiguous.pending(104L,wrapper,track,album,source);
+        ambiguous.identified(104L,"123456789");
+        ambiguous.completed(104L,true);
+        ambiguous.begin(105L);
+        ambiguous.pending(105L,nextWrapper,track,nextAlbum,source);
+        ambiguous.identified(105L,"123456789");
+        ambiguous.completed(105L,true);
+        verify("MULTIPLE_SUCCESSFUL_SETTERS_FOR_SOURCE".equals(
+            ambiguous.inspectSuccessfulSetterForSourceReadOnly(
+                wrapper,track,album,source).status),
+            "a1511_duplicate_live_source_frames_fail_closed");
+    }
+
     private static void testA1341FileInfoSourceReasonLabelsStayReadOnly() {
         Object wrapper=new Object(), track=new Object(), source=new Object(),
             realAlbum=new Object();
@@ -2111,6 +2160,7 @@ public final class NativeSourceBatchTraceTest {
     }
 
     public static void main(String[] args) {
+        testA1511HistoricalCurrentPeriodSourceSetterLookup();
         testA1341FileInfoSourceReasonLabelsStayReadOnly();
         testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion();
         testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant();

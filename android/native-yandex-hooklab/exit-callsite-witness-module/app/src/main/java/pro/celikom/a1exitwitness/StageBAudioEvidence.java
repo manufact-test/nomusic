@@ -1044,6 +1044,133 @@ final class StageBAudioEvidence {
         return new Object[]{track,wrapper,album,source,item};
     }
 
+    /**
+     * A1-511 read-only ID-B inspection for the exact Source supplied by the
+     * existing current-Period/SLOT_B renderer callback. Resolve the unique
+     * TrackSourceLink, exact tCa creator birth and the successful setter frame
+     * for THIS Source, not the most recently created setter. The creator key
+     * and source-frame ID must agree. This method has no admission or audio
+     * side effects and does not require or inspect a MediaItem.
+     */
+    static final class CurrentPeriodSourceTrackId {
+        String status="UNRESOLVED";
+        String candidateId,creatorKey,setterId,setterAlbumKind,idOrigin;
+        Object track,wrapper,album,source;
+        long setterEpoch=-1L;
+        int creatorScope=-1;
+    }
+
+    synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
+            Object source) {
+        CurrentPeriodSourceTrackId result=new CurrentPeriodSourceTrackId();
+        result.source=source;
+        if(source==null) {
+            result.status="CURRENT_SOURCE_NULL";
+            return result;
+        }
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null) {
+            result.status="SOURCE_LINK_MISSING_OR_AMBIGUOUS";
+            return result;
+        }
+        if(link.playerSourceConflicted) {
+            result.status="SOURCE_LINK_CONFLICT";
+            return result;
+        }
+        if(link.wrapper==null || link.track==null) {
+            result.status="SOURCE_LINK_WEAK_REFERENCE_MISSING";
+            return result;
+        }
+        Object wrapper=link.wrapper.get();
+        Object track=link.track.get();
+        Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
+        result.wrapper=wrapper;
+        result.track=track;
+        result.album=linkedAlbum;
+        if(wrapper==null || track==null) {
+            result.status="SOURCE_LINK_WEAK_REFERENCE_LOST";
+            return result;
+        }
+        WrapperBirth birth=uniqueWrapperBirth(wrapper);
+        if(birth==null) {
+            result.status="CREATOR_BIRTH_MISSING_OR_AMBIGUOUS";
+            return result;
+        }
+        result.creatorScope=birth.scopeAtBirth;
+        if(!birth.creatorOwnerAtBirth) {
+            result.status="NOT_EXACT_CREATOR_OWNER";
+            return result;
+        }
+        if(birth.scopeAtBirth!=12 && birth.scopeAtBirth!=13
+                && birth.scopeAtBirth!=14) {
+            result.status="CREATOR_BIRTH_SCOPE_UNSUPPORTED";
+            return result;
+        }
+        Object creatorTrack=birth.creatorTrack==null?null:birth.creatorTrack.get();
+        Object observedTrack=birth.observedTrack==null?null:birth.observedTrack.get();
+        if(creatorTrack==null || observedTrack==null) {
+            result.status="CREATOR_TRACK_WEAK_REFERENCE_LOST";
+            return result;
+        }
+        if(creatorTrack!=track || observedTrack!=track) {
+            result.status="CREATOR_TRACK_REFERENCE_MISMATCH";
+            return result;
+        }
+        if(!wasNativeTrackFlowItem(track)) {
+            result.status="TRACK_FLOW_NOT_OBSERVED";
+            return result;
+        }
+        if(birth.scopeAtBirth==12 && !birth.laterFlowEmitted) {
+            result.status="CREATOR_FLOW_AFTER_BIRTH_NOT_OBSERVED";
+            return result;
+        }
+        Object birthAlbum=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
+        if(birth.albumAtBirth!=null && birthAlbum==null) {
+            result.status="CREATOR_ALBUM_WEAK_REFERENCE_LOST";
+            return result;
+        }
+        if(birthAlbum!=null && linkedAlbum!=null && birthAlbum!=linkedAlbum) {
+            result.status="CREATOR_SOURCE_ALBUM_REFERENCE_MISMATCH";
+            return result;
+        }
+        Object independentAlbum=linkedAlbum!=null?linkedAlbum:birthAlbum;
+        if((birth.scopeAtBirth==12 || birth.scopeAtBirth==14)
+                && independentAlbum==null) {
+            result.status="CREATOR_ALBUM_UNAVAILABLE";
+            return result;
+        }
+        result.album=independentAlbum;
+        result.creatorKey=birth.originalConstructorKey;
+        result.idOrigin=birth.candidateOrigin==null
+            ?"UNKNOWN":birth.candidateOrigin.name();
+        if(!NativeGrantContract.isExactTrackId(result.creatorKey)) {
+            result.status="CREATOR_KEY_NOT_PUBLIC_TRACK_ID";
+            return result;
+        }
+        NativeSourceBatchTrace trace=sourceBatchTrace;
+        if(trace==null) {
+            result.status="SOURCE_SETTER_TRACE_UNAVAILABLE";
+            return result;
+        }
+        NativeSourceBatchTrace.SourceSetterIdentity setter=
+            trace.inspectSuccessfulSetterForSourceReadOnly(
+                wrapper,track,independentAlbum,source);
+        result.setterEpoch=setter.epoch;
+        result.setterId=setter.publisherTrackId;
+        result.setterAlbumKind=setter.albumKind;
+        if(!"EXACT_SOURCE_SETTER".equals(setter.status)) {
+            result.status=setter.status;
+            return result;
+        }
+        if(!result.creatorKey.equals(setter.publisherTrackId)) {
+            result.status="CREATOR_KEY_SETTER_ID_MISMATCH";
+            return result;
+        }
+        result.candidateId=result.creatorKey;
+        result.status="EXACT_CURRENT_PERIOD_CREATOR_ID";
+        return result;
+    }
+
     private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(
             Object wrapper,Object source) {
         if(wrapper==null || source==null)return null;

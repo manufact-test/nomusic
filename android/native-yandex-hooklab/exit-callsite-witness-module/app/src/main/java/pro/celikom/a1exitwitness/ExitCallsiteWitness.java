@@ -102,6 +102,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.LinkedHashSet<>();
     private static int publicTrackIdDiagnosticEvents;
     private static final int MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS = 384;
+    // A1-511: exact current Period -> Source -> creator Track -> public ID.
+    // Read-only, bounded and separate from ID-A/status/CTA state.
+    private static final String CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD =
+        "A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223";
+    private static final Object CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK = new Object();
+    private static final Set<String> CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_KEYS =
+        new HashSet<>();
+    private static int currentPeriodSourceIdDiagnosticEvents;
+    private static final int MAX_CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_EVENTS = 192;
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -3834,10 +3843,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emitMode0Once("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
                             "STRICT_SELECTED_RENDERER",late);
                 });
-            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe(source -> {
+            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe((period,source) -> {
                 String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
                 emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
                     "ACTIVE_PERIOD",relation);
+                StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+                    STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+                emitCurrentPeriodSourceTrackIdJoin(period,source,identity,relation);
             });
         installMediaItemSessionProducerWitness(loader);
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
@@ -11096,6 +11108,79 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";title="+titleToken
             +";artist="+artistToken
             +";album="+albumToken;
+        Log.i(TAG,line);
+        appendLocalDiagnosticEvent(line);
+    }
+
+    private static String currentPeriodObjectToken(Object value) {
+        return value==null?"NONE":
+            Integer.toHexString(System.identityHashCode(value)).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * A1-511 owner-only correlation record. It is emitted only from the
+     * existing strict current PeriodID + SLOT_B renderer read. Candidate ID
+     * appears only when the exact creator key equals the unique successful
+     * setter ID for the same Track and Source. Snapshot text remains a separate
+     * contemporaneous observation, never the ID attribution mechanism.
+     */
+    private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation) {
+        if(identity==null)return;
+        NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        NativeOwnerControlPlane owner=nativeOwnerControl;
+        long ownerEpoch=owner==null?0L:owner.ownerEpoch();
+        long revision=snapshot==null?-1L:snapshot.revision;
+        String snapshotId=snapshot==null?null:snapshot.id;
+        String periodToken=currentPeriodObjectToken(period);
+        String sourceToken=currentPeriodObjectToken(source);
+        String trackToken=currentPeriodObjectToken(identity.track);
+        String wrapperToken=currentPeriodObjectToken(identity.wrapper);
+        String albumToken=currentPeriodObjectToken(identity.album);
+        String titleToken=publicTrackIdDiagnosticText(snapshot==null?null:snapshot.title);
+        String artistToken=publicTrackIdDiagnosticText(snapshot==null?null:snapshot.artist);
+        String albumTextToken=publicTrackIdDiagnosticText(snapshot==null?null:snapshot.album);
+        long observedAtMs=android.os.SystemClock.elapsedRealtime();
+        String candidate="EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
+            ?identity.candidateId:null;
+        String key=periodToken+"|"+sourceToken+"|"+trackToken+"|"+wrapperToken
+            +"|"+albumToken+"|"+identity.status+"|"+(candidate==null?"NONE":candidate)
+            +"|"+identity.creatorKey+"|"+identity.setterId+"|"+identity.setterEpoch
+            +"|"+revision+"|"+ownerEpoch;
+        final int sequence;
+        synchronized(CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK) {
+            if(CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_KEYS.contains(key)
+                    ||currentPeriodSourceIdDiagnosticEvents
+                        >=MAX_CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_EVENTS)return;
+            CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_KEYS.add(key);
+            sequence=++currentPeriodSourceIdDiagnosticEvents;
+        }
+        String line="event=A1_CURRENT_PERIOD_TRACK_ID_JOIN"
+            +";build="+CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD
+            +";seq="+sequence
+            +";outcome="+safeDiagnosticToken(identity.status)
+            +";candidate="+(candidate==null?"NONE":candidate)
+            +";public_shape="+(NativeYandexTrackLink.isPublicTrackId(candidate)?"YES":"NO")
+            +";creator_key="+(identity.creatorKey==null?"NONE":identity.creatorKey)
+            +";setter_id="+(identity.setterId==null?"NONE":identity.setterId)
+            +";period_gate=EXACT_CURRENT_PERIOD_ID_SLOT_B"
+            +";period_token="+periodToken
+            +";source_token="+sourceToken
+            +";track_token="+trackToken
+            +";wrapper_token="+wrapperToken
+            +";album_token="+albumToken
+            +";creator_scope="+identity.creatorScope
+            +";setter_epoch="+identity.setterEpoch
+            +";setter_album_kind="+safeDiagnosticToken(identity.setterAlbumKind)
+            +";id_origin="+safeDiagnosticToken(identity.idOrigin)
+            +";mode1_relation="+safeDiagnosticToken(mode1Relation)
+            +";revision="+revision
+            +";owner_epoch="+ownerEpoch
+            +";observed_at_ms="+observedAtMs
+            +";snapshot_id="+(snapshotId==null?"NONE":publicTrackIdDiagnosticText(snapshotId))
+            +";title="+titleToken
+            +";artist="+artistToken
+            +";album="+albumTextToken;
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
     }

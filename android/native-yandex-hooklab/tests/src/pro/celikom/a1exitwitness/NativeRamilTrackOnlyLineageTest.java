@@ -719,7 +719,94 @@ public final class NativeRamilTrackOnlyLineageTest {
         bridge.stopForAuthenticatedOwner();
     }
 
+    private static void addCurrentPeriodSourceForTest(StageBAudioEvidence stage,
+            NativeSourceBatchTrace trace,String id,Object track,Object album,
+            Object wrapper,Object source,long setterEpoch,boolean wrapperTokenAlbum) {
+        if(album!=null)stage.onNativeTrackAlbumConstructed(track,album);
+        stage.onNativeTrackFlowEmission(track);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        stage.enterNativeTcaCreatorTrackScope(track,1);
+        stage.onNativeTrackWrapperCreated(wrapper,id);
+        stage.exitNativeTcaCreatorTrackScope();
+        stage.exitNativeTcaCreatorOwner();
+        stage.enterNativePlayerSourceSelection(wrapper,source);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(new Object());
+        stage.exitNativePlayerSourceSelection();
+        trace.begin(setterEpoch);
+        Object setterAlbum=wrapperTokenAlbum || album==null?wrapper:album;
+        trace.pending(setterEpoch,wrapper,track,setterAlbum,source);
+        trace.identified(setterEpoch,id);
+        trace.completed(setterEpoch,true);
+    }
+
+    private static void currentPeriodSourceTrackIdUsesExactHistoricalSourceNotLatestSetter() {
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        stage.setSourceBatchTrace(trace);
+        Object trackA=new Object(),albumA=new Object(),wrapperA=new Object(),sourceA=new Object();
+        Object trackB=new Object(),albumB=new Object(),wrapperB=new Object(),sourceB=new Object();
+        addCurrentPeriodSourceForTest(stage,trace,"123456789",
+            trackA,albumA,wrapperA,sourceA,201L,false);
+        addCurrentPeriodSourceForTest(stage,trace,"987654321",
+            trackB,albumB,wrapperB,sourceB,202L,false);
+
+        StageBAudioEvidence.CurrentPeriodSourceTrackId selectedA=
+            stage.inspectCurrentPeriodSourceTrackId(sourceA);
+        check("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(selectedA.status)
+                && "123456789".equals(selectedA.candidateId)
+                && selectedA.track==trackA && selectedA.wrapper==wrapperA
+                && selectedA.setterEpoch==201L,
+            "A1_511_CURRENT_PERIOD_SOURCE_A_IGNORES_NEXT_TRACK_SETTER");
+        StageBAudioEvidence.CurrentPeriodSourceTrackId selectedB=
+            stage.inspectCurrentPeriodSourceTrackId(sourceB);
+        check("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(selectedB.status)
+                && "987654321".equals(selectedB.candidateId)
+                && selectedB.track==trackB && selectedB.setterEpoch==202L,
+            "A1_511_CURRENT_PERIOD_SOURCE_B_OWN_ID");
+
+        Object tokenTrack=new Object(),tokenAlbum=new Object(),
+            tokenWrapper=new Object(),tokenSource=new Object();
+        addCurrentPeriodSourceForTest(stage,trace,"111222333",
+            tokenTrack,tokenAlbum,tokenWrapper,tokenSource,203L,true);
+        StageBAudioEvidence.CurrentPeriodSourceTrackId token=
+            stage.inspectCurrentPeriodSourceTrackId(tokenSource);
+        check("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(token.status)
+                && "111222333".equals(token.candidateId)
+                && "WRAPPER_TOKEN".equals(token.setterAlbumKind),
+            "A1_511_WRAPPER_TOKEN_SOURCE_ID_JOIN");
+
+        Object trackOnly=new Object(),wrapperOnly=new Object(),sourceOnly=new Object();
+        addCurrentPeriodSourceForTest(stage,trace,"444555666",
+            trackOnly,null,wrapperOnly,sourceOnly,204L,true);
+        StageBAudioEvidence.CurrentPeriodSourceTrackId noAlbum=
+            stage.inspectCurrentPeriodSourceTrackId(sourceOnly);
+        check("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(noAlbum.status)
+                && "444555666".equals(noAlbum.candidateId)
+                && noAlbum.album==null
+                && "WRAPPER_TOKEN".equals(noAlbum.setterAlbumKind),
+            "A1_511_TRACK_ONLY_SOURCE_ID_JOIN");
+
+        Object mismatchTrack=new Object(),mismatchAlbum=new Object(),
+            mismatchWrapper=new Object(),mismatchSource=new Object();
+        addCurrentPeriodSourceForTest(stage,trace,"777888999",
+            mismatchTrack,mismatchAlbum,mismatchWrapper,mismatchSource,205L,false);
+        NativeSourceBatchTrace mismatchTrace=new NativeSourceBatchTrace();
+        mismatchTrace.begin(206L);
+        mismatchTrace.pending(206L,mismatchWrapper,mismatchTrack,mismatchAlbum,mismatchSource);
+        mismatchTrace.identified(206L,"999888777");
+        mismatchTrace.completed(206L,true);
+        stage.setSourceBatchTrace(mismatchTrace);
+        StageBAudioEvidence.CurrentPeriodSourceTrackId mismatch=
+            stage.inspectCurrentPeriodSourceTrackId(mismatchSource);
+        check("CREATOR_KEY_SETTER_ID_MISMATCH".equals(mismatch.status)
+                && mismatch.candidateId==null
+                && "777888999".equals(mismatch.creatorKey)
+                && "999888777".equals(mismatch.setterId),
+            "A1_511_CREATOR_AND_SOURCE_SETTER_ID_MUST_AGREE");
+    }
+
     public static void main(String[] args) throws Exception {
+        currentPeriodSourceTrackIdUsesExactHistoricalSourceNotLatestSetter();
         unlistedIssuerExactOriginalLineage();
         lateUnscopedIssuerReconcilesOnlyCurrentSource();
         check(NativeTrackIdBetaPolicy.allows(NativeTrackIdBetaPolicy.TATEM_2010),
