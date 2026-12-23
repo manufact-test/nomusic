@@ -3308,8 +3308,7 @@ final class StageBAudioEvidence {
     }
 
     synchronized String recordA1513IdBChildBirth(Object originalChild,Object parentItem,Object derivedMediaItem,
-            Object descriptor,Object originalFactory,Object[] setter,OriginalChildCallProof proof,boolean sameSetterEpoch) {
-        if(!sameSetterEpoch)return "CHILD_BIRTH_SETTER_EPOCH_CHANGED";
+            Object descriptor,Object originalFactory,Object[] setter,OriginalChildCallProof proof) {
         if(originalChild==null||parentItem==null||derivedMediaItem==null||descriptor==null||originalFactory==null
                 ||setter==null||setter.length<5||proof==null||!(setter[4] instanceof Long))
             return "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE";
