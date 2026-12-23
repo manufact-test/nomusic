@@ -1,5 +1,29 @@
 # CELIKOM A1-513 — диагностика 100.13: MediaItem witness отсутствует; следующее ДЗ по ID-B
 
+## Implementation status — 2026-12-24
+
+Current implementation is on `main` at `b058e59646dd264d285c776b875e684ac5a256aa`.
+
+- The isolated A1-513 read-only witness path is wired into the existing child, prepare, FileInfo-argument, producer and same-read Current Period observations.
+- The ID-B child proof has a separate setter-ID-independent path. It validates the historical successful setter's exact object references, real Album link, child descriptor and wrapper. When the legacy publisher-ID bridge already supplies an exact proof, A1-513 reuses it instead of repeating the checks.
+- Child birth is retained against its own historical setter epoch. It is not discarded merely because a later prefetch advanced the live epoch. The existing A1-512 birth path remains gated exactly as before.
+- The final join still requires the exact Current Period/SLOT_B → Source → Track/creator → Wrapper/Album → child MediaItem chain. It does not use title, time, event order, neighbour tracks or the global MediaSession snapshot to establish identity.
+- Title, artist and album are read only from the selected MediaItem after the object-reference chain is exact. A complete ID-B success is counted only when the public ID and all three metadata fields are present.
+- The legacy setter-ID bridge, ID-A, playback/audio, FileInfo network flow, status logic, buttons, backend and admin code have not been changed. The current diff from the A1-513 integration base contains only the read-only ID-B observer, its tests and the source-contract test.
+- Source-only contracts and JVM regressions pass on the current implementation. The separate compile against source targets generated from the exact publisher-signed 100.13 XAPK is still running.
+- No public APK, OTA or administrative integration has been released. The installed product baseline remains 100.13 / `24025641`.
+
+### Next steps
+
+1. Finish the pinned-XAPK Android diagnostic-source compile, pure-Java regressions and protected-file check.
+2. If all pass, prepare the next diagnostic build using the standard release procedure and a versionCode greater than `24025641` (next available: `24025642`, subject to the ledger check).
+3. Publish only through the protected owner-approval OTA flow. Do not send a manual APK or publish ID-B to the public/admin system.
+4. Install through CELIKOM OTA on HONOR 50, collect a fresh My Wave diagnostic, and verify exact references, complete metadata, setter epochs, prefetch isolation and archive loss counts.
+5. Continue the diagnostic cycle until every A1-513 completion criterion below is proven on the device. Do not open or modify the admin system before that point.
+
+---
+
+
 **Дата:** 23.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Рабочая ветка:** исключительно `main`  
