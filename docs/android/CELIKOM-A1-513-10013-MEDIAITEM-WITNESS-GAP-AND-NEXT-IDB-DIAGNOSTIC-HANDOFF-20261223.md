@@ -10,13 +10,14 @@ Current implementation is on `main` at `b058e59646dd264d285c776b875e684ac5a256aa
 - The final join still requires the exact Current Period/SLOT_B → Source → Track/creator → Wrapper/Album → child MediaItem chain. It does not use title, time, event order, neighbour tracks or the global MediaSession snapshot to establish identity.
 - Title, artist and album are read only from the selected MediaItem after the object-reference chain is exact. A complete ID-B success is counted only when the public ID and all three metadata fields are present.
 - The legacy setter-ID bridge, ID-A, playback/audio, FileInfo network flow, status logic, buttons, backend and admin code have not been changed. The current diff from the A1-513 integration base contains only the read-only ID-B observer, its tests and the source-contract test.
-- Source-only contracts and JVM regressions pass on the current implementation. The separate compile against source targets generated from the exact publisher-signed 100.13 XAPK is still running.
+- A1-513 source-only contracts and JVM regressions: [51449995000](https://github.com/manufact-test/nomusic/actions/runs/51449995000) — SUCCESS.
+- Android diagnostic-source compile against targets generated from the exact publisher-signed 100.13 XAPK, pure-Java regression suites, and protected ID-A/status/admin/audio file check: [51449995010](https://github.com/manufact-test/nomusic/actions/runs/51449995010) — SUCCESS.
 - No public APK, OTA or administrative integration has been released. The installed product baseline remains 100.13 / `24025641`.
 
 ### Next steps
 
-1. Finish the pinned-XAPK Android diagnostic-source compile, pure-Java regressions and protected-file check.
-2. If all pass, prepare the next diagnostic build using the standard release procedure and a versionCode greater than `24025641` (next available: `24025642`, subject to the ledger check).
+1. Prepare the next diagnostic build through the standard release procedure with a versionCode strictly greater than `24025641` (next available: `24025642`, subject to the final ledger and selector check).
+2. Use the permanent owner signer and `UPDATE_EXISTING`; do not use the rejected A1-514 first-install package path.
 3. Publish only through the protected owner-approval OTA flow. Do not send a manual APK or publish ID-B to the public/admin system.
 4. Install through CELIKOM OTA on HONOR 50, collect a fresh My Wave diagnostic, and verify exact references, complete metadata, setter epochs, prefetch isolation and archive loss counts.
 5. Continue the diagnostic cycle until every A1-513 completion criterion below is proven on the device. Do not open or modify the admin system before that point.
