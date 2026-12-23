@@ -59,7 +59,7 @@
 ### Текущий статус
 
 - A1-511 read-only diagnostic code и regression tests в `main`.
-- Первый A1-511 workflow run `51330407567` остановился до компиляции: x64 runner не может исполнить pinned ARM AAPT2. Workflow исправлен на `ubuntu-24.04-arm`; ожидается повторная проверка.
+- Первый A1-511 workflow run `51330407567` остановился на x64/ARM AAPT2 mismatch. Второй run `51330680170` дошёл до Gradle compile на ARM, но не выполнил штатную генерацию ephemeral private target sources и остановился на отсутствующем `PrivateMediaItemSessionProducerTarget`. Workflow дополнен точной pinned-XAPK generation chain из owner workflow; ожидается повторная проверка.
 - APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись.
 - Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
 

@@ -157,7 +157,7 @@ A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.
 - JVM regression tests для `NativeSourceBatchTraceTest`, `NativeRamilTrackOnlyLineageTest` и `NativeRendererStreamEvidenceTest`;
 - проверку, что защищённые ID-A/status/admin/audio файлы не менялись.
 
-Workflow использует `ubuntu-24.04-arm`, чтобы исполнять pinned ARM AAPT2. Первый run `51330407567` использовал x64 runner и остановился на проверке формата AAPT2 до компиляции; код не компилировался. Runner исправлен отдельным workflow commit. Workflow не выполняет `assembleDebug`, не создаёт APK и не публикует OTA.
+Workflow использует `ubuntu-24.04-arm`, чтобы исполнять pinned ARM AAPT2. Первый run `51330407567` использовал x64 runner и остановился до компиляции. Второй run `51330680170` дошёл до Gradle compile, но остановился на отсутствующем ephemeral `PrivateMediaItemSessionProducerTarget`: новый workflow ещё не выполнял штатную генерацию private targets из pinned signed XAPK. В workflow добавлена та же read-only generation chain и обязательная очистка ephemeral source files. Эти два сбоя относятся к настройке validation workflow, а не являются результатом проверки нового join-кода. Workflow не выполняет `assembleDebug`, не создаёт APK и не публикует OTA.
 
 После PASS отдельной A1-511 проверки диагностическая сборка может быть подготовлена штатной процедурой A1-497. VersionCode должен быть выше `24025639`. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
 
