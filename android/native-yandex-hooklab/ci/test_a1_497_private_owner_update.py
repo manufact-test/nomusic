@@ -10,6 +10,9 @@ ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
 UPDATER=(SRC/"NativeOwnerUpdateCenter.java").read_text(encoding="utf-8")
 WEB=(SRC/"NativeCelikomWebPanel.java").read_text(encoding="utf-8")
+REPO_ROOT=Path(__file__).resolve().parents[3]
+OWNER_WORKFLOW=(REPO_ROOT/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
+BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 
 class SingleStableUpdateSafety(unittest.TestCase):
     def test_only_accepted_stable_feed_in_app(self):
@@ -52,6 +55,20 @@ class SingleStableUpdateSafety(unittest.TestCase):
         js=json.loads(match.group(1))
         result=subprocess.run(["node","--check","-"],input=js,text=True,capture_output=True,timeout=20)
         self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_first_install_is_an_explicit_private_build_only_path(self):
+        self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'", OWNER_WORKFLOW)
+        self.assertIn("contains(github.event.head_commit.message, '[first-install-a1-497]')", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_ALLOW_FRESH_INSTALL=1", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_FIRST_INSTALL_PRIVATE=1", OWNER_WORKFLOW)
+        self.assertIn("CELIKOM_A1_INSTALLED_CERT_SHA256=", OWNER_WORKFLOW)
+        self.assertIn('"FRESH_INSTALL_AUTHORIZED"', OWNER_WORKFLOW)
+        self.assertIn("FRESH_INSTALL_PRIVATE_SCOPE_INVALID", BUILDER)
+        self.assertIn('or not build_only', BUILDER)
+        self.assertIn('os.getenv("GITHUB_REF_NAME")!="main"', BUILDER)
+        self.assertIn('"install_mode": expected_install_mode', OWNER_WORKFLOW)
+        self.assertNotIn("gh release create", OWNER_WORKFLOW)
+        self.assertNotIn("android-a1-497-promotion-request.json", OWNER_WORKFLOW)
 
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
