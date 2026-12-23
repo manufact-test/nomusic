@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Проверено на реальном выпуске CELIKOM 100.11 / versionCode 24025639 — 23.12.2026.**
+**Последний реальный выпуск по этой процедуре: CELIKOM 100.12 / versionCode 24025640 — 23.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -113,3 +113,16 @@
 - Root import + publication + HTTPS checks: [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) — SUCCESS.
 - Maintenance no-op cleanup: [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS.
 - APK: 100.11 / 24025639; SHA-256 `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`; size 72,544,294 bytes.
+
+
+## Последний подтверждённый выпуск — CELIKOM 100.12 / 24025640
+
+- Product source commit: \`c95553591a9aaacafc90482b38dc1763661dada5\`.
+- Owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) — SUCCESS; APK SHA-256 \`a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3\`; size 72 548 390 bytes; package \`pro.celikom.yandex.nativeclonelab\`; signer \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`; \`UPDATE_EXISTING\`.
+- Exact independent verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) — SUCCESS.
+- Isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — SUCCESS.
+- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — SUCCESS.
+- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — SUCCESS; public immutable APK, generic APK and stable manifest verified over HTTPS; root timer restored active.
+- Post-publication no-op cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — SUCCESS.
+- The owner installed 100.12 through in-app OTA on HONOR 50; diagnostic confirms \`version_code=24025640\`.
+- Next diagnostic release must use a versionCode strictly greater than \`24025640\`. Follow this same approval and FlokiNET procedure; the owner's only action remains **Review deployments → Approve and deploy**.

@@ -1,31 +1,29 @@
-## CURRENT RELEASE STATUS — 23.12.2026: CELIKOM 100.11 PUBLIC STABLE; HONOR 50 OTA PENDING
+## CURRENT RELEASE STATUS — 23.12.2026: CELIKOM 100.12 PUBLIC STABLE INSTALLED; A1-512 ACTIVE
 
-**Текущая инструкция:** [A1-509 — 100.11 и read-only диагностика публичного Track ID](CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Перед продолжением A1-508 нужно получить свежую диагностику после реальной OTA на HONOR 50.
+**Текущая задача:** [A1-512 — runtime result 100.12, ID-B coverage gaps and next diagnostic iteration](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md). Исходное разделение ID-A / ID-B — в A1-508; его ограничения не менять.
 
 **Постоянный порядок следующих выпусков:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Для публикации владелец выполняет только одно действие: **Review deployments → Approve and deploy**. Сборки, selectors, Floki, root publication, cleanup и документацию выполняет ассистент.
 
-- **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**.
-- Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
-- APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`; size **72 544 294 bytes**.
-- Package: `pro.celikom.yandex.nativeclonelab`; persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
-- Source-only run [51300868961](https://github.com/manufact-test/nomusic/actions/runs/51300868961), signed build [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992), exact verification [51302537009](https://github.com/manufact-test/nomusic/actions/runs/51302537009), isolated CI stage [51302704871](https://github.com/manufact-test/nomusic/actions/runs/51302704871) — SUCCESS.
-- Protected owner approval [51305854309](https://github.com/manufact-test/nomusic/actions/runs/51305854309) — SUCCESS. Floki root import + owner receipt + independent approval verification + public publication + immutable/generic/feed HTTPS checks [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) — SUCCESS.
-- Cleanup no-op [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS. `.github/deploy/floki-maintenance-request.sh` restored to safe no-op; root timer restored active.
+- **Public Stable: CELIKOM 100.12 / Android versionCode 24025640**.
+- Source commit: \`c95553591a9aaacafc90482b38dc1763661dada5\`.
+- APK SHA-256: \`a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3\`; size **72 548 390 bytes**.
+- Package: \`pro.celikom.yandex.nativeclonelab\`; persistent owner signer: \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`; install mode \`UPDATE_EXISTING\`.
+- Owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977), exact verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812), isolated Floki stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — SUCCESS.
+- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — SUCCESS.
+- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — SUCCESS; root verified owner receipt, real approval and public HTTPS bytes; root timer restored active.
+- Cleanup no-op [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — SUCCESS; maintenance request restored to safe no-op; no pending root operation.
 - Public manifest: https://celikom.com/updates/android/a1-stable.json
-- Immutable APK: https://celikom.com/releases/android/a1/24025639-763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8.apk
+- Immutable APK: https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk
 - Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+- **HONOR 50 OTA confirmed:** \`CELIKOM-A1-Diagnostics-1798023091581.txt\` contains \`version_code=24025640\`.
 
-### Scope of 100.11
+### Current ID-B status
 
-100.11 adds bounded read-only capture of existing public Track ID candidates (`A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`, event `A1_PUBLIC_TRACK_ID_CANDIDATE`, maximum 384 deduplicated events). It observes existing MediaSession, MediaItem, FileInfo request/response, strict current-join and creator-constructor values. It does not feed any candidate into ID-A, change audio, song detection, general statuses, presence or button availability, or integrate ID-B into admin.
+100.12 diagnostic was received and reviewed. Visible log contains 14 A1-511 join rows: 13 exact rows, one \`SOURCE_SETTER_ID_UNAVAILABLE\`, with duplicate object tuples; the TXT is \`BOUNDED_PREFIX_AND_TAIL\`. The current diagnostic event combines candidate from exact source identity with title/artist/album from a separate global snapshot. Thus complete coverage and exact ID ↔ song metadata correlation are not proven. Seq 13 / scope 14 / setter epoch 14 has a matching successful frame but missing \`identified/originalPublisherId\`. See A1-512.
 
-### HONOR 50 acceptance — NOT YET CONFIRMED
+Continue iterative ID-B-only diagnosis, read-only instrumentation, tests, signed release, owner approval, Floki publication and HONOR 50 OTA until all A1-512 acceptance criteria pass. VersionCode must be strictly greater than 24025640.
 
-- Public Stable publication is proven; actual installed phone version is still unknown.
-- Owner must update only through CELIKOM → Обновления → Проверить обновления → Скачать и установить.
-- No manual APK, uninstall or data clearing.
-- After OTA, collect a fresh full diagnostic TXT and verify the actual versionCode plus the new A1-509 candidate events.
-- Only after reviewing that diagnostic continue A1-508 research. ID-A remains untouchable; ID-B implementation/admin integration requires separate owner approval.
+**Hard boundary:** ID-A, detection, statuses, button conditions, audio/player/patch, FileInfo strict join, API, admin and UI remain untouched. No admin integration until ID-B is fully proven; then stop, report to owner and wait for a separate instruction.
 
 ---
 ## HISTORICAL RELEASE STATUS — 23.12.2026: 100.9 private candidate before 100.10 publication

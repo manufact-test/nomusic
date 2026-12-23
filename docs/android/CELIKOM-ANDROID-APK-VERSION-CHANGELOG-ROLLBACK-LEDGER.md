@@ -1,15 +1,24 @@
-## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.12 PUBLIC STABLE / HONOR 50 OTA PENDING
+## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.12 PUBLIC STABLE INSTALLED; A1-512 ACTIVE
 
-- **Public Stable: CELIKOM 100.12 / Android versionCode 24025640**. Source commit `c95553591a9aaacafc90482b38dc1763661dada5`; owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) **SUCCESS**; APK SHA-256 `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`, size **72 548 390 bytes**; package `pro.celikom.yandex.nativeclonelab`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- **Public Stable: CELIKOM 100.12 / Android versionCode 24025640**. Source commit \`c95553591a9aaacafc90482b38dc1763661dada5\`; owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) **SUCCESS**; APK SHA-256 \`a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3\`, size **72 548 390 bytes**; package \`pro.celikom.yandex.nativeclonelab\`, signer \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`, \`UPDATE_EXISTING\`.
 - Exact independent verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) **SUCCESS**; isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) **SUCCESS**.
-- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) **SUCCESS**; reviewer `manufact-test`, environment `android-stable-production`.
-- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) **SUCCESS**. Root independently verified the real GitHub approval, rechecked the private owner HTTPS receipt, published the immutable APK and generic APK, verified the public stable manifest and restored the active root timer.
-- Root confirmations: `A1_497_ROOT_ORIGIN_PRIVATE_HTTPS_RECEIPT_REVERIFIED`, `A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED`, `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_511_10012_ROOT_PUBLICATION_AND_TIMER_RESTORE_COMPLETE`.
-- Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — **SUCCESS**; `.github/deploy/floki-maintenance-request.sh` restored to safe no-op in commit `17f705a057045bba7bf2adceb73f9da78960a56d`. No pending root operation.
-- Public manifest: `https://celikom.com/updates/android/a1-stable.json`. Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`. Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
-- **HONOR 50 OTA is still pending.** The installed phone remains on 100.11 until the owner updates through CELIKOM → Обновления → Проверить обновления → Скачать и установить. No manual APK, uninstall or data clearing.
-- **100.12 scope:** read-only current Period Source → original Track creator / successful Source Setter Track ID diagnostic. ID-A, song detection, general statuses, buttons, audio patch, FileInfo strict join, API and admin remain unchanged.
-- After OTA, listen to My Wave normally; no fixed song checklist. Send fresh diagnostic with marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`. Correlate exact current Period/Source/Track/Wrapper, creator key and setter ID. Runtime candidate remains unproven until this diagnostic is analyzed.
+- Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) **SUCCESS**; reviewer \`manufact-test\`, environment \`android-stable-production\`.
+- Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) **SUCCESS**. Root independently verified the real GitHub approval, rechecked the private owner HTTPS receipt, published immutable APK, generic APK and stable manifest, verified public HTTPS bytes and restored active root timer.
+- Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) **SUCCESS**; \`.github/deploy/floki-maintenance-request.sh\` restored to safe no-op in commit \`17f705a057045bba7bf2adceb73f9da78960a56d\`. No pending root operation.
+- Public manifest: \`https://celikom.com/updates/android/a1-stable.json\`. Immutable APK: \`https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk\`. Generic APK: \`https://celikom.com/downloads/android/CELIKOM-Android-stable.apk\`.
+- **HONOR 50 OTA is confirmed.** Diagnostic \`CELIKOM-A1-Diagnostics-1798023091581.txt\` contains \`version_code=24025640\` and A1-511 current-period events.
+- **100.12 scope:** read-only current Period Source → original Track creator / successful Source Setter ID-B diagnostic. No change to ID-A, song detection, general statuses, buttons, audio/player/patch, FileInfo strict join, API or admin.
+
+### A1-512 runtime result and next work
+
+- Diagnostic is marked \`BOUNDED_PREFIX_AND_TAIL\`; do not treat it as a complete continuous session log.
+- 14 visible \`A1_CURRENT_PERIOD_TRACK_ID_JOIN\` rows (seq 2–15): 13 exact rows, one \`SOURCE_SETTER_ID_UNAVAILABLE\`; two pairs duplicate the same object-reference tuple. These are not 13 distinct songs.
+- \`emitCurrentPeriodSourceTrackIdJoin(...)\` currently gets candidate from exact Period Source/creator/setter identity, but title/artist/album from a separate \`CURRENT_CUSTOMER_SONG.snapshot()\`. Metadata is therefore not proven to belong to the same Track object.
+- Seq 13 / scope 14 / setter epoch 14 has exact successful setter frame but no \`identified/originalPublisherId\`; creator key \`23162188\`.
+- Visible seq 1 and revision 9 are missing; first rule out bounded export/deduplication, then investigate callback coverage.
+- Continue iterative read-only ID-B research/diagnostics and release cycles under [A1-512](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md). Next versionCode must be strictly greater than \`24025640\`.
+- Owner listens to My Wave normally after each diagnostic OTA; do not issue a fixed song list or ask the owner to remember track names.
+- Do not integrate ID-B into admin/API/UI. When ID-B is fully proven on HONOR 50, stop and present the owner with the completed result; wait for a separate admin instruction.
 
 ---
 

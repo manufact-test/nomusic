@@ -162,20 +162,18 @@ Dedicated source-validation run: `51332845750` — **SUCCESS**.
 - Public Stable is now **100.12 / 24025640**. The previous HONOR 50 installation remains 100.11 until the owner performs the in-app OTA.
 - Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — **SUCCESS**; `.github/deploy/floki-maintenance-request.sh` restored to safe no-op in commit `17f705a057045bba7bf2adceb73f9da78960a56d`. No pending root operation.
 
-### Следующий шаг — HONOR 50 runtime QA
+### Результат runtime QA 100.12 — диагностика получена; ID-B не закрыт
 
-Владелец устанавливает 100.12 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить. Не выдавать APK для ручной установки, не просить удалять CELIKOM или очищать данные.
+Файл \`CELIKOM-A1-Diagnostics-1798023091581.txt\` подтвердил \`version_code=24025640\` и содержит A1-511 current-period events.
 
-После OTA владелец просто слушает свою «Мою волну» как обычно — фиксированный список песен не нужен. Затем присылает свежую диагностику с marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
+- Сессия помечена \`BOUNDED_PREFIX_AND_TAIL\`; это не полный непрерывный журнал.
+- Видно 14 строк \`A1_CURRENT_PERIOD_TRACK_ID_JOIN\`, seq 2–15: 13 \`EXACT_CURRENT_PERIOD_CREATOR_ID\` и одна \`SOURCE_SETTER_ID_UNAVAILABLE\`.
+- Две пары строк повторяют те же object tokens; 13 exact строк нельзя считать 13 разными песнями.
+- Для seq 2/3 и seq 4/5 snapshot title меняется при неизменных Period/Source/Track/Wrapper/Album tokens и candidate ID.
+- В коде \`emitCurrentPeriodSourceTrackIdJoin(...)\` candidate берётся из exact source/creator/setter identity, но title/artist/album берутся из отдельного \`CURRENT_CUSTOMER_SONG.snapshot()\`. Snapshot metadata не доказывает название песни для candidate.
+- Seq 13: creator key \`23162188\`, scope 14, setter epoch 14; exact successful setter frame найден, но \`identified/originalPublisherId\` отсутствует. Нужен разбор, почему issuer ID не прикрепился к frame.
+- Видимые seq 1 и revision 9 отсутствуют; сначала проверить bounded export/deduplication и полноту observer callbacks.
 
-Проверить:
-- все `A1_CURRENT_PERIOD_TRACK_ID_JOIN` по seq и observed_at_ms;
-- `period_token`, `source_token`, `track_token`, `wrapper_token`;
-- creator key против setter ID;
-- setter_epoch против snapshot revision/id/title;
-- outcome и причины отказа;
-- owner_epoch и границы сессии.
+Полный разбор и следующий диагностический цикл — [A1-512](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
 
-Успех — повторяемый `EXACT_CURRENT_PERIOD_CREATOR_ID`, в котором candidate ID подтверждён точной связью текущего Period Source, оригинального Track creator и успешного setter frame. Одного совпадения с названием недостаточно.
-
-**Неприкосновенно:** ID-A, определение песни, общие статусы, условия доступности/открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API, админка, Windows и MAIN/GOLD `24025620`. ID-B не подключать к UI или административной цепочке до последнего этапа исходного ТЗ.
+**Вывод:** A1-511 показал рабочие exact object-reference связи на части наблюдений, но полнота ID-B и правильное соответствие ID ↔ metadata конкретной песни ещё не доказаны. Никакой административной интеграции пока нет. ID-A, song detection, общие статусы, кнопки, audio/player/patch и FileInfo strict join не менять.
