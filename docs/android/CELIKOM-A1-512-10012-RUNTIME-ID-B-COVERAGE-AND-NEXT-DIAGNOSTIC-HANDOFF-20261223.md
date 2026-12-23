@@ -6,6 +6,26 @@
 **Текущий Public Stable и HONOR 50:** CELIKOM 100.12 / versionCode `24025640`  
 **Статус:** диагностика 100.12 получена; ID-B ещё НЕ принят как полностью готовый. Продолжаем исследование, добавляем только необходимую read-only диагностику, выпускаем следующую версию через штатный owner approval + FlokiNET, проверяем на HONOR 50 и повторяем цикл до полного результата. Админку не трогать.
 
+## Implementation checkpoint — 23.12.2026
+
+**A1-512 read-only ID-B diagnostic implementation is now in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
+
+- A FileInfo ID is retained only from the existing `ORIGINAL_FILEINFO_API` callback.
+- ID-B is confirmed only when that ID equals the creator key on the exact current Period → Source → Track → Wrapper → Album chain, and the same Source is proven to own the current MediaItem through object-reference equality and matching setter epoch.
+- The resulting ID-B proof is stored in a separate bounded A1-512 journal. The actual setter ID remains independently reported as present or unavailable; no ID is written into the setter.
+- Title, artist and album are read from the exact linked MediaItem. The unrelated global customer-song snapshot is retained only as a separate observation.
+- The diagnostic export contains a bounded critical archive of FileInfo candidates, exact ID-B joins and current Period join events, with explicit event and drop counts.
+
+**Checks completed:**
+- A1-495 protected golden/status normalization — PASS.
+- Source contracts and JVM regression suites — PASS.
+- Android diagnostic Java compilation from the pinned signed Yandex XAPK — PASS.
+- Existing NativeSourceBatchTrace, StageBAudioEvidence and protected audio/ID-A paths remain unchanged.
+
+**Release state:** no APK has been built or published yet. HONOR 50 remains on CELIKOM 100.12 / `24025640`. The next diagnostic candidate is CELIKOM 100.13 / `24025641`, through the standard A1-497 owner signing, exact verification, Floki stage, protected owner approval and root publication procedure. The owner action remains only **Review deployments → Approve and deploy**.
+
+---
+
 ## 1. Обязательное чтение
 
 Перед любыми изменениями полностью прочитать:

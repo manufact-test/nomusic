@@ -24,25 +24,24 @@
 - Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 - HONOR 50 installation confirmed by `CELIKOM-A1-Diagnostics-1798023091581.txt`, containing `version_code=24025640` and A1-511 diagnostic events.
 
-### A1-512 — текущий незавершённый этап ID-B
+### A1-512 — текущий этап ID-B
 
-- Диагностика 100.12 получена: `CELIKOM-A1-Diagnostics-1798023091581.txt`.
-- Видно 14 строк `A1_CURRENT_PERIOD_TRACK_ID_JOIN`: 13 exact rows и один `SOURCE_SETTER_ID_UNAVAILABLE`; две пары строк повторяют одинаковые object tuples. Это не 13 разных песен и не доказательство полного покрытия.
-- Диагностический файл помечен `BOUNDED_PREFIX_AND_TAIL`; полнота сессии не доказана.
-- Найдена конкретная ошибка диагностической атрибуции: ID связан с exact current Period Source / Track / setter, а title/artist/album в том же событии берутся из отдельного `CURRENT_CUSTOMER_SONG.snapshot()`. Поэтому snapshot metadata может относиться к другой композиции.
-- Seq 13 / creator scope 14 / setter epoch 14: точный successful setter frame найден, но его `identified/originalPublisherId` отсутствует; creator key `23162188`, setter ID NONE.
-- Проверить также отсутствие seq 1 и видимого join event для revision 9; сначала исключить bounded export/deduplication, затем проверять пропуск observer.
-- Полное техническое задание и последовательность действий: [A1-512 handoff](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
+- 100.12 / `24025640` остаётся установленной на HONOR 50.
+- В `main` реализован отдельный read-only ID-B join: оригинальный FileInfo API ID должен совпасть с creator key конкретного Track, а Current Period, Source, Track, Wrapper, Album и MediaItem должны быть подтверждены точными object references и совпадающим setter epoch.
+- Title / Artist / Album берутся из того же точного MediaItem. Глобальный snapshot остаётся отдельной диагностической записью.
+- Setter frame не изменяется и не получает задним числом ID. ID-A, `StageBAudioEvidence`, `NativeSourceBatchTrace`, audio/Player, FileInfo strict join, общие статусы, UI и admin не затрагивались.
+- В экспорт добавлен отдельный bounded critical archive для FileInfo candidates и ID-B joins, чтобы важные события не терялись вместе с bounded session buffer.
+- A1-495 protected golden, source contracts, JVM regressions и Android diagnostic Java compile — PASS. APK ещё не собирался.
+- Следующий кандидат: CELIKOM 100.13 / `24025641`. После штатного owner approval + FlokiNET OTA нужно получить свежую диагностику с HONOR 50 и доказать полное runtime-покрытие. ID-B пока НЕ объявлять завершённым.
+- Полное ТЗ: [A1-512 handoff](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
 
 ### Что делать сейчас
 
-1. Продолжить исследование exact Track metadata lineage и причины missing setter ID / пропусков событий по A1-512.
-2. Добавить только необходимую read-only диагностику, если существующих связей недостаточно; не менять ID-A, Player, Source, audio, FileInfo strict join, UI или admin.
-3. Провести source/JVM/regression checks и зафиксировать точный diff.
-4. Выпустить следующую диагностическую версию строго через штатный A1-497 owner signing → exact verification → Floki stage → protected owner approval → Floki root publication → HTTPS checks → no-op cleanup.
-5. Единственное действие владельца — **Review deployments → Approve and deploy**.
-6. После in-app OTA владелец просто слушает свою My Wave как обычно и присылает TXT. **Не выдавать фиксированный список песен и не просить владельца вспоминать названия.**
-7. Повторять анализ → read-only diagnostic → release → HONOR 50 check до полного доказательства ID-B.
+1. Завершить source-only prebuild checks для кандидата 100.13 / `24025641`.
+2. Выпустить owner-signed candidate через A1-497; затем exact APK verification, Floki stage, protected owner approval, root publication, HTTPS verification и no-op cleanup.
+3. Единственное действие владельца — **Review deployments → Approve and deploy**.
+4. Владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. **Не выдавать фиксированный список песен и не просить вспоминать названия.**
+5. Повторять диагностику и выпуск read-only версий до полного доказательства ID-B. До отдельного доклада админка закрыта.
 
 **Перед админкой — обязательная остановка:** когда ID-B полностью подтверждён на HONOR 50, не открывать и не менять admin/API/backend/UI. Сначала доложить владельцу, что ID-B готов, и дождаться его отдельного задания по административной интеграции.
 
