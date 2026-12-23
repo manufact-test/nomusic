@@ -141,23 +141,31 @@ Snapshot записывается как отдельное contemporaneous obse
 ## 7. Проверка и выпуск
 
 A1-511 source commit: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.  
-A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.
+A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.  
+Final source-validation run: `51332845750` — **SUCCESS**.
 
-После source commit два старых workflow, предназначенных для выпуска/проверки именно 100.11, остановились на authorization gates:
+Validation results:
+- `:app:compileDebugJavaWithJavac` — PASS;
+- `NativeSourceBatchTraceTest` — PASS;
+- `NativeRamilTrackOnlyLineageTest` — PASS;
+- `NativeRendererStreamEvidenceTest` — PASS;
+- protected ID-A/status/admin/audio file guard — PASS.
+
+GitHub compare от исходного baseline `461885c5355645edf6b98564a067e21f7477acc5` содержит только ожидаемые A1-511 code/test/docs/workflow files. Защищённые файлы не менялись.
+
+Два старых workflow, предназначенных для выпуска/проверки именно 100.11, остановились на authorization gates:
 - run `51329057200`: `A1_497_UNAUTHORIZED_ANDROID_CHANGES` — диагностические файлы A1-511 не входят в allowlist прежнего 100.11 prebuild gate;
 - run `51329057302`: `A1-488 mandatory EXACT full-diff evidence gate` остановил owner-private workflow; `build-and-deliver` был skipped.
 
-Это не результат компиляции A1-511. APK не создавался. Старые release gates не менять и не ослаблять.
+Это не ошибки A1-511 кода. Старые release gates не менять и не ослаблять.
 
-Для A1-511 добавлен отдельный workflow:
-`.github/workflows/android-a1-511-current-period-track-id-jvm.yml`.
+Для A1-511 есть отдельный compile-only workflow `.github/workflows/android-a1-511-current-period-track-id-jvm.yml`. Он не выполняет `assembleDebug`, не создаёт APK и не публикует OTA.
 
-Он выполняет:
-- compile-only task `:app:compileDebugJavaWithJavac`;
-- JVM regression tests для `NativeSourceBatchTraceTest`, `NativeRamilTrackOnlyLineageTest` и `NativeRendererStreamEvidenceTest`;
-- проверку, что защищённые ID-A/status/admin/audio файлы не менялись.
+### Build / OTA
 
-Workflow использует `ubuntu-24.04-arm`, pinned ARM AAPT2 и штатную генерацию ephemeral private targets из закреплённого signed XAPK. Run `51331737784` подтвердил `BUILD SUCCESSFUL` для `:app:compileDebugJavaWithJavac` и PASS всех трёх JVM suites: `NativeSourceBatchTraceTest`, `NativeRamilTrackOnlyLineageTest`, `NativeRendererStreamEvidenceTest`. Protected-file guard остановился только потому, что checkout depth=1 не содержал base commit `461885c...`; кодовая компиляция и тесты уже прошли. Checkout исправлен на `fetch-depth: 0` для корректного сравнения защищённых файлов. Предыдущие три run были настройкой runner / генерации / доступа к draft asset, не ошибками join-кода. Workflow не выполняет `assembleDebug`, не создаёт APK и не публикует OTA.
+- APK/build не создавались.
+- Owner-stage, Floki publication и OTA не запускались.
+- Public Stable остаётся CELIKOM 100.11 / versionCode `24025639`.
 
-После PASS отдельной A1-511 проверки диагностическая сборка может быть подготовлена штатной процедурой A1-497. VersionCode должен быть выше `24025639`. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
+Следующий отдельный этап — подготовить точную A1-511 versioned release configuration для диагностического candidate с versionCode строго выше `24025639`. Старые A1-497/A1-488 gates, закреплённые за выпуском 100.11, не обходить и не ослаблять: для A1-511 требуется точная allowlist и version-specific prebuild proof. После успешного owner build продолжить штатные независимую проверку APK, Floki stage, protected owner approval и root publication. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
 

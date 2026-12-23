@@ -59,8 +59,9 @@
 ### Текущий статус
 
 - A1-511 read-only diagnostic code и regression tests в `main`.
-- Первый run `51330407567` остановился на x64/ARM AAPT2 mismatch; второй `51330680170` — на отсутствовавших ephemeral private targets; третий `51331448259` — на доступе к draft XAPK (исправлено contents:write только для чтения asset). Четвёртый run `51331737784`: Gradle compile и все три JVM suites PASS; последний protected-file guard не нашёл base commit из-за shallow checkout. В workflow включён fetch-depth: 0; ожидается повторный run.
-- APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись.
+- Финальный compile/JVM workflow run `51332845750` — **SUCCESS**: Android Java compile, три JVM suites и protected-file guard PASS.
+- GitHub compare от baseline `461885c5355645edf6b98564a067e21f7477acc5` содержит только ожидаемые A1-511 code/test/docs/workflow files; ID-A, статусы, админка и audio files не изменены.
+- APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись. Public Stable остаётся 100.11 / 24025639. Следующий отдельный этап — versioned diagnostic candidate строго выше 24025639; старые 100.11 release gates не обходить и не ослаблять.
 - Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
 
 ---
