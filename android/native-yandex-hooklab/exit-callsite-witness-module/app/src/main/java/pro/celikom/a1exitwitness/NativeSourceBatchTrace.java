@@ -1266,7 +1266,9 @@ final class NativeSourceBatchTrace {
         // historical setter may have no setter ID. The exact setter tuple above,
         // child album references, and constructor wrapper identity prove the
         // same relationship without changing the existing A1-512 bridge.
-        if(!"SAME_REF".equals(f.sourceChildLinkAlbum)||!"SAME_REF".equals(f.sourceChildInputAlbum)
+        boolean exactChildAlbumInput="SAME_REF".equals(f.sourceChildInputAlbum)
+            ||"WRAPPER_TOKEN_ONLY".equals(f.sourceChildInputAlbum);
+        if(!"SAME_REF".equals(f.sourceChildLinkAlbum)||!exactChildAlbumInput
                 ||!"SAME_REF".equals(f.sourceFactoryAlbum))
             return "A1513_IDB_ALBUM_REFERENCE_MISMATCH";
         if(!"SAME_REF".equals(f.childDescriptorWrapper))
