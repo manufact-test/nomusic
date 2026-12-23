@@ -1,5 +1,7 @@
 # CELIKOM A1-512 — corrected 100.13 published; HONOR 50 OTA and ID-B runtime acceptance next
 
+> **Статус на 23.12.2026:** этот документ сохраняет исходный handoff A1-512. HONOR 50 уже обновлён до 100.13; новая диагностика и актуальное задание находятся в [A1-513](CELIKOM-A1-513-10013-MEDIAITEM-WITNESS-GAP-AND-NEXT-IDB-DIAGNOSTIC-HANDOFF-20261223.md). Не использовать прежний пункт «OTA 100.13 pending» как текущее состояние. Исходные запреты и критерии завершения ниже остаются обязательными.
+
 **Дата:** 23.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Рабочая ветка:** исключительно `main`  
