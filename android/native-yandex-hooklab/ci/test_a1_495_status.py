@@ -133,6 +133,10 @@ label="TCA constructor candidate call")
 """                writeA1512CriticalArchive(output);
 """,label="A1-512 critical archive export")
 
+    text=replace_once(text,
+"""import java.util.ArrayList;
+""",label="A1-512 collection import")
+
     # A1-511 additions are deliberately normalized out only for the historical
     # A1-495 golden comparison; their exact files are checked separately below.
     text=replace_once(text,
