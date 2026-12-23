@@ -469,36 +469,3 @@ finally:
     need(restored.stdout.strip()=="active","ROOT_TIMER_RESTORE_FAILED")
     print("A1_509_ROOT_TIMER_RESTORED_ACTIVE")
 PYROOT
-receipt_path=RECEIPTS/f"a1-{CODE}-{APK_SHA}.json"
-receipt_stat=receipt_path.lstat()
-need(stat.S_ISREG(receipt_stat.st_mode) and receipt_stat.st_uid==0
-     and stat.S_IMODE(receipt_stat.st_mode)==0o644,"ROOT_RECEIPT_FILE")
-receipt=json.loads(receipt_path.read_text())
-expected_receipt={
-    "schema":1,"channel":"owner-only","https_verified":True,
-    "version_code":CODE,"sha256":APK_SHA,"size":APK_SIZE,
-    "source_run":BUILD_RUN,"source_commit":SOURCE
-}
-need(receipt==expected_receipt,"ROOT_RECEIPT_CONTENT")
-owner_file=OWNER/f"CELIKOM-A1-owner-{CODE}-{APK_SHA}.apk"
-owner_stat=owner_file.lstat()
-need(stat.S_ISREG(owner_stat.st_mode) and owner_stat.st_uid==0
-     and owner_stat.st_size==APK_SIZE
-     and hashlib.sha256(owner_file.read_bytes()).hexdigest()==APK_SHA,
-     "ROOT_OWNER_FILE")
-stable=json.loads((PUBLIC/"a1-stable.json").read_text())
-accepted=json.loads((PUBLIC/"accepted.json").read_text())
-need(stable.get("versionCode")==24025638
-     and stable.get("apkSha256")=="808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08"
-     and accepted.get("versionCode")==24025638
-     and accepted.get("sha256")=="808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08",
-     "PUBLIC_STABLE_CHANGED_BEFORE_APPROVAL")
-timer=subprocess.run(["/usr/bin/systemctl","is-active","celikom-android-a1-497.timer"],
-    capture_output=True,text=True,timeout=30,check=True,env=env)
-need(timer.stdout.strip()=="active","ROOT_TIMER_NOT_ACTIVE")
-print("A1_497_ROOT_CONSUMER_UPDATED",ROOT_CONSUMER_SHA)
-print("A1_497_ROOT_PRIVATE_OWNER_STAGED_HTTPS_VERIFIED",CODE,APK_SHA,APK_SIZE)
-print("A1_497_ROOT_OWNER_HTTPS_RECEIPT_VERIFIED",receipt_path)
-print("A1_497_PUBLIC_STABLE_UNCHANGED_BEFORE_OWNER_APPROVAL",stable["versionCode"])
-print("A1_497_ROOT_TIMER_ACTIVE")
-PYROOT
