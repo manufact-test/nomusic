@@ -33,18 +33,19 @@
 - В экспорт добавлен отдельный bounded critical archive для FileInfo candidates и ID-B joins, чтобы важные события не терялись вместе с bounded session buffer.
 - **Source-only A1-512:** [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031) — PASS. **Owner prebuild/protected checks:** [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202) — PASS. **Android compile + JVM + protected-file diff:** [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — PASS.
 - Старый приватный кандидат [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`, отклонён: он использовал старое ошибочное требование совпадения FileInfo ID. Не использовать для stage, approval или OTA. Не был опубликован или установлен.
-- Следующий кандидат: CELIKOM 100.13 / `24025641`. Текущий commit документации содержит штатный marker `[build-only-a1-497]` и запускает свежую owner-signed private build из исправленного source. Затем — exact APK verification, Floki stage, protected owner approval, root publication, HTTPS verification и no-op cleanup.
+- **Корректный owner build 100.13 / 24025641:** [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255) PASS. APK SHA-256 829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2; размер 72 552 486 байт; package pro.celikom.yandex.nativeclonelab; owner signer 048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf; UPDATE_EXISTING.
+- **Exact verification:** [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871) PASS. **Floki isolated CI stage:** [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968) PASS, A1_497_PRIVATE_SPOOL_READY.
+- **Promotion preflight:** [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) PASS. Protected approved-publication is waiting for the owner's deployment review.
 - ID-B пока НЕ объявлять завершённым. После публикации владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. **Не выдавать фиксированный список песен и не просить вспоминать названия.**
 - Полное ТЗ: [A1-512 handoff](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
 
 ### Что делать сейчас
 
-1. Дождаться свежей owner-signed сборки 100.13 / `24025641` из corrected source; проверить оба job: `validate-private-target-generators` и `build-and-deliver`.
-2. Закрепить точные run ID/attempt, source commit, APK SHA-256, размер, signer и package в owner-stage selector; запустить независимую проверку.
-3. После SUCCESS exact verification — Floki isolated stage, затем защищённый promotion request.
-4. Единственное действие владельца — **Review deployments → Approve and deploy**.
-5. После одобрения завершить root publication, HTTPS проверки и обязательный no-op cleanup.
-6. Владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. Повторять read-only диагностику до полного доказательства ID-B. До отдельного доклада админка закрыта.
+1. Открыть promotion run 51416253923: https://github.com/manufact-test/nomusic/actions/runs/51416253923
+2. Единственное действие владельца — Review deployments → Approve and deploy для environment android-stable-production.
+3. После одобрения проверить SUCCESS защищённого job и появление точного owner-approved marker в main; marker вручную не редактировать.
+4. Завершить Floki root publication, публичные HTTPS SHA/size проверки, восстановление root timer и обязательный no-op cleanup.
+5. Только после публикации владелец устанавливает 100.13 через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. Продолжать read-only диагностику до полного доказательства ID-B. До отдельного доклада админка закрыта.
 
 **Перед админкой — обязательная остановка:** когда ID-B полностью подтверждён на HONOR 50, не открывать и не менять admin/API/backend/UI. Сначала доложить владельцу, что ID-B готов, и дождаться его отдельного задания по административной интеграции.
 

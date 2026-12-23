@@ -4,7 +4,7 @@
 **Репозиторий:** `manufact-test/nomusic`  
 **Рабочая ветка:** исключительно `main`  
 **Текущий Public Stable и HONOR 50:** CELIKOM 100.12 / versionCode `24025640`  
-**Статус:** corrected A1-512 source and Android compilation verified; fresh signed 100.13 candidate is next. ID-B is NOT yet accepted as complete. Continue the read-only diagnostic/release/runtime cycle until full HONOR 50 evidence. Admin remains off-limits.
+**Статус:** corrected A1-512 source and Android compilation verified; corrected 100.13 candidate built, exact-verified and passed isolated Floki CI stage. Protected owner approval/root publication are next. ID-B is NOT yet accepted as complete. Continue the read-only diagnostic/release/runtime cycle until full HONOR 50 evidence. Admin remains off-limits.
 
 ## Corrected source verification — 23.12.2026
 
@@ -35,7 +35,9 @@
 - Protected ID-A/status/admin/audio source diff — PASS.
 - Ephemeral private target files removed — PASS.
 
-**Release state:** corrected code has passed source and Android compile checks. The old private artifact is rejected. No valid corrected APK has been built yet; no 100.13 APK has been staged or published. HONOR 50 remains on CELIKOM 100.12 / `24025640`. Next is the fresh owner-signed 100.13 / `24025641` candidate, then exact APK verification, isolated Floki stage, protected owner approval, root publication, HTTPS verification and no-op cleanup. The owner action remains only **Review deployments → Approve and deploy**.
+**Release state:** corrected 100.13 candidate is built, independently verified and passed isolated Floki CI stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968). Promotion preflight [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923) is PASS; protected approved-publication is waiting for the owner's Review deployments → Approve and deploy. Root publication, HTTPS verification and no-op cleanup remain pending. HONOR 50 remains on 100.12 / 24025640; ID-B remains unaccepted until fresh runtime evidence is obtained.
+
+
 
 ---
 
