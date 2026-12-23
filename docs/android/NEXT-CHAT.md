@@ -8,7 +8,7 @@
 
 - CELIKOM 100.13 / versionCode `24025641` установлена на HONOR 50. Это подтверждено диагностикой `CELIKOM-A1-Diagnostics-1798055884723.txt`, строка `A1_481_FORENSIC;...;version_code=24025641`.
 - Public Stable 100.13 опубликована и проверена через Floki root. Product source commit: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
-- Текущий HEAD `main`: `2141a1620bfe6936f2a942790ae44906b60574ee`. После product source — 15 коммитов release metadata / documentation / maintenance; product source не менялся.
+- Product source 100.13: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`. После него в `main` добавлены release/maintenance и A1-513 documentation commits; product source не менялся. Перед любой работой обязательно проверить фактический live HEAD `main`, не использовать сохранённый SHA как текущий без проверки.
 - Полученная диагностика: 919 739 байт, 4 951 строка. В ней есть dedicated A1-512 critical archive: 127 событий, dropped=0.
 
 ### Результат 100.13 — ID-B пока НЕ доказан
