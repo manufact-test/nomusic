@@ -1,0 +1,103 @@
+name: CELIKOM A1-511 current-period Track ID compile and JVM checks (no APK)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
+      - 'docs/android/NEXT-CHAT.md'
+      - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-jvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Prepare Android 35 and pinned AAPT2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+          mkdir -p "$RUNNER_TEMP/celikom-native-aapt2"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            https://github.com/Commit451/android-arm-build-tools/releases/download/platform-tools-35.0.1/aapt2 \
+            --output "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          echo "c57d02d2986d7d68147d74525ad8a5fbb105f12723b33f1ce9eab12acd238cf0  $RUNNER_TEMP/celikom-native-aapt2/aapt2" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/celikom-native-aapt2/aapt2"
+          "$RUNNER_TEMP/celikom-native-aapt2/aapt2" version
+          mkdir -p "$HOME/.gradle"
+          echo "android.aapt2FromMavenOverride=$RUNNER_TEMP/celikom-native-aapt2/aapt2" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Compile Android diagnostic Java source only (no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
+            :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
+          test -f android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/pro/celikom/a1exitwitness/ExitCallsiteWitness.class
+
+      - name: Compile and run pure-Java regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          module_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java"
+          native_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/app/src/main/java"
+          test_src="$GITHUB_WORKSPACE/android/native-yandex-hooklab/tests/src"
+          out="$RUNNER_TEMP/a1-511-jvm-regressions"
+          android_jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 \
+            -cp "$android_jar" \
+            -sourcepath "$module_src:$native_src:$test_src" \
+            -d "$out" \
+            "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java"
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
+
+      - name: Verify protected ID-A, status, admin and audio files are untouched
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="461885c5355645edf6b98564a067e21f7477acc5"
+          git diff --quiet "$base" HEAD -- \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCurrentSong.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeWindowSongPresence.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeCelikomWebPanel.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PublisherFileInfoRevisionJoin.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomMode0SourceFirstChild120.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomOriginalFB0Factory120.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/CelikomLocalFB0DataSource120.java
+          echo "A1_511_READ_ONLY_SCOPE_OK"
