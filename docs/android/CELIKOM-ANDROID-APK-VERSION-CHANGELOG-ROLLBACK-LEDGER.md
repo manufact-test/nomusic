@@ -1,4 +1,4 @@
-## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.12 PUBLIC STABLE INSTALLED; A1-512 ACTIVE
+## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.12 PUBLIC STABLE INSTALLED; A1-512 ID-B ITERATION ACTIVE
 
 - **Public Stable: CELIKOM 100.12 / Android versionCode 24025640**. Source commit `c95553591a9aaacafc90482b38dc1763661dada5`; owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977) **SUCCESS**; APK SHA-256 `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`, size **72 548 390 bytes**; package `pro.celikom.yandex.nativeclonelab`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
 - Exact independent verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812) **SUCCESS**; isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) **SUCCESS**.
@@ -7,17 +7,20 @@
 - Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) **SUCCESS**; `.github/deploy/floki-maintenance-request.sh` restored to safe no-op in commit `17f705a057045bba7bf2adceb73f9da78960a56d`. No pending root operation.
 - Public manifest: `https://celikom.com/updates/android/a1-stable.json`. Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`. Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 - **HONOR 50 OTA is confirmed.** Diagnostic `CELIKOM-A1-Diagnostics-1798023091581.txt` contains `version_code=24025640` and A1-511 current-period events.
-- **100.12 scope:** read-only current Period Source → original Track creator / successful Source Setter ID-B diagnostic. No change to ID-A, song detection, general statuses, buttons, audio/player/patch, FileInfo strict join, API or admin.
+- **100.12 scope:** A1-511 read-only current Period → Source → Track creator/setter diagnostics only. It did not complete or accept ID-B; title/artist/album still needed proof from the same exact MediaItem. Do not treat 100.12 as containing the corrected A1-512 ID-B join.
 
-### A1-512 runtime result and next work
+### A1-512 corrected implementation — source verified; fresh signed candidate next
 
-- Diagnostic is marked `BOUNDED_PREFIX_AND_TAIL`; do not treat it as a complete continuous session log.
-- 14 visible `A1_CURRENT_PERIOD_TRACK_ID_JOIN` rows (seq 2–15): 13 exact rows, one `SOURCE_SETTER_ID_UNAVAILABLE`; two pairs duplicate the same object-reference tuple. These are not 13 distinct songs.
-- `emitCurrentPeriodSourceTrackIdJoin(...)` currently gets candidate from exact Period Source/creator/setter identity, but title/artist/album from a separate `CURRENT_CUSTOMER_SONG.snapshot()`. Metadata is therefore not proven to belong to the same Track object.
-- Seq 13 / scope 14 / setter epoch 14 has exact successful setter frame but no `identified/originalPublisherId`; creator key `23162188`.
-- Visible seq 1 and revision 9 are missing; first rule out bounded export/deduplication, then investigate callback coverage.
-- Continue iterative read-only ID-B research/diagnostics and release cycles under [A1-512](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md). Next versionCode must be strictly greater than `24025640`.
-- Owner listens to My Wave normally after each diagnostic OTA; do not issue a fixed song list or ask the owner to remember track names.
+- **Corrected product source commit:** `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
+- Source-only A1-512 checks [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031) — **SUCCESS**.
+- Owner prebuild validation and protected source checks [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202) — **SUCCESS**.
+- Android source generation, full diagnostic Java compile, JVM regressions and protected-file diff [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — **SUCCESS**. Ephemeral private targets were removed.
+- ID-B now comes from the public creator key on the exact current Period → Source → Track → Wrapper → Album chain, with the same Source proven to own the current MediaItem by object-reference equality and matching setter epoch. FileInfo API ID is separate corroboration (exact match / mismatch / unavailable), not a gate. Title, artist and album are read from that same exact MediaItem.
+- The setter frame is not backfilled or mutated. ID-A, `StageBAudioEvidence`, `NativeSourceBatchTrace`, Player/audio, FileInfo strict join, common statuses, UI and admin remain unchanged.
+- **Superseded private artifact — DO NOT USE:** owner build [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`. It contains the earlier ID-B implementation that incorrectly required FileInfo equality. It was not staged, approved, published or installed. The artifact is rejected for all further steps.
+- **Next candidate:** CELIKOM 100.13 / `24025641`. A fresh owner-signed build must use the corrected source and the current `[build-only-a1-497]` marker commit. Then perform exact APK verification, isolated Floki stage, protected owner approval, root publication, HTTPS verification and no-op cleanup. Do not advance either release selector until the new artifact's run ID, source commit, APK SHA-256 and size are independently established.
+- The only owner action at the publication gate remains **Review deployments → Approve and deploy**.
+- **HONOR 50 remains on 100.12.** After corrected 100.13 is published, the owner installs only through in-app OTA and sends a fresh TXT. ID-B remains unaccepted until runtime coverage is proven on the device.
 - Do not integrate ID-B into admin/API/UI. When ID-B is fully proven on HONOR 50, stop and present the owner with the completed result; wait for a separate admin instruction.
 
 ---

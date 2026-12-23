@@ -4,17 +4,23 @@
 **Репозиторий:** `manufact-test/nomusic`  
 **Рабочая ветка:** исключительно `main`  
 **Текущий Public Stable и HONOR 50:** CELIKOM 100.12 / versionCode `24025640`  
-**Статус:** диагностика 100.12 получена; ID-B ещё НЕ принят как полностью готовый. Продолжаем исследование, добавляем только необходимую read-only диагностику, выпускаем следующую версию через штатный owner approval + FlokiNET, проверяем на HONOR 50 и повторяем цикл до полного результата. Админку не трогать.
+**Статус:** corrected A1-512 source and Android compilation verified; fresh signed 100.13 candidate is next. ID-B is NOT yet accepted as complete. Continue the read-only diagnostic/release/runtime cycle until full HONOR 50 evidence. Admin remains off-limits.
 
-## Owner-signed build request — CELIKOM 100.13 / 24025641
+## Corrected source verification — 23.12.2026
 
-The source-only A1-512 checks and owner prebuild validation passed. The product source was also compiled successfully from the pinned signed Yandex XAPK in Android compile run [51407921208](https://github.com/manufact-test/nomusic/actions/runs/51407921208). The 100.13 version pins and owner build configuration have passed the source-only prebuild gate.
+**Corrected product source commit:** `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
 
-The next push is intentionally marked `[build-only-a1-497]`: it requests one owner-signed private candidate artifact only. It does **not** publish Stable, touch Floki root, or bypass exact APK verification, isolated Floki stage, protected owner approval or root publication gates.
+- Source-only A1-512 checks [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031) — **SUCCESS**.
+- Owner prebuild validation / protected source checks [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202) — **SUCCESS**.
+- Android source generation, full diagnostic Java compile, JVM regressions and protected-file diff [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — **SUCCESS**. The private generated target files were removed after compile.
+
+**Superseded private build — DO NOT USE:** owner build [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`. That candidate used the earlier incorrect rule requiring FileInfo ID equality for ID-B. It was not staged, approved, published or installed. Do not use it for owner-stage, Floki-stage, approval or OTA.
+
+**Next release:** CELIKOM 100.13 / versionCode `24025641`. The current documentation commit carries the standard `[build-only-a1-497]` marker and requests one fresh owner-signed private candidate from the corrected source. It does not publish Stable or bypass exact verification, Floki stage, protected approval or root publication.
 
 ## Implementation checkpoint — 23.12.2026
 
-**A1-512 read-only ID-B diagnostic implementation is now in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
+**A1-512 read-only ID-B diagnostic implementation is in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
 
 - A FileInfo ID is retained only from the existing `ORIGINAL_FILEINFO_API` callback.
 - ID-B is taken from the public creator key on the exact current Period → Source → Track → Wrapper → Album chain, and the same Source must be proven to own the current MediaItem through object-reference equality and matching setter epoch. The FileInfo API ID is recorded separately as corroboration (exact match, mismatch or unavailable); it does not gate an otherwise exact Track/MediaItem ID-B proof.
@@ -24,11 +30,12 @@ The next push is intentionally marked `[build-only-a1-497]`: it requests one own
 
 **Checks completed:**
 - A1-495 protected golden/status normalization — PASS.
-- Source contracts and JVM regression suites — PASS.
+- A1-512 source contracts and JVM regression suites — PASS.
 - Android diagnostic Java compilation from the pinned signed Yandex XAPK — PASS.
-- Existing NativeSourceBatchTrace, StageBAudioEvidence and protected audio/ID-A paths remain unchanged.
+- Protected ID-A/status/admin/audio source diff — PASS.
+- Ephemeral private target files removed — PASS.
 
-**Release state:** no APK has been built or published yet. HONOR 50 remains on CELIKOM 100.12 / `24025640`. The next diagnostic candidate is CELIKOM 100.13 / `24025641`, through the standard A1-497 owner signing, exact verification, Floki stage, protected owner approval and root publication procedure. The owner action remains only **Review deployments → Approve and deploy**.
+**Release state:** corrected code has passed source and Android compile checks. The old private artifact is rejected. No valid corrected APK has been built yet; no 100.13 APK has been staged or published. HONOR 50 remains on CELIKOM 100.12 / `24025640`. Next is the fresh owner-signed 100.13 / `24025641` candidate, then exact APK verification, isolated Floki stage, protected owner approval, root publication, HTTPS verification and no-op cleanup. The owner action remains only **Review deployments → Approve and deploy**.
 
 ---
 

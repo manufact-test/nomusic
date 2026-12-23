@@ -31,17 +31,20 @@
 - Title / Artist / Album берутся из того же точного MediaItem. Глобальный snapshot остаётся отдельной диагностической записью.
 - Setter frame не изменяется и не получает задним числом ID. ID-A, `StageBAudioEvidence`, `NativeSourceBatchTrace`, audio/Player, FileInfo strict join, общие статусы, UI и admin не затрагивались.
 - В экспорт добавлен отдельный bounded critical archive для FileInfo candidates и ID-B joins, чтобы важные события не терялись вместе с bounded session buffer.
-- A1-495 protected golden, source contracts, JVM regressions и Android diagnostic Java compile — PASS. APK ещё не собирался.
-- Следующий кандидат: CELIKOM 100.13 / `24025641`. После штатного owner approval + FlokiNET OTA нужно получить свежую диагностику с HONOR 50 и доказать полное runtime-покрытие. ID-B пока НЕ объявлять завершённым.
+- **Source-only A1-512:** [51412353031](https://github.com/manufact-test/nomusic/actions/runs/51412353031) — PASS. **Owner prebuild/protected checks:** [51412353202](https://github.com/manufact-test/nomusic/actions/runs/51412353202) — PASS. **Android compile + JVM + protected-file diff:** [51412352947](https://github.com/manufact-test/nomusic/actions/runs/51412352947) — PASS.
+- Старый приватный кандидат [51409757252](https://github.com/manufact-test/nomusic/actions/runs/51409757252), source `5086cc4798750afd276fb85679320a9138c3310f`, artifact `17695107293`, отклонён: он использовал старое ошибочное требование совпадения FileInfo ID. Не использовать для stage, approval или OTA. Не был опубликован или установлен.
+- Следующий кандидат: CELIKOM 100.13 / `24025641`. Текущий commit документации содержит штатный marker `[build-only-a1-497]` и запускает свежую owner-signed private build из исправленного source. Затем — exact APK verification, Floki stage, protected owner approval, root publication, HTTPS verification и no-op cleanup.
+- ID-B пока НЕ объявлять завершённым. После публикации владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. **Не выдавать фиксированный список песен и не просить вспоминать названия.**
 - Полное ТЗ: [A1-512 handoff](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
 
 ### Что делать сейчас
 
-1. Завершить source-only prebuild checks для кандидата 100.13 / `24025641`.
-2. Выпустить owner-signed candidate через A1-497; затем exact APK verification, Floki stage, protected owner approval, root publication, HTTPS verification и no-op cleanup.
-3. Единственное действие владельца — **Review deployments → Approve and deploy**.
-4. Владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. **Не выдавать фиксированный список песен и не просить вспоминать названия.**
-5. Повторять диагностику и выпуск read-only версий до полного доказательства ID-B. До отдельного доклада админка закрыта.
+1. Дождаться свежей owner-signed сборки 100.13 / `24025641` из corrected source; проверить оба job: `validate-private-target-generators` и `build-and-deliver`.
+2. Закрепить точные run ID/attempt, source commit, APK SHA-256, размер, signer и package в owner-stage selector; запустить независимую проверку.
+3. После SUCCESS exact verification — Floki isolated stage, затем защищённый promotion request.
+4. Единственное действие владельца — **Review deployments → Approve and deploy**.
+5. После одобрения завершить root publication, HTTPS проверки и обязательный no-op cleanup.
+6. Владелец устанавливает обновление только через in-app OTA на HONOR 50, слушает My Wave как обычно и присылает свежий TXT. Повторять read-only диагностику до полного доказательства ID-B. До отдельного доклада админка закрыта.
 
 **Перед админкой — обязательная остановка:** когда ID-B полностью подтверждён на HONOR 50, не открывать и не менять admin/API/backend/UI. Сначала доложить владельцу, что ID-B готов, и дождаться его отдельного задания по административной интеграции.
 
