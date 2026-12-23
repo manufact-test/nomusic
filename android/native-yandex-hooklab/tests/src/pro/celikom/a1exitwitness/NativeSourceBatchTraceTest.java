@@ -1966,9 +1966,9 @@ public final class NativeSourceBatchTraceTest {
         // the independently retained exact FileInfo API argument evidence.
         trace.completed(90L,true);
         trace.descriptorConstructed(descriptor,wrapper,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
-        trace.sourceScopedChild(track,source,album,album,wrapper,false,descriptor,true);
+        trace.sourceScopedChild(track,source,album,wrapper,wrapper,false,descriptor,true);
         verify("SETTER_NOT_TARGET_TRACK".equals(trace.sourceSetterAlbumBridge(
-            track,source,wrapper,descriptor,album,album,wrapper,album)),
+            track,source,wrapper,descriptor,album,wrapper,wrapper,album)),
             "a1513_legacy_album_bridge_does_not_get_setter_id_fallback");
         trace.sourceScopedFactoryEntry(track,source,descriptor,album);
         trace.sourceScopedFactory(track,source,descriptor,album,outer);
