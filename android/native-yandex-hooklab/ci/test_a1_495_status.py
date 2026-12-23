@@ -119,7 +119,7 @@ label="TCA constructor candidate call")
     # product/core contracts remain compared byte-for-byte after this removal.
     start=text.index("    // A1-512 critical owner-only archive")
     end=text.index("    // Media3 Timeline's signed contract",start)
-    text=text[:start]+text[end:]
+    text=text[:start]+"\n"+text[end:]
 
     text=replace_once(text,
 """                                            recordA1512IssuerCandidate(issuerTrackId);
