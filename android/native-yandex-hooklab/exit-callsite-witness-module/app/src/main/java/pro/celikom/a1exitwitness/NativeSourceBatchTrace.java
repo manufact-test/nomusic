@@ -1222,6 +1222,81 @@ final class NativeSourceBatchTrace {
         return "MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT";
     }
 
+
+    /**
+     * A1-513 ID-B read-only variant. It validates the exact historical setter
+     * frame for this Source epoch; unlike the audio admission gate it does not
+     * require the frame to be latest, identified, or a fixed allowlisted ID.
+     * Public-ID provenance is independently required by the Stage-B ID-B join.
+     */
+    synchronized String classifyA1513IdBSourceFactoryChain(
+            long generation,Object wrapper,Object track,Object album,Object source,
+            Object descriptor,Object outerFactory,Object nestedFactory,Object dataSource) {
+        if(generation<0||wrapper==null||track==null||album==null||source==null
+                ||descriptor==null||outerFactory==null||nestedFactory==null||dataSource==null)
+            return "A1513_IDB_FACTORY_CHAIN_INPUT_INCOMPLETE";
+        Frame f=frame(generation);
+        if(f==null||f.epoch!=generation)return "A1513_IDB_HISTORICAL_SETTER_FRAME_NOT_RETAINED";
+        if(f.invalid)return "A1513_IDB_HISTORICAL_SETTER_FRAME_INVALID";
+        if(!f.successful)return "A1513_IDB_HISTORICAL_SETTER_NOT_SUCCESSFUL";
+        if(!hasExactSuccessfulTupleInSetterGeneration(generation,wrapper,track,album,source))
+            return "A1513_IDB_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
+        if(f.setterWrapper==null||f.setterWrapper.get()!=wrapper
+                ||f.setterTrack==null||f.setterTrack.get()!=track
+                ||f.setterAlbum==null||f.setterAlbum.get()!=album
+                ||f.setterSource==null||f.setterSource.get()!=source)
+            return "A1513_IDB_HISTORICAL_SETTER_REFERENCE_MISMATCH";
+        if(f.sourceQualifiedChildCount!=1)return "A1513_IDB_CHILD_NOT_UNIQUE";
+        if(f.sourceFactoryEntryCallbacks!=1||f.sourceFactoryCallbacks!=1)
+            return "A1513_IDB_FACTORY_CALLBACK_NOT_UNIQUE";
+        if(!"CHILD_ENTRY_RETURN".equals(sourceFactoryInvocationOrder(f)))
+            return "A1513_IDB_FACTORY_ORDER_NOT_EXACT";
+        if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+            return "A1513_IDB_CHILD_CREATOR_BIRTH_NOT_EXACT";
+        Object childDescriptor=f.sourceChildDescriptor==null?null:f.sourceChildDescriptor.get();
+        Object entryDescriptor=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
+        Object returnedDescriptor=f.sourceFactoryDescriptor==null?null:f.sourceFactoryDescriptor.get();
+        boolean exactBuilderLedger="EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER".equals(f.sourceChildBuilderLedger);
+        boolean directChildFactoryDescriptorChain="BUILDER_NOT_ATTESTED".equals(f.sourceChildBuilderLedger)
+            &&("MISSING".equals(f.sourceDescriptorBuilderLater)||"MATCHED_AFTER_CHILD".equals(f.sourceDescriptorBuilderLater))
+            &&childDescriptor==descriptor&&entryDescriptor==descriptor&&returnedDescriptor==descriptor;
+        if(!exactBuilderLedger&&!directChildFactoryDescriptorChain)
+            return "A1513_IDB_BUILDER_DESCRIPTOR_LEDGER_NOT_EXACT";
+        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(f.sourceChildSetterAlbumBridge))
+            return "A1513_IDB_SETTER_ALBUM_BRIDGE_NOT_EXACT";
+        if(!"SAME_REF".equals(f.sourceChildLinkAlbum)||!"SAME_REF".equals(f.sourceChildInputAlbum)
+                ||!"SAME_REF".equals(f.sourceFactoryAlbum))
+            return "A1513_IDB_ALBUM_REFERENCE_MISMATCH";
+        if(!"CONSTRUCTED".equals(f.childDescriptorCtor)||!"CONSTRUCTED".equals(f.sourceFactoryCtor))
+            return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
+        if(childDescriptor!=descriptor||entryDescriptor!=descriptor||returnedDescriptor!=descriptor)
+            return "A1513_IDB_DESCRIPTOR_REFERENCE_MISMATCH";
+        DescriptorObservation observed=descriptorObservation(descriptor,false);
+        if(observed==null||!observed.constructed)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_UNAVAILABLE";
+        if(observed.conflict)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_CONFLICT";
+        Object constructorTrack=observed.constructorTrack==null?null:observed.constructorTrack.get();
+        Object constructorAlbum=observed.constructorAlbum==null?null:observed.constructorAlbum.get();
+        if(observed.constructorTrack==null&&observed.constructorAlbum==null) {
+            if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+                return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
+        } else if(constructorTrack==null||constructorAlbum==null) {
+            return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_WEAK_LOST";
+        } else if(constructorTrack!=track||constructorAlbum!=album) {
+            return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_MISMATCH";
+        }
+        Object observedOuter=f.sourceFactoryResult==null?null:f.sourceFactoryResult.get();
+        if(observedOuter!=outerFactory)return "A1513_IDB_OUTER_FACTORY_MISMATCH";
+        if(f.sourceNestedBirthCount!=1||!"EXACT_BIRTH".equals(f.sourceNestedBirthRelation))
+            return "A1513_IDB_NESTED_FACTORY_BIRTH_NOT_EXACT";
+        Object birthSource=f.sourceNestedBirthSource==null?null:f.sourceNestedBirthSource.get();
+        Object birthOuter=f.sourceNestedBirthOuterFactory==null?null:f.sourceNestedBirthOuterFactory.get();
+        Object birthNested=f.sourceNestedBirthFactory==null?null:f.sourceNestedBirthFactory.get();
+        if(birthSource!=dataSource||birthOuter!=outerFactory||birthNested!=nestedFactory)
+            return "A1513_IDB_NESTED_FACTORY_DATASOURCE_MISMATCH";
+        if(f.periodEpochMatch==0)return "A1513_IDB_PERIOD_EPOCH_NOT_OBSERVED";
+        return "A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT";
+    }
+
     private String descriptorConstructorTrackRelation(Frame f) {
         if(f.selectedDescriptor==null)return "DESCRIPTOR_UNAVAILABLE";
         DescriptorObservation d=descriptorObservation(f.selectedDescriptor.get(),false);

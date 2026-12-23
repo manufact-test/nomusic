@@ -1955,6 +1955,45 @@ public final class NativeSourceBatchTraceTest {
             "b82_different_factory_descriptor_still_fails_closed_"+rejected);
     }
 
+
+    private static void testA1513IdBHistoricalFactoryChainDoesNotNeedLatestOrSetterId() {
+        Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
+        Object descriptor=new Object(),outer=new Object(),nested=new Object(),dataSource=new Object();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(90L);
+        trace.pending(90L,wrapper,track,album,source);
+        // Deliberately do not call identified(): ID-B gets its public ID from
+        // the independently retained exact FileInfo API argument evidence.
+        trace.completed(90L,true);
+        trace.descriptorConstructed(descriptor,wrapper,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        trace.sourceScopedChild(track,source,album,album,wrapper,false,descriptor,true);
+        verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(trace.sourceSetterAlbumBridge(
+            track,source,wrapper,descriptor,album,album,wrapper,album)),"a1513_exact_setter_album");
+        trace.sourceScopedFactoryEntry(track,source,descriptor,album);
+        trace.sourceScopedFactory(track,source,descriptor,album,outer);
+        trace.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
+        trace.observePeriod(90L,track,album,source);
+        String withoutId=trace.classifyA1513IdBSourceFactoryChain(
+            90L,wrapper,track,album,source,descriptor,outer,nested,dataSource);
+        verify("A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(withoutId),
+            "a1513_exact_historical_source_chain_without_setter_id_"+withoutId);
+
+        Object nextTrack=new Object(),nextAlbum=new Object(),nextSource=new Object(),nextWrapper=new Object();
+        trace.begin(91L);trace.pending(91L,nextWrapper,nextTrack,nextAlbum,nextSource);trace.completed(91L,true);
+        String historical=trace.classifyA1513IdBSourceFactoryChain(
+            90L,wrapper,track,album,source,descriptor,outer,nested,dataSource);
+        verify("A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(historical),
+            "a1513_historical_epoch_survives_newer_prefetch_setter_"+historical);
+        verify("MODE0_PREOPEN_CHAIN_NOT_LATEST_SETTER".equals(
+            trace.classifyMode0PreOpenChildFactorySourceChain(
+                90L,wrapper,track,album,source,descriptor,outer,nested,dataSource)),
+            "existing_audio_admission_gate_remains_latest_only");
+        verify(!"A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(
+            trace.classifyA1513IdBSourceFactoryChain(
+                90L,wrapper,track,album,source,descriptor,outer,nested,new Object())),
+            "a1513_wrong_datasource_fails_closed");
+    }
+
     private static void testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion() {
         Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
         Object descriptor=new Object(),outer=new Object(),nested=new Object(),dataSource=new Object();
@@ -2219,6 +2258,7 @@ public final class NativeSourceBatchTraceTest {
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
         testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
+        testA1513IdBHistoricalFactoryChainDoesNotNeedLatestOrSetterId();
         System.out.println("BETA97_EXACT_PAIR_PARENT_UID_SOURCE_SCOPED_PASS");
     }
 }
