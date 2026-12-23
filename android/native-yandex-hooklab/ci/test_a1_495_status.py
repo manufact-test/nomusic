@@ -181,10 +181,31 @@ label="TCA constructor candidate call")
                             +";setter_epoch="+generation);
 """,label="A1-513 prepared period observer")
     text=replace_once(text,
+"""                        StageBAudioEvidence.OriginalChildCallProof idbSignedChildCallProof=null;
+""",label="A1-513 child proof declaration")
+    text=replace_once(text,
+"""                                        // ID-B has its own proof path. It validates
+                                        // the successful setter's exact object tuple
+                                        // and the real Album link without requiring
+                                        // the legacy publisher-ID target flag.
+                                        Object[] idbSetter=NATIVE_RENDERER_EVIDENCE
+                                            .exactOriginalSetterGenerationAtMode0(captured);
+                                        idbSignedChildCallProof=STAGE_B_AUDIO
+                                            .pinA1513IdBOriginalChildCallProof(
+                                                item,descriptor,idbSetter);
+                                        emitA1513IdBDiagnostic("A1_513_IDB_CHILD_CALL_PROOF",
+                                            "status="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
+                                            +";parent_item_token="+currentPeriodObjectToken(item)
+                                            +";descriptor_token="+currentPeriodObjectToken(descriptor)
+                                            +";setter_epoch="+(idbSetter!=null&&idbSetter.length>4
+                                                &&idbSetter[4] instanceof Long
+                                                ?((Long)idbSetter[4]).longValue():-1L));
+""",label="A1-513 child proof capture")
+    text=replace_once(text,
 """                                    String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
                                         originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),originalFactory,setter,
-                                        signedChildCallProof,sameEpoch);
+                                        idbSignedChildCallProof,sameEpoch);
                                     emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
                                         "status="+safeDiagnosticToken(idbChildBirthStatus)
                                         +";child_token="+currentPeriodObjectToken(originalChild)
@@ -196,6 +217,7 @@ label="TCA constructor candidate call")
                                         +";track_token="+currentPeriodObjectToken(setter[1])
                                         +";wrapper_token="+currentPeriodObjectToken(setter[0])
                                         +";setter_epoch="+((Long)setter[4]).longValue()
+                                        +";idb_call_proof="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
                                         +";same_setter_epoch="+(sameEpoch?"YES":"NO"));
 """,label="A1-513 child birth observer")
     text=replace_once(text,
@@ -446,6 +468,20 @@ class A1495(unittest.TestCase):
         self.assertIn(
             "r.child.derivedItem!=selectedMediaItem",
             stage)
+        self.assertIn(
+            "pinA1513IdBOriginalChildCallProof(",
+            exit_source)
+        self.assertIn(
+            "sourceSetterAlbumBridgeForA1513IdB(",
+            stage)
+        trace=source(J+"NativeSourceBatchTrace.java")
+        self.assertIn(
+            "synchronized String sourceSetterAlbumBridgeForA1513IdB(",
+            trace)
+        idb_chain=trace.split(
+            "synchronized String classifyA1513IdBSourceFactoryChain(",1)[1].split(
+            "private String descriptorConstructorTrackRelation(",1)[0]
+        self.assertNotIn("sourceChildSetterAlbumBridge",idb_chain)
     def test_universal_copy_and_stable_window(self):
         panel=source(J+"NativeCelikomWebPanel.java")
         self.assertIn("Аккаунт подключён. Нажмите «Старт», чтобы включить CELIKOM.",panel)
