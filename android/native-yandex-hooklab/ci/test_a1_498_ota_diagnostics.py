@@ -266,6 +266,21 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',PRESENCE)
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',WEB)
 
+    def test_a1_512_idb_comes_from_exact_track_creator_and_mediaitem_not_fileinfo_gate(self):
+        for needle in (
+            'NativeGrantContract.isExactTrackId(identity.creatorKey)',
+            'STAGE_B_AUDIO.exactCurrentSourceIdentity(source,witness[2])',
+            'identity.setterEpoch',
+            'event=A1_IDB_EXACT_CURRENT_TRACK_CREATOR_JOIN',
+            'proof=EXACT_CURRENT_PERIOD_SOURCE_TRACK_CREATOR_KEY_AND_MEDIAITEM_LINK',
+            'fileinfo_issuer_status=',
+            'fileinfo_issuer_id=',
+            'return "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;',
+        ):
+            self.assertIn(needle,WITNESS,needle)
+        self.assertNotIn('return "NO_RECENT_FILEINFO_ISSUER"',WITNESS)
+        self.assertNotIn('return "ISSUER_KEY_MISMATCH"',WITNESS)
+
     def test_a1_512_next_candidate_version_is_monotonic_and_owner_only(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025641'",OWNER_WORKFLOW)
         self.assertIn('int(version_code) > 24025640',OWNER_WORKFLOW)
