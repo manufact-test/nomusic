@@ -6,6 +6,12 @@
 **Текущий Public Stable и HONOR 50:** CELIKOM 100.12 / versionCode `24025640`  
 **Статус:** диагностика 100.12 получена; ID-B ещё НЕ принят как полностью готовый. Продолжаем исследование, добавляем только необходимую read-only диагностику, выпускаем следующую версию через штатный owner approval + FlokiNET, проверяем на HONOR 50 и повторяем цикл до полного результата. Админку не трогать.
 
+## Owner-signed build request — CELIKOM 100.13 / 24025641
+
+The source-only A1-512 checks and owner prebuild validation passed. The product source was also compiled successfully from the pinned signed Yandex XAPK in Android compile run [51407921208](https://github.com/manufact-test/nomusic/actions/runs/51407921208). The 100.13 version pins and owner build configuration have passed the source-only prebuild gate.
+
+The next push is intentionally marked `[build-only-a1-497]`: it requests one owner-signed private candidate artifact only. It does **not** publish Stable, touch Floki root, or bypass exact APK verification, isolated Floki stage, protected owner approval or root publication gates.
+
 ## Implementation checkpoint — 23.12.2026
 
 **A1-512 read-only ID-B diagnostic implementation is now in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
