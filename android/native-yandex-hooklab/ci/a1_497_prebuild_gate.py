@@ -14,6 +14,7 @@ ALLOWED={
     J+"NativeRendererStreamEvidence.java",
     J+"NativeSourceBatchTrace.java",
     J+"StageBAudioEvidence.java",
+    J+"A1513IdBReadOnlyWitness.java",
     J+"NativeWindowSongPresence.java",
     J+"NativeCurrentSong.java",
     J+"NativeYandexTrackLink.java",
@@ -21,6 +22,7 @@ ALLOWED={
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCurrentSongTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java",
     "android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py",
@@ -66,6 +68,10 @@ def main():
     }
     if not required_a1_511<=touched:
         raise SystemExit("A1_511_DIAGNOSTIC_SOURCE_OR_TEST_MISSING")
+    required_a1_513={J+"A1513IdBReadOnlyWitness.java",
+        "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java"}
+    if not required_a1_513<=touched:
+        raise SystemExit("A1_513_IDB_READONLY_WITNESS_OR_JVM_TEST_MISSING")
     if not {J+"NativeOwnerUpdateCenter.java",J+"NativeCelikomWebPanel.java"}<=touched:
         raise SystemExit("A1_496_UPDATE_CLIENT_MISSING")
     for name in ("NativeModeAudioCacheKeyScope.java",

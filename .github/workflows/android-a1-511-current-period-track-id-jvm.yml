@@ -1,4 +1,4 @@
-name: CELIKOM A1-511 current-period Track ID compile and JVM checks (no APK)
+name: CELIKOM A1-513 ID-B read-only witness compile and JVM checks (no APK)
 
 on:
   push:
@@ -7,12 +7,14 @@ on:
     paths:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java'
       - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
       - 'docs/android/NEXT-CHAT.md'
       - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
@@ -195,10 +197,12 @@ jobs:
             -d "$out" \
             "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
-            "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java"
+            "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
+          java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
 
       - name: Verify protected ID-A, status, admin and audio files are untouched
         shell: bash

@@ -1,0 +1,24 @@
+package pro.celikom.a1exitwitness;
+public final class A1513IdBReadOnlyWitnessTest {
+ private static void v(boolean ok,String name){if(!ok)throw new AssertionError(name);}
+ private static final class F {
+  final Object child=new Object(),parent=new Object(),selected=new Object(),descriptor=new Object(),factory=new Object(),source=new Object(),track=new Object(),wrapper=new Object(),album=new Object(),period=new Object(),ds=new Object();
+  final long epoch=12,born=100000;final A1513IdBReadOnlyWitness w=new A1513IdBReadOnlyWitness();
+  F(){v("CHILD_BIRTH_STORED".equals(w.recordChildBirth(child,parent,selected,descriptor,factory,source,track,wrapper,album,epoch,100100)),"child");v("PREPARED_PERIOD_STORED".equals(w.recordPreparedPeriod(period,source,track,album,ds,epoch)),"period");v("ISSUER_EVIDENCE_STORED".equals(w.recordIssuerEvidence("123456789",100025)),"issuer");}
+  A1513IdBReadOnlyWitness.Resolution r(Object p,Object s,Object t,Object wr,Object a,Object item,long e,String id,long b){return w.resolve(p,s,t,wr,a,item,e,id,b);}
+ }
+ public static void main(String[] args){
+  F f=new F();f.w.recordProducerItem(f.selected,1,44);A1513IdBReadOnlyWitness.Resolution x=f.r(f.period,f.source,f.track,f.wrapper,f.album,f.selected,f.epoch,"123456789",f.born);
+  v("EXACT".equals(x.status)&&x.issuerExact&&x.producerExact,"exact");v(x.child.parentItem==f.parent&&x.child.derivedItem==f.selected&&x.prepared.dataSource==f.ds,"refs");
+  F sibling=new F();v("SELECTED_ITEM_NOT_EXACT_CHILD_OF_SOURCE".equals(sibling.r(sibling.period,sibling.source,sibling.track,sibling.wrapper,sibling.album,new Object(),sibling.epoch,"123456789",sibling.born).status),"sibling");
+  F source=new F();v("NO_EXACT_CHILD_BIRTH".equals(source.r(source.period,new Object(),source.track,source.wrapper,source.album,source.selected,source.epoch,"123456789",source.born).status),"source");
+  F period=new F();v("NO_EXACT_PREPARED_PERIOD".equals(period.r(new Object(),period.source,period.track,period.wrapper,period.album,period.selected,period.epoch,"123456789",period.born).status),"period ref");
+  F epoch=new F();v("NO_EXACT_CHILD_BIRTH".equals(epoch.r(epoch.period,epoch.source,epoch.track,epoch.wrapper,epoch.album,epoch.selected,epoch.epoch+1,"123456789",epoch.born).status),"epoch");
+  F stale=new F();v("NO_EXACT_ISSUER_EVIDENCE".equals(stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001).status),"issuer window");
+  F noIssuer=new F();v("NO_EXACT_ISSUER_EVIDENCE".equals(noIssuer.r(noIssuer.period,noIssuer.source,noIssuer.track,noIssuer.wrapper,noIssuer.album,noIssuer.selected,noIssuer.epoch,"987654321",noIssuer.born).status),"no issuer");
+  F conflict=new F();v("CHILD_BIRTH_CONFLICT_SAME_SOURCE_EPOCH".equals(conflict.w.recordChildBirth(new Object(),conflict.parent,new Object(),conflict.descriptor,new Object(),conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.epoch,100101)),"conflict birth");v("AMBIGUOUS_CHILD_BIRTH".equals(conflict.r(conflict.period,conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.selected,conflict.epoch,"123456789",conflict.born).status),"ambiguous birth");
+  F conflictDs=new F();v("PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH".equals(conflictDs.w.recordPreparedPeriod(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.album,new Object(),conflictDs.epoch)),"conflict ds");v("AMBIGUOUS_PREPARED_PERIOD".equals(conflictDs.r(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.wrapper,conflictDs.album,conflictDs.selected,conflictDs.epoch,"123456789",conflictDs.born).status),"ambiguous ds");
+  F optional=new F();A1513IdBReadOnlyWitness.Resolution noProducer=optional.r(optional.period,optional.source,optional.track,optional.wrapper,optional.album,optional.selected,optional.epoch,"123456789",optional.born);v("EXACT".equals(noProducer.status)&&!noProducer.producerExact,"producer optional");
+  System.out.println("A1-513 ID-B read-only witness tests PASS");
+ }
+}

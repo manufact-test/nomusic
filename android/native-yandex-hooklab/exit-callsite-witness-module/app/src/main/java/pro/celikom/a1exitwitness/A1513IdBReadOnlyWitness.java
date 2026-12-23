@@ -1,0 +1,82 @@
+package pro.celikom.a1exitwitness;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+/** A1-513 ID-B-only, read-only object-reference ledger. */
+final class A1513IdBReadOnlyWitness {
+ static final long ISSUER_CREATOR_WINDOW_MS=30000L;
+ static final int MAX_CHILD_BIRTHS=128,MAX_PREPARED_PERIODS=128,MAX_ISSUER_EVIDENCE=512,MAX_PRODUCER_ITEMS=256;
+ static final class ChildBirthSnapshot {
+  final Object child,parentItem,derivedItem,descriptor,factory,source,track,wrapper,albumOrToken; final long setterEpoch,observedAtMs;
+  ChildBirthSnapshot(ChildBirth b){child=b.child.get();parentItem=b.parentItem.get();derivedItem=b.derivedItem.get();descriptor=b.descriptor.get();factory=b.factory.get();source=b.source.get();track=b.track.get();wrapper=b.wrapper.get();albumOrToken=b.albumOrToken.get();setterEpoch=b.setterEpoch;observedAtMs=b.observedAtMs;}
+ }
+ static final class PreparedPeriodSnapshot {
+  final Object period,source,track,album,dataSource;final long setterEpoch;
+  PreparedPeriodSnapshot(PreparedPeriod p){period=p.period.get();source=p.source.get();track=p.track.get();album=p.album.get();dataSource=p.dataSource.get();setterEpoch=p.setterEpoch;}
+ }
+ static final class Resolution {
+  final String status,issuerStatus,producerStatus;final ChildBirthSnapshot child;final PreparedPeriodSnapshot prepared;final boolean issuerExact,producerExact;
+  Resolution(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps){status=s;child=c;prepared=p;issuerExact=i;producerExact=pr;issuerStatus=is;producerStatus=ps;}
+ }
+ private static final class ChildBirth {
+  final WeakReference<Object> child,parentItem,derivedItem,descriptor,factory,source,track,wrapper,albumOrToken;final long setterEpoch,observedAtMs;boolean conflicted;
+  ChildBirth(Object c,Object p,Object d,Object de,Object f,Object s,Object t,Object w,Object a,long e,long at){child=new WeakReference<>(c);parentItem=new WeakReference<>(p);derivedItem=new WeakReference<>(d);descriptor=new WeakReference<>(de);factory=new WeakReference<>(f);source=new WeakReference<>(s);track=new WeakReference<>(t);wrapper=new WeakReference<>(w);albumOrToken=new WeakReference<>(a);setterEpoch=e;observedAtMs=at;}
+ }
+ private static final class PreparedPeriod {
+  final WeakReference<Object> period,source,track,album,dataSource;final long setterEpoch;boolean conflicted;
+  PreparedPeriod(Object p,Object s,Object t,Object a,Object d,long e){period=new WeakReference<>(p);source=new WeakReference<>(s);track=new WeakReference<>(t);album=new WeakReference<>(a);dataSource=new WeakReference<>(d);setterEpoch=e;}
+ }
+ private static final class IssuerEvidence {final String id;final long at;IssuerEvidence(String i,long a){id=i;at=a;}}
+ private static final class ProducerItem {final WeakReference<Object> item;final long ownerEpoch,callSequence;ProducerItem(Object i,long e,long c){item=new WeakReference<>(i);ownerEpoch=e;callSequence=c;}}
+ private final ArrayList<ChildBirth> children=new ArrayList<>();private final ArrayList<PreparedPeriod> periods=new ArrayList<>();private final ArrayList<IssuerEvidence> issuers=new ArrayList<>();private final ArrayList<ProducerItem> producers=new ArrayList<>();
+ private boolean childFull,periodFull,issuerFull,producerFull;private long childSeen,periodSeen,issuerSeen,producerSeen,conflicts;
+ synchronized String recordChildBirth(Object child,Object parent,Object derived,Object descriptor,Object factory,Object source,Object track,Object wrapper,Object albumOrToken,long epoch,long at){
+  if(child==null||parent==null||derived==null||descriptor==null||factory==null||source==null||track==null||wrapper==null||albumOrToken==null||epoch<0)return "CHILD_BIRTH_INPUT_INCOMPLETE";
+  pruneChildren();for(ChildBirth b:children)if(b.source.get()==source&&b.track.get()==track&&b.wrapper.get()==wrapper&&b.setterEpoch==epoch){
+   boolean same=!b.conflicted&&b.child.get()==child&&b.parentItem.get()==parent&&b.derivedItem.get()==derived&&b.descriptor.get()==descriptor&&b.factory.get()==factory&&b.albumOrToken.get()==albumOrToken;
+   if(same)return "CHILD_BIRTH_DUPLICATE_EXACT";b.conflicted=true;conflicts++;return "CHILD_BIRTH_CONFLICT_SAME_SOURCE_EPOCH";}
+  if(childFull||children.size()>=MAX_CHILD_BIRTHS){childFull=true;return "CHILD_BIRTH_REGISTRY_SATURATED";}
+  children.add(new ChildBirth(child,parent,derived,descriptor,factory,source,track,wrapper,albumOrToken,epoch,at));childSeen++;return "CHILD_BIRTH_STORED";
+ }
+ synchronized String recordPreparedPeriod(Object period,Object source,Object track,Object album,Object dataSource,long epoch){
+  if(period==null||source==null||track==null||album==null||dataSource==null||epoch<0)return "PREPARED_PERIOD_INPUT_INCOMPLETE";
+  prunePeriods();for(PreparedPeriod p:periods)if(p.period.get()==period&&p.source.get()==source&&p.setterEpoch==epoch){
+   boolean same=!p.conflicted&&p.track.get()==track&&p.album.get()==album&&p.dataSource.get()==dataSource;
+   if(same)return "PREPARED_PERIOD_DUPLICATE_EXACT";p.conflicted=true;conflicts++;return "PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH";}
+  if(periodFull||periods.size()>=MAX_PREPARED_PERIODS){periodFull=true;return "PREPARED_PERIOD_REGISTRY_SATURATED";}
+  periods.add(new PreparedPeriod(period,source,track,album,dataSource,epoch));periodSeen++;return "PREPARED_PERIOD_STORED";
+ }
+ synchronized String recordIssuerEvidence(String id,long at){
+  if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";for(IssuerEvidence i:issuers)if(i.id.equals(id)&&i.at==at)return "ISSUER_EVIDENCE_DUPLICATE";
+  if(issuerFull||issuers.size()>=MAX_ISSUER_EVIDENCE){issuerFull=true;return "ISSUER_EVIDENCE_REGISTRY_SATURATED";}
+  issuers.add(new IssuerEvidence(id,at));issuerSeen++;return "ISSUER_EVIDENCE_STORED";
+ }
+ synchronized String recordProducerItem(Object item,long ownerEpoch,long callSequence){
+  if(item==null)return "PRODUCER_ITEM_UNAVAILABLE";pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return "PRODUCER_ITEM_DUPLICATE_EXACT";
+  if(producerFull||producers.size()>=MAX_PRODUCER_ITEMS){producerFull=true;return "PRODUCER_ITEM_REGISTRY_SATURATED";}
+  producers.add(new ProducerItem(item,ownerEpoch,callSequence));producerSeen++;return "PRODUCER_ITEM_STORED";
+ }
+ synchronized Resolution resolve(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
+  if(period==null||source==null||track==null||wrapper==null||album==null||selected==null||epoch<0||!numeric(id)||born<0)return result("IDB_JOIN_INPUT_INCOMPLETE",null,null,false,false,"ISSUER_INPUT_INCOMPLETE","PRODUCER_NOT_CHECKED");
+  pruneChildren();ChildBirth child=null;int sourceEpochMatches=0;
+  for(ChildBirth b:children)if(b.source.get()==source&&b.track.get()==track&&b.wrapper.get()==wrapper&&b.setterEpoch==epoch){
+   sourceEpochMatches++;if(b.conflicted)return result("AMBIGUOUS_CHILD_BIRTH",null,null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");
+   if(b.derivedItem.get()==selected){if(child!=null)return result("AMBIGUOUS_CHILD_BIRTH",null,null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");child=b;}}
+  if(child==null)return result(sourceEpochMatches>0?"SELECTED_ITEM_NOT_EXACT_CHILD_OF_SOURCE":"NO_EXACT_CHILD_BIRTH",null,null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");
+  prunePeriods();PreparedPeriod prepared=null;int periodMatches=0;
+  for(PreparedPeriod p:periods)if(p.source.get()==source&&p.track.get()==track&&p.setterEpoch==epoch&&p.period.get()==period&&p.album.get()==album){
+   periodMatches++;if(p.conflicted||prepared!=null)return result("AMBIGUOUS_PREPARED_PERIOD",new ChildBirthSnapshot(child),null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");prepared=p;}
+  if(prepared==null)return result(periodMatches>0?"PREPARED_PERIOD_REFERENCE_AMBIGUOUS":"NO_EXACT_PREPARED_PERIOD",new ChildBirthSnapshot(child),null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");
+  boolean issuer=hasIssuer(id,born),producer=hasProducer(selected);String is=issuer?"EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW":(issuerFull?"ISSUER_EVIDENCE_NOT_FOUND_REGISTRY_SATURATED":"NO_EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW");
+  String ps=producer?"EXACT_MEDIAITEM_PRODUCER_FRAME":"MEDIAITEM_PRODUCER_FRAME_NOT_OBSERVED";
+  if(!issuer)return result("NO_EXACT_ISSUER_EVIDENCE",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
+  return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
+ }
+ synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
+ private boolean hasIssuer(String id,long born){for(IssuerEvidence i:issuers)if(i.id.equals(id)){long d=i.at-born;if(d>=-ISSUER_CREATOR_WINDOW_MS&&d<=ISSUER_CREATOR_WINDOW_MS)return true;}return false;}
+ private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
+ private void pruneChildren(){for(int i=children.size()-1;i>=0;i--){ChildBirth b=children.get(i);if(b.child.get()==null||b.parentItem.get()==null||b.derivedItem.get()==null||b.descriptor.get()==null||b.factory.get()==null||b.source.get()==null||b.track.get()==null||b.wrapper.get()==null||b.albumOrToken.get()==null)children.remove(i);}}
+ private void prunePeriods(){for(int i=periods.size()-1;i>=0;i--){PreparedPeriod p=periods.get(i);if(p.period.get()==null||p.source.get()==null||p.track.get()==null||p.album.get()==null||p.dataSource.get()==null)periods.remove(i);}}
+ private void pruneProducers(){for(int i=producers.size()-1;i>=0;i--)if(producers.get(i).item.get()==null)producers.remove(i);}
+ private static boolean numeric(String id){if(id==null||id.length()==0||id.length()>20||"0".equals(id))return false;for(int i=0;i<id.length();i++)if(id.charAt(i)<'0'||id.charAt(i)>'9')return false;return true;}
+ private static Resolution result(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps){return new Resolution(s,c,p,i,pr,is,ps);}
+}
