@@ -1,6 +1,7 @@
 # A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
+# A1-515 build-only trigger: 100.14 ID-B diagnostic OTA candidate, UPDATE_EXISTING only; no first-install path.
 name: CELIKOM A1-515 private 100.14 OTA diagnostic builder (UPDATE_EXISTING only)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025642'
