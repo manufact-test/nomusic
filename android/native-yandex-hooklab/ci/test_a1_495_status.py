@@ -144,9 +144,6 @@ label="TCA constructor candidate call")
                     "ACTIVE_PERIOD",relation);
             });""",label="A1-511 current Period read-only callback")
 
-    start=text.index("    private static String currentPeriodObjectToken(Object value) {")
-    end=text.index("    private static Object publicTrackIdDiagnosticField(Object target,String name) {",start)
-    text=text[:start]+text[end:]
     return text
 
 class A1495(unittest.TestCase):
