@@ -8,7 +8,7 @@
 
 - HONOR 50: CELIKOM 100.13 / versionCode `24025641`, установка подтверждена диагностикой `CELIKOM-A1-Diagnostics-1798055884723.txt`.
 - Public Stable 100.13 остаётся неизменным. Product source baseline: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
-- Текущий код A1-513 находится в `main` (implementation commit `b058e59646dd264d285c776b875e684ac5a256aa)); текущий HEAD `main` — `3977d24823acbfdc78afe8db708e8a7654413568`, последний commit меняет только документацию.
+- Код A1-513 в `main` зафиксирован implementation commit `b058e59646dd264d285c776b875e684ac5a256aa`; последующие коммиты обновляют только документацию. Перед любой новой работой проверить live HEAD `main`.
 - A1-513 source-only checks: run [51449995000](https://github.com/manufact-test/nomusic/actions/runs/51449995000) — SUCCESS.
 - Компиляция Android diagnostic source против исходников из точного publisher-signed 100.13 XAPK, pure-Java regression suites и проверка защищённых ID-A/status/admin/audio файлов: run [51449995010](https://github.com/manufact-test/nomusic/actions/runs/51449995010) — SUCCESS.
 - Эти проверки не являются публичным релизом. Новая версия не подписана и не опубликована; HONOR 50 остаётся на 100.13. Никакой ручной APK владельцу не отправлять.
