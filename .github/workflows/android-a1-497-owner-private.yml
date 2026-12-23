@@ -797,7 +797,6 @@ jobs:
               "single_apk": True,
               "owner_signer_verified": True,
               "owner_signer_sha256": signer,
-              "install_mode": "UPDATE_EXISTING",
               "package_name": report["signed_clone_package"],
               "source_version_code": os.environ["CELIKOM_A1_SOURCE_VERSION_CODE"],
               "version_code": version_code,
@@ -831,12 +830,16 @@ jobs:
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
           test -d "$bundle"
-          test -s "$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-          python3 - "$bundle" <<'PY'
+          test -s "$CELIKOM_A1_FINAL_APK_PATH"
+          python3 - "$bundle" "$CELIKOM_A1_DELIVERY_MODE" <<'PY'
           import pathlib, sys
           root = pathlib.Path(sys.argv[1])
+          mode = sys.argv[2]
+          expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
+                      if mode == "FRESH_INSTALL_AUTHORIZED"
+                      else "CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
-          assert apks == ["CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"], apks
+          assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
               p = root / name
               assert p.is_file() and not p.is_symlink() and p.stat().st_size > 0, name
@@ -846,7 +849,7 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-24025641-update-center-owner-test-private
+          name: celikom-a1-497-24025641-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && 'first-install' || 'update-center-owner-test' }}-private
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
@@ -856,7 +859,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-497-24025641-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+          apk="$CELIKOM_A1_FINAL_APK_PATH"
           test -s "$apk"
           apksigner verify "$apk"
           sha256sum "$apk"
@@ -865,7 +868,8 @@ jobs:
           echo "Owner delivery: download authenticated Actions artifact, extract the one verified APK as standalone owner chat file."
 
 # A1-477: intentionally changed only FileInfo original fallback, validated by
-# the exact source-hash plus pure JVM tests; private UPDATE_EXISTING only.
+# the exact source-hash plus pure JVM tests; private owner package delivery only.
+# First-install mode is restricted to the explicit [first-install-a1-497] build marker.
 
 
 # A1-405 24025565 version gate revalidated: status CI #50040524592 PASS; source compile #50025030874 PASS; build once.
