@@ -23,6 +23,7 @@ final class StageBAudioEvidence {
     // exact original player source setter, never to a guessed current track.
     private static final long ASYNC_ISSUER_MAX_AGE_MS = 30_000L;
     private final java.util.function.LongSupplier issuerClock;
+    private final A1513IdBReadOnlyWitness a1513IdbReadOnlyWitness = new A1513IdBReadOnlyWitness();
     // Exact signed Track.album field witness. The field is used only when the
     // constructor/copy identity map has no link; disagreement is fail-closed.
     private volatile Field exactNativeTrackAlbumField;
@@ -1060,6 +1061,28 @@ final class StageBAudioEvidence {
         int creatorScope=-1;
     }
 
+
+    static final class A1513IdBMediaItemIdentity {
+        final String status,issuerEvidenceStatus,producerFrameStatus,factoryChainStatus;
+        final Object period,source,track,wrapper,album,selectedMediaItem,parentItem,originalChild;
+        final Object descriptor,childFactory,outerFactory,nestedFactory,dataSource;
+        final long setterEpoch,creatorBornElapsedMs;
+        final boolean issuerEvidenceExact,producerFrameExact;
+        A1513IdBMediaItemIdentity(String status,Object period,Object source,Object track,Object wrapper,Object album,
+                Object selectedMediaItem,Object parentItem,Object originalChild,Object descriptor,Object childFactory,
+                Object outerFactory,Object nestedFactory,Object dataSource,long setterEpoch,long creatorBornElapsedMs,
+                boolean issuerEvidenceExact,boolean producerFrameExact,String issuerEvidenceStatus,
+                String producerFrameStatus,String factoryChainStatus) {
+            this.status=status;this.period=period;this.source=source;this.track=track;this.wrapper=wrapper;this.album=album;
+            this.selectedMediaItem=selectedMediaItem;this.parentItem=parentItem;this.originalChild=originalChild;
+            this.descriptor=descriptor;this.childFactory=childFactory;this.outerFactory=outerFactory;
+            this.nestedFactory=nestedFactory;this.dataSource=dataSource;this.setterEpoch=setterEpoch;
+            this.creatorBornElapsedMs=creatorBornElapsedMs;this.issuerEvidenceExact=issuerEvidenceExact;
+            this.producerFrameExact=producerFrameExact;this.issuerEvidenceStatus=issuerEvidenceStatus;
+            this.producerFrameStatus=producerFrameStatus;this.factoryChainStatus=factoryChainStatus;
+        }
+    }
+
     synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
             Object source) {
         CurrentPeriodSourceTrackId result=new CurrentPeriodSourceTrackId();
@@ -1170,6 +1193,122 @@ final class StageBAudioEvidence {
         result.status="EXACT_CURRENT_PERIOD_CREATOR_ID";
         return result;
     }
+
+
+    synchronized String recordA1513IdBIssuerEvidence(Object rawId) {
+        if (!(rawId instanceof String)) return "ISSUER_API_ARGUMENT_NOT_STRING";
+        return a1513IdbReadOnlyWitness.recordIssuerEvidence((String) rawId, issuerClock.getAsLong());
+    }
+    synchronized String recordA1513IdBProducerFrame(Object mediaItem,long ownerEpoch,long callSequence) {
+        return a1513IdbReadOnlyWitness.recordProducerItem(mediaItem,ownerEpoch,callSequence);
+    }
+    synchronized String recordA1513IdBPreparedPeriod(Object period,Object source,Object track,Object album,
+            Object dataSource,long generation) {
+        if(period==null||source==null||track==null||album==null||dataSource==null||generation<0L)
+            return "PREPARED_PERIOD_INPUT_INCOMPLETE";
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted)return "PREPARED_PERIOD_SOURCE_LINK_NOT_UNIQUE";
+        Object wrapper=link.wrapper==null?null:link.wrapper.get();
+        if(wrapper==null||link.playerSource.get()!=source||link.track.get()!=track||link.albumInstance.get()!=album
+                ||link.sourceInstance.get()!=dataSource||!link.factorySourceIdentityBound
+                ||link.descriptor.get()==null||link.factoryResult.get()==null)
+            return "PREPARED_PERIOD_DATASOURCE_LINK_NOT_EXACT";
+        WrapperBirth birth=uniqueWrapperBirth(wrapper);
+        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth||(birth.scopeAtBirth!=12&&birth.scopeAtBirth!=14)
+                ||(birth.scopeAtBirth==12&&!birth.laterFlowEmitted)||birth.creatorTrack==null||birth.albumAtBirth==null
+                ||birth.observedTrack==null||birth.creatorTrack.get()!=track||birth.observedTrack.get()!=track
+                ||!wasNativeTrackFlowItem(track))return "PREPARED_PERIOD_CREATOR_BIRTH_NOT_UNIQUE";
+        Object setterAlbum=birth.albumAtBirth.get();
+        if(setterAlbum==null||sourceBatchTrace==null)return "PREPARED_PERIOD_SETTER_ALBUM_UNAVAILABLE";
+        NativeSourceBatchTrace.SourceSetterIdentity setter=
+            sourceBatchTrace.inspectSuccessfulSetterForSourceReadOnly(wrapper,track,setterAlbum,source);
+        if(setter==null||setter.epoch!=generation
+                ||!("EXACT_SOURCE_SETTER".equals(setter.status)||"SOURCE_SETTER_ID_UNAVAILABLE".equals(setter.status)))
+            return "PREPARED_PERIOD_SETTER_EPOCH_NOT_EXACT";
+        if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(generation,wrapper,track,setterAlbum,source))
+            return "PREPARED_PERIOD_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
+        Object[] realAlbum=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(realAlbum==null||realAlbum.length<2||realAlbum[0]!=track||realAlbum[1]!=album)
+            return "PREPARED_PERIOD_REAL_ALBUM_FLOW_NOT_EXACT";
+        return a1513IdbReadOnlyWitness.recordPreparedPeriod(period,source,track,album,dataSource,generation);
+    }
+    synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem(Object period,Object source,
+            Object selectedMediaItem,CurrentPeriodSourceTrackId identity) {
+        if(identity==null)return idbMediaItemFailure("NO_CURRENT_PERIOD_SOURCE_IDENTITY");
+        if(selectedMediaItem==null)return idbMediaItemFailure("SELECTED_MEDIAITEM_UNAVAILABLE");
+        if(!("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)||"SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status)))
+            return idbMediaItemFailure("CURRENT_PERIOD_CREATOR_OR_SETTER_IDENTITY_NOT_EXACT");
+        if(identity.source!=source||identity.track==null||identity.wrapper==null||identity.album==null
+                ||identity.setterEpoch<0L||!isExactNumericTrackId(identity.creatorKey))
+            return idbMediaItemFailure("CURRENT_PERIOD_IDENTITY_FIELDS_INCOMPLETE");
+        if(identity.candidateId!=null&&!identity.creatorKey.equals(identity.candidateId))
+            return idbMediaItemFailure("CREATOR_KEY_AND_SETTER_CANDIDATE_DISAGREE");
+        WrapperBirth birth=uniqueWrapperBirth(identity.wrapper);
+        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth||(birth.scopeAtBirth!=12&&birth.scopeAtBirth!=14)
+                ||(birth.scopeAtBirth==12&&!birth.laterFlowEmitted)||birth.creatorTrack==null||birth.albumAtBirth==null
+                ||birth.observedTrack==null||birth.creatorTrack.get()!=identity.track||birth.observedTrack.get()!=identity.track
+                ||!identity.creatorKey.equals(birth.originalConstructorKey)||!wasNativeTrackFlowItem(identity.track))
+            return idbMediaItemFailure("EXACT_CREATOR_BIRTH_NOT_UNIQUE");
+        Object setterAlbum=birth.albumAtBirth.get();
+        if(setterAlbum==null)return idbMediaItemFailure("EXACT_SETTER_ALBUM_UNAVAILABLE");
+        Object[] realAlbum=exactOriginalTrackAlbumForWrapper(identity.wrapper);
+        if(realAlbum==null||realAlbum.length<2||realAlbum[0]!=identity.track||realAlbum[1]!=identity.album)
+            return idbMediaItemFailure("REAL_TRACK_ALBUM_FLOW_NOT_EXACT");
+        NativeSourceBatchTrace.SourceSetterIdentity setter=
+            sourceBatchTrace.inspectSuccessfulSetterForSourceReadOnly(identity.wrapper,identity.track,setterAlbum,source);
+        if(setter==null||setter.epoch!=identity.setterEpoch
+                ||!("EXACT_SOURCE_SETTER".equals(setter.status)||"SOURCE_SETTER_ID_UNAVAILABLE".equals(setter.status)))
+            return idbMediaItemFailure("HISTORICAL_SOURCE_SETTER_FRAME_UNAVAILABLE");
+        if(identity.setterAlbumKind!=null&&setter.albumKind!=null&&!identity.setterAlbumKind.equals(setter.albumKind))
+            return idbMediaItemFailure("SETTER_ALBUM_KIND_MISMATCH");
+        if("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)&&!identity.creatorKey.equals(setter.publisherTrackId))
+            return idbMediaItemFailure("EXACT_SETTER_ID_DOES_NOT_MATCH_CREATOR_KEY");
+        if("SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status)&&setter.publisherTrackId!=null)
+            return idbMediaItemFailure("SETTER_ID_STATUS_CONTRADICTS_FRAME");
+        if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(identity.setterEpoch,identity.wrapper,
+                identity.track,setterAlbum,source))return idbMediaItemFailure("HISTORICAL_SETTER_TUPLE_NOT_EXACT");
+        A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
+                identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,identity.creatorKey,birth.bornElapsedMs);
+        if(r==null||!"EXACT".equals(r.status))return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status);
+        if(r.child==null||r.prepared==null||r.child.albumOrToken!=setterAlbum||r.prepared.period!=period
+                ||r.prepared.dataSource==null||r.child.derivedItem!=selectedMediaItem)
+            return idbMediaItemFailure("CHILD_OR_PREPARED_PERIOD_REFERENCE_MISMATCH");
+        OriginalMediaSourceItemLink parentLink=uniqueOriginalMediaSourceItemLink(identity.wrapper,source);
+        if(parentLink==null||parentLink.conflicted||parentLink.item.get()!=r.child.parentItem
+                ||parentLink.source.get()!=source||parentLink.wrapper.get()!=identity.wrapper)
+            return idbMediaItemFailure("ORIGINAL_PARENT_MEDIAITEM_LINK_NOT_EXACT");
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted||link.playerSource.get()!=source||link.wrapper.get()!=identity.wrapper
+                ||link.track.get()!=identity.track||link.albumInstance.get()!=identity.album
+                ||link.descriptor.get()!=r.child.descriptor||link.sourceInstance.get()!=r.prepared.dataSource
+                ||!link.factorySourceIdentityBound)return idbMediaItemFailure("TRACK_SOURCE_DESCRIPTOR_OR_DATASOURCE_LINK_NOT_EXACT");
+        Object outerFactory=link.factoryResult.get();
+        if(outerFactory==null)return idbMediaItemFailure("OUTER_FACTORY_UNAVAILABLE");
+        Object[] nested=exactNestedFactoryForOpenedSource(r.prepared.dataSource,outerFactory,link);
+        if(nested==null||nested.length<2||nested[0]==null||!"SAME_REF".equals(nested[1]))
+            return idbMediaItemFailure("NESTED_FACTORY_FOR_OPENED_DATASOURCE_NOT_EXACT");
+        Object childFactory=r.child.factory;
+        boolean childFactoryExact=childFactory==nested[0]
+            ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory);
+        if(!childFactoryExact)return idbMediaItemFailure("ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY");
+        String chain=sourceBatchTrace.classifyA1513IdBSourceFactoryChain(identity.setterEpoch,identity.wrapper,
+            identity.track,setterAlbum,source,r.child.descriptor,outerFactory,nested[0],r.prepared.dataSource);
+        if(!"A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(chain))return idbMediaItemFailure(chain);
+        return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
+            selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,childFactory,outerFactory,nested[0],
+            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,r.issuerExact,r.producerExact,
+            r.issuerStatus,r.producerStatus,chain);
+    }
+    private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
+        return new A1513IdBMediaItemIdentity(status,null,null,null,null,null,null,null,null,null,null,null,null,null,
+            -1L,-1L,false,false,"NOT_CONFIRMED","NOT_CONFIRMED","NOT_CONFIRMED");
+    }
+    private static boolean isExactNumericTrackId(String value) {
+        if(value==null||value.length()==0||value.length()>20||"0".equals(value))return false;
+        for(int i=0;i<value.length();i++)if(value.charAt(i)<'0'||value.charAt(i)>'9')return false;
+        return true;
+    }
+    synchronized String a1513IdbReadOnlySummary(){return a1513IdbReadOnlyWitness.summary();}
 
     private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(
             Object wrapper,Object source) {
@@ -3140,6 +3279,44 @@ final class StageBAudioEvidence {
         new ArrayList<>();
     private long mode0BirthGeneration=-1;
     private boolean mode0BirthConflicted;
+
+
+    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
+            String albumBridgeStatus,Object item,Object descriptor,Object[] setter) {
+        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridgeStatus)||item==null||descriptor==null
+                ||setter==null||setter.length<5||!(setter[4] instanceof Long))return null;
+        Object wrapper=setter[0],track=setter[1],albumOrToken=setter[2],source=setter[3];
+        long epoch=((Long)setter[4]).longValue();
+        if(wrapper==null||track==null||albumOrToken==null||source==null||epoch<0L)return null;
+        Object[] creator=exactOriginalChildCoroutineCreator(item);
+        if(creator==null||creator.length<4||creator[0]!=wrapper||creator[1]!=track||creator[2]!=albumOrToken||creator[3]!=source)return null;
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))return null;
+        if(sourceBatchTrace==null||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(epoch,wrapper,track,albumOrToken,source))return null;
+        return new OriginalChildCallProof(item,wrapper,track,albumOrToken,source,descriptor,epoch);
+    }
+
+    synchronized String recordA1513IdBChildBirth(Object originalChild,Object parentItem,Object derivedMediaItem,
+            Object descriptor,Object originalFactory,Object[] setter,OriginalChildCallProof proof,boolean sameSetterEpoch) {
+        if(!sameSetterEpoch)return "CHILD_BIRTH_SETTER_EPOCH_CHANGED";
+        if(originalChild==null||parentItem==null||derivedMediaItem==null||descriptor==null||originalFactory==null
+                ||setter==null||setter.length<5||proof==null||!(setter[4] instanceof Long))
+            return "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE";
+        Object wrapper=proof.wrapper,track=proof.track,albumOrToken=proof.albumOrToken,source=proof.source;
+        long epoch=proof.generation;
+        if(proof.item!=parentItem||proof.descriptor!=descriptor||setter[0]!=wrapper||setter[1]!=track
+                ||setter[2]!=albumOrToken||setter[3]!=source||((Long)setter[4]).longValue()!=epoch)
+            return "CHILD_BIRTH_CALL_PROOF_REFERENCE_MISMATCH";
+        if(sourceBatchTrace==null||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(epoch,wrapper,track,albumOrToken,source))
+            return "CHILD_BIRTH_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
+        if(!hasExactOriginalChildMediaItem(parentItem,wrapper,descriptor,source))
+            return "CHILD_BIRTH_PARENT_MEDIAITEM_NOT_EXACT";
+        OriginalMediaSourceItemLink parentLink=uniqueOriginalMediaSourceItemLink(wrapper,source);
+        if(parentLink==null||parentLink.conflicted||parentLink.item.get()!=parentItem
+                ||parentLink.source.get()!=source||parentLink.wrapper.get()!=wrapper)
+            return "CHILD_BIRTH_ORIGINAL_PARENT_LINK_NOT_EXACT";
+        return a1513IdbReadOnlyWitness.recordChildBirth(originalChild,parentItem,derivedMediaItem,descriptor,
+            originalFactory,source,track,wrapper,albumOrToken,epoch,issuerClock.getAsLong());
+    }
 
     synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
             Object child,Object item,Object descriptor,Object exactOriginalFactory,
