@@ -59,7 +59,7 @@
 ### Текущий статус
 
 - A1-511 read-only diagnostic code и regression tests в `main`.
-- Compile/JVM workflow добавлен; validation run ожидается после matching push.
+- Первый A1-511 workflow run `51330407567` остановился до компиляции: x64 runner не может исполнить pinned ARM AAPT2. Workflow исправлен на `ubuntu-24.04-arm`; ожидается повторная проверка.
 - APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись.
 - Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
 
