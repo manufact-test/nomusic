@@ -28,7 +28,7 @@
 - MAIN/GOLD `24025620`, аудиоядро, FileInfo strict join/network, Windows, server/admin, существующий OTA механизм и оригинальные подписанные файлы/SHA не менять без прямого задания. Следующий шаг — дождаться от владельца диагностики и задач, сначала проанализировать их.
 
 ---
-## LATEST HANDOFF — 23.12.2026 · CELIKOM 100.9 signed and root-staged; protected approval pending
+## HISTORICAL HANDOFF — 23.12.2026 · CELIKOM 100.9 signed and root-staged; superseded by 100.10
 
 **Прочитать первым:** [CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md](CELIKOM-A1-506-1007-UI-REGRESSION-AND-PUBLIC-TRACK-ID-HANDOFF-20261222.md). Затем этот файл, [A1-497 root/release gates](CELIKOM-A1-497-ROOT-ACTIVATION-AND-HONOR50-RELEASE-GATES-20261220.md) и [APK version ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md).
 
