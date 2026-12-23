@@ -1,3 +1,17 @@
+## NEXT OWNER CANDIDATE — 23.12.2026: CELIKOM 100.12 / versionCode 24025640 (A1-511)
+
+- **Scope:** read-only current Period Source → original Track creator / successful Source Setter Track ID diagnostic. ID-A, song detection, general statuses, buttons, audio patch, FileInfo strict join, API and admin remain unchanged.
+- Version-specific prebuild gate and owner/source-only workflow configuration are prepared on `main`; candidate code is CELIKOM 100.12 / Android versionCode `24025640`.
+- Source-only validation [51347026026](https://github.com/manufact-test/nomusic/actions/runs/51347026026) **SUCCESS**: exact prebuild gate, existing source contracts, JVM regressions and A1-511 Track ID suites PASS.
+- Owner-private validation [51346773195](https://github.com/manufact-test/nomusic/actions/runs/51346773195) **SUCCESS**: exact full-diff gate, private target generators and protected source checks PASS; `build-and-deliver` was skipped on the ordinary push.
+- Separate A1-511 compile/JVM validation [51332845750](https://github.com/manufact-test/nomusic/actions/runs/51332845750) **SUCCESS**.
+- **Not yet built or released:** no 100.12 APK, independent APK verification, owner-stage selector, Floki stage, root HTTPS receipt, protected promotion or OTA exists yet.
+- The owner-private signed build is now triggered through the standard `[build-only-a1-497]` commit marker. It must pass its own validation job before `build-and-deliver`.
+- **Public Stable remains CELIKOM 100.11 / versionCode 24025639** with the existing signed APK and HONOR 50 OTA confirmation. Do not change the stable manifest or immutable binaries before exact 100.12 verification and protected owner approval.
+- After signing: exact independent verification → isolated Floki stage → root-owned HTTPS receipt → one protected promotion. The only owner action is **Review deployments → Approve and deploy**. The owner tests the resulting in-app OTA by listening to My Wave normally; no fixed song list is required.
+
+---
+
 ## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.11 PUBLIC STABLE / HONOR 50 OTA CONFIRMED
 
 - **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**. Source commit `c1724a6ac5d564754ea96418728e94311d7a1f1d`; owner-signed build [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992) SUCCESS; APK SHA-256 `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`, size **72 544 294 bytes**; package `pro.celikom.yandex.nativeclonelab`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.

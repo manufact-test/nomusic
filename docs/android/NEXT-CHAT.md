@@ -1,4 +1,4 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.11; A1-511 READ-ONLY ID-B ДИАГНОСТИКА
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.12 candidate; Public Stable 100.11; A1-511
 
 **Главная задача:** [CELIKOM-A1-511 — привязка публичного Track ID к текущему Period Source](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
 
@@ -18,55 +18,41 @@
 - Floki publication run `51310609399` — SUCCESS; maintenance cleanup `51311176880` — SUCCESS. Root maintenance request возвращён в safe no-op, root timer подтверждён активным.
 - Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
 
-### Что установлено A1-510
+### A1-511 — реализованная read-only диагностика ID-B
 
-- Candidate ID из TCA constructor и snapshot MediaSession фиксировались рядом по времени, но это не доказывало принадлежность одного и того же Track.
-- Предварительное создание следующего Track могло сдвигать ID относительно названия текущего snapshot. Простое смещение таблицы запрещено.
-- Все 16 наблюдений FileInfo response имели `REQUEST_TRACK_UNSEEN`.
-- FileInfo strict join не ослаблять.
+- Текущий Period Source связывается с оригинальным Track creator и историческим успешным Source Setter по точным object references.
+- История setter frames ограничена; следующий prefetched Track не подменяет ID текущего Period.
+- Candidate выдаётся только при уникальной связи и полном равенстве creator key и setter ID.
+- Новый event: `A1_CURRENT_PERIOD_TRACK_ID_JOIN`; отказ остаётся fail-closed с причиной.
+- Новых hooks, Player calls, Source mutations и дополнительных чтений Yandex-объектов нет.
+- ID-A, определение песни, общие статусы, кнопки, аудиопатч, FileInfo strict join, API и админка не менялись.
+- Исходное ТЗ и полный разбор: [A1-511 handoff](CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md).
 
-### Что добавлено в A1-511
+### CELIKOM 100.12 / versionCode 24025640 — preflight PASS
 
-- Read-only lookup успешного historical Source Setter по точным ссылкам Track + Source + Wrapper и Album либо wrapper-token.
-- Lookup просматривает bounded history, а не только последний setter. Следующий prefetched Track не должен подменять ID уже выбранного текущего Period.
-- Новый join сопоставляет точный текущий Period Source, существующий TrackSourceLink, оригинальный tCa creator key и ID из успешного setter frame. Candidate выдаётся только при уникальной связи и полном равенстве двух ID.
-- Существующий renderer callback уже вызывается после строгой проверки current PeriodID + SLOT_B. Он теперь передаёт в диагностический observer тот же Period и Source; нового hook и дополнительных чтений Yandex-объектов нет.
-- Новый event: `A1_CURRENT_PERIOD_TRACK_ID_JOIN`. В нём есть sequence, elapsed timestamp, owner_epoch, snapshot revision/id/title, Period/Source/Track/Wrapper/Album identity tokens, setter epoch и причина отказа.
-- Добавлены regression tests для historical setter vs next prefetch, wrapper-token Album, track-only source, дублирующего Source и несовпадения creator key с setter ID.
-- Source commit A1-511: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.
-- Compile/JVM workflow добавлен в commit `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.
+- Candidate предназначен только для read-only диагностики A1-511; Public Stable пока остаётся 100.11.
+- Version-specific prebuild gate, main branch version allowlist, owner workflow и source-only workflow обновлены под `24025640`.
+- Prebuild gate требует все точные A1-511 source/test paths; golden audio/status contract нормализует только точные read-only диагностические добавления и продолжает проверять неизменность старого поведения.
+- Source-only run `51347026026` — **SUCCESS**: prebuild, прежние source contracts, JVM regressions и отдельные A1-511 tests PASS.
+- Owner-private validation run `51346773195` — **SUCCESS**: exact full-diff gate, private target generators и protected source checks PASS. `build-and-deliver` был **SKIPPED** на обычном push, как и предусмотрено.
+- Отдельная A1-511 compile/JVM validation run `51332845750` — **SUCCESS**.
+- Сейчас выполняется только штатный подписанный owner build по marker commit `[build-only-a1-497]`. До его завершения APK, independent verification, Floki stage и OTA не считать готовыми.
 
-### Результат автоматических проверок после A1-511 commit
+### Что делать после owner build
 
-Два старых workflow, относящихся к выпуску/проверке именно 100.11, остановились на своих authorization gates:
+1. Проверить приватный подписанный APK, SHA-256, размер, versionCode `24025640` и постоянную подпись владельца.
+2. Запустить точную независимую проверку через owner-stage selector.
+3. Выполнить isolated Floki stage и проверить root-owned HTTPS receipt.
+4. Подготовить единственный protected promotion. Единственное действие владельца в GitHub — **Review deployments → Approve and deploy**.
+5. После root publication и проверки публичного manifest владелец обновляет HONOR 50 только через штатный CELIKOM → Обновления.
 
-- `51329057200`: `A1_497_UNAUTHORIZED_ANDROID_CHANGES` — новые A1-511 diagnostic files не входят в allowlist прежнего 100.11 prebuild gate.
-- `51329057302`: `A1-488 mandatory EXACT full-diff evidence gate` остановил owner-private workflow; `build-and-deliver` был **skipped**.
+Для HONOR 50 **не выдавать фиксированный список песен**. Владелец просто слушает свою «Мою волну» как обычно; старые названия и ссылки вспоминать не нужно. После сессии присылает свежую диагностику с marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
 
-Это не результат компиляции A1-511 и не основание ослаблять старые release gates. Их не менять. APK не собирался, Floki publication и OTA не запускались.
-
-Для A1-511 добавлен отдельный workflow `.github/workflows/android-a1-511-current-period-track-id-jvm.yml`. Он выполняет compile-only Android Java task и JVM regression tests, без APK и публикации. Он был добавлен отдельным commit; для запуска нужен следующий matching push в main.
-
-### Что делать сейчас
-
-1. Дождаться результата отдельного A1-511 compile/JVM workflow. Если он падает — исправить код и повторить проверку. Старые A1-497/A1-488 gates не обходить и не ослаблять.
-2. После PASS подготовить отдельный read-only diagnostic release по штатной процедуре. VersionCode строго больше `24025639`; Public Stable не менять до owner approval.
-3. Для HONOR 50 **не выдавать владельцу фиксированный список песен**. Он просто слушает свою «Мою волну» как обычно; не нужно вспоминать названия старых треков или повторно открывать прежние ссылки.
-4. После диагностического OTA получить новую диагностику и проверить `A1_CURRENT_PERIOD_TRACK_ID_JOIN`. При отсутствии exact join разбирать outcome/reason, не ослабляя строгие проверки.
-
-**Неприкосновенно:** ID-A, общие статусы, определение песни, условия открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API и админка. ID-B не подключать к UI или административной цепочке на этом этапе. Никаких изменений админки до последнего этапа исходного ТЗ.
-
-### Текущий статус
-
-- A1-511 read-only diagnostic code и regression tests в `main`.
-- Финальный compile/JVM workflow run `51332845750` — **SUCCESS**: Android Java compile, три JVM suites и protected-file guard PASS.
-- GitHub compare от baseline `461885c5355645edf6b98564a067e21f7477acc5` содержит только ожидаемые A1-511 code/test/docs/workflow files; ID-A, статусы, админка и audio files не изменены.
-- APK/build, owner-stage, Floki publication и OTA для A1-511 ещё не выполнялись. Public Stable остаётся 100.11 / 24025639. Следующий отдельный этап — versioned diagnostic candidate строго выше 24025639; старые 100.11 release gates не обходить и не ослаблять.
-- Владелец не должен готовить список песен; обычного прослушивания My Wave достаточно.
+**Неприкосновенно:** ID-A, общие статусы, определение песни, условия доступности/открытия/закрытия кнопок, аудиопатч, FileInfo strict join, API, админка, Windows и MAIN/GOLD `24025620`. ID-B не подключать к UI или административной цепочке до последнего этапа исходного ТЗ.
 
 ---
 
-## HISTORICAL SNAPSHOT / 23.12.2026 — CELIKOM 100.9 опубликована; эта запись заменена релизом 100.10
+; эта запись заменена релизом 100.10
 
 **Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
 

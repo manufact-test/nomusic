@@ -140,32 +140,34 @@ Snapshot записывается как отдельное contemporaneous obse
 
 ## 7. Проверка и выпуск
 
-A1-511 source commit: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.  
+A1-511 product source commit: `5292c1e44441ef8c0eff691fc784604a8a1b2008`.  
 A1-511 compile/JVM workflow commit: `25fda6e7f1d993a12310b3f5a18d29e910ec1b80`.  
-Final source-validation run: `51332845750` — **SUCCESS**.
+Dedicated source-validation run: `51332845750` — **SUCCESS**.
 
-Validation results:
-- `:app:compileDebugJavaWithJavac` — PASS;
-- `NativeSourceBatchTraceTest` — PASS;
-- `NativeRamilTrackOnlyLineageTest` — PASS;
-- `NativeRendererStreamEvidenceTest` — PASS;
-- protected ID-A/status/admin/audio file guard — PASS.
+### CELIKOM 100.12 / versionCode 24025640 — release preflight
 
-GitHub compare от исходного baseline `461885c5355645edf6b98564a067e21f7477acc5` содержит только ожидаемые A1-511 code/test/docs/workflow files. Защищённые файлы не менялись.
+- Version-specific owner build configuration is prepared on `main`.
+- Exact A1-511 source/test allowlist and required-path checks are enabled in `a1_497_prebuild_gate.py`.
+- Main packager version allowlists include `24025640`; owner workflow and source-only workflow are pinned to 100.12.
+- Golden status/audio contract allows only the exact A1-511 read-only additions in `ExitCallsiteWitness`, `NativeRendererStreamEvidence`, `NativeSourceBatchTrace` and `StageBAudioEvidence`; all pre-existing audio/status behaviour remains compared against its accepted baseline.
+- Source-only workflow run `51347026026` — **SUCCESS**: exact prebuild gate, existing source contracts, JVM suites and all three A1-511 JVM regression suites PASS.
+- Owner-private validation run `51346773195` — **SUCCESS**: exact full-diff gate, private target generator syntax/tests and protected source checks PASS. `build-and-deliver` was skipped on ordinary push, as designed.
+- Separate A1-511 compile/JVM run `51332845750` — **SUCCESS**.
+- Version candidate: CELIKOM 100.12 / Android versionCode `24025640`.
+- Public Stable remains CELIKOM 100.11 / `24025639`.
 
-Два старых workflow, предназначенных для выпуска/проверки именно 100.11, остановились на authorization gates:
-- run `51329057200`: `A1_497_UNAUTHORIZED_ANDROID_CHANGES` — диагностические файлы A1-511 не входят в allowlist прежнего 100.11 prebuild gate;
-- run `51329057302`: `A1-488 mandatory EXACT full-diff evidence gate` остановил owner-private workflow; `build-and-deliver` был skipped.
+### Signed build / distribution state
 
-Это не ошибки A1-511 кода. Старые release gates не менять и не ослаблять.
+The current marker commit `[build-only-a1-497]` starts the штатный owner-private signed build. The build job is gated behind a fresh successful `validate-private-target-generators` job.
 
-Для A1-511 есть отдельный compile-only workflow `.github/workflows/android-a1-511-current-period-track-id-jvm.yml`. Он не выполняет `assembleDebug`, не создаёт APK и не публикует OTA.
+Until the build and its artifact checks finish:
+- no 100.12 APK is considered created or verified;
+- no owner-stage selector has been advanced;
+- no Floki stage or root HTTPS receipt exists for 100.12;
+- no protected promotion request or OTA publication has occurred.
 
-### Build / OTA
+After a successful owner build, continue the exact A1-497 release procedure: verify one signed APK, versionCode, persistent signer, SHA-256 and provenance; update the exact owner-stage selector; run independent verification; update the exact Floki-stage selector; verify the root-owned private HTTPS receipt; then prepare one protected promotion.
 
-- APK/build не создавались.
-- Owner-stage, Floki publication и OTA не запускались.
-- Public Stable остаётся CELIKOM 100.11 / versionCode `24025639`.
+The only owner action remains **Review deployments → Approve and deploy**. Do not ask the owner to run a workflow, install a private APK manually, uninstall CELIKOM or clear data. Public Stable and the installed 100.11 remain unchanged until protected approval and root publication complete.
 
-Следующий отдельный этап — подготовить точную A1-511 versioned release configuration для диагностического candidate с versionCode строго выше `24025639`. Старые A1-497/A1-488 gates, закреплённые за выпуском 100.11, не обходить и не ослаблять: для A1-511 требуется точная allowlist и version-specific prebuild proof. После успешного owner build продолжить штатные независимую проверку APK, Floki stage, protected owner approval и root publication. Единственное действие владельца — **Review deployments → Approve and deploy**. До этого Public Stable и установленная 100.11 не меняются.
-
+For HONOR 50 the owner receives **no fixed song checklist**. After the approved in-app OTA, they simply listen to My Wave normally and send a fresh diagnostic containing marker `A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223`.
