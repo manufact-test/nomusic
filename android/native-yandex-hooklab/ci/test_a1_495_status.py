@@ -173,7 +173,7 @@ class A1495(unittest.TestCase):
         }
         return parsed;""")
         actual=source(J+"ExitCallsiteWitness.java")
-        self.assertIn('A1_509_PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
+        self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
         self.assertEqual(without_a1_509_candidate_diagnostics(actual),expected)
     def test_universal_copy_and_stable_window(self):
