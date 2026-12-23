@@ -18,7 +18,7 @@
   - `A1_497_ROOT_PUBLICATION_COMPLETE 24025638 ...`
   - `A1_497_PUBLIC_HTTPS_FEED_VERIFIED`
   - `A1_497_ROOT_TIMER_RESTORED_ACTIVE`
-- Mandatory maintenance cleanup: [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) **SUCCESS**. `.github/deploy/floki-maintenance-request.sh` снова безопасный no-op; лог `A1_507_1010_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
+- Mandatory maintenance cleanup: [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) **SUCCESS**. `.github/deploy/floki-maintenance-request.sh` снова безопасный no-op в commit `02c20a774123cd4e68185ffecbe8ab3fe36eafa3`; лог `A1_507_1010_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
 
 ## 2. Точный опубликованный APK
 
