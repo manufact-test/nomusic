@@ -5,9 +5,9 @@
 **Постоянный порядок следующих выпусков:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Для публикации владелец выполняет только одно действие: **Review deployments → Approve and deploy**. Сборки, selectors, Floki, root publication, cleanup и документацию выполняет ассистент.
 
 - **Public Stable: CELIKOM 100.12 / Android versionCode 24025640**.
-- Source commit: \`c95553591a9aaacafc90482b38dc1763661dada5\`.
-- APK SHA-256: \`a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3\`; size **72 548 390 bytes**.
-- Package: \`pro.celikom.yandex.nativeclonelab\`; persistent owner signer: \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`; install mode \`UPDATE_EXISTING\`.
+- Source commit: `c95553591a9aaacafc90482b38dc1763661dada5`.
+- APK SHA-256: `a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3`; size **72 548 390 bytes**.
+- Package: `pro.celikom.yandex.nativeclonelab`; persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; install mode `UPDATE_EXISTING`.
 - Owner-signed build [51347432977](https://github.com/manufact-test/nomusic/actions/runs/51347432977), exact verification [51349214812](https://github.com/manufact-test/nomusic/actions/runs/51349214812), isolated Floki stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — SUCCESS.
 - Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — SUCCESS.
 - Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — SUCCESS; root verified owner receipt, real approval and public HTTPS bytes; root timer restored active.
@@ -15,11 +15,11 @@
 - Public manifest: https://celikom.com/updates/android/a1-stable.json
 - Immutable APK: https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk
 - Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
-- **HONOR 50 OTA confirmed:** \`CELIKOM-A1-Diagnostics-1798023091581.txt\` contains \`version_code=24025640\`.
+- **HONOR 50 OTA confirmed:** `CELIKOM-A1-Diagnostics-1798023091581.txt` contains `version_code=24025640`.
 
 ### Current ID-B status
 
-100.12 diagnostic was received and reviewed. Visible log contains 14 A1-511 join rows: 13 exact rows, one \`SOURCE_SETTER_ID_UNAVAILABLE\`, with duplicate object tuples; the TXT is \`BOUNDED_PREFIX_AND_TAIL\`. The current diagnostic event combines candidate from exact source identity with title/artist/album from a separate global snapshot. Thus complete coverage and exact ID ↔ song metadata correlation are not proven. Seq 13 / scope 14 / setter epoch 14 has a matching successful frame but missing \`identified/originalPublisherId\`. See A1-512.
+100.12 diagnostic was received and reviewed. Visible log contains 14 A1-511 join rows: 13 exact rows, one `SOURCE_SETTER_ID_UNAVAILABLE`, with duplicate object tuples; the TXT is `BOUNDED_PREFIX_AND_TAIL`. The current diagnostic event combines candidate from exact source identity with title/artist/album from a separate global snapshot. Thus complete coverage and exact ID ↔ song metadata correlation are not proven. Seq 13 / scope 14 / setter epoch 14 has a matching successful frame but missing `identified/originalPublisherId`. See A1-512.
 
 Continue iterative ID-B-only diagnosis, read-only instrumentation, tests, signed release, owner approval, Floki publication and HONOR 50 OTA until all A1-512 acceptance criteria pass. VersionCode must be strictly greater than 24025640.
 

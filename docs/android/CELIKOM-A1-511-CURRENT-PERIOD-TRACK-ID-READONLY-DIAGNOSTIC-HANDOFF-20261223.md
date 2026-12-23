@@ -164,14 +164,14 @@ Dedicated source-validation run: `51332845750` — **SUCCESS**.
 
 ### Результат runtime QA 100.12 — диагностика получена; ID-B не закрыт
 
-Файл \`CELIKOM-A1-Diagnostics-1798023091581.txt\` подтвердил \`version_code=24025640\` и содержит A1-511 current-period events.
+Файл `CELIKOM-A1-Diagnostics-1798023091581.txt` подтвердил `version_code=24025640` и содержит A1-511 current-period events.
 
-- Сессия помечена \`BOUNDED_PREFIX_AND_TAIL\`; это не полный непрерывный журнал.
-- Видно 14 строк \`A1_CURRENT_PERIOD_TRACK_ID_JOIN\`, seq 2–15: 13 \`EXACT_CURRENT_PERIOD_CREATOR_ID\` и одна \`SOURCE_SETTER_ID_UNAVAILABLE\`.
+- Сессия помечена `BOUNDED_PREFIX_AND_TAIL`; это не полный непрерывный журнал.
+- Видно 14 строк `A1_CURRENT_PERIOD_TRACK_ID_JOIN`, seq 2–15: 13 `EXACT_CURRENT_PERIOD_CREATOR_ID` и одна `SOURCE_SETTER_ID_UNAVAILABLE`.
 - Две пары строк повторяют те же object tokens; 13 exact строк нельзя считать 13 разными песнями.
 - Для seq 2/3 и seq 4/5 snapshot title меняется при неизменных Period/Source/Track/Wrapper/Album tokens и candidate ID.
-- В коде \`emitCurrentPeriodSourceTrackIdJoin(...)\` candidate берётся из exact source/creator/setter identity, но title/artist/album берутся из отдельного \`CURRENT_CUSTOMER_SONG.snapshot()\`. Snapshot metadata не доказывает название песни для candidate.
-- Seq 13: creator key \`23162188\`, scope 14, setter epoch 14; exact successful setter frame найден, но \`identified/originalPublisherId\` отсутствует. Нужен разбор, почему issuer ID не прикрепился к frame.
+- В коде `emitCurrentPeriodSourceTrackIdJoin(...)` candidate берётся из exact source/creator/setter identity, но title/artist/album берутся из отдельного `CURRENT_CUSTOMER_SONG.snapshot()`. Snapshot metadata не доказывает название песни для candidate.
+- Seq 13: creator key `23162188`, scope 14, setter epoch 14; exact successful setter frame найден, но `identified/originalPublisherId` отсутствует. Нужен разбор, почему issuer ID не прикрепился к frame.
 - Видимые seq 1 и revision 9 отсутствуют; сначала проверить bounded export/deduplication и полноту observer callbacks.
 
 Полный разбор и следующий диагностический цикл — [A1-512](CELIKOM-A1-512-10012-RUNTIME-ID-B-COVERAGE-AND-NEXT-DIAGNOSTIC-HANDOFF-20261223.md).
