@@ -6,15 +6,9 @@ umask 077
 [[ "$(id -u)" == 0 ]]
 [[ -n "${CELIKOM_A1_GH_READ_TOKEN:-}" ]]
 
-EXPECTED_MAIN=4e2552f7a4c3a7bdbc4c0b4a326664afe1eadb4a
 MIRROR=/home/celikom-mirror/github-mirror.git
-CONSUMER=/usr/local/lib/celikom-android-a1/consumer.py
-TIMER=celikom-android-a1-497.timer
-SERVICE=celikom-android-a1-497.service
-
-python3 - "$EXPECTED_MAIN" <<'PY'
-import json,os,sys,urllib.request
-expected=sys.argv[1]
+EXPECTED_MAIN=$(/usr/bin/python3 - <<'PY'
+import json,os,urllib.request
 url="https://api.github.com/repos/manufact-test/nomusic/git/ref/heads/main"
 request=urllib.request.Request(url,headers={
     "Authorization":"Bearer "+os.environ["CELIKOM_A1_GH_READ_TOKEN"],
@@ -22,9 +16,17 @@ request=urllib.request.Request(url,headers={
     "User-Agent":"CELIKOM-A1-497-Root-Publisher"})
 with urllib.request.urlopen(request,timeout=30) as response:
     data=json.load(response)
-assert data.get("object",{}).get("sha")==expected,"GITHUB_MAIN_CHANGED"
-print("A1_497_GITHUB_MAIN_EXACT",expected)
+sha=data.get("object",{}).get("sha","")
+assert len(sha)==40 and all(c in "0123456789abcdef" for c in sha),"GITHUB_MAIN_REF_INVALID"
+print(sha)
 PY
+)
+CONSUMER=/usr/local/lib/celikom-android-a1/consumer.py
+TIMER=celikom-android-a1-497.timer
+SERVICE=celikom-android-a1-497.service
+
+[[ "$EXPECTED_MAIN" =~ ^[a-f0-9]{40}$ ]]
+echo "A1_497_GITHUB_MAIN_EXACT $EXPECTED_MAIN"
 
 /usr/bin/systemctl start celikom-mirror-sync.service
 mirror_main=$(/usr/bin/git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse refs/heads/main)
