@@ -495,6 +495,9 @@ class A1495(unittest.TestCase):
         self.assertIn(
             "synchronized String sourceSetterAlbumBridgeForA1513IdB(",
             trace)
+        self.assertIn(
+            '!"CONSTRUCTED".equals(candidate.childDescriptorCtor)',
+            trace)
         idb_chain=trace.split(
             "synchronized String classifyA1513IdBSourceFactoryChain(",1)[1].split(
             "private String descriptorConstructorTrackRelation(",1)[0]
