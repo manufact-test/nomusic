@@ -2159,63 +2159,7 @@ public final class NativeSourceBatchTraceTest {
             "a1341_diagnostic_does_not_promote_or_change_source_frame");
     }
 
-    private static void testLateIdBBindingDoesNotMutateIdA() {
-        Object wrapper=new Object(),track=new Object(),album=new Object(),source=new Object();
-        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
-        trace.begin(14L);
-        trace.pending(14L,wrapper,track,album,source);
-        trace.completed(14L,true);
-        String id="27323616";
-        verify(trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,album,source,id,id),
-            "a1512_exact_late_issuer_binds_idb");
-        verify(trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,album,source,id,id),
-            "a1512_same_idb_issuer_is_idempotent");
-        NativeSourceBatchTrace.SourceSetterIdentity selected=
-            trace.inspectSuccessfulSetterForSourceReadOnly(
-                wrapper,track,album,source);
-        verify("EXACT_SOURCE_SETTER".equals(selected.status)
-                && id.equals(selected.publisherTrackId)
-                && selected.epoch==14L
-                && "IDB_ISSUER_ASYNC".equals(selected.idOrigin),
-            "a1512_idb_is_visible_to_readonly_source_inspection");
-        verify("CURRENT_SOURCE_ID_UNAVAILABLE".equals(
-            trace.classifyCurrentSourceIssuerRelation(id)),
-            "a1512_ida_current_source_identity_remains_unavailable");
-        verify(export(trace).contains("TARGET_2010;error=NO_EXACT_TARGET_ID"),
-            "a1512_idb_does_not_promote_ida_target");
-        verify(!export(trace).contains(id),
-            "a1512_idb_raw_id_is_not_exported_by_source_batch_trace");
-        verify(!trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            new Object(),track,album,source,id,id),
-            "a1512_sibling_wrapper_cannot_bind_idb");
-        verify(!trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,new Object(),source,id,id),
-            "a1512_sibling_album_cannot_bind_idb");
-        verify(!trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,album,new Object(),id,id),
-            "a1512_sibling_source_cannot_bind_idb");
-        verify(!trace.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,album,source,id,"23162188"),
-            "a1512_previous_revision_id_cannot_bind_current_creator");
-
-        NativeSourceBatchTrace idA=new NativeSourceBatchTrace();
-        idA.begin(15L);
-        idA.pending(15L,wrapper,track,album,source);
-        idA.identified(15L,"123456789");
-        idA.completed(15L,true);
-        verify(!idA.bindExactIdBFromIssuerForCurrentOriginalSource(
-            wrapper,track,album,source,"27323616","27323616"),
-            "a1512_idb_never_overwrites_existing_ida");
-        NativeSourceBatchTrace.SourceSetterIdentity original=
-            idA.inspectSuccessfulSetterForSourceReadOnly(wrapper,track,album,source);
-        verify("123456789".equals(original.publisherTrackId),
-            "a1512_existing_ida_value_remains_primary");
-    }
-
     public static void main(String[] args) {
-        testLateIdBBindingDoesNotMutateIdA();
         testA1511HistoricalCurrentPeriodSourceSetterLookup();
         testA1341FileInfoSourceReasonLabelsStayReadOnly();
         testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion();

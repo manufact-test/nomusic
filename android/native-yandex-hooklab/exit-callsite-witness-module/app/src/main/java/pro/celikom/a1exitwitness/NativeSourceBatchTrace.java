@@ -317,10 +317,6 @@ final class NativeSourceBatchTrace {
         // "is the known trial target" cannot detect two different unlisted
         // issuer IDs arriving in the same setter epoch.
         String originalPublisherId;
-        // A1-512 ID-B only. This never changes identified/originalPublisherId/target
-        // or any S01-S08 grant/audio stage.
-        String idbPublisherTrackId,idbIdOrigin="UNKNOWN";
-        boolean idbPublisherTrackIdConflict;
         String currentCreator="MISSING";
         String descriptorJoin="MISSING",childItem="MISSING";
         String albumScope="UNKNOWN",idOrigin="UNKNOWN",warmAtPrepare="MISSING";
@@ -578,30 +574,14 @@ final class NativeSourceBatchTrace {
             return new SourceSetterIdentity(reason,null,-1L,null,null);
         }
         String albumKind=selectedAlbum==wrapper?"WRAPPER_TOKEN":"REAL_ALBUM";
-        // Preserve the existing ID-A identity as the first and independent path.
-        if(selected.identified) {
-            if(selected.originalPublisherId==null)
-                return new SourceSetterIdentity("SOURCE_SETTER_ID_UNAVAILABLE",null,
-                    selected.epoch,albumKind,selected.idOrigin);
-            if(!NativeGrantContract.isExactTrackId(selected.originalPublisherId))
-                return new SourceSetterIdentity("SOURCE_SETTER_ID_INVALID",null,
-                    selected.epoch,albumKind,selected.idOrigin);
-            return new SourceSetterIdentity("EXACT_SOURCE_SETTER",
-                selected.originalPublisherId,selected.epoch,albumKind,selected.idOrigin);
-        }
-        // ID-B may use only the separately stored late issuer proof for this
-        // exact successful setter tuple. It is not copied into ID-A state.
-        if(selected.idbPublisherTrackIdConflict)
-            return new SourceSetterIdentity("SOURCE_SETTER_ID_CONFLICT",null,
-                selected.epoch,albumKind,"IDB_CONFLICT");
-        if(selected.idbPublisherTrackId==null)
+        if(!selected.identified || selected.originalPublisherId==null)
             return new SourceSetterIdentity("SOURCE_SETTER_ID_UNAVAILABLE",null,
                 selected.epoch,albumKind,selected.idOrigin);
-        if(!NativeGrantContract.isExactTrackId(selected.idbPublisherTrackId))
+        if(!NativeGrantContract.isExactTrackId(selected.originalPublisherId))
             return new SourceSetterIdentity("SOURCE_SETTER_ID_INVALID",null,
-                selected.epoch,albumKind,"IDB_ISSUER_ASYNC");
+                selected.epoch,albumKind,selected.idOrigin);
         return new SourceSetterIdentity("EXACT_SOURCE_SETTER",
-            selected.idbPublisherTrackId,selected.epoch,albumKind,selected.idbIdOrigin);
+            selected.originalPublisherId,selected.epoch,albumKind,selected.idOrigin);
     }
 
     /**
@@ -1543,37 +1523,6 @@ final class NativeSourceBatchTrace {
                 && !"ISSUER_ASYNC".equals(f.idOrigin))
             return false; // no mixed/unknown provenance promotion
         f.idOrigin="ISSUER_ASYNC";
-        return true;
-    }
-
-    /**
-     * A1-512: attach a late issuer ID to the exact successful current setter
-     * for ID-B diagnostics only. Stage B must already have proven that the
-     * issuer ID equals this wrapper's original creator key and that the
-     * Track/Album/Source references are exact. Do not mutate ID-A fields,
-     * target, or any playback/grant stage.
-     */
-    synchronized boolean bindExactIdBFromIssuerForCurrentOriginalSource(
-            Object wrapper,Object track,Object independentAlbum,Object source,
-            String creatorTrackId,String issuerId) {
-        if(wrapper==null || track==null || independentAlbum==null || source==null
-                || !NativeGrantContract.isExactTrackId(creatorTrackId)
-                || !NativeGrantContract.isExactTrackId(issuerId)
-                || !hasCurrentOriginalSetterForIndependentAlbum(
-                    wrapper,track,independentAlbum,source))return false;
-        Frame f=frames.get(frames.size()-1);
-        // Existing ID-A always wins and is never rewritten by this ID-B path.
-        if(f.identified || f.originalPublisherId!=null)return false;
-        if(f.idbPublisherTrackIdConflict)return false;
-        if(f.idbPublisherTrackId!=null && !f.idbPublisherTrackId.equals(issuerId)) {
-            f.idbPublisherTrackId=null;
-            f.idbPublisherTrackIdConflict=true;
-            f.idbIdOrigin="IDB_CONFLICT";
-            return false;
-        }
-        if(!creatorTrackId.equals(issuerId))return false;
-        f.idbPublisherTrackId=issuerId;
-        f.idbIdOrigin="IDB_ISSUER_ASYNC";
         return true;
     }
 
