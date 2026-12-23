@@ -1,7 +1,7 @@
 # A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
-name: CELIKOM A1-512 exact ID-B Track/MediaItem diagnostic owner candidate v24025641 (100.13)
+name: CELIKOM A1-514 private 100.13 APK builder (existing-install or first-install)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025641'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
@@ -260,7 +260,7 @@ jobs:
       # A1-480 owner delivery gated on independent mode lease and Golden core tests.
   build-and-deliver:
     needs: validate-private-target-generators
-    if: ${{ github.ref_name == 'main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-497]')) }}
+    if: ${{ github.ref_name == 'main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-only-a1-497]') || contains(github.event.head_commit.message, '[first-install-a1-497]')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     permissions:
@@ -279,6 +279,8 @@ jobs:
       # Fresh gates: HTTP/JVM/JS #50025030926 PASS; Android source compile-only #50025030874 PASS; protected diff status-only. Next owner install is 24025565 only.
       CELIKOM_A1_SOURCE_VERSION_CODE: '24025641'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
+      CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
+      CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
       CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: '1'
       CELIKOM_A1_PASSPORT_SYNC_TRIAL: '1'
       CELIKOM_A1_RESTART_TRIAL: '1'
@@ -595,6 +597,21 @@ jobs:
           echo "CELIKOM_A1_RESTART_OWN_HOST_DEX_PATH=$dex" >> "$GITHUB_ENV"
           echo "CELIKOM_A1_RESTART_OWN_HOST_DEX_SHA256=$(sha256sum "$dex" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           echo "A1_464_OWN_HOST_DEX_PINNED_NO_VENDOR_CHANGE"
+
+      - name: Authorize one-off first-install private package only
+        if: ${{ contains(github.event.head_commit.message, '[first-install-a1-497]') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "main"
+          test "$CELIKOM_A1_BUILD_ONLY" = "1"
+          test "$CELIKOM_A1_SOURCE_VERSION_CODE" = "24025641"
+          echo "CELIKOM_A1_ALLOW_FRESH_INSTALL=1" >> "$GITHUB_ENV"
+          echo "CELIKOM_A1_FIRST_INSTALL_PRIVATE=1" >> "$GITHUB_ENV"
+          echo "CELIKOM_A1_DELIVERY_MODE=FRESH_INSTALL_AUTHORIZED" >> "$GITHUB_ENV"
+          # Empty means no pre-existing CELIKOM signer is assumed on the target.
+          echo "CELIKOM_A1_INSTALLED_CERT_SHA256=" >> "$GITHUB_ENV"
+          echo "A1_514_PRIVATE_FIRST_INSTALL_MODE_AUTHORIZED"
 
       - name: Package one signed CELIKOM APK from the current module
         shell: bash
