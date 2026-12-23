@@ -170,7 +170,7 @@ class A1495(unittest.TestCase):
                          old(J+"NativeModeAudioCacheKeyScope.java"))
 
         stage=source(J+"StageBAudioEvidence.java")
-        stage_start=stage.index("    /**\\n     * A1-511 read-only ID-B inspection")
+        stage_start=stage.index("    /**\n     * A1-511 read-only ID-B inspection")
         stage_end=stage.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",stage_start)
         inspection=stage.split("synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[1].split(
             "    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",1)[0]
@@ -183,12 +183,12 @@ class A1495(unittest.TestCase):
         self.assertEqual(stage,old(J+"StageBAudioEvidence.java"))
 
         trace=source(J+"NativeSourceBatchTrace.java")
-        trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\\n","")
+        trace=trace.replace("import pro.celikom.yandex.nativehooklab.NativeGrantContract;\n","")
         trace_start=trace.index("    static final class SourceSetterIdentity {")
         trace_end=trace.index("    private final ArrayList<Frame> frames=new ArrayList<>();",trace_start)
         trace=trace[:trace_start]+trace[trace_end:]
-        trace_start=trace.index("    /**\\n     * A1-511 read-only lookup of a successful historical original setter")
-        trace_end=trace.index("    /**\\n     * Source/Track/Album matches across sessions",trace_start)
+        trace_start=trace.index("    /**\n     * A1-511 read-only lookup of a successful historical original setter")
+        trace_end=trace.index("    /**\n     * Source/Track/Album matches across sessions",trace_start)
         trace=trace[:trace_start]+trace[trace_end:]
         self.assertEqual(trace,old(J+"NativeSourceBatchTrace.java"))
 
@@ -197,32 +197,32 @@ class A1495(unittest.TestCase):
             "interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }",
             "interface CurrentPeriodSourceProbe { void observe(Object source); }")
         renderer=renderer.replace(
-            "        // Current period's directly observed source and period for read-only\\n"
-            "        // identity diagnostics. Never passed to admission, identity or audio routing.\\n"
+            "        // Current period's directly observed source and period for read-only\n"
+            "        // identity diagnostics. Never passed to admission, identity or audio routing.\n"
             "        final Object readonlyCurrentSource,readonlyCurrentPeriod;",
-            "        // Current period's directly observed source for read-only Timeline\\n"
-            "        // comparison. Never passed to admission, identity or audio routing.\\n"
+            "        // Current period's directly observed source for read-only Timeline\n"
+            "        // comparison. Never passed to admission, identity or audio routing.\n"
             "        final Object readonlyCurrentSource;")
         renderer=renderer.replace(
-            "        ActivePeriodSourceRead(boolean selectedWh6Same,\\n"
-            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\\n"
+            "        ActivePeriodSourceRead(boolean selectedWh6Same,\n"
+            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\n"
             "                Object readonlyCurrentPeriod,int scopedAlbumReason) {",
-            "        ActivePeriodSourceRead(boolean selectedWh6Same,\\n"
-            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\\n"
+            "        ActivePeriodSourceRead(boolean selectedWh6Same,\n"
+            "                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,\n"
             "                int scopedAlbumReason) {")
         renderer=renderer.replace(
-            "            this.readonlyCurrentSource=readonlyCurrentSource;\\n"
+            "            this.readonlyCurrentSource=readonlyCurrentSource;\n"
             "            this.readonlyCurrentPeriod=readonlyCurrentPeriod;",
             "            this.readonlyCurrentSource=readonlyCurrentSource;")
         renderer=renderer.replace(
-            "            selectedWh6SameAtRead,lateSource,readonlySource,\\n"
+            "            selectedWh6SameAtRead,lateSource,readonlySource,\n"
             "            readonlySource==null?null:admissionObservedPeriod,scopedAlbumReason);",
             "            selectedWh6SameAtRead,lateSource,readonlySource,scopedAlbumReason);")
         renderer=renderer.replace(
-            "                            currentPeriodSourceProbe.observe(\\n"
-            "                                activePeriodRead.readonlyCurrentPeriod,\\n"
+            "                            currentPeriodSourceProbe.observe(\n"
+            "                                activePeriodRead.readonlyCurrentPeriod,\n"
             "                                activePeriodRead.readonlyCurrentSource);",
-            "                            currentPeriodSourceProbe.observe(\\n"
+            "                            currentPeriodSourceProbe.observe(\n"
             "                                activePeriodRead.readonlyCurrentSource);")
         self.assertEqual(renderer,old(J+"NativeRendererStreamEvidence.java"))
         song=source(J+"NativeCurrentSong.java")
