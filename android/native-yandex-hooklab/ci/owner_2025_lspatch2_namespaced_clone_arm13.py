@@ -66,7 +66,8 @@ A1_477_RESTART_BRANCH="experiment/android-a1-477-source-read-export-v24025603-20
 A1_478_RESTART_BRANCH="experiment/android-a1-478-stop-dto-revoke-v24025603-20261219"
 A1_479_RESTART_BRANCH="experiment/android-a1-479-early-mode-bootstrap-v24025604-20261219"
 # A1-480: one exact owner-authorized single APK with scoped cache-key mode
-# and upload UI. No generic branch allowance, no downgrade, no fresh install.
+# and upload UI. No generic branch allowance or downgrade. A first install is
+# permitted only through the explicitly marked private build-only path below.
 A1_480_RESTART_BRANCH="work/android-a1-480-upload-ui-and-single-player-20261219"
 A1_481_BRANCH="work/android-a1-481-ui-forensic-stop-start-20261220"
 A1_482_BRANCH="work/android-a1-482-ui-status-forensics-restart-cover-20261220"
@@ -791,6 +792,16 @@ def _finite_service_snapshot(package):
 
 def run(xapk):
     build_only=os.getenv("CELIKOM_A1_BUILD_ONLY")=="1"
+    fresh_install_requested=os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL","0")=="1"
+    if os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL","0") not in ("0","1"):
+        stop("FRESH_INSTALL_FLAG_INVALID")
+    if fresh_install_requested and (
+            not build_only
+            or os.getenv("CELIKOM_A1_FIRST_INSTALL_PRIVATE")!="1"
+            or os.getenv("GITHUB_REF_NAME")!="main"
+            or VERSION!="24025641"
+            or os.getenv("CELIKOM_A1_INSTALLED_CERT_SHA256","").strip()):
+        stop("FRESH_INSTALL_PRIVATE_SCOPE_INVALID")
     if RESTART_TRIAL and (not build_only or
             (os.getenv("GITHUB_REF_NAME"),int(VERSION)) not in (
                 (RESTART_BRANCH, 24025596),
@@ -836,8 +847,7 @@ def run(xapk):
                 (A1_502_MAIN_BRANCH, 24025634),
             ) or
             os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic" or
-            int(VERSION)<=24025634 or
-            os.getenv("CELIKOM_A1_ALLOW_FRESH_INSTALL")!="0"):
+            int(VERSION)<=24025634):
         stop("A1_463_EXPERIMENT_BRANCH_BUILD_ONLY_VERSION_AND_UPDATE_REQUIRED")
     if not build_only:
         require_guest()
