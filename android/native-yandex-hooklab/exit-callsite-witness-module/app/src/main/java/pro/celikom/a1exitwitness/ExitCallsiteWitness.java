@@ -159,6 +159,135 @@ public final class ExitCallsiteWitness extends XposedModule {
             +lines.length+";dropped="+dropped+"\n").getBytes(StandardCharsets.UTF_8));
     }
 
+    private static final Object A1_512_ISSUER_CANDIDATE_LOCK = new Object();
+    private static final ArrayList<A1512IssuerCandidate> A1_512_ISSUER_CANDIDATES =
+        new ArrayList<>();
+    private static final int MAX_A1_512_ISSUER_CANDIDATES = 16;
+    private static final long A1_512_ISSUER_MAX_AGE_MS = 30_000L;
+    private static long a1_512IssuerCandidateObserved;
+    private static long a1_512IssuerCandidateEvicted;
+    private static long a1_512IdbBindAttempts;
+    private static long a1_512IdbBindSuccesses;
+    private static long a1_512IdbBindRejected;
+    private static long a1_512IssuerKeyMismatches;
+    private static long a1_512IssuerCandidatesExpired;
+
+    private static final class A1512IssuerCandidate {
+        final String id;
+        final long observedAtMs;
+        A1512IssuerCandidate(String id,long observedAtMs) {
+            this.id=id;
+            this.observedAtMs=observedAtMs;
+        }
+    }
+
+    private static void recordA1512IssuerCandidate(Object raw) {
+        if(raw==null)return;
+        String id=String.valueOf(raw);
+        if(!id.matches("[1-9][0-9]{0,23}"))return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+            for(int i=A1_512_ISSUER_CANDIDATES.size()-1;i>=0;i--) {
+                A1512IssuerCandidate known=A1_512_ISSUER_CANDIDATES.get(i);
+                long age=now-known.observedAtMs;
+                if(age<0L || age>A1_512_ISSUER_MAX_AGE_MS) {
+                    A1_512_ISSUER_CANDIDATES.remove(i);
+                    a1_512IssuerCandidatesExpired++;
+                } else if(known.id.equals(id)) {
+                    A1_512_ISSUER_CANDIDATES.set(i,new A1512IssuerCandidate(id,now));
+                    a1_512IssuerCandidateObserved++;
+                    return;
+                }
+            }
+            if(A1_512_ISSUER_CANDIDATES.size()>=MAX_A1_512_ISSUER_CANDIDATES) {
+                A1_512_ISSUER_CANDIDATES.remove(0);
+                a1_512IssuerCandidateEvicted++;
+            }
+            A1_512_ISSUER_CANDIDATES.add(new A1512IssuerCandidate(id,now));
+            a1_512IssuerCandidateObserved++;
+        }
+    }
+
+    private static String tryBindA1512LateIdBForCurrentSource(Object period,Object source,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity) {
+        if(identity==null)return "IDENTITY_UNAVAILABLE";
+        if(identity.setterId!=null)return "IDB_NOT_NEEDED";
+        if(!"SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status))
+            return "NOT_ELIGIBLE_"+safeDiagnosticToken(identity.status);
+        if(identity.setterEpoch<0L || identity.creatorKey==null
+                || identity.track==null || identity.wrapper==null
+                || identity.album==null || identity.source!=source)
+            return "EXACT_CREATOR_SOURCE_UNAVAILABLE";
+        Object[] witness;
+        try {
+            witness=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+        } catch(Throwable ignored) {
+            return "MEDIAITEM_WITNESS_READ_FAILED";
+        }
+        if(witness==null || witness.length<8 || witness[0]!=period || witness[1]!=source
+                || witness[2]==null || !(witness[5] instanceof Long)
+                || ((Long)witness[5]).longValue()!=identity.setterEpoch)
+            return "MEDIAITEM_WITNESS_UNAVAILABLE_OR_MISMATCH";
+        Object[] exact=STAGE_B_AUDIO.exactCurrentSourceIdentity(source,witness[2]);
+        if(exact==null || exact.length<5 || exact[0]!=identity.track
+                || exact[1]!=identity.wrapper || exact[2]!=identity.album
+                || exact[3]!=source || exact[4]!=witness[2])
+            return "MEDIAITEM_TRACK_SOURCE_LINK_MISMATCH";
+        NativeSourceBatchTrace trace=NATIVE_EARLY_ADMISSION.sourceBatchTrace();
+        if(trace==null)return "SOURCE_SETTER_TRACE_UNAVAILABLE";
+        long now=android.os.SystemClock.elapsedRealtime();
+        ArrayList<A1512IssuerCandidate> candidates=new ArrayList<>();
+        synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+            for(int i=A1_512_ISSUER_CANDIDATES.size()-1;i>=0;i--) {
+                A1512IssuerCandidate candidate=A1_512_ISSUER_CANDIDATES.get(i);
+                long age=now-candidate.observedAtMs;
+                if(age<0L || age>A1_512_ISSUER_MAX_AGE_MS) {
+                    A1_512_ISSUER_CANDIDATES.remove(i);
+                    a1_512IssuerCandidatesExpired++;
+                } else candidates.add(candidate);
+            }
+        }
+        if(candidates.isEmpty())return "NO_RECENT_FILEINFO_ISSUER";
+        for(A1512IssuerCandidate candidate:candidates) {
+            if(!identity.creatorKey.equals(candidate.id))continue;
+            synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+                a1_512IdbBindAttempts++;
+            }
+            boolean bound=trace.bindExactIdBFromIssuerForCurrentOriginalSource(
+                identity.wrapper,identity.track,identity.album,source,
+                identity.creatorKey,candidate.id);
+            if(bound) {
+                synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+                    a1_512IdbBindSuccesses++;
+                    A1_512_ISSUER_CANDIDATES.remove(candidate);
+                }
+                return "IDB_BOUND_FROM_EXACT_ISSUER";
+            }
+            synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+                a1_512IdbBindRejected++;
+            }
+            return "EXACT_ISSUER_MATCH_SETTER_REJECTED";
+        }
+        synchronized(A1_512_ISSUER_CANDIDATE_LOCK) {
+            a1_512IssuerKeyMismatches++;
+        }
+        return "ISSUER_KEY_MISMATCH";
+    }
+
+    private static String reconcileA1512LateIdBForLiveCurrentSource() {
+        Object[] witness;
+        try {
+            witness=NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+        } catch(Throwable ignored) {
+            return "MEDIAITEM_WITNESS_READ_FAILED";
+        }
+        if(witness==null || witness.length<2 || witness[0]==null || witness[1]==null)
+            return "MEDIAITEM_WITNESS_UNAVAILABLE";
+        StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+            STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(witness[1]);
+        return tryBindA1512LateIdBForCurrentSource(witness[0],witness[1],identity);
+    }
+
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
     // guessing an obfuscated method name. Ambiguity fails closed.
@@ -5183,6 +5312,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             null,null,null,fileInfoObservedSong);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(issuerTrackId);
                                         if (known.originalFileInfoApi) {
+                                            recordA1512IssuerCandidate(issuerTrackId);
+                                            reconcileA1512LateIdBForLiveCurrentSource();
                                             fileInfoCall = true;
                                             Object signedTrackId=issuerTrackId;
                                             // MAINLINE-1 audio registration and grant warm-up
@@ -11175,6 +11306,16 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,String mode1Relation) {
         if(identity==null)return;
+        String idbBindStatus=tryBindA1512LateIdBForCurrentSource(period,source,identity);
+        if("IDB_BOUND_FROM_EXACT_ISSUER".equals(idbBindStatus))
+            identity=STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        NativeSourceBatchTrace setterTrace=NATIVE_EARLY_ADMISSION.sourceBatchTrace();
+        NativeSourceBatchTrace.SourceSetterIdentity setterProof=
+            setterTrace==null || identity.wrapper==null || identity.track==null
+                || identity.album==null?null:
+            setterTrace.inspectSuccessfulSetterForSourceReadOnly(
+                identity.wrapper,identity.track,identity.album,source);
+        String setterIdOrigin=setterProof==null?"UNKNOWN":setterProof.idOrigin;
         NativeCurrentSong.Snapshot snapshot=CURRENT_CUSTOMER_SONG.snapshot();
         NativeOwnerControlPlane owner=nativeOwnerControl;
         long ownerEpoch=owner==null?0L:owner.ownerEpoch();
@@ -11247,7 +11388,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             +"|"+albumToken+"|"+identity.status+"|"+(candidate==null?"NONE":candidate)
             +"|"+identity.creatorKey+"|"+identity.setterId+"|"+identity.setterEpoch
             +"|"+revision+"|"+ownerEpoch+"|"+mediaItemToken+"|"+mediaItemStatus
-            +"|"+metadataStatus+"|"+trackTitleToken+"|"+trackArtistToken+"|"+trackAlbumToken;
+            +"|"+metadataStatus+"|"+trackTitleToken+"|"+trackArtistToken+"|"+trackAlbumToken
+            +"|"+idbBindStatus+"|"+setterIdOrigin;
         final int sequence;
         final long probeCall;
         synchronized(CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK) {
@@ -11293,7 +11435,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";setter_epoch="+identity.setterEpoch
             +";setter_album_kind="+safeDiagnosticToken(identity.setterAlbumKind)
             +";id_origin="+safeDiagnosticToken(identity.idOrigin)
-            +";setter_id_origin="+safeDiagnosticToken(identity.setterIdOrigin)
+            +";setter_id_origin="+safeDiagnosticToken(setterIdOrigin)
+            +";idb_bind_status="+safeDiagnosticToken(idbBindStatus)
             +";mode1_relation="+safeDiagnosticToken(mode1Relation)
             +";revision="+revision
             +";snapshot_revision="+revision
@@ -11319,7 +11462,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 +";mediaitem_exact="+currentPeriodSourceIdMediaItemExact
                 +";mediaitem_unavailable="+currentPeriodSourceIdMediaItemUnavailable
                 +";mediaitem_mismatch="+currentPeriodSourceIdMediaItemMismatch
-                +";metadata_unavailable="+currentPeriodSourceIdMetadataUnavailable;
+                +";metadata_unavailable="+currentPeriodSourceIdMetadataUnavailable
+                +";issuer_candidates_observed="+a1_512IssuerCandidateObserved
+                +";issuer_candidates_evicted="+a1_512IssuerCandidateEvicted
+                +";issuer_candidates_expired="+a1_512IssuerCandidatesExpired
+                +";idb_bind_attempts="+a1_512IdbBindAttempts
+                +";idb_bind_successes="+a1_512IdbBindSuccesses
+                +";idb_bind_rejected="+a1_512IdbBindRejected
+                +";issuer_key_mismatches="+a1_512IssuerKeyMismatches;
         }
     }
 

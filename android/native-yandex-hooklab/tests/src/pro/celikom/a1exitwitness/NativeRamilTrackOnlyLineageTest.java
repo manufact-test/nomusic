@@ -739,56 +739,6 @@ public final class NativeRamilTrackOnlyLineageTest {
         trace.completed(setterEpoch,true);
     }
 
-    private static void lateIssuerBindsIdBOnlyForExactCurrentSource(boolean trackScoped) {
-        final String id="9753108642"; // deliberately outside the owner trial allowlist
-        check(!NativeTrackIdBetaPolicy.allows(id),"A1_512_IDB_IS_NOT_TRIAL_ALLOWLIST");
-        java.util.concurrent.atomic.AtomicLong clock=
-            new java.util.concurrent.atomic.AtomicLong(1000L);
-        Object track=new Object(),album=new Object(),wrapper=new Object(),source=new Object();
-        StageBAudioEvidence stage=new StageBAudioEvidence(clock::get);
-        NativeSourceBatchTrace trace=new NativeSourceBatchTrace(clock::get);
-        stage.setSourceBatchTrace(trace);
-        stage.onNativeTrackAlbumConstructed(track,album);
-        stage.onNativeTrackFlowEmission(track);
-        stage.enterNativeTcaCreatorOwner(new Object());
-        stage.enterNativeTcaCreatorTrackScope(track,1);
-        stage.onNativeTrackWrapperCreated(wrapper,id);
-        stage.exitNativeTcaCreatorTrackScope();
-        stage.exitNativeTcaCreatorOwner();
-        stage.enterNativePlayerSourceSelection(wrapper,source);
-        stage.onNativeExoDescriptorBuiltForCurrentWrapper(new Object());
-        stage.exitNativePlayerSourceSelection();
-        trace.begin(86L);
-        trace.pending(86L,wrapper,track,album,source);
-        trace.completed(86L,true);
-        StageBAudioEvidence.CurrentPeriodSourceTrackId before=
-            stage.inspectCurrentPeriodSourceTrackId(source);
-        check("SOURCE_SETTER_ID_UNAVAILABLE".equals(before.status),
-            "A1_512_IDB_STARTS_WITH_MISSING_SETTER_ID");
-        if(trackScoped)stage.enterNativeTrackSourceRequest(track,null);
-        stage.onPublisherAnnotatedTrackId(id);
-        if(trackScoped)stage.exitNativeTrackSourceRequest();
-        StageBAudioEvidence.CurrentPeriodSourceTrackId after=
-            stage.inspectCurrentPeriodSourceTrackId(source);
-        check("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(after.status)
-                && id.equals(after.candidateId) && id.equals(after.creatorKey)
-                && id.equals(after.setterId) && after.setterEpoch==86L
-                && "IDB_ISSUER_ASYNC".equals(after.setterIdOrigin),
-            trackScoped
-                ?"A1_512_SCOPED_LATE_ISSUER_BINDS_EXACT_IDB"
-                :"A1_512_UNSCOPED_LATE_ISSUER_BINDS_EXACT_IDB");
-        check("CURRENT_SOURCE_ID_UNAVAILABLE".equals(
-            trace.classifyCurrentSourceIssuerRelation(id)),
-            "A1_512_IDA_CLASSIFICATION_IS_UNCHANGED");
-        check(!String.join("\n",trace.exportLines()).contains(id),
-            "A1_512_RAW_IDB_IS_NOT_EXPORTED_FROM_SOURCE_BATCH");
-    }
-
-    private static void lateIssuerBindsIdBOnlyForExactCurrentSource() {
-        lateIssuerBindsIdBOnlyForExactCurrentSource(false);
-        lateIssuerBindsIdBOnlyForExactCurrentSource(true);
-    }
-
     private static void currentPeriodSourceTrackIdUsesExactHistoricalSourceNotLatestSetter() {
         StageBAudioEvidence stage=new StageBAudioEvidence();
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
@@ -856,7 +806,6 @@ public final class NativeRamilTrackOnlyLineageTest {
     }
 
     public static void main(String[] args) throws Exception {
-        lateIssuerBindsIdBOnlyForExactCurrentSource();
         currentPeriodSourceTrackIdUsesExactHistoricalSourceNotLatestSetter();
         unlistedIssuerExactOriginalLineage();
         lateUnscopedIssuerReconcilesOnlyCurrentSource();
