@@ -1,15 +1,5 @@
 #!/bin/bash
-# A1-509 read-only mirror sync verification after the scheduled timer.
 set -Eeuo pipefail
-umask 077
-[[ "$(id -u)" == 0 ]]
-MIRROR="/home/celikom-mirror/github-mirror.git"
-[[ -d "$MIRROR" && ! -L "$MIRROR" ]]
-echo "A1_509_MIRROR_TIMER_BEGIN"
-/usr/bin/systemctl list-timers --all --no-legend --no-pager | /usr/bin/grep 'celikom-mirror-sync' || true
-/usr/bin/systemctl show celikom-mirror-sync.service -p ActiveState -p SubState -p Result -p ExecMainStatus -p ExecMainStartTimestamp
-echo "A1_509_MIRROR_TIMER_END"
-echo "A1_509_MIRROR_HEAD=$(/usr/bin/git --git-dir="$MIRROR" rev-parse refs/heads/main)"
-echo "A1_509_MIRROR_APPROVAL_MARKER_BEGIN"
-/usr/bin/git --git-dir="$MIRROR" show refs/heads/main:.github/release/android-a1-customer-stable.json
-echo "A1_509_MIRROR_APPROVAL_MARKER_END"
+# A1-507 CELIKOM 100.10 / 24025638: owner-approved public OTA publication and HTTPS verification completed.
+# No pending maintenance, signing, import or Android publication command.
+echo A1_507_1010_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION
