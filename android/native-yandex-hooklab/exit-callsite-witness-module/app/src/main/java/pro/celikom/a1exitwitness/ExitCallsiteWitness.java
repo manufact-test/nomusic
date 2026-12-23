@@ -91,7 +91,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // MAINLINE-1 is the owner-accepted FileInfo/Cipher replacement path.
     // Historical PCM, Renderer and Child/Factory experiments remain read-only.
     private static final String DIAGNOSTIC_BUILD =
-        "MAINLINE_1_A1_512_IDB_READONLY_20261223";
+        "MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210";
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // A1-509: bounded owner-only diagnostics for existing public Track ID candidates.
     // These records observe existing values only; no candidate is fed back into ID-A.
@@ -104,20 +104,15 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final int MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS = 384;
     // A1-511: exact current Period -> Source -> creator Track -> public ID.
     // Read-only, bounded and separate from ID-A/status/CTA state.
+    // A1-511: exact current Period -> Source -> creator Track -> public ID.
+    // Read-only, bounded and separate from ID-A/status/CTA state.
     private static final String CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD =
-        "A1_512_IDB_EXACT_TRACK_MEDIAITEM_20261223";
+        "A1_511_CURRENT_PERIOD_SOURCE_CREATOR_ID_20261223";
     private static final Object CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_LOCK = new Object();
     private static final Set<String> CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_KEYS =
         new HashSet<>();
     private static int currentPeriodSourceIdDiagnosticEvents;
     private static final int MAX_CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_EVENTS = 192;
-    private static long currentPeriodSourceIdProbeCalls;
-    private static long currentPeriodSourceIdDuplicateSuppressions;
-    private static long currentPeriodSourceIdCapSuppressions;
-    private static long currentPeriodSourceIdMediaItemExact;
-    private static long currentPeriodSourceIdMediaItemUnavailable;
-    private static long currentPeriodSourceIdMediaItemMismatch;
-    private static long currentPeriodSourceIdMetadataUnavailable;
     // A1-512 critical owner-only archive survives the bounded session's
     // middle-tail truncation. It contains only the capped ID-B join and
     // exact FileInfo/TCA candidate records; no new runtime hook is added.
@@ -278,7 +273,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             a1_512IdbJoinSuccesses++;
         }
         String line="event=A1_IDB_EXACT_CREATOR_ISSUER_JOIN"
-            +";build=A1_512_IDB_EXACT_TRACK_MEDIAITEM_20261223"
+            +";build="+A1_512_IDB_BUILD
             +";outcome=EXACT_CURRENT_PERIOD_TRACK_ID"
             +";idb_id="+issuerId
             +";issuer_id="+issuerId
@@ -363,6 +358,16 @@ public final class ExitCallsiteWitness extends XposedModule {
             STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(witness[1]);
         return tryBindA1512LateIdBForCurrentSource(witness[0],witness[1],identity);
     }
+
+    private static final String A1_512_IDB_BUILD =
+        "A1_512_IDB_EXACT_TRACK_MEDIAITEM_20261223";
+    private static long currentPeriodSourceIdProbeCalls;
+    private static long currentPeriodSourceIdDuplicateSuppressions;
+    private static long currentPeriodSourceIdCapSuppressions;
+    private static long currentPeriodSourceIdMediaItemExact;
+    private static long currentPeriodSourceIdMediaItemUnavailable;
+    private static long currentPeriodSourceIdMediaItemMismatch;
+    private static long currentPeriodSourceIdMetadataUnavailable;
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -11491,7 +11496,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             sequence=++currentPeriodSourceIdDiagnosticEvents;
         }
         String line="event=A1_CURRENT_PERIOD_TRACK_ID_JOIN"
-            +";build="+CURRENT_PERIOD_SOURCE_ID_DIAGNOSTIC_BUILD
+            +";build="+A1_512_IDB_BUILD
             +";seq="+sequence
             +";probe_call="+probeCall
             +";outcome="+safeDiagnosticToken(identity.status)

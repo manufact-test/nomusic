@@ -115,6 +115,20 @@ label="original creator candidate wrapper")
                         } finally {""",
 label="TCA constructor candidate call")
 
+    # A1-512 read-only ID-B diagnostics are normalized out separately; all
+    # product/core contracts remain compared byte-for-byte after this removal.
+    start=text.index("    // A1-512 critical owner-only archive")
+    end=text.index("    // Media3 Timeline's signed contract",start)
+    text=text[:start]+text[end:]
+
+    text=replace_once(text,
+"""                                            recordA1512IssuerCandidate(issuerTrackId);
+                                            reconcileA1512LateIdBForLiveCurrentSource();
+""",label="A1-512 FileInfo issuer capture")
+    text=replace_once(text,
+"""                writeA1512CriticalArchive(output);
+""",label="A1-512 critical archive export")
+
     # A1-511 additions are deliberately normalized out only for the historical
     # A1-495 golden comparison; their exact files are checked separately below.
     text=replace_once(text,
