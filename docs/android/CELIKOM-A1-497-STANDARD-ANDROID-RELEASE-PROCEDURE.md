@@ -104,7 +104,7 @@
 - Не выполнять повторное owner approval, если GitHub уже подтвердил его.
 - Не объявлять публикацию завершённой без root log markers, публичного HTTPS SHA/size verification, активного root timer и успешного cleanup.
 
-## Последний проверенный пример — CELIKOM 100.11
+## Предыдущий проверенный пример — CELIKOM 100.11
 
 - Source: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
 - Source-only checks: [51300868961](https://github.com/manufact-test/nomusic/actions/runs/51300868961) — SUCCESS.
