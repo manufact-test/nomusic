@@ -354,3 +354,5 @@ PY
 [[ "$(/usr/bin/systemctl is-active "$TIMER")" == active ]]
 trap - EXIT
 echo A1_512_10013_ROOT_PUBLICATION_AND_TIMER_RESTORE_COMPLETE
+
+# A1-512 root import bridge: exact owner artifacts are pinned above; no rebuild.
