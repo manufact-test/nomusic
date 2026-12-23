@@ -1,4 +1,19 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.9 ОПУБЛИКОВАНА, ПРИЁМКА НА HONOR 50 ОЖИДАЕТСЯ
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.10 ОПУБЛИКОВАНА, ОЖИДАЕМ HONOR 50 QA
+
+**Прочитать первым:** [`CELIKOM-A1-507-1010-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-507-1010-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Предыдущий handoff 100.9 и старые блоки ниже — история.
+
+- **Public Stable: CELIKOM 100.10 / Android `24025638`**. Source `9b315242449eef9e60612139444c86eaab026708`; подписанная owner-сборка [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925) SUCCESS; APK SHA-256 `808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08`, размер **72 540 198 байт**, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- Exact independent APK verification [51195183249](https://github.com/manufact-test/nomusic/actions/runs/51195183249) PASS; isolated Floki stage [51195317520](https://github.com/manufact-test/nomusic/actions/runs/51195317520) PASS; root private HTTPS receipt [51195849431](https://github.com/manufact-test/nomusic/actions/runs/51195849431) PASS.
+- Protected owner approval [51196189598](https://github.com/manufact-test/nomusic/actions/runs/51196189598) attempt 2 SUCCESS; actual `manufact-test` approval for `android-stable-production` independently verified. Root publication [51274816975](https://github.com/manufact-test/nomusic/actions/runs/51274816975) SUCCESS: immutable and generic APK HTTPS, stable manifest and root receipt verified; root timer restored active.
+- Maintenance cleanup [51275200761](https://github.com/manufact-test/nomusic/actions/runs/51275200761) SUCCESS. `.github/deploy/floki-maintenance-request.sh` restored to harmless no-op; no active request remains.
+- Public manifest: https://celikom.com/updates/android/a1-stable.json. Immutable APK: https://celikom.com/releases/android/a1/24025638-808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08.apk. Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk.
+- **Следующий шаг — владелец устанавливает 100.10 на существующий HONOR 50 через CELIKOM → Обновления → Проверить обновления → Скачать и установить и присылает свежий диагностический TXT.** Не использовать ручной APK, uninstall или очистку данных.
+- 100.10 восстанавливает поведение кнопок, статусов и определения песни по эталону 100.2 / `24025630`. Публичный Yandex Track ID для админки — отдельная отложенная задача; этот релиз не объявляется её исправлением. Не считать runtime-приёмку подтверждённой до диагностики.
+- Следующий versionCode строго больше `24025638`. Продуктовые изменения только в `main`; не менять MAIN/GOLD `24025620`, аудиоядро, FileInfo strict network/join, Windows, сервер/админку и OTA-механизм без прямого задания.
+
+---
+
+## HISTORICAL SNAPSHOT / 23.12.2026 — CELIKOM 100.9 опубликована; эта запись заменена релизом 100.10
 
 **Текущая инструкция:** [`CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md`](CELIKOM-A1-506-1009-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md). Более старые блоки ниже — история, даже если в их заголовках есть LATEST/CURRENT.
 
