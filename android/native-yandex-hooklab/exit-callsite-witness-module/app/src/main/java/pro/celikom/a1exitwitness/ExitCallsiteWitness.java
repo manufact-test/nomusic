@@ -8903,23 +8903,40 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             signedChildCallProof);
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);
+                                }
+                                // ID-B records the historical child proof even if a
+                                // newer prefetch has already advanced the live epoch.
+                                // Its own setter/frame references are checked exactly;
+                                // the existing A1-512 birth path above remains unchanged.
+                                if(derivedChildOf6!=null) {
+                                    Object idbOriginalFactory=Native120Mode0Ir8ChildBridge
+                                        .originalFactoryOfExactChild(
+                                            loader,originalChild,derivedChildOf6);
                                     String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
                                         originalChild,chain.getArg(2),derivedChildOf6,
-                                        chain.getArg(1),originalFactory,setter,
-                                        idbSignedChildCallProof,sameEpoch);
+                                        chain.getArg(1),idbOriginalFactory,setter,
+                                        idbSignedChildCallProof);
                                     emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
                                         "status="+safeDiagnosticToken(idbChildBirthStatus)
                                         +";child_token="+currentPeriodObjectToken(originalChild)
                                         +";parent_item_token="+currentPeriodObjectToken(chain.getArg(2))
                                         +";derived_item_token="+currentPeriodObjectToken(derivedChildOf6)
                                         +";descriptor_token="+currentPeriodObjectToken(chain.getArg(1))
-                                        +";factory_token="+currentPeriodObjectToken(originalFactory)
+                                        +";factory_token="+currentPeriodObjectToken(idbOriginalFactory)
                                         +";source_token="+currentPeriodObjectToken(source)
-                                        +";track_token="+currentPeriodObjectToken(setter[1])
-                                        +";wrapper_token="+currentPeriodObjectToken(setter[0])
-                                        +";setter_epoch="+((Long)setter[4]).longValue()
+                                        +";track_token="+currentPeriodObjectToken(
+                                            setter!=null&&setter.length>1?setter[1]:null)
+                                        +";wrapper_token="+currentPeriodObjectToken(
+                                            setter!=null&&setter.length>0?setter[0]:null)
+                                        +";setter_epoch="+(setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long
+                                                ?((Long)setter[4]).longValue():-1L)
                                         +";idb_call_proof="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
-                                        +";same_setter_epoch="+(sameEpoch?"YES":"NO"));
+                                        +";proof_epoch_matches_setter="+(
+                                            idbSignedChildCallProof!=null&&setter!=null
+                                            &&setter.length>4&&setter[4] instanceof Long
+                                            &&((Long)setter[4]).longValue()
+                                                ==idbSignedChildCallProof.generation?"YES":"NO"));
                                 }
                                 String mode1Link=STAGE_B_AUDIO
                                     .classifyOriginalMode1ReturnAtMode0(chain.getArg(2));
