@@ -266,6 +266,9 @@ class A1495(unittest.TestCase):
         a1513_child_start=stage.index("    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(")
         a1513_child_end=stage.index("    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",a1513_child_start)
         stage=stage[:a1513_child_start]+stage[a1513_child_end:]
+        stage=stage.replace(
+            "\n\n\n    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",
+            "\n\n    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(",1)
         stage_start=stage.index("    /**\n     * A1-511 read-only ID-B inspection")
         stage_end=stage.index("    private OriginalMediaSourceItemLink uniqueOriginalMediaSourceItemLink(",stage_start)
         inspection=stage.split("synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(",1)[1].split(
