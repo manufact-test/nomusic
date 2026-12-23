@@ -134,12 +134,12 @@ jobs:
           out="$RUNNER_TEMP/a1-511-jvm-regressions"
           android_jar="$ANDROID_HOME/platforms/android-35/android.jar"
           mkdir -p "$out"
-          javac --release 17 -encoding UTF-8 \\
-            -cp "$android_jar" \\
-            -sourcepath "$module_src:$native_src:$test_src" \\
-            -d "$out" \\
-            "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \\
-            "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \\
+          javac --release 17 -encoding UTF-8 \
+            -cp "$android_jar" \
+            -sourcepath "$module_src:$native_src:$test_src" \
+            -d "$out" \
+            "$test_src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java" \
+            "$test_src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java" \
             "$test_src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java"
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
