@@ -17,8 +17,10 @@ on:
       - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
   workflow_dispatch:
 
+# Write permission is required only to read the pinned draft XAPK release asset.
+# This workflow performs no repository/release writes and never publishes an APK.
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   source-and-jvm:
