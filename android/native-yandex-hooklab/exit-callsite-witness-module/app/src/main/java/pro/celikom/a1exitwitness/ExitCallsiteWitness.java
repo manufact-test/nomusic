@@ -11680,6 +11680,15 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";idb_id="+publicId
             +";creator_key_candidate="+(creatorKey==null?"NONE":publicTrackIdDiagnosticText(creatorKey))
             +";identity_status="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.status)
+            +";candidate_id="+(identity==null||identity.candidateId==null
+                ?"NONE":publicTrackIdDiagnosticText(identity.candidateId))
+            +";setter_id="+(identity==null||identity.setterId==null
+                ?"NONE":publicTrackIdDiagnosticText(identity.setterId))
+            +";setter_album_kind="+safeDiagnosticToken(
+                identity==null?"UNKNOWN":identity.setterAlbumKind)
+            +";id_origin="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.idOrigin)
+            +";creator_scope="+(identity==null?-1:identity.creatorScope)
+            +";creator_born_elapsed_ms="+(resolved==null?-1L:resolved.creatorBornElapsedMs)
             +";period_token="+currentPeriodObjectToken(period)
             +";source_token="+currentPeriodObjectToken(source)
             +";track_token="+currentPeriodObjectToken(identity==null?null:identity.track)
