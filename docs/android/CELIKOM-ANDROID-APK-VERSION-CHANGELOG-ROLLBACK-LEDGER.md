@@ -1,4 +1,4 @@
-## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.10 PUBLIC STABLE / HONOR 50 QA PENDING
+## CURRENT APK LEDGER — 23.12.2026: CELIKOM 100.10 PUBLIC STABLE / OWNER REPORTS RESTORATION
 
 - **Public Stable: CELIKOM 100.10 / Android versionCode `24025638`**. Source commit `9b315242449eef9e60612139444c86eaab026708`; owner-signed build [51194056925](https://github.com/manufact-test/nomusic/actions/runs/51194056925) SUCCESS; APK SHA-256 `808d7b84b53ce374664bad356ac7ea98adf359033b22fdfbf3a860bbbbf8ce08`, size **72 540 198 bytes**; package `pro.celikom.yandex.nativeclonelab`, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
 - Exact independent APK verification [51195183249](https://github.com/manufact-test/nomusic/actions/runs/51195183249) PASS; isolated Floki stage [51195317520](https://github.com/manufact-test/nomusic/actions/runs/51195317520) PASS; root private HTTPS receipt [51195849431](https://github.com/manufact-test/nomusic/actions/runs/51195849431) PASS.
