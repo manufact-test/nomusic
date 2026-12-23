@@ -1,35 +1,41 @@
-## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.11 ОПУБЛИКОВАНА; OTA НА HONOR 50 ОЖИДАЕТСЯ
+## TOP / АКТУАЛЬНО НА 23.12.2026 — CELIKOM 100.11 УСТАНОВЛЕНА; ИССЛЕДУЕМ СМЕЩЕНИЕ PUBLIC TRACK ID
 
-**Прочитать первым:** [CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md](CELIKOM-A1-509-10011-PUBLISHED-OTA-AND-NEXT-RELEASE-HANDOFF-20261223.md).
+**Главное задание следующему чату:** [CELIKOM-A1-510 — расследование смещения candidate ID относительно выбранной песни](CELIKOM-A1-510-TRACK-ID-DIAGNOSTIC-CORRELATION-AND-HANDOFF-20261223.md).
 
-**Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Она описывает всю цепочку и единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
+**Исходное неизменное ТЗ ID-A / ID-B:** [CELIKOM-A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). Его формулировки ID-A, ID-B и жёсткие запреты обязательны; не перефразировать и не ослаблять.
 
-### Текущий релиз
+**Постоянная процедура релиза:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Если позднее будет одобрен диагностический выпуск, всю техническую цепочку выполняет ассистент; единственное действие владельца — **Review deployments → Approve and deploy**. Не просить владельца запускать workflow.
+
+### Текущий релиз и устройство
 
 - **Public Stable: CELIKOM 100.11 / Android versionCode 24025639**.
 - Source commit: `c1724a6ac5d564754ea96418728e94311d7a1f1d`.
 - APK SHA-256: `763c53a82c617147d8cdefe982d277b1a231adceef708e52b6c6f0fe5812a2d8`.
-- Размер: **72 544 294 байта**; package `pro.celikom.yandex.nativeclonelab`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Source-only [51300868961](https://github.com/manufact-test/nomusic/actions/runs/51300868961), build [51300868992](https://github.com/manufact-test/nomusic/actions/runs/51300868992), exact verification [51302537009](https://github.com/manufact-test/nomusic/actions/runs/51302537009), isolated Floki stage [51302704871](https://github.com/manufact-test/nomusic/actions/runs/51302704871) — все SUCCESS.
-- Owner approval [51305854309](https://github.com/manufact-test/nomusic/actions/runs/51305854309) — SUCCESS. Root publication и публичные HTTPS проверки [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) — SUCCESS.
-- Cleanup no-op [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS. Maintenance request снова безопасный no-op; root timer восстановлен active.
+- HONOR 50: владелец установил 100.11 через штатное OTA; фактический `version_code=24025639` подтверждён диагностикой.
+- Diagnostic TXT: `CELIKOM-A1-Diagnostics-1798023091581.txt`; marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`.
+- Publication [51310609399](https://github.com/manufact-test/nomusic/actions/runs/51310609399) и cleanup [51311176880](https://github.com/manufact-test/nomusic/actions/runs/51311176880) — SUCCESS. Root maintenance request снова no-op; root timer active.
 
-### Что делает 100.11
+### Что выяснили
 
-Добавлена ограниченная read-only диагностика кандидатов публичного Yandex Track ID:
-- marker `A1_509_PUBLIC_TRACK_ID_CANDIDATE_CAPTURE_20261223`;
-- event `A1_PUBLIC_TRACK_ID_CANDIDATE`;
-- не более 384 дедуплицированных событий.
+- Предыдущая таблица candidate ID → snapshot title была ошибочной.
+- Владелец лично открыл Yandex-ссылки и подтвердил последовательное смещение: в проверенной цепочке ID, записанный рядом с названием snapshot, открывает следующую песню. Исправленная таблица и точные результаты находятся в A1-510.
+- Отдельно подтверждено: `23162188` → исходная «Предубеждение и гордость» с предупреждением; `114377621` → CELIKOM replacement «Толер»; `50163063` → «Крылья», другая композиция с того же альбома.
+- В видимом TXT 123 candidate events с seq 1–151, отсутствуют seq 9–36 из-за bounded prefix/tail. Все 16 `FILEINFO_RESPONSE_URL` имеют `REQUEST_TRACK_UNSEEN`; успешного `FILEINFO_STRICT_CURRENT_JOIN` candidate event нет.
+- В исходниках TCA constructor и FileInfo proxy candidate получают current-song snapshot в момент наблюдения. Это не доказывает, что candidate относится к выбранному текущему треку; возможен prefetch/следующий Track. Точная причина ещё не установлена.
 
-**ID-A не менялся.** Диагностика не передаёт кандидаты обратно в ID-A, не меняет определение песни, общие статусы, наличие версии или доступность кнопок. ID-B не интегрирован в админку.
+### Что делать сейчас
 
-### Следующий шаг владельца
+1. Сначала прочитать README, NEXT-CHAT, A1-510 и A1-508, затем A1-509 и перечисленные в них исторические handoff.
+2. Разобрать всю видимую хронологию candidate events по seq/time/revision/snapshot и связать её с MAINLINE_PLAYBACK_TRACE, CELIKOM_SONG_STATUS_TRACE, prefetch и точными object references.
+3. Проследить TCA creator Track/Album/wrapper, FileInfo request/response и selected player source/MediaItem. Установить причину смещения и двух разных ID в одном snapshot.
+4. Проверить, может ли существующая строгая object-reference цепочка дать ID-B без нового hook.
+5. Если нет — описать один минимальный read-only diagnostic probe и запросить одобрение владельца **до кода**.
 
-1. На существующем HONOR 50 открыть CELIKOM → **Обновления** → **Проверить обновления** → **Скачать и установить**.
-2. Не устанавливать APK вручную, не удалять приложение и не очищать данные.
-3. После установки прислать свежий полный диагностический TXT.
+**Не просить владельца повторно проверять уже открытые ссылки. Не создавать сборку и не публиковать OTA сейчас.** Не менять ID-A, общие статусы, кнопки, аудио, strict join, API или админку. ID-B не найден как универсальный источник и не интегрирован.
 
-Фактическую версию телефона пока не знаем. Не считать OTA принятой до диагностики и проверки поведения. После диагностики продолжить A1-508: исследовать ID-B отдельно, не трогая ID-A. Полное ТЗ: [A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md).
+### Следующий результат от ассистента
+
+Короткий доказательный отчёт: причина смещения, точные callsites, какие object-reference связи уже есть, почему strict join не проходит, можно ли получить ID-B без нового hook; если нельзя — конкретный минимальный probe для согласования.
 
 ---
 
