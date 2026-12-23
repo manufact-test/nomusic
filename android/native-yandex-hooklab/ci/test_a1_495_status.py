@@ -126,6 +126,10 @@ label="TCA constructor candidate call")
                                             reconcileA1512LateIdBForLiveCurrentSource();
 """,label="A1-512 FileInfo issuer capture")
     text=replace_once(text,
+"""                output.write((currentPeriodSourceIdCoverageLine()+"\\n")
+                    .getBytes(StandardCharsets.UTF_8));
+""",label="A1-512 coverage summary export")
+    text=replace_once(text,
 """                writeA1512CriticalArchive(output);
 """,label="A1-512 critical archive export")
 
