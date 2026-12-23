@@ -1224,6 +1224,47 @@ final class NativeSourceBatchTrace {
 
 
     /**
+     * A1-513 ID-B read-only variant. It validates the historical setter tuple
+     * and the already-recorded child/descriptor/album references without
+     * requiring the legacy publisher-ID target flag.
+     */
+    synchronized String sourceSetterAlbumBridgeForA1513IdB(
+            long generation,Object track,Object source,Object childWrapper,Object descriptor,
+            Object childLinkAlbum,Object childAlbumOrToken,
+            Object expectedSetterWrapper,Object expectedSetterAlbum) {
+        Frame candidate=frame(generation);
+        if(candidate==null)return "A1513_IDB_SETTER_FRAME_UNAVAILABLE";
+        if(!candidate.successful)return "A1513_IDB_SETTER_NOT_SUCCESSFUL";
+        if(candidate.invalid)return "A1513_IDB_SETTER_FRAME_INVALID";
+        if(!hasExactSuccessfulTupleInSetterGeneration(generation,
+                expectedSetterWrapper,track,expectedSetterAlbum,source))
+            return "A1513_IDB_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
+        Object setterWrapper=candidate.setterWrapper==null?null:candidate.setterWrapper.get();
+        Object setterTrack=candidate.track==null?null:candidate.track.get();
+        Object setterAlbum=candidate.album==null?null:candidate.album.get();
+        Object setterSource=candidate.source==null?null:candidate.source.get();
+        if(setterWrapper!=expectedSetterWrapper||expectedSetterWrapper!=childWrapper
+                ||setterTrack!=track||setterAlbum!=expectedSetterAlbum||setterSource!=source)
+            return "A1513_IDB_SETTER_REFERENCE_MISMATCH";
+        if(childLinkAlbum==null||childLinkAlbum!=setterAlbum)
+            return "A1513_IDB_CHILD_LINK_ALBUM_NOT_EXACT";
+        if(childAlbumOrToken!=childWrapper&&childAlbumOrToken!=setterAlbum)
+            return "A1513_IDB_CHILD_ALBUM_TOKEN_NOT_EXACT";
+        if(candidate.sourceQualifiedChildCount!=1)
+            return "A1513_IDB_CHILD_SOURCE_NOT_UNIQUE";
+        if(candidate.sourceChildDescriptor!=descriptor||candidate.sourceChildDescriptorConflicted)
+            return "A1513_IDB_CHILD_DESCRIPTOR_NOT_EXACT";
+        if(!"SAME_REF".equals(candidate.childDescriptorWrapper))
+            return "A1513_IDB_CHILD_WRAPPER_REFERENCE_NOT_EXACT";
+        if(!"SAME_REF".equals(candidate.sourceChildLinkAlbum))
+            return "A1513_IDB_CHILD_LINK_ALBUM_REFERENCE_NOT_EXACT";
+        if(!"SAME_REF".equals(candidate.sourceChildInputAlbum)
+                &&!"WRAPPER_TOKEN_ONLY".equals(candidate.sourceChildInputAlbum))
+            return "A1513_IDB_CHILD_INPUT_ALBUM_REFERENCE_NOT_EXACT";
+        return "A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM";
+    }
+
+    /**
      * A1-513 ID-B read-only variant. It validates the exact historical setter
      * frame for this Source epoch; unlike the audio admission gate it does not
      * require the frame to be latest, identified, or a fixed allowlisted ID.
