@@ -527,7 +527,7 @@ final class NativeRendererStreamEvidence {
     }
     // BETA105: exact current-period Source identity only. Called from the
     // existing strict current PeriodID + SLOT_B renderer read; no new hook.
-    interface CurrentPeriodSourceProbe { void observe(Object period,Object source); }
+    interface CurrentPeriodSourceProbe { void observe(Object period,Object source,Object selectedMediaItem); }
     private CurrentPeriodSourceProbe currentPeriodSourceProbe;
     synchronized void setCurrentPeriodSourceProbe(CurrentPeriodSourceProbe probe) {
         currentPeriodSourceProbe=probe;
@@ -1651,9 +1651,10 @@ final class NativeRendererStreamEvidence {
         return fresh;
     }
 
-    private void observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {
+    private Object observeSelectedMediaItemSameRead(Object engine,Object holder,Object source) {
+        Object exactSelectedMediaItem=null;
         SelectedItemProbe probe=sampleSelectedSource(holder,source);
-        if(probe==null || engine==null)return;
+        if(probe==null || engine==null)return null;
         currentMediaItemSourceWitness=null;
         try {
             if(!selectedSourceMediaItemField.getDeclaringClass().isInstance(source))
@@ -1702,7 +1703,7 @@ final class NativeRendererStreamEvidence {
                     || selectedSourceMediaItemField.get(source)!=sourceItem
                     || liveQueueSlotMatches(engine,holder)!=1) {
                 selectedItemSlotChanged=inc(selectedItemSlotChanged);
-                return;
+                return null;
             }
             // A stable SLOT_B pointer is not enough if its period's
             // underlying source changes without changing the queue holder.
@@ -1717,9 +1718,10 @@ final class NativeRendererStreamEvidence {
             }
             if(exactPeriod==null || periodSourceField.get(exactPeriod)!=source) {
                 selectedItemSlotChanged=inc(selectedItemSlotChanged);
-                return;
+                return null;
             }
             probe.finalResult=true;
+            exactSelectedMediaItem=selected;
             if(selected==sourceItem) {
                 Object[] setter=exactOriginalSetterGenerationAtMode0(source);
                 if(setter!=null&&setter.length==5&&setter[3]==source
@@ -1759,6 +1761,7 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable ignored) {
             selectedItemUnavailable=inc(selectedItemUnavailable);
         }
+        return exactSelectedMediaItem;
     }
 
     synchronized void setCurrentPlaybackPeriodFields(
@@ -5035,10 +5038,11 @@ final class NativeRendererStreamEvidence {
                 // MediaItem, even when the independent late Flow/Album identity
                 // is unavailable. This NEVER promotes replacement eligibility,
                 // renderer ownership or selected track/edition proof.
+                Object selectedMediaItemSameRead=null;
                 if(activePeriodRead!=null
                         && activePeriodRead.readonlyCurrentSource!=null
                         && livePeriodSourceMatched>beforeSourceSame)
-                    observeSelectedMediaItemSameRead(
+                    selectedMediaItemSameRead=observeSelectedMediaItemSameRead(
                         live.engine.get(),live.holder.get(),
                         activePeriodRead.readonlyCurrentSource);
                 // BETA70: both creator and S08 observers consume the exact
@@ -5059,7 +5063,8 @@ final class NativeRendererStreamEvidence {
                         try {
                             currentPeriodSourceProbe.observe(
                                 activePeriodRead.readonlyCurrentPeriod,
-                                activePeriodRead.readonlyCurrentSource);
+                                activePeriodRead.readonlyCurrentSource,
+                                selectedMediaItemSameRead);
                         } catch(Throwable ignored) { }
                     }
                     Object creatorTrack=null,creatorAlbum=null;
