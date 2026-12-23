@@ -118,6 +118,46 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static long currentPeriodSourceIdMediaItemUnavailable;
     private static long currentPeriodSourceIdMediaItemMismatch;
     private static long currentPeriodSourceIdMetadataUnavailable;
+    // A1-512 critical owner-only archive survives the bounded session's
+    // middle-tail truncation. It contains only the capped ID-B join and
+    // exact FileInfo/TCA candidate records; no new runtime hook is added.
+    private static final Object A1_512_CRITICAL_ARCHIVE_LOCK = new Object();
+    private static final ArrayList<String> A1_512_CRITICAL_ARCHIVE = new ArrayList<>();
+    private static final int MAX_A1_512_CRITICAL_ARCHIVE_EVENTS = 576;
+    private static long a1_512CriticalArchiveDropped;
+
+    private static void archiveA1512CriticalEvent(String line) {
+        if(line==null)return;
+        synchronized(A1_512_CRITICAL_ARCHIVE_LOCK) {
+            if(A1_512_CRITICAL_ARCHIVE.size()>=MAX_A1_512_CRITICAL_ARCHIVE_EVENTS) {
+                a1_512CriticalArchiveDropped++;
+                return;
+            }
+            A1_512_CRITICAL_ARCHIVE.add(line);
+        }
+    }
+
+    private static boolean isA1512CriticalCandidateSource(String source) {
+        return "FILEINFO_API_ARGUMENT".equals(source)
+            ||"FILEINFO_RESPONSE_URL".equals(source)
+            ||"TCA_CREATOR_CONSTRUCTOR_KEY".equals(source)
+            ||"ORIGINAL_TRACK_SOURCE_CREATOR_ID".equals(source);
+    }
+
+    private static void writeA1512CriticalArchive(OutputStream output) throws IOException {
+        final String[] lines;
+        final long dropped;
+        synchronized(A1_512_CRITICAL_ARCHIVE_LOCK) {
+            lines=A1_512_CRITICAL_ARCHIVE.toArray(new String[0]);
+            dropped=a1_512CriticalArchiveDropped;
+        }
+        output.write(("event=A1_512_CRITICAL_ARCHIVE;origin=IDB;error=BEGIN;events="
+            +lines.length+";dropped="+dropped+"\n").getBytes(StandardCharsets.UTF_8));
+        for(String line:lines)
+            output.write((line+";archive_copy=YES\n").getBytes(StandardCharsets.UTF_8));
+        output.write(("event=A1_512_CRITICAL_ARCHIVE;origin=IDB;error=END;events="
+            +lines.length+";dropped="+dropped+"\n").getBytes(StandardCharsets.UTF_8));
+    }
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -11115,6 +11155,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";title="+titleToken
             +";artist="+artistToken
             +";album="+albumToken;
+        if(isA1512CriticalCandidateSource(source))archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
     }
@@ -11262,6 +11303,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";snapshot_title="+snapshotTitleToken
             +";snapshot_artist="+snapshotArtistToken
             +";snapshot_album="+snapshotAlbumToken;
+        archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
     }
@@ -13618,6 +13660,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 MAINLINE_DIAGNOSTIC_SESSION.writeTo(output,"MAIN");
                 output.write((currentPeriodSourceIdCoverageLine()+"\n")
                     .getBytes(StandardCharsets.UTF_8));
+                writeA1512CriticalArchive(output);
                 NativeA1481ForensicJournal.export(context,output);
                 output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
                     + "error=BEGIN;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));

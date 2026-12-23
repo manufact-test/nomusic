@@ -13,7 +13,7 @@ import java.util.Map;
  * The audio path only appends finite diagnostic lines to memory. It never
  * opens, rotates, flushes or waits for a file. Export is the only I/O point.
  * The retained session consists of its first 32 KiB and its most recent
- * 480 KiB, with an explicit gap record whenever old tail lines are discarded.
+ * 224 KiB, with an explicit gap record whenever old tail lines are discarded.
  */
 final class DiagnosticSessionBuffer {
     static final int SESSION_CAP_BYTES = 512 * 1024;
@@ -215,13 +215,6 @@ final class DiagnosticSessionBuffer {
                 || line.startsWith("event=FATAL_")
                 || line.startsWith("event=APP_LIFECYCLE;")
                 || line.contains(";stage=PROCESS_RESTART;"))
-            return true;
-        if (line.startsWith("event=A1_CURRENT_PERIOD_TRACK_ID_JOIN;")) return true;
-        if (line.startsWith("event=A1_PUBLIC_TRACK_ID_CANDIDATE;")
-                && (line.contains(";source=FILEINFO_API_ARGUMENT;")
-                    || line.contains(";source=FILEINFO_RESPONSE_URL;")
-                    || line.contains(";source=TCA_CREATOR_CONSTRUCTOR_KEY;")
-                    || line.contains(";source=ORIGINAL_TRACK_SOURCE_CREATOR_ID;")))
             return true;
         if (line.startsWith("event=CUSTOMER_PUBLISHER_TRANSPORT;")
                 || line.startsWith("event=MAINLINE_OWNER_AUTO_START;")
