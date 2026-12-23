@@ -17,7 +17,7 @@ The next push is intentionally marked `[build-only-a1-497]`: it requests one own
 **A1-512 read-only ID-B diagnostic implementation is now in `main`.** It deliberately does not backfill or mutate the existing setter frame and does not change `StageBAudioEvidence`, `NativeSourceBatchTrace`, ID-A, Player/audio, FileInfo strict join, admin, API or UI.
 
 - A FileInfo ID is retained only from the existing `ORIGINAL_FILEINFO_API` callback.
-- ID-B is confirmed only when that ID equals the creator key on the exact current Period → Source → Track → Wrapper → Album chain, and the same Source is proven to own the current MediaItem through object-reference equality and matching setter epoch.
+- ID-B is taken from the public creator key on the exact current Period → Source → Track → Wrapper → Album chain, and the same Source must be proven to own the current MediaItem through object-reference equality and matching setter epoch. The FileInfo API ID is recorded separately as corroboration (exact match, mismatch or unavailable); it does not gate an otherwise exact Track/MediaItem ID-B proof.
 - The resulting ID-B proof is stored in a separate bounded A1-512 journal. The actual setter ID remains independently reported as present or unavailable; no ID is written into the setter.
 - Title, artist and album are read from the exact linked MediaItem. The unrelated global customer-song snapshot is retained only as a separate observation.
 - The diagnostic export contains a bounded critical archive of FileInfo candidates, exact ID-B joins and current Period join events, with explicit event and drop counts.

@@ -27,7 +27,7 @@
 ### A1-512 — текущий этап ID-B
 
 - 100.12 / `24025640` остаётся установленной на HONOR 50.
-- В `main` реализован отдельный read-only ID-B join: оригинальный FileInfo API ID должен совпасть с creator key конкретного Track, а Current Period, Source, Track, Wrapper, Album и MediaItem должны быть подтверждены точными object references и совпадающим setter epoch.
+- В `main` реализован отдельный read-only ID-B join: публичный creator key берётся из конкретного Track, а Current Period, Source, Track, Wrapper, Album и MediaItem подтверждаются точными object references и совпадающим setter epoch. FileInfo API ID записывается отдельно как corroboration (match / mismatch / unavailable), но не блокирует точный ID-B.
 - Title / Artist / Album берутся из того же точного MediaItem. Глобальный snapshot остаётся отдельной диагностической записью.
 - Setter frame не изменяется и не получает задним числом ID. ID-A, `StageBAudioEvidence`, `NativeSourceBatchTrace`, audio/Player, FileInfo strict join, общие статусы, UI и admin не затрагивались.
 - В экспорт добавлен отдельный bounded critical archive для FileInfo candidates и ID-B joins, чтобы важные события не терялись вместе с bounded session buffer.
