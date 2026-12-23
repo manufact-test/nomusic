@@ -10,7 +10,7 @@
 
 ## 1. Текущая точка и исходные документы
 
-- HEAD `main` на момент этого handoff: `2141a1620bfe6936f2a942790ae44906b60574ee`.
+- HEAD `main` перед добавлением A1-513 documentation-only commits: `2141a1620bfe6936f2a942790ae44906b60574ee`. Этот SHA — историческая точка фиксации диагностики, не текущий HEAD.
 - Product source опубликованной 100.13: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`.
 - Сравнение product source с текущим HEAD: 15 последующих коммитов; изменены release metadata/selectors, maintenance script и документация. Product source после 100.13 не менялся.
 - Public Stable 100.13 / `24025641`: signed build [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255), SHA-256 `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; independent verification [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871), Floki stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968), protected owner approval [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923), root publication [51420487882](https://github.com/manufact-test/nomusic/actions/runs/51420487882), cleanup [51421445703](https://github.com/manufact-test/nomusic/actions/runs/51421445703) — все SUCCESS.
