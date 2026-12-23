@@ -160,6 +160,7 @@ Dedicated source-validation run: `51332845750` — **SUCCESS**.
 - Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`.
 - Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
 - Public Stable is now **100.12 / 24025640**. The previous HONOR 50 installation remains 100.11 until the owner performs the in-app OTA.
+- Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — **SUCCESS**; `.github/deploy/floki-maintenance-request.sh` restored to safe no-op in commit `17f705a057045bba7bf2adceb73f9da78960a56d`. No pending root operation.
 
 ### Следующий шаг — HONOR 50 runtime QA
 

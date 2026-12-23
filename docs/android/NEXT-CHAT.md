@@ -18,6 +18,7 @@
 - Isolated Floki CI stage [51349427596](https://github.com/manufact-test/nomusic/actions/runs/51349427596) — **SUCCESS**.
 - Protected owner approval [51349643309](https://github.com/manufact-test/nomusic/actions/runs/51349643309) — **SUCCESS**; reviewer `manufact-test`, environment `android-stable-production`.
 - Floki root publication [51351663141](https://github.com/manufact-test/nomusic/actions/runs/51351663141) — **SUCCESS**. Root reverified the private HTTPS receipt, independently checked the real GitHub deployment approval, published the immutable APK, generic APK and stable feed, verified the public HTTPS bytes and restored the active root timer.
+- Post-publication cleanup [51352527761](https://github.com/manufact-test/nomusic/actions/runs/51352527761) — **SUCCESS**; `.github/deploy/floki-maintenance-request.sh` restored to safe no-op in commit `17f705a057045bba7bf2adceb73f9da78960a56d`. No pending root operation.
 - Public manifest: `https://celikom.com/updates/android/a1-stable.json`.
 - Immutable APK: `https://celikom.com/releases/android/a1/24025640-a632e56bc48ff298d10232e7998f544bc0c1aeb50be0178c2975a251b3d01aa3.apk`.
 - Generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
