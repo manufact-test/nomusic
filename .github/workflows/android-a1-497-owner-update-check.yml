@@ -1,4 +1,4 @@
-name: CELIKOM A1-545 ID-B 100.25 source-only checks (no APK)
+name: CELIKOM A1-545 ID-B 100.26 source-only checks (no APK)
 on:
   push:
     branches:
@@ -99,10 +99,10 @@ jobs:
         with:
           node-version: '24'
       - uses: android-actions/setup-android@v4
-      - name: Rehearse exact main 100.25 prebuild gate (no APK)
+      - name: Rehearse exact main 100.26 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025653'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025654'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)
