@@ -28,3 +28,28 @@ hash/PE checks, then existing protected publish with exact owner bytes. Owner's
 only external step is approval in GitHub; then observe same run HTTPS and serve
 normal in-app update. Website version follows accepted public feed automatically.
 No claim of owner installed acceptance until he checks.97. Record release below.
+
+## Exact-source candidate verification
+
+Source d3dfc3cca57f8f946ea479158d47218ab11aa3fc. Required checks ALL SUCCESS:
+general CI51662608288, integration51662608377 (659 W15 /39Supervisor, zero
+warnings/errors), x6451662608292, Yandex.12951662608381/.13051662608250/
+.13251662608233, publisher static51662608287. Owner51662608537 SUCCESS.
+Local33release-contract tests, lint, foundation validation, security build PASS.
+Incidental Android A1-513 job51662608380 failed in setup-java before compilation;
+Android source/logic was not edited or published by this Windows task.
+
+Independently downloaded transfer artifact17799067832; outerSHA
+ af24953f1c451e63473a4cc5a1a6a37e62b2f11ef023e7c93975bc3d9d87d7df.
+Single outer/six-file inner allowlist, fixed public pin/bothP256 signatures,
+PE.97 identity and complete package size/hash PASS. Installer85,166,440bytes,
+SHA59b898ada6a3867d2c586b8aa7f09581931f9aacff939049cc2cf47b3b6de89d.
+Inner transferSHA625ae1d959a7c1a646e8e24e93928a9cb0cc5999092077145423ba3c5d76e592.
+Nativehost+renderer match.96 exactly; no audio runtime changes.
+
+Protected.97 dispatch pins final source/owner/artifact digest, successful required
+checks and unchanged Windows tree/release machinery. Existing production review
+remains. After approval observe SAME release run publicHTTPS/fullEXE success;
+ordinary in-app.96->.97. Website labels follow accepted public feed viaW224.
+Backend/support admin need NO redeployment. No synthetic production support
+messages/accounts created. Owner installed visual/support acceptance still pending.
