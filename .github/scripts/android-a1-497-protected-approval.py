@@ -58,9 +58,12 @@ def api(path,token,method="GET",value=None):
             "X-GitHub-Api-Version":"2022-11-28",
             "User-Agent":"CELIKOM-A1-Owner-Approved-Release",
             **({"Content-Type":"application/json"} if payload is not None else {})})
+    # Compare responses include a bounded files summary; keep the tighter
+    # 150 KB cap for every other endpoint, and allow up to 2 MB only here.
+    limit=2_000_000 if "/compare/" in path else 150_000
     with urllib.request.urlopen(req,timeout=45) as response:
-        raw=response.read(150_001)
-        check(len(raw)<150_000,"API_OVERSIZE")
+        raw=response.read(limit+1)
+        check(len(raw)<limit,"API_OVERSIZE")
         return json.loads(raw)
 
 def is_ancestor(base,head,token):
