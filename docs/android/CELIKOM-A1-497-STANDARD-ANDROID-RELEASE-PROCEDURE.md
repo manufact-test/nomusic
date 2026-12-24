@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.17 / versionCode 24025645 — 24.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.18 / versionCode 24025646 — 24.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -159,3 +159,10 @@
 - Публичные HTTPS: `https://celikom.com/updates/android/a1-stable.json` и immutable `https://celikom.com/releases/android/a1/24025645-3fc7f32e75ce04b7daced420fd9893215d08fa8ad9860dda1cbf85eef887c757.apk`.
 - **HONOR 50 пока только подтверждённая 100.16.** 100.17 OTA и runtime ID-B ждут диагностику телефона. Подробнее: [A1-524](CELIKOM-A1-524-10017-PUBLISHED-OTA-AND-IDB-HONOR50-HANDOFF-20261224.md).
 
+
+## Последний подтверждённый выпуск — CELIKOM 100.18 / 24025646
+
+- A1-525 read-only ID-B factory-reference diagnostic. Signed source `34eb4008fff9ac29374d060dc1309e03f660e3b7`, owner build [51571808859](https://github.com/manufact-test/nomusic/actions/runs/51571808859) SUCCESS, exact verified [51573171157](https://github.com/manufact-test/nomusic/actions/runs/51573171157) SUCCESS, isolated Floki CI stage [51573307362](https://github.com/manufact-test/nomusic/actions/runs/51573307362) SUCCESS.
+- Protected owner approval [51573464874](https://github.com/manufact-test/nomusic/actions/runs/51573464874) SUCCESS; root import/publication/HTTPS SHA+size [51576155501](https://github.com/manufact-test/nomusic/actions/runs/51576155501) SUCCESS; mandatory maintenance no-op [51576828664](https://github.com/manufact-test/nomusic/actions/runs/51576828664) SUCCESS, no pending root operation, timer active.
+- APK SHA256 `08009250c902a5047e4bf6cc50a2fc16a7ecd5b1825a683c88e16685ab58363b`, 72 568 870 bytes, persistent owner signer unchanged, `UPDATE_EXISTING`. Stable manifest `https://celikom.com/updates/android/a1-stable.json`; immutable `https://celikom.com/releases/android/a1/24025646-08009250c902a5047e4bf6cc50a2fc16a7ecd5b1825a683c88e16685ab58363b.apk`.
+- **HONOR 50 OTA runtime acceptance PENDING:** last proven device version 100.17 / 24025645. Full release handoff: [A1-528](CELIKOM-A1-528-10018-PUBLISHED-OTA-AND-IDB-FACTORY-PROBE-HONOR50-HANDOFF-20261224.md).
