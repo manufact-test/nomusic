@@ -1318,9 +1318,12 @@ final class StageBAudioEvidence {
             // All exact Period/Source/Child/descriptor/DataSource gates above hold.
             ||A1530IdBSessionAudit.signedSourceFactoryBranchesExact(
                 childFactory,outerFactory,nested[0])
-            // A1-537 ID-B only: the exact Source/Period/Child/selected Of6,
-            // descriptor, DataSource and issuer gates above are already met.
-            // Two signed branches are independent; never fake object equality.
+            // A1-537/A1-542 ID-B only: exact Source/Period/Child/selected Of6,
+            // descriptor and DataSource gates above have already passed.
+            // A1-542 additionally attests unique inherited CC2$a or exact
+            // concrete u24 -> t24 -> Retry typed members; never accepts an
+            // absent/ambiguous field or a neighboring nested Factory.
+            // Issuer is independently fail-closed in the witness resolution.
             ||A1530IdBSessionAudit.signedSourceLockedIndependentBranchesExact(
                 childFactory,outerFactory,nested[0]);
         // A1-530: bounded observation of every already-qualified factory

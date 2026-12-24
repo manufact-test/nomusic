@@ -46,6 +46,7 @@ final class A1530IdBSessionAudit {
         String sourceTrackStatus = "NOT_REACHED", sourceTrackId = "NONE";
         String sourceTrackTitle = "NONE", sourceTrackArtist = "NONE", sourceTrackAlbum = "NONE";
         String sourceArtistShape = "NOT_REACHED", sourceIdMatches = "UNKNOWN";
+        String sourceArtistFirstType = "NOT_REACHED", sourceArtistFirstFields = "NOT_REACHED";
         String selectedDataSource = "NONE", selectedDataSourceStatus = "NOT_REACHED";
         Frame(Object p, Object s, long e) {
             period = token(p); source = token(s); epoch = e;
@@ -87,12 +88,21 @@ final class A1530IdBSessionAudit {
                 + ";a1537_source_track_album=" + sourceTrackAlbum
                 + ";a1537_source_artist_shape=" + sourceArtistShape
                 + ";a1537_source_id_matches_creator_setter=" + sourceIdMatches
+                + ";a1542_source_artist_first_type=" + sourceArtistFirstType
+                + ";a1542_source_artist_first_fields=" + sourceArtistFirstFields
+                + ";a1542_original_title_vs_display=" + originalTitleDisplayRelation()
                 + ";snapshot_title=" + snapshotTitle
                 + ";snapshot_artist=" + snapshotArtist
                 + ";snapshot_album=" + snapshotAlbum
                 + ";metadata_relation=" + metadataRelation()
                 + ";metadata_proof=UNATTRIBUTED_UNTIL_FULL_IDB_GATE"
                 + ";thread=OTHER";
+        }
+        String originalTitleDisplayRelation() {
+            if ("NONE".equals(sourceTrackTitle)||"NONE".equals(snapshotTitle))
+                return "UNKNOWN_NOT_PROOF";
+            return sourceTrackTitle.equals(snapshotTitle)
+                ? "TITLE_MATCH_NOT_PROOF" : "TITLE_DIFFERS_NOT_PROOF";
         }
         String metadataRelation() {
             if ("NONE".equals(selectedTitle) || "NONE".equals(selectedArtist)
@@ -213,6 +223,17 @@ final class A1530IdBSessionAudit {
             FAILURES.remove(FAILURES.keySet().iterator().next());
     }
 
+    /** A1-542: bounded signed artist-list shape; records NO object values. */
+    private static Object firstSignedArtist(Object track) {
+        if(track==null)return null;
+        try {
+            Object list=declaredFieldValue(track,"continue",java.util.List.class);
+            if(!(list instanceof java.util.List))return null;
+            java.util.List<?> artists=(java.util.List<?>)list;
+            return artists.isEmpty()?null:artists.get(0);
+        }catch(Throwable failure){return null;}
+    }
+
     /** Exact original creator objects: field names/types/nullness only. */
     static synchronized void observeTrackShape(Object period,Object source,long epoch,
             Object track,Object album) {
@@ -227,6 +248,11 @@ final class A1530IdBSessionAudit {
             f.sourceTrackArtist=label(original.artist);
             f.sourceTrackAlbum=label(original.album);
             f.sourceArtistShape=word(original.artistShape);
+            Object firstArtist=firstSignedArtist(track);
+            f.sourceArtistFirstType=name(firstArtist);
+            String firstShape=fieldShape(firstArtist);
+            f.sourceArtistFirstFields=firstShape.length()>320
+                ?firstShape.substring(0,320)+"_TRUNCATED":firstShape;
             f.sourceIdMatches=(original.id!=null&&original.id.equals(f.candidate)
                 &&original.id.equals(f.setter))?"YES":"NO";
         }
@@ -435,6 +461,8 @@ final class A1530IdBSessionAudit {
             +";a1535_child_delegate_runtime="+name(delegate)
             +";a1537_child_typed_field_state="+word(childState.status)
             +";a1537_child_retry_field_state="+word(retryState.status)
+            +";a1542_child_t24_field_state="+word(exactTypedState(child,delegateClass).status)
+            +";a1542_child_factory_fields="+word(fieldShape(child))
             +";a1535_delegate_retry="+yes(upstreamOk)
             +";a1535_delegate_retry_runtime="+name(upstream)
             +";a1535_outer_nested_same="+yes(openedOk)
@@ -510,6 +538,25 @@ final class A1530IdBSessionAudit {
                 "default","finally","continue","d","finally","finally");
         }catch(Throwable failure){return trackUnavailable("SIGNED_ORIGINAL_TRACK_CLASSES_UNAVAILABLE");}
     }
+    /** Reads only the signed artist-name field on its signed inheritance chain. */
+    private static Object exactSignedArtistName(Object artist,Class<?> signedArtist,String fieldName)
+            throws ReflectiveOperationException {
+        if(artist==null||signedArtist==null||!signedArtist.isInstance(artist)
+                ||artist.getClass().getClassLoader()!=signedArtist.getClassLoader())return null;
+        Field unique=null;
+        for(Class<?> c=artist.getClass();c!=null;c=c.getSuperclass()){
+            try {
+                Field f=c.getDeclaredField(fieldName);
+                if(f.getType()!=String.class||Modifier.isStatic(f.getModifiers())
+                        ||f.isSynthetic()||unique!=null)return null;
+                unique=f;
+            }catch(NoSuchFieldException absent){/* only exact signed field name */}
+            if(c==signedArtist)break;
+        }
+        if(unique==null)return null;
+        unique.setAccessible(true);
+        return unique.get(artist);
+    }
     static SignedOriginalTrackMetadata typedSignedOriginalTrackMetadata(
         Object track,Object album,Class<?> trackClass,Class<?> albumClass,Class<?> artistClass,
         String idField,String titleField,String artistsField,String trackAlbumField,
@@ -531,16 +578,19 @@ final class A1530IdBSessionAudit {
                 if(!list.isEmpty()&&list.size()<=8){
                     StringBuilder names=new StringBuilder();boolean valid=true;
                     for(Object part:list){
-                        if(part==null||part.getClass()!=artistClass){valid=false;break;}
-                        Object name=declaredFieldValue(part,artistNameField,String.class);
+                        if(part==null||!artistClass.isInstance(part)
+                                ||part.getClass().getClassLoader()!=artistClass.getClassLoader()){
+                            valid=false;shape="ARTIST_ITEM_NOT_SIGNED_TYPE";break;
+                        }
+                        Object name=exactSignedArtistName(part,artistClass,artistNameField);
                         if(!(name instanceof String)||((String)name).trim().isEmpty()){
-                            valid=false;break;
+                            valid=false;shape="SIGNED_ARTIST_NAME_UNAVAILABLE";break;
                         }
                         if(names.length()>0)names.append(", ");
                         names.append((String)name);
                     }
                     if(valid)artist=names.toString();
-                    shape=valid?"SIGNED_ARTIST_LIST_"+list.size():"ARTIST_LIST_TYPE_OR_NAME_INVALID";
+                    if(valid)shape="SIGNED_ARTIST_LIST_"+list.size();
                 }else shape=list.isEmpty()?"ARTIST_LIST_EMPTY":"ARTIST_LIST_OVER_LIMIT";
             }else shape="ARTIST_LIST_UNAVAILABLE";
             String i=id instanceof String?(String)id:null;
@@ -562,11 +612,15 @@ final class A1530IdBSessionAudit {
     private static TypedState exactTypedState(Object owner,Class<?> fieldType){
         if(owner==null||fieldType==null)return new TypedState("MISSING_OBJECT",null);
         Field unique=null;
-        for(Field f:owner.getClass().getDeclaredFields()){
-            if(Modifier.isStatic(f.getModifiers())||f.isSynthetic()
-                ||f.getType()!=fieldType)continue;
-            if(unique!=null)return new TypedState("AMBIGUOUS_TYPED_FIELDS",null);
-            unique=f;
+        // Scan signed inheritance, never arbitrary object graphs. Two candidates
+        // anywhere in the class chain are ambiguous and fail closed.
+        for(Class<?> c=owner.getClass();c!=null&&c!=Object.class;c=c.getSuperclass()){
+            for(Field f:c.getDeclaredFields()){
+                if(Modifier.isStatic(f.getModifiers())||f.isSynthetic()
+                    ||f.getType()!=fieldType)continue;
+                if(unique!=null)return new TypedState("AMBIGUOUS_TYPED_FIELDS",null);
+                unique=f;
+            }
         }
         if(unique==null)return new TypedState("NO_TYPED_FIELD",null);
         try{
@@ -602,13 +656,30 @@ final class A1530IdBSessionAudit {
             ||nested.getClass()!=retryClass||!contract.isInstance(child)
             ||!contract.isInstance(outer)||!contract.isInstance(nested))return false;
         TypedState childRef=exactTypedState(child,contract);
+        TypedState concreteRef=exactTypedState(child,delegateClass);
+        Object delegate=null;
         if("EXACT_TYPED_SET".equals(childRef.status)){
-            if(childRef.value.getClass()!=delegateClass||!contract.isInstance(childRef.value))
-                return false;
-            TypedState upstream=exactTypedState(childRef.value,retryClass);
+            // Exactly one witnessed path. Never silently pick among two fields.
+            if(!"NO_TYPED_FIELD".equals(concreteRef.status))return false;
+            delegate=childRef.value;
+        }else if("EXACT_TYPED_NULL".equals(childRef.status)){
+            // The documented null-only independent branch is still permitted,
+            // but another concrete member, if present, MUST be attested below.
+            if("EXACT_TYPED_SET".equals(concreteRef.status))delegate=concreteRef.value;
+            else if(!"NO_TYPED_FIELD".equals(concreteRef.status))return false;
+        }else if("NO_TYPED_FIELD".equals(childRef.status)){
+            // A1-542: signed u24 may own t24 directly rather than declaring a
+            // CC2$a field. Accept only the unique EXACT t24 -> Retry typed path.
+            if(!"EXACT_TYPED_SET".equals(concreteRef.status))return false;
+            delegate=concreteRef.value;
+        }else return false; // unreadable, ambiguous or missing object
+        if(delegate!=null){
+            if(delegate.getClass()!=delegateClass||!contract.isInstance(delegate))return false;
+            TypedState upstream=exactTypedState(delegate,retryClass);
             if(!"EXACT_TYPED_SET".equals(upstream.status)
-                ||!contract.isInstance(upstream.value))return false;
-        }else if(!"EXACT_TYPED_NULL".equals(childRef.status))return false;
+                ||upstream.value==null||!contract.isInstance(upstream.value)
+                ||upstream.value.getClass()!=retryClass)return false;
+        }
         TypedState opened=exactTypedState(outer,contract);
         if(!"EXACT_TYPED_SET".equals(opened.status)||opened.value!=nested)return false;
         TypedState target=exactTypedState(nested,contract);
@@ -678,7 +749,19 @@ final class A1530IdBSessionAudit {
                 copy.add("event=A1_530_IDB_GATE_HISTOGRAM;gate=" + failure.getKey()
                     + ";calls=" + failure.getValue() + ";thread=OTHER");
             for (String child : CHILD_EVIDENCE.values()) copy.add(child);
-            for (Frame f : FRAMES.values()) { copy.add(f.result()); copy.add(f.graph()); }
+            Frame preceding=null;
+            for (Frame f : FRAMES.values()) {
+                // A1-542: transition lag witness only. NEVER used for ID-B acceptance.
+                String previous="UNKNOWN_NOT_PROOF";
+                if(preceding!=null && preceding.epoch!=f.epoch
+                        &&!"NONE".equals(preceding.sourceTrackTitle)
+                        &&!"NONE".equals(f.snapshotTitle))
+                    previous=preceding.sourceTrackTitle.equals(f.snapshotTitle)
+                        ?"YES_NOT_PROOF":"NO_NOT_PROOF";
+                copy.add(f.result()+";a1542_display_matches_previous_source_title="+previous);
+                copy.add(f.graph());
+                preceding=f;
+            }
             copy.add("event=A1_530_IDB_AUDIT_SECTION;origin=OWNER_EXPORT;status=END;thread=OTHER");
         }
         for (String line : copy) out.write((line + "\n").getBytes(StandardCharsets.UTF_8));

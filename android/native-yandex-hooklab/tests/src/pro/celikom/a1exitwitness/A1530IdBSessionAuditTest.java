@@ -31,7 +31,17 @@ public final class A1530IdBSessionAuditTest {
         AmbiguousChild(SignedContract d) { first=d;second=d; }
     }
     // Synthetic field names replace signed DEX keywords in test-only classes.
-    static final class SourceArtist { final String name; SourceArtist(String n){name=n;} }
+    static class SourceArtist { final String name; SourceArtist(String n){name=n;} }
+    static final class DerivedSourceArtist extends SourceArtist { DerivedSourceArtist(String n){super(n);} }
+    static class InheritedContractSlot { final SignedContract delegate;
+        InheritedContractSlot(SignedContract d){delegate=d;} }
+    static final class InheritedSignedChild extends InheritedContractSlot implements SignedContract {
+        InheritedSignedChild(SignedContract d){super(d);} }
+    static final class DirectT24SignedChild implements SignedContract {
+        final SignedDelegate direct; DirectT24SignedChild(SignedDelegate d){direct=d;} }
+    static final class AmbiguousDirectT24SignedChild implements SignedContract {
+        final SignedDelegate direct1,direct2;
+        AmbiguousDirectT24SignedChild(SignedDelegate d){direct1=d;direct2=d;} }
     static final class SourceAlbum { final String title; SourceAlbum(String t){title=t;} }
     static final class SourceTrack {
         final String id,title;
@@ -50,6 +60,11 @@ public final class A1530IdBSessionAuditTest {
     static boolean sourceLocked(Object child,Object outer,Object nested){
         return A1530IdBSessionAudit.typedSourceLockedIndependentBranchesExact(
             child,outer,nested,SignedContract.class,SignedChild.class,SignedDelegate.class,
+            SignedRetry.class,SignedOuter.class,SignedTarget.class);
+    }
+    static boolean sourceLockedConcrete(Object child,Class<?> exactChildClass,Object outer,Object nested){
+        return A1530IdBSessionAudit.typedSourceLockedIndependentBranchesExact(
+            child,outer,nested,SignedContract.class,exactChildClass,SignedDelegate.class,
             SignedRetry.class,SignedOuter.class,SignedTarget.class);
     }
     static boolean proof(Object child,Object outer,Object nested){
@@ -124,6 +139,12 @@ public final class A1530IdBSessionAuditTest {
         check(original.full()&&original.matches("123456789","123456789"),
             "signed original source track, setter and creator must match");
         check("First, Second".equals(original.artist),"signed Artist list");
+        check(original(new SourceTrack("123456789","Exact song",
+            java.util.Arrays.asList(new DerivedSourceArtist("Derived")),sourceAlbum),sourceAlbum).full(),
+            "signed Artist subclass with exact inherited name is authentic");
+        check(!original(new SourceTrack("123456789","Exact song",
+            java.util.Arrays.asList((SourceArtist)null),sourceAlbum),sourceAlbum).full(),
+            "null signed artist never completes");
         check(!original.matches("0000","123456789"),"wrong neighboring track ID rejected");
         check(!original(sourceTrack,new SourceAlbum("Another album")).full(),
             "foreign album reference rejected");
@@ -145,6 +166,25 @@ public final class A1530IdBSessionAuditTest {
             "old strict signed branch validator remains unchanged");
         check(!sourceLocked(nullableChild,signedOuter,childPath),
             "neighbor nested factory must not match");
+        SignedDelegate exactDirectDelegate=new SignedDelegate(childPath);
+        check(sourceLockedConcrete(new DirectT24SignedChild(exactDirectDelegate),
+            DirectT24SignedChild.class,signedOuter,openedPath),
+            "A1-542 exact concrete signed delegate -> retry branch");
+        check(sourceLockedConcrete(new InheritedSignedChild(exactDirectDelegate),
+            InheritedSignedChild.class,signedOuter,openedPath),
+            "A1-542 exact inherited CC2$a-like field is allowed");
+        check(!sourceLockedConcrete(new DirectT24SignedChild(null),
+            DirectT24SignedChild.class,signedOuter,openedPath),
+            "A1-542 missing concrete delegate never grants ID-B");
+        check(!sourceLockedConcrete(new DirectT24SignedChild(exactDirectDelegate),
+            DirectT24SignedChild.class,signedOuter,childPath),
+            "A1-542 prefetched same-type nested factory is rejected");
+        check(!sourceLockedConcrete(new AmbiguousDirectT24SignedChild(exactDirectDelegate),
+            AmbiguousDirectT24SignedChild.class,signedOuter,openedPath),
+            "A1-542 two candidate delegate fields are ambiguous");
+        check(!sourceLockedConcrete(new InheritedSignedChild(new SignedTarget()),
+            InheritedSignedChild.class,signedOuter,openedPath),
+            "A1-542 inherited unexpected signed target is rejected");
         check(!sourceLocked(new SignedChild(new SignedTarget()),signedOuter,openedPath),
             "wrong non-null delegate type rejected");
         check(!sourceLocked(new AmbiguousChild(null),signedOuter,openedPath),
@@ -163,6 +203,19 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("a1537_source_track_status="),"signed Track status exported");
         check(txt.contains("a1537_source_id_matches_creator_setter="),
             "original Track vs creator/setter compare exported");
+        A1530IdBSessionAudit.observeTrackShape(period,source,5,sourceTrack,sourceAlbum);
+        ByteArrayOutputStream a1542=new ByteArrayOutputStream();
+        A1530IdBSessionAudit.writeTo(a1542);
+        String diagnostic=a1542.toString("UTF-8");
+        check(diagnostic.contains("a1542_source_artist_first_type="),
+            "A1-542 bounded signed artist runtime class exported");
+        check(diagnostic.contains("a1542_child_t24_field_state="),
+            "A1-542 exact concrete signed delegate state exported");
+        check(diagnostic.contains("a1542_original_title_vs_display="),
+            "A1-542 source-title vs display is not acceptance proof");
+        check(diagnostic.contains("a1542_display_matches_previous_source_title="),
+            "A1-542 previous-source title lag is observable but never accepted");
+        System.out.println("A1_542_CONCRETE_SIGNED_FACTORY_ARTIST_HIERARCHY_TRANSITION_AUDIT_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_537_SOURCE_LOCKED_FACTORY_ORIGINAL_TRACK_IDB_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_535_COMPREHENSIVE_IDB_READONLY_JVM_PASS");
         System.out.println("A1_532_SIGNED_BRANCH_FACTORY_AND_METADATA_FAIL_CLOSED_JVM_PASS");
