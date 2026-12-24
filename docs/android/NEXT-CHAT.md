@@ -1,3 +1,16 @@
+## TOP / 24.12.2026 — A1-516 ID-B SOURCE-ONLY DIAGNOSTIC PREPARED; NO APK / NO OTA APPROVAL
+
+- **HONOR 50 установил 100.14 / `24025642`**, свежий TXT `CELIKOM-A1-Diagnostics-1798097814847.txt` подтвердил first launch after update. До этого подтверждения предыдущие блоки ниже считали установку ожидаемой — теперь они исторические.
+- Результат диагностики A1-513: `join_attempts=105`, `exact_chains=0`, `complete_successes=0`; нет доказанного ID-B для title/artist/album. В read-only callback наблюдались выбранные MediaItem, но `CHILD_CALL_PROOF` без точного свидетельства и ранний `PREPARED_PERIOD` без DataSource. Критический архив: 289 records / dropped 0.
+- **Текущий source-only fix A1-516 в `main`:** `431c096845fc0012da24d179e119c38cf80dbb65` + защитная правка golden test `590629d75cd6c3bfb30d72393b125428b86d37e7`. Две read-only диагностики: подробный `A1_513_IDB_CHILD_CALL_PROOF.reason` и `A1_516_IDB_SELECTED_READ_DATASOURCE` при точном current Period/SLOT_B + выбранном MediaItem после открытия Source. JVM-тесты для позднего exact DataSource и fail-closed соседних Period.
+- **Подробно:** [CELIKOM A1-516 source-only diagnostic](CELIKOM-A1-516-10014-IDB-SOURCE-DIAGNOSTIC-PENDING-OTA-20261224.md). Исходное ТЗ и запреты A1-508 не меняются.
+- Source-only gate `51539182352` — SUCCESS; частный owner workflow `51539182372` — validation SUCCESS, `build-and-deliver` SKIPPED. Независимую source/JVM компиляцию `51539182334` проверить по завершении: НЕ утверждать PASS без готового результата.
+- **Запрет на выпуск:** пользователь прямо сказал пока не собирать и не публиковать. Не запускать APK/workflow_dispatch, не ставить `[build-only-a1-497]`, не менять versionCode, release selectors, Floki или approval. После source-test результатов сообщить пользователю, какие изменения готовы и запросить отдельное разрешение на **следующий** подписанный диагностический OTA.
+- Маленькая правка текста Update Center: `к установке` неразрывно в следующем одобренном релизе; пока UI не меняли. ID-A, кнопки/статусы, аудио, FileInfo strict join, API/admin, Windows — нельзя менять.
+- **Админка закрыта.** ID-B считается незавершённым до подтверждения real phone runtime exact chain и отдельной команды пользователя.
+
+---
+
 ## TOP / АКТУАЛЬНО НА 24.12.2026 — CELIKOM 100.14 PUBLIC STABLE; HONOR 50 OTA ПРИЁМКА ОЖИДАЕТСЯ; A1-513 ID-B НЕ ЗАКОНЧЕН
 
 **Основное ТЗ ID-A / ID-B:** [CELIKOM A1-508](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md). **Актуальный релиз и точка продолжения:** [CELIKOM A1-515 — 100.14 опубликована, проверка ID-B на HONOR 50](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md). Исторический анализ и диагностические требования: [A1-513](CELIKOM-A1-513-10013-MEDIAITEM-WITNESS-GAP-AND-NEXT-IDB-DIAGNOSTIC-HANDOFF-20261223.md).
