@@ -1,8 +1,7 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.23 / versionCode 24025651 — 24.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.24 / versionCode 24025652 — 24.12.2026.** APK SHA-256 `0e9d9b27f7afc513d51723e09d3ec480ee13fd7bead35b6407ece5b61bdffa69`, размер **72 581 158 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source build [51667559358](https://github.com/manufact-test/nomusic/actions/runs/51667559358), independent verify [51668479015](https://github.com/manufact-test/nomusic/actions/runs/51668479015), isolated Floki CI [51668615394](https://github.com/manufact-test/nomusic/actions/runs/51668615394), owner approval [51668728708](https://github.com/manufact-test/nomusic/actions/runs/51668728708), root publication + public HTTPS [51670036913](https://github.com/manufact-test/nomusic/actions/runs/51670036913) — SUCCESS. A1-545 is a later source-only diagnostic patch and is not included in the public 100.24 APK.
 
-Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
 ## Главный принцип
 
