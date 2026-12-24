@@ -1,3 +1,14 @@
+## 24.12.2026 — A1-537: ЕДИНЫЙ ID-B SOURCE-ONLY FIX ГОТОВ; ЖДАТЬ РЕШЕНИЯ ВЛАДЕЛЬЦА ПЕРЕД OTA
+
+- **PUBLIC STABLE НЕ МЕНЯЛСЯ: CELIKOM 100.21 / versionCode `24025649`.** Нет нового APK, релиза, owner approval, Floki или OTA. **Не публиковать, не начинать выпуск без отдельной команды владельца.**
+- A1-537 source-only коммит `4ef94e9e872ef67ad949bccb64afaf3a8d6c4e6e` (`main`): единым пакетом подписанная независимая Source-locked Factory ветвь, original Track/Artist/Album metadata (из подписанного original DEX), строгая сверка `Track.default == creatorKey == setterId` против соседних треков, расширение A1-530 bounded export, позитивные и отрицательные JVM тесты.
+- **ВСЕ ПРОВЕРКИ SUCCESS:** [source/JVM + защита ID-A/audio 51626681710](https://github.com/manufact-test/nomusic/actions/runs/51626681710); [независимая signed XAPK Android module compile и JVM 51626681658](https://github.com/manufact-test/nomusic/actions/runs/51626681658); [private builder 51626681622](https://github.com/manufact-test/nomusic/actions/runs/51626681622): validation SUCCESS, `build-and-deliver=SKIPPED` (APK не создавался).
+- **Результат только в исходниках:** корректное `idb_complete=YES`, отсутствие ID-B смещения и значения полей подписанного Track/Album на HONOR 50 **не подтверждены устройством**. Следующий шаг — после отдельного решения владельца один защищённый диагностический OTA-релиз, затем реальный TXT и ручная проверка ссылок на Yandex Track ID.
+- **Жёсткие запреты:** не трогать ID-A (определение, подмена, статусы, кнопки, publisher), audio/Exo/Media3/decoder, MAIN/GOLD 24025620, FileInfo production, updater/signing/Floki, Windows, backend/admin, first-install A1-514. Новые ID-B только read-only, не admin/UI. Branch `feature/android-main-update-center-20261220` — только для owner-approved promotion. Не менять её при разработке.
+- **Обязательный актуальный документ:** [A1-537 source-locked Factory / signed original metadata](CELIKOM-A1-537-10021-SOURCE-LOCKED-IDB-FACTORY-TRACK-ARTIST-ALBUM-READONLY-SOURCE-ONLY-20261224.md). Исторический A1-536 описывает предыдущий опубликованный OTA.
+
+---
+
 ## 24.12.2026 — A1-536: CELIKOM 100.21 ПУБЛИЧНО ВЫПУЩЕНА, ЖДАТЬ HONOR 50 TXT
 
 - **Текущий PUBLIC STABLE: 100.21 / `24025649`, UPDATE_EXISTING.** APK `72 577 062` байта; SHA-256 `51bedfc3f5d834bd7b6c35b1d2836416181ab098064aa22dcfb21fe93b993df9`. Signed source `5e72db9e84da9214b0467e27dcb612647515bf95`; ID-B A1-535 — только расширенная read-only диагностика, не подтверждённое исправление.
