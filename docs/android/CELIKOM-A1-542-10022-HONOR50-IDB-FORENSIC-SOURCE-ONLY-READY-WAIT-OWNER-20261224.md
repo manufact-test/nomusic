@@ -1,3 +1,6 @@
+> **ИСТОРИЧЕСКИЙ SNAPSHOT A1-542.** На момент создания 100.22 была последней публичной версией и документ фиксировал SOURCE-ONLY этап. Позднее по отдельному разрешению владельца была собрана и опубликована 100.23. Текущий статус, новый APK, release chain и ожидание HONOR 50 TXT описаны в [A1-543](CELIKOM-A1-543-10023-PUBLISHED-HONOR50-IDB-DIAGNOSTIC-WAIT-20261224.md).
+
+---
 # CELIKOM A1-542 — HONOR 50 / 100.22 ID-B forensic → unified SOURCE-ONLY corrections
 
 **24.12.2026. Scope:** only independent Android ID-B read-only code, diagnostic export, and JVM tests. **NO NEW APK / NO RELEASE / NO OWNER APPROVAL / NO FLOKI.** Latest public stable remains **CELIKOM 100.22 / versionCode 24025650**, owner-approved APK SHA-256 `6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69`. Official release/OTA was completed in A1-540, never repeat it for this source-only stage.
