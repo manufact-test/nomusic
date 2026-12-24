@@ -1,5 +1,11 @@
 # CELIKOM A1-513 — диагностика 100.13: MediaItem witness отсутствует; следующее ДЗ по ID-B
 
+## Published diagnostic OTA — 24.12.2026
+
+**CELIKOM 100.14 / versionCode 24025642 is PUBLIC STABLE; HONOR 50 installation is pending.** Source build `1f7809b0a377b5e7cdd57c56c6a8867edd045b5e`, exact APK SHA `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`, size 72 564 774 bytes. Protected owner approval [51534301296](https://github.com/manufact-test/nomusic/actions/runs/51534301296), Floki root/HTTPS publication [51535894546](https://github.com/manufact-test/nomusic/actions/runs/51535894546), safe cleanup [51536459695](https://github.com/manufact-test/nomusic/actions/runs/51536459695) — SUCCESS.
+
+**Next:** install only through CELIKOM Update Center, collect fresh My Wave diagnostics, verify exact ID + title/artist/album and the already identified setter/pre-fetch/seq/archive gaps. This is diagnostic work, **not** a confirmed ID-B solution, nor permission to touch admin. Details: [A1-515 handoff](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md).
+
 ## Implementation status — 2026-12-24
 
 Current implementation is on `main` at `b058e59646dd264d285c776b875e684ac5a256aa`.

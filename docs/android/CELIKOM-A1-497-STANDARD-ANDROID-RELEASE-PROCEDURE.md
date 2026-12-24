@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний реальный выпуск по этой процедуре: CELIKOM 100.13 / versionCode 24025641 — 23.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.14 / versionCode 24025642 — 24.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -133,3 +133,11 @@
 
 ## Предыдущий подтверждённый выпуск — CELIKOM 100.12 / 24025640
 
+
+
+## Последний подтверждённый выпуск — CELIKOM 100.14 / 24025642 (24.12.2026)
+
+- Source: `1f7809b0a377b5e7cdd57c56c6a8867edd045b5e`. Owner build [51453032697](https://github.com/manufact-test/nomusic/actions/runs/51453032697) — SUCCESS; exact verify [51454579690](https://github.com/manufact-test/nomusic/actions/runs/51454579690) — SUCCESS; isolated stage [51534157356](https://github.com/manufact-test/nomusic/actions/runs/51534157356) — SUCCESS.
+- Protected approval [51534301296](https://github.com/manufact-test/nomusic/actions/runs/51534301296) — SUCCESS; root import/publication/HTTPS verification [51535894546](https://github.com/manufact-test/nomusic/actions/runs/51535894546) — SUCCESS; no-op cleanup [51536459695](https://github.com/manufact-test/nomusic/actions/runs/51536459695) — SUCCESS.
+- APK: 100.14 / `24025642`, SHA-256 `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`, size 72 564 774 bytes. Signed `UPDATE_EXISTING`, persistent owner certificate unchanged.
+- **HONOR 50 runtime OTA acceptance pending.** ID-B is not confirmed complete until user provides fresh diagnostic. [A1-515 handoff](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md).

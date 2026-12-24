@@ -1,32 +1,12 @@
-## CURRENT RELEASE STATUS — 24.12.2026: CELIKOM 100.13 PUBLIC STABLE; HONOR 50 OTA CONFIRMED; A1-513 ACTIVE; 100.14 DIAGNOSTIC BUILD RUNNING
+## CURRENT RELEASE STATUS — 24.12.2026: CELIKOM 100.14 PUBLIC STABLE; HONOR 50 OTA PENDING; A1-513 STILL IN RUNTIME VALIDATION
 
-**Текущая задача:** [A1-513 — доказать точную связь ID-B с выбранным MediaItem](CELIKOM-A1-513-10013-MEDIAITEM-WITNESS-GAP-AND-NEXT-IDB-DIAGNOSTIC-HANDOFF-20261223.md). Исходное разделение ID-A / ID-B и запреты остаются обязательными.
+**Текущая инструкция:** [A1-515 — 100.14 published OTA and ID-B handoff](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md). [Standard release procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md).
 
-**Постоянный порядок следующих выпусков:** [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Для публичной публикации владелец выполняет только одно действие: **Review deployments → Approve and deploy**. Остальную цепочку выполняет ассистент.
-
-### Текущий Public Stable
-
-- **CELIKOM 100.13 / Android versionCode 24025641**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`.
-- Product source: `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`; release/marker commit: `77abdefe0839a0ab53e1c996956705ce16a2e8eb`.
-- APK SHA-256: `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; size 72 552 486 bytes; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Owner build [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255), exact verification [51415086871](https://github.com/manufact-test/nomusic/actions/runs/51415086871), Floki stage [51415940968](https://github.com/manufact-test/nomusic/actions/runs/51415940968), protected owner approval [51416253923](https://github.com/manufact-test/nomusic/actions/runs/51416253923), root publication [51420487882](https://github.com/manufact-test/nomusic/actions/runs/51420487882), cleanup [51421445703](https://github.com/manufact-test/nomusic/actions/runs/51421445703) — все SUCCESS.
-- **HONOR 50 OTA 100.13 подтверждена** диагностикой `CELIKOM-A1-Diagnostics-1798055884723.txt`; устройство не находится на 100.12.
-
-### Текущий ID-B / A1-513
-
-- Диагностика 100.13: 96 Current Period join calls; 19 unique records; 13 exact creator IDs; 6 setter ID unavailable; exact MediaItem = 0; ID-B attempts/successes = 0. Critical archive: 127 events, dropped=0; общий bounded log сообщил 825 dropped tail events.
-- Epoch 14 в 100.13 выглядит исправленным: seq 13 содержит exact candidate/setter ID `43054703`. Остаются missing setter epochs 3, 12, 16 и 17.
-- A1-513 read-only implementation source commit: `b058e59646dd264d285c776b875e684ac5a256aa`. Она связывает исторический child proof с точным setter epoch без зависимости от глобального latest epoch; metadata читается только с того же exact selected MediaItem.
-- A1-513 source-only checks [51449995000](https://github.com/manufact-test/nomusic/actions/runs/51449995000) и exact Android diagnostic-source compile/JVM/protected-file checks [51449995010](https://github.com/manufact-test/nomusic/actions/runs/51449995010) — SUCCESS. Это проверка кода, не доказательство runtime на HONOR 50.
-
-### Следующий диагностический выпуск
-
-- Кандидат: **CELIKOM 100.14 / versionCode 24025642**, только постоянный owner signer и `UPDATE_EXISTING`. Отклонённый A1-514 first-install APK не использовать и не распространять.
-- Owner update source-only check [51453032749](https://github.com/manufact-test/nomusic/actions/runs/51453032749) и validation job owner build [51453032697](https://github.com/manufact-test/nomusic/actions/runs/51453032697) прошли. Сам private `build-and-deliver` job run 51453032697 ещё выполняется; APK/OTA не опубликованы.
-- После завершения: проверить точный APK/signature/SHA/versionCode → обновить owner-stage selector → изолированный Floki stage → promotion request на approval branch → protected owner approval → root publication → cleanup в safe no-op. Не публиковать вручную и не менять Stable до approval.
-- После публикации владелец обновляет HONOR 50 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить и присылает свежую My Wave диагностику.
-
-**Hard boundary:** ID-A, song detection, проверка наличия версии, общие статусы, кнопки, audio/Player/patch/MediaSession/My Wave, FileInfo strict join/network, API, backend, admin/UI и Windows не менять. Админка закрыта до полного runtime-доказательства ID-B и отдельного задания владельца. После выполнения критериев остановиться и доложить владельцу.
+- Public Stable: **100.14 / 24025642**, signed `UPDATE_EXISTING`. Exact APK SHA `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`, size **72 564 774 bytes**.
+- Owner build [51453032697](https://github.com/manufact-test/nomusic/actions/runs/51453032697), exact independent verification [51454579690](https://github.com/manufact-test/nomusic/actions/runs/51454579690), isolated stage [51534157356](https://github.com/manufact-test/nomusic/actions/runs/51534157356), owner approval [51534301296](https://github.com/manufact-test/nomusic/actions/runs/51534301296), root publication and HTTPS verification [51535894546](https://github.com/manufact-test/nomusic/actions/runs/51535894546), no-op cleanup [51536459695](https://github.com/manufact-test/nomusic/actions/runs/51536459695) — all **SUCCESS**.
+- Root private receipt, exact SHA/size, public manifest and generic/immutable APK checked; timer active; no pending Floki maintenance.
+- HONOR 50 remains **last confirmed 100.13**, not yet accepted as 100.14. In-app OTA and fresh diagnostics required.
+- Current task: read-only A1-513 ID-B exact current MediaItem proof. Do not edit ID-A, existing song detection, statuses/buttons, audio/Player/MediaSession/My Wave, strict FileInfo, backend/admin, Windows or Main/Gold. Continue debugging only from new device diagnosis. Approval branch only for owner gate.
 
 
 ---

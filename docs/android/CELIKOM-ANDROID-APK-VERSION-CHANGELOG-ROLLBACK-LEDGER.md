@@ -1,4 +1,18 @@
-## CURRENT APK LEDGER — 24.12.2026: CELIKOM 100.13 PUBLIC STABLE; HONOR 50 OTA CONFIRMED; A1-513 READ-ONLY ID-B DIAGNOSTIC COMPILED
+## CURRENT APK LEDGER — 24.12.2026: CELIKOM 100.14 PUBLIC STABLE; HONOR 50 OTA ACCEPTANCE PENDING; A1-513 ID-B RUNTIME CHECK NEXT
+
+- **Public Stable: CELIKOM 100.14 / Android versionCode 24025642**; source commit `1f7809b0a377b5e7cdd57c56c6a8867edd045b5e`. APK signed `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`.
+- **Owner build:** [51453032697](https://github.com/manufact-test/nomusic/actions/runs/51453032697) — SUCCESS. APK SHA-256 `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`; **72 564 774 bytes**; persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Exact signed APK verification:** [51454579690](https://github.com/manufact-test/nomusic/actions/runs/51454579690) — SUCCESS; exact artifacts build `17712364000`, verify `17714500769`.
+- **Isolated Floki CI stage:** [51534157356](https://github.com/manufact-test/nomusic/actions/runs/51534157356) — SUCCESS, not root release itself.
+- **Protected owner approval:** [51534301296](https://github.com/manufact-test/nomusic/actions/runs/51534301296) — SUCCESS; reviewer confirmed and exact SHA recorded in `main`.
+- **Floki root publication:** [51535894546](https://github.com/manufact-test/nomusic/actions/runs/51535894546) — SUCCESS. Exact build artifacts imported into root-side spool; root-owned private HTTPS receipt, real deployment approval and public APKs/manifest reverified by SHA and size. Root timer restored.
+- **Safe maintenance no-op cleanup:** [51536459695](https://github.com/manufact-test/nomusic/actions/runs/51536459695) — SUCCESS; `A1_515_10014_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
+- **Immutable APK:** https://celikom.com/releases/android/a1/24025642-99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713.apk
+- **Stable manifest:** https://celikom.com/updates/android/a1-stable.json; **generic stable APK:** https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+- **HONOR 50:** last confirmed installed 100.13 / 24025641. 100.14 installation is **not yet confirmed**. Owner must update via in-app Update Center and send a fresh My Wave diagnostic; do not require manual APK, uninstall or data clearing.
+- **ID-B runtime still open:** exact same-Track ID + title/artist/album not yet proven on 100.14. A1-513 read-only-only work; ID-A, audio, statuses/buttons, FileInfo strict join and admin remain untouched. Continue [A1-515 handoff](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md).
+
+## PREVIOUS APK LEDGER — 23.12.2026: CELIKOM 100.13 (superseded by 100.14)
 
 - **Public Stable: CELIKOM 100.13 / Android versionCode 24025641.** Corrected product source commit `d8cb7829bfdd4d66fbe9e68d3ef3f18a9feeea1e`; release/marker commit `77abdefe0839a0ab53e1c996956705ce16a2e8eb`.
 - **Owner-signed build:** [51413756255](https://github.com/manufact-test/nomusic/actions/runs/51413756255) — **SUCCESS**; APK SHA-256 `829b8e0bceeb6a0bad9571011eb0c9591bf8fc2f6784cfb07464bf406878aef2`; size **72 552 486 bytes**; package `pro.celikom.yandex.nativeclonelab`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`.
