@@ -1,3 +1,14 @@
+## 24.12.2026 — A1-525 CELIKOM 100.18 / 24025646: ID-B FACTORY-REFERENCE DIAGNOSTIC, PRIVATE SIGNED CANDIDATE
+
+- **Владелец разрешил** следующий read-only ID-B диагностический выпуск `100.18 / 24025646` для HONOR 50 поверх установленной `100.17 / 24025645`. Разработка строго в `main`, защитный owner-appproval отдельно; **публичная Stable пока 100.17**.
+- Свежий телефонный TXT `CELIKOM-A1-Diagnostics-1798109484051.txt` подтвердил `WINDOW_BUILD_VERSION=V24025645`; прежняя ошибка Source-parent устранена (`CHILD_BIRTH_STORED_DISTINCT_SOURCE_PARENT_EXACT_CONTEXT`), но `IDB complete=0`. Новая граница: `ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY` в конкретном read-only ID-B классификаторе. Не считать candidate ID значением выбранной песни без полной цепочки.
+- Новый A1-525 не ослабляет прежний `uniquelyReferencesOriginalChildFactory`: отдельно диагностирует pinned nested owner-class, CC2$a contract, class loader, число interface-typed полей, null и точное сравнение ссылки `==`. `A1_525_IDB_FACTORY_FIELD_PROBE` записывает только категории отказа и безопасные object tokens; **не меняет ID-A, присутствие/доступность кнопок/общие статусы, FileInfo strict join, audio MAIN/GOLD 24025620, подмену, Windows, backend, админку, OTA или A1-514 first-install**.
+- Source-only commit `d96d366492508bf6264cf0e2ac302cf08b7fcfa2` и golden test-allowlist audit commit `6b4c03042fbe852611bdc6484438ffcb9be283e9`; source-only [51570959978](https://github.com/manufact-test/nomusic/actions/runs/51570959978) SUCCESS; owner prebuild validation [51570960049](https://github.com/manufact-test/nomusic/actions/runs/51570960049) SUCCESS. Отдельная extended source/JVM контрольная серия [51570959977](https://github.com/manufact-test/nomusic/actions/runs/51570959977) запущена.
+- **Следующий этап:** ровно один подписанный owner APK `UPDATE_EXISTING` с постоянной подписью. Подписанная CI-сборка сама по себе **НЕ** публикуется. После сборки — независимая проверка APK, изолированный Floki CI stage и GitHub protected owner approval. Floki root/Stable только после ручного `Review deployments → Approve and deploy`.
+- **После OTA** владелец экспортирует новый полный TXT, проверяем впервые точную причину rejection фабрики и следующий exact ID-B join. Никакой админки до полного доказательства и отдельной команды.
+
+---
+
 ## 24.12.2026 — A1-524: CELIKOM 100.17 / 24025645 ОПУБЛИКОВАНА, OTA HONOR 50 ОЖИДАЕТ ПРИЁМКИ
 
 - **PUBLIC STABLE: CELIKOM 100.17 / Android `24025645`**, root-публикация подтверждена. Владелец одобрил protected [51565508116](https://github.com/manufact-test/nomusic/actions/runs/51565508116), **SUCCESS**; protected marker в `main` ровно на SHA `3fc7f32e75ce04b7daced420fd9893215d08fa8ad9860dda1cbf85eef887c757` и build run `51564008766`.
