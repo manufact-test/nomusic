@@ -1,3 +1,14 @@
+## 24.12.2026 — CELIKOM 100.16 / 24025644 SIGNED A1-518 OWNER CANDIDATE AUTHORIZED
+
+- Owner explicitly approved new signed diagnostic 100.16 / `24025644` on top of current Public Stable **100.15 / 24025643**. Prior A1-518 source-only hold below is superseded **only for this approved release**. No permission for ID-A, audio, buttons, FileInfo strict join, Windows, admin/API changes.
+- A1-518 exact Descriptor constructor-wrapper ID-B fix is ready in `main`: `e467037493b26371de9015f7568fb28d97368a35`, `6d2c582828d709d415b6a4839d5225cee4f2aa47`, `bf44d5a684cd5cc632d591eefee1c4857afa6550`. Distinct ctor Wrapper is a provisional Child witness, never an identity grant. Final selected Period still requires exact Factory/DataSource/MediaItem and public ID evidence.
+- **Prebuild SUCCESS:** source & JVM [51548874626](https://github.com/manufact-test/nomusic/actions/runs/51548874626) and owner workflow validation [51548874697](https://github.com/manufact-test/nomusic/actions/runs/51548874697); latter's `build-and-deliver` was skipped because no tag.
+- **Current next step:** exactly one owner-private build via this main commit marker `[build-only-a1-497]`; source SHA must match. Then independently verify signed APK, isolated Floki CI stage, protected owner approval request on `feature/android-main-update-center-20261220`. Only owner action is `Review deployments → Approve and deploy` in exact GitHub run. **No publication before owner approval.**
+- Existing package `pro.celikom.yandex.nativeclonelab`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING` only. No A1-514 first-install path.
+- 100.16 is a **runtime ID-B verification candidate**, not proof of correct ID-B. After eventual OTA on HONOR 50, review `A1_513_IDB_CHILD_CALL_PROOF`, `A1_513_IDB_CHILD_BIRTH`, `A1_516_IDB_SELECTED_READ_DATASOURCE`, `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`, public ID/title/artist/album, prefetch and diagnostics seq/drop. Do not touch admin until separately instructed.
+
+---
+
 ## 24.12.2026 — A1-518 ID-B distinct QAa ctor Wrapper: SOURCE-ONLY FIX, STOP BEFORE RELEASE
 
 - **Текущий Public Stable = 100.15 / 24025643**, подтверждён установленным на HONOR 50 по свежему `CELIKOM-A1-Diagnostics-1798100975625.txt`. ID-B всё ещё 0 end-to-end successes.
