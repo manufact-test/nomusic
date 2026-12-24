@@ -37,7 +37,7 @@
 ## Проверки и что ещё не доказано
 
 - Source-only Android 35, JVM и Golden A1-495 scope: [51598552543](https://github.com/manufact-test/nomusic/actions/runs/51598552543) **SUCCESS**; лог `A1_497_OWNER_UPDATE_CANDIDATE_SAFE_SCOPE_PASS`, `A1_532_SIGNED_BRANCH_FACTORY_AND_METADATA_FAIL_CLOSED_JVM_PASS`, `A1_530_COMPREHENSIVE_IDB_READONLY_JVM_PASS`.
-- Extended pinned original signed-source and JVM: [51598552530](https://github.com/manufact-test/nomusic/actions/runs/51598552530). Проверить финальный conclusion перед предложением релиза.
+- Extended pinned original signed-source, full Android module compile, JVM regressions and explicit ID-A/audio/admin immutability: [51598552530](https://github.com/manufact-test/nomusic/actions/runs/51598552530) **SUCCESS**.
 - Owner-private automation: [51598552517](https://github.com/manufact-test/nomusic/actions/runs/51598552517), `validate-private-target-generators=SUCCESS`, **`build-and-deliver=SKIPPED`**. Это ключевое подтверждение, что APK НЕ собирался.
 
 **Не объявлять работу ID-B окончательно подтверждённой.** Положительный JVM-тест доказывает строгую логику относительно тестовых структур; точный original DEX подтверждает class layout и связи. Но только после отдельного решения пользователя, нового подписанного APK и воспроизведения в «Моей волне» на HONOR 50 можно доказать реальные runtime-совпадения `idb_complete=YES` для текущих песен. `gg6` может не иметь всех трёх метаданных для некоторых треков: функция оставляет `NO`, а не угадывает. MediaSession producer witness ранее был `producer_exact=false`; это не приравнивается к доказательству текущего ID-B.
