@@ -1,3 +1,14 @@
+## 24.12.2026 — A1-533: CELIKOM 100.20 PUBLISHED, root HTTPS verified, HONOR 50 OTA pending
+
+- **PUBLIC STABLE — CELIKOM 100.20 / versionCode `24025648`**, source `7a07ff29a4f646ad91e5cc80e116b76e0e2830f3`; owner-signed `UPDATE_EXISTING` APK **72 577 062 байта**; SHA-256 `0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a`. Предыдущая 100.19/24025647 теперь НЕ последняя.
+- Signed build [51599967968](https://github.com/manufact-test/nomusic/actions/runs/51599967968) SUCCESS; exact independent verification [51601486835](https://github.com/manufact-test/nomusic/actions/runs/51601486835) SUCCESS; isolated CI stage [51601682758](https://github.com/manufact-test/nomusic/actions/runs/51601682758) **SUCCESS при attempt 2**; owner protected approval [51605178076](https://github.com/manufact-test/nomusic/actions/runs/51605178076) **SUCCESS при attempt 2**; root import/publication/HTTPS/timer [51612772636](https://github.com/manufact-test/nomusic/actions/runs/51612772636) SUCCESS; mandatory maintenance no-op cleanup [51613533692](https://github.com/manufact-test/nomusic/actions/runs/51613533692) SUCCESS.
+- **Root release markers:** `A1_497_ROOT_IMPORT_SPOOL_READY`, `A1_497_ROOT_PRIVATE_OWNER_STAGED_HTTPS_VERIFIED`, `A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED`, `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_533_10020_ROOT_PRIVATE_RECEIPT_PUBLIC_FEED_AND_APK_VERIFIED`, `A1_533_10020_ROOT_PUBLICATION_AND_TIMER_RESTORE_COMPLETE`. Cleanup: `A1_533_10020_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
+- **Изменения:** только read-only ID-B: signed original Factory branches, selected `Of6.case → gg6` title/artist/album, fail-closed exact current Source join. **Не трогать ID-A, определение/подмену песни, аудио, кнопки/статусы, админку и Windows.** Ни зелёных отметок, ни admin ID-B production интеграции ещё нет.
+- **Текущий следующий шаг — HONOR 50 OTA:** владелец открывает CELIKOM → Обновления → Проверить обновления → Скачать и установить. **НЕ удалять приложение, не очищать данные, не устанавливать APK вручную.** После OTA получить свежую диагностику с `WINDOW_BUILD_VERSION=V24025648` и проверить A1-530/532 read-only ID-B конкретно по **текущему звучащему** треку, включая быстрые переключения и «Мою волну». ID-B runtime точность **НЕ подтверждена** одним лишь успешным CI; не обещать 100% и не менять ID-A.
+- Новый полный [A1-533 release handoff](CELIKOM-A1-533-10020-PUBLISHED-OTA-READY-IDB-SIGNED-BRANCH-HANDOFF-20261224.md) — читать **первым**, затем A1-532, A1-531 и стандартную процедуру.
+
+---
+
 ## 24.12.2026 — A1-532: ID-B исправлен в исходниках, **СТОП ПЕРЕД ВЫПУСКОМ**
 
 - **Владелец разрешил только source-only исправления и тесты.** `main` commit `c35642036a45039c5a2e22d4e240cc9402d9023f`: в ID-B исправлена проверка отдельной signed Factory-ветви `u24→t24→Retry$b` против `Or2$a→Retry$b→Kf4$a`; чтение метаданных с выбранного `Of6.case→gg6`, а не MediaSession.

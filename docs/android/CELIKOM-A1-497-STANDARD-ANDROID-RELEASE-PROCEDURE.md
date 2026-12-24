@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.19 / versionCode 24025647 — 24.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.20 / versionCode 24025648 — 24.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -174,3 +174,15 @@
 - Source [51587129071](https://github.com/manufact-test/nomusic/actions/runs/51587129071), signed build [51587128977](https://github.com/manufact-test/nomusic/actions/runs/51587128977), independent verify [51588158656](https://github.com/manufact-test/nomusic/actions/runs/51588158656), isolated Floki CI [51588281383](https://github.com/manufact-test/nomusic/actions/runs/51588281383), protected approval [51588443642](https://github.com/manufact-test/nomusic/actions/runs/51588443642), root HTTPS [51593155517](https://github.com/manufact-test/nomusic/actions/runs/51593155517), mandatory cleanup [51593803428](https://github.com/manufact-test/nomusic/actions/runs/51593803428) — ВСЕ SUCCESS, root timer active.
 - APK SHA-256 `8f83606519539217abadbb3fb914bb3f55bf6098f7ca706fe1d607ecf12fa371`, **72 577 062 bytes**, owner signer unchanged, `UPDATE_EXISTING`. Maintenance no-op `A1_530_10019_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
 - Public feed `https://celikom.com/updates/android/a1-stable.json`, immutable `https://celikom.com/releases/android/a1/24025647-8f83606519539217abadbb3fb914bb3f55bf6098f7ca706fe1d607ecf12fa371.apk`. **HONOR 50 OTA+runtime pending; ID-B ещё не доказан.** Актуально [A1-531](CELIKOM-A1-531-10019-PUBLISHED-OTA-READY-IDB-COMPREHENSIVE-DIAGNOSTIC-HANDOFF-20261224.md).
+
+## Последний подтверждённый выпуск — CELIKOM 100.20 / 24025648 (24.12.2026)
+
+- Read-only ID-B source: `7a07ff29a4f646ad91e5cc80e116b76e0e2830f3`; source checks `51599967825` SUCCESS.
+- Signed build `51599967968`, 72 577 062 bytes, package `pro.celikom.yandex.nativeclonelab`, signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, sha256 `0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a`.
+- Independent verify `51601486835` SUCCESS; isolated Floki CI `51601682758` SUCCESS attempt 2, original attempt 1 failed on GitHub Actions artifact Azure download (NOT APK defect).
+- Protected approval `51605178076` SUCCESS attempt 2, owner `manufact-test`. First attempt recorded the correct immutable owner-approved marker in `main` but failed immediately on eventually consistent readback `APPROVED_MARKER_READBACK_FAILED`. Re-run of job required renewed owner approval; second approval was explicitly granted and GitHub confirms it. **Do not request a third approval for this release.** Root consumer independently confirmed exact owner/deployment and source ancestry.
+- Root publication `51612772636` SUCCESS, with exact root import, private 401/200 receipt, original signer/SHA, public immutable and generic APK SHA, feed HTTPS verification, active timer. Root payload accepted exact protected approval attempt **2**, no weakened approval checks.
+- Maintenance no-op cleanup `51613533692` SUCCESS; `main:.github/deploy/floki-maintenance-request.sh` contains only `A1_533_10020_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`; no pending root operation.
+- URLs: public feed `https://celikom.com/updates/android/a1-stable.json`; immutable `https://celikom.com/releases/android/a1/24025648-0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a.apk`; generic `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`. All checked by authenticated root run, not by runner-only spool.
+- **HONOR 50 OTA / runtime acceptance PENDING.** Use existing Update Center only. Evaluate fresh A1-530/532 ID-B diagnostic after update. ID-A, audio and UI unchanged. [A1-533 full handoff](CELIKOM-A1-533-10020-PUBLISHED-OTA-READY-IDB-SIGNED-BRANCH-HANDOFF-20261224.md).
+
