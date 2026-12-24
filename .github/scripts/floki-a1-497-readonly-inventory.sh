@@ -173,4 +173,13 @@ done
 echo A1_542_MAINTENANCE_WRAPPER_MATCHES
 grep -R -l 'FLOKI_MAINTENANCE_REQUEST_SHA256' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy 2>/dev/null | head -20 || true
 grep -R -l 'maintenance' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin 2>/dev/null | head -20 || true
+echo A1_542_MAINTENANCE_ENABLE_STATE
+if test -f /var/lib/celikom-maintenance/enabled && test ! -L /var/lib/celikom-maintenance/enabled; then
+  stat -c 'A1_542_MAINTENANCE_ENABLE owner=%u:%g mode=%a size=%s' /var/lib/celikom-maintenance/enabled
+  cat /var/lib/celikom-maintenance/enabled
+else
+  echo A1_542_MAINTENANCE_ENABLE_ABSENT
+fi
+echo A1_542_APK_RECEIVER_SOURCE
+sed -n '1,260p' /usr/local/sbin/celikom-a1-apk-receive
 echo A1_542_ROOT_POST_APPROVAL_AUDIT_DONE; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
