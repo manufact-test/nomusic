@@ -51,15 +51,37 @@ class ApprovalSafety(unittest.TestCase):
         run={"status":"completed","conclusion":"success","head_sha":r["source_commit"],
              "head_branch":"main","head_repository":{"full_name":"manufact-test/nomusic"},
              "path":".github/workflows/android-a1-497-owner-private.yml@refs/heads/main"}
-        good={"sha":r["source_commit"],"parents":[{"sha":a.BASELINE_SOURCE_COMMIT}]}
+        good={"status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
+              "base_commit":{"sha":a.BASELINE_SOURCE_COMMIT},
+              "merge_base_commit":{"sha":a.BASELINE_SOURCE_COMMIT}}
         with patch.object(a,"api",side_effect=[run,good]) as mocked_api:
             a.verify_source(r,"mock")
-        mocked_api.assert_any_call(f"/repos/{a.REPO}/git/commits/{r['source_commit']}","mock")
-        wrong_head={"sha":r["source_commit"],"parents":[{"sha":"f"*40}]}
-        wrong_parent={"sha":"f"*40,"parents":[]}
-        with patch.object(a,"api",side_effect=[run,wrong_head,wrong_parent]):
-            with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):
-                a.verify_source(r,"mock")
+        mocked_api.assert_any_call(f"/repos/{a.REPO}/actions/runs/{r['source_run']}","mock")
+        mocked_api.assert_any_call(
+            f"/repos/{a.REPO}/compare/{a.BASELINE_SOURCE_COMMIT}...{r['source_commit']}?per_page=1",
+            "mock")
+
+    def test_compare_api_rejects_diverged_or_wrong_merge_base(self):
+        base=a.BASELINE_SOURCE_COMMIT
+        head="b"*40
+        good={"status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
+              "base_commit":{"sha":base},"merge_base_commit":{"sha":base}}
+        cases=[
+            ({**good,"base_commit":{"sha":"f"*40}},"COMMIT_COMPARE_INVALID"),
+            ({**good,"merge_base_commit":{"sha":"f"*40}},"COMMIT_COMPARE_INVALID"),
+            ({**good,"status":"diverged"},"BASELINE_SOURCE_NOT_ANCESTOR"),
+            ({**good,"behind_by":1},"BASELINE_SOURCE_NOT_ANCESTOR"),
+            ({**good,"ahead_by":0,"total_commits":0,"status":"identical"},
+             "BASELINE_SOURCE_NOT_ANCESTOR"),
+            ({**good,"total_commits":520},"BASELINE_SOURCE_NOT_ANCESTOR"),
+        ]
+        for payload,expected in cases:
+            with self.subTest(expected=expected,payload=payload):
+                with patch.object(a,"api",return_value=payload):
+                    with self.assertRaisesRegex(RuntimeError,expected):
+                        a.is_ancestor(base,head,"mock")
+        with self.assertRaisesRegex(RuntimeError,"COMMIT_COMPARE_IDENTITY"):
+            a.is_ancestor("not-a-commit",head,"mock")
     def test_unprotected_environment_denied(self):
         with patch.object(a,"api",return_value={"protection_rules":[]}):
             with self.assertRaisesRegex(RuntimeError,"REQUIRED_OWNER_REVIEWER_MISSING"):

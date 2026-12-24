@@ -64,20 +64,28 @@ def api(path,token,method="GET",value=None):
         return json.loads(raw)
 
 def is_ancestor(base,head,token):
-    pending=[head]
-    visited=set()
-    while pending and len(visited)<512:
-        sha=pending.pop()
-        if sha==base:return True
-        if sha in visited:continue
-        visited.add(sha)
-        commit=api(f"/repos/{REPO}/git/commits/{sha}",token)
-        check(commit.get("sha")==sha and type(commit.get("parents")) is list,
-              "COMMIT_GRAPH_INVALID")
-        pending.extend(parent.get("sha") for parent in commit["parents"]
-                       if type(parent) is dict and COMMIT.fullmatch(str(parent.get("sha",""))))
-    check(not pending,"COMMIT_GRAPH_LIMIT")
-    return False
+    # GitHub's compare API proves ancestry without walking hundreds of unrelated
+    # merge parents. A1-497 requires the exact pinned baseline to be the merge base,
+    # and the requested source must be strictly ahead with no behind commits.
+    check(type(base) is str and COMMIT.fullmatch(base) is not None and
+          type(head) is str and COMMIT.fullmatch(head) is not None,
+          "COMMIT_COMPARE_IDENTITY")
+    comparison=api(f"/repos/{REPO}/compare/{base}...{head}?per_page=1",token)
+    check(type(comparison) is dict,"COMMIT_COMPARE_INVALID")
+    base_commit=comparison.get("base_commit")
+    merge_base=comparison.get("merge_base_commit")
+    check(type(base_commit) is dict and base_commit.get("sha")==base and
+          type(merge_base) is dict and merge_base.get("sha")==base,
+          "COMMIT_COMPARE_INVALID")
+    ahead=comparison.get("ahead_by")
+    behind=comparison.get("behind_by")
+    total=comparison.get("total_commits")
+    check(comparison.get("status")=="ahead" and
+          type(ahead) is int and ahead>0 and
+          type(behind) is int and behind==0 and
+          type(total) is int and total==ahead,
+          "BASELINE_SOURCE_NOT_ANCESTOR")
+    return True
 
 def verify_source(r,token):
     j=api(f"/repos/{REPO}/actions/runs/{r['source_run']}",token)
