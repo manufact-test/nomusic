@@ -82,6 +82,21 @@ class ApprovalSafety(unittest.TestCase):
                         a.is_ancestor(base,head,"mock")
         with self.assertRaisesRegex(RuntimeError,"COMMIT_COMPARE_IDENTITY"):
             a.is_ancestor("not-a-commit",head,"mock")
+    def test_compare_api_uses_separate_bounded_size_limit(self):
+        class Response:
+            def __init__(self,body):self.body=body
+            def __enter__(self):return self
+            def __exit__(self,*args):return False
+            def read(self,limit):return self.body[:limit]
+        body=json.dumps("x"*160_000).encode()
+        compare=f"/repos/{a.REPO}/compare/{a.BASELINE_SOURCE_COMMIT}...{'b'*40}?per_page=1"
+        with patch.object(a.urllib.request,"urlopen",return_value=Response(body)):
+            self.assertEqual(len(a.api(compare,"mock")),160_000)
+        normal=f"/repos/{a.REPO}/actions/runs/123"
+        with patch.object(a.urllib.request,"urlopen",return_value=Response(body)):
+            with self.assertRaisesRegex(RuntimeError,"API_OVERSIZE"):
+                a.api(normal,"mock")
+
     def test_unprotected_environment_denied(self):
         with patch.object(a,"api",return_value={"protection_rules":[]}):
             with self.assertRaisesRegex(RuntimeError,"REQUIRED_OWNER_REVIEWER_MISSING"):
