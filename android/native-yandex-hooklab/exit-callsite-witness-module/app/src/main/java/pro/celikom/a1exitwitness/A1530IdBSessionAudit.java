@@ -38,6 +38,11 @@ final class A1530IdBSessionAudit {
         String signedMetadataStatus = "NOT_OBSERVED";
         String snapshotTitle = "NONE", snapshotArtist = "NONE", snapshotAlbum = "NONE";
         String topology = "NOT_REACHED";
+        // A1-535: diagnostic-only. Never authorizes an ID-B.
+        String parentStatus = "NOT_REACHED", parentId = "NONE", parentTitle = "NONE";
+        String parentArtist = "NONE", parentAlbum = "NONE", parentSameAsDerived = "UNKNOWN";
+        String selectedShape = "NOT_REACHED", selectedMetadataShape = "NOT_REACHED";
+        String trackShape = "NOT_REACHED", albumShape = "NOT_REACHED";
         String selectedDataSource = "NONE", selectedDataSourceStatus = "NOT_REACHED";
         Frame(Object p, Object s, long e) {
             period = token(p); source = token(s); epoch = e;
@@ -60,6 +65,18 @@ final class A1530IdBSessionAudit {
                 + ";a1532_signed_artist=" + signedArtist
                 + ";a1532_signed_album=" + signedAlbum
                 + ";a1532_signed_status=" + signedMetadataStatus
+                + ";a1535_selected_slots=" + slotFlags(signedMediaId,signedTitle,signedArtist,signedAlbum)
+                + ";a1535_parent_status=" + parentStatus
+                + ";a1535_parent_id=" + parentId
+                + ";a1535_parent_title=" + parentTitle
+                + ";a1535_parent_artist=" + parentArtist
+                + ";a1535_parent_album=" + parentAlbum
+                + ";a1535_parent_slots=" + slotFlags(parentId,parentTitle,parentArtist,parentAlbum)
+                + ";a1535_parent_same_as_derived=" + parentSameAsDerived
+                + ";a1535_selected_shape=" + selectedShape
+                + ";a1535_selected_metadata_shape=" + selectedMetadataShape
+                + ";a1535_track_shape=" + trackShape
+                + ";a1535_album_shape=" + albumShape
                 + ";snapshot_title=" + snapshotTitle
                 + ";snapshot_artist=" + snapshotArtist
                 + ";snapshot_album=" + snapshotAlbum
@@ -95,6 +112,42 @@ final class A1530IdBSessionAudit {
         String clipped = x.length() > 80 ? x.substring(0, 80) : x;
         try { return URLEncoder.encode(clipped, "UTF-8"); }
         catch (java.io.UnsupportedEncodingException unavailable) { return "NONE"; }
+    }
+    private static String slotFlags(String id,String title,String artist,String album) {
+        return ("NONE".equals(id)?"0":"1") + ("NONE".equals(title)?"0":"1")
+            + ("NONE".equals(artist)?"0":"1") + ("NONE".equals(album)?"0":"1");
+    }
+    private static String yes(boolean value) { return value ? "YES" : "NO"; }
+
+    /** Bounded passive shape scan: names/types and nullness, never arbitrary values. */
+    private static String fieldShape(Object value) {
+        if (value == null) return "NULL_OBJECT";
+        StringBuilder out = new StringBuilder();
+        int seen = 0;
+        for (Class<?> c=value.getClass(); c!=null && c!=Object.class; c=c.getSuperclass()) {
+            for (Field f:c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.isSynthetic()) continue;
+                if (seen++ >= MAX_FIELDS_PER_OBJECT) return out.append("|TRUNCATED").toString();
+                if (out.length()>0) out.append('|');
+                out.append(word(f.getName())).append(':').append(word(f.getType().getName())).append(':');
+                try {
+                    f.setAccessible(true);
+                    out.append(f.getType().isPrimitive()?"PRIMITIVE":f.get(value)==null?"NULL":"SET");
+                } catch (Throwable unavailable) { out.append("UNREADABLE"); }
+            }
+        }
+        return out.length()==0?"NO_FIELDS":out.toString();
+    }
+    private static String signedMetadataShape(Object item) {
+        if (item == null) return "NO_ITEM";
+        try {
+            ClassLoader loader=item.getClass().getClassLoader();
+            if (loader==null) return "NO_LOADER";
+            Class<?> of6=Class.forName("Of6",false,loader);
+            Class<?> gg6=Class.forName("gg6",false,loader);
+            if (item.getClass()!=of6) return "NOT_SIGNED_OF6";
+            return fieldShape(declaredFieldValue(item,"case",gg6));
+        } catch(Throwable unavailable) { return "SIGNED_METADATA_FIELDS_UNREADABLE"; }
     }
     private static String name(Object x) {
         return x == null ? "NONE" : word(x.getClass().getName());
@@ -137,6 +190,8 @@ final class A1530IdBSessionAudit {
                 f.signedTitle = label(signed.title);
                 f.signedArtist = label(signed.artist);
                 f.signedAlbum = label(signed.album);
+                f.selectedShape = fieldShape(selected);
+                f.selectedMetadataShape = signedMetadataShape(selected);
             }
         }
         f.snapshotTitle = label(snapshotTitle);
@@ -146,6 +201,14 @@ final class A1530IdBSessionAudit {
         FAILURES.put(category, FAILURES.getOrDefault(category, 0L) + 1);
         if (FAILURES.size() > 24)
             FAILURES.remove(FAILURES.keySet().iterator().next());
+    }
+
+    /** Exact original creator objects: field names/types/nullness only. */
+    static synchronized void observeTrackShape(Object period,Object source,long epoch,
+            Object track,Object album) {
+        Frame f=frame(period,source,epoch);
+        if ("NOT_REACHED".equals(f.trackShape)) f.trackShape=fieldShape(track);
+        if ("NOT_REACHED".equals(f.albumShape)) f.albumShape=fieldShape(album);
     }
 
     /** Exact child-birth observation is captured before a selected Period exists. */
@@ -217,6 +280,13 @@ final class A1530IdBSessionAudit {
         factoryProbes++;
         Frame f = frame(period, source, epoch);
         if (!"NOT_REACHED".equals(f.topology)) return;
+        // Already recorded same-Source original Child parent. Parent never grants ID-B.
+        SignedOf6Metadata parent=exactSignedOf6Metadata(parentItem);
+        f.parentStatus=word(parent.status);
+        f.parentId=label(parent.mediaId); f.parentTitle=label(parent.title);
+        f.parentArtist=label(parent.artist); f.parentAlbum=label(parent.album);
+        f.parentSameAsDerived=yes(parentItem==derivedItem);
+        String signedAudit=signedFactoryPredicateAudit(childFactory,outer,nested);
         Object typedTarget = null;
         int typedFields = 0;
         int inaccessible = 0;
@@ -265,6 +335,7 @@ final class A1530IdBSessionAudit {
             + ";descriptor=" + token(descriptor) + ";data_source=" + token(dataSource)
             + ";parent_item=" + token(parentItem) + ";derived_item=" + token(derivedItem)
             + ";issuer_exact=" + issuerExact + ";producer_exact=" + producerExact
+            + ";" + signedAudit
             + ";unreadable_or_truncated=" + (inaccessible + nestedRefs.unavailable
                 + outerRefs.unavailable + targetRefs.unavailable + depth2Truncated)
             + ";reference_scope=BOUNDED_DEPTH_2_NOT_ACCEPTANCE";
@@ -295,6 +366,56 @@ final class A1530IdBSessionAudit {
             return signedBranchesByTypedIdentity(child,outer,nested,cc2,childClass,
                 delegateClass,retryClass,outerClass,targetClass);
         } catch (Throwable unavailable) { return false; }
+    }
+
+    /** A1-535: enumerate every signed factory predicate without changing acceptance. */
+    private static String signedFactoryPredicateAudit(Object child,Object outer,Object nested) {
+        if (child==null||outer==null||nested==null) return "a1535_factory_gate=INPUT_MISSING";
+        ClassLoader loader=child.getClass().getClassLoader();
+        if (loader==null||outer.getClass().getClassLoader()!=loader
+                ||nested.getClass().getClassLoader()!=loader)
+            return "a1535_factory_gate=LOADER_MISMATCH";
+        try {
+            return signedBranchPredicateAudit(child,outer,nested,
+                Class.forName("CC2$a",false,loader),
+                Class.forName("u24",false,loader),
+                Class.forName("t24",false,loader),
+                Class.forName(
+                    "com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource$b",
+                    false,loader),
+                Class.forName("Or2$a",false,loader),
+                Class.forName("Kf4$a",false,loader));
+        } catch(Throwable unavailable) { return "a1535_factory_gate=SIGNED_CLASSES_UNAVAILABLE"; }
+    }
+    static String signedBranchPredicateAudit(Object child,Object outer,Object nested,
+            Class<?> cc2,Class<?> childClass,Class<?> delegateClass,
+            Class<?> retryClass,Class<?> outerClass,Class<?> targetClass) {
+        if (child==null||outer==null||nested==null||cc2==null||childClass==null
+                ||delegateClass==null||retryClass==null||outerClass==null||targetClass==null)
+            return "a1535_factory_gate=INPUT_MISSING";
+        Object delegate=uniqueDeclaredReference(child,cc2);
+        Object upstream=delegate==null?null:uniqueDeclaredReference(delegate,retryClass);
+        Object opened=uniqueDeclaredReference(outer,cc2);
+        Object target=uniqueDeclaredReference(nested,cc2);
+        boolean types=child.getClass()==childClass&&outer.getClass()==outerClass
+            &&nested.getClass()==retryClass;
+        boolean interfaces=cc2.isInstance(child)&&cc2.isInstance(outer)&&cc2.isInstance(nested);
+        boolean delegateOk=delegate!=null&&delegate.getClass()==delegateClass;
+        boolean upstreamOk=upstream!=null&&cc2.isInstance(upstream);
+        boolean openedOk=opened==nested;
+        boolean targetOk=target!=null&&target.getClass()==targetClass&&cc2.isInstance(target);
+        return "a1535_factory_gate="+(types&&interfaces&&delegateOk&&upstreamOk&&openedOk&&targetOk
+                ?"PREDICATES_PASS":"PREDICATE_FAILED")
+            +";a1535_class_types="+yes(types)
+            +";a1535_interface_types="+yes(interfaces)
+            +";a1535_child_delegate="+yes(delegateOk)
+            +";a1535_child_delegate_runtime="+name(delegate)
+            +";a1535_delegate_retry="+yes(upstreamOk)
+            +";a1535_delegate_retry_runtime="+name(upstream)
+            +";a1535_outer_nested_same="+yes(openedOk)
+            +";a1535_outer_nested_runtime="+name(opened)
+            +";a1535_nested_target="+yes(targetOk)
+            +";a1535_nested_target_runtime="+name(target);
     }
 
     /** Testable exact-field contract; production supplies only signed classes. */

@@ -65,6 +65,19 @@ public final class A1530IdBSessionAuditTest {
         SignedOuter signedOuter=new SignedOuter(openedPath);
         check(proof(signedChild,signedOuter,openedPath),
             "two distinct, exactly typed publisher factory branches are valid");
+        String audit=A1530IdBSessionAudit.signedBranchPredicateAudit(
+            signedChild,signedOuter,openedPath,
+            SignedContract.class,SignedChild.class,SignedDelegate.class,
+            SignedRetry.class,SignedOuter.class,SignedTarget.class);
+        check(audit.contains("a1535_factory_gate=PREDICATES_PASS"),"A1-535 exact signed branches");
+        check(audit.contains("a1535_outer_nested_same=YES"),"A1-535 exact outer link");
+        String wrong=A1530IdBSessionAudit.signedBranchPredicateAudit(
+            signedChild,signedOuter,childPath,
+            SignedContract.class,SignedChild.class,SignedDelegate.class,
+            SignedRetry.class,SignedOuter.class,SignedTarget.class);
+        check(wrong.contains("a1535_outer_nested_same=NO"),"A1-535 reason isolates wrong outer link");
+        check(wrong.contains("a1535_factory_gate=PREDICATE_FAILED"),
+            "A1-535 never grants a mismatched factory");
         check(!proof(signedChild,signedOuter,childPath),
             "outer must point to the exact opened nested instance");
         check(!proof(signedChild,signedOuter,new SignedRetry(new SignedTarget())),
@@ -77,6 +90,10 @@ public final class A1530IdBSessionAuditTest {
             "wrong factory class is rejected");
         check(!A1530IdBSessionAudit.exactSignedOf6Metadata(new Object()).full(),
             "cannot invent metadata from non-Of6 objects");
+        check(txt.contains("a1535_selected_slots="),"A1-535 selected slots");
+        check(txt.contains("a1535_parent_status="),"A1-535 parent metadata");
+        check(txt.contains("a1535_factory_gate="),"A1-535 exact factory gate");
+        System.out.println("A1_535_COMPREHENSIVE_IDB_READONLY_JVM_PASS");
         System.out.println("A1_532_SIGNED_BRANCH_FACTORY_AND_METADATA_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_530_COMPREHENSIVE_IDB_READONLY_JVM_PASS");
     }

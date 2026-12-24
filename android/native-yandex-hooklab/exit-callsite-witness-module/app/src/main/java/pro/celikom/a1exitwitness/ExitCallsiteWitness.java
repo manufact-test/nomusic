@@ -11715,6 +11715,10 @@ public final class ExitCallsiteWitness extends XposedModule {
             a1530Snapshot==null?null:a1530Snapshot.title,
             a1530Snapshot==null?null:a1530Snapshot.artist,
             a1530Snapshot==null?null:a1530Snapshot.album);
+        // A1-535: bounded read-only original Track/Album shape, not an ID-B fallback.
+        A1530IdBSessionAudit.observeTrackShape(period,source,
+            identity==null?-1L:identity.setterEpoch,
+            identity==null?null:identity.track,identity==null?null:identity.album);
         boolean exact="EXACT".equals(status);
         // A1-525 purely diagnostic, never used for ID-A, UI or audio.
         if(status!=null && status.startsWith(
