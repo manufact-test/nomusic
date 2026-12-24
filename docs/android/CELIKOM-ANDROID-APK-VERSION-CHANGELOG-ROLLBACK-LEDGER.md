@@ -1,3 +1,12 @@
+## 24.12.2026 — A1-525: окончательный source fix / подписываемый кандидат 100.18
+
+- Предыдущий **непубликовавшийся** build-source commit `3f2b4383b2a2988e4d9ad6ccf6d005c188037462` **исключён из продвижения**: инспекция показала, что `safeDiagnosticToken()` ограничивает статус 64 символами и обрезает конкретную причину отказа. Нельзя использовать APK/артефакт этого source commit в owner-stage, approval или root.
+- После точечной read-only поправки `ExitCallsiteWitness` commit `dd566802f89d57211887f5ba51f015c84636ce4d` и JVM/Python regression commit `91e1181bb1da67739671adf2787eca6d140ebae8` `A1_525_IDB_FACTORY_FIELD_PROBE.reason` экспортирует **только полный суффикс ошибки**, менее 64 символов; код проверки и исходные factory refs НЕ меняются.
+- Исправленный source-only [51571607930](https://github.com/manufact-test/nomusic/actions/runs/51571607930) **SUCCESS**. Owner validation [51571607763](https://github.com/manufact-test/nomusic/actions/runs/51571607763) **SUCCESS** (без APK). Только итоговый исходник после поправки может стать подписанным кандидатом.
+- Публичная CELIKOM 100.17 / 24025645 без изменений; 100.18 — приватный `UPDATE_EXISTING` диагностический кандидат. Не интегрировать ID-B в админку; ID-A, общие CTA/статусы, FileInfo/audio, Windows и A1-514 не трогать.
+
+---
+
 ## 24.12.2026 — A1-525 CELIKOM 100.18 / 24025646: ID-B FACTORY-REFERENCE DIAGNOSTIC, PRIVATE SIGNED CANDIDATE
 
 - **Владелец разрешил** следующий read-only ID-B диагностический выпуск `100.18 / 24025646` для HONOR 50 поверх установленной `100.17 / 24025645`. Разработка строго в `main`, защитный owner-appproval отдельно; **публичная Stable пока 100.17**.
