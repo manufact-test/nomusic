@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "channel": "owner-only",
-  "version_code": 24025649,
-  "build_run": 51619100171,
-  "verify_run": 51620059206,
-  "source_commit": "5e72db9e84da9214b0467e27dcb612647515bf95",
-  "apk_sha256": "51bedfc3f5d834bd7b6c35b1d2836416181ab098064aa22dcfb21fe93b993df9"
+  "version_code": 24025650,
+  "build_run": 51627954516,
+  "verify_run": 51629254796,
+  "source_commit": "97a6efff60b81271378f0eee1fd159234e929757",
+  "apk_sha256": "6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69"
 }
