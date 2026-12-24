@@ -1228,6 +1228,50 @@ final class NativeSourceBatchTrace {
      * and the already-recorded child/descriptor/album references without
      * requiring the legacy publisher-ID target flag.
      */
+
+    /**
+     * A1-518 ID-B ONLY. The QAa constructor and selected child may carry
+     * distinct tCa wrappers. The descriptor reference, NOT the constructor
+     * wrapper, links the child to its Source. The distinct result is only a
+     * provisional birth: ID-B needs the full selected Period/Factory/DataSource
+     * chain at renderer read. Never assert these wrappers are equal.
+     */
+    private String a1518IdbConstructorDescriptorRelation(Frame f,
+            Object descriptor,Object selectedWrapper,Object selectedTrack,Object selectedAlbum) {
+        if(f==null||descriptor==null||selectedWrapper==null
+                ||selectedTrack==null||selectedAlbum==null)
+            return "A1518_IDB_CONSTRUCTOR_INPUT_INCOMPLETE";
+        DescriptorObservation d=descriptorObservation(descriptor,false);
+        if(d==null||!d.constructed)
+            return "A1518_IDB_DESCRIPTOR_CONSTRUCTOR_NOT_OBSERVED";
+        if(d.conflict)return "A1518_IDB_DESCRIPTOR_CONSTRUCTOR_CONFLICT";
+        Object ctorWrapper=d.constructorWrapper==null?null:d.constructorWrapper.get();
+        if(ctorWrapper==null)return "A1518_IDB_CONSTRUCTOR_WRAPPER_REFERENCE_LOST";
+        boolean trackKnown=d.constructorTrack!=null,albumKnown=d.constructorAlbum!=null;
+        if(trackKnown!=albumKnown)
+            return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_INCOMPLETE";
+        if(trackKnown) {
+            Object t=d.constructorTrack.get(),a=d.constructorAlbum.get();
+            if(t==null||a==null)return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_EXPIRED";
+            if(t!=selectedTrack||a!=selectedAlbum)
+                return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_DIFFERENT";
+        } else if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)) {
+            // The real QAa constructor has no selected Track/Wrapper scope.
+            // Instead require independently exact CHILD creator/Flow birth.
+            return "A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT";
+        }
+        if(ctorWrapper==selectedWrapper)
+            return "SAME_REF".equals(f.childDescriptorWrapper)
+                ?"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER"
+                :"A1518_IDB_SAME_WRAPPER_LEDGER_CONTRADICTION";
+        if(!"DIFFERENT_REF".equals(f.childDescriptorWrapper))
+            return "A1518_IDB_DISTINCT_CTOR_WRAPPER_LEDGER_CONTRADICTION";
+        if(f.sourceQualifiedChildCount!=1||f.sourceChildDescriptor==null
+                ||f.sourceChildDescriptor.get()!=descriptor)
+            return "A1518_IDB_DISTINCT_CTOR_DESCRIPTOR_SOURCE_NOT_UNIQUE";
+        return "A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR";
+    }
+
     synchronized String sourceSetterAlbumBridgeForA1513IdB(
             long generation,Object track,Object source,Object childWrapper,Object descriptor,
             Object childLinkAlbum,Object childAlbumOrToken,
@@ -1256,14 +1300,20 @@ final class NativeSourceBatchTrace {
             ?null:candidate.sourceChildDescriptor.get();
         if(childDescriptor!=descriptor||!"CONSTRUCTED".equals(candidate.childDescriptorCtor))
             return "A1513_IDB_CHILD_DESCRIPTOR_NOT_EXACT";
-        if(!"SAME_REF".equals(candidate.childDescriptorWrapper))
-            return "A1513_IDB_CHILD_WRAPPER_REFERENCE_NOT_EXACT";
+        String ctorRelation=a1518IdbConstructorDescriptorRelation(
+            candidate,descriptor,childWrapper,track,childLinkAlbum);
+        if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
+                &&!"A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation))
+            return ctorRelation;
         if(!"SAME_REF".equals(candidate.sourceChildLinkAlbum))
             return "A1513_IDB_CHILD_LINK_ALBUM_REFERENCE_NOT_EXACT";
         if(!"SAME_REF".equals(candidate.sourceChildInputAlbum)
                 &&!"WRAPPER_TOKEN_ONLY".equals(candidate.sourceChildInputAlbum))
             return "A1513_IDB_CHILD_INPUT_ALBUM_REFERENCE_NOT_EXACT";
-        return "A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM";
+        // A distinct ctor wrapper is provisional, not a confirmed ID-B.
+        return "A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation)
+            ?"A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR"
+            :"A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM";
     }
 
     /**
@@ -1305,17 +1355,14 @@ final class NativeSourceBatchTrace {
             &&childDescriptor==descriptor&&entryDescriptor==descriptor&&returnedDescriptor==descriptor;
         if(!exactBuilderLedger&&!directChildFactoryDescriptorChain)
             return "A1513_IDB_BUILDER_DESCRIPTOR_LEDGER_NOT_EXACT";
-        // ID-B must not depend on the legacy publisher-ID bridge: a successful
-        // historical setter may have no setter ID. The exact setter tuple above,
-        // child album references, and constructor wrapper identity prove the
-        // same relationship without changing the existing A1-512 bridge.
+        // ID-B must not depend on the legacy publisher-ID bridge. Constructor
+        // and child wrappers can differ; require exact descriptor identity
+        // across original Child, Factory, nested DataSource and selected Period.
         boolean exactChildAlbumInput="SAME_REF".equals(f.sourceChildInputAlbum)
             ||"WRAPPER_TOKEN_ONLY".equals(f.sourceChildInputAlbum);
         if(!"SAME_REF".equals(f.sourceChildLinkAlbum)||!exactChildAlbumInput
                 ||!"SAME_REF".equals(f.sourceFactoryAlbum))
             return "A1513_IDB_ALBUM_REFERENCE_MISMATCH";
-        if(!"SAME_REF".equals(f.childDescriptorWrapper))
-            return "A1513_IDB_CHILD_WRAPPER_REFERENCE_NOT_EXACT";
         if(!"CONSTRUCTED".equals(f.childDescriptorCtor)||!"CONSTRUCTED".equals(f.sourceFactoryCtor))
             return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
         if(childDescriptor!=descriptor||entryDescriptor!=descriptor||returnedDescriptor!=descriptor)
@@ -1323,19 +1370,11 @@ final class NativeSourceBatchTrace {
         DescriptorObservation observed=descriptorObservation(descriptor,false);
         if(observed==null||!observed.constructed)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_UNAVAILABLE";
         if(observed.conflict)return "A1513_IDB_DESCRIPTOR_CONSTRUCTOR_CONFLICT";
-        Object constructorWrapper=observed.constructorWrapper==null?null:observed.constructorWrapper.get();
-        if(constructorWrapper!=wrapper)
-            return "A1513_IDB_CONSTRUCTOR_WRAPPER_MISMATCH";
-        Object constructorTrack=observed.constructorTrack==null?null:observed.constructorTrack.get();
-        Object constructorAlbum=observed.constructorAlbum==null?null:observed.constructorAlbum.get();
-        if(observed.constructorTrack==null&&observed.constructorAlbum==null) {
-            if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
-                return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
-        } else if(constructorTrack==null||constructorAlbum==null) {
-            return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_WEAK_LOST";
-        } else if(constructorTrack!=track||constructorAlbum!=album) {
-            return "A1513_IDB_CONSTRUCTOR_TRACK_ALBUM_MISMATCH";
-        }
+        String ctorRelation=a1518IdbConstructorDescriptorRelation(
+            f,descriptor,wrapper,track,album);
+        if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
+                &&!"A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation))
+            return ctorRelation;
         Object observedOuter=f.sourceFactoryResult==null?null:f.sourceFactoryResult.get();
         if(observedOuter!=outerFactory)return "A1513_IDB_OUTER_FACTORY_MISMATCH";
         if(f.sourceNestedBirthCount!=1||!"EXACT_BIRTH".equals(f.sourceNestedBirthRelation))
