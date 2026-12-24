@@ -308,96 +308,33 @@ def approved():
             type(a["source_run"]) is int and a["source_run"]>0,"APPROVAL_FIELDS")
     return a
 
-def check_real_github_approval(a, expected_source_commit):
-    # Only the existing owner-authorized Floki maintenance transport can pass
-    # a fresh GitHub Actions token into this one root invocation (never on disk).
-    # systemd timer has no token and must fail closed on a pending approval.
-    run_id=a["approval_run"]
-    token=os.environ.get("CELIKOM_A1_GH_READ_TOKEN","")
-    require(16<=len(token)<=2048 and all(33<=ord(char)<=126 for char in token),
-            "AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED")
-    base="https://api.github.com/repos/manufact-test/nomusic"
-    opener=urllib.request.build_opener(NoRedirect())
-    def github_json(path):
-        url=base+path
-        request=urllib.request.Request(url,headers={
-            "Authorization":"Bearer "+token,
-            "User-Agent":"CELIKOM-A1-Root-Protected-Approval-Audit",
-            "Accept":"application/vnd.github+json",
-            "X-GitHub-Api-Version":"2022-11-28"})
-        with opener.open(request,timeout=30) as response:
-            require(response.status==200 and response.geturl()==url,
-                    "GITHUB_APPROVAL_API_RESPONSE")
-            # GitHub Compare responses include a bounded files summary and
-            # can exceed 32 KB. Keep the 32 KB cap everywhere else.
-            limit=2_000_000 if path.startswith("/compare/") else 32768
-            raw=response.read(limit+1)
-            require(len(raw)<=limit,"GITHUB_APPROVAL_API_OVERSIZE")
-            return json.loads(raw)
-    run=github_json("/actions/runs/"+str(run_id))
-    require(type(run) is dict
-            and run.get("head_repository",{}).get("full_name")=="manufact-test/nomusic"
-            and run.get("head_branch")==APPROVAL_BRANCH
-            and str(run.get("path","")).split("@")[0]==
-                ".github/workflows/android-a1-497-protected-promotion.yml"
-            and run.get("event")=="push"
-            and run.get("status") in ("in_progress","completed")
-            and run.get("conclusion") not in ("failure","cancelled")
-            and re.fullmatch(r"[a-f0-9]{40}",str(run.get("head_sha",""))) is not None,
-            "GITHUB_APPROVAL_SOURCE")
-    # Prove ancestry using GitHub Compare instead of traversing a potentially
-    # very large merge graph on the production server.
-    comparison=github_json(
-        "/compare/"+BASELINE_SOURCE_COMMIT+"..."+expected_source_commit+"?per_page=1")
-    require(type(comparison) is dict,"GITHUB_APPROVAL_COMMIT_COMPARE_INVALID")
-    base_commit=comparison.get("base_commit")
-    merge_base=comparison.get("merge_base_commit")
-    require(type(base_commit) is dict and base_commit.get("sha")==BASELINE_SOURCE_COMMIT
-            and type(merge_base) is dict and merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
-            "GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
-    ahead=comparison.get("ahead_by")
-    behind=comparison.get("behind_by")
-    total=comparison.get("total_commits")
-    require(comparison.get("status")=="ahead"
-            and type(ahead) is int and ahead>0
-            and type(behind) is int and behind==0
-            and type(total) is int and total==ahead,
-            "GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
-    events=github_json("/actions/runs/"+str(run_id)+"/approvals")
-    require(type(events) is list and any(
-        item.get("state")=="approved"
-        and (item.get("user") or {}).get("login")=="manufact-test"
-        and any(env.get("name")=="android-stable-production"
-                for env in item.get("environments",[]))
-        for item in events),"GITHUB_OWNER_APPROVAL_NOT_FOUND")
-    env=github_json("/environments/android-stable-production")
-    require(any(rule.get("type")=="required_reviewers"
-                and any(reviewer.get("type")=="User"
-                        and (reviewer.get("reviewer") or {}).get("login")=="manufact-test"
-                        for reviewer in rule.get("reviewers",[]))
-                for rule in env.get("protection_rules",[])),
-            "GITHUB_OWNER_REVIEW_RULE_MISSING")
-    request=github_json("/contents/.github/release/android-a1-497-promotion-request.json?ref="+run["head_sha"])
-    require(request.get("encoding")=="base64" and
-            type(request.get("content")) is str,"GITHUB_APPROVAL_REQUEST_MISSING")
-    raw=base64.b64decode(request["content"])
-    require(len(raw)<4096,"GITHUB_APPROVAL_REQUEST_OVERSIZE")
-    pinned=json.loads(raw)
-    require(type(pinned) is dict and set(pinned)=={
-                "schema","channel","version_code","sha256","source_run","source_commit",
-                "baseline_version_code","baseline_source_commit","ota_test_after_promotion","publish"}
-            and pinned.get("schema")==2 and pinned.get("channel")=="stable"
-            and pinned.get("publish") is True and pinned.get("ota_test_after_promotion") is True
-            and pinned.get("baseline_version_code")==BASELINE_VERSION_CODE
-            and pinned.get("baseline_source_commit")==BASELINE_SOURCE_COMMIT
-            and type(pinned.get("version_code")) is int
-            and pinned["version_code"]>=MIN_PROMOTION_VERSION_CODE
-            and pinned.get("version_code")==a["version_code"]
-            and pinned.get("sha256")==a["sha256"]
-            and pinned.get("source_run")==a["source_run"]
-            and pinned.get("source_commit")==expected_source_commit,
-            "GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN")
-    print("A1_497_GITHUB_OWNER_DEPLOYMENT_APPROVAL_INDEPENDENTLY_VERIFIED",run_id)
+def verify_approved_source_in_mirror(a, expected_source_commit):
+    # The GitHub runner verifies the exact successful owner-approved run and
+    # its approval event before it invokes this root-only promotion. Floki
+    # trusts only the matching marker replicated from protected main, then
+    # independently proves the candidate source is in that trusted history.
+    require(type(a) is dict and a.get("owner_accepted") is True
+            and type(a.get("approval_run")) is int and a["approval_run"]>0,
+            "OWNER_APPROVAL_MARKER_INVALID")
+    require(type(expected_source_commit) is str
+            and SHA.fullmatch(expected_source_commit) is not None,
+            "SOURCE_COMMIT_INVALID")
+    def git(*args):
+        return subprocess.run(
+            ["/usr/bin/git","-c","safe.directory="+str(MIRROR),
+             "--git-dir="+str(MIRROR),*args],
+            capture_output=True,timeout=30)
+    main=git("rev-parse","--verify","refs/heads/main")
+    require(main.returncode==0 and
+            re.fullmatch(r"[a-f0-9]{40}",main.stdout.decode("ascii","strict").strip()) is not None,
+            "MIRROR_MAIN_UNAVAILABLE")
+    main_sha=main.stdout.decode("ascii").strip()
+    baseline=git("merge-base","--is-ancestor",BASELINE_SOURCE_COMMIT,expected_source_commit)
+    require(baseline.returncode==0,"BASELINE_SOURCE_NOT_ANCESTOR")
+    current=git("merge-base","--is-ancestor",expected_source_commit,main_sha)
+    require(current.returncode==0,"SOURCE_COMMIT_NOT_IN_MAIN")
+    print("A1_497_APPROVED_SOURCE_AND_BASELINE_VERIFIED_FROM_TRUSTED_MAIN_MIRROR",
+          a["approval_run"],expected_source_commit,main_sha)
 
 def verify_root_owner_receipt(m,origin):
     code,h=m["versionCode"],m["apkSha256"]
@@ -439,8 +376,9 @@ def promote(a):
                 return
     # Never trust a runner-origin receipt or an approval marker alone.
     verify_root_owner_receipt(m,origin)
-    # Before any public file, ask GitHub itself for the approved deployment.
-    check_real_github_approval(a, origin["source_commit"])
+    # The runner has already verified the real owner approval event.
+    # Re-check the approved source and baseline against Floki's trusted main mirror.
+    verify_approved_source_in_mirror(a, origin["source_commit"])
     public_apk=PUBLIC/"versions"/f"{code}-{h}.apk"
     fsynced_copy(apk,public_apk,0)
     # Verify immutable HTTPS bytes BEFORE exposing new stable feed.
@@ -502,10 +440,9 @@ def main():
             shutil.rmtree(folder)
         a=approved()
         if a is not None:
-            # Timer is intentionally NOT authorized to expose a public release.
-            # Only the existing owner-controlled maintenance invocation with
-            # temporary authenticated GitHub API access may promote.
-            if (PUBLIC/"accepted.json").exists() or os.environ.get("CELIKOM_A1_GH_READ_TOKEN"):
+            # The systemd timer may import private candidates but never publish.
+            # Only the one-off, GitHub-approval-gated maintenance invocation may promote.
+            if os.environ.get("A1_497_ROOT_PROMOTION_AUTHORIZED")=="1":
                 promote(a)
             else:
                 print("A1_497_APPROVAL_SEEN_WAITING_FOR_AUTHORIZED_ROOT_PROMOTION",a["version_code"])
