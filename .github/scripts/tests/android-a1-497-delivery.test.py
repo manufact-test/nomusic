@@ -157,7 +157,7 @@ class A1ReleaseTests(unittest.TestCase):
         def successful_git(args,**kwargs):
             calls.append(args)
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
-                return types.SimpleNamespace(returncode=0,stdout=(main_commit+"\\n").encode())
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
             return types.SimpleNamespace(returncode=0,stdout=b"")
         with patch.object(root.subprocess,"run",side_effect=successful_git):
             root.verify_approved_source_in_mirror(marker,source_commit)
@@ -176,7 +176,7 @@ class A1ReleaseTests(unittest.TestCase):
             root.verify_approved_source_in_mirror(marker,"not-a-commit")
         def baseline_missing(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
-                return types.SimpleNamespace(returncode=0,stdout=(main_commit+"\\n").encode())
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
             if args[-3:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
                 return types.SimpleNamespace(returncode=1,stdout=b"")
             return types.SimpleNamespace(returncode=0,stdout=b"")
@@ -185,7 +185,7 @@ class A1ReleaseTests(unittest.TestCase):
                 root.verify_approved_source_in_mirror(marker,source_commit)
         def source_not_in_main(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
-                return types.SimpleNamespace(returncode=0,stdout=(main_commit+"\\n").encode())
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
             if args[-3:]==["--is-ancestor",source_commit,main_commit]:
                 return types.SimpleNamespace(returncode=1,stdout=b"")
             return types.SimpleNamespace(returncode=0,stdout=b"")
