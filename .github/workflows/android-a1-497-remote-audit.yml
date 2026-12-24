@@ -1,5 +1,5 @@
 name: CELIKOM A1-497 remote Floki release preflight
-# Read-only actual Floki inventory; never installs or publishes an Android release.
+# A1-542 read-only post-approval Floki inventory; no release writes.
 on:
   push:
     branches: [feature/android-main-update-center-20261220]
