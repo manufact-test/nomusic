@@ -4116,6 +4116,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                     "ACTIVE_PERIOD",relation);
                 StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
                     STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+                // Only an actually selected MediaItem from this exact
+                // renderer read may trigger the late ID-B DataSource witness.
+                if(selectedMediaItem!=null) {
+                    Object[] idbRead=STAGE_B_AUDIO
+                        .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
+                    emitA1513IdBDiagnostic("A1_516_IDB_SELECTED_READ_DATASOURCE",
+                        "status="+safeDiagnosticToken((String)idbRead[0])
+                        +";period_token="+currentPeriodObjectToken(period)
+                        +";source_token="+currentPeriodObjectToken(source)
+                        +";selected_media_item_token="+currentPeriodObjectToken(selectedMediaItem)
+                        +";data_source_token="+currentPeriodObjectToken(idbRead[1])
+                        +";setter_epoch="+(identity==null?-1L:identity.setterEpoch));
+                }
                 emitCurrentPeriodSourceTrackIdJoin(
                     period,source,identity,relation,selectedMediaItem);
             });
@@ -8731,6 +8744,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                              "COROUTINE","EXACT_BOUND");
                                     }
                                     if(childDescriptorLinked) {
+                                        String[] idbProofReason=new String[]{"EXACT_LEGACY_CHILD_PROOF"};
                                         String albumBridge=STAGE_B_AUDIO.onOriginalChildSetterAlbumBridge(
                                             chain.getArg(0),chain.getArg(3),item,
                                             captured,childCreator[0],childCreator[1],
@@ -8761,10 +8775,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 .exactOriginalSetterGenerationAtMode0(captured);
                                             idbSignedChildCallProof=STAGE_B_AUDIO
                                                 .pinA1513IdBOriginalChildCallProof(
-                                                    item,descriptor,idbSetter);
+                                                    item,descriptor,idbSetter,idbProofReason);
                                         }
                                         emitA1513IdBDiagnostic("A1_513_IDB_CHILD_CALL_PROOF",
                                             "status="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
+                                            +";reason="+safeDiagnosticToken(idbProofReason[0])
                                             +";parent_item_token="+currentPeriodObjectToken(item)
                                             +";descriptor_token="+currentPeriodObjectToken(descriptor)
                                             +";setter_epoch="+(idbSignedChildCallProof!=null

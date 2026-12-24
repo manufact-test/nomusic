@@ -19,6 +19,31 @@ public final class A1513IdBReadOnlyWitnessTest {
   F conflict=new F();v("CHILD_BIRTH_CONFLICT_SAME_SOURCE_EPOCH".equals(conflict.w.recordChildBirth(new Object(),conflict.parent,new Object(),conflict.descriptor,new Object(),conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.epoch,100101)),"conflict birth");v("AMBIGUOUS_CHILD_BIRTH".equals(conflict.r(conflict.period,conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.selected,conflict.epoch,"123456789",conflict.born).status),"ambiguous birth");
   F conflictDs=new F();v("PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH".equals(conflictDs.w.recordPreparedPeriod(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.album,new Object(),conflictDs.epoch)),"conflict ds");v("AMBIGUOUS_PREPARED_PERIOD".equals(conflictDs.r(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.wrapper,conflictDs.album,conflictDs.selected,conflictDs.epoch,"123456789",conflictDs.born).status),"ambiguous ds");
   F optional=new F();A1513IdBReadOnlyWitness.Resolution noProducer=optional.r(optional.period,optional.source,optional.track,optional.wrapper,optional.album,optional.selected,optional.epoch,"123456789",optional.born);v("EXACT".equals(noProducer.status)&&!noProducer.producerExact,"producer optional");
-  System.out.println("A1-513 ID-B read-only witness tests PASS");
+  // A1-516: before-prepare may not have a DataSource. Never fabricate
+  // the prepared-period join; only the later exact same reference can add it.
+  A1513IdBReadOnlyWitness deferred=new A1513IdBReadOnlyWitness();
+  Object dChild=new Object(),dParent=new Object(),dSelected=new Object(),dDescriptor=new Object(),
+      dFactory=new Object(),dSource=new Object(),dTrack=new Object(),dWrapper=new Object(),
+      dAlbum=new Object(),dPeriod=new Object(),dDataSource=new Object();
+  v("CHILD_BIRTH_STORED".equals(deferred.recordChildBirth(dChild,dParent,dSelected,
+      dDescriptor,dFactory,dSource,dTrack,dWrapper,dAlbum,21L,300025L)),"deferred child");
+  v("PREPARED_PERIOD_INPUT_INCOMPLETE".equals(deferred.recordPreparedPeriod(
+      dPeriod,dSource,dTrack,dAlbum,null,21L)),"early null datasource fail closed");
+  deferred.recordIssuerEvidence("123456789",300025L);
+  v("NO_EXACT_PREPARED_PERIOD".equals(deferred.resolve(dPeriod,dSource,dTrack,dWrapper,
+      dAlbum,dSelected,21L,"123456789",300000L).status),"no early assumed period");
+  v("PREPARED_PERIOD_STORED".equals(deferred.recordPreparedPeriod(
+      dPeriod,dSource,dTrack,dAlbum,dDataSource,21L)),"deferred exact period stored");
+  v("EXACT".equals(deferred.resolve(dPeriod,dSource,dTrack,dWrapper,dAlbum,
+      dSelected,21L,"123456789",300000L).status),"deferred exact reference joined");
+  v("NO_EXACT_PREPARED_PERIOD".equals(deferred.resolve(new Object(),dSource,dTrack,
+      dWrapper,dAlbum,dSelected,21L,"123456789",300000L).status),
+      "different period cannot borrow deferred datasource");
+  v("PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH".equals(deferred.recordPreparedPeriod(
+      dPeriod,dSource,dTrack,dAlbum,new Object(),21L)),"deferred datasource conflict rejected");
+  v("AMBIGUOUS_PREPARED_PERIOD".equals(deferred.resolve(dPeriod,dSource,dTrack,
+      dWrapper,dAlbum,dSelected,21L,"123456789",300000L).status),
+      "deferred datasource conflict remains fail closed");
+  System.out.println("A1-513/A1-516 ID-B read-only witness tests PASS");
  }
 }

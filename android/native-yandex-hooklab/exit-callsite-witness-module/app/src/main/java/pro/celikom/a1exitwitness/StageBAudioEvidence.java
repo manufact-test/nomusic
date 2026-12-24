@@ -1232,6 +1232,30 @@ final class StageBAudioEvidence {
             return "PREPARED_PERIOD_REAL_ALBUM_FLOW_NOT_EXACT";
         return a1513IdbReadOnlyWitness.recordPreparedPeriod(period,source,track,album,dataSource,generation);
     }
+    // A1-516: before-prepare may legitimately have no DataSource yet.
+    // Reobserve the exact current Period/Source at a qualified renderer read,
+    // after the existing source-instance hook has had a chance to run. This
+    // ledger is ID-B only; it cannot grant audio or infer a prefetch identity.
+    synchronized Object[] recordA1513IdBSelectedCurrentPeriodRead(
+            Object period,Object source,CurrentPeriodSourceTrackId identity) {
+        if(period==null||source==null||identity==null||identity.source!=source
+                ||identity.track==null||identity.wrapper==null||identity.album==null
+                ||identity.setterEpoch<0L)
+            return new Object[]{"SELECTED_READ_IDENTITY_INCOMPLETE",null};
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted||link.wrapper==null
+                ||link.wrapper.get()!=identity.wrapper||link.track==null
+                ||link.track.get()!=identity.track||link.playerSource==null
+                ||link.playerSource.get()!=source)
+            return new Object[]{"SELECTED_READ_SOURCE_LINK_NOT_EXACT",null};
+        Object dataSource=link.sourceInstance==null?null:link.sourceInstance.get();
+        if(dataSource==null)
+            return new Object[]{"SELECTED_READ_DATASOURCE_NOT_OBSERVED",null};
+        return new Object[]{recordA1513IdBPreparedPeriod(
+            period,source,identity.track,identity.album,dataSource,identity.setterEpoch),
+            dataSource};
+    }
+
     synchronized A1513IdBMediaItemIdentity classifyA1513IdBCurrentPeriodItem(Object period,Object source,
             Object selectedMediaItem,CurrentPeriodSourceTrackId identity) {
         if(identity==null)return idbMediaItemFailure("NO_CURRENT_PERIOD_SOURCE_IDENTITY");
@@ -3281,29 +3305,58 @@ final class StageBAudioEvidence {
     private boolean mode0BirthConflicted;
 
 
+    // A1-516: exact same ID-B proof gate, with a reason for each rejected
+    // prerequisite. Diagnostics must never turn a failed reference gate into
+    // an accepted ID or modify the original Child callback.
+    private static void a1513IdBProofReason(String[] result,String reason) {
+        if(result!=null&&result.length>0)result[0]=reason;
+    }
+
     synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
             Object item,Object descriptor,Object[] setter) {
+        return pinA1513IdBOriginalChildCallProof(item,descriptor,setter,null);
+    }
+
+    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
+            Object item,Object descriptor,Object[] setter,String[] reason) {
         if(item==null||descriptor==null||setter==null||setter.length<5
-                ||!(setter[4] instanceof Long))return null;
+                ||!(setter[4] instanceof Long)) {
+            a1513IdBProofReason(reason,"CHILD_PROOF_INPUT_INCOMPLETE");return null;
+        }
         Object wrapper=setter[0],track=setter[1],albumOrToken=setter[2],source=setter[3];
         long epoch=((Long)setter[4]).longValue();
-        if(wrapper==null||track==null||albumOrToken==null||source==null||epoch<0L)return null;
+        if(wrapper==null||track==null||albumOrToken==null||source==null||epoch<0L) {
+            a1513IdBProofReason(reason,"HISTORICAL_SETTER_INPUT_INCOMPLETE");return null;
+        }
         Object[] creator=exactOriginalChildCoroutineCreator(item);
         if(creator==null||creator.length<4||creator[0]!=wrapper||creator[1]!=track
-                ||creator[3]!=source)return null;
-        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))return null;
+                ||creator[3]!=source) {
+            a1513IdBProofReason(reason,"CHILD_CREATOR_REFERENCE_NOT_EXACT");return null;
+        }
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source)) {
+            a1513IdBProofReason(reason,"CHILD_MEDIAITEM_REFERENCE_NOT_EXACT");return null;
+        }
         if(sourceBatchTrace==null
                 ||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
-                    epoch,wrapper,track,albumOrToken,source))return null;
+                    epoch,wrapper,track,albumOrToken,source)) {
+            a1513IdBProofReason(reason,"HISTORICAL_SETTER_TUPLE_NOT_EXACT");return null;
+        }
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null||link.track==null||link.track.get()!=track||link.playerSourceConflicted
                 ||link.playerSource==null||link.playerSource.get()!=source
-                ||findByDescriptor(descriptor)!=link)return null;
+                ||findByDescriptor(descriptor)!=link) {
+            a1513IdBProofReason(reason,"TRACK_SOURCE_DESCRIPTOR_REFERENCE_NOT_EXACT");return null;
+        }
         Object linkAlbum=exactAlbumForLink(link);
-        if(linkAlbum==null)return null;
+        if(linkAlbum==null) {
+            a1513IdBProofReason(reason,"REAL_LINK_ALBUM_UNAVAILABLE");return null;
+        }
         String idbAlbumBridge=sourceBatchTrace.sourceSetterAlbumBridgeForA1513IdB(
             epoch,track,source,wrapper,descriptor,linkAlbum,creator[2],wrapper,albumOrToken);
-        if(!"A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(idbAlbumBridge))return null;
+        if(!"A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(idbAlbumBridge)) {
+            a1513IdBProofReason(reason,idbAlbumBridge);return null;
+        }
+        a1513IdBProofReason(reason,"EXACT_IDB_CHILD_CALL_PROOF");
         return new OriginalChildCallProof(item,wrapper,track,albumOrToken,source,descriptor,epoch);
     }
 
