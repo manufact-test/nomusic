@@ -49,6 +49,29 @@ public sealed class PopupFilePicker : Button
         Invalidate();
         base.OnMouseLeave(e);
     }
+    private const TextFormatFlags ContentFlags = TextFormatFlags.Left | TextFormatFlags.Top |
+        TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl;
+
+    private (string Title, string Detail) Content() => _selectedFile.Length > 0
+        ? ("Файл выбран", _selectedFile) : ("Выбрать MP3 или M4A", "Нажмите, чтобы выбрать файл");
+
+    private (int TitleHeight, int DetailHeight) MeasureContent(int width, Font titleFont, Font detailFont)
+    {
+        var (title, detail) = Content();
+        var bounds = new Size(Math.Max(20, width - 65), int.MaxValue);
+        return (Math.Max(22, TextRenderer.MeasureText(title, titleFont, bounds, ContentFlags).Height),
+            Math.Max(30, TextRenderer.MeasureText(detail, detailFont, bounds, ContentFlags).Height));
+    }
+
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        var width = Math.Max(110, proposedSize.Width > 0 ? proposedSize.Width : Width);
+        using var titleFont = new Font(Font.FontFamily, 9F, FontStyle.Bold);
+        using var detailFont = new Font(Font.FontFamily, 8.2F);
+        var (titleHeight, detailHeight) = MeasureContent(width, titleFont, detailFont);
+        return new Size(width, Math.Max(79, 12 + titleHeight + 5 + detailHeight + 12));
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -76,21 +99,15 @@ public sealed class PopupFilePicker : Button
         e.Graphics.DrawLine(iconPen, x - 8, y + 2, x - 8, y + 9);
         e.Graphics.DrawLine(iconPen, x + 8, y + 2, x + 8, y + 9);
         e.Graphics.DrawLine(iconPen, x - 8, y + 9, x + 8, y + 9);
-        var xText = 55;
         var width = Math.Max(20, Width - 65);
         using var titleFont = new Font(Font.FontFamily, 9F, FontStyle.Bold);
         using var detailFont = new Font(Font.FontFamily, 8.2F);
-        var title = _selectedFile.Length > 0 ? "Файл выбран" : "Выбрать MP3 или M4A";
-        var detail = _selectedFile.Length > 0 ?
-            _selectedFile : "Нажмите, чтобы выбрать файл";
+        var (title, detail) = Content();
+        var (titleHeight, detailHeight) = MeasureContent(Width, titleFont, detailFont);
         TextRenderer.DrawText(e.Graphics, title, titleFont,
-            new Rectangle(xText, 12, width, 24), Ink,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-            TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            new Rectangle(55, 12, width, titleHeight), Ink, ContentFlags);
         TextRenderer.DrawText(e.Graphics, detail, detailFont,
-            new Rectangle(xText, 39, width, 30), Muted,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-            TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+            new Rectangle(55, 12 + titleHeight + 5, width, detailHeight), Muted, ContentFlags);
         if (Focused && ShowFocusCues)
             ControlPaint.DrawFocusRectangle(e.Graphics,
                 Rectangle.Inflate(ClientRectangle, -5, -5), Hover, Base);

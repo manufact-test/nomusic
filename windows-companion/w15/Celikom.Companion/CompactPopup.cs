@@ -68,7 +68,6 @@ public sealed partial class MainWindow
     private readonly Label _compactUploadNote = new();
     private readonly Label _compactAudioValidation = new();
     private readonly Label _compactSuggestHeading = new();
-    private readonly Label _compactSuggestCaption = new();
     private readonly TextBox _compactUploadDuration = new();
     private readonly PopupFilePicker _compactFilePicker = new();
     private readonly Label _compactFileName = new();
@@ -552,6 +551,7 @@ public sealed partial class MainWindow
         _compactAudioValidation.BackColor = ColorTranslator.FromHtml("#152A28");
         _compactAudioValidation.Padding = new Padding(8, 5, 8, 5);
         _compactAudioValidation.BorderStyle = BorderStyle.FixedSingle;
+        _compactAudioValidation.TextAlign = ContentAlignment.MiddleLeft;
         _compactUploadBody.Controls.Add(_compactAudioValidation);
         _compactUploadProgress.Visible = false;
         _compactUploadProgress.Style = ProgressBarStyle.Continuous;
@@ -568,11 +568,6 @@ public sealed partial class MainWindow
         _compactSuggestHeading.ForeColor = Ink;
         _compactSuggestHeading.BackColor = _compactSuggestBody.BackColor;
         _compactSuggestBody.Controls.Add(_compactSuggestHeading);
-        _compactSuggestCaption.Text = "Для этой песни нужна альтернативная версия.";
-        _compactSuggestCaption.Font = new Font("Segoe UI", 8.5F);
-        _compactSuggestCaption.ForeColor = Secondary;
-        _compactSuggestCaption.BackColor = _compactSuggestBody.BackColor;
-        _compactSuggestBody.Controls.Add(_compactSuggestCaption);
         SetupMainButton(_compactSuggestSubmit, "Отправить предложение", CompactSuggestAsync);
         _compactSuggestBody.Controls.Add(_compactSuggestSubmit);
         _compactSuggestNote.ForeColor = Secondary;
@@ -1207,7 +1202,7 @@ public sealed partial class MainWindow
         // reserved for validation, progress or notes until they are shown.
         int y = 14 + 31 + UploadTrackHeight() + 6;
         y += _compactRenderedTrackDurationMs >= 1000 ? 25 : 70;
-        y += 79 + 9; // file picker
+        y += CompactFilePickerHeight() + 9;
         if (_compactFileChecking || _compactAudioPreflight is not null)
             y += CompactValidationHeight() + 8;
         y += 48 + 10; // rights declaration
@@ -1217,12 +1212,17 @@ public sealed partial class MainWindow
         return y + 14;
     }
 
-    private int CompactValidationHeight() =>
-        _compactFileChecking ? 46 :
-        _compactAudioPreflight?.Blocked == true ? 108 : 56;
+    private int CompactFilePickerHeight() =>
+        _compactFilePicker.GetPreferredSize(new Size(UploadBodyInnerWidth(), 0)).Height;
+
+    private string CompactValidationText() => _compactFileChecking
+        ? "Проверяем длительность файла…" : _compactAudioPreflight?.DurationMessage ?? "";
+
+    private int CompactValidationHeight() => ContributionLayout.ValidationHeight(
+        _compactAudioValidation, CompactValidationText(), UploadBodyInnerWidth());
 
     private int CompactSuggestFormHeight() =>
-        14 + 25 + 37 + 48 + 44 +
+        14 + 25 + 48 + 44 +
         CompactSuggestNoteHeight() + 10;
 
     private int CompactSuggestNoteHeight() => string.IsNullOrWhiteSpace(_compactSuggestNote.Text) ? 0 :
@@ -1259,14 +1259,14 @@ public sealed partial class MainWindow
                 Place(_compactDurationInput, _compactUploadBody, 13, y + 24, inner, 40);
                 y += 70;
             }
-            Place(_compactFilePicker, _compactUploadBody, 13, y, inner, 79);
-            y += 88;
+            var fileHeight = CompactFilePickerHeight();
+            Place(_compactFilePicker, _compactUploadBody, 13, y, inner, fileHeight);
+            y += fileHeight + 9;
             if (_compactFileChecking || _compactAudioPreflight is not null)
             {
                 var blocked = _compactAudioPreflight?.Blocked == true;
                 var label = _compactAudioValidation;
-                label.Text = _compactFileChecking ? "Проверяем длительность файла…" :
-                    _compactAudioPreflight?.DurationMessage ?? "";
+                label.Text = CompactValidationText();
                 label.BackColor = blocked ?
                     ColorTranslator.FromHtml("#301C20") : ColorTranslator.FromHtml("#142B22");
                 label.ForeColor = blocked ?
@@ -1303,7 +1303,6 @@ public sealed partial class MainWindow
             Place(_compactUploadNote, _compactUploadBody, 13, 13, inner, 102);
 
         _compactSuggestHeading.Visible = false;
-        _compactSuggestCaption.Visible = false;
         _compactSuggestResult.Visible = false;
         _compactSuggestTrack.Visible = false;
         _compactSuggestSubmit.Visible = false;
@@ -1319,8 +1318,6 @@ public sealed partial class MainWindow
             int y = 14;
             Place(_compactSuggestHeading, _compactSuggestBody, 13, y, inner, 25);
             y += 25;
-            Place(_compactSuggestCaption, _compactSuggestBody, 13, y, inner, 37);
-            y += 37;
             Place(_compactSuggestTrack, _compactSuggestBody, 13, y, inner, 48);
             y += 48;
             Place(_compactSuggestSubmit, _compactSuggestBody, 13, y, inner, 44);

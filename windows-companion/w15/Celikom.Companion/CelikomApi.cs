@@ -509,7 +509,8 @@ public sealed class CelikomApi : IDisposable
             throw new ApiFailure(400, "INVALID_REQUEST");
         return SignedRequestAsync("support", HttpMethod.Post,
             new { message = message.Trim(), request_key = requestKey.ToString("D"),
-                kind = "general", diagnostics }, ct);
+                kind = "general", diagnostics,
+                client = new { platform = "windows", version = AppUpdateManager.RunningVersion.ToString(3) } }, ct);
     }
 
     // Same typed server SongReport contract as extension/src/popup/song-report.ts.
@@ -522,16 +523,17 @@ public sealed class CelikomApi : IDisposable
             category is not ("not_replacing" or "wrong_version" or "audio_issue" or "other") ||
             message.Trim().Length > 2000)
             throw new ApiFailure(400, "INVALID_REQUEST");
+        var client = new { platform = "windows", version = AppUpdateManager.RunningVersion.ToString(3) };
         var report = new
         {
             category,
-            version = AppUpdateManager.RunningVersion.ToString(3),
+            version = client.version,
             track = new { id = trackId, title = "", artist = "", album = "" },
             diagnostics = new { enabled, bridgeReady = bridgeStarted, windows = windowsDiagnostics }
         };
         return SignedRequestAsync("support", HttpMethod.Post,
             new { message = message.Trim(), request_key = requestKey.ToString("D"),
-                  kind = "song", report }, ct);
+                  kind = "song", report, client }, ct);
     }
 
     public async Task<JsonElement> RegisterAsync(string origin, string email, string password,

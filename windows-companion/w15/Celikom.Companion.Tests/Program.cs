@@ -16,6 +16,7 @@ void Test(bool condition, string message)
 }
 
 AccountUiRegressionTests.Run(Test);
+ContributionLayoutRegressionTests.Run(Test);
 
 // Shared-account bonus contract: optional fields, independent carry, immutable server totals.
 {
@@ -2744,6 +2745,7 @@ try
     var expectedAccess = new string('b', 64);
     var expectedRefresh = new string('c', 64);
     var backendCalls = new List<string>();
+    var supportBodiesByKey = new Dictionary<string, string>();
     using var api = new CelikomApi(store, new FakeHandler(request =>
     {
         var path = request.RequestUri!.AbsolutePath;
@@ -2814,6 +2816,17 @@ try
             var body = payload.RootElement;
             Test(body.GetProperty("request_key").GetString()!.Length == 36,
                 "support idempotent request key");
+            var client = body.GetProperty("client");
+            Test(client.GetProperty("platform").GetString() == "windows" &&
+                 client.GetProperty("version").GetString() == AppUpdateManager.RunningVersion.ToString(3),
+                 "W226 all support types explicitly identify the running Windows version");
+            var key = body.GetProperty("request_key").GetString()!;
+            if (supportBodiesByKey.TryGetValue(key, out var previous))
+                Test(previous == content, "W226 a retry preserves the exact client/body/diagnostics and request key");
+            else supportBodiesByKey.Add(key, content);
+            if (body.GetProperty("kind").GetString() == "song")
+                Test(body.GetProperty("report").GetProperty("version").GetString() == client.GetProperty("version").GetString(),
+                    "W226 song report and client versions agree");
             if (body.GetProperty("kind").GetString() == "song")
             {
                 if (body.GetProperty("report").GetProperty("diagnostics")
@@ -3027,14 +3040,21 @@ try
         "W62 promo redeems via existing service");
     var automaticDiagnostics = DiagnosticLog.ExportSupportSnapshot(
         "5.126.1.0", "ACTIVE", true, true, "0.24.19", true, "144530503");
-    var support = await api.SendSupportAsync("Проверка поддержки", Guid.NewGuid(),
+    var generalSupportKey = Guid.NewGuid();
+    var songSupportKey = Guid.NewGuid();
+    var support = await api.SendSupportAsync("Проверка поддержки", generalSupportKey,
         diagnostics: automaticDiagnostics);
     Test(support.GetProperty("ticket_id").GetInt32() == 3, "W62 general support real API");
-    var songSupport = await api.SendSongSupportAsync("Звук прерывается", Guid.NewGuid(),
+    var songSupport = await api.SendSongSupportAsync("Звук прерывается", songSupportKey,
         "144530503", "audio_issue", true, true,
         windowsDiagnostics: automaticDiagnostics);
     Test(songSupport.GetProperty("ticket_id").GetInt32() == 3,
         "W62 typed song support real API");
+    await api.SendSupportAsync("Проверка поддержки", generalSupportKey, diagnostics: automaticDiagnostics);
+    await api.SendSongSupportAsync("Звук прерывается", songSupportKey,
+        "144530503", "audio_issue", true, true, windowsDiagnostics: automaticDiagnostics);
+    await api.SendSupportAsync("Обычное сообщение без диагностики", Guid.NewGuid());
+    Test(supportBodiesByKey.Count == 3, "W226 repeats do not create new support identities; text-only tickets still have provenance");
     Test(!await api.CanExportDiagnosticsAsync(),
         "regular active user cannot export owner diagnostics");
     Test(backendCalls[^1] == "/api/v1/auth/me",
