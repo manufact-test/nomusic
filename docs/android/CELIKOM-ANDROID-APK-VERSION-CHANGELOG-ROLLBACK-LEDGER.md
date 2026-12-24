@@ -1,3 +1,12 @@
+## 24.12.2026 — A1-536: CELIKOM 100.21 ПУБЛИЧНО ВЫПУЩЕНА, ЖДАТЬ HONOR 50 TXT
+
+- **Текущий PUBLIC STABLE: 100.21 / `24025649`, UPDATE_EXISTING.** APK `72 577 062` байта; SHA-256 `51bedfc3f5d834bd7b6c35b1d2836416181ab098064aa22dcfb21fe93b993df9`. Signed source `5e72db9e84da9214b0467e27dcb612647515bf95`; ID-B A1-535 — только расширенная read-only диагностика, не подтверждённое исправление.
+- **ВСЕ SUCCESS:** source/JVM 51619100203, owner signed build 51619100171, independent verify 51620059206, isolated Floki CI 51620194841, owner approval **51620343698 attempt 1**, root publication + HTTPS + timer 51622325139, mandatory no-op cleanup **51623100522**. Floki maintenance script возвращён в safe no-op, pending действий нет.
+- **HONOR 50 100.21 ещё НЕ протестирована.** Следующая задача — **ждать свежий TXT владельца с `WINDOW_BUILD_VERSION=V24025649`**. Разобрать все `A1_530_IDB_AUDIT_SECTION`, `a1535_*`, Factory, selected/parent `Of6.gg6`, issuer/source/Period/Child/DataSource, prefetch и 100% подтверждения только вручную. Не собирать и не публиковать новые APK без отдельной команды.
+- **ID-A, аудио MAIN/GOLD, подмена, кнопки/статусы, админка/API/Floki/OTA/Windows/A1-514 НЕ ТРОГАТЬ.** ID-B исключительно диагностика; никакой интеграции или предположений по соседним трекам. Точный актуальный handoff: [A1-536 100.21 PUBLISHED / WAIT HONOR 50](CELIKOM-A1-536-10021-PUBLISHED-OTA-READY-READONLY-IDB-DIAGNOSTIC-HANDOFF-20261224.md). Исторические A1-534/A1-533 superseded.
+
+---
+
 ## 24.12.2026 — A1-534: ПЕРЕДАЧА СЛЕДУЮЩЕМУ ЧАТУ. CELIKOM 100.20 опубликована; ЖДАТЬ НОВЫЙ TXT, НИЧЕГО НЕ МЕНЯТЬ
 
 - **Текущий PUBLIC STABLE: 100.20 / `24025648`**, SHA `0d6939f0271e2c6fc554fc0b89bf23ee6b06985505142517ff9f07741bc4397a`. Build/independent verify/isolated Floki CI/owner approval/root HTTPS/no-op cleanup **ВСЕ SUCCESS**. На HONOR 50 **установка 100.20 и runtime ID-B НЕ подтверждены**, нового TXT ещё нет.
