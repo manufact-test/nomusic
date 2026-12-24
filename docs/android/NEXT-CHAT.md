@@ -1,3 +1,13 @@
+## 24.12.2026 — A1-522: ID-B EXACT SOURCE PARENT / DISTINCT CHILD; SOURCE-ONLY, СТОП ПЕРЕД ВЫПУСКОМ
+
+- **Public Stable по-прежнему 100.16 / 24025644** на HONOR 50. Свежая диагностика `CELIKOM-A1-Diagnostics-1798105296412.txt` подтвердила 100.16, исправление A1-518 и новый конкретный блокер: 13 уникальных точных Child call proofs отклонялись `CHILD_BIRTH_ORIGINAL_PARENT_LINK_NOT_EXACT`; 84 проверки Period, 0 полных ID-B.
+- **A1-522 source-only correction в `main`**: Source constructor original parent MediaItem и подписанный Child invocation MediaItem могут быть разными объектами. ID-B теперь разрешает такую пару **только** при точном `Source/Wrapper/owner/configuration` (Java reference identity), без конфликтов/потерянных ссылок; в ledger записывается настоящий parent item исходного Source, а Child item отдельно аутентифицирован прежними проверками. Нет value/time/title/snapshot fallback.
+- Добавлены fail-closed JVM regressions. Source/JVM/golden [51562284372](https://github.com/manufact-test/nomusic/actions/runs/51562284372) **SUCCESS**. Independent Android/source [51562284186](https://github.com/manufact-test/nomusic/actions/runs/51562284186) **запущен, конечный итог проверить**. Owner build workflow [51562284126](https://github.com/manufact-test/nomusic/actions/runs/51562284126): validation SUCCESS, `build-and-deliver` SKIPPED — **APK НЕ СОБИРАЛИ**.
+- **Текущий стоп:** пользователь запросил подготовить и остановиться для сверки. **Не собирать, не подписывать, не поднимать versionCode, не запускать Floki/OTA и не трогать админку до отдельного прямого разрешения.** Не выдавать source PASS за runtime ID-B. ID-A, статусы/CTA, FileInfo strict join, audio/Player, Windows, A1-514 — неприкосновенны.
+- Полные доказательства и изменения: [A1-522 SOURCE ONLY HANDOFF](CELIKOM-A1-522-10016-IDB-EXACT-SOURCE-PARENT-DISTINCT-CHILD-SOURCE-ONLY-20261224.md). После отдельного разрешения — только штатная A1-497 release процедура; затем полный новый TXT HONOR 50 для проверки ID-B и следующего фактического барьера. Админка исключительно после 100% результата и новой команды владельца.
+
+---
+
 ## 24.12.2026 — A1-521: HONOR 50 100.16 УСТАНОВЛЕНА; ЖДЁМ ДИАГНОСТИКУ ID-B
 
 - **Владелец лично сообщил, что 100.16 установилась на HONOR 50.** Это подтверждение установки со слов владельца; свежего диагностического TXT **ПОКА НЕТ**, поэтому end-to-end ID-B и `versionCode` в новом TXT ещё не проверены. НЕ отправлять владельца повторно устанавливать версию.
