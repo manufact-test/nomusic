@@ -1313,7 +1313,11 @@ final class StageBAudioEvidence {
             return idbMediaItemFailure("NESTED_FACTORY_FOR_OPENED_DATASOURCE_NOT_EXACT");
         Object childFactory=r.child.factory;
         boolean childFactoryExact=childFactory==nested[0]
-            ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory);
+            ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory)
+            // A1-532: signed dual factory branches, not false direct identity.
+            // All exact Period/Source/Child/descriptor/DataSource gates above hold.
+            ||A1530IdBSessionAudit.signedSourceFactoryBranchesExact(
+                childFactory,outerFactory,nested[0]);
         // A1-530: bounded observation of every already-qualified factory
         // witness, without weakening the existing == / typed-field gate.
         A1530IdBSessionAudit.observeFactory(period,source,identity.setterEpoch,

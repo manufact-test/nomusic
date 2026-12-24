@@ -14,6 +14,8 @@ import java.util.Map;
  * A1-530: bounded, read-only ID-B evidence. Never used to accept an ID,
  * select a track, control audio, change buttons or call publisher methods.
  * It records observations only from an already-selected renderer Period.
+ * A1-532 signed-source helpers are exclusively for ID-B proof; audio, ID-A,
+ * statuses, button visibility and server behavior are unaffected.
  */
 final class A1530IdBSessionAudit {
     private static final int MAX_FRAMES = 96;
@@ -32,6 +34,8 @@ final class A1530IdBSessionAudit {
         String firstStatus = "NONE", lastStatus = "NONE", candidate = "NONE", setter = "NONE";
         String selected = "NONE", selectedMediaId = "NONE";
         String selectedTitle = "NONE", selectedArtist = "NONE", selectedAlbum = "NONE";
+        String signedMediaId = "NONE", signedTitle = "NONE", signedArtist = "NONE", signedAlbum = "NONE";
+        String signedMetadataStatus = "NOT_OBSERVED";
         String snapshotTitle = "NONE", snapshotArtist = "NONE", snapshotAlbum = "NONE";
         String topology = "NOT_REACHED";
         String selectedDataSource = "NONE", selectedDataSourceStatus = "NOT_REACHED";
@@ -51,6 +55,11 @@ final class A1530IdBSessionAudit {
                 + ";selected_title=" + selectedTitle
                 + ";selected_artist=" + selectedArtist
                 + ";selected_album=" + selectedAlbum
+                + ";a1532_signed_media_id=" + signedMediaId
+                + ";a1532_signed_title=" + signedTitle
+                + ";a1532_signed_artist=" + signedArtist
+                + ";a1532_signed_album=" + signedAlbum
+                + ";a1532_signed_status=" + signedMetadataStatus
                 + ";snapshot_title=" + snapshotTitle
                 + ";snapshot_artist=" + snapshotArtist
                 + ";snapshot_album=" + snapshotAlbum
@@ -121,6 +130,14 @@ final class A1530IdBSessionAudit {
             f.selectedTitle = label(title);
             f.selectedArtist = label(artist);
             f.selectedAlbum = label(album);
+            if ("NOT_OBSERVED".equals(f.signedMetadataStatus)) {
+                SignedOf6Metadata signed = exactSignedOf6Metadata(selected);
+                f.signedMetadataStatus = word(signed.status);
+                f.signedMediaId = label(signed.mediaId);
+                f.signedTitle = label(signed.title);
+                f.signedArtist = label(signed.artist);
+                f.signedAlbum = label(signed.album);
+            }
         }
         f.snapshotTitle = label(snapshotTitle);
         f.snapshotArtist = label(snapshotArtist);
@@ -251,6 +268,112 @@ final class A1530IdBSessionAudit {
             + ";unreadable_or_truncated=" + (inaccessible + nestedRefs.unavailable
                 + outerRefs.unavailable + targetRefs.unavailable + depth2Truncated)
             + ";reference_scope=BOUNDED_DEPTH_2_NOT_ACCEPTANCE";
+    }
+
+    /**
+     * A1-532: signed #120 has two distinct factory branches for an original
+     * source. Ir8 child is u24 -> t24 -> RetryingBalancingDataSource$b;
+     * selected opened-source outer is Or2$a -> another Retrying factory
+     * whose CC2$a target is Kf4$a. Their instances must not be conflated.
+     * Caller MUST first prove exact Period/Source/Child/descriptor/DataSource.
+     * This routine uses only field reads and may accept ID-B, never playback.
+     */
+    static boolean signedSourceFactoryBranchesExact(Object child, Object outer, Object nested) {
+        if (child == null || outer == null || nested == null) return false;
+        ClassLoader loader = child.getClass().getClassLoader();
+        if (loader == null || outer.getClass().getClassLoader() != loader
+                || nested.getClass().getClassLoader() != loader) return false;
+        try {
+            Class<?> cc2 = Class.forName("CC2$a", false, loader);
+            Class<?> childClass = Class.forName("u24", false, loader);
+            Class<?> delegateClass = Class.forName("t24", false, loader);
+            Class<?> retryClass = Class.forName(
+                "com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource$b",
+                false, loader);
+            Class<?> outerClass = Class.forName("Or2$a", false, loader);
+            Class<?> targetClass = Class.forName("Kf4$a", false, loader);
+            return signedBranchesByTypedIdentity(child,outer,nested,cc2,childClass,
+                delegateClass,retryClass,outerClass,targetClass);
+        } catch (Throwable unavailable) { return false; }
+    }
+
+    /** Testable exact-field contract; production supplies only signed classes. */
+    static boolean signedBranchesByTypedIdentity(Object child, Object outer, Object nested,
+            Class<?> cc2, Class<?> childClass, Class<?> delegateClass,
+            Class<?> retryClass, Class<?> outerClass, Class<?> targetClass) {
+        if (child==null||outer==null||nested==null||cc2==null||childClass==null
+                ||delegateClass==null||retryClass==null||outerClass==null||targetClass==null)
+            return false;
+        if (child.getClass()!=childClass||outer.getClass()!=outerClass
+                ||nested.getClass()!=retryClass||!cc2.isInstance(child)
+                ||!cc2.isInstance(outer)||!cc2.isInstance(nested))return false;
+        Object delegate=uniqueDeclaredReference(child,cc2);
+        if (delegate==null||delegate.getClass()!=delegateClass)return false;
+        Object childUpstream=uniqueDeclaredReference(delegate,retryClass);
+        if (childUpstream==null||!cc2.isInstance(childUpstream))return false;
+        if (uniqueDeclaredReference(outer,cc2)!=nested)return false;
+        Object target=uniqueDeclaredReference(nested,cc2);
+        return target!=null&&target.getClass()==targetClass&&cc2.isInstance(target);
+    }
+
+    private static Object uniqueDeclaredReference(Object owner,Class<?> expectedType) {
+        if (owner==null||expectedType==null)return null;
+        Field match=null;
+        for (Field f:owner.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers())||f.isSynthetic()
+                    ||f.getType()!=expectedType)continue;
+            if(match!=null)return null;
+            match=f;
+        }
+        if(match==null)return null;
+        try {match.setAccessible(true);return match.get(owner);}
+        catch(Throwable denied){return null;}
+    }
+
+    /** Selected signed Of6's gg6 metadata, never a MediaSession display guess. */
+    static final class SignedOf6Metadata {
+        final String status,mediaId,title,artist,album;
+        SignedOf6Metadata(String status,String mediaId,String title,String artist,String album){
+            this.status=status;this.mediaId=mediaId;this.title=title;
+            this.artist=artist;this.album=album;
+        }
+        boolean full(){return "SIGNED_SELECTED_OF6_GG6_COMPLETE".equals(status);}
+    }
+    private static SignedOf6Metadata unavailable(String status){
+        return new SignedOf6Metadata(status,null,null,null,null);
+    }
+    private static Object declaredFieldValue(Object obj,String name,Class<?> type)
+            throws ReflectiveOperationException {
+        Field f=obj.getClass().getDeclaredField(name);
+        if(f.getType()!=type||Modifier.isStatic(f.getModifiers()))return null;
+        f.setAccessible(true);
+        return f.get(obj);
+    }
+    static SignedOf6Metadata exactSignedOf6Metadata(Object selected){
+        if(selected==null)return unavailable("SELECTED_ITEM_UNAVAILABLE");
+        ClassLoader loader=selected.getClass().getClassLoader();
+        if(loader==null)return unavailable("SELECTED_ITEM_LOADER_UNAVAILABLE");
+        try {
+            Class<?> of6=Class.forName("Of6",false,loader);
+            Class<?> gg6=Class.forName("gg6",false,loader);
+            if(selected.getClass()!=of6)return unavailable("SELECTED_ITEM_NOT_SIGNED_OF6");
+            Object metadata=declaredFieldValue(selected,"case",gg6);
+            if(metadata==null||metadata.getClass()!=gg6)
+                return unavailable("SIGNED_OF6_GG6_UNAVAILABLE");
+            Object mediaId=declaredFieldValue(selected,"if",String.class);
+            // Signed gg6.new()->Bundle: fields 0/1/2 = title/artist/albumTitle.
+            Object title=declaredFieldValue(metadata,"if",CharSequence.class);
+            Object artist=declaredFieldValue(metadata,"for",CharSequence.class);
+            Object album=declaredFieldValue(metadata,"new",CharSequence.class);
+            String t=title instanceof CharSequence?title.toString():null;
+            String a=artist instanceof CharSequence?artist.toString():null;
+            String b=album instanceof CharSequence?album.toString():null;
+            boolean ok=t!=null&&!t.isEmpty()&&a!=null&&!a.isEmpty()
+                &&b!=null&&!b.isEmpty();
+            return new SignedOf6Metadata(ok?"SIGNED_SELECTED_OF6_GG6_COMPLETE"
+                :"SIGNED_SELECTED_OF6_GG6_PARTIAL",
+                mediaId instanceof String?(String)mediaId:null,t,a,b);
+        } catch(Throwable failure){return unavailable("SIGNED_OF6_METADATA_INSPECTION_FAILED");}
     }
 
     /** Export bypasses the routine log tail and priority-ring eviction. */

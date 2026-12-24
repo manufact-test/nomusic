@@ -11735,33 +11735,22 @@ public final class ExitCallsiteWitness extends XposedModule {
         String metadataStatus="NOT_ATTRIBUTED";
         String title="UNKNOWN",artist="UNKNOWN",album="UNKNOWN";
         if(exact) {
-            Object metadata=publicTrackIdDiagnosticField(selectedMediaItem,"mediaMetadata");
-            if(metadata==null)metadataStatus="EXACT_MEDIAITEM_METADATA_UNAVAILABLE";
-            else {
-                String titleValue=publicTrackIdDiagnosticLabel(metadata,"title");
-                if(titleValue==null||titleValue.isEmpty())
-                    titleValue=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
-                String artistValue=publicTrackIdDiagnosticLabel(metadata,"artist");
-                if(artistValue==null||artistValue.isEmpty())
-                    artistValue=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
-                String albumValue=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
-                if(albumValue==null||albumValue.isEmpty())
-                    albumValue=publicTrackIdDiagnosticLabel(metadata,"album");
-                title=publicTrackIdDiagnosticText(titleValue);
-                artist=publicTrackIdDiagnosticText(artistValue);
-                album=publicTrackIdDiagnosticText(albumValue);
-                metadataStatus=titleValue!=null&&!titleValue.isEmpty()
-                    &&artistValue!=null&&!artistValue.isEmpty()
-                    &&albumValue!=null&&!albumValue.isEmpty()
-                        ?"EXACT_TRACK_MEDIAITEM_METADATA"
-                        :"EXACT_MEDIAITEM_METADATA_PARTIAL";
-            }
+            // A1-532 ID-B only: original selected Media3 item is signed Of6,
+            // with gg6 media metadata, not Java's mediaMetadata field.
+            A1530IdBSessionAudit.SignedOf6Metadata signed=
+                A1530IdBSessionAudit.exactSignedOf6Metadata(selectedMediaItem);
+            title=publicTrackIdDiagnosticText(signed.title);
+            artist=publicTrackIdDiagnosticText(signed.artist);
+            album=publicTrackIdDiagnosticText(signed.album);
+            metadataStatus=signed.full()?"EXACT_SIGNED_SELECTED_OF6_METADATA"
+                :safeDiagnosticToken(signed.status);
         }
         String creatorKey=identity==null?null:identity.creatorKey;
         String publicId=exact&&NativeYandexTrackLink.isPublicTrackId(creatorKey)
             ?publicTrackIdDiagnosticText(creatorKey):"NONE";
         boolean complete=exact
-            &&"EXACT_TRACK_MEDIAITEM_METADATA".equals(metadataStatus)
+            &&resolved!=null&&resolved.issuerEvidenceExact
+            &&"EXACT_SIGNED_SELECTED_OF6_METADATA".equals(metadataStatus)
             &&!"NONE".equals(publicId);
         if(complete) {
             synchronized(A1_513_IDB_COVERAGE_LOCK) {

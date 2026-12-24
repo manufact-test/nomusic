@@ -8,6 +8,33 @@ public final class A1530IdBSessionAuditTest {
     static final class Delegate implements Contract { final Contract child; Delegate(Contract c) {child=c;} }
     static final class Nested {final Contract target; Nested(Contract t) {target=t;} }
     static final class Outer {final Object nested; Outer(Object n) {nested=n;} }
+    interface SignedContract { }
+    static final class SignedTarget implements SignedContract { }
+    static final class SignedRetry implements SignedContract {
+        final SignedContract target;
+        SignedRetry(SignedContract t) { target=t; }
+    }
+    static final class SignedDelegate implements SignedContract {
+        final SignedRetry upstream;
+        SignedDelegate(SignedRetry r) { upstream=r; }
+    }
+    static final class SignedChild implements SignedContract {
+        final SignedContract delegate;
+        SignedChild(SignedContract d) { delegate=d; }
+    }
+    static final class SignedOuter implements SignedContract {
+        final SignedContract nested;
+        SignedOuter(SignedContract n) { nested=n; }
+    }
+    static final class AmbiguousChild implements SignedContract {
+        final SignedContract first, second;
+        AmbiguousChild(SignedContract d) { first=d;second=d; }
+    }
+    static boolean proof(Object child,Object outer,Object nested){
+        return A1530IdBSessionAudit.signedBranchesByTypedIdentity(child,outer,nested,
+            SignedContract.class,SignedChild.class,SignedDelegate.class,
+            SignedRetry.class,SignedOuter.class,SignedTarget.class);
+    }
     static void check(boolean yes,String why) {if(!yes)throw new AssertionError(why);}
     public static void main(String[] args) throws Exception {
         Object period=new Object(),source=new Object(),selected=new Object();
@@ -32,6 +59,25 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("outer_direct_nested_edges=1"),"outer");
         check(txt.contains("metadata_proof=UNATTRIBUTED_UNTIL_FULL_IDB_GATE"),"no metadata proof");
         check(txt.contains("proof=NONE"),"no ID-B admission");
+        SignedRetry childPath=new SignedRetry(new SignedTarget());
+        SignedRetry openedPath=new SignedRetry(new SignedTarget());
+        SignedChild signedChild=new SignedChild(new SignedDelegate(childPath));
+        SignedOuter signedOuter=new SignedOuter(openedPath);
+        check(proof(signedChild,signedOuter,openedPath),
+            "two distinct, exactly typed publisher factory branches are valid");
+        check(!proof(signedChild,signedOuter,childPath),
+            "outer must point to the exact opened nested instance");
+        check(!proof(signedChild,signedOuter,new SignedRetry(new SignedTarget())),
+            "a third factory is not a valid match");
+        check(!proof(new SignedChild(new SignedTarget()),signedOuter,openedPath),
+            "child delegate must be the exact signed intermediate type");
+        check(!proof(signedChild,new SignedOuter(new SignedChild(null)),openedPath),
+            "outer target mismatch must be rejected");
+        check(!proof(new AmbiguousChild(new SignedDelegate(childPath)),signedOuter,openedPath),
+            "wrong factory class is rejected");
+        check(!A1530IdBSessionAudit.exactSignedOf6Metadata(new Object()).full(),
+            "cannot invent metadata from non-Of6 objects");
+        System.out.println("A1_532_SIGNED_BRANCH_FACTORY_AND_METADATA_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_530_COMPREHENSIVE_IDB_READONLY_JVM_PASS");
     }
 }
