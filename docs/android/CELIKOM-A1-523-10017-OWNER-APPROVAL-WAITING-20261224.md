@@ -1,3 +1,5 @@
+> **Исторический снимок ДО одобрения. С 24.12.2026 запрос закрыт:** владелец одобрил [51565508116](https://github.com/manufact-test/nomusic/actions/runs/51565508116), root-публикация [51567853752](https://github.com/manufact-test/nomusic/actions/runs/51567853752) SUCCESS, cleanup [51568545184](https://github.com/manufact-test/nomusic/actions/runs/51568545184) SUCCESS. Актуальный статус см. [A1-524](CELIKOM-A1-524-10017-PUBLISHED-OTA-AND-IDB-HONOR50-HANDOFF-20261224.md).
+
 # CELIKOM A1-523 — 100.17 / 24025645: signed, verified, approval waiting
 
 **Дата:** 24.12.2026. **Branch source:** `main`, **owner approval branch:** `feature/android-main-update-center-20261220`.

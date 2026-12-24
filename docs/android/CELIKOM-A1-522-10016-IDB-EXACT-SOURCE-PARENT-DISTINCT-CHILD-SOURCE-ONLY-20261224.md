@@ -1,3 +1,5 @@
+> **Исторический source-only этап.** A1-522 включён в опубликованную CELIKOM 100.17 / 24025645, [A1-524 final release](CELIKOM-A1-524-10017-PUBLISHED-OTA-AND-IDB-HONOR50-HANDOFF-20261224.md). Устаревший запрет на выпуск в тексте ниже был снят отдельным разрешением владельца. ID-B runtime всё ещё требует диагностики HONOR 50.
+
 # CELIKOM A1-522 — ID-B exact Source parent / distinct Child MediaItem; SOURCE ONLY
 
 **Дата:** 24.12.2026
