@@ -1,3 +1,15 @@
+## 24.12.2026 — A1-541: ВЛАДЕЛЕЦ ПОДТВЕРДИЛ ПОЛУЧЕНИЕ OTA 100.22 НА HONOR 50; ЖДАТЬ TXT
+
+**НОВЫЙ СТАТУС, БЕЗ ИНТЕРПРЕТАЦИЙ:** владелец написал «Да, вижу новая версия пришла. Всё хорошо». Это **доказывает только, что обновление CELIKOM 100.22 предложено устройству HONOR 50**. Владелец **НЕ подтвердил установку** 100.22, запуск приложения после установки, корректность ID-B или диагностический результат. Предыдущий серверный root release и cleanup SUCCESS; повторно выполнять релиз нельзя.
+
+- **PUBLIC STABLE**: 100.22 / `24025650`, UPDATE_EXISTING, APK SHA256 `6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69`, `72581158` байт. Signed source `97a6efff60b81271378f0eee1fd159234e929757`.
+- **Подтверждённая цепочка:** source 51627954557, build 51627954516, independent verify 51629254796, isolated Floki CI 51629394836, owner approval **51636621556**, root HTTPS publication **51638735198**, safe-no-op cleanup **51639361837**, все SUCCESS. Owner нажал Approve ранее; **повторное одобрение не требуется**.
+- **Текущая задача следующего чата:** ознакомиться с документами, затем **ждать свежий TXT диагностики HONOR 50 от владельца**. Пока TXT не получен, **НЕ ПИШИ КОД, НЕ КОММИТЬ НИЧЕГО, НЕ СОБИРАЙ APK, НЕ НАЧИНАЙ РЕЛИЗ И НЕ МЕНЯЙ SERVER/ADMIN/UI**. По получении TXT — READ-ONLY анализ, сравнительный отчёт с 100.21 и единый пул крупных исправлений. Любые изменения исходников или новый выпуск **только после отдельного явного разрешения владельца**.
+- **Абсолютные запреты:** ID-A (определение песни, подмена, `publisherTrackIdForState()`, `publisherForAction()`, `windowVersionStatus()`, `canSuggestWindow()`, `canUploadWindow()`, `NativeWindowSongPresence`, статусы/кнопки «Загрузить версию» и «Предложить песню»); playback, audio ExoPlayer/Media3/decoder, MAIN/GOLD 24025620; production FileInfo, Update Center/OTA, Floki, Windows, сайт/админка/API и отдельный проект A1-514 первого запуска. **ID-B разрешён исключительно для независимой read-only диагностики, не для production ID-A, кнопок, статусов, UI или admin до ручной проверки владельцем.**
+- Новый обязательный подробный handoff: [A1-541 — 100.22 OTA VISIBLE / WAIT DIAGNOSTIC](CELIKOM-A1-541-10022-OTA-OFFER-VISIBLE-HONOR50-DIAGNOSTIC-WAIT-20261224.md). Исторические записи ниже следует читать в контексте этого более нового подтверждения.
+
+---
+
 ## 24.12.2026 — A1-540: CELIKOM 100.22 / 24025650 ПУБЛИЧНО ВЫПУЩЕНА; ЖДАТЬ HONOR 50 TXT
 
 - **PUBLIC STABLE: 100.22 / 24025650.** Точная подписанная UPDATE_EXISTING APK SHA256 `6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69`, размер **72 581 158 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source build commit `97a6efff60b81271378f0eee1fd159234e929757`.
