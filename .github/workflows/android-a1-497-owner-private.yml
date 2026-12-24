@@ -1,12 +1,12 @@
 # A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
-# A1-538 build-only trigger: 100.22 A1-537 comprehensive read-only ID-B source-locked Factory, original Track metadata and anti-shift; UPDATE_EXISTING only.
-# A1-538 owner authorized signed 100.22 UPDATE_EXISTING diagnostic candidate on 24.12.2026.
-# A1-538 owner authorized after A1-537 source/JVM 51626681710 and signed Android source compile 51626681658 SUCCESS.
-name: CELIKOM A1-538 private 100.22 ID-B source-locked comprehensive diagnostic builder (UPDATE_EXISTING only)
+# A1-542 build-only trigger: 100.23 adds strict signed Factory/Artist hierarchy and non-authorizing transition diagnostics; ID-B read-only; UPDATE_EXISTING only.
+# A1-542 owner authorized signed 100.23 UPDATE_EXISTING diagnostic candidate on 24.12.2026.
+# A1-542 owner authorized after source/JVM 51644119553 and signed Android source compile 51644119570 SUCCESS.
+name: CELIKOM A1-542 private 100.23 ID-B read-only diagnostic builder (UPDATE_EXISTING only)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025650'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025651'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -280,7 +280,7 @@ jobs:
       # One combined status 24025565 owner candidate after fresh status/compile gates; preserves owner-accepted 24025560 audio. No release or rollout.
       # 24025564 fixed artist-order; 24025565 adds guarded feat/remaster/legacy metadata matching and metadata-first refresh. AUDIO SOURCE FROZEN.
       # Fresh gates: HTTP/JVM/JS #50025030926 PASS; Android source compile-only #50025030874 PASS; protected diff status-only. Next owner install is 24025565 only.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025650'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025651'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -715,7 +715,7 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-538 / 24025650 (100.22) — подписанный OTA diagnostic candidate. Не устанавливать вручную: после отдельного protected owner approval он будет предложен через штатный раздел Обновления. MAIN/GOLD 24025620 не изменяется."
+              echo "CELIKOM A1-542 / 24025651 (100.23) — подписанный OTA diagnostic candidate. Не устанавливать вручную: после отдельного protected owner approval он будет предложен через штатный раздел Обновления. MAIN/GOLD 24025620 не изменяется."
               echo "Устанавливай поверх текущей версии; не удаляй CELIKOM и не очищай данные."
               echo "Проверь открытие приложения, вход, Start/Stop, звук, шторку и единственный раздел Обновления."
               echo "В Android есть только основной канал. Проверить обновления и Скачать работают ТОЛЬКО после одобренной публичной публикации."
@@ -766,7 +766,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025650 and int(version_code) > 24025649
+          assert int(version_code) == 24025651 and int(version_code) > 24025650
 
           receipt = {
               "schema": 1,
@@ -795,7 +795,7 @@ jobs:
                    "Mobile MP3/M4A duration preflight, rights after picking, two progress stages, server-confirmed status and Russian typography",
                    "A1-479 owner early mode bootstrap and approved restart lease preserved without semantic changes",
                     "A1-496 universal account copy; application-scoped status prefetch and stable paused/locked status; read-only Android background lifecycle audit; frozen audio and Stop/Start",
-                    "A1-513 read-only exact Current Period/SLOT_B to Source to Track to Wrapper/Album to child MediaItem ID-B witness; public ID/title/artist/album from the same selected MediaItem; ID-A, statuses, admin and audio path unchanged"
+                    "A1-513 read-only exact Current Period/SLOT_B to Source to Track to Wrapper/Album to child MediaItem ID-B witness; public ID/title/artist/album from the same selected MediaItem; A1-542 adds exact signed Factory/Artist hierarchy and transition diagnostics; ID-A, statuses, admin and audio path unchanged"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -840,7 +840,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025650-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025651-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -852,7 +852,7 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025650-update-center-owner-test' }}-private
+          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025651-update-center-owner-test' }}-private
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
