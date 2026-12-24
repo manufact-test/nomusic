@@ -21,6 +21,29 @@ def without_a1_509_and_a1_511_diagnostic_additions(text):
             raise AssertionError(f"{label}: expected one exact block, found {count}")
         return value.replace(before,after,1)
 
+    # A1-530 is diagnostics only. Remove its exact additive hook calls
+    # before the historical A1-495 byte-for-byte Golden behavior audit.
+    # This preserves the Golden assertion rather than weakening it.
+    text=replace_once(text,
+"""                    A1530IdBSessionAudit.observeSelectedDataSource(
+                        period,source,identity==null?-1L:identity.setterEpoch,
+                        idbRead[1],(String)idbRead[0]);
+""",label="A1-530 selected DataSource observer")
+    text=replace_once(text,
+"""                                    A1530IdBSessionAudit.observeChild(
+                                        source,setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long
+                                                ?((Long)setter[4]).longValue():-1L,
+                                        originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),idbOriginalFactory,
+                                        idbChildBirthStatus,idbSignedChildCallProof!=null);
+""",label="A1-530 child-birth observer")
+    text=replace_once(text,
+"""                // A1-530 has its own bounded retained section; unaffected by
+                // the main session tail or priority log eviction.
+                A1530IdBSessionAudit.writeTo(output);
+""",label="A1-530 diagnostic-only export")
+
     start=text.index("    // A1-509: bounded owner-only diagnostics")
     end_marker="    private static final int MAX_PUBLIC_TRACK_ID_DIAGNOSTIC_EVENTS = 384;\n"
     end=text.index(end_marker,start)+len(end_marker)
@@ -304,7 +327,8 @@ class A1495(unittest.TestCase):
             "NativeYandexTrackLink","NativeCelikomNotification",
             "NativeOwnerUpdateCenter","NativeRendererStreamEvidence",
             "NativeSourceBatchTrace","StageBAudioEvidence",
-            "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness")}
+            "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness",
+            "A1530IdBSessionAudit")}
         self.assertEqual(java,expected)
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
         for name in ("NativeCurrentSong","NativeWindowSongPresence",
