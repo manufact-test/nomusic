@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
-: "$CELIKOM_A1_GH_READ_TOKEN"
 : "$A1_497_EXPECTED_MAIN_SHA"
 : "$A1_497_ROOT_SCRIPT_SHA256"
 : "$A1_497_VERSION_CODE"
@@ -137,9 +136,8 @@ install -o "$spool_uid" -g "$spool_gid" -m 0600 "$manifest" "$folder/manifest.js
 install -o "$spool_uid" -g "$spool_gid" -m 0600 "$provenance" "$folder/BUILD-PROVENANCE.json"
 echo A1_497_EXACT_CANDIDATE_STAGED_FOR_ROOT_IMPORT
 
-CELIKOM_A1_GH_READ_TOKEN="$CELIKOM_A1_GH_READ_TOKEN" /usr/bin/python3 "$SERVICE"
+A1_497_ROOT_PROMOTION_AUTHORIZED=1 /usr/bin/python3 "$SERVICE"
 [[ ! -e "$folder" ]]
-unset CELIKOM_A1_GH_READ_TOKEN
 
 python3 - "$PUBLIC/a1-stable.json" "$PUBLIC/accepted.json" <<'PY'
 import json,sys
