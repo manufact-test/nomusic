@@ -39,11 +39,11 @@ jobs:
           import base64,json,os,re,subprocess,urllib.request
           p=json.load(open('source/.github/release/android-a1-497-root-promotion-request.json',encoding='utf-8'))
           expected={
-            'schema':1,'channel':'stable','version_code':24025653,
-            'sha256':'c056471cc60b63371228ea7a7c8f5f84dce0e850726f15a1a6173c814a66c1d7',
-            'build_run':51675961463,'verify_run':51677118482,
-            'source_commit':'e32df1e6b1806cd11efc312499bf835143e9dc83',
-            'approval_run':51677543279,
+            'schema':1,'channel':'stable','version_code':24025654,
+            'sha256':'1fd79bc3bee9645d9c5ca89da104b848d4a7986f4f0a2291d8e680ea73385ce7',
+            'build_run':51679810878,'verify_run':51680958405,
+            'source_commit':'792b3264ed3d1fe8e7a14b59a46a444b5ed49bf7',
+            'approval_run':51681668065,
             'main_commit':'4d4e8dd5d46366d421d36eaeaa0499268e8f5076'
           }
           assert p==expected,'ROOT_PROMOTION_REQUEST_MISMATCH'
@@ -109,13 +109,13 @@ jobs:
           bash -n .github/scripts/floki-a1-497-root-promote.sh
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025653-update-center-owner-test-private
+          name: celikom-a1-497-24025654-update-center-owner-test-private
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025653-exact-unpublished-ota-metadata
+          name: celikom-a1-497-24025654-exact-unpublished-ota-metadata
           path: ${{ runner.temp }}/a1-497-verify
           run-id: ${{ steps.request.outputs.verify_run }}
           github-token: ${{ github.token }}
