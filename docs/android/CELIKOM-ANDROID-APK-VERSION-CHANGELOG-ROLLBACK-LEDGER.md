@@ -1,3 +1,14 @@
+## 24.12.2026 — CELIKOM 100.16 / 24025644 SIGNED; PROTECTED OWNER APPROVAL WAITING
+
+- **Официальный Public Stable пока 100.15 / 24025643.** HONOR 50 на 100.15, ID-B не доказан.
+- Новая подписанная 100.16 / `24025644` содержит только ранее проверенный A1-518 ID-B distinct Descriptor constructor Wrapper fix; build [51549079214](https://github.com/manufact-test/nomusic/actions/runs/51549079214) SUCCESS, source `a61e4487e7e6c69018b4b0e7f1d0d3de453f962a`; APK SHA `9664679d808c7e88a348438941d72c25514c7ba4590c94d6b50617b23950911a`, size 72 568 870, persistent owner signer, `UPDATE_EXISTING`.
+- Independent verify [51550360297](https://github.com/manufact-test/nomusic/actions/runs/51550360297) **SUCCESS**, isolated Floki CI staging [51550468127](https://github.com/manufact-test/nomusic/actions/runs/51550468127) **SUCCESS**, `A1_497_PRIVATE_SPOOL_READY`.
+- Protected owner approval [51552579782](https://github.com/manufact-test/nomusic/actions/runs/51552579782): preflight **SUCCESS**, `approved-publication` **WAITING** for `android-stable-production`. **Next and ONLY owner action:** `Review deployments → Approve and deploy` in run 51552579782.
+- After «нажал», verify approval SUCCESS and exact marker; then do root-authenticated Floki import/HTTPS publish, safe no-op cleanup, verify timer; never claim Stable public from staging alone. [Full A1-519 handoff](CELIKOM-A1-519-10016-SIGNED-CANDIDATE-AWAITING-OWNER-APPROVAL-20261224.md).
+- Prior instructions to avoid release in A1-518 were superseded by explicit owner authorization for this single 100.16 candidate only. ID-A, buttons/status, audio, admin/API, FileInfo and Windows remain protected. ID-B runtime acceptance still pending.
+
+---
+
 ## 24.12.2026 — CELIKOM 100.16 / 24025644 SIGNED A1-518 OWNER CANDIDATE AUTHORIZED
 
 - Owner explicitly approved new signed diagnostic 100.16 / `24025644` on top of current Public Stable **100.15 / 24025643**. Prior A1-518 source-only hold below is superseded **only for this approved release**. No permission for ID-A, audio, buttons, FileInfo strict join, Windows, admin/API changes.
