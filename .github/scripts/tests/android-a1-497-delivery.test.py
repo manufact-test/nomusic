@@ -162,8 +162,8 @@ class A1ReleaseTests(unittest.TestCase):
         with patch.object(root.subprocess,"run",side_effect=successful_git):
             root.verify_approved_source_in_mirror(marker,source_commit)
         self.assertEqual(len(calls),3)
-        self.assertEqual(calls[1][-4:],["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit])
-        self.assertEqual(calls[2][-4:],["--is-ancestor",source_commit,main_commit])
+        self.assertEqual(calls[1][-3:],["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit])
+        self.assertEqual(calls[2][-3:],["--is-ancestor",source_commit,main_commit])
 
     def test_root_rejects_unapproved_or_unreachable_source(self):
         marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
@@ -177,7 +177,7 @@ class A1ReleaseTests(unittest.TestCase):
         def baseline_missing(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
                 return types.SimpleNamespace(returncode=0,stdout=(main_commit+"\\n").encode())
-            if args[-4:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
+            if args[-3:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
                 return types.SimpleNamespace(returncode=1,stdout=b"")
             return types.SimpleNamespace(returncode=0,stdout=b"")
         with patch.object(root.subprocess,"run",side_effect=baseline_missing):
@@ -186,7 +186,7 @@ class A1ReleaseTests(unittest.TestCase):
         def source_not_in_main(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
                 return types.SimpleNamespace(returncode=0,stdout=(main_commit+"\\n").encode())
-            if args[-4:]==["--is-ancestor",source_commit,main_commit]:
+            if args[-3:]==["--is-ancestor",source_commit,main_commit]:
                 return types.SimpleNamespace(returncode=1,stdout=b"")
             return types.SimpleNamespace(returncode=0,stdout=b"")
         with patch.object(root.subprocess,"run",side_effect=source_not_in_main):
