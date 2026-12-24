@@ -22,7 +22,7 @@
 ## Проверки и следующий шаг
 
 - Source-only/JVM/golden аудиотесты: [run 51547655686](https://github.com/manufact-test/nomusic/actions/runs/51547655686) — SUCCESS.
-- Независимая компиляция Android по pinned XAPK и дополнительные JVM: [run 51547655795](https://github.com/manufact-test/nomusic/actions/runs/51547655795) — статус проверять отдельно, не считать успешной до завершения.
+- Независимая компиляция Android по pinned XAPK, полные JVM-регрессии и проверка защиты ID-A/status/admin/audio: [run 51547655795](https://github.com/manufact-test/nomusic/actions/runs/51547655795) — **SUCCESS**. Приватные сгенерированные цели удалены в штатном cleanup; APK не собирался.
 - Это **исправление конкретного ложного требования Wrapper equality**, но ещё не доказательство end-to-end ID-B. Ожидаемые дальнейшие барьеры обязаны оставаться fail-closed и стать видны только в новой диагностике, если владелец позднее разрешит новый signed OTA.
 - Маленькая типографическая правка `к\u00a0установке` выполнена в 100.15 (реальный U+00A0 в `NativeOwnerUpdateCenter.java`), повторно делать не нужно.
 - **После source checks и документации — остановиться. Никакого выпуска без отдельного разрешения.**
