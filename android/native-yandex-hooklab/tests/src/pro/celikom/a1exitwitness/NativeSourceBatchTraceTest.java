@@ -2102,6 +2102,62 @@ public final class NativeSourceBatchTraceTest {
             "a1518_missing_child_creator_flow_rejected");
     }
 
+    /**
+     * A1-522: exact original Source parent is allowed to be a different Java
+     * object from the signed Child-call item, but only with the same Source,
+     * Wrapper and exact caller owner/configuration. Prefetch and ambiguity
+     * must never be treated as an ID-B identity grant.
+     */
+    private static void testA1522IdbExactSourceParentDistinctFromChildCallItem() {
+        Object source=new Object(),wrapper=new Object(),childCallItem=new Object();
+        Object sourceParentItem=new Object(),owner=new Object(),configuration=new Object();
+        String exact=StageBAudioEvidence.classifyA1522IdbSourceParent(
+            source,wrapper,childCallItem,owner,configuration,
+            source,wrapper,sourceParentItem,owner,configuration,false);
+        verify("CHILD_BIRTH_SOURCE_PARENT_DISTINCT_ITEM_EXACT".equals(exact),
+            "a1522_distinct_source_parent_needs_exact_caller_context_"+exact);
+        verify("CHILD_BIRTH_SOURCE_PARENT_SAME_ITEM_EXACT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,childCallItem,owner,configuration,false)),
+            "a1522_same_item_still_permitted");
+        verify("CHILD_BIRTH_SOURCE_PARENT_SOURCE_NOT_EXACT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                new Object(),wrapper,sourceParentItem,owner,configuration,false)),
+            "a1522_prefetch_other_source_rejected_even_with_same_caller");
+        verify("CHILD_BIRTH_SOURCE_PARENT_WRAPPER_NOT_EXACT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,new Object(),sourceParentItem,owner,configuration,false)),
+            "a1522_foreign_wrapper_rejected");
+        verify("CHILD_BIRTH_SOURCE_PARENT_CALLER_CONTEXT_NOT_EXACT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,sourceParentItem,new Object(),configuration,false)),
+            "a1522_foreign_owner_rejected");
+        verify("CHILD_BIRTH_SOURCE_PARENT_CALLER_CONTEXT_NOT_EXACT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,sourceParentItem,owner,new Object(),false)),
+            "a1522_foreign_config_rejected");
+        verify("CHILD_BIRTH_SOURCE_PARENT_ANCHOR_CONFLICT".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,sourceParentItem,owner,configuration,true)),
+            "a1522_conflicted_anchor_rejected");
+        verify("CHILD_BIRTH_SOURCE_PARENT_CONTEXT_INCOMPLETE".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,null,owner,configuration,false)),
+            "a1522_weak_expired_parent_rejected");
+        verify("CHILD_BIRTH_SOURCE_PARENT_CONTEXT_INCOMPLETE".equals(
+            StageBAudioEvidence.classifyA1522IdbSourceParent(
+                source,wrapper,childCallItem,owner,configuration,
+                source,wrapper,sourceParentItem,null,configuration,false)),
+            "a1522_weak_expired_owner_rejected");
+    }
+
     private static void testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion() {
         Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
         Object descriptor=new Object(),outer=new Object(),nested=new Object(),dataSource=new Object();
@@ -2368,6 +2424,7 @@ public final class NativeSourceBatchTraceTest {
         testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
         testA1513IdBHistoricalFactoryChainDoesNotNeedLatestOrSetterId();
         testA1518DistinctCtorWrapperWithExactDescriptorSourceChain();
+        testA1522IdbExactSourceParentDistinctFromChildCallItem();
         System.out.println("BETA97_EXACT_PAIR_PARENT_UID_SOURCE_SCOPED_PASS");
     }
 }
