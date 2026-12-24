@@ -317,7 +317,7 @@ def verify_approved_source_in_mirror(a, expected_source_commit):
             and type(a.get("approval_run")) is int and a["approval_run"]>0,
             "OWNER_APPROVAL_MARKER_INVALID")
     require(type(expected_source_commit) is str
-            and SHA.fullmatch(expected_source_commit) is not None,
+            and re.fullmatch(r"[a-f0-9]{40}",expected_source_commit) is not None,
             "SOURCE_COMMIT_INVALID")
     def git(*args):
         return subprocess.run(
