@@ -11772,18 +11772,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         String creatorKey=identity==null?null:identity.creatorKey;
         String publicId=exact&&NativeYandexTrackLink.isPublicTrackId(creatorKey)
             ?publicTrackIdDiagnosticText(creatorKey):"NONE";
+        // A1-544: Artist/title/album display metadata is supplementary.
+        // Only a complete signed metadata contradiction blocks the core ID-B proof.
         boolean complete=exact
             &&resolved!=null&&resolved.issuerEvidenceExact
-            &&("EXACT_SIGNED_SELECTED_OF6_METADATA".equals(metadataStatus)
-                ||"EXACT_ORIGINAL_SOURCE_TRACK_METADATA".equals(metadataStatus))
-            &&!"NONE".equals(publicId);
+            &&!"NONE".equals(publicId)
+            &&!"SOURCE_TRACK_AND_SELECTED_OF6_METADATA_DISAGREE".equals(metadataStatus);
         if(complete) {
             synchronized(A1_513_IDB_COVERAGE_LOCK) {
                 a1_513IdbJoinSuccesses++;
             }
         }
         String line="event=A1_513_IDB_CURRENT_PERIOD_MEDIAITEM"
-            +";build=A1_513_SAME_READ_SELECTED_MEDIAITEM_20261223"
+            +";build=A1_544_CORE_PUBLIC_TRACK_ID_20261224"
             +";seq="+sequence
             +";outcome="+safeDiagnosticToken(status)
             +";idb_complete="+(complete?"YES":"NO")
@@ -11823,7 +11824,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";track_artist="+artist
             +";track_album="+album
             +";proof="+(exact
-                ?"EXACT_PERIOD_SOURCE_TRACK_WRAPPER_ALBUM_CHILD_FACTORY_PREPARE_AND_FILEINFO_ARGUMENT"
+                ?"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_AND_CREATOR_SETTER_TRACK_ID_MATCH"
                 :"NONE")
             +";observed_at_ms="+android.os.SystemClock.elapsedRealtime()
             +";thread="+a1513DiagnosticThreadToken();

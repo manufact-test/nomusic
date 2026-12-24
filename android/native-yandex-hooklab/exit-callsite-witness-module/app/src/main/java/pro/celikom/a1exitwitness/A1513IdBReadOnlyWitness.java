@@ -74,6 +74,22 @@ final class A1513IdBReadOnlyWitness {
  synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
  private boolean hasIssuer(String id,long born){for(IssuerEvidence i:issuers)if(i.id.equals(id)){long d=i.at-born;if(d>=-ISSUER_CREATOR_WINDOW_MS&&d<=ISSUER_CREATOR_WINDOW_MS)return true;}return false;}
  private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
+ /**
+  * Public ID-B admission is limited to the exact same-period child/prepare
+  * resolution, its FileInfo API issuer evidence, and equality of the signed
+  * original Track ID, creator key and successful setter ID. Producer frames,
+  * Artist metadata and obfuscated Factory topology are diagnostic only.
+  */
+ static boolean confirmsPublicTrackId(Resolution r,String creatorKey,String setterId,String originalTrackId){
+  return r!=null&&"EXACT".equals(r.status)&&r.issuerExact
+      &&r.child!=null&&r.child.child!=null&&r.child.parentItem!=null
+      &&r.child.derivedItem!=null&&r.child.descriptor!=null&&r.child.factory!=null
+      &&r.child.source!=null&&r.child.track!=null&&r.child.wrapper!=null
+      &&r.child.albumOrToken!=null
+      &&r.prepared!=null&&r.prepared.period!=null&&r.prepared.source!=null
+      &&r.prepared.track!=null&&r.prepared.album!=null&&r.prepared.dataSource!=null
+      &&numeric(creatorKey)&&creatorKey.equals(setterId)&&creatorKey.equals(originalTrackId);
+ }
  private void pruneChildren(){for(int i=children.size()-1;i>=0;i--){ChildBirth b=children.get(i);if(b.child.get()==null||b.parentItem.get()==null||b.derivedItem.get()==null||b.descriptor.get()==null||b.factory.get()==null||b.source.get()==null||b.track.get()==null||b.wrapper.get()==null||b.albumOrToken.get()==null)children.remove(i);}}
  private void prunePeriods(){for(int i=periods.size()-1;i>=0;i--){PreparedPeriod p=periods.get(i);if(p.period.get()==null||p.source.get()==null||p.track.get()==null||p.album.get()==null||p.dataSource.get()==null)periods.remove(i);}}
  private void pruneProducers(){for(int i=producers.size()-1;i>=0;i--)if(producers.get(i).item.get()==null)producers.remove(i);}

@@ -1309,48 +1309,20 @@ final class StageBAudioEvidence {
                 ||link.track.get()!=identity.track||link.albumInstance.get()!=identity.album
                 ||link.descriptor.get()!=r.child.descriptor||link.sourceInstance.get()!=r.prepared.dataSource
                 ||!link.factorySourceIdentityBound)return idbMediaItemFailure("TRACK_SOURCE_DESCRIPTOR_OR_DATASOURCE_LINK_NOT_EXACT");
-        Object outerFactory=link.factoryResult.get();
-        if(outerFactory==null)return idbMediaItemFailure("OUTER_FACTORY_UNAVAILABLE");
-        Object[] nested=exactNestedFactoryForOpenedSource(r.prepared.dataSource,outerFactory,link);
-        if(nested==null||nested.length<2||nested[0]==null||!"SAME_REF".equals(nested[1]))
-            return idbMediaItemFailure("NESTED_FACTORY_FOR_OPENED_DATASOURCE_NOT_EXACT");
-        Object childFactory=r.child.factory;
-        boolean childFactoryExact=childFactory==nested[0]
-            ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory)
-            // A1-532: signed dual factory branches, not false direct identity.
-            // All exact Period/Source/Child/descriptor/DataSource gates above hold.
-            ||A1530IdBSessionAudit.signedSourceFactoryBranchesExact(
-                childFactory,outerFactory,nested[0])
-            // A1-537/A1-542 ID-B only: exact Source/Period/Child/selected Of6,
-            // descriptor and DataSource gates above have already passed.
-            // A1-542 additionally attests unique inherited CC2$a or exact
-            // concrete u24 -> t24 -> Retry typed members; never accepts an
-            // absent/ambiguous field or a neighboring nested Factory.
-            // Issuer is independently fail-closed in the witness resolution.
-            ||A1530IdBSessionAudit.signedSourceLockedIndependentBranchesExact(
-                childFactory,outerFactory,nested[0]);
-        // A1-530: bounded observation of every already-qualified factory
-        // witness, without weakening the existing == / typed-field gate.
-        A1530IdBSessionAudit.observeFactory(period,source,identity.setterEpoch,
-            nested[0],childFactory,outerFactory,r.child.descriptor,
-            r.prepared.dataSource,r.child.parentItem,r.child.derivedItem,
-            r.issuerExact,r.producerExact);
-        if(!childFactoryExact)return idbMediaItemFailure(
-            "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_"
-            +NativeExoFactoryProductWitness.diagnoseOriginalChildFactoryReference(
-                nested[0],childFactory));
-        String chain=sourceBatchTrace.classifyA1513IdBSourceFactoryChain(identity.setterEpoch,identity.wrapper,
-            identity.track,setterAlbum,source,r.child.descriptor,outerFactory,nested[0],r.prepared.dataSource);
-        if(!"A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(chain))return idbMediaItemFailure(chain);
+        // A1-544: the ID-B identity is already tied to the exact selected
+        // Period, Source, child MediaItem, prepared DataSource, creator/setter
+        // generation and FileInfo API argument above. Do not make an opaque
+        // nested Factory implementation or Artist display metadata a gate.
+        String chain="NOT_REQUIRED_FOR_IDB_CORE";
         // A1-537: fail closed on ID shifted to a neighboring/prefetched track.
         // identity.track is the exact original Track of the selected Period.
         A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
             A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
-        if(original.id==null||!original.id.equals(identity.creatorKey)
-            ||!original.id.equals(setter.publisherTrackId))
+        if(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(
+                r,identity.creatorKey,setter.publisherTrackId,original.id))
             return idbMediaItemFailure("ORIGINAL_SELECTED_TRACK_ID_DOES_NOT_MATCH_CREATOR_SETTER");
         return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
-            selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,childFactory,outerFactory,nested[0],
+            selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,null,null,null,
             r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,r.issuerExact,r.producerExact,
             r.issuerStatus,r.producerStatus,chain);
     }

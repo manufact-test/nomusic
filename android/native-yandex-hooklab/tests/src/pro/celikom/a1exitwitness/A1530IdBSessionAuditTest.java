@@ -150,6 +150,13 @@ public final class A1530IdBSessionAuditTest {
             "foreign album reference rejected");
         check(!original(new SourceTrack("123456789","",sourceTrack.artists,sourceAlbum),
             sourceAlbum).full(),"empty signed Track title rejected");
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata idOnly=original(
+            new SourceTrack("123456789","Exact song",
+                java.util.Collections.<SourceArtist>emptyList(),sourceAlbum),sourceAlbum);
+        check(!idOnly.full(),"missing Artist keeps display metadata partial");
+        check("123456789".equals(idOnly.id)&&"Exact song".equals(idOnly.title)
+                &&"Exact album".equals(idOnly.album),
+            "signed original Track ID remains independently available without Artist");
         check(!original(new SourceTrack("123456789","Exact song",
             java.util.Collections.<SourceArtist>emptyList(),sourceAlbum),
             sourceAlbum).full(),"missing artists must fail closed");

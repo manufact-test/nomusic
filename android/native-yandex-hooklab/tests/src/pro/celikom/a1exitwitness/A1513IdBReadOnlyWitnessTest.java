@@ -15,10 +15,22 @@ public final class A1513IdBReadOnlyWitnessTest {
   F period=new F();v("NO_EXACT_PREPARED_PERIOD".equals(period.r(new Object(),period.source,period.track,period.wrapper,period.album,period.selected,period.epoch,"123456789",period.born).status),"period ref");
   F epoch=new F();v("NO_EXACT_CHILD_BIRTH".equals(epoch.r(epoch.period,epoch.source,epoch.track,epoch.wrapper,epoch.album,epoch.selected,epoch.epoch+1,"123456789",epoch.born).status),"epoch");
   F stale=new F();v("NO_EXACT_ISSUER_EVIDENCE".equals(stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001).status),"issuer window");
-  F noIssuer=new F();v("NO_EXACT_ISSUER_EVIDENCE".equals(noIssuer.r(noIssuer.period,noIssuer.source,noIssuer.track,noIssuer.wrapper,noIssuer.album,noIssuer.selected,noIssuer.epoch,"987654321",noIssuer.born).status),"no issuer");
+  F noIssuer=new F();A1513IdBReadOnlyWitness.Resolution noIssuerResult=noIssuer.r(noIssuer.period,noIssuer.source,noIssuer.track,noIssuer.wrapper,noIssuer.album,noIssuer.selected,noIssuer.epoch,"987654321",noIssuer.born);
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(noIssuerResult.status),"no issuer");
+  v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noIssuerResult,"123456789","123456789","123456789"),
+      "missing FileInfo issuer never confirms ID-B");
   F conflict=new F();v("CHILD_BIRTH_CONFLICT_SAME_SOURCE_EPOCH".equals(conflict.w.recordChildBirth(new Object(),conflict.parent,new Object(),conflict.descriptor,new Object(),conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.epoch,100101)),"conflict birth");v("AMBIGUOUS_CHILD_BIRTH".equals(conflict.r(conflict.period,conflict.source,conflict.track,conflict.wrapper,conflict.album,conflict.selected,conflict.epoch,"123456789",conflict.born).status),"ambiguous birth");
   F conflictDs=new F();v("PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH".equals(conflictDs.w.recordPreparedPeriod(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.album,new Object(),conflictDs.epoch)),"conflict ds");v("AMBIGUOUS_PREPARED_PERIOD".equals(conflictDs.r(conflictDs.period,conflictDs.source,conflictDs.track,conflictDs.wrapper,conflictDs.album,conflictDs.selected,conflictDs.epoch,"123456789",conflictDs.born).status),"ambiguous ds");
-  F optional=new F();A1513IdBReadOnlyWitness.Resolution noProducer=optional.r(optional.period,optional.source,optional.track,optional.wrapper,optional.album,optional.selected,optional.epoch,"123456789",optional.born);v("EXACT".equals(noProducer.status)&&!noProducer.producerExact,"producer optional");
+  F optional=new F();A1513IdBReadOnlyWitness.Resolution noProducer=optional.r(optional.period,optional.source,optional.track,optional.wrapper,optional.album,optional.selected,optional.epoch,"123456789",optional.born);
+  v("EXACT".equals(noProducer.status)&&!noProducer.producerExact,"producer optional");
+  v(A1513IdBReadOnlyWitness.confirmsPublicTrackId(noProducer,"123456789","123456789","123456789"),
+      "exact same-period FileInfo and signed Track ID confirm ID-B without producer or Artist metadata");
+  v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noProducer,"123456789","987654321","123456789"),
+      "setter ID mismatch rejects ID-B");
+  v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noProducer,"123456789","123456789","987654321"),
+      "neighboring original Track ID rejects ID-B");
+  v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noProducer,"0","0","0"),
+      "non-public numeric ID rejects ID-B");
   // A1-516: before-prepare may not have a DataSource. Never fabricate
   // the prepared-period join; only the later exact same reference can add it.
   A1513IdBReadOnlyWitness deferred=new A1513IdBReadOnlyWitness();
