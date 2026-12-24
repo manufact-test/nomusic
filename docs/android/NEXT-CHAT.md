@@ -1,3 +1,17 @@
+## 24.12.2026 — A1-523: CELIKOM 100.17 / 24025645, ТОЧНЫЙ OWNER APPROVAL WAITING
+
+- **Владелец отдельно разрешил сборку и выпуск** A1-522 read-only ID-B Source-parent fix. Работа только в `main`; protected branch используется исключительно для approval.
+- Source-only 100.17 [51564008558](https://github.com/manufact-test/nomusic/actions/runs/51564008558) SUCCESS. Подписанная ровно одна owner-сборка [51564008766](https://github.com/manufact-test/nomusic/actions/runs/51564008766) SUCCESS attempt 1; **source SHA `0174120ed05789b7b001c01fbe876bf2b1829295`**, versionCode **24025645**, APK SHA-256 `3fc7f32e75ce04b7daced420fd9893215d08fa8ad9860dda1cbf85eef887c757`, размер **72 568 870 bytes**. `UPDATE_EXISTING`, persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build artifact ID `17759521129`, ZIP digest `0f563eadca5752213601e95550966fcfbd49c3c15de6f340d77d5f4752a11cae`, 52690347 bytes. Exact owner-stage verify [51565283617](https://github.com/manufact-test/nomusic/actions/runs/51565283617) SUCCESS; verify artifact ID `17759329101`, ZIP digest `a1384060551b260a607b23a9665a89b4611e699d033f09747bb5dceedf07fe29`, 465 bytes; verify run SHA `d494eaf2e7060114580e85cb5519022959aac31f`.
+- Isolated Floki CI stage [51565399291](https://github.com/manufact-test/nomusic/actions/runs/51565399291) SUCCESS, marker `A1_497_PRIVATE_SPOOL_READY`; **не считать root receipt или publication**.
+- Protected promotion request в `feature/android-main-update-center-20261220`, SHA `6de2f4869ee6a70770d78da6232f1a8c03112b8e`; [51565508116](https://github.com/manufact-test/nomusic/actions/runs/51565508116) **preflight SUCCESS, owner environment `android-stable-production` WAITING**. Единственное действие владельца: **Review deployments → Approve and deploy**.
+- **Public Stable пока по-прежнему CELIKOM 100.16 / 24025644**, HONOR 50 обновлён до 100.16 по прежнему TXT. Нельзя считать 100.17 опубликованной до успешных owner review, root Floki import, HTTPS SHA/size check, timer restore и no-op cleanup.
+- **После кнопки owner** проверить exact protected approval SUCCESS и автоматически записанный `.github/release/android-a1-customer-stable.json`; выполнить штатную root-публикацию из [A1-497 procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md), сравнить immutable/generic APK/JSON по HTTPS, очистить временный maintenance payload no-op.
+- Не менять ID-A, `publisherTrackIdForState/publisherForAction/windowVersionStatus/canSuggestWindow/canUploadWindow`, общие статусы и доступность кнопок, audio/GOLD/FileInfo strict join, Windows, backend/API/admin, A1-514 first-install. A1-522 **не доказывает runtime ID-B до нового TXT с HONOR 50 100.17**. После OTA владельцу собрать полный diagnostic TXT и проверить exact ID/title/artist/album одного выбранного Current Period, без соседнего prefetch.
+- Подробная версия до approval: [A1-523 release handoff](CELIKOM-A1-523-10017-OWNER-APPROVAL-WAITING-20261224.md).
+
+---
+
 ## 24.12.2026 — A1-522: ID-B EXACT SOURCE PARENT / DISTINCT CHILD; SOURCE-ONLY, СТОП ПЕРЕД ВЫПУСКОМ
 
 - **Public Stable по-прежнему 100.16 / 24025644** на HONOR 50. Свежая диагностика `CELIKOM-A1-Diagnostics-1798105296412.txt` подтвердила 100.16, исправление A1-518 и новый конкретный блокер: 13 уникальных точных Child call proofs отклонялись `CHILD_BIRTH_ORIGINAL_PARENT_LINK_NOT_EXACT`; 84 проверки Period, 0 полных ID-B.
