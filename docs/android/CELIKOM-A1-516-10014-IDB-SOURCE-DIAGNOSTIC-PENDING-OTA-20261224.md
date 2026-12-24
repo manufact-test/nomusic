@@ -2,7 +2,7 @@
 
 ## Baseline and evidence
 - Public Stable remains **100.14 / 24025642**, SHA-256 `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`. HONOR 50 installation confirmed by `CELIKOM-A1-Diagnostics-1798097814847.txt` (first launch since update).
-- A1-513 capture: 105 same-read join calls, 0 exact chains and 0 complete ID-B; 17 unique legacy join records. All 25 captured Child call proofs are UNAVAILABLE, 25 Child births rejected, and 25 pre-prepare events report DataSource NONE; 24 selected MediaItems were observed across repeated current-read calls.
+- A1-513 capture: 105 same-read join calls, 0 exact chains and 0 complete ID-B; 17 unique legacy join records. The dedicated critical archive contains 15 Child call proofs (all UNAVAILABLE), 15 rejected Child births, and 15 pre-prepare records with DataSource NONE; the mainline+archive combined TXT repeats some events (25 appearances of each). The same-read ID-B join captured 105 calls, including 24 calls with non-null selected MediaItem.
 - Critical archive: 289 records / 0 dropped; 105 ID-B seq records are continuous. Generic mainline logger has tail loss, which must not be used to fabricate missing ID-B successes.
 
 ## Narrow read-only addition, not a proof of runtime success
