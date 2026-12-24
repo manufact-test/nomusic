@@ -99,7 +99,7 @@ def main():
     assert "org.lsposed.hiddenapibypass:hiddenapibypass:6.1" in app_gradle
     updater=(ROOT/J/"NativeOwnerUpdateCenter.java").read_text()
     assert 'A1502_PUBLIC_TRACK_ID_SEPARATION_UI_20261222' in updater
-    assert 'готово к\\u00a0установке.' in updater
+    assert 'готово к установке.' in updater
     assert '048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf' in updater
     panel=(ROOT/J/"NativeCelikomWebPanel.java").read_text()
     assert '-webkit-tap-highlight-color: transparent !important;' in panel
