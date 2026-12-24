@@ -1,3 +1,12 @@
+## PENDING RELEASE — 24.12.2026: CELIKOM 100.15 / 24025643 DIAGNOSTIC OWNER BUILD AUTHORIZED
+
+- Owner approved next A1-516 diagnostic 100.15 / `24025643`, existing package and persistent signer, `UPDATE_EXISTING` only. Source-only/JVM gate [51540628430](https://github.com/manufact-test/nomusic/actions/runs/51540628430) SUCCESS, prebuild validation [51540628463](https://github.com/manufact-test/nomusic/actions/runs/51540628463) SUCCESS (no APK yet).
+- Candidate includes read-only rejection reasons in `A1_513_IDB_CHILD_CALL_PROOF`, selected-read DataSource witness `A1_516_IDB_SELECTED_READ_DATASOURCE`, and typography `к\u00a0установке`. No ID-A/status/CTA/audio/FileInfo/admin/Windows changes.
+- Until a successful signed build, independent verification, protected owner approval, Floki root publication and HTTPS verification, **Public Stable remains 100.14 / 24025642**. HONOR 50 installed 100.14 and exported `CELIKOM-A1-Diagnostics-1798097814847.txt`; it is not yet on 100.15. ID-B remains unproven.
+- Single owner action: **Review deployments → Approve and deploy**, only when exact approval run is ready. OTA acceptance on HONOR 50 remains separate and pending after real publication.
+
+---
+
 ## CURRENT APK LEDGER — 24.12.2026: CELIKOM 100.14 PUBLIC STABLE; HONOR 50 OTA ACCEPTANCE PENDING; A1-513 ID-B RUNTIME CHECK NEXT
 
 - **Public Stable: CELIKOM 100.14 / Android versionCode 24025642**; source commit `1f7809b0a377b5e7cdd57c56c6a8867edd045b5e`. APK signed `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`.

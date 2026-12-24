@@ -1,3 +1,14 @@
+## CURRENT BUILD — 24.12.2026: CELIKOM 100.15 / 24025643 SIGNED OTA DIAGNOSTIC CANDIDATE
+
+- **Authorised by owner:** build and publish next 100.15 diagnostic OTA via standard [A1-497 secure procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Owner action is **only Review deployments → Approve and deploy** when protected run is ready.
+- Public Stable remains **100.14 / 24025642** until root publication is independently proven. HONOR 50 **100.14 installation confirmed** by `CELIKOM-A1-Diagnostics-1798097814847.txt`; ID-B remains 0 exact/0 complete in the last phone trace.
+- **A1-516 changes:** exact ID-B Child proof rejection reason and selected current Period/SLOT_B late DataSource read-only witness. No ID-A, audio, Player, FileInfo strict join, status/buttons, admin, Windows changes. Small UI copy-only nonbreaking space `к\u00a0установке`.
+- **Source gates for 100.15 passed:** [51540628430](https://github.com/manufact-test/nomusic/actions/runs/51540628430) SUCCESS; owner workflow source validation [51540628463](https://github.com/manufact-test/nomusic/actions/runs/51540628463) SUCCESS with build job SKIPPED. Core A1-516 Android Java/JVM source-only [51539182334](https://github.com/manufact-test/nomusic/actions/runs/51539182334) SUCCESS.
+- **Next action:** one tagged `[build-only-a1-497]` main commit for private signed owner build. Pin its exact source SHA/build run/APK SHA, independently verify with owner-stage selector, isolated Floki stage, protected owner approval branch, one authenticated root import + publication, HTTPS/SHA checks and cleanup; do not skip gates.
+- **Do not declare ID-B fixed until new 100.15 phone TXT** shows accurate public ID+title+artist+album for the selected song and no next-track contamination. Keep admin disconnected.
+
+---
+
 ## TOP / 24.12.2026 — A1-516 ID-B SOURCE-ONLY DIAGNOSTIC PREPARED; NO APK / NO OTA APPROVAL
 
 - **HONOR 50 установил 100.14 / `24025642`**, свежий TXT `CELIKOM-A1-Diagnostics-1798097814847.txt` подтвердил first launch after update. До этого подтверждения предыдущие блоки ниже считали установку ожидаемой — теперь они исторические.
