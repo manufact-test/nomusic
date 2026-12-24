@@ -1294,6 +1294,9 @@ final class StageBAudioEvidence {
         A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
                 identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,identity.creatorKey,birth.bornElapsedMs);
         if(r==null||!"EXACT".equals(r.status))return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status);
+        // A1-542 ID-B defense in depth: no source/Factory proof may compensate
+        // for missing exact FileInfo issuer evidence, even if a future resolver changes.
+        if(!r.issuerExact)return idbMediaItemFailure("NO_EXACT_IDB_ISSUER_AFTER_REFERENCE_JOIN");
         if(r.child==null||r.prepared==null||r.child.albumOrToken!=setterAlbum||r.prepared.period!=period
                 ||r.prepared.dataSource==null||r.child.derivedItem!=selectedMediaItem)
             return idbMediaItemFailure("CHILD_OR_PREPARED_PERIOD_REFERENCE_MISMATCH");
