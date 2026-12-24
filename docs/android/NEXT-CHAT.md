@@ -1,3 +1,14 @@
+## 24.12.2026 — CELIKOM 100.15 SIGNED DIAGNOSTIC; OWNER APPROVAL WAITING
+
+- **User explicitly authorized next diagnostic OTA 100.15 / `24025643`.** Owner-signed private build [51540809545](https://github.com/manufact-test/nomusic/actions/runs/51540809545) SUCCESS, source SHA `f3da3c1f70c25945c40940a8f4199da1d3e9dd77`; package `pro.celikom.yandex.nativeclonelab`, signer original `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, `UPDATE_EXISTING`.
+- Exact APK: SHA-256 `910100aba236be14d0a6c056dfe4f91fb7254e00b3e6290bc3eda3df9fd13ac0`, size **72 568 870 bytes**. Private artifact ID `17750051729` (`celikom-a1-497-24025643-update-center-owner-test-private`).
+- Independent signed APK verification [51541783888](https://github.com/manufact-test/nomusic/actions/runs/51541783888) SUCCESS; isolated Floki CI stage [51541995382](https://github.com/manufact-test/nomusic/actions/runs/51541995382) SUCCESS. These are NOT root/public release.
+- Protected owner approval request [51542124408](https://github.com/manufact-test/nomusic/actions/runs/51542124408) has `verify-owner-request` SUCCESS and `approved-publication` WAITING on environment `android-stable-production`. **Only next owner action:** `Review deployments → Approve and deploy` in that run. Do NOT ask user to Run workflow, install manually or upload an APK.
+- After actual approval, check request SUCCESS and marker in `main`, then follow [A1-497 standard release](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) for exact root import/HTTPS publication via one-time Floki maintenance request, verification, no-op cleanup. Root timer must be active. Never claim Public Stable 100.15 until those checks pass.
+- 100.15 changes ONLY A1-516 ID-B read-only proof reason and late DataSource diagnostic plus the NBSP typography `к\u00a0установке`; no ID-A, audio, statuses/buttons, FileInfo strict join, admin or Windows changes. ID-B remains UNPROVEN until new phone TXT. Current actual Public Stable remains 100.14; HONOR 50 installed 100.14 via OTA and exported `CELIKOM-A1-Diagnostics-1798097814847.txt`.
+
+---
+
 ## CURRENT BUILD — 24.12.2026: CELIKOM 100.15 / 24025643 SIGNED OTA DIAGNOSTIC CANDIDATE
 
 - **Authorised by owner:** build and publish next 100.15 diagnostic OTA via standard [A1-497 secure procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md). Owner action is **only Review deployments → Approve and deploy** when protected run is ready.
