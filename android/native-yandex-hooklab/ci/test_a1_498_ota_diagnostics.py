@@ -281,6 +281,14 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('return "NO_RECENT_FILEINFO_ISSUER"',WITNESS)
         self.assertNotIn('return "ISSUER_KEY_MISMATCH"',WITNESS)
 
+    def test_a1_525_factory_reason_is_not_truncated_by_64char_diagnostic_cap(self):
+        prefix="ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_"
+        self.assertIn('status.substring(', WITNESS)
+        self.assertIn('"ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_".length()', WITNESS)
+        self.assertIn('A1_525_IDB_FACTORY_FIELD_PROBE', WITNESS)
+        self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
+        self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
+
     def test_a1_525_next_candidate_version_is_monotonic_and_owner_only(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025646'",OWNER_WORKFLOW)
         self.assertIn('int(version_code) > 24025645',OWNER_WORKFLOW)
