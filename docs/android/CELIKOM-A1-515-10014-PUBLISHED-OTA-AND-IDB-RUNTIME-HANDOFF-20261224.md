@@ -15,6 +15,16 @@
 
 **Do not claim 100.14 is installed on HONOR 50.** Last user-confirmed device is 100.13 / `24025641`. User should only open CELIKOM → Обновления → Проверить обновления → Скачать и установить; no uninstall, manual APK, separate split/XAPK, data clearance or second phone. Then listen to several My Wave songs and provide a fresh CELIKOM diagnostics export.
 
+## Owner's agreed test and immediate handoff instruction — 24.12.2026
+
+**STOP HERE UNTIL THE OWNER POSTS THE NEW TXT DIAGNOSTIC IN THE NEXT CHAT.** The owner is transferring to a fresh chat specifically to send the test results. The next assistant should read the handoff documents and existing code context, acknowledge the exact task/boundaries briefly, and then **not** make new commits, publish an APK, request approvals, start unrelated investigations or repeat the earlier completed MediaItem/epoch root-cause analysis before receiving this diagnostic. The documents are now saved; nothing else is requested yet.
+
+**Owner's exact minimal test:** install the already published CELIKOM 100.14 (`24025642`) through the app's Update Center; use «Моя волна» to listen/skip through 10–15 different tracks consecutively, allowing several tracks to play around 15–20 seconds; then export and attach the complete, freshly generated CELIKOM TXT diagnostic. No need for a hand-copied track table, special VPN tests, manual APK installation, reinstall, clearing app data, server/admin access or button-state exercises.
+
+**First actions after receiving the file:** verify that the file actually corresponds to installed 100.14 / `24025642` and the new capture window. Parse `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`, `A1_513_IDB_READONLY_COVERAGE`, child/prepare/issuer/producer evidence, exact source/current Period witnesses; compare title/artist/album/public ID for the *same* selected track and verify no one-song shift or prefetch bleed. Explain rejected/incomplete matches using actual source-reference evidence. Review missing setter epochs 3/12/16/17 in their historical context, event sequence/revision gaps, bounded-log drops and critical archive dropped-count. If these are not reproduced, do not manufacture a fault.
+
+**Pass condition:** trustworthy, repeatable correct public ID-B plus title, artist and album for the exact currently selected track, with no neighbour-track contamination; original ID-A, song availability, status and buttons unchanged. If not achieved, make only the narrow, evidence-based read-only ID-B fix and request a new owner-signed OTA only when justified. **Never connect ID-B to the admin system or the two internal green button marks without a separate explicit owner task after proven completion.**
+
 ## One task: finish ID-B; do not revisit completed analysis
 
 Existing ID-A, FileInfo strict join, song availability, status/buttons are working and are **not** to be rewritten. A1-513 already established why direct `MediaItem ==` failed in 100.13: Current Source MediaItem and selected Timeline MediaItem are different objects. It uses existing original Ir8/derived Of6 child birth and factory witnesses, not a heuristic by title/order/timing.
