@@ -33,6 +33,10 @@ public final class A1530IdBSessionAuditTest {
     // Synthetic field names replace signed DEX keywords in test-only classes.
     static class SourceArtist { final String name; SourceArtist(String n){name=n;} }
     static final class DerivedSourceArtist extends SourceArtist { DerivedSourceArtist(String n){super(n);} }
+    static final class SourceArtistSummary {
+        final String id,title,titleSurrogate;
+        SourceArtistSummary(String i,String t,String s){id=i;title=t;titleSurrogate=s;}
+    }
     static class InheritedContractSlot { final SignedContract delegate;
         InheritedContractSlot(SignedContract d){delegate=d;} }
     static final class InheritedSignedChild extends InheritedContractSlot implements SignedContract {
@@ -45,9 +49,9 @@ public final class A1530IdBSessionAuditTest {
     static final class SourceAlbum { final String title; SourceAlbum(String t){title=t;} }
     static final class SourceTrack {
         final String id,title;
-        final java.util.List<SourceArtist> artists;
+        final java.util.List<?> artists;
         final SourceAlbum album;
-        SourceTrack(String i,String t,java.util.List<SourceArtist> a,SourceAlbum b){
+        SourceTrack(String i,String t,java.util.List<?> a,SourceAlbum b){
             id=i;title=t;artists=a;album=b;
         }
     }
@@ -56,6 +60,13 @@ public final class A1530IdBSessionAuditTest {
         return A1530IdBSessionAudit.typedSignedOriginalTrackMetadata(track,album,
             SourceTrack.class,SourceAlbum.class,SourceArtist.class,
             "id","title","artists","album","title","name");
+    }
+    static A1530IdBSessionAudit.SignedOriginalTrackMetadata originalWithSummary(
+        SourceTrack track,SourceAlbum album) {
+        return A1530IdBSessionAudit.typedSignedOriginalTrackMetadata(track,album,
+            SourceTrack.class,SourceAlbum.class,SourceArtist.class,
+            "id","title","artists","album","title","name",
+            SourceArtistSummary.class,"title");
     }
     static boolean sourceLocked(Object child,Object outer,Object nested){
         return A1530IdBSessionAudit.typedSourceLockedIndependentBranchesExact(
@@ -142,6 +153,43 @@ public final class A1530IdBSessionAuditTest {
         check(original(new SourceTrack("123456789","Exact song",
             java.util.Arrays.asList(new DerivedSourceArtist("Derived")),sourceAlbum),sourceAlbum).full(),
             "signed Artist subclass with exact inherited name is authentic");
+        SourceTrack summaryTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.<Object>asList(
+                new SourceArtistSummary("artist-1","Summary Artist","Surrogate Artist")),
+            sourceAlbum);
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata summary=originalWithSummary(
+            summaryTrack,sourceAlbum);
+        check(summary.full()&&summary.matches("123456789","123456789"),
+            "signed audio.c ArtistSummary completes source metadata");
+        check("Summary Artist".equals(summary.artist),
+            "signed audio.c artistTitle field is used, not artistTitleSurrogate");
+        check("SIGNED_ARTIST_LIST_C_1".equals(summary.artistShape),
+            "diagnostic identifies exact signed ArtistSummary model");
+        SourceTrack surrogateOnlyTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.<Object>asList(
+                new SourceArtistSummary("artist-1","","Surrogate Only")),
+            sourceAlbum);
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata surrogateOnly=originalWithSummary(
+            surrogateOnlyTrack,sourceAlbum);
+        check(!surrogateOnly.full()
+                &&"SIGNED_ARTIST_NAME_UNAVAILABLE".equals(surrogateOnly.artistShape),
+            "artistTitleSurrogate is never used as a fallback");
+        SourceTrack mixedTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.<Object>asList(
+                new SourceArtist("First"),new SourceArtistSummary("artist-2","Second","Second surrogate")),
+            sourceAlbum);
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata mixed=originalWithSummary(
+            mixedTrack,sourceAlbum);
+        check(mixed.full()&&"First, Second".equals(mixed.artist)
+                &&"SIGNED_ARTIST_LIST_MIXED_B_C_2".equals(mixed.artistShape),
+            "only the two exact signed Artist models are accepted in a mixed list");
+        SourceTrack unrelatedArtistTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.<Object>asList(new Object()),sourceAlbum);
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata unrelatedArtist=originalWithSummary(
+            unrelatedArtistTrack,sourceAlbum);
+        check(!unrelatedArtist.full()
+                &&"ARTIST_ITEM_NOT_SIGNED_TYPE".equals(unrelatedArtist.artistShape),
+            "unrelated object with string fields is not accepted as an artist");
         check(!original(new SourceTrack("123456789","Exact song",
             java.util.Arrays.asList((SourceArtist)null),sourceAlbum),sourceAlbum).full(),
             "null signed artist never completes");
@@ -225,6 +273,7 @@ public final class A1530IdBSessionAuditTest {
             "A1-542 source-title vs display is not acceptance proof");
         check(diagnostic.contains("a1542_display_matches_previous_source_title="),
             "A1-542 previous-source title lag is observable but never accepted");
+        System.out.println("A1_545_SIGNED_ARTIST_SUMMARY_C_METADATA_CORRELATION_JVM_PASS");
         System.out.println("A1_542_CONCRETE_SIGNED_FACTORY_ARTIST_HIERARCHY_TRANSITION_AUDIT_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_537_SOURCE_LOCKED_FACTORY_ORIGINAL_TRACK_IDB_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_535_COMPREHENSIVE_IDB_READONLY_JVM_PASS");

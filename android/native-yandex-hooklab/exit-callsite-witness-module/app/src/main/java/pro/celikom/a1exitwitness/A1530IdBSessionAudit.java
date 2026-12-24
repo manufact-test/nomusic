@@ -509,7 +509,9 @@ final class A1530IdBSessionAudit {
 
 
     /** Signed DEX Track.default=id; Track.finally=title; Track.continue=artists;
-     * Track.d=Album, Artist.finally=name, Album.finally=title.
+     * Track.d=Album, audio.b.finally=name, audio.c.extends=artistTitle,
+     * Album.finally=title. The current pinned Yandex Track artist list uses audio.c;
+     * audio.b remains an exact supported signed Artist model. No display fallback.
      * This never reads or alters display/current-song logic.
      */
     static final class SignedOriginalTrackMetadata {
@@ -535,7 +537,9 @@ final class A1530IdBSessionAudit {
                 Class.forName("ru.yandex.music.data.audio.o",false,loader),
                 Class.forName("ru.yandex.music.data.audio.Album",false,loader),
                 Class.forName("ru.yandex.music.data.audio.b",false,loader),
-                "default","finally","continue","d","finally","finally");
+                "default","finally","continue","d","finally","finally",
+                Class.forName("ru.yandex.music.data.audio.c",false,loader),
+                "extends");
         }catch(Throwable failure){return trackUnavailable("SIGNED_ORIGINAL_TRACK_CLASSES_UNAVAILABLE");}
     }
     /** Reads only the signed artist-name field on its signed inheritance chain. */
@@ -561,9 +565,21 @@ final class A1530IdBSessionAudit {
         Object track,Object album,Class<?> trackClass,Class<?> albumClass,Class<?> artistClass,
         String idField,String titleField,String artistsField,String trackAlbumField,
         String albumTitleField,String artistNameField){
+        return typedSignedOriginalTrackMetadata(track,album,trackClass,albumClass,artistClass,
+            idField,titleField,artistsField,trackAlbumField,albumTitleField,artistNameField,
+            null,null);
+    }
+    static SignedOriginalTrackMetadata typedSignedOriginalTrackMetadata(
+        Object track,Object album,Class<?> trackClass,Class<?> albumClass,Class<?> artistClass,
+        String idField,String titleField,String artistsField,String trackAlbumField,
+        String albumTitleField,String artistNameField,Class<?> artistSummaryClass,
+        String artistSummaryNameField){
         if(track==null||album==null||trackClass==null||albumClass==null||artistClass==null
             ||track.getClass()!=trackClass||album.getClass()!=albumClass)
             return trackUnavailable("SIGNED_ORIGINAL_TRACK_TYPE_MISMATCH");
+        if(artistSummaryClass!=null
+                &&artistSummaryClass.getClassLoader()!=artistClass.getClassLoader())
+            return trackUnavailable("SIGNED_ORIGINAL_ARTIST_LOADER_MISMATCH");
         try{
             Object id=declaredFieldValue(track,idField,String.class);
             Object title=declaredFieldValue(track,titleField,String.class);
@@ -576,13 +592,20 @@ final class A1530IdBSessionAudit {
             if(artists instanceof java.util.List){
                 java.util.List<?> list=(java.util.List<?>)artists;
                 if(!list.isEmpty()&&list.size()<=8){
-                    StringBuilder names=new StringBuilder();boolean valid=true;
+                    StringBuilder names=new StringBuilder();boolean valid=true;int modelMask=0;
                     for(Object part:list){
-                        if(part==null||!artistClass.isInstance(part)
-                                ||part.getClass().getClassLoader()!=artistClass.getClassLoader()){
+                        Class<?> model=null;String field=null;
+                        if(part!=null&&artistClass.isInstance(part)
+                                &&part.getClass().getClassLoader()==artistClass.getClassLoader()){
+                            model=artistClass;field=artistNameField;modelMask|=1;
+                        }else if(part!=null&&artistSummaryClass!=null
+                                &&artistSummaryClass.isInstance(part)
+                                &&part.getClass().getClassLoader()==artistSummaryClass.getClassLoader()){
+                            model=artistSummaryClass;field=artistSummaryNameField;modelMask|=2;
+                        }else{
                             valid=false;shape="ARTIST_ITEM_NOT_SIGNED_TYPE";break;
                         }
-                        Object name=exactSignedArtistName(part,artistClass,artistNameField);
+                        Object name=exactSignedArtistName(part,model,field);
                         if(!(name instanceof String)||((String)name).trim().isEmpty()){
                             valid=false;shape="SIGNED_ARTIST_NAME_UNAVAILABLE";break;
                         }
@@ -590,7 +613,10 @@ final class A1530IdBSessionAudit {
                         names.append((String)name);
                     }
                     if(valid)artist=names.toString();
-                    if(valid)shape="SIGNED_ARTIST_LIST_"+list.size();
+                    if(valid){
+                        String model=modelMask==1?"B":modelMask==2?"C":"MIXED_B_C";
+                        shape="SIGNED_ARTIST_LIST_"+model+"_"+list.size();
+                    }
                 }else shape=list.isEmpty()?"ARTIST_LIST_EMPTY":"ARTIST_LIST_OVER_LIMIT";
             }else shape="ARTIST_LIST_UNAVAILABLE";
             String i=id instanceof String?(String)id:null;
