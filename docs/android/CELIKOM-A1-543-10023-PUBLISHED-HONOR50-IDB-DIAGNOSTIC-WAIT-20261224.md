@@ -11,7 +11,7 @@
 - APK SHA-256: `6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373`.
 - Постоянный owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - Source commit, из которого собран APK: `c73cbcb754b179c48fafa30491b55c718289a72a`.
-- Текущий `main` после безопасных исправлений release pipeline: `3adea5632292722f9ef7879abddeaad762f5dd2e`.
+- `main` SHA, закреплённый в успешном root promotion 100.23: `3adea5632292722f9ef7879abddeaad762f5dd2e`. После публикации в `main` добавлены только пять документационных изменений A1-543; product source и APK не менялись.
 - Protected promotion branch head после выпуска: `ae3a9dcf176cc700571cb5c73e76663f36fde833`.
 - Публичный OTA feed: https://celikom.com/updates/android/a1-stable.json
 - Публичный generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
@@ -29,6 +29,12 @@
 В `main:.github/release/android-a1-customer-stable.json` записано подтверждение владельца для точных `24025651`, SHA `6fbd...`, source run `51649270336` и approval run `51651828530`. Root run подтвердил restricted APK intake, root-side import, private receipt, точный owner-approved marker из доверенного mirror, source ancestry, публичный feed и APK по HTTPS. Маркеры включают `A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED`, `A1_497_PUBLIC_FEED_AND_ROOT_ACCEPTANCE_RECEIPT_PASS` и `A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS`.
 
 Промежуточные попытки root promotion до `51658231271` завершались ошибками. Они исправлены; **единственный авторитетный итоговый root run — `51658231271 SUCCESS`**. Повторно выпускать 100.23, повторять approval или просить владельца нажать Approve ещё раз нельзя.
+
+### Автоматические проверки после обновления документации
+
+- Документационные изменения сравнивались с release-pinned `main` `3adea563...`: изменены только `NEXT-CHAT.md`, APK ledger, release procedure, A1-542 historical banner и добавлен этот A1-543 handoff. Android product source не менялся.
+- Автоматический owner-private workflow [51659641665](https://github.com/manufact-test/nomusic/actions/runs/51659641665): `validate-private-target-generators` SUCCESS; `build-and-deliver` **SKIPPED**. Новая APK из документационных коммитов не собиралась.
+- Отдельный read-only witness compile [51659631015](https://github.com/manufact-test/nomusic/actions/runs/51659631015) завершился на `actions/setup-java` до компиляции: `api.adoptium.net` вернул страницу временной недоступности/инцидента. Это инфраструктурный сбой загрузки JDK, не результат ID-B тестов и не ошибка Android source. Не трактовать его как провал A1-542; повторять только когда внешний JDK API восстановится и это действительно потребуется.
 
 ### Важные изменения release pipeline, которые нельзя откатывать
 
