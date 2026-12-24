@@ -53,3 +53,11 @@ remains. After approval observe SAME release run publicHTTPS/fullEXE success;
 ordinary in-app.96->.97. Website labels follow accepted public feed viaW224.
 Backend/support admin need NO redeployment. No synthetic production support
 messages/accounts created. Owner installed visual/support acceptance still pending.
+
+Protected dispatcher51663219683 SUCCESS from35f44d3a1318421886e170e89f27ab4119a9709f.
+Publication51663268704 reuses owner51662608537/source d3dfc3cc exactly.
+Current review URL:https://github.com/manufact-test/nomusic/actions/runs/51663268704.
+Prepare running at checkpoint; await existing windows-stable-production approval.
+After approval observe SAME run until publicHTTPS/fullEXE success, then ordinary
+in-app.96->.97 and owner visual/filename/validation/support checks. Do not rebuild,
+reissue a second installer, alter backend or change site labels for this release.
