@@ -2,7 +2,7 @@
 
 Этот документ сохраняет исторические материалы ранней активации A1-497 и старые release gates. Его старые статусы (включая 100.14) **не являются текущими**.
 
-Текущая точка проекта: [A1-546 — CELIKOM 100.26 published / wait HONOR 50 ID-B diagnostic](CELIKOM-A1-546-10026-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md). Канонические текущие документы: \`docs/android/NEXT-CHAT.md\`, \`CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md\` и APK version ledger. На HONOR 50 ещё требуется подтвердить установку 100.26 и прислать свежую диагностику. До этого — только read-only анализ после получения TXT; код/сборки/релизы не начинать.
+Текущая точка проекта: [A1-546 — CELIKOM 100.26 published / wait HONOR 50 ID-B diagnostic](CELIKOM-A1-546-10026-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md). Канонические текущие документы: `docs/android/NEXT-CHAT.md`, `CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md` и APK version ledger. На HONOR 50 ещё требуется подтвердить установку 100.26 и прислать свежую диагностику. До этого — только read-only анализ после получения TXT; код/сборки/релизы не начинать.
 
 ---
 ## HISTORICAL RELEASE STATUS — 23.12.2026: 100.9 private candidate before 100.10 publication
