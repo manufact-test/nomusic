@@ -1,3 +1,5 @@
+> **АКТУАЛИЗАЦИЯ 24.12.2026 / A1-529:** владелец сообщил, что успешно установил **CELIKOM 100.18 на HONOR 50**. Это подтверждено его сообщением, **нового диагностического TXT ещё нет**; техническое подтверждение `24025646` и ID-B по runtime не заявлять. Текущая обязательная передача — [A1-529](CELIKOM-A1-529-10018-HONOR50-INSTALLED-WAIT-IDB-DIAGNOSTIC-STRICT-HANDOFF-20261224.md). Исходный заголовок и строки ниже про «OTA pending» сохраняются как историческое состояние до сообщения владельца. Следующий чат ничего не правит/собирает до получения диагностики и отдельного решения владельца.
+
 # CELIKOM A1-528 — 100.18 / 24025646 PUBLIC STABLE; HONOR 50 OTA+ID-B acceptance pending
 
 **24.12.2026 — защищённый выпуск завершён.** Public Stable **100.18 / 24025646**. GitHub protected owner approval + root-owned Floki import and private receipts + public HTTPS exact SHA/size checks + timer restore + safe no-op cleanup **SUCCESS**. **HONOR 50 всё ещё только подтверждённая 100.17 из последнего TXT**; никто не объявляет 100.18 установленной или ID-B завершённой до нового TXT.
