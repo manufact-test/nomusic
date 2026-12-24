@@ -2,6 +2,7 @@
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-545 build-only trigger: signed ArtistSummary metadata correlation for read-only ID-B; ID-A/audio/status/admin frozen; UPDATE_EXISTING only.
+# A1-545 100.26 build-only candidate; source logic unchanged, no public release in this workflow.
 # Owner authorized preparation of signed 100.26 diagnostic candidate after A1-545 source/JVM and exact signed-XAPK compile checks passed; no public release before protected owner approval.
 name: CELIKOM A1-545 private 100.26 ID-B core diagnostic builder (UPDATE_EXISTING only)
 env:
