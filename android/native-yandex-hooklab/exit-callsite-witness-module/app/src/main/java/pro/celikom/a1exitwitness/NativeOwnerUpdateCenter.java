@@ -262,7 +262,7 @@ final class NativeOwnerUpdateCenter {
                 removeObsoleteDownload(app,next);
                 if(next==null)report("latest","У вас установлена последняя версия CELIKOM.",0,0);
                 else if(downloaded(app,next))
-                    report("ready","Обновление "+displayVersion(next.code)+" уже скачано и готово к установке.",next.code,100);
+                    report("ready","Обновление "+displayVersion(next.code)+" уже скачано и готово к установке.",next.code,100);
                 else report("available","Доступна новая версия "+displayVersion(next.code),next.code,0);
             }catch(Exception failure){
                 offer=null;
