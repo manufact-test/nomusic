@@ -156,3 +156,16 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeExoFactoryProductWitnessTest
+
+      - name: A1-530 comprehensive ID-B forensic ledger JVM (source-only, no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness
+          testsrc=android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness
+          out="$RUNNER_TEMP/a1-530-jvm"
+          mkdir -p "$out"
+          javac --release 17 -encoding UTF-8 -d "$out" \
+            "$src/A1530IdBSessionAudit.java" \
+            "$testsrc/A1530IdBSessionAuditTest.java"
+          java -cp "$out" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest

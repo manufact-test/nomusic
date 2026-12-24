@@ -1314,6 +1314,12 @@ final class StageBAudioEvidence {
         Object childFactory=r.child.factory;
         boolean childFactoryExact=childFactory==nested[0]
             ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory);
+        // A1-530: bounded observation of every already-qualified factory
+        // witness, without weakening the existing == / typed-field gate.
+        A1530IdBSessionAudit.observeFactory(period,source,identity.setterEpoch,
+            nested[0],childFactory,outerFactory,r.child.descriptor,
+            r.prepared.dataSource,r.child.parentItem,r.child.derivedItem,
+            r.issuerExact,r.producerExact);
         if(!childFactoryExact)return idbMediaItemFailure(
             "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_"
             +NativeExoFactoryProductWitness.diagnoseOriginalChildFactoryReference(

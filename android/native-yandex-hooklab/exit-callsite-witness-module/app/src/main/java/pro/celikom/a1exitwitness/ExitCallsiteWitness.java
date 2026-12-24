@@ -4121,6 +4121,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 if(selectedMediaItem!=null) {
                     Object[] idbRead=STAGE_B_AUDIO
                         .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
+                    A1530IdBSessionAudit.observeSelectedDataSource(
+                        period,source,identity==null?-1L:identity.setterEpoch,
+                        idbRead[1],(String)idbRead[0]);
                     emitA1513IdBDiagnostic("A1_516_IDB_SELECTED_READ_DATASOURCE",
                         "status="+safeDiagnosticToken((String)idbRead[0])
                         +";period_token="+currentPeriodObjectToken(period)
@@ -8934,6 +8937,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),idbOriginalFactory,setter,
                                         idbSignedChildCallProof,chain.getArg(0),chain.getArg(3));
+                                    A1530IdBSessionAudit.observeChild(
+                                        source,setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long
+                                                ?((Long)setter[4]).longValue():-1L,
+                                        originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),idbOriginalFactory,
+                                        idbChildBirthStatus,idbSignedChildCallProof!=null);
                                     emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
                                         "status="+safeDiagnosticToken(idbChildBirthStatus)
                                         +";child_token="+currentPeriodObjectToken(originalChild)
@@ -11683,6 +11693,28 @@ public final class ExitCallsiteWitness extends XposedModule {
             STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(
                 period,source,selectedMediaItem,identity);
         String status=resolved==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":resolved.status;
+        // A1-530 independent read-only ledger; selected metadata is a witness,
+        // never accepted as ID-B or used by ID-A, buttons or playback.
+        Object a1530Metadata=publicTrackIdDiagnosticField(selectedMediaItem,"mediaMetadata");
+        String a1530Title=publicTrackIdDiagnosticLabel(a1530Metadata,"title");
+        if(a1530Title==null||a1530Title.isEmpty())
+            a1530Title=publicTrackIdDiagnosticLabel(a1530Metadata,"displayTitle");
+        String a1530Artist=publicTrackIdDiagnosticLabel(a1530Metadata,"artist");
+        if(a1530Artist==null||a1530Artist.isEmpty())
+            a1530Artist=publicTrackIdDiagnosticLabel(a1530Metadata,"displaySubtitle");
+        String a1530Album=publicTrackIdDiagnosticLabel(a1530Metadata,"albumTitle");
+        if(a1530Album==null||a1530Album.isEmpty())
+            a1530Album=publicTrackIdDiagnosticLabel(a1530Metadata,"album");
+        NativeCurrentSong.Snapshot a1530Snapshot=CURRENT_CUSTOMER_SONG.snapshot();
+        A1530IdBSessionAudit.observeSelected(period,source,selectedMediaItem,
+            identity==null?-1L:identity.setterEpoch,
+            identity==null?null:identity.creatorKey,
+            identity==null?null:identity.setterId,status,
+            publicTrackIdDiagnosticLabel(selectedMediaItem,"mediaId"),
+            a1530Title,a1530Artist,a1530Album,
+            a1530Snapshot==null?null:a1530Snapshot.title,
+            a1530Snapshot==null?null:a1530Snapshot.artist,
+            a1530Snapshot==null?null:a1530Snapshot.album);
         boolean exact="EXACT".equals(status);
         // A1-525 purely diagnostic, never used for ID-A, UI or audio.
         if(status!=null && status.startsWith(
@@ -14163,6 +14195,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .getBytes(StandardCharsets.UTF_8));
                 output.write((a1513IdbReadOnlyCoverageLine()+"\n")
                     .getBytes(StandardCharsets.UTF_8));
+                // A1-530 has its own bounded retained section; unaffected by
+                // the main session tail or priority log eviction.
+                A1530IdBSessionAudit.writeTo(output);
                 writeA1512CriticalArchive(output);
                 NativeA1481ForensicJournal.export(context,output);
                 output.write(("event=MODE_SWITCH_DURABLE_SECTION;origin=OWN_PRIVATE_FILE;"
