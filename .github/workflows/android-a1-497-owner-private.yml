@@ -2,6 +2,7 @@
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-522 build-only trigger: 100.17 ID-B exact Source parent witness; UPDATE_EXISTING only; no first-install path.
+# A1-522 owner explicitly authorized one signed 100.17 UPDATE_EXISTING diagnostic candidate on 24.12.2026.
 name: CELIKOM A1-522 private 100.17 ID-B diagnostic builder (UPDATE_EXISTING only)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025645'
