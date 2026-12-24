@@ -148,103 +148,50 @@ class A1ReleaseTests(unittest.TestCase):
                 approval.record(request,"mocked_readonly_token")
                 self.assertEqual(stored["marker"]["approved"]["source_run"],12345)
 
-    def test_root_requires_real_manufact_test_approval_event(self):
+    def test_root_verifies_approved_source_against_trusted_main_mirror(self):
         marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
                 "approval_run":123456789,"owner_accepted":True}
         source_commit="f"*40
-        run={"head_repository":{"full_name":"manufact-test/nomusic"},
-             "head_branch":approval.APPROVAL_BRANCH,
-             "path":".github/workflows/android-a1-497-protected-promotion.yml@refs/heads/"+approval.APPROVAL_BRANCH,
-             "event":"push","status":"in_progress","conclusion":None,"head_sha":"1"*40}
-        approvals=[{"state":"approved","user":{"login":"manufact-test"},
-                    "environments":[{"name":"android-stable-production"}]}]
-        environment={"protection_rules":[{"type":"required_reviewers",
-                       "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
-        requested={"schema":2,"channel":"stable","publish":True,
-                   "version_code":marker["version_code"],"sha256":marker["sha256"],
-                   "source_run":marker["source_run"],"source_commit":source_commit,
-                   "baseline_version_code":24025630,
-                   "baseline_source_commit":approval.BASELINE_SOURCE_COMMIT,
-                   "ota_test_after_promotion":True}
-        class Reply:
-            status=200
-            def __init__(self,url,body,limits):self.url=url;self.body=body;self.limits=limits
-            def __enter__(self):return self
-            def __exit__(self,*args):return False
-            def geturl(self):return self.url
-            def read(self,limit):
-                self.limits.append((self.url,limit))
-                return json.dumps(self.body).encode()[:limit]
-        class FakeOpener:
-            def __init__(self,approval,request=None,comparison=None):
-                self.approval=approval
-                self.request=request if request is not None else requested
-                self.comparison=comparison if comparison is not None else {
-                    "status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
-                    "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
-                    "merge_base_commit":{"sha":root.BASELINE_SOURCE_COMMIT}}
-                self.limits=[]
-            def open(self,request,timeout=0):
-                url=request.full_url
-                if url.endswith("/approvals"):result=self.approval
-                elif url.endswith("/environments/android-stable-production"):result=environment
-                elif "/compare/" in url:result=self.comparison
-                elif "/contents/.github/release/android-a1-497-promotion-request.json?" in url:
-                    result={"encoding":"base64","content":base64.b64encode(
-                        json.dumps(self.request).encode()).decode()}
-                else:result=run
-                return Reply(url,result,self.limits)
-        with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":
-                     "test.private-github_actions_token_12345"}):
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
-                root.check_real_github_approval(marker,source_commit)
-                wrong=[{"state":"approved","user":{"login":"not-manufact-test"},
-                        "environments":[{"name":"android-stable-production"}]}]
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(wrong)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
-                        root.check_real_github_approval(marker,source_commit)
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener([])):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_OWNER_APPROVAL_NOT_FOUND"):
-                        root.check_real_github_approval(marker,source_commit)
-                wrong_request=dict(requested,sha256="b"*64)
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_request)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
-                        root.check_real_github_approval(marker,source_commit)
-            wrong_baseline=dict(requested,baseline_source_commit="f"*40)
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,wrong_baseline)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
-                        root.check_real_github_approval(marker,source_commit)
-            old_candidate=dict(requested,version_code=24025636)
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,old_candidate)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
-                        root.check_real_github_approval(marker,source_commit)
-            valid=FakeOpener(approvals)
-            with patch.object(root.urllib.request,"build_opener",return_value=valid):
-                root.check_real_github_approval(marker,source_commit)
-            compare_limits=[limit for url,limit in valid.limits if "/compare/" in url]
-            self.assertEqual(compare_limits,[2_000_001])
-            self.assertTrue(all(limit==32769 for url,limit in valid.limits if "/compare/" not in url))
-            diverged={"status":"diverged","ahead_by":521,"behind_by":1,"total_commits":522,
-                      "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
-                      "merge_base_commit":{"sha":root.BASELINE_SOURCE_COMMIT}}
-            with patch.object(root.urllib.request,"build_opener",
-                              return_value=FakeOpener(approvals,requested,comparison=diverged)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR"):
-                    root.check_real_github_approval(marker,source_commit)
-            wrong_merge={"status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
-                         "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
-                         "merge_base_commit":{"sha":"f"*40}}
-            with patch.object(root.urllib.request,"build_opener",
-                              return_value=FakeOpener(approvals,requested,comparison=wrong_merge)):
-                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR"):
-                    root.check_real_github_approval(marker,source_commit)
-    def test_root_rejects_control_characters_in_github_token(self):
-        marker={"version_code":24025626,"sha256":"a"*64,"source_run":50672518214,
-                "approval_run":50684355573,"owner_accepted":True}
-        for token in ("bad-token-with-newline"+chr(10), "bad-token-with-carriage"+chr(13)):
-            with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":token}):
-                with self.assertRaisesRegex(RuntimeError,"AUTHENTICATED_GITHUB_API_TOKEN_REQUIRED"):
-                    root.check_real_github_approval(marker,"f"*40)
+        main_commit="1"*40
+        calls=[]
+        def successful_git(args,**kwargs):
+            calls.append(args)
+            if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
+            return types.SimpleNamespace(returncode=0,stdout=b"")
+        with patch.object(root.subprocess,"run",side_effect=successful_git):
+            root.verify_approved_source_in_mirror(marker,source_commit)
+        self.assertEqual(len(calls),3)
+        self.assertEqual(calls[1][-3:],["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit])
+        self.assertEqual(calls[2][-3:],["--is-ancestor",source_commit,main_commit])
+
+    def test_root_rejects_unapproved_or_unreachable_source(self):
+        marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
+                "approval_run":123456789,"owner_accepted":True}
+        source_commit="f"*40
+        main_commit="1"*40
+        with self.assertRaisesRegex(RuntimeError,"OWNER_APPROVAL_MARKER_INVALID"):
+            root.verify_approved_source_in_mirror(dict(marker,owner_accepted=False),source_commit)
+        with self.assertRaisesRegex(RuntimeError,"SOURCE_COMMIT_INVALID"):
+            root.verify_approved_source_in_mirror(marker,"not-a-commit")
+        def baseline_missing(args,**kwargs):
+            if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
+            if args[-3:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
+                return types.SimpleNamespace(returncode=1,stdout=b"")
+            return types.SimpleNamespace(returncode=0,stdout=b"")
+        with patch.object(root.subprocess,"run",side_effect=baseline_missing):
+            with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):
+                root.verify_approved_source_in_mirror(marker,source_commit)
+        def source_not_in_main(args,**kwargs):
+            if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
+                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
+            if args[-3:]==["--is-ancestor",source_commit,main_commit]:
+                return types.SimpleNamespace(returncode=1,stdout=b"")
+            return types.SimpleNamespace(returncode=0,stdout=b"")
+        with patch.object(root.subprocess,"run",side_effect=source_not_in_main):
+            with self.assertRaisesRegex(RuntimeError,"SOURCE_COMMIT_NOT_IN_MAIN"):
+                root.verify_approved_source_in_mirror(marker,source_commit)
 
     def test_spool_copy_and_tamper(self):
         with tempfile.TemporaryDirectory() as d:
