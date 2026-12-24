@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.15 / versionCode 24025643 — 24.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.16 / versionCode 24025644 — 24.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -146,3 +146,7 @@
 ## Последний подтверждённый выпуск — 100.15 / 24025643
 
 См. [A1-517 complete receipt](CELIKOM-A1-517-10015-PUBLISHED-OTA-AND-IDB-PHONE-ACCEPTANCE-20261224.md). Build 51540809545, exact verify 51541783888, Floki isolated stage 51541995382, owner approval 51542124408, root publication 51544137601, safe no-op cleanup 51544747800 — all SUCCESS. APK SHA-256 `910100aba236be14d0a6c056dfe4f91fb7254e00b3e6290bc3eda3df9fd13ac0`, size 72 568 870 bytes. Device OTA acceptance pending; no claim that ID-B works yet.
+
+## Последний подтверждённый выпуск — CELIKOM 100.16 / 24025644
+
+См. [A1-520 exact root receipt](CELIKOM-A1-520-10016-PUBLISHED-OTA-AND-IDB-HONOR50-HANDOFF-20261224.md). Подписанная сборка 51549079214, независимая проверка 51550360297, Floki CI 51550468127, protected owner approval 51552579782, root verified publication 51555109271, safe no-op cleanup 51555778660 — **все SUCCESS**. APK SHA-256 `9664679d808c7e88a348438941d72c25514c7ba4590c94d6b50617b23950911a`, размер 72 568 870 байт. HONOR 50 OTA pending, ID-B runtime unproven.
