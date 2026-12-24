@@ -1,5 +1,6 @@
 name: CELIKOM A1-497 remote Floki release preflight
 # Read-only actual Floki inventory; never installs or publishes an Android release.
+# A1-545: read-only inspect existing A1-497 spool capacity before any cleanup.
 on:
   push:
     branches: [main]
