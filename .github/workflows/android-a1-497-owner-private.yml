@@ -2,7 +2,7 @@
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-542 build-only trigger: 100.23 adds strict signed Factory/Artist hierarchy and non-authorizing transition diagnostics; ID-B read-only; UPDATE_EXISTING only.
-# A1-542 owner authorized signed 100.23 UPDATE_EXISTING diagnostic candidate on 24.12.2026.
+# A1-542 owner authorized signed 100.23 UPDATE_EXISTING diagnostic candidate on 24.12.2026; exact build-only request [build-only-a1-497].
 # A1-542 owner authorized after source/JVM 51644119553 and signed Android source compile 51644119570 SUCCESS.
 name: CELIKOM A1-542 private 100.23 ID-B read-only diagnostic builder (UPDATE_EXISTING only)
 env:
