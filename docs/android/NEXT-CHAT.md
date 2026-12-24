@@ -1,3 +1,15 @@
+## 24.12.2026 — A1-518 ID-B distinct QAa ctor Wrapper: SOURCE-ONLY FIX, STOP BEFORE RELEASE
+
+- **Текущий Public Stable = 100.15 / 24025643**, подтверждён установленным на HONOR 50 по свежему `CELIKOM-A1-Diagnostics-1798100975625.txt`. ID-B всё ещё 0 end-to-end successes.
+- 100.15 доказала работу late DataSource (20 exact selected Period), но все 22 Child call proofs отклонялись из-за ложного предположения равенства Wrapper конструктора QAa и выбранного Child.
+- A1-518 source-only исправляет именно эту проверку: отдельный Wrapper конструктора не подменяется Wrapper выбранного Child; по-прежнему требуются единый точный Descriptor, исторический Source/Setter epoch, оригинальный Factory/nested DataSource и выбранный Period/MediaItem. Тесты на sibling/prefetch и конфликты добавлены.
+- **Коммиты в `main`:** `e467037493b26371de9015f7568fb28d97368a35` (ID-B source trace), `6d2c582828d709d415b6a4839d5225cee4f2aa47` (provisional Child proof), `bf44d5a684cd5cc632d591eefee1c4857afa6550` (JVM regressions).
+- Source/JVM/golden safety [51547655686](https://github.com/manufact-test/nomusic/actions/runs/51547655686) SUCCESS; compile/JVM [51547655795](https://github.com/manufact-test/nomusic/actions/runs/51547655795) проверить по финальному результату.
+- **Запрет пользователя: НИКАКИХ APK, build-only markers, owner-approval selectors, OTA, публикации или повышения версии до отдельной команды.** После проверки тестов остановиться. ID-A, кнопки, аудио, FileInfo strict join, Windows, API/admin не менять.
+- Документ: [CELIKOM A1-518 source-only corrective handoff](CELIKOM-A1-518-10015-IDB-DISTINCT-DESCRIPTOR-CONSTRUCTOR-WRAPPER-SOURCE-FIX-20261224.md). Типографическая правка `к\u00a0установке` выполнена в опубликованной 100.15 (NBSP, U+00A0).
+
+---
+
 ## A1-517 — CELIKOM 100.15 / 24025643 PUBLIC STABLE (24.12.2026)
 
 - **Publication verified:** owner-approved exact diagnostic 100.15 / `24025643`, `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`, persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
