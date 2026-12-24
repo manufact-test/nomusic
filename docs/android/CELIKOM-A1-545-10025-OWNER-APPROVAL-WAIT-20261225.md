@@ -1,3 +1,7 @@
+> **HISTORICAL / SUPERSEDED 25.12.2026.** Этот документ описывает промежуточный приватный кандидат CELIKOM 100.25 / 24025653 и ожидание owner approval на тот момент. Он больше не отражает текущий статус: approval 100.26 и Floki root publication завершены. Текущий Public Stable — **100.26 / 24025654**. Не повторять approval или публикацию 100.25. Актуальная инструкция и точка остановки: [A1-546](CELIKOM-A1-546-10026-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md).
+
+---
+
 # CELIKOM A1-545 — 100.25 diagnostic candidate / owner approval wait
 
 **Статус на 25.12.2026:** приватный APK 100.25 собран, подписан, независимо проверен и прошёл изолированный CI stage. **Сейчас ждём ручного owner approval. Никакой публичной публикации или OTA ещё не было.**

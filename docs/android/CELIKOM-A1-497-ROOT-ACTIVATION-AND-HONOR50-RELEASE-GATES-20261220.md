@@ -1,13 +1,8 @@
-## CURRENT RELEASE STATUS — 24.12.2026: CELIKOM 100.14 PUBLIC STABLE; HONOR 50 OTA PENDING; A1-513 STILL IN RUNTIME VALIDATION
+## ARCHIVE NOTICE — актуальный релиз теперь CELIKOM 100.26
 
-**Текущая инструкция:** [A1-515 — 100.14 published OTA and ID-B handoff](CELIKOM-A1-515-10014-PUBLISHED-OTA-AND-IDB-RUNTIME-HANDOFF-20261224.md). [Standard release procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md).
+Этот документ сохраняет исторические материалы ранней активации A1-497 и старые release gates. Его старые статусы (включая 100.14) **не являются текущими**.
 
-- Public Stable: **100.14 / 24025642**, signed `UPDATE_EXISTING`. Exact APK SHA `99283a9a820a4738bfa4c1791b97dbd0b4441de18968ac68939db06adce5e713`, size **72 564 774 bytes**.
-- Owner build [51453032697](https://github.com/manufact-test/nomusic/actions/runs/51453032697), exact independent verification [51454579690](https://github.com/manufact-test/nomusic/actions/runs/51454579690), isolated stage [51534157356](https://github.com/manufact-test/nomusic/actions/runs/51534157356), owner approval [51534301296](https://github.com/manufact-test/nomusic/actions/runs/51534301296), root publication and HTTPS verification [51535894546](https://github.com/manufact-test/nomusic/actions/runs/51535894546), no-op cleanup [51536459695](https://github.com/manufact-test/nomusic/actions/runs/51536459695) — all **SUCCESS**.
-- Root private receipt, exact SHA/size, public manifest and generic/immutable APK checked; timer active; no pending Floki maintenance.
-- HONOR 50 remains **last confirmed 100.13**, not yet accepted as 100.14. In-app OTA and fresh diagnostics required.
-- Current task: read-only A1-513 ID-B exact current MediaItem proof. Do not edit ID-A, existing song detection, statuses/buttons, audio/Player/MediaSession/My Wave, strict FileInfo, backend/admin, Windows or Main/Gold. Continue debugging only from new device diagnosis. Approval branch only for owner gate.
-
+Текущая точка проекта: [A1-546 — CELIKOM 100.26 published / wait HONOR 50 ID-B diagnostic](CELIKOM-A1-546-10026-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md). Канонические текущие документы: \`docs/android/NEXT-CHAT.md\`, \`CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md\` и APK version ledger. На HONOR 50 ещё требуется подтвердить установку 100.26 и прислать свежую диагностику. До этого — только read-only анализ после получения TXT; код/сборки/релизы не начинать.
 
 ---
 ## HISTORICAL RELEASE STATUS — 23.12.2026: 100.9 private candidate before 100.10 publication

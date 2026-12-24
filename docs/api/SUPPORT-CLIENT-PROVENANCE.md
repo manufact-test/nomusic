@@ -1,12 +1,12 @@
 # Support client provenance — shared API
 
-Live readiness24 December2026: shared backend/admin installed and verified; extension0.4.117 delivered privately. Android/Windows client adoption remains for their separate chats. Read docs/handoff/CELIKOM-SUPPORT-CLIENT-ANDROID-WINDOWS-ADOPTION-20261224.md.
+Live readiness 25 December 2026: shared backend/admin installed and verified; extension 0.4.117 delivered privately; Android client provenance is included in CELIKOM 100.26 and covered by payload tests. Windows client adoption remains pending in its separate chat. See docs/handoff/CELIKOM-SUPPORT-CLIENT-ANDROID-WINDOWS-ADOPTION-20261224.md.
 
 POST /api/v1/support, authenticated with the existing user's CELIKOM Bearer session.
 Both kind=general and kind=song add the same TOP-LEVEL field:
 
 ```json
-{"client":{"platform":"android","version":"100.24"}}
+{"client":{"platform":"android","version":"100.26"}}
 ```
 
 platform is exactly extension, windows or android. version is the running CELIKOM
@@ -47,5 +47,4 @@ through customer thread or emailed. Historical tickets: known Windows markers ca
 be identified; unmarked Android/extension/general records say Источник не указан.
 Never infer platform from version number or rewrite historical user records.
 
-Old clients without client remain accepted. This readiness does not mean Android
-or Windows binaries already send the new field; their separate chats must adopt it.
+Old clients without client remain accepted. Android 100.26 sends the field for both general and song support submissions; payload tests cover both paths. A live end-to-end ticket from the installed phone has not yet been confirmed. Windows binary adoption remains a separate pending task.
