@@ -135,4 +135,22 @@ PYJSON
 done
 echo A1_542_ROOT_CONSUMER_JOURNAL
 journalctl -u celikom-android-a1-497.service --no-pager -n 35 2>/dev/null | tail -35
+echo A1_542_DEPLOY_USER
+getent passwd celikom-deploy | cut -d: -f1,6,7
+stat -c 'A1_542_AUTHORIZED_KEYS owner=%u:%g mode=%a size=%s' /home/celikom-deploy/.ssh/authorized_keys 2>/dev/null || true
+python3 - <<'PYAUTH'
+import pathlib,re
+p=pathlib.Path('/home/celikom-deploy/.ssh/authorized_keys')
+if p.is_file():
+    for line in p.read_text(errors='replace').splitlines():
+        m=re.search(r'command="((?:[^"\\\\]|\\\\.)*)"',line)
+        if m: print("A1_542_AUTHORIZED_FORCED_COMMAND",m.group(1))
+PYAUTH
+echo A1_542_DEPLOY_WRAPPER_FILES
+for d in /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin; do
+  if test -d "$d"; then find "$d" -maxdepth 3 -type f -perm /111 -printf 'A1_542_WRAPPER %p owner=%u:%g mode=%m size=%s\\n' 2>/dev/null; fi
+done
+echo A1_542_MAINTENANCE_WRAPPER_MATCHES
+grep -R -l 'FLOKI_MAINTENANCE_REQUEST_SHA256' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy 2>/dev/null | head -20
+grep -R -l 'maintenance' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin 2>/dev/null | head -20
 echo A1_542_ROOT_POST_APPROVAL_AUDIT_DONE; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
