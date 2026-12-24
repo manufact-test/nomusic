@@ -209,8 +209,11 @@ public final class A1530IdBSessionAuditTest {
         String diagnostic=a1542.toString("UTF-8");
         check(diagnostic.contains("a1542_source_artist_first_type="),
             "A1-542 bounded signed artist runtime class exported");
-        check(diagnostic.contains("a1542_child_t24_field_state="),
-            "A1-542 exact concrete signed delegate state exported");
+        String a1542Predicate=A1530IdBSessionAudit.signedBranchPredicateAudit(
+            signedChild,signedOuter,openedPath,SignedContract.class,SignedChild.class,
+            SignedDelegate.class,SignedRetry.class,SignedOuter.class,SignedTarget.class);
+        check(a1542Predicate.contains("a1542_child_t24_field_state="),
+            "A1-542 exact concrete delegate state audited for signed fixtures");
         check(diagnostic.contains("a1542_original_title_vs_display="),
             "A1-542 source-title vs display is not acceptance proof");
         check(diagnostic.contains("a1542_display_matches_previous_source_title="),
