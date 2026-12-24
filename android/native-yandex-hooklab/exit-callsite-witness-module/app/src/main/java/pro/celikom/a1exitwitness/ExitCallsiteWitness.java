@@ -11688,7 +11688,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(status!=null && status.startsWith(
                 "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_")) {
             emitA1513IdBDiagnostic("A1_525_IDB_FACTORY_FIELD_PROBE",
-                "reason="+safeDiagnosticToken(status)
+                "reason="+safeDiagnosticToken(status.substring(
+                    "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_".length()))
                 +";period_token="+currentPeriodObjectToken(period)
                 +";source_token="+currentPeriodObjectToken(source)
                 +";selected_media_item_token="+currentPeriodObjectToken(selectedMediaItem)
