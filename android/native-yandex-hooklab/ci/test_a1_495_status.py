@@ -304,7 +304,7 @@ class A1495(unittest.TestCase):
             "NativeYandexTrackLink","NativeCelikomNotification",
             "NativeOwnerUpdateCenter","NativeRendererStreamEvidence",
             "NativeSourceBatchTrace","StageBAudioEvidence",
-            "A1513IdBReadOnlyWitness")}
+            "A1513IdBReadOnlyWitness","NativeExoFactoryProductWitness")}
         self.assertEqual(java,expected)
         # These three are restored byte-for-byte to the owner-accepted 100.2 behavior.
         for name in ("NativeCurrentSong","NativeWindowSongPresence",
