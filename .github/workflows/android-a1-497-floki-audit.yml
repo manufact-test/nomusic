@@ -69,4 +69,4 @@ jobs:
             echo "A1_497_HTTPS $target $code"
           done
 
-# A1-512 read-only path-mapping audit after 100.13 private CI spool.
+# A1-542 read-only post-approval Floki verification; no release writes.
