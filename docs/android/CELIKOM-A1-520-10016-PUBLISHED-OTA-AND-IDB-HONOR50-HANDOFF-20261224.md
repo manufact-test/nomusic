@@ -1,5 +1,9 @@
 # CELIKOM A1-520 — 100.16 опубликована, приёмка ID-B на HONOR 50 ожидается
 
+> **АКТУАЛЬНО НА 24.12.2026 — A1-521: HONOR 50 УЖЕ ОБНОВЛЁН ДО CELIKOM 100.16 (со слов владельца).** Историческая строка ниже о том, что телефон ещё ждёт установку 100.16, теперь устарела. Полный диагностический TXT с 100.16 ещё не получен; ID-B runtime и точный `versionCode` в новом TXT ещё требуется подтвердить. **НЕ менять ID-A / audio / statuses / CTA / admin, НЕ публиковать новую версию, ждать TXT.** Подробно: [A1-521 handoff](CELIKOM-A1-521-10016-HONOR50-INSTALLED-IDB-READONLY-DIAGNOSTIC-PENDING-20261224.md).
+
+
+
 ## A1-520 — CELIKOM 100.16 / 24025644 PUBLIC STABLE (24.12.2026)
 
 - **Публичная версия 100.16 / `24025644` действительно опубликована** через A1-497 secure procedure, подписана постоянным owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, package `pro.celikom.yandex.nativeclonelab`, установка `UPDATE_EXISTING`.

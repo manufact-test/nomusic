@@ -1,3 +1,12 @@
+## 24.12.2026 — A1-521 / HONOR 50 100.16 INSTALLED (OWNER CONFIRMED), ID-B TXT PENDING
+
+- Public Stable CELIKOM **100.16 / `24025644`** успешно опубликована и защищённо подтверждена, APK SHA-256 `9664679d808c7e88a348438941d72c25514c7ba4590c94d6b50617b23950911a`, размер 72 568 870 bytes. Owner build [51549079214](https://github.com/manufact-test/nomusic/actions/runs/51549079214), exact verification [51550360297](https://github.com/manufact-test/nomusic/actions/runs/51550360297), Floki CI [51550468127](https://github.com/manufact-test/nomusic/actions/runs/51550468127), owner deployment [51552579782](https://github.com/manufact-test/nomusic/actions/runs/51552579782), root publication [51555109271](https://github.com/manufact-test/nomusic/actions/runs/51555109271), cleanup [51555778660](https://github.com/manufact-test/nomusic/actions/runs/51555778660): все SUCCESS.
+- **Владелец после OTA сказал «всё установилось» на HONOR 50; версия установлена по его сообщению.** Полный свежий TXT новой 100.16 пока не передан: внутренняя версия и фактическая точность ID-B ещё не верифицированы по runtime логу. Предыдущий `CELIKOM-A1-Diagnostics-1798100975625.txt` относится к **100.15**, а не 100.16.
+- Относительно 100.15 в 100.16 только A1-518 read-only ID-B proof для отличающегося QAa Descriptor ctor Wrapper; финальное соответствие выбранному Period/MediaItem и public ID **не доказано**. ID-A, статусы/CTA, audio, Windows, backend/API/admin не менялись.
+- Новому чату — прочитать [A1-521 full handoff](CELIKOM-A1-521-10016-HONOR50-INSTALLED-IDB-READONLY-DIAGNOSTIC-PENDING-20261224.md) и [A1-508 exact ID-A/ID-B contract](CELIKOM-A1-508-SECONDARY-PUBLIC-TRACK-ID-RESEARCH-AND-HANDOFF-20261223.md), **ждать диагностику без каких-либо правок и выпусков**.
+
+---
+
 ## A1-520 — CELIKOM 100.16 / 24025644 PUBLIC STABLE (24.12.2026)
 
 - **Публичная версия 100.16 / `24025644` действительно опубликована** через A1-497 secure procedure, подписана постоянным owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, package `pro.celikom.yandex.nativeclonelab`, установка `UPDATE_EXISTING`.
