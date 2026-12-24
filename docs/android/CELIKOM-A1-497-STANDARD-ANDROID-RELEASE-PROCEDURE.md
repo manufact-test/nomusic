@@ -1,6 +1,6 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.22 / versionCode 24025650 — 24.12.2026.**
+**Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.23 / versionCode 24025651 — 24.12.2026.**
 
 Этот документ — постоянная инструкция для следующих чатов. Он заменяет необходимость заново объяснять порядок сборки, проверки, одобрения, публикации и очистки FlokiNET.
 
@@ -64,29 +64,26 @@
 4. Передать владельцу прямую ссылку на конкретный run и попросить только **Review deployments → Approve and deploy**.
 5. После одобрения дождаться SUCCESS. Workflow самостоятельно записывает точный owner-approved marker в `main:.github/release/android-a1-customer-stable.json`. Marker не редактировать вручную.
 
-### 6. Root publication через FlokiNET
+### 6. Root publication через FlokiNET — актуальный защищённый путь
 
-1. В `.github/deploy/floki-maintenance-request.sh` временно размещается один точный maintenance payload. Push в `main` запускает штатный `floki-temporary-maintenance.yml` через защищённый environment `floki-deploy`.
-2. Используется существующий SSH maintenance gateway и секрет `FLOKI_DEPLOY_CONNECTION`. Не выполнять произвольный SSH/root доступ и не сохранять секреты в Git или логах.
-3. Одноразовый payload передаёт root краткоживущий GitHub Actions read token только в окружении процесса. Token не записывается на диск и не передаётся systemd.
-4. Root синхронизирует mirror с актуальным GitHub `main`, затем проверяет точный owner-approved marker и pinned promotion request.
-5. Root самостоятельно скачивает выбранные GitHub Actions artifacts и проверяет artifact ID/name/digest, workflow run, provenance, source commit, APK name, package, owner signer, versionCode, размер и APK SHA-256. Используются точные pinned build run и exact-verification run из selector.
-   - **Важно:** runner `celikom-ci-smoke-only` изолирован. Его `/home/runner/celikom-a1-497-spool` не является mount на Floki root и не виден root consumer. Маркер `A1_497_PRIVATE_SPOOL_READY` подтверждает только CI runner stage.
-   - Root maintenance payload с краткоживущим GitHub read token скачивает оба точных artifact ZIP напрямую с GitHub API, проверяет их archive digests/run identity, извлекает только APK, unpublished manifest и `BUILD-PROVENANCE.json`, затем атомарно помещает эти данные в root-side spool `/srv/celikom/ci-runner/runner/celikom-a1-497-spool` с UID существующего runner и правами 0700/0600. Только после этого запускается установленный root consumer. Не предполагать общую файловую систему и не использовать отключённый legacy `receive-a1-apk` workflow.
-6. Root импортирует APK как данные, создаёт root-owned private copy и owner-only HTTPS receipt. Проверяет защищённый owner URL: без авторизации — 401, с авторизацией — 200 и точные байты.
-7. Установленный root consumer независимо проверяет настоящий GitHub deployment approval: reviewer `manufact-test`, environment `android-stable-production`, exact approval run, request, source ancestry и SHA.
-8. Только после всех проверок root публикует immutable APK, generic stable APK и `a1-stable.json`. Публичные файлы и manifest повторно скачиваются по HTTPS и сравниваются с точным SHA/размером.
-9. Root timer временно останавливается только на время защищённого вызова и обязательно восстанавливается в состояние active.
+1. После owner approval подготовить отдельный `.github/release/android-a1-497-root-promotion-request.json` в `feature/android-main-update-center-20261220`. Он должен pin-ить точные versionCode, APK SHA-256, build run, independent verify run, source commit, approval run и ожидаемый `main` commit.
+2. Push запускает `.github/workflows/android-a1-497-root-promotion.yml` на protected branch. GitHub runner проверяет успешные source/build/verify runs, реальное approval event, reviewer `manufact-test`, environment `android-stable-production`, owner-approved marker и точный main root consumer.
+3. GitHub API token используется только внутри GitHub runner для проверки approval. **Никакой GitHub token не передавать Floki, не записывать на сервер и не передавать systemd.**
+4. Runner скачивает именно pinned APK и unpublished metadata/provenance artifacts, повторно сверяет точные APK bytes, version, package, signer, размер и SHA.
+5. APK передаётся через ограниченную SSH-команду `receive-a1-apk`. Она принимает metadata header + APK, проверяет размер/SHA и выдаёт ограниченный intake receipt/token. Это не произвольный shell и не ручная загрузка владельцем.
+6. Runner формирует ограниченный one-shot root-publisher и передаёт его через штатную команду `maintenance` по stdin. Не использовать произвольный SSH/root shell и не отправлять секреты в Git или логи.
+7. Floki root независимо сверяет trusted GitHub `main` mirror с pinned `main` SHA, owner-approved marker, baseline/source ancestry, hash установленного root consumer, APK provenance, package, owner signer, versionCode, размер и SHA. Root импортирует exact candidate и только после всех gates публикует immutable APK, generic stable APK и `a1-stable.json`.
+8. Root проверяет owner-only private HTTPS receipt (401 без авторизации / 200 с авторизацией), затем скачивает публичный APK и OTA feed по HTTPS и сравнивает точные SHA/size. Runner-only spool никогда не считать root receipt или публичной публикацией.
+9. Успешный root workflow должен содержать root publication/HTTPS markers и `FLOKI_MAINTENANCE_OPERATION_OK`. Root publisher EXIT trap удаляет временный каталог/intake/receipt и запускает `celikom-android-a1-497.timer` обратно. После запуска отдельно подтвердить timer active и отсутствие pending root payload read-only Floki audit; не заявлять timer active без такого подтверждения.
+10. `.github/deploy/floki-maintenance-request.sh` должен оставаться safe no-op, когда нет отдельного разрешённого maintenance operation. Не оставлять активный root payload в `main`.
 
-**Проверенный вариант 100.11:** после owner approval один authenticated root invocation выполнил точный root import, создал root-owned receipt, независимо проверил approval и опубликовал Stable в том же запуске. Root consumer сначала выполнил private staging, затем promotion; это не обход проверки и не публикация из CI runner.
+### 7. Обязательная очистка и проверка после root publication
 
-### 7. Обязательная очистка после root publication
-
-1. Сразу после подтверждённого root SUCCESS заменить `.github/deploy/floki-maintenance-request.sh` на безопасный no-op: только короткий комментарий о завершённой версии и echo, без root-команд.
-2. Дождаться SUCCESS отдельного `floki-temporary-maintenance.yml` cleanup run.
-3. Проверить лог `A1_..._ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`.
-4. Проверить, что активного maintenance payload больше нет, owner-approved marker сохранён, root timer active.
-5. Не оставлять временный root-promotion payload в `main`.
+1. Не путать два разных механизма: актуальный A1 root promotion использует ограниченный one-shot `maintenance` payload по stdin; `.github/deploy/floki-maintenance-request.sh` остаётся safe no-op. Не включать в него секреты или активные root-команды.
+2. Убедиться, что финальный root workflow завершился SUCCESS, опубликованный feed и generic APK проверены по HTTPS exact SHA/size, private receipt подтверждён.
+3. Выполнить read-only Floki audit: проверить отсутствие временного intake/payload и pending root spool, а также `systemctl is-active celikom-android-a1-497.timer`. Если timer не active или audit не подтверждает cleanup — остановиться и исправить штатным защищённым способом; не объявлять выпуск полностью закрытым.
+4. Проверить, что `.github/deploy/floki-maintenance-request.sh` — безопасный no-op, а owner-approved marker сохранён и соответствует опубликованной версии.
+5. Не повторять owner approval и не пересобирать APK, если точные owner approval/build/verify/root runs уже SUCCESS.
 
 ### 8. Документы и реальная OTA-приёмка
 
@@ -95,6 +92,19 @@
 3. Владелец устанавливает обновление на существующий HONOR 50 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить.
 4. Не предлагать ручную установку APK, uninstall или очистку данных.
 5. После установки получить свежую диагностику, установить фактический versionCode и проверить заявленное поведение. До этого статус — **PUBLIC STABLE / DEVICE OTA ACCEPTANCE PENDING**.
+
+## Последний подтверждённый выпуск — CELIKOM 100.23 / 24025651 (24.12.2026)
+
+- A1-542 read-only ID-B package; signed source commit `c73cbcb754b179c48fafa30491b55c718289a72a`.
+- Source-only checks [51649270301](https://github.com/manufact-test/nomusic/actions/runs/51649270301) SUCCESS; owner-signed build [51649270336](https://github.com/manufact-test/nomusic/actions/runs/51649270336) SUCCESS attempt 1; independent exact APK verify [51650452672](https://github.com/manufact-test/nomusic/actions/runs/51650452672) SUCCESS; isolated Floki CI [51650600319](https://github.com/manufact-test/nomusic/actions/runs/51650600319) SUCCESS.
+- Protected owner approval [51651828530](https://github.com/manufact-test/nomusic/actions/runs/51651828530) SUCCESS; reviewer `manufact-test`, environment `android-stable-production`. Exact owner-approved marker is in `main:.github/release/android-a1-customer-stable.json`.
+- Final root publication + exact public HTTPS verification [51658231271](https://github.com/manufact-test/nomusic/actions/runs/51658231271) SUCCESS. Earlier root attempts failed during pipeline hardening; do not treat them as final and do not request another owner approval.
+- APK: CELIKOM 100.23 / `24025651`, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`, size **72 581 158 bytes**, SHA-256 `6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373`, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Public manifest: `https://celikom.com/updates/android/a1-stable.json`; immutable APK: `https://celikom.com/releases/android/a1/24025651-6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373.apk`; generic APK: `https://celikom.com/downloads/android/CELIKOM-Android-stable.apk`.
+- Root workflow confirmed restricted intake, root-side metadata/provenance, owner marker/source ancestry, private receipt and exact public HTTPS feed/APK bytes. Root EXIT trap handles temporary-file cleanup and timer restart; **separate post-release read-only confirmation of timer active was not recorded in this run**, so do not claim that detail without checking.
+- `.github/deploy/floki-maintenance-request.sh` remained safe no-op (historical A1-540 marker); no active main maintenance payload was used. Current root-promotion path is documented in steps 6–7 above.
+- **HONOR 50 install/runtime QA PENDING.** Owner must update only through in-app CELIKOM Update Center, verify 100.23/24025651, listen to ~15 My Wave songs and send TXT. Required runtime marker: `WINDOW_BUILD_VERSION=V24025651`. No ID-B accuracy claim until this TXT and owner manual song matching.
+- Full current handoff: [A1-543](CELIKOM-A1-543-10023-PUBLISHED-HONOR50-IDB-DIAGNOSTIC-WAIT-20261224.md).
 
 ## Если какой-либо этап упал
 
