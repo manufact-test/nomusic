@@ -3368,8 +3368,36 @@ final class StageBAudioEvidence {
         return new OriginalChildCallProof(item,wrapper,track,albumOrToken,source,descriptor,epoch);
     }
 
+    /**
+     * A1-522 ID-B only: the original Source constructor's parent MediaItem and
+     * the authenticated Child invocation's item can be DISTINCT objects.
+     * Require the exact Source, Wrapper, caller owner and configuration instead
+     * of incorrectly requiring those two MediaItem references to be equal.
+     * No value/title/time matches, audio admission or ID-A writes.
+     */
+    static String classifyA1522IdbSourceParent(
+            Object source,Object wrapper,Object childCallItem,Object callerOwner,
+            Object callerConfiguration,Object anchoredSource,Object anchoredWrapper,
+            Object anchoredItem,Object anchoredOwner,Object anchoredConfiguration,
+            boolean anchorConflicted) {
+        if(source==null||wrapper==null||childCallItem==null
+                ||callerOwner==null||callerConfiguration==null
+                ||anchoredSource==null||anchoredWrapper==null||anchoredItem==null
+                ||anchoredOwner==null||anchoredConfiguration==null)
+            return "CHILD_BIRTH_SOURCE_PARENT_CONTEXT_INCOMPLETE";
+        if(anchorConflicted)return "CHILD_BIRTH_SOURCE_PARENT_ANCHOR_CONFLICT";
+        if(anchoredSource!=source)return "CHILD_BIRTH_SOURCE_PARENT_SOURCE_NOT_EXACT";
+        if(anchoredWrapper!=wrapper)return "CHILD_BIRTH_SOURCE_PARENT_WRAPPER_NOT_EXACT";
+        if(anchoredOwner!=callerOwner||anchoredConfiguration!=callerConfiguration)
+            return "CHILD_BIRTH_SOURCE_PARENT_CALLER_CONTEXT_NOT_EXACT";
+        return anchoredItem==childCallItem
+            ?"CHILD_BIRTH_SOURCE_PARENT_SAME_ITEM_EXACT"
+            :"CHILD_BIRTH_SOURCE_PARENT_DISTINCT_ITEM_EXACT";
+    }
+
     synchronized String recordA1513IdBChildBirth(Object originalChild,Object parentItem,Object derivedMediaItem,
-            Object descriptor,Object originalFactory,Object[] setter,OriginalChildCallProof proof) {
+            Object descriptor,Object originalFactory,Object[] setter,OriginalChildCallProof proof,
+            Object callerOwner,Object callerConfiguration) {
         if(originalChild==null||parentItem==null||derivedMediaItem==null||descriptor==null||originalFactory==null
                 ||setter==null||setter.length<5||proof==null||!(setter[4] instanceof Long))
             return "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE";
@@ -3382,12 +3410,25 @@ final class StageBAudioEvidence {
             return "CHILD_BIRTH_HISTORICAL_SETTER_TUPLE_NOT_EXACT";
         if(!hasExactOriginalChildMediaItem(parentItem,wrapper,descriptor,source))
             return "CHILD_BIRTH_PARENT_MEDIAITEM_NOT_EXACT";
+        // Source owns its own original parent item. The Child invocation
+        // carries a separately authenticated item (proof.item); storing the
+        // latter as the Source parent made all 13 exact 100.16 Child births fail.
         OriginalMediaSourceItemLink parentLink=uniqueOriginalMediaSourceItemLink(wrapper,source);
-        if(parentLink==null||parentLink.conflicted||parentLink.item.get()!=parentItem
-                ||parentLink.source.get()!=source||parentLink.wrapper.get()!=wrapper)
-            return "CHILD_BIRTH_ORIGINAL_PARENT_LINK_NOT_EXACT";
-        return a1513IdbReadOnlyWitness.recordChildBirth(originalChild,parentItem,derivedMediaItem,descriptor,
+        if(parentLink==null)return "CHILD_BIRTH_SOURCE_PARENT_ANCHOR_MISSING_OR_AMBIGUOUS";
+        Object sourceParentItem=parentLink.item.get();
+        String parentRelation=classifyA1522IdbSourceParent(
+            source,wrapper,parentItem,callerOwner,callerConfiguration,
+            parentLink.source.get(),parentLink.wrapper.get(),sourceParentItem,
+            parentLink.owner.get(),parentLink.configuration.get(),parentLink.conflicted);
+        if(!"CHILD_BIRTH_SOURCE_PARENT_SAME_ITEM_EXACT".equals(parentRelation)
+                &&!"CHILD_BIRTH_SOURCE_PARENT_DISTINCT_ITEM_EXACT".equals(parentRelation))
+            return parentRelation;
+        String stored=a1513IdbReadOnlyWitness.recordChildBirth(
+            originalChild,sourceParentItem,derivedMediaItem,descriptor,
             originalFactory,source,track,wrapper,albumOrToken,epoch,issuerClock.getAsLong());
+        return "CHILD_BIRTH_STORED".equals(stored)
+                &&"CHILD_BIRTH_SOURCE_PARENT_DISTINCT_ITEM_EXACT".equals(parentRelation)
+            ?"CHILD_BIRTH_STORED_DISTINCT_SOURCE_PARENT_EXACT_CONTEXT":stored;
     }
 
     synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
