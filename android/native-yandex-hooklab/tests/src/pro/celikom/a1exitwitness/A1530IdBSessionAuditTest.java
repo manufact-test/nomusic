@@ -30,6 +30,28 @@ public final class A1530IdBSessionAuditTest {
         final SignedContract first, second;
         AmbiguousChild(SignedContract d) { first=d;second=d; }
     }
+    // Synthetic field names replace signed DEX keywords in test-only classes.
+    static final class SourceArtist { final String name; SourceArtist(String n){name=n;} }
+    static final class SourceAlbum { final String title; SourceAlbum(String t){title=t;} }
+    static final class SourceTrack {
+        final String id,title;
+        final java.util.List<SourceArtist> artists;
+        final SourceAlbum album;
+        SourceTrack(String i,String t,java.util.List<SourceArtist> a,SourceAlbum b){
+            id=i;title=t;artists=a;album=b;
+        }
+    }
+    static A1530IdBSessionAudit.SignedOriginalTrackMetadata original(
+        SourceTrack track,SourceAlbum album) {
+        return A1530IdBSessionAudit.typedSignedOriginalTrackMetadata(track,album,
+            SourceTrack.class,SourceAlbum.class,SourceArtist.class,
+            "id","title","artists","album","title","name");
+    }
+    static boolean sourceLocked(Object child,Object outer,Object nested){
+        return A1530IdBSessionAudit.typedSourceLockedIndependentBranchesExact(
+            child,outer,nested,SignedContract.class,SignedChild.class,SignedDelegate.class,
+            SignedRetry.class,SignedOuter.class,SignedTarget.class);
+    }
     static boolean proof(Object child,Object outer,Object nested){
         return A1530IdBSessionAudit.signedBranchesByTypedIdentity(child,outer,nested,
             SignedContract.class,SignedChild.class,SignedDelegate.class,
@@ -93,6 +115,55 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("a1535_selected_slots="),"A1-535 selected slots");
         check(txt.contains("a1535_parent_status="),"A1-535 parent metadata");
         check(txt.contains("a1535_factory_gate="),"A1-535 exact factory gate");
+        // A1-537: source-derived original metadata, no MediaSession/timing fallback.
+        SourceAlbum sourceAlbum=new SourceAlbum("Exact album");
+        SourceTrack sourceTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.asList(new SourceArtist("First"),new SourceArtist("Second")),
+            sourceAlbum);
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=original(sourceTrack,sourceAlbum);
+        check(original.full()&&original.matches("123456789","123456789"),
+            "signed original source track, setter and creator must match");
+        check("First, Second".equals(original.artist),"signed Artist list");
+        check(!original.matches("0000","123456789"),"wrong neighboring track ID rejected");
+        check(!original(sourceTrack,new SourceAlbum("Another album")).full(),
+            "foreign album reference rejected");
+        check(!original(new SourceTrack("123456789","",sourceTrack.artists,sourceAlbum),
+            sourceAlbum).full(),"empty signed Track title rejected");
+        check(!original(new SourceTrack("123456789","Exact song",
+            java.util.Collections.<SourceArtist>emptyList(),sourceAlbum),
+            sourceAlbum).full(),"missing artists must fail closed");
+        check(!A1530IdBSessionAudit.typedSignedOriginalTrackMetadata(
+            new Object(),sourceAlbum,SourceTrack.class,SourceAlbum.class,SourceArtist.class,
+            "id","title","artists","album","title","name").full(),
+            "unrelated Track cannot be authenticated");
+        // Source-locked factory validator is called only after exact
+        // Period/Source/Child/descriptor/DataSource issuer proof by StageB.
+        SignedChild nullableChild=new SignedChild(null);
+        check(sourceLocked(nullableChild,signedOuter,openedPath),
+            "signed independent source branches allow exact typed null");
+        check(!proof(nullableChild,signedOuter,openedPath),
+            "old strict signed branch validator remains unchanged");
+        check(!sourceLocked(nullableChild,signedOuter,childPath),
+            "neighbor nested factory must not match");
+        check(!sourceLocked(new SignedChild(new SignedTarget()),signedOuter,openedPath),
+            "wrong non-null delegate type rejected");
+        check(!sourceLocked(new AmbiguousChild(null),signedOuter,openedPath),
+            "wrong child factory owner class rejected");
+        check(!sourceLocked(nullableChild,new SignedOuter(null),openedPath),
+            "missing outer->nested signed reference rejected");
+        check(!sourceLocked(nullableChild,signedOuter,new SignedRetry(new SignedTarget())),
+            "prefetched third nested factory rejected");
+        String nullableAudit=A1530IdBSessionAudit.signedBranchPredicateAudit(
+            nullableChild,signedOuter,openedPath,SignedContract.class,SignedChild.class,
+            SignedDelegate.class,SignedRetry.class,SignedOuter.class,SignedTarget.class);
+        check(nullableAudit.contains("a1537_child_typed_field_state=EXACT_TYPED_NULL"),
+            "exact typed null must be distinguished from unreadable reflection");
+        check(nullableAudit.contains("a1537_source_locked_independent_branch=YES"),
+            "source-locked positive must be visible in one diagnostic frame");
+        check(txt.contains("a1537_source_track_status="),"signed Track status exported");
+        check(txt.contains("a1537_source_id_matches_creator_setter="),
+            "original Track vs creator/setter compare exported");
+        System.out.println("A1_537_SOURCE_LOCKED_FACTORY_ORIGINAL_TRACK_IDB_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_535_COMPREHENSIVE_IDB_READONLY_JVM_PASS");
         System.out.println("A1_532_SIGNED_BRANCH_FACTORY_AND_METADATA_FAIL_CLOSED_JVM_PASS");
         System.out.println("A1_530_COMPREHENSIVE_IDB_READONLY_JVM_PASS");

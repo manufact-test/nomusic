@@ -1317,6 +1317,11 @@ final class StageBAudioEvidence {
             // A1-532: signed dual factory branches, not false direct identity.
             // All exact Period/Source/Child/descriptor/DataSource gates above hold.
             ||A1530IdBSessionAudit.signedSourceFactoryBranchesExact(
+                childFactory,outerFactory,nested[0])
+            // A1-537 ID-B only: the exact Source/Period/Child/selected Of6,
+            // descriptor, DataSource and issuer gates above are already met.
+            // Two signed branches are independent; never fake object equality.
+            ||A1530IdBSessionAudit.signedSourceLockedIndependentBranchesExact(
                 childFactory,outerFactory,nested[0]);
         // A1-530: bounded observation of every already-qualified factory
         // witness, without weakening the existing == / typed-field gate.
@@ -1331,6 +1336,13 @@ final class StageBAudioEvidence {
         String chain=sourceBatchTrace.classifyA1513IdBSourceFactoryChain(identity.setterEpoch,identity.wrapper,
             identity.track,setterAlbum,source,r.child.descriptor,outerFactory,nested[0],r.prepared.dataSource);
         if(!"A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(chain))return idbMediaItemFailure(chain);
+        // A1-537: fail closed on ID shifted to a neighboring/prefetched track.
+        // identity.track is the exact original Track of the selected Period.
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
+            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
+        if(original.id==null||!original.id.equals(identity.creatorKey)
+            ||!original.id.equals(setter.publisherTrackId))
+            return idbMediaItemFailure("ORIGINAL_SELECTED_TRACK_ID_DOES_NOT_MATCH_CREATOR_SETTER");
         return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
             selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,childFactory,outerFactory,nested[0],
             r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,r.issuerExact,r.producerExact,

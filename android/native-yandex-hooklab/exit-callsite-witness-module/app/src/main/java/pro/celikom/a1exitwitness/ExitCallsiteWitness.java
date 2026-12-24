@@ -11748,13 +11748,34 @@ public final class ExitCallsiteWitness extends XposedModule {
             album=publicTrackIdDiagnosticText(signed.album);
             metadataStatus=signed.full()?"EXACT_SIGNED_SELECTED_OF6_METADATA"
                 :safeDiagnosticToken(signed.status);
+            // A1-537 ID-B only. Source Track/Artist/Album is read only after
+            // exact selected Period/Source/Child/DataSource/issuer linkage.
+            // Never use MediaSession title, timing, position or queue neighbors.
+            A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
+                A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(
+                    identity==null?null:identity.track,
+                    identity==null?null:identity.album);
+            if(!signed.full()&&original.matches(
+                    identity==null?null:identity.creatorKey,
+                    identity==null?null:identity.setterId)) {
+                title=publicTrackIdDiagnosticText(original.title);
+                artist=publicTrackIdDiagnosticText(original.artist);
+                album=publicTrackIdDiagnosticText(original.album);
+                metadataStatus="EXACT_ORIGINAL_SOURCE_TRACK_METADATA";
+            } else if(signed.full()&&original.full()
+                    &&(!signed.title.equals(original.title)
+                    ||!signed.artist.equals(original.artist)
+                    ||!signed.album.equals(original.album))) {
+                metadataStatus="SOURCE_TRACK_AND_SELECTED_OF6_METADATA_DISAGREE";
+            }
         }
         String creatorKey=identity==null?null:identity.creatorKey;
         String publicId=exact&&NativeYandexTrackLink.isPublicTrackId(creatorKey)
             ?publicTrackIdDiagnosticText(creatorKey):"NONE";
         boolean complete=exact
             &&resolved!=null&&resolved.issuerEvidenceExact
-            &&"EXACT_SIGNED_SELECTED_OF6_METADATA".equals(metadataStatus)
+            &&("EXACT_SIGNED_SELECTED_OF6_METADATA".equals(metadataStatus)
+                ||"EXACT_ORIGINAL_SOURCE_TRACK_METADATA".equals(metadataStatus))
             &&!"NONE".equals(publicId);
         if(complete) {
             synchronized(A1_513_IDB_COVERAGE_LOCK) {

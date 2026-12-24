@@ -43,6 +43,9 @@ final class A1530IdBSessionAudit {
         String parentArtist = "NONE", parentAlbum = "NONE", parentSameAsDerived = "UNKNOWN";
         String selectedShape = "NOT_REACHED", selectedMetadataShape = "NOT_REACHED";
         String trackShape = "NOT_REACHED", albumShape = "NOT_REACHED";
+        String sourceTrackStatus = "NOT_REACHED", sourceTrackId = "NONE";
+        String sourceTrackTitle = "NONE", sourceTrackArtist = "NONE", sourceTrackAlbum = "NONE";
+        String sourceArtistShape = "NOT_REACHED", sourceIdMatches = "UNKNOWN";
         String selectedDataSource = "NONE", selectedDataSourceStatus = "NOT_REACHED";
         Frame(Object p, Object s, long e) {
             period = token(p); source = token(s); epoch = e;
@@ -77,6 +80,13 @@ final class A1530IdBSessionAudit {
                 + ";a1535_selected_metadata_shape=" + selectedMetadataShape
                 + ";a1535_track_shape=" + trackShape
                 + ";a1535_album_shape=" + albumShape
+                + ";a1537_source_track_status=" + sourceTrackStatus
+                + ";a1537_source_track_id=" + sourceTrackId
+                + ";a1537_source_track_title=" + sourceTrackTitle
+                + ";a1537_source_track_artist=" + sourceTrackArtist
+                + ";a1537_source_track_album=" + sourceTrackAlbum
+                + ";a1537_source_artist_shape=" + sourceArtistShape
+                + ";a1537_source_id_matches_creator_setter=" + sourceIdMatches
                 + ";snapshot_title=" + snapshotTitle
                 + ";snapshot_artist=" + snapshotArtist
                 + ";snapshot_album=" + snapshotAlbum
@@ -209,6 +219,17 @@ final class A1530IdBSessionAudit {
         Frame f=frame(period,source,epoch);
         if ("NOT_REACHED".equals(f.trackShape)) f.trackShape=fieldShape(track);
         if ("NOT_REACHED".equals(f.albumShape)) f.albumShape=fieldShape(album);
+        if ("NOT_REACHED".equals(f.sourceTrackStatus)) {
+            SignedOriginalTrackMetadata original=exactSignedOriginalTrackMetadata(track,album);
+            f.sourceTrackStatus=word(original.status);
+            f.sourceTrackId=label(original.id);
+            f.sourceTrackTitle=label(original.title);
+            f.sourceTrackArtist=label(original.artist);
+            f.sourceTrackAlbum=label(original.album);
+            f.sourceArtistShape=word(original.artistShape);
+            f.sourceIdMatches=(original.id!=null&&original.id.equals(f.candidate)
+                &&original.id.equals(f.setter))?"YES":"NO";
+        }
     }
 
     /** Exact child-birth observation is captured before a selected Period exists. */
@@ -393,8 +414,10 @@ final class A1530IdBSessionAudit {
         if (child==null||outer==null||nested==null||cc2==null||childClass==null
                 ||delegateClass==null||retryClass==null||outerClass==null||targetClass==null)
             return "a1535_factory_gate=INPUT_MISSING";
-        Object delegate=uniqueDeclaredReference(child,cc2);
-        Object upstream=delegate==null?null:uniqueDeclaredReference(delegate,retryClass);
+        TypedState childState=exactTypedState(child,cc2);
+        Object delegate=childState.value;
+        TypedState retryState=exactTypedState(delegate,retryClass);
+        Object upstream=retryState.value;
         Object opened=uniqueDeclaredReference(outer,cc2);
         Object target=uniqueDeclaredReference(nested,cc2);
         boolean types=child.getClass()==childClass&&outer.getClass()==outerClass
@@ -410,12 +433,17 @@ final class A1530IdBSessionAudit {
             +";a1535_interface_types="+yes(interfaces)
             +";a1535_child_delegate="+yes(delegateOk)
             +";a1535_child_delegate_runtime="+name(delegate)
+            +";a1537_child_typed_field_state="+word(childState.status)
+            +";a1537_child_retry_field_state="+word(retryState.status)
             +";a1535_delegate_retry="+yes(upstreamOk)
             +";a1535_delegate_retry_runtime="+name(upstream)
             +";a1535_outer_nested_same="+yes(openedOk)
             +";a1535_outer_nested_runtime="+name(opened)
             +";a1535_nested_target="+yes(targetOk)
-            +";a1535_nested_target_runtime="+name(target);
+            +";a1535_nested_target_runtime="+name(target)
+            +";a1537_source_locked_independent_branch="
+            +yes(typedSourceLockedIndependentBranchesExact(child,outer,nested,
+                cc2,childClass,delegateClass,retryClass,outerClass,targetClass));
     }
 
     /** Testable exact-field contract; production supplies only signed classes. */
@@ -449,6 +477,143 @@ final class A1530IdBSessionAudit {
         if(match==null)return null;
         try {match.setAccessible(true);return match.get(owner);}
         catch(Throwable denied){return null;}
+    }
+
+
+    /** Signed DEX Track.default=id; Track.finally=title; Track.continue=artists;
+     * Track.d=Album, Artist.finally=name, Album.finally=title.
+     * This never reads or alters display/current-song logic.
+     */
+    static final class SignedOriginalTrackMetadata {
+        final String status,id,title,artist,album,artistShape;
+        SignedOriginalTrackMetadata(String s,String i,String t,String a,String b,String shape){
+            status=s;id=i;title=t;artist=a;album=b;artistShape=shape;
+        }
+        boolean full(){return "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE".equals(status);}
+        boolean matches(String creator,String setter){
+            return full()&&id!=null&&id.equals(creator)&&id.equals(setter);
+        }
+    }
+    private static SignedOriginalTrackMetadata trackUnavailable(String status){
+        return new SignedOriginalTrackMetadata(status,null,null,null,null,"UNAVAILABLE");
+    }
+    static SignedOriginalTrackMetadata exactSignedOriginalTrackMetadata(Object track,Object album){
+        if(track==null||album==null)return trackUnavailable("ORIGINAL_TRACK_OR_ALBUM_UNAVAILABLE");
+        ClassLoader loader=track.getClass().getClassLoader();
+        if(loader==null||album.getClass().getClassLoader()!=loader)
+            return trackUnavailable("ORIGINAL_TRACK_ALBUM_LOADER_MISMATCH");
+        try{
+            return typedSignedOriginalTrackMetadata(track,album,
+                Class.forName("ru.yandex.music.data.audio.o",false,loader),
+                Class.forName("ru.yandex.music.data.audio.Album",false,loader),
+                Class.forName("ru.yandex.music.data.audio.b",false,loader),
+                "default","finally","continue","d","finally","finally");
+        }catch(Throwable failure){return trackUnavailable("SIGNED_ORIGINAL_TRACK_CLASSES_UNAVAILABLE");}
+    }
+    static SignedOriginalTrackMetadata typedSignedOriginalTrackMetadata(
+        Object track,Object album,Class<?> trackClass,Class<?> albumClass,Class<?> artistClass,
+        String idField,String titleField,String artistsField,String trackAlbumField,
+        String albumTitleField,String artistNameField){
+        if(track==null||album==null||trackClass==null||albumClass==null||artistClass==null
+            ||track.getClass()!=trackClass||album.getClass()!=albumClass)
+            return trackUnavailable("SIGNED_ORIGINAL_TRACK_TYPE_MISMATCH");
+        try{
+            Object id=declaredFieldValue(track,idField,String.class);
+            Object title=declaredFieldValue(track,titleField,String.class);
+            Object artists=declaredFieldValue(track,artistsField,java.util.List.class);
+            Object linkedAlbum=declaredFieldValue(track,trackAlbumField,albumClass);
+            Object albumTitle=declaredFieldValue(album,albumTitleField,String.class);
+            if(linkedAlbum!=null&&linkedAlbum!=album)
+                return trackUnavailable("ORIGINAL_TRACK_ALBUM_INSTANCE_MISMATCH");
+            String artist=null,shape="NONE";
+            if(artists instanceof java.util.List){
+                java.util.List<?> list=(java.util.List<?>)artists;
+                if(!list.isEmpty()&&list.size()<=8){
+                    StringBuilder names=new StringBuilder();boolean valid=true;
+                    for(Object part:list){
+                        if(part==null||part.getClass()!=artistClass){valid=false;break;}
+                        Object name=declaredFieldValue(part,artistNameField,String.class);
+                        if(!(name instanceof String)||((String)name).trim().isEmpty()){
+                            valid=false;break;
+                        }
+                        if(names.length()>0)names.append(", ");
+                        names.append((String)name);
+                    }
+                    if(valid)artist=names.toString();
+                    shape=valid?"SIGNED_ARTIST_LIST_"+list.size():"ARTIST_LIST_TYPE_OR_NAME_INVALID";
+                }else shape=list.isEmpty()?"ARTIST_LIST_EMPTY":"ARTIST_LIST_OVER_LIMIT";
+            }else shape="ARTIST_LIST_UNAVAILABLE";
+            String i=id instanceof String?(String)id:null;
+            String t=title instanceof String?(String)title:null;
+            String b=albumTitle instanceof String?(String)albumTitle:null;
+            boolean ready=i!=null&&!i.trim().isEmpty()&&t!=null&&!t.trim().isEmpty()
+                &&artist!=null&&!artist.trim().isEmpty()&&b!=null&&!b.trim().isEmpty();
+            return new SignedOriginalTrackMetadata(
+                ready?"SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE":
+                    "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_PARTIAL",i,t,artist,b,shape);
+        }catch(Throwable failure){return trackUnavailable("SIGNED_ORIGINAL_TRACK_FIELDS_UNREADABLE");}
+    }
+
+    private static final class TypedState{
+        final String status;final Object value;
+        TypedState(String s,Object v){status=s;value=v;}
+    }
+    /** Distinguish an exactly typed null from unreadable, missing and ambiguous. */
+    private static TypedState exactTypedState(Object owner,Class<?> fieldType){
+        if(owner==null||fieldType==null)return new TypedState("MISSING_OBJECT",null);
+        Field unique=null;
+        for(Field f:owner.getClass().getDeclaredFields()){
+            if(Modifier.isStatic(f.getModifiers())||f.isSynthetic()
+                ||f.getType()!=fieldType)continue;
+            if(unique!=null)return new TypedState("AMBIGUOUS_TYPED_FIELDS",null);
+            unique=f;
+        }
+        if(unique==null)return new TypedState("NO_TYPED_FIELD",null);
+        try{
+            unique.setAccessible(true);
+            Object value=unique.get(owner);
+            return new TypedState(value==null?"EXACT_TYPED_NULL":"EXACT_TYPED_SET",value);
+        }catch(Throwable denied){return new TypedState("TYPED_FIELD_UNREADABLE",null);}
+    }
+    /** ONLY after caller authenticates exact selected Period/Source/Child/DataSource.
+     * These signed original factories form separate branches, not one object.
+     */
+    static boolean signedSourceLockedIndependentBranchesExact(Object child,Object outer,Object nested){
+        if(child==null||outer==null||nested==null)return false;
+        ClassLoader loader=child.getClass().getClassLoader();
+        if(loader==null||outer.getClass().getClassLoader()!=loader
+            ||nested.getClass().getClassLoader()!=loader)return false;
+        try{
+            return typedSourceLockedIndependentBranchesExact(child,outer,nested,
+                Class.forName("CC2$a",false,loader),Class.forName("u24",false,loader),
+                Class.forName("t24",false,loader),
+                Class.forName("com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource$b",
+                    false,loader),
+                Class.forName("Or2$a",false,loader),Class.forName("Kf4$a",false,loader));
+        }catch(Throwable denied){return false;}
+    }
+    static boolean typedSourceLockedIndependentBranchesExact(
+        Object child,Object outer,Object nested,Class<?> contract,Class<?> childClass,
+        Class<?> delegateClass,Class<?> retryClass,Class<?> outerClass,Class<?> targetClass){
+        if(child==null||outer==null||nested==null||contract==null||childClass==null
+            ||delegateClass==null||retryClass==null||outerClass==null||targetClass==null)
+            return false;
+        if(child.getClass()!=childClass||outer.getClass()!=outerClass
+            ||nested.getClass()!=retryClass||!contract.isInstance(child)
+            ||!contract.isInstance(outer)||!contract.isInstance(nested))return false;
+        TypedState childRef=exactTypedState(child,contract);
+        if("EXACT_TYPED_SET".equals(childRef.status)){
+            if(childRef.value.getClass()!=delegateClass||!contract.isInstance(childRef.value))
+                return false;
+            TypedState upstream=exactTypedState(childRef.value,retryClass);
+            if(!"EXACT_TYPED_SET".equals(upstream.status)
+                ||!contract.isInstance(upstream.value))return false;
+        }else if(!"EXACT_TYPED_NULL".equals(childRef.status))return false;
+        TypedState opened=exactTypedState(outer,contract);
+        if(!"EXACT_TYPED_SET".equals(opened.status)||opened.value!=nested)return false;
+        TypedState target=exactTypedState(nested,contract);
+        return "EXACT_TYPED_SET".equals(target.status)
+            &&target.value.getClass()==targetClass&&contract.isInstance(target.value);
     }
 
     /** Selected signed Of6's gg6 metadata, never a MediaSession display guess. */
