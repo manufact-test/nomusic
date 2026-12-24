@@ -272,6 +272,61 @@ final class NativeExoFactoryProductWitness {
         }
     }
 
+
+    // A1-525: read-only classification of why the unchanged ID-B nested
+    // factory reference gate rejected. No vendor calls, bytes, IDs or values.
+    static String diagnoseOriginalChildFactoryReference(Object nested,Object child) {
+        if(nested==null || child==null)return "MISSING_FACTORY_REFERENCE";
+        if(nested==child)return "DIRECT_REFERENCE_UNEXPECTED";
+        ClassLoader loader=nested.getClass().getClassLoader();
+        if(loader==null || child.getClass().getClassLoader()!=loader)
+            return "FACTORY_CLASSLOADER_MISMATCH";
+        final Class<?> requiredOwner,contract;
+        try {
+            requiredOwner=Class.forName(
+                "com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource$b",
+                false,loader);
+        } catch(Throwable ignored) {return "PINNED_NESTED_OWNER_CLASS_UNAVAILABLE";}
+        try {
+            contract=Class.forName("CC2$a",false,loader);
+        } catch(Throwable ignored) {return "PINNED_CHILD_FACTORY_CONTRACT_UNAVAILABLE";}
+        if(nested.getClass()!=requiredOwner)return "NESTED_FACTORY_CLASS_NOT_PINNED_OWNER";
+        if(!contract.isInstance(child))return "CHILD_FACTORY_NOT_PINNED_CONTRACT";
+        return diagnoseUniqueTypedInstanceReference(nested,child,contract);
+    }
+
+    // Diagnose the same exact interface-typed, unique, instance-field check.
+    // The existing uniquelyReferencesTypedInstanceField gate stays intact.
+    static String diagnoseUniqueTypedInstanceReference(
+            Object owner,Object expected,Class<?> fieldType) {
+        if(owner==null || expected==null || fieldType==null || owner==expected)
+            return "TYPED_REFERENCE_INPUT_INVALID";
+        ClassLoader loader=owner.getClass().getClassLoader();
+        if(loader==null || expected.getClass().getClassLoader()!=loader
+                || fieldType.getClassLoader()!=loader)
+            return "TYPED_REFERENCE_CLASSLOADER_MISMATCH";
+        Field fieldFound=null;
+        int matched=0;
+        for(Class<?> type=owner.getClass();type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            if(type.getClassLoader()!=loader)break;
+            for(Field field:type.getDeclaredFields()) {
+                if(Modifier.isStatic(field.getModifiers()) || field.isSynthetic()
+                        || field.getType()!=fieldType)continue;
+                if(++matched>1)return "MULTIPLE_INTERFACE_TYPED_FIELDS";
+                fieldFound=field;
+            }
+        }
+        if(fieldFound==null)return "NO_INTERFACE_TYPED_FIELD";
+        try {
+            fieldFound.setAccessible(true);
+            Object value=fieldFound.get(owner);
+            return value==null?"INTERFACE_TYPED_FIELD_NULL"
+                :value==expected?"EXACT_TYPED_REF_BUT_ORIGINAL_GATE_REJECTED"
+                :"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE";
+        } catch(Throwable ignored) {return "INTERFACE_TYPED_FIELD_UNREADABLE";}
+    }
+
     private static boolean collectReferences(Object obj,ClassLoader loader,
             ArrayList<Object> values) {
         int examined=0;

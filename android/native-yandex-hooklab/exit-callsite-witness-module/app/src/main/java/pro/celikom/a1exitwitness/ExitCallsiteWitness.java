@@ -11684,6 +11684,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                 period,source,selectedMediaItem,identity);
         String status=resolved==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":resolved.status;
         boolean exact="EXACT".equals(status);
+        // A1-525 purely diagnostic, never used for ID-A, UI or audio.
+        if(status!=null && status.startsWith(
+                "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_")) {
+            emitA1513IdBDiagnostic("A1_525_IDB_FACTORY_FIELD_PROBE",
+                "reason="+safeDiagnosticToken(status)
+                +";period_token="+currentPeriodObjectToken(period)
+                +";source_token="+currentPeriodObjectToken(source)
+                +";selected_media_item_token="+currentPeriodObjectToken(selectedMediaItem)
+                +";setter_epoch="+(identity==null?-1L:identity.setterEpoch));
+        }
         long sequence;
         synchronized(A1_513_IDB_COVERAGE_LOCK) {
             sequence=++a1_513IdbJoinAttempts;

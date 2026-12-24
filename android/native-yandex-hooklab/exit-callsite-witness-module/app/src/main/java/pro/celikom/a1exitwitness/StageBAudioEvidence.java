@@ -1314,7 +1314,10 @@ final class StageBAudioEvidence {
         Object childFactory=r.child.factory;
         boolean childFactoryExact=childFactory==nested[0]
             ||NativeExoFactoryProductWitness.uniquelyReferencesOriginalChildFactory(nested[0],childFactory);
-        if(!childFactoryExact)return idbMediaItemFailure("ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY");
+        if(!childFactoryExact)return idbMediaItemFailure(
+            "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_"
+            +NativeExoFactoryProductWitness.diagnoseOriginalChildFactoryReference(
+                nested[0],childFactory));
         String chain=sourceBatchTrace.classifyA1513IdBSourceFactoryChain(identity.setterEpoch,identity.wrapper,
             identity.track,setterAlbum,source,r.child.descriptor,outerFactory,nested[0],r.prepared.dataSource);
         if(!"A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(chain))return idbMediaItemFailure(chain);

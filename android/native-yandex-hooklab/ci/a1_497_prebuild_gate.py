@@ -15,6 +15,7 @@ ALLOWED={
     J+"NativeSourceBatchTrace.java",
     J+"StageBAudioEvidence.java",
     J+"A1513IdBReadOnlyWitness.java",
+    J+"NativeExoFactoryProductWitness.java",
     J+"NativeWindowSongPresence.java",
     J+"NativeCurrentSong.java",
     J+"NativeYandexTrackLink.java",
@@ -23,6 +24,7 @@ ALLOWED={
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java",
     "android/native-yandex-hooklab/ci/test_a1_405_http_js_integration.py",
@@ -46,10 +48,10 @@ ALLOWED={
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-522: exact Source parent ID-B read-only diagnostic 100.17 / versionCode 24025645.
+    # A1-522: exact Source parent ID-B read-only diagnostic 100.18 / versionCode 24025646.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025645":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025646":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -94,6 +96,7 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025643),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025644),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025645),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025646),' in builder
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -112,7 +115,7 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025645,
+               "candidate_versionCode":24025646,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
