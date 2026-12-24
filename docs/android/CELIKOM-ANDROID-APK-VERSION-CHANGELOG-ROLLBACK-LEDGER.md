@@ -1,3 +1,12 @@
+## 24.12.2026 — A1-532: ID-B исправлен в исходниках, **СТОП ПЕРЕД ВЫПУСКОМ**
+
+- **Владелец разрешил только source-only исправления и тесты.** `main` commit `c35642036a45039c5a2e22d4e240cc9402d9023f`: в ID-B исправлена проверка отдельной signed Factory-ветви `u24→t24→Retry$b` против `Or2$a→Retry$b→Kf4$a`; чтение метаданных с выбранного `Of6.case→gg6`, а не MediaSession.
+- Source-only Android/JVM + Golden [51598552543](https://github.com/manufact-test/nomusic/actions/runs/51598552543) SUCCESS. Owner-private [51598552517](https://github.com/manufact-test/nomusic/actions/runs/51598552517) `build-and-deliver=SKIPPED`. Extended CI [51598552530](https://github.com/manufact-test/nomusic/actions/runs/51598552530) — статус проверить. **НЕТ собранного APK и новой версии.**
+- **PUBLIC STABLE неизменно 100.19 / `24025647`**, HONOR 50 установлен, новый TXT анализирован, но **ID-B runtime ещё НЕ подтверждён**. Жёстко не трогать ID-A, основные кнопки/статусы, аудио, админку/API/Windows, OTA и first-install. **Никакого выпуска до отдельного решения владельца.**
+- Новый [A1-532 полный source-only handoff](CELIKOM-A1-532-SIGNED-FACTORY-OF6-IDB-SOURCE-ONLY-READY-STOP-BEFORE-RELEASE-20261224.md) — читать **первым**, затем A1-531 и A1-508.
+
+---
+
 ## 24.12.2026 — A1-531: CELIKOM 100.19 PUBLISHED / OTA HONOR 50 pending
 
 - **PUBLIC STABLE 100.19 / `24025647`**, signed SHA `8f83606519539217abadbb3fb914bb3f55bf6098f7ca706fe1d607ecf12fa371`, size 72 577 062 bytes, `UPDATE_EXISTING`.
