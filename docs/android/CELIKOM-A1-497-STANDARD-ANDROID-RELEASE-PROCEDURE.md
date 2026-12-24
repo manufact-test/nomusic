@@ -3,6 +3,14 @@
 **Последний подтверждённый выпуск по этой процедуре: CELIKOM 100.24 / versionCode 24025652 — 24.12.2026.** APK SHA-256 `0e9d9b27f7afc513d51723e09d3ec480ee13fd7bead35b6407ece5b61bdffa69`, размер **72 581 158 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source build [51667559358](https://github.com/manufact-test/nomusic/actions/runs/51667559358), independent verify [51668479015](https://github.com/manufact-test/nomusic/actions/runs/51668479015), isolated Floki CI [51668615394](https://github.com/manufact-test/nomusic/actions/runs/51668615394), owner approval [51668728708](https://github.com/manufact-test/nomusic/actions/runs/51668728708), root publication + public HTTPS [51670036913](https://github.com/manufact-test/nomusic/actions/runs/51670036913) — SUCCESS. A1-545 is a later source-only diagnostic patch and is not included in the public 100.24 APK.
 
 
+## Текущий кандидат A1-545 — CELIKOM 100.25 (approval pending)
+
+- PUBLIC STABLE остаётся 100.24 / `24025652`; его APK/SHA и root feed не менялись.
+- Private candidate: 100.25 / `24025653`, APK SHA-256 `c056471cc60b63371228ea7a7c8c5f84dce0e850726f15a1a6173c814a66c1d7`, 72 581 158 байт, постоянный owner signer, `UPDATE_EXISTING`.
+- Build [51675961463](https://github.com/manufact-test/nomusic/actions/runs/51675961463), independent verification [51677118482](https://github.com/manufact-test/nomusic/actions/runs/51677118482), isolated CI staging [51677225505](https://github.com/manufact-test/nomusic/actions/runs/51677225505) — SUCCESS. Изолированный stage не является Floki root.
+- Protected approval [51677543279](https://github.com/manufact-test/nomusic/actions/runs/51677543279): preflight SUCCESS, deployment job ждёт ручного approve в `android-stable-production`. Нажатие **Review deployments → Approve and deploy** записывает только owner-approved marker; оно не публикует APK. Root promotion request и root publication пока не запускать без отдельного сигнала владельца.
+- Native runtime / HONOR 50 / audio ещё не тестировались; после будущей публикации и OTA потребуется реальная проверка владельцем. Полный handoff: [A1-545 100.25](CELIKOM-A1-545-10025-OWNER-APPROVAL-WAIT-20261225.md).
+
 ## Главный принцип
 
 - Продуктовый код и release selectors изменяются только в `main`.
