@@ -1,12 +1,12 @@
 {
-  "schema": 2,
-  "channel": "stable",
-  "version_code": 24025650,
-  "sha256": "6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69",
-  "source_run": 51627954516,
-  "source_commit": "97a6efff60b81271378f0eee1fd159234e929757",
-  "baseline_version_code": 24025630,
-  "baseline_source_commit": "8b5f42e511df79c76ae6a33ea94d54d17fd93b5b",
-  "ota_test_after_promotion": true,
-  "publish": true
+    "schema": 2,
+    "channel": "stable",
+    "version_code": 24025650,
+    "sha256": "6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69",
+    "source_run": 51627954516,
+    "source_commit": "97a6efff60b81271378f0eee1fd159234e929757",
+    "baseline_version_code": 24025630,
+    "baseline_source_commit": "8b5f42e511df79c76ae6a33ea94d54d17fd93b5b",
+    "ota_test_after_promotion": true,
+    "publish": true
 }

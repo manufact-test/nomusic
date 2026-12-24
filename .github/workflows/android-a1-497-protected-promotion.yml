@@ -9,7 +9,9 @@ permissions:
   actions: read
 concurrency:
   group: celikom-android-a1-exact-stable-owner-approval
-  cancel-in-progress: false
+  # A1-539: replace only a superseded, unapproved queued attempt.
+  # The android-stable-production reviewer and proof script remain mandatory.
+  cancel-in-progress: true
 jobs:
   verify-owner-request:
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
