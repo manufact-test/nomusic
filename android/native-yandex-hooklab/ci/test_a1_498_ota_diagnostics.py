@@ -289,14 +289,14 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_525_next_candidate_version_is_monotonic_and_owner_only(self):
-        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025646'",OWNER_WORKFLOW)
-        self.assertIn('int(version_code) > 24025645',OWNER_WORKFLOW)
-        self.assertIn('A1-525',OWNER_WORKFLOW)
-        self.assertIn('100.18',OWNER_WORKFLOW)
-        self.assertIn('24025646',BUILDER)
-        self.assertIn('24025646',GATE)
-        self.assertIn('candidate_versionCode":24025646',GATE)
+    def test_a1_530_next_candidate_version_is_monotonic_and_owner_only(self):
+        self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025647'",OWNER_WORKFLOW)
+        self.assertIn('int(version_code) > 24025646',OWNER_WORKFLOW)
+        self.assertIn('A1-530',OWNER_WORKFLOW)
+        self.assertIn('100.19',OWNER_WORKFLOW)
+        self.assertIn('24025647',BUILDER)
+        self.assertIn('24025647',GATE)
+        self.assertIn('candidate_versionCode":24025647',GATE)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
 
