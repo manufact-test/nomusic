@@ -15,6 +15,8 @@ ALLOWED={
     J+"NativeSourceBatchTrace.java",
     J+"StageBAudioEvidence.java",
     J+"A1513IdBReadOnlyWitness.java",
+    # A1-530 read-only diagnostic ledger, never a playback or ID-A component.
+    J+"A1530IdBSessionAudit.java",
     J+"NativeExoFactoryProductWitness.java",
     J+"NativeWindowSongPresence.java",
     J+"NativeCurrentSong.java",
@@ -24,6 +26,7 @@ ALLOWED={
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java",
+    "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoFactoryProductWitnessTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowSongPresenceTest.java",
     "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeWindowStatusHttpFixtureRunner.java",
