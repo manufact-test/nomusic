@@ -1,3 +1,5 @@
+> Historical source-only handoff. **100.15 is now published as Public Stable.** The previous no-authorization rule below applied before explicit owner approval. For current status and phone acceptance, read [A1-517](CELIKOM-A1-517-10015-PUBLISHED-OTA-AND-IDB-PHONE-ACCEPTANCE-20261224.md).
+
 # CELIKOM A1-516 — 100.14 ID-B source-only diagnostic, OTA NOT AUTHORIZED (24.12.2026)
 
 ## Baseline and evidence
