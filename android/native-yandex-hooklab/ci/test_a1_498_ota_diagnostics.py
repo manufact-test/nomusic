@@ -300,4 +300,10 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
 
+    def test_a1_542_build_uses_sha256_pinned_local_temurin_when_api_is_unavailable(self):
+        self.assertIn("distribution: jdkfile",OWNER_WORKFLOW)
+        self.assertIn("jdkFile: ${{ runner.temp }}/temurin-17.0.21-aarch64.tar.gz",OWNER_WORKFLOW)
+        self.assertIn("1d808f4b558e9de63d8ba3ead21ffc8b9de204894eff3c19d52c1480aa17cc58",OWNER_WORKFLOW)
+        self.assertIn("OpenJDK17U-jdk_aarch64_linux_hotspot_17.0.21.1_2.tar.gz",OWNER_WORKFLOW)
+
 if __name__=="__main__":unittest.main()

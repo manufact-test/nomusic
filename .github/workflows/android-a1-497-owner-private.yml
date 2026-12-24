@@ -308,10 +308,21 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo A1_491_SIGNING_BLOCKED_UNTIL_FULL_DIFF_COMPLETE_PASS
 
+      - name: Download SHA-256-pinned Temurin 17.0.21 ARM64 JDK from official GitHub release
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/temurin-17.0.21-aarch64.tar.gz"
+          curl --fail --silent --show-error --location --retry 1 --max-time 300 \
+            'https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_aarch64_linux_hotspot_17.0.21.1_2.tar.gz' \
+            --output "$archive"
+          echo "1d808f4b558e9de63d8ba3ead21ffc8b9de204894eff3c19d52c1480aa17cc58  $archive" | sha256sum --check
+
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: jdkfile
           java-version: '17'
+          jdkFile: ${{ runner.temp }}/temurin-17.0.21-aarch64.tar.gz
 
       - uses: gradle/actions/setup-gradle@v4
         with:
