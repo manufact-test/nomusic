@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "version_code": 24025651,
+  "sha256": "6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373",
+  "build_run": 51649270336,
+  "verify_run": 51650452672,
+  "source_commit": "c73cbcb754b179c48fafa30491b55c718289a72a",
+  "approval_run": 51651828530,
+  "main_commit": "a7e1e1a95a4f5e58d66418a16d88e979167800f9"
+}
