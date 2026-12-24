@@ -150,7 +150,27 @@ echo A1_542_DEPLOY_WRAPPER_FILES
 for d in /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin; do
   if test -d "$d"; then find "$d" -maxdepth 3 -type f -perm /111 -printf 'A1_542_WRAPPER %p owner=%u:%g mode=%m size=%s\\n' 2>/dev/null; fi
 done
+echo A1_542_MAINTENANCE_WRAPPER_SOURCE
+for f in /usr/local/sbin/celikom-floki-maintenance /usr/local/sbin/celikom-deploy-gateway /usr/local/sbin/celikom-floki-ops; do
+  if test -f "$f"; then
+    echo "A1_542_WRAPPER_BEGIN $f"
+    sed -n '1,240p' "$f"
+    echo "A1_542_WRAPPER_END $f"
+  fi
+done
+echo A1_542_AUTHORIZED_COMMAND_SOURCES
+for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys /var/lib/*/.ssh/authorized_keys; do
+  if test -f "$f"; then
+    stat -c 'A1_542_AUTHORIZED_KEYS_FILE %n owner=%u:%g mode=%a size=%s' "$f"
+    python3 - "$f" <<'PYKEYS'
+import pathlib,re,sys
+for line in pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines():
+    m=re.search(r'command="((?:[^"\\\\]|\\\\.)*)"',line)
+    if m: print("A1_542_FORCED_COMMAND",m.group(1))
+PYKEYS
+  fi
+done
 echo A1_542_MAINTENANCE_WRAPPER_MATCHES
-grep -R -l 'FLOKI_MAINTENANCE_REQUEST_SHA256' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy 2>/dev/null | head -20
-grep -R -l 'maintenance' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin 2>/dev/null | head -20
+grep -R -l 'FLOKI_MAINTENANCE_REQUEST_SHA256' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy 2>/dev/null | head -20 || true
+grep -R -l 'maintenance' /usr/local/sbin /usr/local/bin /opt/celikom /home/celikom-deploy/bin 2>/dev/null | head -20 || true
 echo A1_542_ROOT_POST_APPROVAL_AUDIT_DONE; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
