@@ -13,6 +13,12 @@ final class SupportAdminView
   }
   return $body;
  }
+ private static function source(?array $report):string {
+  try{$client=SupportClient::fromReport($report);}catch(\InvalidArgumentException){$client=null;}
+  if($client!==null)return self::e(SupportClient::LABELS[$client['platform']].' · '.$client['version']);
+  if(($report['platform']??null)==='windows'||isset($report['diagnostics']['windows']))return 'Windows · версия не указана';
+  return 'Источник не указан';
+ }
  private static function uuid():string{$b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20);}
  private static function page(int $page,int $size):int{return (max(1,min(100000,$page))-1)*$size;}
  private static function status(string $status):string{return $status==='open'?'Новое':'Закрыто';}
@@ -24,14 +30,16 @@ final class SupportAdminView
    $q=$this->pdo->prepare('SELECT u.id,u.email FROM users u JOIN support_tickets t ON t.user_id=u.id WHERE t.id=?');$q->execute([$selected]);$user=$q->fetch(\PDO::FETCH_ASSOC);
    $kind=$thread['kind'];
    $html.='<h2>Обращение №'.$selected.' · '.self::status($thread['status']).'</h2><p>'.self::e($user['email']).'</p>';
-   if($kind==='general'&&is_array($thread['report'])&&($thread['report']['platform']??null)==='windows'){
+   $html.='<p><strong>Приложение:</strong> '.self::source($thread['report']).' · '.($kind==='song'?'Проблема с песней':'Обычное обращение').'</p>';
+   if($kind==='general'&&is_array($thread['report'])){
      $html.='<p><a class="button" href="/admin/support/diagnostics?ticket='.$selected.'">Скачать диагностику JSON</a></p>';
-     $html.='<details><summary>Техническая диагностика Windows</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.self::e(json_encode($thread['report']['diagnostics'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
+     $label=($thread['report']['platform']??null)==='windows'?'Техническая диагностика Windows':'Техническая диагностика';
+     $html.='<details><summary>'.$label.'</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.self::e(json_encode($thread['report']['diagnostics']??[],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
     }
     if($kind==='song'&&is_array($thread['report'])){
     $r=$thread['report'];$t=$r['track'];
     $html.='<p><a class="button" href="/admin/support/diagnostics?ticket='.$selected.'">Скачать диагностику JSON</a></p>';
-    $html.='<p><strong>Проблема с песней: '.self::e(SongReport::CATEGORIES[$r['category']]??'Другая проблема').'</strong></p><p>'.self::e(trim($t['artist'].' — '.$t['title'])).' · Track ID '.self::e($t['id']).'</p><p>Версия расширения: '.self::e($r['version']).' · '.self::e(MoscowTime::display($thread['created_at'])).' (Москва)</p><details><summary>Техническая диагностика</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.self::e(json_encode($r['diagnostics'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
+    $html.='<p><strong>Проблема с песней: '.self::e(SongReport::CATEGORIES[$r['category']]??'Другая проблема').'</strong></p><p>'.self::e(trim($t['artist'].' — '.$t['title'])).' · Track ID '.self::e($t['id']).'</p><p>Версия приложения: '.self::e($r['version']).' · '.self::e(MoscowTime::display($thread['created_at'])).' (Москва)</p><details><summary>Техническая диагностика</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.self::e(json_encode($r['diagnostics'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
    }
    foreach($thread['messages'] as $m){
     $html.='<p style="margin:16px 0 8px">'.($m['author']==='user'?'Сообщение':'Ответ поддержки').'</p><article style="padding:16px;border:1px solid #555;border-radius:12px"><p style="white-space:pre-wrap;overflow-wrap:anywhere">'.self::e(self::messageBody($m['body'])).'</p></article>';
@@ -52,10 +60,10 @@ final class SupportAdminView
    foreach(['all'=>'Все','general'=>'Обычные обращения','song'=>'Проблемы с песнями'] as $type=>$label)$html.='<a class="btn'.($kind===$type?' primary':'').((int)($counts[$type]['pending']??0)>0?' has-unhandled':'').'" href="/admin?tab=support&amp;account='.$account.'&amp;support_kind='.$type.'"'.($kind===$type?' aria-current="page"':'').'>'.$label.'</a> ';
    $html.='</nav><p>Новых: '.(int)($counts[$kind]['pending']??0).' · Всего: '.(int)($counts[$kind]['total']??0).'</p><p class="muted">'.($kind==='general'?'Обычные обращения: отправьте пользователю ответ по почте.':($kind==='song'?'Проблемы с песнями: проверьте отчёт и отметьте его решённым; ответ по почте не требуется.':'Все обращения: обычные сообщения и проблемы с песнями в одном списке.')).'</p>';
    $offset=self::page($page,10);
-   $sql="SELECT id,kind,status,created_at FROM support_tickets WHERE user_id=?".($kind==='all'?'':' AND kind=?')." ORDER BY (status='open') DESC,id DESC LIMIT 11 OFFSET $offset";
+   $sql="SELECT id,kind,status,created_at,report_json FROM support_tickets WHERE user_id=?".($kind==='all'?'':' AND kind=?')." ORDER BY (status='open') DESC,id DESC LIMIT 11 OFFSET $offset";
    $q=$this->pdo->prepare($sql);$q->execute($kind==='all'?[$account]:[$account,$kind]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);$more=count($rows)>10;
-   $html.='<div class="table-wrap"><table><thead><tr><th>Обращение</th><th>Тип</th><th>Статус</th><th></th></tr></thead><tbody>';
-   foreach(array_slice($rows,0,10) as $row)$html.='<tr><td>№'.(int)$row['id'].'</td><td>'.($row['kind']==='song'?'Проблема с песней':'Обычное обращение').'</td><td>'.self::status($row['status']).'</td><td><a class="button" href="/admin?tab=support&amp;ticket='.(int)$row['id'].'">Посмотреть</a></td></tr>';
+   $html.='<div class="table-wrap"><table><thead><tr><th>Обращение</th><th>Тип</th><th>Приложение и версия</th><th>Статус</th><th></th></tr></thead><tbody>';
+   foreach(array_slice($rows,0,10) as $row)$html.='<tr><td>№'.(int)$row['id'].'</td><td>'.($row['kind']==='song'?'Проблема с песней':'Обычное обращение').'</td><td>'.self::source($row['report_json']===null?null:json_decode($row['report_json'],true,16)).'</td><td>'.self::status($row['status']).'</td><td><a class="button" href="/admin?tab=support&amp;ticket='.(int)$row['id'].'">Посмотреть</a></td></tr>';
    $html.='</tbody></table></div>'.$this->pagination($page,$more,'&amp;account='.$account.'&amp;support_kind='.$kind);
    return $html.'<p style="margin:20px 0"><a href="/admin?tab=support">Все аккаунты</a></p></section>';
   }

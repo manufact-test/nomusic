@@ -10,22 +10,34 @@ final class SupportService
   if(strlen($text)<3||strlen($text)>6000||!preg_match('//u',$text)||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/',$text)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$key))throw new \InvalidArgumentException('invalid_request');
   return $text;
  }
- public function create(int $user,string $body,string $key,?array $report=null,?array $diagnostics=null):int {
+ public function create(int $user,string $body,string $key,?array $report=null,?array $diagnostics=null,?array $client=null,?array $supportDiagnostics=null):int {
   $report=$report===null?null:SongReport::normalize($report);
   $kind=$report===null?'general':'song';
   if($report!==null&&trim($body)==='')$body=SongReport::CATEGORIES[$report['category']];
   $body=$this->validate($body,$key);
-  // Existing report_json column also stores private Windows diagnostics for
-  // general inquiries; only message body is emailed and visible to the user.
+  $client=SupportClient::normalize($client);
   $storedReport=$report??($diagnostics===null?null:['platform'=>'windows',
    'diagnostics'=>WindowsSupportDiagnostics::normalize($diagnostics)]);
+  if($report===null&&$supportDiagnostics!==null){
+   if($storedReport!==null)throw new \InvalidArgumentException('invalid_request');
+   $storedReport=SongReport::general($supportDiagnostics);
+   if(($supportDiagnostics['platform']??null)==='chromium')$storedReport['platform']='chromium';
+  }
+  $storedReport=SupportClient::canonical($storedReport);
+  if($client!==null){
+   if(isset($storedReport['client'])&&$storedReport['client']!==$client)throw new \InvalidArgumentException('invalid_request');
+   if($report!==null&&$report['version']!==$client['version'])throw new \InvalidArgumentException('invalid_request');
+   $storedReport??=[];$storedReport['client']=$client;
+  }
   $json=$storedReport===null?null:json_encode($storedReport,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-  $hash=$report===null?null:hash('sha256',json_encode([$report['track']['id'],$report['category'],$body,!empty($report['diagnostics']['trace'])?$key:null],JSON_THROW_ON_ERROR));$this->pdo->beginTransaction();
+  $hashParts=$report===null?null:[$report['track']['id'],$report['category'],$body,!empty($report['diagnostics']['trace'])?$key:null];
+  if($hashParts!==null&&isset($storedReport['client']))$hashParts[]=$storedReport['client'];
+  $hash=$hashParts===null?null:hash('sha256',json_encode($hashParts,JSON_THROW_ON_ERROR));$this->pdo->beginTransaction();
   try {
    // Per-account lock makes rate limits and duplicate handling atomic.
    $q=$this->pdo->prepare("SELECT id FROM users WHERE id=? AND status='active' FOR UPDATE");$q->execute([$user]);if(!$q->fetchColumn())throw new \DomainException('invalid_session');
    $q=$this->pdo->prepare('SELECT id,kind,report_json FROM support_tickets WHERE user_id=? AND request_key=?');$q->execute([$user,$key]);$previous=$q->fetch(\PDO::FETCH_ASSOC);$id=$previous['id']??null;
-   if($id){if($previous['kind']!==$kind||($previous['report_json']??null)!==$json)throw new \InvalidArgumentException('invalid_request');$q=$this->pdo->prepare('SELECT body FROM support_messages WHERE ticket_id=? AND admin_id IS NULL ORDER BY id LIMIT 1');$q->execute([$id]);if($q->fetchColumn()!==$body)throw new \InvalidArgumentException('invalid_request');$this->pdo->commit();return (int)$id;}
+   if($id){if($previous['kind']!==$kind||SupportClient::canonical($previous['report_json']===null?null:json_decode($previous['report_json'],true,16,JSON_THROW_ON_ERROR))!==$storedReport)throw new \InvalidArgumentException('invalid_request');$q=$this->pdo->prepare('SELECT body FROM support_messages WHERE ticket_id=? AND admin_id IS NULL ORDER BY id LIMIT 1');$q->execute([$id]);if($q->fetchColumn()!==$body)throw new \InvalidArgumentException('invalid_request');$this->pdo->commit();return (int)$id;}
    if($hash!==null){$q=$this->pdo->prepare("SELECT id FROM support_tickets WHERE user_id=? AND report_hash=? AND status='open' ORDER BY id DESC LIMIT 1");$q->execute([$user,$hash]);if($existing=$q->fetchColumn()){$this->pdo->commit();return (int)$existing;}}
    $q=$this->pdo->prepare('SELECT COUNT(*) FROM support_tickets WHERE user_id=? AND created_at>UTC_TIMESTAMP()-INTERVAL 1 HOUR');$q->execute([$user]);if((int)$q->fetchColumn()>=5)throw new \DomainException('rate_limited');
    $this->pdo->prepare('INSERT INTO support_tickets(user_id,request_key,kind,report_json,report_hash) VALUES (?,?,?,?,?)')->execute([$user,$key,$kind,$json,$hash]);$id=(int)$this->pdo->lastInsertId();

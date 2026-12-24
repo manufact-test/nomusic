@@ -12,7 +12,7 @@ function mock() {
       get: async (key) => ({ [key]: local[key] }),
       set: async (obj) => Object.assign(local, obj)
     } },
-    runtime: { getURL: (p) => "chrome-extension://extension/" + p }
+    runtime: { getManifest:()=>({version:"0.4.117"}), getURL: (p) => "chrome-extension://extension/" + p }
   };
   const store = { get: async () => secret, set: async (value) => { secret = value; }, clear: async () => { secret = null; } };
   const response = (data, code = 200) => new Response(JSON.stringify(data), { status: code, headers: { "content-type": "application/json" } });
@@ -47,6 +47,7 @@ function mock() {
       if (meMode === "expired") return response({ error: "invalid_session" }, 401);
       return response({ user: { id: 4, email: "a@example.org" } });
     }
+    if (endpoint.endsWith("support")) return response({ticket_id:73});
     if (endpoint.endsWith("logout")) return response({ ok: true });
     if (endpoint.endsWith("sessions")) return response({ sessions: [{ id: 1, current: true }] });
     if (endpoint.endsWith("revoke") || endpoint.endsWith("activate")) return response({ ok: true });
@@ -367,4 +368,17 @@ test('shared friend balances are validated separately from songs and preserve ol
  fx.setFriends({friend_rewards:{...friends,available_discount_percent:30},combined_monthly_cap_percent:40,combined_available_discount_percent:50});
  assert.equal((await fx.broker.perform('benefits')).ok,false,'friend cap cannot borrow unused song capacity');
  fx.setFriends(null);assert.equal((await fx.broker.perform('benefits')).ok,true,'old service responses remain supported');
+});
+
+
+test('all extension support sends declare runtime client identity independently of untrusted UI metadata',async()=>{
+ const fx=mock();await fx.broker.perform('login',{email:'a@example.org',password:'longpassword123'});
+ for(const kind of ['general','song']){
+  const report={platform:'chromium',version:'0.4.117',diagnostics:{},category:'audio_issue',track:{id:'12345',title:'Fixture',artist:'Fixture',album:''}};
+  const result=await fx.broker.perform('support-send',{kind,message:'Fixture message',request_key:'12345678-1234-4123-8123-123456789abc',report,client:{platform:'android',version:'999.99'}});
+  assert.equal(result.ok,true);
+  const sent=JSON.parse(fx.calls.filter(c=>c.endpoint.endsWith('/support')).at(-1).opts.body);
+  assert.deepEqual(sent.client,{platform:'extension',version:'0.4.117'});
+  assert.equal(kind==='song'?sent.report.version:sent.support_diagnostics.version,'0.4.117');
+ }
 });

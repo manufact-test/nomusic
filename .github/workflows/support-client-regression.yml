@@ -1,0 +1,71 @@
+name: Support client provenance regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/support-client-regression.yml'
+      - 'server/src/Support/**'
+      - 'server/src/Application.php'
+      - 'server/src/Admin/AdminPanel.php'
+      - 'server/tests/support.php'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-disposable-mysql
+          MYSQL_DATABASE: celikom_test_support
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-disposable-mysql"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: celikom_test_support
+      DB_USER: root
+      DB_PASSWORD: ci-disposable-mysql
+      STORAGE_PATH: /tmp/celikom-support-ci-private
+      REQUIRE_BROWSER_AUDIO: '1'
+      CELIKOM_API_BASE_URL: https://api.celikom.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - run: npm ci
+      - name: Support API, privacy, compatibility and admin behavior
+        run: |
+          find server/src server/tests -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+          php server/tests/support.php
+          npm run test:extension
+          npm run build:extension
+          npm --prefix extension run validate
+          npm run security
+          git diff --check
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Existing native extension regression
+        env:
+          CELIKOM_BROWSER_BINARY: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          node scripts/test-popup-scroll-browser.mjs
+          node scripts/test-audio-gain-browser.mjs
+          node scripts/test-upload-recovery-browser.mjs

@@ -200,8 +200,54 @@ try{
   expect($panel->handle('GET',$url,$query,$viewerHeaders,'')->status===403,'Viewer cannot download diagnostic');
   expect($panel->handle('GET',$url,['ticket'=>(string)$general],$ownerHeaders,'')->status===404,'General tickets cannot be downloaded as song diagnostics');
  });
+ run('Support client provenance for all platforms, general diagnostics and cross-platform deduplication',function()use($service,$user,$uuid,$pdo):void{
+  foreach(['extension'=>'0.4.117','android'=>'100.24','windows'=>'0.24.96'] as $platform=>$version){
+   $u=$user();$client=['platform'=>$platform,'version'=>$version,'password'=>'SECRET'];
+   $id=$service->create($u,'Общее сообщение',$uuid(),null,null,$client);
+   expect($service->thread($id)['report']['client']===['platform'=>$platform,'version'=>$version],'general source persisted');
+   expect($service->thread($id,$u)['report']===null,'general technical envelope remains private');
+   $report=['category'=>'audio_issue','version'=>$version,'track'=>['id'=>'12345'],'diagnostics'=>['paused'=>true]];
+   $song=$service->create($u,'Сбой песни',$uuid(),$report,null,$client);
+   $view=new SupportAdminView($pdo);$card=$view->render(str_repeat('a',64),$song);
+   expect(str_contains($card,\Celikom\Support\SupportClient::LABELS[$platform])&&str_contains($card,$version)&&!str_contains($card,'Версия расширения:'),'correct admin application/version');
+   $list=$view->render(str_repeat('a',64),0,1,1,$u);
+   expect(str_contains($list,'Приложение и версия')&&str_contains($list,$version),'source in ticket list');
+  }
+  $u=$user();$body=['category'=>'audio_issue','version'=>'1.2.3','track'=>['id'=>'12345'],'diagnostics'=>[]];
+  $a=$service->create($u,'Одинаковый симптом',$uuid(),$body,null,['platform'=>'android','version'=>'1.2.3']);
+  $b=$service->create($u,'Одинаковый симптом',$uuid(),$body,null,['platform'=>'extension','version'=>'1.2.3']);
+  expect($a!==$b,'different clients are never merged');
+  $u=$user();$key=$uuid();$diag=['schema_version'=>1,'platform'=>'chromium','version'=>'0.4.117','diagnostics'=>['paused'=>true,'password'=>'SECRET']];
+  $id=$service->create($u,'Из расширения',$key,null,null,['platform'=>'extension','version'=>'0.4.117'],$diag);
+  expect(($service->thread($id)['report']['diagnostics']['paused']??null)===true,'extension general diagnostics accepted');
+  expect(!str_contains(json_encode($service->thread($id)),'SECRET'),'no arbitrary sensitive metadata persisted');
+  expect($service->create($u,'Из расширения',$key,null,null,['platform'=>'extension','version'=>'0.4.117'],$diag)===$id,'metadata replay idempotent');
+  try{$service->create($u,'Из расширения',$key,null,null,['platform'=>'android','version'=>'100.24']);throw new RuntimeException('source replay changed');}catch(InvalidArgumentException){}
+  foreach([['platform'=>[],'version'=>'1.2.3'],['platform'=>'ios','version'=>'1.2.3'],['platform'=>'android','version'=>'<script>']] as $invalid){
+   try{\Celikom\Support\SupportClient::normalize($invalid);throw new RuntimeException('invalid source accepted');}catch(InvalidArgumentException){}
+  }
+  $u=$user();$unknown=$service->create($u,'Старая заявка',$uuid());
+  expect(str_contains((new SupportAdminView($pdo))->render(str_repeat('a',64),$unknown),'Источник не указан'),'historical unknown is explicit');
+  $key=$uuid();$windows=['platform'=>'windows','appVersion'=>'0.24.18'];$old=$service->create($u,'Старый Windows',$key,null,$windows);
+  $stored=$service->thread($old)['report'];unset($stored['client']);$pdo->prepare('UPDATE support_tickets SET report_json=? WHERE id=?')->execute([json_encode($stored),$old]);
+  expect($service->create($u,'Старый Windows',$key,null,$windows)===$old,'legacy stored Windows retry remains compatible');
+ });
+ run('Support HTTP API accepts client identity and old/new general diagnostic envelopes',function()use($config,$pdo,$user,$uuid,$service):void{
+  $u=$user();$pdo->prepare('INSERT INTO user_email_security(user_id,verified_at) VALUES (?,UTC_TIMESTAMP(6))')->execute([$u]);
+  $pdo->prepare('INSERT INTO user_devices(user_id,installation_id) VALUES (?,?)')->execute([$u,$uuid()]);$device=(int)$pdo->lastInsertId();$token=bin2hex(random_bytes(32));
+  $pdo->prepare('INSERT INTO user_sessions(user_id,device_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at) VALUES (?,?,?,?,UTC_TIMESTAMP()+INTERVAL 1 HOUR,UTC_TIMESTAMP()+INTERVAL 1 DAY)')->execute([$u,$device,hash('sha256',$token),hash('sha256',random_bytes(32))]);
+  $app=new \Celikom\Application($config);$headers=['authorization'=>'Bearer '.$token,'content-type'=>'application/json'];
+  foreach(['extension'=>'0.4.117','android'=>'100.24','windows'=>'0.24.96'] as $platform=>$version){
+   $body=['kind'=>'general','message'=>'API fixture','request_key'=>$uuid(),'client'=>['platform'=>$platform,'version'=>$version]];
+   if($platform==='extension')$body['support_diagnostics']=['platform'=>'chromium','version'=>$version,'diagnostics'=>['paused'=>true]];
+   $response=$app->handle('POST','/api/v1/support',[],$headers,json_encode($body));expect($response->status===200,'client source accepted by API');
+   $id=json_decode($response->body,true)['ticket_id'];expect($service->thread($id)['report']['client']===$body['client'],'API passes source to persistence');
+  }
+  $bad=$app->handle('POST','/api/v1/support',[],$headers,json_encode(['kind'=>'general','message'=>'API fixture','request_key'=>$uuid(),'client'=>['platform'=>[],'version'=>'1.2.3']]));
+  expect($bad->status===400,'malformed client returns400, not500');
+ });
 }finally{
- foreach($users as $u){$pdo->exec('DELETE m FROM support_messages m JOIN support_tickets t ON t.id=m.ticket_id WHERE t.user_id='.$u);$pdo->exec('DELETE FROM audit_log WHERE entity_type=\'support_ticket\' AND entity_id IN (SELECT id FROM support_tickets WHERE user_id='.$u.')');$pdo->exec('DELETE FROM support_tickets WHERE user_id='.$u);$pdo->exec('DELETE FROM users WHERE id='.$u);}
+ foreach($users as $u){$pdo->exec('DELETE m FROM support_messages m JOIN support_tickets t ON t.id=m.ticket_id WHERE t.user_id='.$u);$pdo->exec('DELETE FROM audit_log WHERE entity_type=\'support_ticket\' AND entity_id IN (SELECT id FROM support_tickets WHERE user_id='.$u.')');$pdo->exec('DELETE FROM support_tickets WHERE user_id='.$u);$pdo->exec('DELETE FROM user_sessions WHERE user_id='.$u);$pdo->exec('DELETE FROM user_devices WHERE user_id='.$u);$pdo->exec('DELETE FROM user_email_security WHERE user_id='.$u);$pdo->exec('DELETE FROM users WHERE id='.$u);}
  foreach($admins as $a){$pdo->exec('DELETE FROM admin_sessions WHERE admin_id='.$a);$pdo->exec('DELETE FROM audit_log WHERE admin_id='.$a);$pdo->exec('DELETE FROM admins WHERE id='.$a);}
 }
 echo "Support inbox / retry / privacy / RBAC / CSRF / mail failure PASS\n";

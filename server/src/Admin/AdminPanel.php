@@ -61,7 +61,7 @@ final class AdminPanel
             try{$thread=(new \Celikom\Support\SupportService($this->pdo,$this->config))->thread($ticket);}
             catch(\DomainException){return Response::json(404,['error'=>'not_found']);}
             if(!is_array($thread['report'])||($thread['kind']!=='song'&&
-              !($thread['kind']==='general'&&($thread['report']['platform']??null)==='windows')))
+              !($thread['kind']==='general'&&(($thread['report']['platform']??null)==='windows'||isset($thread['report']['client'])||isset($thread['report']['diagnostics'])))))
                  return Response::json(404,['error'=>'not_found']);
             $payload=json_encode(['schema'=>'celikom-support-diagnostic-v1','ticket'=>$ticket,'kind'=>$thread['kind'],
               'report'=>$thread['report']],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

@@ -10,6 +10,11 @@ final class SongReport
   if(!is_string($v)||strlen($v)>$limit||!preg_match('//u',$v)||preg_match('/[\x00-\x1F]/',$v))throw new \InvalidArgumentException('invalid_request');
   return trim($v);
  }
+ public static function general(array $input):array {
+  $normalized=self::normalize(['category'=>'other','version'=>$input['version']??'',
+   'track'=>['id'=>'1'],'diagnostics'=>$input['diagnostics']??[]]);
+  return ['schema_version'=>1,'version'=>$normalized['version'],'diagnostics'=>$normalized['diagnostics']];
+ }
  public static function normalize(mixed $input):array {
   if(!is_array($input)||!is_string($input['category']??null)||!isset(self::CATEGORIES[$input['category']]))throw new \InvalidArgumentException('invalid_request');
   $track=$input['track']??null;
@@ -17,7 +22,7 @@ final class SongReport
   $out=['category'=>$input['category'],'track'=>['id'=>$track['id']]];
   foreach(['title','artist','album'] as $k)$out['track'][$k]=self::text($track[$k]??'',512);
   $version=self::text($input['version']??'',32);
-  if(!preg_match('/^\d{1,4}\.\d{1,4}\.\d{1,4}$/D',$version))throw new \InvalidArgumentException('invalid_request');
+  if(!preg_match('/^\d{1,5}(?:\.\d{1,5}){1,3}(?:\.r\d{1,12})?$/D',$version))throw new \InvalidArgumentException('invalid_request');
   $out['version']=$version;
   $d=$input['diagnostics']??[];if(!is_array($d))throw new \InvalidArgumentException('invalid_request');
   $safe=[];

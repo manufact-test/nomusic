@@ -162,8 +162,11 @@ final class Application
                         if(!is_array($data['diagnostics']))throw new \InvalidArgumentException();
                         $diagnostics=$data['diagnostics'];
                     }
+                    $client=\Celikom\Support\SupportClient::normalize($data['client']??null);
+                    $general=$data['support_diagnostics']??null;
+                    if($general!==null&&!is_array($general))throw new \InvalidArgumentException();
                     $data=['ticket_id'=>$support->create((int)$session['user_id'],
-                        $data['message'],$data['request_key'],$report,$diagnostics)];
+                        $data['message'],$data['request_key'],$report,$diagnostics,$client,$general)];
                 }else return Response::json(405,['error'=>'method_not_allowed']);
                 if(isset($data['tickets'])){$data['has_more']=count($data['tickets'])>5;$data['tickets']=array_slice($data['tickets'],0,5);}
                 $response=new Response(200,['Content-Type'=>'application/json; charset=utf-8','Cache-Control'=>'no-store'],json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));return $response;
