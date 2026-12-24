@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -Eeuo pipefail
 umask 077
 : "$A1_497_EXPECTED_MAIN_SHA"
@@ -8,19 +8,32 @@ umask 077
 : "$A1_497_SOURCE_RUN"
 : "$A1_497_SOURCE_COMMIT"
 : "$A1_497_APPROVAL_RUN"
+: "$A1_497_BUILD_ATTEMPT"
+: "$A1_497_UPLOAD_TOKEN"
 [[ "$(id -u)" == "0" ]] || { echo A1_497_REMOTE_NOT_ROOT >&2; exit 2; }
 [[ "$A1_497_EXPECTED_MAIN_SHA" =~ ^[a-f0-9]{40}$ ]]
 [[ "$A1_497_ROOT_SCRIPT_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
+[[ "$A1_497_UPLOAD_TOKEN" =~ ^[a-f0-9]{48}$ ]]
 [[ "$A1_497_VERSION_CODE" == "24025651" ]]
 [[ "$A1_497_SOURCE_RUN" == "51649270336" ]]
 [[ "$A1_497_SOURCE_COMMIT" == "c73cbcb754b179c48fafa30491b55c718289a72a" ]]
 [[ "$A1_497_APPROVAL_RUN" == "51651828530" ]]
+[[ "$A1_497_BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
 
 tmp=$(mktemp -d /root/celikom-a1-497-publish.XXXXXXXX)
 timer_stopped=0
+promotion_succeeded=0
+apk_name="CELIKOM-A1-497-$A1_497_VERSION_CODE-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+INTAKE_BASE=/srv/celikom-a1-downloads
+INTAKE_DIR="$INTAKE_BASE/files/$A1_497_UPLOAD_TOKEN"
+INTAKE_APK="$INTAKE_DIR/$apk_name"
+INTAKE_RECEIPT="$INTAKE_BASE/receipts/$A1_497_SOURCE_RUN-$A1_497_BUILD_ATTEMPT.json"
 cleanup() {
   result=$?
+  if [[ -n "$INTAKE_APK" ]]; then rm -f -- "$INTAKE_APK" || true; fi
+  if [[ -n "$INTAKE_RECEIPT" ]]; then rm -f -- "$INTAKE_RECEIPT" || true; fi
+  if [[ -n "$INTAKE_DIR" ]]; then rmdir "$INTAKE_DIR" >/dev/null 2>&1 || true; fi
   if [[ "$timer_stopped" == "1" ]]; then
     systemctl start celikom-android-a1-497.timer >/dev/null 2>&1 || true
   fi
@@ -33,46 +46,63 @@ base64 -d > "$tmp/payload.tar.gz" <<'A1_497_PAYLOAD'
 __A1_497_PAYLOAD_BASE64__
 A1_497_PAYLOAD
 mkdir "$tmp/payload"
-tar -xzf "$tmp/payload.tar.gz" -C "$tmp/payload"
-
-apk_name="CELIKOM-A1-497-$A1_497_VERSION_CODE-UPDATE-CENTER-OWNER-CANDIDATE.apk"
-apk="$tmp/payload/$apk_name"
+python3 - "$tmp/payload.tar.gz" "$tmp/payload" <<'PY'
+import pathlib,sys,tarfile,shutil
+archive=pathlib.Path(sys.argv[1]);target=pathlib.Path(sys.argv[2])
+wanted={"manifest.json","BUILD-PROVENANCE.json","consumer.py"}
+with tarfile.open(archive,"r:gz") as tar:
+    members=tar.getmembers()
+    assert {m.name for m in members}==wanted
+    assert all(m.isfile() and not m.issym() and not m.islnk() for m in members)
+    for member in members:
+        source=tar.extractfile(member)
+        assert source is not None
+        with source, (target/member.name).open("xb") as dest:
+            shutil.copyfileobj(source,dest)
+print("A1_497_METADATA_BUNDLE_EXTRACTED")
+PY
 manifest="$tmp/payload/manifest.json"
 provenance="$tmp/payload/BUILD-PROVENANCE.json"
 consumer="$tmp/payload/consumer.py"
-for p in "$apk" "$manifest" "$provenance" "$consumer"; do
+for p in "$manifest" "$provenance" "$consumer"; do
   [[ -f "$p" && ! -L "$p" ]] || { echo A1_497_PAYLOAD_FILE_MISSING "$p" >&2; exit 3; }
 done
-[[ "$(sha256sum "$apk" | cut -d' ' -f1)" == "$A1_497_APK_SHA256" ]]
 [[ "$(sha256sum "$consumer" | cut -d' ' -f1)" == "$A1_497_ROOT_SCRIPT_SHA256" ]]
-python3 - "$manifest" "$provenance" "$apk" <<'PY'
-import json,os,sys
-m=json.load(open(sys.argv[1],encoding="utf-8"))
-p=json.load(open(sys.argv[2],encoding="utf-8"))
-apk=sys.argv[3]
+python3 - "$manifest" "$provenance" "$consumer" <<'PY'
+import hashlib,importlib.util,json,os,pathlib,sys
+manifest,proof,consumer=map(pathlib.Path,sys.argv[1:])
+m=json.load(open(manifest,encoding="utf-8"))
+p=json.load(open(proof,encoding="utf-8"))
+spec=importlib.util.spec_from_file_location("celikom_root",consumer)
+root=importlib.util.module_from_spec(spec);spec.loader.exec_module(root)
 code=24025651
 sha="6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373"
 cert="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-assert m["schemaVersion"]==1 and m["enabled"] is True and m["channel"]=="stable"
-assert m["packageName"]=="pro.celikom.yandex.nativeclonelab"
-assert m["signerSha256"]==cert and m["versionCode"]==code
-assert m["versionName"]=="100.23" and m["apkSha256"]==sha
-assert m["sizeBytes"]==os.path.getsize(apk)
-assert m["apkUrl"]==f"https://celikom.com/releases/android/a1/{code}-{sha}.apk"
-assert p["source_repository"]=="manufact-test/nomusic"
-assert p["source_branch"]=="main" and p["workflow_run_id"]==51649270336
-assert p["source_commit"]=="c73cbcb754b179c48fafa30491b55c718289a72a"
-assert p["source_version_code"]==str(code) and p["apk_sha256"]==sha
-assert p["apk_size"]==m["sizeBytes"] and p["apk"]==os.path.basename(apk)
-assert p["owner_signer_verified"] is True and p["owner_signer_sha256"]==cert
-assert p["install_mode"]=="UPDATE_EXISTING"
-assert p["distribution_only"] is True and p["product_release"] is False
-print("A1_497_REMOTE_PAYLOAD_IDENTITY_PASS",code,sha)
+assert root.validate(m,p)==(code,sha,"CELIKOM-A1-497-24025651-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+assert m["versionName"]=="100.23" and m["apkSha256"]==sha and m["signerSha256"]==cert
+assert p["workflow_run_id"]==51649270336 and p["source_commit"]=="c73cbcb754b179c48fafa30491b55c718289a72a"
+assert p["source_branch"]=="main" and p["owner_signer_verified"] is True
+assert p["install_mode"]=="UPDATE_EXISTING" and p["distribution_only"] is True
+print("A1_497_EXACT_SIGNED_METADATA_PASS",m["sizeBytes"])
 PY
-python3 - "$consumer" <<'PY'
-import pathlib,sys
-compile(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"),sys.argv[1],"exec")
-print("A1_497_REMOTE_ROOT_SCRIPT_SYNTAX_PASS")
+apk_size=$(python3 - "$manifest" <<'PY'
+import json,sys
+print(json.load(open(sys.argv[1],encoding="utf-8"))["sizeBytes"])
+PY
+)
+[[ -f "$INTAKE_APK" && ! -L "$INTAKE_APK" ]]
+[[ "$(stat -c '%u' "$INTAKE_APK")" == "$(id -u celikom-deploy)" ]]
+[[ "$(stat -c '%s' "$INTAKE_APK")" == "$apk_size" ]]
+[[ "$(sha256sum "$INTAKE_APK" | cut -d' ' -f1)" == "$A1_497_APK_SHA256" ]]
+python3 - "$INTAKE_RECEIPT" "$A1_497_UPLOAD_TOKEN" "$A1_497_SOURCE_RUN" "$A1_497_BUILD_ATTEMPT" "$apk_name" "$apk_size" "$A1_497_APK_SHA256" <<'PY'
+import json,sys
+path,token,run,attempt,name,size,digest=sys.argv[1:]
+receipt=json.load(open(path,encoding="utf-8"))
+assert receipt["token"]==token
+assert receipt["metadata"]=={
+    "run":int(run),"attempt":int(attempt),"name":name,
+    "size":int(size),"sha256":digest}
+print("A1_497_AUTHENTICATED_APK_INTAKE_RECEIPT_PASS")
 PY
 
 MIRROR=/home/celikom-mirror/github-mirror.git
@@ -87,15 +117,13 @@ git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show refs/heads/main:.github
 python3 - "$tmp/approval.json" <<'PY'
 import json,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
-a=d.get("approved")
 assert d.get("schema")==1 and d.get("channel")=="stable"
-assert a=={
+assert d.get("approved")=={
  "approval_run":51651828530,
  "owner_accepted":True,
  "sha256":"6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373",
  "source_run":51649270336,
- "version_code":24025651
-}
+ "version_code":24025651}
 print("A1_497_MIRROR_OWNER_APPROVAL_MARKER_PASS")
 PY
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show refs/heads/main:.github/scripts/floki-a1-497-release-root.py > "$tmp/mirror-consumer.py"
@@ -124,14 +152,14 @@ echo A1_497_ROOT_CONSUMER_UPDATED
 
 spool_uid=$(stat -c '%u' "$SPOOL")
 spool_gid=$(stat -c '%g' "$SPOOL")
-[[ "$spool_uid" != "0" && "$(stat -c '%a' "$SPOOL")" == "700" ]]
+[[ "$spool_uid" != "0" && "$(stat -c '%a' "$SPOOL")" == 700 ]]
 folder="$SPOOL/a1-$A1_497_VERSION_CODE-$A1_497_APK_SHA256"
 [[ ! -e "$folder" && ! -L "$folder" ]] || {
   echo A1_497_ROOT_SPOOL_CANDIDATE_ALREADY_EXISTS >&2
   exit 6
 }
 install -d -o "$spool_uid" -g "$spool_gid" -m 0700 "$folder"
-install -o "$spool_uid" -g "$spool_gid" -m 0600 "$apk" "$folder/$apk_name"
+install -o "$spool_uid" -g "$spool_gid" -m 0600 "$INTAKE_APK" "$folder/$apk_name"
 install -o "$spool_uid" -g "$spool_gid" -m 0600 "$manifest" "$folder/manifest.json"
 install -o "$spool_uid" -g "$spool_gid" -m 0600 "$provenance" "$folder/BUILD-PROVENANCE.json"
 echo A1_497_EXACT_CANDIDATE_STAGED_FOR_ROOT_IMPORT
@@ -166,7 +194,5 @@ assert d["versionCode"]==24025651
 assert d["apkSha256"]=="6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373"
 print("A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS")
 PY
-systemctl start celikom-android-a1-497.timer
-timer_stopped=0
-systemctl is-active --quiet celikom-android-a1-497.timer
+promotion_succeeded=1
 echo A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED 24025651 6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373
