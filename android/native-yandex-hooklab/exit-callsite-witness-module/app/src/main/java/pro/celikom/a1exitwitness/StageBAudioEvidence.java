@@ -3305,16 +3305,16 @@ final class StageBAudioEvidence {
     private boolean mode0BirthConflicted;
 
 
+    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
+            Object item,Object descriptor,Object[] setter) {
+        return pinA1513IdBOriginalChildCallProof(item,descriptor,setter,null);
+    }
+
     // A1-516: exact same ID-B proof gate, with a reason for each rejected
     // prerequisite. Diagnostics must never turn a failed reference gate into
     // an accepted ID or modify the original Child callback.
     private static void a1513IdBProofReason(String[] result,String reason) {
         if(result!=null&&result.length>0)result[0]=reason;
-    }
-
-    synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
-            Object item,Object descriptor,Object[] setter) {
-        return pinA1513IdBOriginalChildCallProof(item,descriptor,setter,null);
     }
 
     synchronized OriginalChildCallProof pinA1513IdBOriginalChildCallProof(
