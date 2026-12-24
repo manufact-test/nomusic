@@ -499,10 +499,21 @@ jobs:
             "$src/PrivateMediaItemSessionProducerTarget.java" \
             "$src/PrivateA1480CacheKeyFactoryTarget.java"
 
+      - name: Download SHA-256-pinned Temurin 21.0.13 ARM64 JDK from official GitHub release
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/temurin-21.0.13-aarch64.tar.gz"
+          curl --fail --silent --show-error --location --retry 1 --max-time 300 \
+            'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_2.tar.gz' \
+            --output "$archive"
+          echo "8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1  $archive" | sha256sum --check
+
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: jdkfile
           java-version: '21'
+          jdkFile: ${{ runner.temp }}/temurin-21.0.13-aarch64.tar.gz
 
       - uses: actions/setup-node@v4
         with:
