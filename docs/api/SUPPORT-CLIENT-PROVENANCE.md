@@ -1,5 +1,7 @@
 # Support client provenance — shared API
 
+Live readiness24 December2026: shared backend/admin installed and verified; extension0.4.117 delivered privately. Android/Windows client adoption remains for their separate chats. Read docs/handoff/CELIKOM-SUPPORT-CLIENT-ANDROID-WINDOWS-ADOPTION-20261224.md.
+
 POST /api/v1/support, authenticated with the existing user's CELIKOM Bearer session.
 Both kind=general and kind=song add the same TOP-LEVEL field:
 
