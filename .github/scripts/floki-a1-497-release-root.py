@@ -328,8 +328,11 @@ def check_real_github_approval(a, expected_source_commit):
         with opener.open(request,timeout=30) as response:
             require(response.status==200 and response.geturl()==url,
                     "GITHUB_APPROVAL_API_RESPONSE")
-            raw=response.read(32769)
-            require(len(raw)<=32768,"GITHUB_APPROVAL_API_OVERSIZE")
+            # GitHub Compare responses include a bounded files summary and
+            # can exceed 32 KB. Keep the 32 KB cap everywhere else.
+            limit=2_000_000 if path.startswith("/compare/") else 32768
+            raw=response.read(limit+1)
+            require(len(raw)<=limit,"GITHUB_APPROVAL_API_OVERSIZE")
             return json.loads(raw)
     run=github_json("/actions/runs/"+str(run_id))
     require(type(run) is dict
@@ -342,25 +345,24 @@ def check_real_github_approval(a, expected_source_commit):
             and run.get("conclusion") not in ("failure","cancelled")
             and re.fullmatch(r"[a-f0-9]{40}",str(run.get("head_sha",""))) is not None,
             "GITHUB_APPROVAL_SOURCE")
-    pending=[expected_source_commit]
-    visited=set()
-    ancestor=False
-    while pending and len(visited)<512:
-        commit_sha=pending.pop()
-        if commit_sha==BASELINE_SOURCE_COMMIT:
-            ancestor=True
-            break
-        if commit_sha in visited:
-            continue
-        visited.add(commit_sha)
-        commit=github_json("/git/commits/"+commit_sha)
-        require(commit.get("sha")==commit_sha and type(commit.get("parents")) is list,
-                "GITHUB_APPROVAL_COMMIT_GRAPH_INVALID")
-        pending.extend(parent.get("sha") for parent in commit["parents"]
-                       if type(parent) is dict and
-                       re.fullmatch(r"[a-f0-9]{40}",str(parent.get("sha",""))) is not None)
-    require(not pending or ancestor,"GITHUB_APPROVAL_COMMIT_GRAPH_LIMIT")
-    require(ancestor,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
+    # Prove ancestry using GitHub Compare instead of traversing a potentially
+    # very large merge graph on the production server.
+    comparison=github_json(
+        "/compare/"+BASELINE_SOURCE_COMMIT+"..."+expected_source_commit+"?per_page=1")
+    require(type(comparison) is dict,"GITHUB_APPROVAL_COMMIT_COMPARE_INVALID")
+    base_commit=comparison.get("base_commit")
+    merge_base=comparison.get("merge_base_commit")
+    require(type(base_commit) is dict and base_commit.get("sha")==BASELINE_SOURCE_COMMIT
+            and type(merge_base) is dict and merge_base.get("sha")==BASELINE_SOURCE_COMMIT,
+            "GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
+    ahead=comparison.get("ahead_by")
+    behind=comparison.get("behind_by")
+    total=comparison.get("total_commits")
+    require(comparison.get("status")=="ahead"
+            and type(ahead) is int and ahead>0
+            and type(behind) is int and behind==0
+            and type(total) is int and total==ahead,
+            "GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR")
     events=github_json("/actions/runs/"+str(run_id)+"/approvals")
     require(type(events) is list and any(
         item.get("state")=="approved"

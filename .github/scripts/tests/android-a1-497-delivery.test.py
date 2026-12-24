@@ -168,29 +168,32 @@ class A1ReleaseTests(unittest.TestCase):
                    "ota_test_after_promotion":True}
         class Reply:
             status=200
-            def __init__(self,url,body):self.url=url;self.body=body
+            def __init__(self,url,body,limits):self.url=url;self.body=body;self.limits=limits
             def __enter__(self):return self
             def __exit__(self,*args):return False
             def geturl(self):return self.url
-            def read(self,limit):return json.dumps(self.body).encode()[:limit]
+            def read(self,limit):
+                self.limits.append((self.url,limit))
+                return json.dumps(self.body).encode()[:limit]
         class FakeOpener:
-            def __init__(self,approval,request=None,parents=None):
+            def __init__(self,approval,request=None,comparison=None):
                 self.approval=approval
                 self.request=request if request is not None else requested
-                self.parents=parents if parents is not None else [root.BASELINE_SOURCE_COMMIT]
+                self.comparison=comparison if comparison is not None else {
+                    "status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
+                    "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
+                    "merge_base_commit":{"sha":root.BASELINE_SOURCE_COMMIT}}
+                self.limits=[]
             def open(self,request,timeout=0):
                 url=request.full_url
                 if url.endswith("/approvals"):result=self.approval
                 elif url.endswith("/environments/android-stable-production"):result=environment
-                elif "/git/commits/" in url:
-                    commit_sha=url.rsplit("/",1)[1]
-                    parents=self.parents if commit_sha==source_commit else []
-                    result={"sha":commit_sha,"parents":[{"sha":p} for p in parents]}
+                elif "/compare/" in url:result=self.comparison
                 elif "/contents/.github/release/android-a1-497-promotion-request.json?" in url:
                     result={"encoding":"base64","content":base64.b64encode(
                         json.dumps(self.request).encode()).decode()}
                 else:result=run
-                return Reply(url,result)
+                return Reply(url,result,self.limits)
         with patch.dict(os.environ, {"CELIKOM_A1_GH_READ_TOKEN":
                      "test.private-github_actions_token_12345"}):
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals)):
@@ -215,9 +218,26 @@ class A1ReleaseTests(unittest.TestCase):
             with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,old_candidate)):
                 with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVED_APK_NOT_PINNED_TO_RUN"):
                         root.check_real_github_approval(marker,source_commit)
-            with patch.object(root.urllib.request,"build_opener",return_value=FakeOpener(approvals,requested,parents=["f"*40])):
+            valid=FakeOpener(approvals)
+            with patch.object(root.urllib.request,"build_opener",return_value=valid):
+                root.check_real_github_approval(marker,source_commit)
+            compare_limits=[limit for url,limit in valid.limits if "/compare/" in url]
+            self.assertEqual(compare_limits,[2_000_001])
+            self.assertTrue(all(limit==32769 for url,limit in valid.limits if "/compare/" not in url))
+            diverged={"status":"diverged","ahead_by":521,"behind_by":1,"total_commits":522,
+                      "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
+                      "merge_base_commit":{"sha":root.BASELINE_SOURCE_COMMIT}}
+            with patch.object(root.urllib.request,"build_opener",
+                              return_value=FakeOpener(approvals,requested,comparison=diverged)):
                 with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR"):
-                        root.check_real_github_approval(marker,source_commit)
+                    root.check_real_github_approval(marker,source_commit)
+            wrong_merge={"status":"ahead","ahead_by":521,"behind_by":0,"total_commits":521,
+                         "base_commit":{"sha":root.BASELINE_SOURCE_COMMIT},
+                         "merge_base_commit":{"sha":"f"*40}}
+            with patch.object(root.urllib.request,"build_opener",
+                              return_value=FakeOpener(approvals,requested,comparison=wrong_merge)):
+                with self.assertRaisesRegex(RuntimeError,"GITHUB_APPROVAL_BASELINE_NOT_ANCESTOR"):
+                    root.check_real_github_approval(marker,source_commit)
     def test_root_rejects_control_characters_in_github_token(self):
         marker={"version_code":24025626,"sha256":"a"*64,"source_run":50672518214,
                 "approval_run":50684355573,"owner_accepted":True}
