@@ -1,3 +1,13 @@
+## 24.12.2026 — A1-540: CELIKOM 100.22 / 24025650 ПУБЛИЧНО ВЫПУЩЕНА; ЖДАТЬ HONOR 50 TXT
+
+- **PUBLIC STABLE: 100.22 / 24025650.** Точная подписанная UPDATE_EXISTING APK SHA256 `6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69`, размер **72 581 158 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source build commit `97a6efff60b81271378f0eee1fd159234e929757`.
+- **Проверенные SUCCESS:** source 51627954557, signed build 51627954516, independent exact APK verify 51629254796, isolated Floki CI 51629394836, защищённое личное owner approval **51636621556 attempt 1**, [Floki root publication + HTTPS verified + timer active 51638735198](https://github.com/manufact-test/nomusic/actions/runs/51638735198), [safe no-op cleanup 51639361837](https://github.com/manufact-test/nomusic/actions/runs/51639361837).
+- Floki root проверил exact APK, root-only private receipt, 401/200 HTTPS, реальное GitHub deployment approval `manufact-test`/`android-stable-production`, immutable + generic APK, `a1-stable.json` exact SHA и active timer. Cleanup скрипт `main:.github/deploy/floki-maintenance-request.sh` safe no-op `A1_540_10022_ROOT_PUBLICATION_COMPLETE_NO_PENDING_OPERATION`. **Никаких pending root операций.**
+- **Сейчас ждём OTA-приёмку владельцем на HONOR 50:** CELIKOM → Обновления → Проверить обновления → Скачать и установить. После установки прослушать несколько разных песен в «Моей волне» и прислать свежий TXT (требуется `WINDOW_BUILD_VERSION=V24025650`). Ни device install, ни `idb_complete=YES`, ни верность ID-B ещё не проверены на телефоне. Никаких новых сборок без отдельной задачи.
+- **НЕ ТРОГАТЬ:** ID-A (определение, подмена, статусы, кнопки), audio/Exo/Media3/decoder, MAIN/GOLD 24025620, FileInfo signer, backend/admin, Floki, OTA, Windows, first-install A1-514. ID-B только read-only диагностика. Текущий handoff: [A1-540 PUBLISHED / WAIT HONOR 50](CELIKOM-A1-540-10022-PUBLISHED-OTA-READY-IDB-HONOR50-HANDOFF-20261224.md); предыдущий A1-540 owner approved / pending root doc исторический и более не отражает текущий статус.
+
+---
+
 ## 24.12.2026 — A1-537: ЕДИНЫЙ ID-B SOURCE-ONLY FIX ГОТОВ; ЖДАТЬ РЕШЕНИЯ ВЛАДЕЛЬЦА ПЕРЕД OTA
 
 - **PUBLIC STABLE НЕ МЕНЯЛСЯ: CELIKOM 100.21 / versionCode `24025649`.** Нет нового APK, релиза, owner approval, Floki или OTA. **Не публиковать, не начинать выпуск без отдельной команды владельца.**

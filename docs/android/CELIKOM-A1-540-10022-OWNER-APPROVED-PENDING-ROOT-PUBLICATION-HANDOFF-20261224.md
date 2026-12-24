@@ -1,3 +1,5 @@
+> **ИСТОРИЧЕСКИЙ ДОКУМЕНТ (написан до выпуска).** CELIKOM 100.22 уже опубликована, Floki root 51638735198 SUCCESS, cleanup 51639361837 SUCCESS. Актуальная инструкция: [A1-540 PUBLISHED / HONOR 50](CELIKOM-A1-540-10022-PUBLISHED-OTA-READY-IDB-HONOR50-HANDOFF-20261224.md).
+
 # CELIKOM A1-540 — 100.22 APPROVED, НЕ ОПУБЛИКОВАНО: STOP BEFORE ROOT PUBLICATION
 
 **24.12.2026. Truthful current status:** GitHub protected owner approval **SUCCESS**. **Floki root publication NOT executed in this session.** Do not tell owner that OTA 100.22 is live. Current last confirmed public release is **100.21 / 24025649**; verify public HTTPS feed before claiming otherwise.
