@@ -1,3 +1,13 @@
+## 24.12.2026 — A1-542: 100.22 HONOR 50 TXT проанализирован; SOURCE-ONLY код ID-B обновлён, APK НЕ выпускать
+
+- Реальная диагностика `CELIKOM-A1-Diagnostics-1798136456461.txt` содержит `WINDOW_BUILD_VERSION=V24025650` — 100.22 запущена на HONOR 50. 102 ID-B чтения, 16 выбранных кадров, 16 Factory отказов, **0 полных ID-B**. Из original Track читаются ID/title/album, но 16 Artist invalid; `u24` typed CC2$a field missing. Три title mismatch требуют manual proof, не означают гарантированное смещение.
+- Единый A1-542 read-only SOURCE-ONLY пакет коммитов: `53b3103350292a7aa66f217b0d9c0d0d9fc9e468` → `67fc8a82b062fe776639ca95d0f0eac80a665f59` → `a8237fc28bdd3768e4c45daf2d4c34f3ed8e4ef0`. Только `A1530IdBSessionAudit.java`, его JVM test и ID-B участок `StageBAudioEvidence.java`. Strict concrete/inherited Factory proof, signed artist subclasses, issuer fail-closed, A1-542 additional observation of source-vs-display lag. **Никакой интеграции ID-B в ID-A/admin/UI.**
+- [Source-only CI 51644119553](https://github.com/manufact-test/nomusic/actions/runs/51644119553) SUCCESS. [Private validate 51644119534](https://github.com/manufact-test/nomusic/actions/runs/51644119534) SUCCESS, **build SKIPPED**. [Pinned signed-source Android compile 51644119570](https://github.com/manufact-test/nomusic/actions/runs/51644119570) проверить по фактическому итоговому статусу — при записи был ещё в работе.
+- **PUBLIC STABLE неизменён: CELIKOM 100.22 / 24025650**, approved SHA `6b9e838be65dd88ae11a14beefc7da52b6da4e1466ab2026c29bde444866bb69`. Нового APK, сборки, продвижения, одобрения, Floki/OTA нет. Код не считать подтверждённым на телефоне. Следующий этап **только по отдельному разрешению владельца на выпуск**, предварительно показать результаты.
+- Жёсткие запреты: ID-A, определение/подмена, UI-кнопки/статусы, аудиоядро, MAIN/GOLD, FileInfo production, Windows, сайт/сервер/API/админка, Floki, OTA и A1-514 не трогать. Подробный документ: [A1-542 SOURCE-ONLY HANDOFF](CELIKOM-A1-542-10022-HONOR50-IDB-FORENSIC-SOURCE-ONLY-READY-WAIT-OWNER-20261224.md).
+
+---
+
 ## 24.12.2026 — A1-541: ВЛАДЕЛЕЦ ПОДТВЕРДИЛ ПОЛУЧЕНИЕ OTA 100.22 НА HONOR 50; ЖДАТЬ TXT
 
 **НОВЫЙ СТАТУС, БЕЗ ИНТЕРПРЕТАЦИЙ:** владелец написал «Да, вижу новая версия пришла. Всё хорошо». Это **доказывает только, что обновление CELIKOM 100.22 предложено устройству HONOR 50**. Владелец **НЕ подтвердил установку** 100.22, запуск приложения после установки, корректность ID-B или диагностический результат. Предыдущий серверный root release и cleanup SUCCESS; повторно выполнять релиз нельзя.
