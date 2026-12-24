@@ -3,6 +3,7 @@
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-530 build-only trigger: 100.19 ID-B exact Source parent witness; UPDATE_EXISTING only; no first-install path.
 # A1-530 owner authorized signed 100.19 UPDATE_EXISTING diagnostic candidate on 24.12.2026.
+# A1-530 build release trigger after source-only 51587002208 SUCCESS and validation 51587002313 SUCCESS.
 name: CELIKOM A1-530 private 100.19 ID-B diagnostic builder (UPDATE_EXISTING only)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025647'
