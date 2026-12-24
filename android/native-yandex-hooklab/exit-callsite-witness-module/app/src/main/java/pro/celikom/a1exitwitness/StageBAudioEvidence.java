@@ -3353,10 +3353,18 @@ final class StageBAudioEvidence {
         }
         String idbAlbumBridge=sourceBatchTrace.sourceSetterAlbumBridgeForA1513IdB(
             epoch,track,source,wrapper,descriptor,linkAlbum,creator[2],wrapper,albumOrToken);
-        if(!"A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(idbAlbumBridge)) {
+        boolean exactSameCtor="A1513_IDB_EXACT_SUCCESSFUL_SETTER_ALBUM".equals(idbAlbumBridge);
+        boolean exactDistinctCtor="A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR"
+            .equals(idbAlbumBridge);
+        if(!exactSameCtor&&!exactDistinctCtor) {
             a1513IdBProofReason(reason,idbAlbumBridge);return null;
         }
-        a1513IdBProofReason(reason,"EXACT_IDB_CHILD_CALL_PROOF");
+        // A distinct ctor wrapper permits a provisional ID-B-only child
+        // witness, NOT audio admission or an ID-B result. At selected Period
+        // read the resolver must still prove every Factory/DataSource reference.
+        a1513IdBProofReason(reason,exactDistinctCtor
+            ?"PROVISIONAL_IDB_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR"
+            :"EXACT_IDB_CHILD_CALL_PROOF");
         return new OriginalChildCallProof(item,wrapper,track,albumOrToken,source,descriptor,epoch);
     }
 
