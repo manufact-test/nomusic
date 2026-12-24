@@ -94,4 +94,45 @@ for cmd in getfacl setfacl runuser php; do if command -v "$cmd" >/dev/null; then
 MIRROR=/home/celikom-mirror/github-mirror.git
 SOURCE=1e7d3a20ca6a74b46cd1865d89e5912e5d0e45ad
 if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" cat-file -e "$SOURCE^{commit}"; then echo A1_497_SITE_SOURCE_PRESENT; else echo A1_497_SITE_SOURCE_MISSING; fi
-if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220; then echo A1_497_SITE_SOURCE_TRUSTED; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
+if git -c safe.directory="$MIRROR" --git-dir="$MIRROR" merge-base --is-ancestor "$SOURCE" refs/heads/feature/android-main-update-center-20261220; then echo A1_497_SITE_SOURCE_TRUSTED
+
+echo A1_542_ROOT_POST_APPROVAL_AUDIT
+id
+MIRROR=/home/celikom-mirror/github-mirror.git
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse refs/heads/main | sed 's/^/A1_542_MIRROR_MAIN_SHA=/'
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show 'refs/heads/main:.github/release/android-a1-customer-stable.json' | python3 -c 'import json,sys; d=json.load(sys.stdin); a=d.get("approved"); print("A1_542_MIRROR_APPROVAL", "null" if a is None else json.dumps(a,sort_keys=True))'
+git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show 'refs/heads/main:.github/scripts/floki-a1-497-release-root.py' | sha256sum | awk '{print "A1_542_GITHUB_ROOT_SCRIPT_SHA256="$1}'
+sha256sum /usr/local/lib/celikom-android-a1/consumer.py | awk '{print "A1_542_INSTALLED_ROOT_SCRIPT_SHA256="$1}'
+for unit in celikom-android-a1-497.timer celikom-android-a1-497.service; do
+  systemctl show "$unit" -p Id -p ActiveState -p Result -p ExecMainStatus -p ExecMainStartTimestamp -p ExecMainExitTimestamp --no-pager
+done
+echo A1_542_ROOT_SPOOL_MEMBERS
+find /srv/celikom/ci-runner/runner/celikom-a1-497-spool -mindepth 1 -maxdepth 2 -printf 'A1_542_ROOT_SPOOL %p owner=%u:%g mode=%m size=%s\\n' 2>/dev/null | sort
+candidate=24025651-6fbd493ab7ed8f8593f4ea8142667108933112f07497b1a4e16c54e14a4bc373
+for p in \
+  "/srv/celikom-releases/private/android-a1/versions/$candidate.apk" \
+  "/srv/celikom-releases/private/android-a1/manifest-$candidate.json" \
+  "/srv/celikom-releases/private/android-a1/source-$candidate.json" \
+  "/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/a1-$candidate.json" \
+  "/srv/celikom-releases/public/android-a1-stable/versions/$candidate.apk" \
+  "/srv/celikom-releases/public/android-a1-stable/a1-stable.json" \
+  "/srv/celikom-releases/public/android-a1-stable/accepted.json"; do
+  if test -f "$p" && test ! -L "$p"; then
+    stat -c 'A1_542_RELEASE_FILE %n owner=%u:%g mode=%a size=%s' "$p"
+    case "$p" in *.apk) sha256sum "$p" | awk '{print "A1_542_RELEASE_APK_SHA256="$1}';; esac
+    case "$p" in *manifest-*.json|*source-*.json|*a1-stable.json|*accepted.json|*a1-24025651-*.json)
+      python3 - "$p" <<'PYJSON'
+import json,sys
+d=json.load(open(sys.argv[1]))
+for k in ("versionCode","versionName","apkSha256","source_run","sourceRun","source_commit","sha256","https_verified","owner_accepted","approval_run"):
+    if k in d: print("A1_542_RELEASE_FIELD",k,d[k])
+PYJSON
+      ;;
+    esac
+  else
+    echo "A1_542_RELEASE_FILE_MISSING $p"
+  fi
+done
+echo A1_542_ROOT_CONSUMER_JOURNAL
+journalctl -u celikom-android-a1-497.service --no-pager -n 35 2>/dev/null | tail -35
+echo A1_542_ROOT_POST_APPROVAL_AUDIT_DONE; else echo A1_497_SITE_SOURCE_NOT_TRUSTED; fi
