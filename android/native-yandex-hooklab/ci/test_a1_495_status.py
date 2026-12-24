@@ -248,7 +248,7 @@ label="TCA constructor candidate call")
                                     String idbChildBirthStatus=STAGE_B_AUDIO.recordA1513IdBChildBirth(
                                         originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),idbOriginalFactory,setter,
-                                        idbSignedChildCallProof);
+                                        idbSignedChildCallProof,chain.getArg(0),chain.getArg(3));
                                     emitA1513IdBDiagnostic("A1_513_IDB_CHILD_BIRTH",
                                         "status="+safeDiagnosticToken(idbChildBirthStatus)
                                         +";child_token="+currentPeriodObjectToken(originalChild)
