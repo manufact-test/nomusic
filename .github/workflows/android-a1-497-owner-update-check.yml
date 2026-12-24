@@ -1,4 +1,4 @@
-name: CELIKOM A1-542 ID-B source/JVM checks for 100.23 (no APK)
+name: CELIKOM A1-542 ID-B 100.23 source-only checks (no APK)
 on:
   push:
     branches:
