@@ -184,8 +184,7 @@ class A1ReleaseTests(unittest.TestCase):
     def test_installer_embedded_python_syntax(self):
         import subprocess
         installer=(ROOT/"floki-a1-497-install.sh").read_text()
-        for start,end in (("python3 - <<'PYOWNER'", "\nPYOWNER"),
-                          ("python3 - \"$REAL\" <<'PY'", "\nPY")):
+        for start,end in (("python3 - \"$REAL\" <<'PY'", "\nPY"),):
             self.assertEqual(installer.count(start),1)
             embedded=installer.split(start,1)[1].split(end,1)[0]
             compile(embedded,"floki installer embedded Python","exec")
@@ -193,11 +192,12 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
     def test_no_windows_or_legacy_nginx_mutation(self):
         installer=(ROOT/"floki-a1-497-install.sh").read_text()
-        self.assertIn("A1-497 ISOLATED OWNER AND STABLE ROUTES",installer)
+        self.assertIn("A1-497 STABLE ROUTES",installer)
         self.assertIn("auth_basic off;",installer)
-        self.assertIn("auth_basic_user_file",installer)
-        self.assertEqual(installer.count('auth_basic "CELIKOM Android manual owner APK";'),2)
-        self.assertEqual(installer.count("auth_basic_user_file /etc/nginx/celikom-a1-owner.htpasswd;"),2)
+        self.assertNotIn("a1-owner",installer)
+        self.assertNotIn("celikom-a1-owner",installer)
+        self.assertNotIn("owner-downloads",installer)
+        self.assertNotIn("PYOWNER",installer)
         self.assertIn("A1_497_UNAPPROVED_STABLE_FEED_VISIBLE",installer)
         self.assertIn("location = /downloads/windows/CELIKOM-Windows-latest.exe",installer)
         self.assertNotIn("location = /updates/android/a1-owner.json {",installer)
