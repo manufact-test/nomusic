@@ -38,15 +38,15 @@ jobs:
           python3 - <<'PY'
           import base64,json,os,re,subprocess,urllib.request
           p=json.load(open('source/.github/release/android-a1-497-root-promotion-request.json',encoding='utf-8'))
-          expected={
-            'schema':1,'channel':'stable','version_code':24025657,
-            'sha256':'37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4',
-            'build_run':51783857826,'verify_run':51784879538,
-            'source_commit':'b08750b9fc09c3b93da5795b337fcb9ff40041cb',
-            'approval_run':51786300520,
-            'main_commit':'00841b26937ceb83b1484109325253759b613b03'
-          }
-          assert p==expected,'ROOT_PROMOTION_REQUEST_MISMATCH'
+          required={'schema','channel','version_code','sha256','build_run','verify_run','source_commit','approval_run','main_commit'}
+          assert type(p) is dict and set(p)==required,'ROOT_PROMOTION_REQUEST_FIELDS'
+          assert p['schema']==1 and p['channel']=='stable','ROOT_PROMOTION_REQUEST_SCHEMA'
+          assert type(p['version_code']) is int and 24025637<=p['version_code']<=24025799,'ROOT_PROMOTION_VERSION_RANGE'
+          assert type(p['sha256']) is str and re.fullmatch(r'[0-9a-f]{64}',p['sha256']),'ROOT_PROMOTION_SHA'
+          for key in ('build_run','verify_run','approval_run'):
+            assert type(p[key]) is int and p[key]>0,'ROOT_PROMOTION_RUN_ID'
+          assert type(p['source_commit']) is str and re.fullmatch(r'[0-9a-f]{40}',p['source_commit']),'ROOT_PROMOTION_SOURCE_COMMIT'
+          assert type(p['main_commit']) is str and re.fullmatch(r'[0-9a-f]{40}',p['main_commit']),'ROOT_PROMOTION_MAIN_COMMIT'
           main=subprocess.check_output(['git','-C','main-source','rev-parse','HEAD'],text=True).strip()
           assert main==p['main_commit'],'MAIN_ROOT_SOURCE_MOVED'
           a='source/.github/scripts/floki-a1-497-release-root.py'
@@ -109,13 +109,13 @@ jobs:
           bash -n .github/scripts/floki-a1-497-root-promote.sh
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025657-update-center-owner-test-private
+          name: celikom-a1-497-${{ steps.request.outputs.version_code }}-update-center-owner-test-private
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025657-exact-unpublished-ota-metadata
+          name: celikom-a1-497-${{ steps.request.outputs.version_code }}-exact-unpublished-ota-metadata
           path: ${{ runner.temp }}/a1-497-verify
           run-id: ${{ steps.request.outputs.verify_run }}
           github-token: ${{ github.token }}
