@@ -47,6 +47,13 @@ The fail-closed join must remain fail-closed. Do not promote IDs by title/artist
 - If the generated field target is unavailable, the value is non-numeric, the issuer differs, or the same issuer ID is already bound to another Track reference, ID-B remains fail-closed.
 - The same exact Track-field check runs both when the FileInfo request arrives and when a later selected Period is observed, so a prefetch can be reconciled to its Track without a time-window or adjacent-song guess.
 
+## Private owner candidate 100.30 / 24025658
+
+- Public rollback baseline is CELIKOM 100.29 / versionCode 24025657. The next candidate is 100.30 / 24025658; 24025657 must never be reused because it is already public.
+- The standard owner-signed build remains `UPDATE_EXISTING` only. It must not enable fresh install, touch ID-A/audio, or publish a customer update by itself.
+- The owner build re-runs the signed-XAPK Track-field provenance generator before Gradle compilation, requires exactly one available field target, checks that `PrivateFileInfoTrackIdSourceTarget` is present in the compiled module DEX, then removes the generated source file.
+- The 100.30 candidate must pass the full A1-497 protected-scope prebuild gate, independent APK signature/hash verification, and the isolated Floki owner stage. Stop at the `android-stable-production` GitHub approval gate; no approval or publication is performed by the build step.
+
 ## Next verification
 
 1. Confirm the generated accessor is available and the field candidate count is exactly one.
