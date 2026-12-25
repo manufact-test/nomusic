@@ -1,10 +1,10 @@
 {
-    "schema": 3,
-    "channel": "stable",
-    "version_code": 24025659,
-    "sha256": "309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529",
-    "build_run": 51817757913,
-    "verify_run": 51819513014,
-    "source_commit": "7ffaa64f048ed3b9f5fa6c4623a229e9d064a568",
-    "publish": true
+  "schema": 3,
+  "channel": "stable",
+  "version_code": 24025659,
+  "sha256": "309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529",
+  "build_run": 51817757913,
+  "verify_run": 51819513014,
+  "source_commit": "7ffaa64f048ed3b9f5fa6c4623a229e9d064a568",
+  "publish": true
 }
