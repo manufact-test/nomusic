@@ -143,6 +143,9 @@ final class A1513IdBReadOnlyWitness {
   return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
  }
  synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
+  static boolean isExactSameTrackIssuerEvidence(String status){
+   return status!=null&&status.startsWith("EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE");
+  }
   private String issuerStatus(String id,Object exactTrack){
    if(exactTrack!=null){
     boolean found=false;String trackId=null;

@@ -8,6 +8,12 @@ public final class A1513IdBReadOnlyWitnessTest {
   A1513IdBReadOnlyWitness.Resolution r(Object p,Object s,Object t,Object wr,Object a,Object item,long e,String id,long b){return w.resolve(p,s,t,wr,a,item,e,id,b);}
  }
  public static void main(String[] args){
+  v(A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
+      "EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE;TRACK_FIELD_BIND=ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT"),
+      "decorated exact same-Track issuer status accepted");
+  v(!A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
+      "ISSUER_EVIDENCE_TRACK_ID_MISMATCH;TRACK_FIELD_BIND=ISSUER_EVIDENCE_CONFLICT_SAME_TRACK"),
+      "mismatched issuer status rejected");
   F f=new F();f.w.recordProducerItem(f.selected,1,44);A1513IdBReadOnlyWitness.Resolution x=f.r(f.period,f.source,f.track,f.wrapper,f.album,f.selected,f.epoch,"123456789",f.born);
   v("EXACT".equals(x.status)&&x.issuerExact&&x.producerExact,"exact");v(x.child.parentItem==f.parent&&x.child.derivedItem==f.selected&&x.prepared.dataSource==f.ds,"refs");
   F sibling=new F();v("SELECTED_ITEM_NOT_EXACT_CHILD_OF_SOURCE".equals(sibling.r(sibling.period,sibling.source,sibling.track,sibling.wrapper,sibling.album,new Object(),sibling.epoch,"123456789",sibling.born).status),"sibling");
