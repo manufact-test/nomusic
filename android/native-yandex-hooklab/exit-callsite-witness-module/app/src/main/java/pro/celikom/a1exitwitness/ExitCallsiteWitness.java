@@ -369,22 +369,32 @@ public final class ExitCallsiteWitness extends XposedModule {
             a1_512IdbBindAttempts++;
         }
         long now=android.os.SystemClock.elapsedRealtime();
-        String trackBoundIssuerId=STAGE_B_AUDIO.exactA1513IdBIssuerIdForTrack(identity.track);
-        String fileInfoStatus=trackBoundIssuerId==null?"NO_EXACT_TRACK_BOUND_ISSUER":
-            identity.creatorKey.equals(trackBoundIssuerId)
-                ?"EXACT_TRACK_BOUND_MATCH":"TRACK_BOUND_ISSUER_ID_MISMATCH";
+        StageBAudioEvidence.A1513IdBMediaItemIdentity resolution=
+            STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(period,source,witness[2],identity);
+        String issuerEvidenceStatus=resolution==null?"IDB_CLASSIFICATION_UNAVAILABLE":
+            resolution.issuerEvidenceStatus;
+        boolean exactTrackBoundIssuer=resolution!=null
+            &&"EXACT".equals(resolution.status)
+            &&resolution.issuerEvidenceExact
+            &&"EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE".equals(issuerEvidenceStatus);
+        String fileInfoStatus=exactTrackBoundIssuer?"EXACT_TRACK_BOUND_MATCH":
+            "TRACK_BOUND_ISSUER_ID_MISMATCH".equals(issuerEvidenceStatus)
+                ?"TRACK_BOUND_ISSUER_ID_MISMATCH":"NO_EXACT_TRACK_BOUND_ISSUER";
+        String fileInfoId=exactTrackBoundIssuer?identity.creatorKey:null;
         String candidateContext=a1512IssuerCandidateContext(identity.creatorKey,now);
         String candidateLine="event=A1_548_IDB_CANDIDATE_CONTEXT"
             +";build="+A1_548_IDB_BUILD
             +";creator_key="+publicTrackIdDiagnosticText(identity.creatorKey)
-            +";track_bound_issuer_id="+publicTrackIdDiagnosticText(trackBoundIssuerId)
+            +";classification_status="+safeDiagnosticToken(resolution==null?"NONE":resolution.status)
+            +";issuer_evidence_status="+safeDiagnosticToken(issuerEvidenceStatus)
+            +";issuer_evidence_exact="+(exactTrackBoundIssuer?"YES":"NO")
             +";track_bound_status="+safeDiagnosticToken(fileInfoStatus)
             +";"+candidateContext
             +";proof=UNBOUND_CANDIDATES_NEVER_AUTHORIZE_IDB";
         archiveA1512CriticalEvent(candidateLine);
         Log.i(TAG,candidateLine);
         appendLocalDiagnosticEvent(candidateLine);
-        if(!"EXACT_TRACK_BOUND_MATCH".equals(fileInfoStatus)) {
+        if(!exactTrackBoundIssuer) {
             synchronized(A1_512_IDB_JOIN_LOCK) { a1_512IdbBindRejected++; }
             if("TRACK_BOUND_ISSUER_ID_MISMATCH".equals(fileInfoStatus)) {
                 synchronized(A1_512_ISSUER_CANDIDATE_LOCK) { a1_512IssuerKeyMismatches++; }
@@ -392,7 +402,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             return "NO_EXACT_TRACK_BOUND_FILEINFO_ISSUER";
         }
         return recordA1512IdBJoin(period,source,identity,witness[2],identity.creatorKey,
-            fileInfoStatus,trackBoundIssuerId);
+            fileInfoStatus,fileInfoId);
     }
 
     private static String reconcileA1512LateIdBForLiveCurrentSource() {
@@ -8946,9 +8956,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 +";parent_item_token="+currentPeriodObjectToken(chain.getArg(2))
                                                 +";descriptor_token="+currentPeriodObjectToken(chain.getArg(1))
                                                 +";child_token="+currentPeriodObjectToken(derivedChildOf6)
-                                                +";creator_wrapper_token="+currentPeriodObjectToken(idbChildCreatorWrapper)
-                                                +";creator_birth_status="+safeDiagnosticToken(
-                                                    STAGE_B_AUDIO.diagnoseA1513IdBFlowCreatorBirth(idbChildCreatorWrapper)));
+                                                +";creator_wrapper_token="+currentPeriodObjectToken(idbChildCreatorWrapper));
                                 if(!sameEpoch)
                                     join="ORIGINAL_SETTER_GENERATION_CHANGED_DURING_CHILD";
                                 else if(!(setter[4] instanceof Long)
