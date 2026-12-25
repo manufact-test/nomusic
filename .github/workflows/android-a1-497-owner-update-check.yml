@@ -83,8 +83,9 @@ on:
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+# Write permission is required only to read the pinned private draft XAPK asset; this workflow performs no repository or release writes.
 permissions:
-  contents: read
+  contents: write
 jobs:
   source:
     runs-on: ubuntu-latest
