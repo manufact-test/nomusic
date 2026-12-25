@@ -278,7 +278,10 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
             'fileinfo_issuer_status=',
             'fileinfo_issuer_id=',
             'String fileInfoId=exactTrackBoundIssuer?resolution.issuerId:null;',
-            'return "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;',
+            '"IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;',
+            '"IDB_CONFIRMED_SIGNED_ORIGINAL_SOURCE_NO_FILEINFO"',
+            '"EXACT_SOURCE_TRACK_NO_FILEINFO".equals(fileInfoStatus)',
+            '"EXACT_SOURCE_TRACK_ONLY".equals(resolution.status)',
         ):
             self.assertIn(needle,WITNESS,needle)
         for needle in (
@@ -323,7 +326,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertLessEqual(len("INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
         self.assertGreater(len(prefix+"INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE"),64)
 
-    def test_a1_558_next_stable_candidate_version_is_monotonic(self):
+    def test_a1_560_private_candidate_version_is_monotonic(self):
         self.assertIn("CELIKOM_A1_SOURCE_VERSION_CODE: '24025661'",OWNER_WORKFLOW)
         self.assertIn('int(version_code) > 24025660',OWNER_WORKFLOW)
         self.assertIn('A1-560',OWNER_WORKFLOW)
