@@ -57,29 +57,29 @@ public final class A1513IdBReadOnlyWitnessTest {
       dWrapper,dAlbum,dSelected,21L,"123456789",300000L).status),
       "deferred datasource conflict remains fail closed");
     F trackBound = new F();
-  check("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
+  v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
       trackBound.w.recordIssuerEvidence("123456789",100025L,trackBound.track)),"exact Track reference stores issuer evidence");
   A1513IdBReadOnlyWitness.Resolution longLived=trackBound.w.resolve(trackBound.period,trackBound.source,
       trackBound.track,trackBound.wrapper,trackBound.album,trackBound.selected,trackBound.epoch,"123456789",1L);
-  check("EXACT".equals(longLived.status)
+  v("EXACT".equals(longLived.status)
       && "EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE".equals(longLived.issuerStatus),
       "same Track reference survives prefetch-to-selection delay");
-  check("123456789".equals(trackBound.w.exactIssuerIdForTrack(trackBound.track)),
+  v("123456789".equals(trackBound.w.exactIssuerIdForTrack(trackBound.track)),
       "exact Track issuer ID available for ID-B-only setter binding");
-  check(trackBound.w.exactIssuerIdForTrack(new Object())==null,
+  v(trackBound.w.exactIssuerIdForTrack(new Object())==null,
       "different Track reference cannot reuse issuer evidence");
-  check("NO_EXACT_ISSUER_EVIDENCE".equals(trackBound.w.resolve(trackBound.period,trackBound.source,
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(trackBound.w.resolve(trackBound.period,trackBound.source,
       trackBound.track,trackBound.wrapper,trackBound.album,trackBound.selected,trackBound.epoch,"987654321",1L).status),
       "different issuer ID on same Track is rejected");
   F trackConflict = new F();
-  check("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
+  v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
       trackConflict.w.recordIssuerEvidence("123456789",100025L,trackConflict.track)),"first Track-bound issuer stored");
-  check("ISSUER_EVIDENCE_CONFLICT_SAME_TRACK".equals(
+  v("ISSUER_EVIDENCE_CONFLICT_SAME_TRACK".equals(
       trackConflict.w.recordIssuerEvidence("987654321",100026L,trackConflict.track)),
       "conflicting issuer IDs on same Track are rejected");
-  check(trackConflict.w.exactIssuerIdForTrack(trackConflict.track)==null,
+  v(trackConflict.w.exactIssuerIdForTrack(trackConflict.track)==null,
       "conflicted Track has no exact ID-B setter candidate");
-  check(trackConflict.w.summary().contains("issuer_track_conflicts=1"),
+  v(trackConflict.w.summary().contains("issuer_track_conflicts=1"),
       "summary exposes Track-reference conflicts");
 System.out.println("A1-513/A1-516 ID-B read-only witness tests PASS");
  }
