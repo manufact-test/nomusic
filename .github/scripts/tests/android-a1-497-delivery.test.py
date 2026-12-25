@@ -211,6 +211,26 @@ class A1ReleaseTests(unittest.TestCase):
             apk.write_bytes(b"Y"*1048576)
             with self.assertRaisesRegex(ValueError,"SIGNED_APK_HASH"):
                 spool.stage(apk,man,proof,sp)
+    def test_spool_capacity_matches_root_consumer_hard_limit(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)
+            sp=base/"spool"
+            sp.mkdir(mode=0o700)
+            for i in range(15):
+                (sp/f"a1-24025626-{i+1:064x}").mkdir(mode=0o700)
+            m,p=fixture()
+            apk=base/p["apk"]
+            apk.write_bytes(b"X"*1048576)
+            digest=hashlib.sha256(apk.read_bytes()).hexdigest()
+            p["apk_sha256"]=digest;m["apkSha256"]=digest
+            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025626-{digest}.apk'
+            man=base/"manifest.json";proof=base/"BUILD-PROVENANCE.json"
+            man.write_text(json.dumps(m));proof.write_text(json.dumps(p))
+            spool.stage(apk,man,proof,sp)
+            self.assertEqual(len(list(sp.iterdir())),16)
+        root_source=(ROOT/"floki-a1-497-release-root.py").read_text()
+        self.assertIn('require(len(folders)<=16,"SPOOL_TOO_MANY")',root_source)
+
     def test_installer_embedded_python_syntax(self):
         import subprocess
         installer=(ROOT/"floki-a1-497-install.sh").read_text()
