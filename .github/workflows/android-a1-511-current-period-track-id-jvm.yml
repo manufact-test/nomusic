@@ -1,4 +1,4 @@
-name: CELIKOM A1-560 ID-B same-read derived-child resolution and owner prebuild gates (no APK)
+name: CELIKOM A1-561 ID-B same-read derived-child resolution and owner prebuild gates (no APK)
 
 on:
   push:
@@ -220,11 +220,11 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest
 
-      - name: A1-560 functional ID-B fix full-scope prebuild gate (no APK)
+      - name: A1-561 functional ID-B fix full-scope prebuild gate (no APK)
         shell: bash
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025661'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025662'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: |
           set -euo pipefail
