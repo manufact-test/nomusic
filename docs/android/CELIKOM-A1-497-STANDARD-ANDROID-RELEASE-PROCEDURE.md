@@ -103,13 +103,16 @@
 4. Проверить, что `.github/deploy/floki-maintenance-request.sh` — безопасный no-op, а owner-approved marker сохранён и соответствует опубликованной версии.
 5. Не повторять owner approval и не пересобирать APK, если точные owner approval/build/verify/root runs уже SUCCESS.
 
-### 8. Документы и реальная OTA-приёмка
+### 8. Документы и post-release device acceptance
 
-1. Обновить APK ledger, `NEXT-CHAT.md`, текущий release handoff и этот документ при необходимости.
-2. Не объявлять телефон обновлённым только потому, что Stable опубликован.
-3. Владелец устанавливает обновление на существующий HONOR 50 только через CELIKOM → Обновления → Проверить обновления → Скачать и установить.
-4. Не предлагать ручную установку APK, uninstall или очистку данных.
-5. После установки получить свежую диагностику, установить фактический versionCode и проверить заявленное поведение. До этого статус — **PUBLIC STABLE / DEVICE OTA ACCEPTANCE PENDING**.
+1. Обновить APK ledger, `NEXT-CHAT.md`, текущий A1-547 handoff и эту процедуру после каждого подтверждённого этапа.
+2. **Для 100.27 установка на HONOR 50 уже подтверждена владельцем. Не просить повторную OTA-установку.**
+3. Следующий ожидаемый артефакт — свежий диагностический TXT с `WINDOW_BUILD_VERSION=V24025655`. Пока его нет, статус: **PUBLIC STABLE + OTA INSTALLED / ID-B RUNTIME DIAGNOSTIC PENDING**.
+4. После получения TXT сначала проверить версию/сессию, затем провести read-only анализ ID-B exact-track evidence и A1-547 post-return Child proof. Не объявлять ID-B успешным только по факту наличия ID или заполненных полей.
+5. Не делать code changes, build, version bump или release в рамках диагностического этапа. После отчёта показать владельцу доказанные факты, пробелы и конкретный план. Изменения разрешены только после отдельного явного согласия владельца.
+6. Для будущего отдельного выпуска применять этапы 1–7 выше без сокращений: source/JVM → owner-signed build → independent exact APK verify → isolated Floki stage → owner approval → exact no-rebuild root promotion → HTTPS verification/cleanup. Не повторять approval/build/root promotion уже завершённого релиза.
+7. Не предлагать ручную установку APK, uninstall или очистку данных; следующий device test определяется только после анализа текущего TXT и отдельного согласования.
+
 
 ## Последний подтверждённый выпуск — CELIKOM 100.23 / 24025651 (24.12.2026)
 
