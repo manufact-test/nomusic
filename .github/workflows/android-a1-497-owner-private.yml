@@ -227,7 +227,7 @@ jobs:
             "$ci/a1_private_player_period_current_target.py" \
             "$ci/a1_private_current_mediaitem_source_target.py" \
             "$ci/a1_private_original_child_item_field_witness.py" \
-            "$ci/a1_private_mediasession_mediaitem_edge_target.py"
+            "$ci/a1_private_mediasession_mediaitem_edge_target.py" \
             "$ci/a1_private_track_id_api_provenance.py"
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
