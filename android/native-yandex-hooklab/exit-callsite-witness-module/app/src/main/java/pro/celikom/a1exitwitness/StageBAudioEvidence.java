@@ -1140,6 +1140,102 @@ final class StageBAudioEvidence {
             &&(exactFileInfo||exactSignedSourceWithoutFileInfo);
     }
 
+
+    /**
+     * A1-562 independent ID-B evidence for the *actually read* current Source.
+     * This is not a MediaItem/FileInfo resolution and never enters ID-A.
+     */
+    static final class A1562SourceReadProof {
+        final String status,id,signedStatus;
+        final Object source,wrapper,track,album,dataSource;
+        final long epoch;
+        A1562SourceReadProof(String status,String id,String signedStatus,
+                Object source,Object wrapper,Object track,Object album,Object dataSource,long epoch) {
+            this.status=status;this.id=id;this.signedStatus=signedStatus;
+            this.source=source;this.wrapper=wrapper;this.track=track;
+            this.album=album;this.dataSource=dataSource;this.epoch=epoch;
+        }
+    }
+
+    private static A1562SourceReadProof a1562Rejected(String reason) {
+        return new A1562SourceReadProof(reason,null,"NOT_CONFIRMED",
+            null,null,null,null,null,-1L);
+    }
+
+    synchronized A1562SourceReadProof inspectA1562SignedCurrentSourceRead(
+            Object source,Object wrapper,Object track,Object album,Object justReadDataSource,
+            long ownerEpoch,String ownerSetterId) {
+        if(source==null||wrapper==null||track==null||album==null
+                ||justReadDataSource==null||ownerEpoch<0L)
+            return a1562Rejected("SOURCE_READ_INPUT_INCOMPLETE");
+        CurrentPeriodSourceTrackId current=inspectCurrentPeriodSourceTrackId(source);
+        if(current==null||!("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(current.status)
+                ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(current.status)))
+            return a1562Rejected("SOURCE_CREATOR_OR_SETTER_UNPROVEN");
+        if(current.source!=source||current.wrapper!=wrapper||current.track!=track
+                ||current.album!=album||current.setterEpoch!=ownerEpoch)
+            return a1562Rejected("SOURCE_OWNER_REFERENCE_OR_EPOCH_MISMATCH");
+        String id=current.creatorKey;
+        if(!isExactNumericTrackId(id)||current.candidateId!=null&&!id.equals(current.candidateId)
+                ||current.setterId!=null&&!id.equals(current.setterId)
+                ||ownerSetterId!=null&&!id.equals(ownerSetterId))
+            return a1562Rejected("SOURCE_TRACK_ID_CONFLICT");
+        NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
+        if(link==null||link.playerSourceConflicted||!link.factorySourceIdentityBound
+                ||link.wrapper==null||link.wrapper.get()!=wrapper
+                ||link.track==null||link.track.get()!=track
+                ||link.albumInstance==null||link.albumInstance.get()!=album
+                ||link.playerSource==null||link.playerSource.get()!=source
+                ||link.sourceInstance==null||link.sourceInstance.get()!=justReadDataSource
+                ||link.descriptor==null||link.descriptor.get()==null
+                ||link.factoryResult==null||link.factoryResult.get()==null)
+            return a1562Rejected("SOURCE_DESCRIPTOR_AND_DATASOURCE_NOT_EXACT");
+        if(linkedSourceInstanceForCreatorOrBeta(wrapper,source)!=justReadDataSource)
+            return a1562Rejected("COMMITTED_CURRENT_DATASOURCE_NOT_EXACT");
+        WrapperBirth birth=uniqueWrapperBirth(wrapper);
+        if(birth==null||birth.conflicted||!birth.creatorOwnerAtBirth
+                ||(birth.scopeAtBirth!=12&&birth.scopeAtBirth!=14)
+                ||(birth.scopeAtBirth==12&&!birth.laterFlowEmitted)
+                ||birth.creatorTrack==null||birth.creatorTrack.get()!=track
+                ||birth.observedTrack==null||birth.observedTrack.get()!=track
+                ||birth.albumAtBirth==null||birth.albumAtBirth.get()!=album
+                ||!id.equals(birth.originalConstructorKey)||!wasNativeTrackFlowItem(track))
+            return a1562Rejected("SOURCE_CREATOR_BIRTH_NOT_EXACT");
+        Object[] originalPair=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(originalPair==null||originalPair.length<2
+                ||originalPair[0]!=track||originalPair[1]!=album)
+            return a1562Rejected("SIGNED_TRACK_ALBUM_GRAPH_NOT_EXACT");
+        if(sourceBatchTrace==null
+                ||!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    ownerEpoch,wrapper,track,album,source))
+            return a1562Rejected("SOURCE_SETTER_GENERATION_NOT_EXACT");
+        NativeSourceBatchTrace.SourceSetterIdentity setter=
+            sourceBatchTrace.inspectSuccessfulSetterForSourceReadOnly(wrapper,track,album,source);
+        if(setter==null||setter.epoch!=ownerEpoch
+                ||!("EXACT_SOURCE_SETTER".equals(setter.status)
+                    ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(setter.status))
+                ||setter.publisherTrackId!=null&&!id.equals(setter.publisherTrackId))
+            return a1562Rejected("SOURCE_SETTER_FRAME_ID_OR_EPOCH_CONFLICT");
+        // A separate FileInfo API key may differ from public Track ID; reject
+        // only an exact same-Track issuer contradiction, never a global candidate.
+        if(a1513IdbReadOnlyWitness.hasExactTrackIssuerConflict(track))
+            return a1562Rejected("EXACT_TRACK_FILEINFO_EVIDENCE_CONFLICT");
+        String boundIssuer=a1513IdbReadOnlyWitness.exactIssuerIdForTrack(track);
+        if(boundIssuer!=null) {
+            String originalFileField=PrivateFileInfoTrackIdSourceTarget.targetAvailable()
+                ?PrivateFileInfoTrackIdSourceTarget.readTrackId(track):null;
+            if(!isExactNumericTrackId(originalFileField)
+                    ||!boundIssuer.equals(originalFileField))
+                return a1562Rejected("EXACT_TRACK_FILEINFO_FIELD_CONFLICT");
+        }
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
+            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(track,album);
+        if(!original.matches(id,id))
+            return a1562Rejected("INDEPENDENT_SIGNED_ORIGINAL_TRACK_ID_NOT_CONFIRMED");
+        return new A1562SourceReadProof("EXACT_SIGNED_CURRENT_SOURCE_READ",
+            id,original.status,source,wrapper,track,album,justReadDataSource,ownerEpoch);
+    }
+
     synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
             Object source) {
         CurrentPeriodSourceTrackId result=new CurrentPeriodSourceTrackId();

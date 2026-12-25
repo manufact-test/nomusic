@@ -205,6 +205,84 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+
+    /**
+     * A1-562 independent A1-512 ID-B join. This is intentionally a separate
+     * route from the strict A1-513 FileInfo/MediaItem join: the owner-selected
+     * holder (with its live PeriodID predicate) is the key, never a fake item.
+     */
+    private static A1512IdBJoin findA1562SignedReadJoin(
+            Object[] owner,StageBAudioEvidence.CurrentPeriodSourceTrackId identity) {
+        if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+                ||owner[7]==null||!(owner[5] instanceof Long)||identity==null
+                ||identity.creatorKey==null||identity.source!=owner[1]
+                ||identity.wrapper!=owner[2]||identity.track!=owner[3]
+                ||identity.album!=owner[4]
+                ||identity.setterEpoch!=((Long)owner[5]).longValue()
+                ||owner[6]!=null&&!identity.creatorKey.equals(owner[6]))return null;
+        long now=android.os.SystemClock.elapsedRealtime();
+        synchronized(A1_512_IDB_JOIN_LOCK) {
+            for(int i=A1_512_IDB_JOINS.size()-1;i>=0;i--) {
+                A1512IdBJoin join=A1_512_IDB_JOINS.get(i);
+                if(!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(join.fileInfoStatus))
+                    continue;
+                long age=now-join.observedAtMs;
+                if(age<0||age>A1_512_ISSUER_MAX_AGE_MS){
+                    A1_512_IDB_JOINS.remove(i);a1_512IdbJoinExpired++;continue;
+                }
+                if(join.period==owner[7]&&join.source==identity.source
+                        &&join.track==identity.track&&join.wrapper==identity.wrapper
+                        &&join.album==identity.album&&join.mediaItem==null
+                        &&join.setterEpoch==identity.setterEpoch
+                        &&join.creatorKey.equals(identity.creatorKey)
+                        &&join.idbId.equals(identity.creatorKey)
+                        &&join.fileInfoId==null)return join;
+            }
+        }
+        return null;
+    }
+
+    private static String recordA1562SignedReadJoin(Object[] before,Object[] after,
+            StageBAudioEvidence.A1562SourceReadProof proof,
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,
+            Object justReadDataSource) {
+        if(!"EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(
+                A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+                    before,after,proof,justReadDataSource))
+                ||identity==null||proof==null||!proof.id.equals(identity.creatorKey)
+                ||identity.source!=proof.source||identity.wrapper!=proof.wrapper
+                ||identity.track!=proof.track||identity.album!=proof.album
+                ||identity.setterEpoch!=proof.epoch)return "A1512_SOURCE_READ_PROOF_REJECTED";
+        A1512IdBJoin existing=findA1562SignedReadJoin(after,identity);
+        if(existing!=null)return "IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
+        long now=android.os.SystemClock.elapsedRealtime();
+        A1512IdBJoin join=new A1512IdBJoin(after[7],proof.source,proof.track,
+            proof.wrapper,proof.album,null,proof.epoch,proof.id,proof.id,
+            "EXACT_SIGNED_CURRENT_SOURCE_READ",null,now);
+        synchronized(A1_512_IDB_JOIN_LOCK) {
+            a1_512IdbJoinAttempts++;
+            a1_512IdbBindAttempts++;
+            if(A1_512_IDB_JOINS.size()>=MAX_A1_512_IDB_JOINS) {
+                A1_512_IDB_JOINS.remove(0);a1_512IdbJoinEvicted++;
+            }
+            A1_512_IDB_JOINS.add(join);
+            a1_512IdbJoinSuccesses++;a1_512IdbBindSuccesses++;
+        }
+        emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_JOIN",
+            "outcome=EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK"
+            +";idb_complete=YES;idb_id="+publicTrackIdDiagnosticText(proof.id)
+            +";source_token="+currentPeriodObjectToken(proof.source)
+            +";holder_token="+currentPeriodObjectToken(after[7])
+            +";track_token="+currentPeriodObjectToken(proof.track)
+            +";wrapper_token="+currentPeriodObjectToken(proof.wrapper)
+            +";album_token="+currentPeriodObjectToken(proof.album)
+            +";read_ds_token="+currentPeriodObjectToken(justReadDataSource)
+            +";setter_epoch="+proof.epoch
+            +";fileinfo_status=NOT_ASSERTED"
+            +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
+        return "IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
+    }
+
     private static String a1512IssuerCandidateContext(String creatorKey,long now) {
         int count=0,matching=0,mismatching=0;
         StringBuilder sample=new StringBuilder();
@@ -11699,8 +11777,15 @@ public final class ExitCallsiteWitness extends XposedModule {
         long observedAtMs=android.os.SystemClock.elapsedRealtime();
         A1512IdBJoin idbJoin=findA1512IdBJoin(period,source,identity,exactMediaItem,
             idbResolution==null?null:idbResolution.issuerId);
-        boolean idbConfirmed=idbJoin!=null;
-        String idbId=idbConfirmed?idbJoin.idbId:null;
+        // Keep the existing FileInfo route intact; join independently confirmed
+        // first-read evidence only after a fresh owner SLOT_B/PeriodID check.
+        A1512IdBJoin a1562Join=idbJoin!=null?null:findA1562SignedReadJoin(
+            NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead(),identity);
+        boolean idbConfirmed=idbJoin!=null||a1562Join!=null;
+        if(a1562Join!=null)
+            idbBindStatus="IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ";
+        String idbId=idbJoin!=null?idbJoin.idbId:
+            a1562Join!=null?a1562Join.idbId:null;
         String candidate=idbConfirmed?idbId:
             "EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
                 ?identity.candidateId:null;
@@ -11851,6 +11936,38 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";media_session_id="+publicTrackIdDiagnosticText(media==null?null:media.id)
             +";metadata_revision="+(media==null?-1L:media.revision)
             +";source_read="+safeDiagnosticToken(readEvidence));
+        // A1-562: create an independent, fail-closed read proof. Never use
+        // the A1-561 diagnostic token or a neighbour's FileInfo API argument.
+        if(selectedExact&&linked&&epoch instanceof Long&&owner[7]!=null) {
+            StageBAudioEvidence.A1562SourceReadProof signed=
+                STAGE_B_AUDIO.inspectA1562SignedCurrentSourceRead(
+                    source,wrapper,track,album,justReadDataSource,
+                    ((Long)epoch).longValue(),setterId);
+            Object[] after=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+            String resolution=A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+                owner,after,signed,justReadDataSource);
+            boolean exact="EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK".equals(resolution);
+            emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1513_PROOF",
+                "outcome="+safeDiagnosticToken(resolution)
+                +";idb_complete="+(exact?"YES":"NO")
+                +";stage_status="+safeDiagnosticToken(signed==null?"NO_STAGE":signed.status)
+                +";signed_track_status="+safeDiagnosticToken(signed==null?"UNKNOWN":signed.signedStatus)
+                +";idb_id="+(exact?publicTrackIdDiagnosticText(signed.id):"NONE")
+                +";source_token="+currentPeriodObjectToken(source)
+                +";read_ds_token="+currentPeriodObjectToken(justReadDataSource)
+                +";holder_token="+currentPeriodObjectToken(owner[7])
+                +";setter_epoch="+((Long)epoch).longValue()
+                +";proof_source=SIGNED_ORIGINAL_TRACK_AND_LIVE_OWNER_DATASOURCE");
+            if(exact) {
+                String joined=recordA1562SignedReadJoin(
+                    owner,after,signed,creator,justReadDataSource);
+                if(!"IDB_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined)
+                        &&!"IDB_ALREADY_CONFIRMED_SIGNED_CURRENT_SOURCE_READ".equals(joined))
+                    emitA1513IdBDiagnostic("A1_562_IDB_CURRENT_READ_A1512_REJECT",
+                        "reason="+safeDiagnosticToken(joined)
+                        +";source_token="+currentPeriodObjectToken(source));
+            }
+        }
     }
 
     private static void emitA1513IdBDiagnostic(String event,String fields) {

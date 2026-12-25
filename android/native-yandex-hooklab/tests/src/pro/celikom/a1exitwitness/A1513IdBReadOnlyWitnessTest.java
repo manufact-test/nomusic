@@ -97,6 +97,70 @@ public final class A1513IdBReadOnlyWitnessTest {
   F(){v("CHILD_BIRTH_STORED".equals(w.recordChildBirth(child,parent,selected,descriptor,factory,source,track,wrapper,album,epoch,100100)),"child");v("PREPARED_PERIOD_STORED".equals(w.recordPreparedPeriod(period,source,track,album,ds,epoch)),"period");v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(w.recordIssuerEvidence("123456789",100025,track)),"issuer");}
   A1513IdBReadOnlyWitness.Resolution r(Object p,Object s,Object t,Object wr,Object a,Object item,long e,String id,long b){return w.resolve(p,s,t,wr,a,item,e,id,b);}
  }
+
+ private static void currentSignedReadProofGate(){
+  Object source=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+  Object ds=new Object(),holder=new Object();long epoch=62L;
+  String id="35680966";
+  StageBAudioEvidence.A1562SourceReadProof proof=
+      new StageBAudioEvidence.A1562SourceReadProof(
+          "EXACT_SIGNED_CURRENT_SOURCE_READ",id,
+          "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+          source,wrapper,track,album,ds,epoch);
+  Object[] before={"MATCH",source,wrapper,track,album,Long.valueOf(epoch),null,holder};
+  Object[] after=before.clone();
+  String exact="EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK";
+  v(exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,proof,ds)),"first/current cached track with no setter or MediaItem accepted");
+  after[6]=id;
+  v(exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,proof,ds)),"exact late original setter remains accepted");
+  after[6]="90000001";
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,proof,ds)),"conflicting late setter rejected");
+  after[6]=null;
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,proof,new Object())),"neighbour's prefetched DataSource rejected");
+  String[] slots={"SOURCE_CHANGED","WRAPPER_CHANGED","TRACK_CHANGED","ALBUM_CHANGED",
+      "GENERATION_CHANGED","PERIOD_CHANGED","NO_CURRENT_SLOT","SELECTED_PERIOD_CHANGED"};
+  for(int n=0;n<slots.length;n++){
+   Object[] mutated=before.clone();
+   switch(n){
+    case 0:mutated[1]=new Object();break;
+    case 1:mutated[2]=new Object();break;
+    case 2:mutated[3]=new Object();break;
+    case 3:mutated[4]=new Object();break;
+    case 4:mutated[5]=Long.valueOf(epoch+1);break;
+    case 5:mutated[7]=new Object();break;
+    case 6:mutated[0]="SLOT_DIFFERENT";break;
+    default:mutated[7]=null;break;
+   }
+   v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+       before,mutated,proof,ds)),"no false-positive on "+slots[n]);
+  }
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,null,proof,ds)),"Stop/Start missing owner rejected");
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,new StageBAudioEvidence.A1562SourceReadProof(
+          "SIGNED_TRACK_MISMATCH",id,"SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+          source,wrapper,track,album,ds,epoch),ds)),"signed ID conflict rejected");
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,new StageBAudioEvidence.A1562SourceReadProof(
+          "EXACT_SIGNED_CURRENT_SOURCE_READ",id,
+          "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_PARTIAL",
+          source,wrapper,track,album,ds,epoch),ds)),"unsigned/partial Track rejected");
+  after[6]=id;
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,new StageBAudioEvidence.A1562SourceReadProof(
+          "EXACT_SIGNED_CURRENT_SOURCE_READ","90000001",
+          "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+          source,wrapper,track,album,ds,epoch),ds)),"owner setter mismatch rejected");
+  v(!exact.equals(A1513IdBReadOnlyWitness.resolveExactCurrentSourceRead(
+      before,after,new StageBAudioEvidence.A1562SourceReadProof(
+          "EXACT_SIGNED_CURRENT_SOURCE_READ",id,
+          "SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE",
+          source,wrapper,track,album,ds,epoch+1),ds)),"stale epoch rejected");
+ }
  public static void main(String[] args){
   sameReadResolutionGate();
   v(A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
@@ -320,6 +384,7 @@ public final class A1513IdBReadOnlyWitnessTest {
       "conflicting frame bindings fail closed");
   v("MISSING".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameB)),
       "binding cannot leak to a different setter frame");
+  currentSignedReadProofGate();
   System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }

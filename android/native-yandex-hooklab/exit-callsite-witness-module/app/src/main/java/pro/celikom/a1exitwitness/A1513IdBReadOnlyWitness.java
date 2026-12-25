@@ -117,7 +117,17 @@ final class A1513IdBReadOnlyWitness {
    if(exactTrack==null)issuerUnscopedSeen++;else issuerTrackBoundSeen++;
    return exactTrack==null?"ISSUER_EVIDENCE_STORED":"ISSUER_EVIDENCE_STORED_TRACK_BOUND";
   }
-  synchronized String exactIssuerIdForTrack(Object exactTrack){
+  synchronized boolean hasExactTrackIssuerConflict(Object exactTrack){
+  if(exactTrack==null)return true;
+  String id=null;
+  for(IssuerEvidence evidence:issuers)if(evidence.track()==exactTrack){
+   if(evidence.conflicted)return true;
+   if(id!=null&&!id.equals(evidence.id))return true;
+   id=evidence.id;
+  }
+  return false;
+ }
+ synchronized String exactIssuerIdForTrack(Object exactTrack){
    if(exactTrack==null)return null;String found=null;
    for(IssuerEvidence i:issuers)if(i.track()==exactTrack){
     if(i.conflicted)return null;
@@ -130,6 +140,37 @@ final class A1513IdBReadOnlyWitness {
   if(item==null)return "PRODUCER_ITEM_UNAVAILABLE";pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return "PRODUCER_ITEM_DUPLICATE_EXACT";
   if(producerFull||producers.size()>=MAX_PRODUCER_ITEMS){producerFull=true;return "PRODUCER_ITEM_REGISTRY_SATURATED";}
   producers.add(new ProducerItem(item,ownerEpoch,callSequence));producerSeen++;return "PRODUCER_ITEM_STORED";
+ }
+
+ /**
+  * A1-562 independent A1-513 proof for the live owner-selected positive
+  * DataSource read. MediaItem is intentionally absent; the existing
+  * FileInfo/MediaItem resolution above/below is neither weakened nor forged.
+  * Owner snapshots are read before and after the signed-track inspection.
+  */
+ static String resolveExactCurrentSourceRead(Object[] before,Object[] after,
+     StageBAudioEvidence.A1562SourceReadProof proof,Object actualDataSource) {
+  if(proof==null||!"EXACT_SIGNED_CURRENT_SOURCE_READ".equals(proof.status)
+      ||!numeric(proof.id)||proof.source==null||proof.wrapper==null
+      ||proof.track==null||proof.album==null||proof.dataSource==null
+      ||proof.epoch<0||proof.dataSource!=actualDataSource
+      ||!"SIGNED_ORIGINAL_SOURCE_TRACK_METADATA_COMPLETE".equals(proof.signedStatus))
+   return "READ_SOURCE_SIGNED_TRACK_UNPROVEN";
+  if(!sameExactOwnerRead(before,proof)||!sameExactOwnerRead(after,proof))
+   return "READ_SOURCE_OWNER_SELECTION_CHANGED";
+  if(before[7]!=after[7])
+   return "READ_SOURCE_CURRENT_PERIOD_CHANGED";
+  return "EXACT_CURRENT_SOURCE_AUDIO_READ_SIGNED_ORIGINAL_TRACK";
+ }
+ private static boolean sameExactOwnerRead(Object[] owner,
+     StageBAudioEvidence.A1562SourceReadProof proof) {
+  if(owner==null||owner.length<8||!"MATCH".equals(owner[0])
+      ||owner[7]==null||!(owner[5] instanceof Long)
+      ||((Long)owner[5]).longValue()!=proof.epoch
+      ||owner[1]!=proof.source||owner[2]!=proof.wrapper
+      ||owner[3]!=proof.track||owner[4]!=proof.album)return false;
+  return owner[6]==null||(owner[6] instanceof String
+      &&proof.id.equals(owner[6]));
  }
  synchronized Resolution resolve(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
   return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,false,null);
