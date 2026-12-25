@@ -1,11 +1,17 @@
-## 25.12.2026 — A1-557: CELIKOM 100.31 ID-B same-read join fix candidate
+## 25.12.2026 — A1-557: CELIKOM 100.31 PUBLIC STABLE; HONOR 50 ID-B SAME-READ RUNTIME ACCEPTANCE PENDING
 
-- **Candidate:** CELIKOM **100.31 / versionCode 24025659**, `UPDATE_EXISTING` over public Stable **100.30 / versionCode 24025658**.
-- **Purpose:** fix the ID-B handoff by reusing the exact selected MediaItem and A1-513 proof from the same renderer read when A1-512 creates the confirmed join. No second current-item lookup and no separate A1-556 diagnostic probe.
-- **Strictness retained:** same Period, Source, Track, Wrapper, Album, Child, DataSource, setter epoch and same-Track FileInfo issuer checks. Previous-track IDs are never carried to the next song.
-- **Protected scope:** ID-A, playback, audio core, Stop/Start, status UI and admin behavior unchanged.
-- **Validation:** source contracts and JVM regressions passed; Android source/JVM compile is being verified. The owner-signed 100.31 artifact is not yet built or published.
-- **Rollback baseline:** public Stable 100.30 / versionCode 24025658.
+- **PUBLIC STABLE:** CELIKOM **100.31 / versionCode 24025659**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- **Exact APK:** 72,593,446 bytes; SHA-256 `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Source:** same-read ID-B fix [042b248](https://github.com/manufact-test/nomusic/commit/042b24828f8fbcf1e30732bf32d76cd34acf0e94); owner build source commit `7ffaa64f048ed3b9f5fa6c4623a229e9d064a568`.
+- **A1-557 behavior:** passes the already-proven selected MediaItem and A1-513 resolution directly into A1-512 from the same renderer read. No second current-item lookup and no repeated A1-513 classification in late-bind. Same Period/Source/Track/Wrapper/Album/MediaItem/setterEpoch and exact same-Track issuer gates remain strict. The separate A1-556 issuer-source probe was removed; no new diagnostic subsystem was added.
+- **Release chain:** owner-signed build [51817757913](https://github.com/manufact-test/nomusic/actions/runs/51817757913) SUCCESS; exact APK verification [51819513014](https://github.com/manufact-test/nomusic/actions/runs/51819513014) SUCCESS; protected owner approval [51819689663](https://github.com/manufact-test/nomusic/actions/runs/51819689663) SUCCESS; root import/publication and exact HTTPS verification [51824344961](https://github.com/manufact-test/nomusic/actions/runs/51824344961) SUCCESS. Corrected main-only automatic root workflow [51829695914](https://github.com/manufact-test/nomusic/actions/runs/51829695914) SUCCESS and confirmed `A1_497_STABLE_ALREADY_ACCEPTED` with public feed/APK HTTPS bytes matching the exact same SHA.
+- **CI after release-path repair:** general CI [51829363478](https://github.com/manufact-test/nomusic/actions/runs/51829363478) SUCCESS; Windows integration CI [51829363480](https://github.com/manufact-test/nomusic/actions/runs/51829363480) SUCCESS.
+- **HONOR 50:** owner reports 100.31 installed and application generally working. This does not yet prove the ID-B same-read join on real consecutive tracks. Fresh TXT must contain `WINDOW_BUILD_VERSION=V24025659`.
+- **Required runtime pass:** one continuous My Wave session with 10–15 different tracks, about 30–60 seconds each or until natural transition, no pause/seek/manual skip/device switch; export one TXT after the final track starts. Not two isolated 60-second samples and not 15 manual Next presses.
+- **Read-only analysis:** inspect `A1_CURRENT_PERIOD_TRACK_ID_JOIN`, `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`, `A1_548_IDB_CANDIDATE_CONTEXT`; verify same object references, setter epoch, exact issuer, ID equality and no cross-track carryover. Do not expect the removed `A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH` marker.
+- **Protected scope:** ID-A, playback/audio, Start/Stop, status UI/buttons, admin/API, Windows, extension, website, production FileInfo, OTA internals and A1-514 first-install remain untouched. ID-B is read-only and isolated.
+- **Rollback baseline:** public Stable 100.30 / versionCode 24025658. Protected MAIN/GOLD audio baseline remains 24025620.
+- **No repeated release work:** do not rebuild, re-sign, re-approve or republish 100.31. Next step is only HONOR 50 runtime diagnostic and read-only analysis.
 
 ---
 
