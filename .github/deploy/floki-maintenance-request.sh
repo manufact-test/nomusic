@@ -156,7 +156,9 @@ def download(i,path,size,digest):
     total+=len(part); require(total<=size,'ARTIFACT_DOWNLOAD_OVERSIZE')
     h.update(part); out.write(part)
    out.flush(); os.fsync(out.fileno())
- require(total==size and h.hexdigest()==digest,'ARTIFACT_ARCHIVE_DIGEST')
+ actual=h.hexdigest()
+ print('A1_556_ARTIFACT_ARCHIVE_RESULT',i,total,actual,'EXPECTED',size,digest)
+ require(total==size and actual==digest,'ARTIFACT_ARCHIVE_DIGEST_'+str(i))
 def extract(archive,name,dest,limit):
  with zipfile.ZipFile(archive,'r') as z:
   matches=[x for x in z.infolist() if x.filename==name]
