@@ -12,7 +12,7 @@ jobs:
   two-independent-checks:
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2 # Inspect both idle smoke-only runners concurrently; no spool mutation.
       matrix:
         slot: [one, two]
     runs-on: celikom-ci-smoke-only
