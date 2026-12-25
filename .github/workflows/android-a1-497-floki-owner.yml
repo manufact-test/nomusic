@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/release/android-a1-497-floki-stage.json'
+      - '.github/scripts/floki-a1-497-spool.py'
+      - '.github/scripts/tests/android-a1-497-delivery.test.py'
       - '.github/workflows/android-a1-497-floki-owner.yml'
   workflow_dispatch:
 permissions:

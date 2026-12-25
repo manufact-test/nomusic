@@ -112,6 +112,65 @@ public final class A1513IdBReadOnlyWitnessTest {
       &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(crossTrackResult.issuerStatus),
       "issuer evidence from a different Track object cannot carry over");
 
+  A1513IdBReadOnlyWitness fieldBound=new A1513IdBReadOnlyWitness();
+  Object fieldTrack=new Object();
+  fieldBound.recordIssuerEvidence("46191863",500010L);
+  v("ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500020L,fieldTrack)),
+      "unscoped FileInfo issuer binds only after exact Track-field verification");
+  v("46191863".equals(fieldBound.exactIssuerIdForTrack(fieldTrack)),
+      "verified Track-field issuer is retained against exact Track reference");
+  v("ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500030L,fieldTrack)),
+      "same verified Track-field issuer is idempotent");
+  Object otherFieldTrack=new Object();
+  v("ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500040L,otherFieldTrack)),
+      "same FileInfo ID cannot be rebound to a different Track reference");
+  v(fieldBound.exactIssuerIdForTrack(otherFieldTrack)==null,
+      "cross-Track field binding remains rejected");
+  A1513IdBReadOnlyWitness noUnscopedField=new A1513IdBReadOnlyWitness();
+  v("NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID".equals(
+      noUnscopedField.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500050L,new Object())),
+      "Track field alone cannot invent a FileInfo API request");
+  A1513IdBReadOnlyWitness splitPublicAndFileInfoIds=new A1513IdBReadOnlyWitness();
+  Object splitChild=new Object(),splitParent=new Object(),splitSelected=new Object(),
+      splitDescriptor=new Object(),splitFactory=new Object(),splitSource=new Object(),
+      splitTrack=new Object(),splitWrapper=new Object(),splitAlbum=new Object(),
+      splitPeriod=new Object(),splitDataSource=new Object();
+  splitPublicAndFileInfoIds.recordChildBirth(splitChild,splitParent,splitSelected,
+      splitDescriptor,splitFactory,splitSource,splitTrack,splitWrapper,splitAlbum,41L,600100L);
+  splitPublicAndFileInfoIds.recordPreparedPeriod(splitPeriod,splitSource,splitTrack,
+      splitAlbum,splitDataSource,41L);
+  splitPublicAndFileInfoIds.recordIssuerEvidence("46191863",600025L);
+  v("ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(
+      splitPublicAndFileInfoIds.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+          "46191863",600110L,splitTrack)),"FileInfo ID bound by signed Track field");
+  A1513IdBReadOnlyWitness.Resolution splitResolution=splitPublicAndFileInfoIds.resolve(
+      splitPeriod,splitSource,splitTrack,splitWrapper,splitAlbum,splitSelected,
+      41L,"46191863",600000L);
+  v("EXACT".equals(splitResolution.status)&&splitResolution.issuerExact,
+      "distinct FileInfo issuer ID resolves against exact source Track object");
+  v(A1513IdBReadOnlyWitness.confirmsPublicTrackId(
+      splitResolution,"90063363","90063363","90063363"),
+      "public Track ID remains independently confirmed from signed original Track metadata");
+  Object ledgerFrameA=new Object(),ledgerFrameB=new Object();
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
+  v("EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+      A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "ID-B child binding is stored outside NativeSourceBatchTrace by exact frame reference");
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
+  v("EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+      A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "duplicate exact frame binding remains stable");
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_FLOW_CREATOR_BIRTH");
+  v("MIXED".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "conflicting frame bindings fail closed");
+  v("MISSING".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameB)),
+      "binding cannot leak to a different setter frame");
   System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }

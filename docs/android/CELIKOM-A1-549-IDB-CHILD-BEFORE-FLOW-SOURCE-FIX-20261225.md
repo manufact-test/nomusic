@@ -1,5 +1,7 @@
 # CELIKOM A1-549 — ID-B child-before-Flow source fix and public 100.29 release
 
+> **SUPERSEDED CURRENT STATUS (2026-12-25):** A1-549 was included in the later A1-556 work. Public Stable is now CELIKOM **100.30 / 24025658**, published and HTTPS-verified. A1-556 adds the exact signed Track-field FileInfo issuer binding. HONOR 50 runtime acceptance is pending; wait for a fresh TXT with `WINDOW_BUILD_VERSION=V24025658`. The current test and all current prohibitions are in [A1-556 handoff](CELIKOM-A1-556-10030-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md) and `NEXT-CHAT.md`. This file remains the historical record of the A1-549 Child-before-Flow fix; do not treat its 100.29 installation instructions as current.
+
 **Date:** 2026-12-25  
 **Status:** A1-549 source fix is committed to `main`. CELIKOM **100.29 / versionCode 24025657 is PUBLIC STABLE** after owner approval and exact no-rebuild Floki root publication. Runtime acceptance on HONOR 50 is still pending; the owner has not yet confirmed the in-app OTA installation.
 

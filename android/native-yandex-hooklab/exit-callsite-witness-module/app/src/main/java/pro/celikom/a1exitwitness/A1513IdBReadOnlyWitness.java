@@ -1,9 +1,21 @@
 package pro.celikom.a1exitwitness;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.WeakHashMap;
 /** A1-513 ID-B-only, read-only object-reference ledger. */
 final class A1513IdBReadOnlyWitness {
  static final int MAX_CHILD_BIRTHS=128,MAX_PREPARED_PERIODS=128,MAX_ISSUER_EVIDENCE=512,MAX_PRODUCER_ITEMS=256;
+ private static final WeakHashMap<Object,String> SOURCE_SETTER_CHILD_BINDINGS=new WeakHashMap<>();
+ static synchronized void recordSourceSetterChildBinding(Object frame,String binding){
+  if(frame==null||binding==null)return;
+  String prior=SOURCE_SETTER_CHILD_BINDINGS.get(frame);
+  SOURCE_SETTER_CHILD_BINDINGS.put(frame,prior==null||"MISSING".equals(prior)||prior.equals(binding)
+      ?binding:"MIXED");
+ }
+ static synchronized String sourceSetterChildBinding(Object frame){
+  String binding=frame==null?null:SOURCE_SETTER_CHILD_BINDINGS.get(frame);
+  return binding==null?"MISSING":binding;
+ }
  static final class ChildBirthSnapshot {
   final Object child,parentItem,derivedItem,descriptor,factory,source,track,wrapper,albumOrToken; final long setterEpoch,observedAtMs;
   ChildBirthSnapshot(ChildBirth b){child=b.child.get();parentItem=b.parentItem.get();derivedItem=b.derivedItem.get();descriptor=b.descriptor.get();factory=b.factory.get();source=b.source.get();track=b.track.get();wrapper=b.wrapper.get();albumOrToken=b.albumOrToken.get();setterEpoch=b.setterEpoch;observedAtMs=b.observedAtMs;}
@@ -55,6 +67,34 @@ final class A1513IdBReadOnlyWitness {
   synchronized String recordIssuerEvidence(String id,long at,Object exactTrack){
    if(exactTrack==null)return recordIssuerEvidenceInternal(id,at,null);
    return recordIssuerEvidenceInternal(id,at,exactTrack);
+  }
+  /**
+   * Bind an unscoped FileInfo API ID only after the caller has verified that
+   * the signed-source Track string field on exactTrack equals id.
+   */
+  synchronized String bindUnscopedIssuerEvidenceForVerifiedTrackField(String id,long at,Object exactTrack){
+   if(!numeric(id)||at<0||exactTrack==null)return "ISSUER_TRACK_FIELD_BIND_INPUT_INCOMPLETE";
+   boolean unscoped=false;
+   for(IssuerEvidence evidence:issuers){
+    if(!id.equals(evidence.id))continue;
+    if(evidence.track!=null){
+     Object boundTrack=evidence.track();
+     if(boundTrack==null)return "ISSUER_TRACK_REFERENCE_EXPIRED";
+     if(boundTrack!=exactTrack)return "ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK";
+    } else {
+     unscoped=true;
+    }
+   }
+   String existing=exactIssuerIdForTrack(exactTrack);
+   if(existing!=null)return id.equals(existing)
+       ?"ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT":"ISSUER_EVIDENCE_CONFLICT_SAME_TRACK";
+   if(!unscoped)return "NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID";
+   String status=recordIssuerEvidenceInternal(id,at,exactTrack);
+   if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(status))
+    return "ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT";
+   if("ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(status))
+    return "ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT";
+   return "ISSUER_TRACK_FIELD_BIND_"+status;
   }
   private String recordIssuerEvidenceInternal(String id,long at,Object exactTrack){
    if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";
@@ -121,9 +161,10 @@ final class A1513IdBReadOnlyWitness {
   private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
  /**
   * Public ID-B admission is limited to the exact same-period child/prepare
-  * resolution, its FileInfo API issuer evidence, and equality of the signed
-  * original Track ID, creator key and successful setter ID. Producer frames,
-  * Artist metadata and obfuscated Factory topology are diagnostic only.
+  * resolution, a FileInfo API ID bound by the exact signed-source Track field
+  * on the selected Track object, and equality of the public original Track ID,
+  * creator key and validated setter candidate. Producer frames and display
+  * metadata remain diagnostic only.
   */
  static boolean confirmsPublicTrackId(Resolution r,String creatorKey,String setterId,String originalTrackId){
   return r!=null&&"EXACT".equals(r.status)&&r.issuerExact

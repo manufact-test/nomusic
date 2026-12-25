@@ -1224,26 +1224,6 @@ final class NativeSourceBatchTrace {
 
 
     /**
-     * A1-513 ID-B read-only variant. It validates the historical setter tuple
-     * and the already-recorded child/descriptor/album references without
-     * requiring the legacy publisher-ID target flag.
-     */
-    private static final class A1513IdbChildBindingLedger {
-        private static final java.util.WeakHashMap<Frame,String> BY_FRAME=
-            new java.util.WeakHashMap<>();
-        static synchronized void record(Frame frame,String binding) {
-            if(frame==null||binding==null)return;
-            String prior=BY_FRAME.get(frame);
-            BY_FRAME.put(frame,prior==null||"MISSING".equals(prior)||prior.equals(binding)
-                ?binding:"MIXED");
-        }
-        static synchronized String get(Frame frame) {
-            String binding=BY_FRAME.get(frame);
-            return binding==null?"MISSING":binding;
-        }
-    }
-
-    /**
      * A1-518 ID-B ONLY. The QAa constructor and selected child may carry
      * distinct tCa wrappers. The descriptor reference, NOT the constructor
      * wrapper, links the child to its Source. The distinct result is only a
@@ -1271,13 +1251,13 @@ final class NativeSourceBatchTrace {
                 return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_DIFFERENT";
         } else if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                 &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
-                    A1513IdbChildBindingLedger.get(f))) {
+                    A1513IdBReadOnlyWitness.sourceSetterChildBinding(f))) {
             // A1-549: when Child precedes Flow, the exact successful Source
             // setter + unique Child/Descriptor is only a provisional ID-B anchor.
             // The selected-Period caller still rechecks live creator/Flow.
             return "A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT";
         } else {
-            A1513IdbChildBindingLedger.record(f,
+            A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(f,
                 "EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                     ?"EXACT_FLOW_CREATOR_BIRTH":"EXACT_SOURCE_SETTER_CHILD_BINDING");
         }
@@ -1336,7 +1316,7 @@ final class NativeSourceBatchTrace {
                 ?"EXACT_SOURCE_SETTER_CHILD_BINDING":null;
         if(childTrackAlbumBinding==null)
             return "A1513_IDB_CHILD_TRACK_ALBUM_BINDING_NOT_EXACT";
-        A1513IdbChildBindingLedger.record(candidate,childTrackAlbumBinding);
+        A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(candidate,childTrackAlbumBinding);
         String ctorRelation=a1518IdbConstructorDescriptorRelation(
             candidate,descriptor,childWrapper,track,childLinkAlbum);
         if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
@@ -1378,7 +1358,7 @@ final class NativeSourceBatchTrace {
             return "A1513_IDB_FACTORY_ORDER_NOT_EXACT";
         if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                 &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
-                    A1513IdbChildBindingLedger.get(f)))
+                    A1513IdBReadOnlyWitness.sourceSetterChildBinding(f)))
             return "A1513_IDB_CHILD_CREATOR_BIRTH_NOT_EXACT";
         Object childDescriptor=f.sourceChildDescriptor==null?null:f.sourceChildDescriptor.get();
         Object entryDescriptor=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();

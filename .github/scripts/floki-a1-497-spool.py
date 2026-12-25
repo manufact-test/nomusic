@@ -84,7 +84,8 @@ def stage(apk,metadata,provenance,spool=SPOOL):
                   hashlib.sha256(target.read_bytes()).digest(),"IMMUTABLE_CONFLICT")
         print("A1_497_OWNER_PRIVATE_ALREADY_STAGED",code,h)
         return output
-    check(sum(1 for _ in spool.iterdir())<=12,"SPOOL_FULL")
+    # Keep the runner spool within the root importer hard ceiling: at most 16 total entries after this atomic stage.
+    check(sum(1 for _ in spool.iterdir())<=15,"SPOOL_FULL")
     temp=Path(tempfile.mkdtemp(prefix=".incoming-",dir=spool))
     try:
         for source,name in sources:

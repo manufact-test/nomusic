@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Bounded signed-2025 track-ID API provenance probe. Read only.
 
-Locate publisher-annotated trackId request parameters (not a guessed Track field)
-and count same-method original Track-typed origins. Does NOT equate a caller's
-Track to the current SLOT_B or prove edition/queue generation. No values,
-private field names, user data, URLs or signed binaries exported.
+Locate publisher-annotated trackId request parameters and, only when one exact
+Track String field is traced through the signed source creator path, generate a
+temporary read-only accessor. Runtime admission still requires that this field
+be read from the exact selected source Track object and equal the observed API
+argument. No values, private field names, user data, URLs or signed binaries
+are exported.
 """
 from __future__ import annotations
 import argparse
@@ -295,11 +297,12 @@ def resolve_trackid_direct_inputs(api_calls, targets):
                 next_hops.add((caller,paramidx))
     return rows, next_hops, field_targets
 
-def inspect_one_upstream_hop(splits, next_hops):
+def inspect_one_upstream_hop(splits, next_hops, include_track_field_targets=False):
     if not next_hops:
-        return []
+        return ([],set()) if include_track_field_targets else []
     targets = {method for method,_ in next_hops}
     results = []
+    track_field_targets = set()
     for apk in splits:
         with zipfile.ZipFile(apk) as z:
             for member in z.infolist():
@@ -333,9 +336,46 @@ def inspect_one_upstream_hop(splits, next_hops):
                             results.append((category, bool(TRACK in audit.parse_types(method[2])),
                                             bool(ALBUM in audit.parse_types(method[2])),
                                             owner_role,receiver_category,cfg_result))
+                            if (include_track_field_targets
+                                    and owner_role=="SOURCE_TRACK_CREATOR"
+                                    and TRACK in audit.parse_types(method[2])
+                                    and category in ("DIRECT_TRACK_STRING_FIELD","EXACT_FORMAL_TRACK_STRING_FIELD")
+                                    and isinstance(detail,tuple)):
+                                if (category=="EXACT_FORMAL_TRACK_STRING_FIELD" and len(detail)==4
+                                        and detail[0]=="SIGNED_TRACK_FIELD_REF"):
+                                    field_ref=(detail[1],detail[2],detail[3])
+                                    if field_ref[0]==TRACK and field_ref[2]=="Ljava/lang/String;":
+                                        track_field_targets.add(field_ref)
+                                elif len(detail)==4 and isinstance(detail[2],int) and 0<=detail[2]<len(ins):
+                                    field_instruction=ins[detail[2]]
+                                    field_words=field_instruction[2]
+                                    if field_instruction[1] in (0x52,0x53,0x54):
+                                        field_ref=audit.field_id(dex,field_words[1])
+                                        if field_ref[0]==TRACK and field_ref[2]=="Ljava/lang/String;":
+                                            track_field_targets.add(field_ref)
                             if len(results) > 48:
                                 raise ValueError("UPSTREAM_TRACK_ID_CALLSITE_LIMIT")
-    return results
+    return (results,track_field_targets) if include_track_field_targets else results
+
+def select_track_field_target(field_targets):
+    if len(field_targets)!=1:
+        return None
+    field=next(iter(field_targets))
+    if not isinstance(field,tuple) or len(field)!=3:
+        return None
+    owner,name,field_type=field
+    if owner!=TRACK or field_type!="Ljava/lang/String;" or not name:
+        return None
+    return field
+
+def write_private_track_field_target(path,field_target):
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    available=field_target is not None
+    owner_name=field_target[0][1:-1].replace("/",".") if available else ""
+    field_name=field_target[1] if available else ""
+    source=f'''package pro.celikom.a1exitwitness;\n\nimport java.lang.reflect.Field;\n\n/** Generated only from the pinned publisher-signed source APK. */\npublic final class PrivateFileInfoTrackIdSourceTarget {{\n    private static final boolean AVAILABLE = {str(available).lower()};\n    private static final String FIELD_OWNER = {json.dumps(owner_name)};\n    private static final String FIELD_NAME = {json.dumps(field_name)};\n\n    public static boolean targetAvailable() {{ return AVAILABLE; }}\n\n    public static String readTrackId(Object track) {{\n        if (!AVAILABLE || track == null) return null;\n        try {{\n            ClassLoader loader = track.getClass().getClassLoader();\n            Class<?> owner = Class.forName(FIELD_OWNER, false, loader);\n            if (!owner.isInstance(track)) return null;\n            Field field = owner.getDeclaredField(FIELD_NAME);\n            field.setAccessible(true);\n            Object value = field.get(track);\n            return value instanceof String ? (String) value : null;\n        }} catch (Throwable ignored) {{\n            return null;\n        }}\n    }}\n\n    private PrivateFileInfoTrackIdSourceTarget() {{}}\n}}\n'''
+    path.write_text(source,encoding="utf-8")
 
 def inspect_exact_source_field_writers(splits, field_targets):
     """One exact field-writer census. Never treat a typed parameter as an
@@ -384,7 +424,7 @@ def inspect_exact_source_field_writers(splits, field_targets):
         "album_typed_caller_count": sum(x["method_album_parameter"] for x in writer_rows),
     }, writer_param_hops)
 
-def scan(splits):
+def scan(splits, include_private_target=False):
     apis_seen = set()
     api_specs = {}
     method_defs = {}
@@ -476,7 +516,9 @@ def scan(splits):
     direct_rows, next_hops, field_targets = resolve_trackid_direct_inputs(api_calls, targets)
     upstream_rows = inspect_one_upstream_hop(splits, next_hops)
     field_writer_provenance, writer_param_hops = inspect_exact_source_field_writers(splits, field_targets)
-    writer_upstream_rows = inspect_one_upstream_hop(splits, writer_param_hops)
+    writer_upstream_rows, track_field_targets = inspect_one_upstream_hop(
+        splits, writer_param_hops, include_track_field_targets=True)
+    track_field_target = select_track_field_target(track_field_targets)
     # This is exactly the annotated Retrofit method set already established
     # above, NOT another codebase-wide search. An interface-only method has
     # no concrete DEX code body to intercept with a direct Xposed hook.
@@ -498,7 +540,7 @@ def scan(splits):
             entry["concrete_method_bodies_in_declaring_owner"]+=1
         else:
             entry["abstract_or_missing_concrete_original_body"]+=1
-    return {
+    report = {
         # Only whitelisted ORIGINAL Retrofit parameter annotation labels;
         # no private method/field names, IDs or account data.
         "issuer_api_identity_parameter_labels": {
@@ -564,10 +606,13 @@ def scan(splits):
         "same_original_live_source_proven": False,
         "runtime_active_generation_proven": False,
         "replacement_connected": False,
-        "private_method_or_field_names_disclosed": False
+        "private_method_or_field_names_disclosed": False,
+        "track_id_field_candidate_count": len(track_field_targets),
+        "track_id_field_target_available": track_field_target is not None
     }
+    return (report,track_field_target) if include_private_target else report
 
-def run(xapk):
+def run(xapk, private_java=None):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REPOSITORY") != "manufact-test/nomusic":
         raise RuntimeError("API_PROVENANCE_CI_ONLY")
     if xapk.stat().st_size != trusted.PINNED_XAPK_BYTES or trusted.sha256_file(xapk) != trusted.PINNED_XAPK_SHA256:
@@ -579,14 +624,18 @@ def run(xapk):
         base = [s for s in splits if not trusted.package_metadata(s).get("split")]
         if len(base) != 1 or trusted.sha256_file(base[0]) != trusted.PINNED_BASE_APK_SHA256:
             raise ValueError("API_PROVENANCE_SIGNED_BASE_MISMATCH")
-        return scan(splits)
+        report,track_field_target=scan(splits,include_private_target=True)
+        if private_java is not None:
+            write_private_track_field_target(private_java,track_field_target)
+        return report
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--xapk",required=True,type=Path)
+    p.add_argument("--private-java",type=Path)
     opts=p.parse_args()
     try:
-        print(json.dumps(run(opts.xapk), sort_keys=True))
+        print(json.dumps(run(opts.xapk,opts.private_java), sort_keys=True))
     except Exception as ex:
         print(json.dumps({"verdict":"API_PROVENANCE_SCAN_FAILED",
                           "error_type":type(ex).__name__,

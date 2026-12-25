@@ -5488,6 +5488,41 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 "status="+safeDiagnosticToken(idbIssuerStatus)
                                                 +";id="+(issuerTrackId instanceof String
                                                     ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE"));
+                                            Object[] currentSourceWitness=
+                                                NATIVE_RENDERER_EVIDENCE==null?null:
+                                                NATIVE_RENDERER_EVIDENCE.currentExactSourceMediaItemWitness();
+                                            StageBAudioEvidence.CurrentPeriodSourceTrackId currentSourceIdentity=
+                                                currentSourceWitness==null||currentSourceWitness.length<2?null:
+                                                STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(currentSourceWitness[1]);
+                                            boolean currentSourceIdentityExact=currentSourceIdentity!=null
+                                                &&("EXACT_SOURCE_TRACK_CREATOR".equals(currentSourceIdentity.status)
+                                                    ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(currentSourceIdentity.status));
+                                            String currentTrackFieldId=!currentSourceIdentityExact||currentSourceIdentity.track==null
+                                                ||!PrivateFileInfoTrackIdSourceTarget.targetAvailable()?null:
+                                                PrivateFileInfoTrackIdSourceTarget.readTrackId(currentSourceIdentity.track);
+                                            boolean issuerMatchesCurrentTrackField=issuerTrackId instanceof String
+                                                &&currentTrackFieldId!=null&&issuerTrackId.equals(currentTrackFieldId);
+                                            String issuerSourceBindStatus=issuerMatchesCurrentTrackField
+                                                ?STAGE_B_AUDIO.bindA1513IdBIssuerEvidenceForExactTrackField(currentSourceIdentity.track)
+                                                :currentSourceIdentity==null?"CURRENT_SOURCE_IDENTITY_UNAVAILABLE":
+                                                 !currentSourceIdentityExact?"CURRENT_SOURCE_IDENTITY_NOT_EXACT":
+                                                 !PrivateFileInfoTrackIdSourceTarget.targetAvailable()?"TRACK_FIELD_TARGET_UNAVAILABLE":
+                                                 "CURRENT_SOURCE_TRACK_FIELD_MISMATCH";
+                                            emitA1513IdBDiagnostic("A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH",
+                                                "issuer_id="+(issuerTrackId instanceof String
+                                                    ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE")
+                                                +";track_field_id="+(currentTrackFieldId==null?"NONE":
+                                                    publicTrackIdDiagnosticText(currentTrackFieldId))
+                                                +";issuer_matches_track_field="+(issuerMatchesCurrentTrackField?"YES":"NO")
+                                                +";bind_status="+safeDiagnosticToken(issuerSourceBindStatus)
+                                                +";source_status="+safeDiagnosticToken(currentSourceIdentity==null
+                                                    ?"UNAVAILABLE":currentSourceIdentity.status)
+                                                +";track_token="+currentPeriodObjectToken(
+                                                    currentSourceIdentity==null?null:currentSourceIdentity.track)
+                                                +";wrapper_token="+currentPeriodObjectToken(
+                                                    currentSourceIdentity==null?null:currentSourceIdentity.wrapper)
+                                                +";source_token="+currentPeriodObjectToken(
+                                                    currentSourceIdentity==null?null:currentSourceIdentity.source));
                                             recordA1512IssuerCandidate(issuerTrackId);
                                             reconcileA1512LateIdBForLiveCurrentSource();
                                             fileInfoCall = true;
@@ -11915,6 +11950,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";idb_setter_id="+(resolved==null||resolved.setterId==null
                 ?"NONE":publicTrackIdDiagnosticText(resolved.setterId))
             +";idb_setter_id_source="+safeDiagnosticToken(resolved==null?"NOT_RESOLVED":resolved.setterIdSource)
+            +";fileinfo_issuer_id="+(resolved==null||resolved.issuerId==null
+                ?"NONE":publicTrackIdDiagnosticText(resolved.issuerId))
             +";setter_album_kind="+safeDiagnosticToken(
                 identity==null?"UNKNOWN":identity.setterAlbumKind)
             +";id_origin="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.idOrigin)
