@@ -88,21 +88,13 @@ def verify_environment(token):
                            "prevent_self_review":rule.get("prevent_self_review"),
                            "reviewers":reviewers})
     branch=api(f"/repos/{REPO}/branches/{SOURCE_BRANCH}",token)
-    try:
-        branch_policy_result=api(
-            f"/repos/{REPO}/environments/{ENVIRONMENT}/deployment-branch-policies?per_page=100",
-            token)
-        branch_policies=[{"name":item.get("name"),"type":item.get("type")}
-                         for item in branch_policy_result.get("branch_policies",[])]
-        branch_policy_error=None
-    except Exception as error:
-        branch_policies=[]
-        branch_policy_error=type(error).__name__
+    branch_policies=[{"name":item.get("name"),"type":item.get("type")}
+                     for item in env.get("deployment_branch_policies",[])]
+    branch_policy_error=None
     policy=env.get("deployment_branch_policy") or {}
     if policy.get("custom_branch_policies"):
-        check(branch_policy_error is None and any(
-            item.get("name")==APPROVAL_BRANCH and item.get("type")=="branch"
-            for item in branch_policies), "APPROVAL_BRANCH_NOT_ALLOWED")
+        check(any(item.get("name")==APPROVAL_BRANCH and item.get("type")=="branch"
+                  for item in branch_policies), "APPROVAL_BRANCH_NOT_ALLOWED")
     print("A1_497_ENVIRONMENT_CONFIG",json.dumps({
         "deployment_branch_policy":env.get("deployment_branch_policy"),
         "deployment_branch_policies":branch_policies,
