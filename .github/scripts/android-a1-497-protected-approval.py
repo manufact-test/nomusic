@@ -202,7 +202,7 @@ def main():
         output=os.environ.get("GITHUB_OUTPUT")
         if output:
             with open(output,"a",encoding="utf-8") as stream:
-                stream.write("already_approved="+("true" if already else "false")+"\\n")
+                stream.write("already_approved="+("true" if already else "false")+"\n")
         print("A1_497_OWNER_REQUEST_PREFLIGHT_PASS",r["version_code"],r["sha256"],
               "ALREADY_APPROVED" if already else "APPROVAL_REQUIRED")
     else:record(r,token)
