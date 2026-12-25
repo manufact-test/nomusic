@@ -1,3 +1,14 @@
+# W227 —0.24.98/45 awaits only existing owner production review
+
+Review: https://github.com/manufact-test/nomusic/actions/runs/51774227304
+Dispatcher51774187902 SUCCESS. Pending-deployments API confirms windows-stable-production.
+Exact final owner51773657244/source6a394ae0; do NOT rebuild/reissue or promote revision1.
+After approval observe SAME run publicHTTPS/fullEXE success, then ordinary in-app
+.97->.98. Yandex5.133.2 catalog already ready. Existing client/admin text retained;
+only nonbreaking в разделе changed. Details and exact hashes in [W227](W227-098-YANDEX-51332-COMPATIBILITY-AND-UPDATE-STATUS-20261225.md).
+
+---
+
 # W227 —0.24.98/45 final revision2 ready for protected publication
 
 All final-source CI and owner51773657244 SUCCESS; signatures/package/native identity

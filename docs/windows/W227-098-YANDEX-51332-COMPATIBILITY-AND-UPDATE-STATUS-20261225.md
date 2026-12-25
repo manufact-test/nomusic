@@ -89,3 +89,16 @@ publication run through public HTTPS/full EXE/P256 success; use ordinary in-app
 .97->.98. Site labels follow accepted public feed automatically. No admin text
 change or admin deployment. Public.97/44 confirmed before dispatch; owner actual
 installation and playback of.98 remain unconfirmed until his test.
+
+## Protected publication checkpoint
+
+Dispatcher51774187902 SUCCESS from32b4ea8c7af5c4fba0c1772fa49b3f8b3f9520da.
+Actual publication51774227304 WAITING for existing windows-stable-production
+owner review (pending_deployments API confirms exact environment/reviewer).
+Review URL: https://github.com/manufact-test/nomusic/actions/runs/51774227304
+This request reuses ONLY owner51773657244/source6a394ae0/final revision2 bytes.
+Do not rebuild, duplicate dispatch or approve on the owner's behalf. After his
+Approve and deploy observe THIS SAME run until public HTTPS/fullEXE success;
+then independently confirm.98/45 and the exact984a0612... package hash. Until
+that verification do not claim customer.98 is published. Yandex.133 compatibility
+is already separately ready; UI/admin wording remains unchanged except в разделе.
