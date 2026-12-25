@@ -336,6 +336,7 @@ def inspect_one_upstream_hop(splits, next_hops, include_track_field_targets=Fals
                                             owner_role,receiver_category,cfg_result))
                             if (include_track_field_targets
                                     and owner_role=="SOURCE_TRACK_CREATOR"
+                                    and TRACK in audit.parse_types(method[2])
                                     and category=="DIRECT_TRACK_STRING_FIELD"
                                     and isinstance(detail,tuple) and len(detail)==4
                                     and isinstance(detail[2],int)
