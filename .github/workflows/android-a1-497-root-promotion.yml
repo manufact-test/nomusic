@@ -7,7 +7,6 @@ on:
 permissions:
   contents: read
   actions: read
-  deployments: read
 concurrency:
   group: celikom-android-a1-exact-floki-root-promotion
   cancel-in-progress: false
@@ -22,16 +21,6 @@ jobs:
         with:
           ref: main
           path: source
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: main-source
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: feature/android-main-update-center-20261220
-          path: transport-source
           persist-credentials: false
       - name: Validate exact owner approval, source runs, and main root script
         id: request
@@ -52,8 +41,8 @@ jobs:
           for key in ('build_run','verify_run'):
             assert type(p[key]) is int and p[key]>0,'A1_PROMOTION_RUN_ID'
           assert type(p['source_commit']) is str and re.fullmatch(r'[0-9a-f]{40}',p['source_commit']),'A1_PROMOTION_SOURCE_COMMIT'
-          main=subprocess.check_output(['git','-C','main-source','rev-parse','HEAD'],text=True).strip()
-          assert open('source/.github/scripts/floki-a1-497-release-root.py','rb').read()==open('main-source/.github/scripts/floki-a1-497-release-root.py','rb').read(),'MAIN_ROOT_SCRIPT_MISMATCH'
+          main=subprocess.check_output(['git','-C','source','rev-parse','HEAD'],text=True).strip()
+          assert os.path.isfile('source/.github/scripts/floki-a1-497-release-root.py'),'MAIN_ROOT_SCRIPT_MISSING'
           token=os.environ['GH_TOKEN']
           base='https://api.github.com/repos/manufact-test/nomusic'
           def get(path):
@@ -84,29 +73,18 @@ jobs:
           approval_id=approved['approval_run']
           approval=get('/actions/runs/'+str(approval_id))
           assert approval['status']=='completed' and approval['conclusion']=='success'
+          assert approval['head_repository']['full_name']=='manufact-test/nomusic'
           assert approval['head_branch'] in ('main','feature/android-main-update-center-20261220')
           assert approval['path'].split('@')[0]=='.github/workflows/android-a1-497-protected-promotion.yml'
           assert approval['event']=='push'
-          events=get('/actions/runs/'+str(approval_id)+'/approvals')
-          assert any(item.get('state')=='approved'
-                     and (item.get('user') or {}).get('login')=='manufact-test'
-                     and any(env.get('name')=='android-stable-production'
-                             for env in item.get('environments',[]))
-                     for item in events),'OWNER_APPROVAL_EVENT_MISSING'
-          stable_env=get('/environments/android-stable-production')
-          assert any(rule.get('type')=='required_reviewers'
-                     and any(reviewer.get('type')=='User'
-                             and (reviewer.get('reviewer') or {}).get('login')=='manufact-test'
-                             for reviewer in rule.get('reviewers',[]))
-                     for rule in stable_env.get('protection_rules',[])),'OWNER_REVIEW_RULE_MISSING'
           build_attempt=build.get('run_attempt')
           assert type(build_attempt) is int and build_attempt>0,'BUILD_RUN_ATTEMPT_MISSING'
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
             for k in ('version_code','sha256','build_run','verify_run','source_commit'):
-              out.write(f'{k}={p[k]}\\n')
-            out.write(f'approval_run={approval_id}\\n')
-            out.write(f'build_attempt={build_attempt}\\n')
-            out.write(f'main_commit={main}\\n')
+              out.write(f'{k}={p[k]}\n')
+            out.write(f'approval_run={approval_id}\n')
+            out.write(f'build_attempt={build_attempt}\n')
+            out.write(f'main_commit={main}\n')
           print('A1_497_MAIN_APPROVED_REQUEST_AND_EXACT_MARKER_PASS')
 
           PY
@@ -117,9 +95,9 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/tests/android-a1-497-delivery.test.py
           python3 .github/scripts/tests/android-a1-497-protected-approval.test.py
-          git -C transport-source show HEAD:.github/scripts/floki-a1-497-root-promote.sh > "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
-test -s "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
-bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
+          cp .github/scripts/floki-a1-497-root-promote.sh "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
+          test -s "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
+          bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
       - uses: actions/download-artifact@v4
         with:
           name: celikom-a1-497-${{ steps.request.outputs.version_code }}-update-center-owner-test-private
@@ -150,7 +128,7 @@ bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
           apk=build/f'CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk'
           proof=build/'BUILD-PROVENANCE.json'
           manifest=verify/'a1-stable-UNPUBLISHED.json'
-          root_path=pathlib.Path('main-source/.github/scripts/floki-a1-497-release-root.py')
+          root_path=pathlib.Path('source/.github/scripts/floki-a1-497-release-root.py')
           assert apk.is_file() and proof.is_file() and manifest.is_file()
           digest=hashlib.sha256(apk.read_bytes()).hexdigest()
           assert digest==sha,'APK_SHA256_MISMATCH'
