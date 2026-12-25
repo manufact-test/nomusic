@@ -78,13 +78,21 @@ class A1ReleaseTests(unittest.TestCase):
         proof["apk"]="CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,proof)
         with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,proof,proof["apk"])
-    def test_owner_manifest_not_a_stable_feed(self):
-        m,_=fixture()
-        owner=root.make_owner_manifest(m)
-        self.assertEqual(owner["channel"],"owner")
-        self.assertEqual(owner["apkUrl"],f'https://celikom.com/downloads/android/a1-owner/24025626-{"a"*64}.apk')
-        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):
-            root.validate(owner,fixture()[1])
+    def test_no_private_owner_download_or_basic_auth_gate(self):
+        source=(ROOT/"floki-a1-497-release-root.py").read_text()
+        for obsolete in ("owner_https_check","owner_authorization","make_owner_manifest",
+                         "CELIKOM-A1-owner-latest.apk","a1-owner.json"):
+            self.assertNotIn(obsolete,source)
+        self.assertIn('"channel":"root-verified"',source)
+
+    def test_root_cleans_only_verified_older_spool_entries(self):
+        source=(ROOT/"floki-a1-497-release-root.py").read_text()
+        self.assertIn("remove_stale_spool(folder,spool.st_uid,code,digest)",source)
+        self.assertIn('if code<a["version_code"]:',source)
+        self.assertIn('elif code==a["version_code"]:',source)
+        self.assertIn('A1_497_FUTURE_UNAPPROVED_SPOOL_IGNORED',source)
+        self.assertNotIn("SPOOL_TOO_MANY",source)
+
     def test_legacy_package_never_accepted(self):
         m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
@@ -161,9 +169,8 @@ class A1ReleaseTests(unittest.TestCase):
             return types.SimpleNamespace(returncode=0,stdout=b"")
         with patch.object(root.subprocess,"run",side_effect=successful_git):
             root.verify_approved_source_in_mirror(marker,source_commit)
-        self.assertEqual(len(calls),3)
-        self.assertEqual(calls[1][-3:],["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit])
-        self.assertEqual(calls[2][-3:],["--is-ancestor",source_commit,main_commit])
+        self.assertEqual(len(calls),2)
+        self.assertEqual(calls[1][-3:],["--is-ancestor",source_commit,main_commit])
 
     def test_root_rejects_unapproved_or_unreachable_source(self):
         marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
@@ -174,15 +181,6 @@ class A1ReleaseTests(unittest.TestCase):
             root.verify_approved_source_in_mirror(dict(marker,owner_accepted=False),source_commit)
         with self.assertRaisesRegex(RuntimeError,"SOURCE_COMMIT_INVALID"):
             root.verify_approved_source_in_mirror(marker,"not-a-commit")
-        def baseline_missing(args,**kwargs):
-            if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
-                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
-            if args[-3:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
-                return types.SimpleNamespace(returncode=1,stdout=b"")
-            return types.SimpleNamespace(returncode=0,stdout=b"")
-        with patch.object(root.subprocess,"run",side_effect=baseline_missing):
-            with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):
-                root.verify_approved_source_in_mirror(marker,source_commit)
         def source_not_in_main(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
                 return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
@@ -211,26 +209,6 @@ class A1ReleaseTests(unittest.TestCase):
             apk.write_bytes(b"Y"*1048576)
             with self.assertRaisesRegex(ValueError,"SIGNED_APK_HASH"):
                 spool.stage(apk,man,proof,sp)
-    def test_spool_capacity_matches_root_consumer_hard_limit(self):
-        with tempfile.TemporaryDirectory() as d:
-            base=Path(d)
-            sp=base/"spool"
-            sp.mkdir(mode=0o700)
-            for i in range(15):
-                (sp/f"a1-24025626-{i+1:064x}").mkdir(mode=0o700)
-            m,p=fixture()
-            apk=base/p["apk"]
-            apk.write_bytes(b"X"*1048576)
-            digest=hashlib.sha256(apk.read_bytes()).hexdigest()
-            p["apk_sha256"]=digest;m["apkSha256"]=digest
-            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025626-{digest}.apk'
-            man=base/"manifest.json";proof=base/"BUILD-PROVENANCE.json"
-            man.write_text(json.dumps(m));proof.write_text(json.dumps(p))
-            spool.stage(apk,man,proof,sp)
-            self.assertEqual(len(list(sp.iterdir())),16)
-        root_source=(ROOT/"floki-a1-497-release-root.py").read_text()
-        self.assertIn('require(len(folders)<=16,"SPOOL_TOO_MANY")',root_source)
-
     def test_installer_embedded_python_syntax(self):
         import subprocess
         installer=(ROOT/"floki-a1-497-install.sh").read_text()
