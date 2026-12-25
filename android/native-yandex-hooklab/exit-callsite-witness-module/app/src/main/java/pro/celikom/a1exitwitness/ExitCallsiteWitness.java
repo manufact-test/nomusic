@@ -9815,8 +9815,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         alternate!=null && alternate.intValue()>0,
                                         a1476Control==null?-1L:a1476Control.ownerEpoch(),
                                         a1476Control!=null&&a1476Control.enabled());
-                                    if(a1476Read!=null)
+                                    if(a1476Read!=null) {
                                         emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);
+                                        // A1-561: one read-only owner/Source correlation for
+                                        // the same bounded first positive read. No audio edits.
+                                        try {
+                                            emitA1561FirstPositiveSourceJoin(
+                                                chain.getThisObject(),a1476Read);
+                                        } catch(Throwable ignored) { }
+                                    }
                                 } catch(Throwable ignored) { }
                                 return result;
                             } catch (Throwable failure) {
@@ -11789,6 +11796,61 @@ public final class ExitCallsiteWitness extends XposedModule {
                 return "MAIN";
         } catch(Throwable ignored) { }
         return "OTHER";
+    }
+
+    /**
+     * A1-561 diagnostic at the existing FIRST POSITIVE Exo DataSource read.
+     * Read-only bridge to the manual Start/Stop owner current-Source predicate,
+     * without using MediaSession or a prefetched setter as identity proof.
+     * Never binds ID-B, invokes player controls, or changes the audio route.
+     */
+    private static void emitA1561FirstPositiveSourceJoin(
+            Object justReadDataSource,String readEvidence) {
+        if(justReadDataSource==null || readEvidence==null)return;
+        Object[] owner=NATIVE_RENDERER_EVIDENCE.inspectA1561OwnerCurrentSourceAtRead();
+        String selected=owner==null||owner.length<8 || !(owner[0] instanceof String)
+            ?"OWNER_SNAPSHOT_UNAVAILABLE":(String)owner[0];
+        Object source=owner==null||owner.length<8?null:owner[1];
+        Object wrapper=owner==null||owner.length<8?null:owner[2];
+        Object track=owner==null||owner.length<8?null:owner[3];
+        Object album=owner==null||owner.length<8?null:owner[4];
+        Object epoch=owner==null||owner.length<8?null:owner[5];
+        String setterId=owner!=null&&owner.length>=8&&owner[6] instanceof String
+            ?(String)owner[6]:null;
+        Object linkedDataSource=source!=null&&wrapper!=null
+            ?STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,source):null;
+        StageBAudioEvidence.CurrentPeriodSourceTrackId creator=source==null
+            ?null:STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(source);
+        String creatorId=creator==null?null:creator.creatorKey;
+        boolean linked=linkedDataSource!=null&&linkedDataSource==justReadDataSource;
+        boolean conflicting=linkedDataSource!=null&&linkedDataSource!=justReadDataSource;
+        boolean selectedExact="MATCH".equals(selected);
+        boolean candidateExact=creator!=null
+            &&creatorId!=null&&creatorId.matches("[1-9][0-9]{0,23}")
+            &&setterId!=null&&creatorId.equals(setterId);
+        String outcome=!selectedExact?"OWNER_"+safeDiagnosticToken(selected)
+            :conflicting?"DIFFERENT_DATASOURCE"
+            :!linked?"DATASOURCE_LINEAGE_NOT_PROVEN"
+            :candidateExact?"SAME_LIVE_SOURCE_READ_AND_ORIGINAL_ID"
+            :"SAME_LIVE_SOURCE_READ_ID_PENDING";
+        NativeCurrentSong.Snapshot media=CURRENT_CUSTOMER_SONG.snapshot();
+        emitA1513IdBDiagnostic("A1_561_FIRST_POSITIVE_READ_OWNER_JOIN",
+            "outcome="+outcome
+            +";owner_selection="+safeDiagnosticToken(selected)
+            +";data_source_relation="+(linked?"SAME":conflicting?"OTHER":"UNAVAILABLE")
+            +";creator_status="+safeDiagnosticToken(creator==null?"NO_SOURCE":creator.status)
+            +";creator_key="+publicTrackIdDiagnosticText(creatorId)
+            +";setter_id="+publicTrackIdDiagnosticText(setterId)
+            +";setter_epoch="+(epoch instanceof Long?((Long)epoch).longValue():-1L)
+            +";source_token="+currentPeriodObjectToken(source)
+            +";track_token="+currentPeriodObjectToken(track)
+            +";album_token="+currentPeriodObjectToken(album)
+            +";read_ds_token="+currentPeriodObjectToken(justReadDataSource)
+            +";linked_ds_token="+currentPeriodObjectToken(linkedDataSource)
+            +";holder_token="+currentPeriodObjectToken(owner==null||owner.length<8?null:owner[7])
+            +";media_session_id="+publicTrackIdDiagnosticText(media==null?null:media.id)
+            +";metadata_revision="+(media==null?-1L:media.revision)
+            +";source_read="+safeDiagnosticToken(readEvidence));
     }
 
     private static void emitA1513IdBDiagnostic(String event,String fields) {
