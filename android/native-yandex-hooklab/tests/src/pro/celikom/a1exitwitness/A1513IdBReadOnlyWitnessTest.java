@@ -14,8 +14,8 @@ public final class A1513IdBReadOnlyWitnessTest {
   F source=new F();v("NO_EXACT_CHILD_BIRTH".equals(source.r(source.period,new Object(),source.track,source.wrapper,source.album,source.selected,source.epoch,"123456789",source.born).status),"source");
   F period=new F();v("NO_EXACT_PREPARED_PERIOD".equals(period.r(new Object(),period.source,period.track,period.wrapper,period.album,period.selected,period.epoch,"123456789",period.born).status),"period ref");
   F epoch=new F();v("NO_EXACT_CHILD_BIRTH".equals(epoch.r(epoch.period,epoch.source,epoch.track,epoch.wrapper,epoch.album,epoch.selected,epoch.epoch+1,"123456789",epoch.born).status),"epoch");
-  F stale=new F();A1513IdBReadOnlyWitness.Resolution longLived=stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001);
-  v("EXACT".equals(longLived.status)&&"EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE".equals(longLived.issuerStatus),"same Track reference is authoritative independent of timing");
+  F stale=new F();A1513IdBReadOnlyWitness.Resolution sameTrackLongLived=stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001);
+  v("EXACT".equals(sameTrackLongLived.status)&&"EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE".equals(sameTrackLongLived.issuerStatus),"same Track reference is authoritative independent of timing");
   F noIssuer=new F();A1513IdBReadOnlyWitness.Resolution noIssuerResult=noIssuer.r(noIssuer.period,noIssuer.source,noIssuer.track,noIssuer.wrapper,noIssuer.album,noIssuer.selected,noIssuer.epoch,"987654321",noIssuer.born);
   v("NO_EXACT_ISSUER_EVIDENCE".equals(noIssuerResult.status),"no issuer");
   v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noIssuerResult,"123456789","123456789","123456789"),
