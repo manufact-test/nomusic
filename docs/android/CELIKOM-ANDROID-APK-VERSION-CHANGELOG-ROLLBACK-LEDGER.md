@@ -1,3 +1,17 @@
+## 25.12.2026 — A1-549: CELIKOM 100.29 PRIVATE OWNER CANDIDATE; NOT PUBLIC
+
+- **PRIVATE CANDIDATE ONLY:** CELIKOM release label **100.29 / versionCode 24025657**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- APK size **72,593,446 bytes**; SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`; persistent owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- A1-549 source fix commit `015cd68976155868d8d33c5d07a8467984409604`; candidate build source commit `b08750b9fc09c3b93da5795b337fcb9ff40041cb`.
+- **Private validation chain:** source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810) SUCCESS; owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826) SUCCESS; independent exact APK verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538) SUCCESS; isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) SUCCESS, marker `A1_497_PRIVATE_SPOOL_READY`.
+- First Floki attempt [51784980829](https://github.com/manufact-test/nomusic/actions/runs/51784980829) failed only with `A1_497_RUNNER_SPOOL_FULL` on `celikom-floki-ci02`; retry on `celikom-floki-ci01` succeeded. Read-only inventory found three older pending directories (24025622–24025624) and the receipts directory; no spool data was deleted.
+- Exact unpublished OTA manifest validates `versionCode=24025657`, `versionName=100.29`, `minSdk=28`, exact package, signer, APK SHA and size. Its immutable APK URL is not public yet.
+- **NOT RELEASED:** no owner approval, promotion request, root publication or public HTTPS feed change. PUBLIC STABLE remains **100.28 / 24025656**, SHA `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`.
+- **HONOR 50:** 100.29 is not installed. Candidate README prohibits manual installation; after owner-approved root publication, update only through the in-app Update Center and collect a fresh diagnostic. ID-B runtime acceptance remains pending.
+- **Rollback baseline:** 100.28 / 24025656 remains the current public version. No rollback operation has been performed.
+
+---
+
 ## 25.12.2026 — A1-548: CELIKOM 100.28 PUBLIC STABLE; HONOR 50 DIAGNOSTIC ANALYZED
 
 - **PUBLIC STABLE:** CELIKOM **100.28 / versionCode 24025656**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.

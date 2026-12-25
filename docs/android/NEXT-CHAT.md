@@ -1,22 +1,27 @@
-# CURRENT HANDOFF — A1-549 ID-B source fix (2026-12-25)
+# CURRENT HANDOFF — A1-549 100.29 private candidate ready; waiting owner decision (2026-12-25)
 
 **Read first:** `docs/android/CELIKOM-A1-549-IDB-CHILD-BEFORE-FLOW-SOURCE-FIX-20261225.md`
 
-- **Current main:** `015cd68976155868d8d33c5d07a8467984409604`.
-- **Source status:** A1-549 child-before-Flow ID-B provisional binding is committed. Full source/JVM and owner update-check CI passed.
-- **Public Stable:** still **100.28 / versionCode 24025656**. No APK was built, signed, or published by A1-549.
-- **Owner permission:** explicit permission for this ID-B source follow-up has been given. This supersedes the earlier A1-548 wait-for-source-permission state.
-- **Important remaining runtime check:** the 100.28 diagnostic has a potential candidate mismatch: `79071659` is logged for snapshot 19 / «Наступит ночь», while `89382845` is logged for snapshot 20 / «Лампочки»; the selected-Period ID-B read still carries `79071659` with snapshot 20. Do not relax exact issuer/creator/setter ID equality. A fresh diagnostic must show the exact track-bound issuer for the selected Track.
-- **Next step:** prepare a new test candidate only with a versionCode greater than 24025656, following the standard Android release procedure. The existing A1-548 builder is pinned to 100.28 and must not be reused unchanged. Stop before public Stable / Floki promotion until owner approval.
-- **Never touch:** `StageBAudioEvidence.java`, ID-A, audio/decoder/playback core, Windows, Extension, Android UI/API, or unrelated update-center behavior.
+- **Current main before this documentation update:** `981baec602e0ab518c9a5bedbf558122d989041a`. Product source commit used by the APK: `b08750b9fc09c3b93da5795b337fcb9ff40041cb`.
+- **Source fix:** A1-549 child-before-Flow ID-B provisional binding is committed. It is ID-B-only; selected-Period live creator/Flow, exact issuer and object-identity checks remain fail-closed.
+- **Private candidate ready:** CELIKOM **100.29 / versionCode 24025657**, `UPDATE_EXISTING`. APK 72,593,446 bytes; SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`; persistent owner signer unchanged.
+- **Release-chain checks:** source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810), owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
+- **Public Stable remains 100.28 / 24025656.** No owner approval, promotion request, root publication or public feed change has occurred. 100.29 is not installed on HONOR 50 and is not available in Update Center.
+- Candidate README prohibits manual APK installation. For a real in-app OTA test, the owner must approve the protected public promotion; until then leave the candidate private.
+- **Latest 100.28 diagnostic:** 18 ID-B callback attempts were not 18 failed tracks. One attempt had a selected MediaItem and stopped at missing exact Child birth; the other 17 had no selected MediaItem. The possible stale-ID correlation remains unresolved: `79071659` was logged with snapshot 19 / «Наступит ночь», while `89382845` was logged with snapshot 20 / «Лампочки». Do not relax exact issuer/creator/setter ID equality.
+- **Next step:** wait for the owner's decision on public promotion. If approved, continue through the existing protected approval/root-promotion procedure without rebuilding this candidate. If not approved, stop with 100.28 still public.
+- **Never touch:** `StageBAudioEvidence.java`, ID-A, audio/decoder/playback core, Windows, Extension, Android UI/API, or unrelated Update Center behavior.
 
 ---
+
 
 # CELIKOM Android — NEXT CHAT / CURRENT HANDOFF
 
 **Актуально на 25.12.2026. Единственный текущий статус — первый блок ниже. Все более старые записи в этом файле являются историей и не должны переопределять текущие указания.**
 
-## 25.12.2026 — A1-548: 100.28 RUNNING ON HONOR 50; ID-B 9/9 STRICT EXACT; DECODER JOIN UNPROVEN
+## ИСТОРИЧЕСКИЙ BASELINE — A1-548: ранняя диагностика 100.28 (superseded latest ID-B sample)
+
+> Эта запись фиксирует более ранний диагностический sample 100.28. Её результат 9/9 относится только к тому sample и не заменяет более поздний A1-549 diagnostic: 18 callback attempts, один selected MediaItem, ноль полных цепочек из-за отсутствия exact Child birth. Для текущего состояния использовать верхний блок и A1-549 handoff.
 
 - **PUBLIC STABLE: CELIKOM 100.28 / versionCode 24025656**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`. APK size **72,589,350 bytes**, SHA-256 `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`, persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - Public feed: https://celikom.com/updates/android/a1-stable.json. Generic Stable APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk. Immutable APK: https://celikom.com/releases/android/a1/24025656-3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5.apk.

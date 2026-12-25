@@ -5,11 +5,16 @@
 ## Текущий статус после публикации 100.28
 
 - PUBLIC STABLE — **100.28 / 24025656**. Public feed, immutable APK and generic Stable APK were verified over HTTPS against exact size/SHA. Root promotion completed SUCCESS; no rebuild/re-sign after approval.
-- **HONOR 50:** installation of 100.28 is not yet confirmed. The next step is normal in-app OTA through CELIKOM → «Обновления». Do not manually install the Actions artifact, uninstall or clear data.
-- After installation, wait for a fresh TXT with `WINDOW_BUILD_VERSION=V24025656`; then perform read-only A1-548 ID-B / MediaSession continuity analysis. Do not claim ID-B acceptance before exact same-Track evidence and manual song correlation.
+- **HONOR 50:** the latest diagnostic `CELIKOM-A1-Diagnostics-1798198517352.txt` identifies 100.28 / `V24025656`; 100.29 is not installed. Do not manually install the Actions artifact, uninstall or clear data.
+- After a future owner-approved 100.29 OTA, wait for a fresh TXT with `WINDOW_BUILD_VERSION=V24025657`; perform A1-549 ID-B verification. Do not claim acceptance before exact same-Track issuer, selected-Period creator/Flow, Child/DataSource chain and manual song correlation.
 - Owner approval and root publication for 100.28 are already complete. Do not repeat approval, build, exact verification or root promotion.
-- A1-548 remains a diagnostic-only ID-B proof path. Strict same-Track issuer evidence is required; incomplete/conflicting evidence stays rejected/incomplete.
+- A1-549 remains a diagnostic-only ID-B proof path. The Source-setter Child binding is provisional; selected-Period live creator/Flow and exact issuer checks remain mandatory. Incomplete/conflicting evidence stays rejected/incomplete.
 - Root publisher EXIT cleanup starts `celikom-android-a1-497.timer`. Remote read-only audit workflow [51775188962](https://github.com/manufact-test/nomusic/actions/runs/51775188962) reports SUCCESS, but the connected view did not expose its job output; do not claim a separately observed `timer=active` state without direct evidence.
+- **Private A1-549 candidate ready, not public:** CELIKOM 100.29 / `versionCode=24025657`, APK SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`, size **72,593,446 bytes**, same owner signer, `UPDATE_EXISTING`. Build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
+- First isolated Floki attempt [51784980829](https://github.com/manufact-test/nomusic/actions/runs/51784980829) hit `A1_497_RUNNER_SPOOL_FULL` on ci02; retry on ci01 passed with `A1_497_PRIVATE_SPOOL_READY`. No spool entries were deleted.
+- **No owner approval/promotion request/root publication for 100.29.** Public feed remains 100.28. Candidate is not available in Update Center and its README prohibits manual installation. A real OTA test on HONOR 50 requires the owner's protected approval and public root publication.
+- **HONOR 50:** the latest 100.28 diagnostic was received; 100.29 has not been installed. The current A1-549 sample has one selected MediaItem read and no complete Child/Period chain; ID-B is not runtime-accepted.
+
 
 ## Главный принцип и правила main/merge
 
