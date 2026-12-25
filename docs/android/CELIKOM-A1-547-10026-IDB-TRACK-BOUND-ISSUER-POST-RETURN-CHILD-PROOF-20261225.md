@@ -1,56 +1,140 @@
 # CELIKOM A1-547 — ID-B exact-track issuer binding and post-return Child proof
 
-Date: 2026-12-25  
-Branch: `main`  
-Source candidate commit: `3a1b3a85435b4626d32373e29800770804b95855`  
-Release-preparation commit: `fdaa5b5feffa088dfafbcbaa4f61f52bf8a30811`  
-Candidate VersionCode: `24025655`  
-Public stable remains: CELIKOM 100.26 / VersionCode `24025654`.
+**Актуальный статус: 25.12.2026.** Публичная CELIKOM 100.27 / `24025655` установлена на HONOR 50 по OTA. **Ждём свежий диагностический TXT; ID-B runtime acceptance ещё не подтверждён.**
 
-## Current status
+> Имя файла исторически содержит `10026`; оно сохранено, чтобы не ломать существующие ссылки. Документ описывает A1-547 и текущую сборку 100.27.
 
-## Current release checkpoint — 100.27 public and device acceptance pending (2026-12-25)
+## 1. Текущий релиз и подтверждённые факты
 
-- **PUBLIC STABLE: CELIKOM 100.27 / `24025655`**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`; APK size 72,585,254 bytes; SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Public URLs: [Stable feed](https://celikom.com/updates/android/a1-stable.json), [Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk).
-- **All SUCCESS:** source/JVM [51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878); signed build [51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940); exact APK verify [51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887); isolated Floki stage [51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391); protected owner approval [51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626); Floki root publication and public HTTPS APK/feed verification [51757838058](https://github.com/manufact-test/nomusic/actions/runs/51757838058). No rebuild or re-sign after approval.
-- Approval marker on main pins version 24025655, exact APK SHA, source run 51751457940 and owner approval run 51752501626. Root validated trusted main mirror `9edb0c2360c5b4758ea5757e8b531a0720eda26f`, exact metadata and public bytes.
-- **NEXT: POST-RELEASE / HONOR 50 DEVICE ACCEPTANCE.** Use CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not manually install the APK, uninstall CELIKOM, or clear app data. After OTA, test login and Start/Stop, then «Моя волна» across several different tracks; send a fresh TXT with `WINDOW_BUILD_VERSION=V24025655`.
-- Not yet proven: installation on HONOR 50, runtime behavior on device, `idb_complete=YES`, or exact ID-B on consecutive real tracks. HTTPS publication is not device acceptance.
-- **Do not touch:** ID-A, song detection/substitution/status/buttons, audio/ExoPlayer/Media3/decoder, MAIN/GOLD `24025620`, production FileInfo, Update Center internals, auth/account, API/server/admin, Windows, extension, website/CMS, signing/Floki infrastructure, A1-514. ID-B remains read-only. Wait for fresh phone TXT before further code/build/release work.
+- **PUBLIC STABLE:** CELIKOM **100.27 / versionCode `24025655`**.
+- Package: `pro.celikom.yandex.nativeclonelab`; install mode: `UPDATE_EXISTING`.
+- APK size: **72,585,254 bytes**.
+- APK SHA-256: `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`.
+- Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Build source commit pinned by owner-signed build: `1cee1ea8817d4715f58c7b3b6e196602671ed43a`.
+- Public Stable feed: https://celikom.com/updates/android/a1-stable.json
+- Public Stable APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
 
----
+### Подтверждённая release chain — все SUCCESS
 
-## A1-547 changes
+- Source/JVM checks: [51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878).
+- Owner-signed private build: [51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940).
+- Independent exact APK verification: [51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887).
+- Isolated Floki CI stage: [51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391).
+- Protected owner approval: [51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626).
+- Final Floki root promotion and public APK/feed HTTPS byte verification: [51757838058](https://github.com/manufact-test/nomusic/actions/runs/51757838058).
 
-1. FileInfo issuer evidence can be retained against the exact in-memory Track object discovered from a unique original creator WrapperBirth. The association is by object identity, not by a broad timestamp window.
-2. When the original successful source setter does not expose its publisher ID, ID-B may use the exact Track-bound FileInfo issuer only after the existing source-setter tuple and all same-period/source/child/prepared-DataSource references are proven.
-3. The ID-B Child proof gets a post-return retry when the historical setter tuple is still exact. The retry occurs before the legacy current-generation gate and does not change that gate.
-4. Diagnostics now expose the ID-B setter source and source-setter frame status, plus pre-call/post-return Child proof phase and exact object tokens.
+Root promotion доставила и опубликовала уже собранный exact signed APK. После owner approval не было повторной сборки или переподписи. Main approval marker pins version `24025655`, APK SHA, source run `51751457940` and owner approval run `51752501626`. Public APK and Stable feed exact bytes were verified over HTTPS.
 
-## Acceptance remains strict
+### HONOR 50 status — installation confirmed, diagnostic pending
 
-The only accepted result is still the exact equality:
+Владелец подтвердил: **CELIKOM 100.27 установилась на HONOR 50**.
 
-`Track.default == creatorKey == setterId`
+Это подтверждает только факт установки. Не считать этим сообщением доказанными:
+- успешный вход/авторизацию после обновления;
+- работу Start/Stop и «Моей волны»;
+- корректность ID-B на реальных последовательных треках;
+- `idb_complete=YES`;
+- отсутствие смещения ID-B.
 
-The original signed Track metadata must also agree. Missing, conflicting, stale, or mismatched evidence remains rejected/incomplete. No MediaSession, UI, display-metadata, surrogate, adjacent-track, or time-only fallback is introduced.
+**Следующий ожидаемый артефакт:** свежий TXT диагностики HONOR 50 с `WINDOW_BUILD_VERSION=V24025655`. Файл пока не получен. Не просить повторно устанавливать APK и не запускать новую сборку.
 
-## Protected scope
+## 2. Что именно реализовано в A1-547
 
-ID-A, song detection, playback, ExoPlayer/Media3, audio, substitution, production statuses/actions, Update Center/OTA, authentication, API/server/admin, Windows, browser extension, website/CMS, signing/Floki infrastructure, MAIN/GOLD baseline `24025620`, and separate A1-514 first-install work remain untouched.
+A1-547 расширяет только независимую read-only цепочку ID-B:
 
-ID-B remains read-only. No UI/API/admin integration is authorized by this source change.
+1. FileInfo issuer evidence может быть сохранено с привязкой к точному in-memory Track object, обнаруженному через unique original creator WrapperBirth. Привязка выполняется по identity объекта, не по широкому временному окну.
+2. Если original successful source setter не раскрывает publisher ID, ID-B может использовать exact Track-bound FileInfo issuer только после доказательства исходного source-setter tuple и всех ссылок того же периода: source, Child и prepared DataSource.
+3. Для ID-B Child proof добавлен post-return retry, когда исторический setter tuple всё ещё точный. Retry выполняется до legacy current-generation gate и не меняет этот gate.
+4. Диагностика раскрывает ID-B setter source и source-setter frame status, а также pre-call/post-return Child proof phase и exact object tokens.
 
-## Validation
+Это диагностическое усиление доказательств, а не разрешение менять production song identity или использовать ID-B в ID-A.
 
-- A1-544 core ID-B witness compile/JVM checks: PASS (run `51692118769`).
-- A1-545 source-only checks, including protected A1-495 audio baseline normalization: PASS (run `51692118715`).
-- Private target-generator/full-diff validation for the release-preparation commit: in progress at handoff.
-- Candidate build, independent APK verification, owner approval, Floki-root promotion, and HONOR 50 OTA acceptance remain separate required stages.
+## 3. Неизменяемый критерий принятия ID-B
 
-## Next action
+Единственный допустимый core result:
 
-Wait for the private owner workflow to finish. The owner must review and approve the protected deployment. After approval, complete the standard A1-497 release procedure, verify the exact public APK/feed bytes, then install through OTA on HONOR 50 and capture a fresh diagnostic TXT with several consecutive tracks.
+```text
+Track.default == creatorKey == setterId
+```
 
-Do not publish, promote, or integrate ID-B before the owner approval and device acceptance.
+Также должны совпадать исходные подписанные Track metadata и вся требуемая object/source/Period/Child/DataSource/issuer цепочка.
+
+- Missing, conflicting, stale, mismatched или неполное доказательство остаётся rejected/incomplete.
+- Нельзя принимать ID-B только потому, что ID выглядит правдоподобно или заполнены title/artist/album.
+- Нельзя соединять события только по близким timestamp.
+- Никаких MediaSession, UI/display metadata, surrogate, adjacent-track или time-only fallback.
+- Не ослаблять fail-closed, exact identity и anti-shift gates ради увеличения числа полных ID-B.
+
+## 4. Что делать после получения TXT
+
+**Первое действие следующего чата — дождаться файла от владельца.** Не начинать кодовую работу.
+
+После получения TXT — только READ-ONLY forensic analysis:
+
+1. Убедиться, что это свежая диагностика после установки 100.27 и содержит `WINDOW_BUILD_VERSION=V24025655`. Проверить timestamp/session; не анализировать старый файл как текущий.
+2. Найти фактическую секцию ID-B диагностики и все реально присутствующие A1-530/A1-535/A1-537/A1-547 markers. Не придумывать имена отсутствующих полей; сверить названия с исходным кодом/логом.
+3. Собрать фактические counters: current-period reads, unique calls, duplicate suppression, selected frames, Child events, prepared DataSource events, Factory probes, evictions, complete/rejected/incomplete outcomes.
+4. Для каждого принятого и отклонённого ID-B построить цепочку доказательств: exact original Track object → original creator WrapperBirth → FileInfo issuer → source-setter tuple → Period → Child → prepared DataSource → selected MediaItem/Track. Проверить object tokens/identity, а не только временную близость.
+5. Отдельно разобрать Child proof до вызова и после возврата; убедиться, что post-return retry сработал только при сохранённом точном историческом setter tuple и не обошёл legacy current-generation gate.
+6. Для каждого кандидата проверить равенство `Track.default == creatorKey == setterId`, signed Track metadata и причины rejected/incomplete. Любое несовпадение оставить отказом.
+7. Проверить последовательность нескольких реальных треков: нет ли сдвига на соседнюю позицию, пропущенного первого/последнего элемента, дубликатов или stale evidence. Не объявлять правильность ID-B без фактических доказательств; если диагностика не позволяет связать ID с реально звучавшей песней, прямо указать этот пробел.
+8. Сравнить результаты с предыдущими доступными HONOR 50 diagnostics и baseline, не смешивая данные разных версий/сессий.
+9. Подготовить короткий отчёт: подтверждённые факты, цифры, конкретные rejected причины, гипотезы отдельно, что доказать невозможно, и один консолидированный план дальнейших работ.
+
+**После отчёта остановиться и дождаться решения владельца.** Никаких правок исходников без отдельного явного разрешения.
+
+## 5. Абсолютные запреты — ID-A и все соседние системы
+
+**ID-A нельзя менять вообще.** Это действующая логика определения текущей песни и основного Track ID, song identity, выбора/подмены песни и production actions.
+
+Запрещено менять, рефакторить, переименовывать, обходить или «улучшать»:
+- `publisherTrackIdForState()`;
+- `publisherForAction()`;
+- `windowVersionStatus()`;
+- `canSuggestWindow()`;
+- `canUploadWindow()`;
+- `NativeWindowSongPresence`;
+- основной Track ID, определение песни, song matching, подмену, действия и production statuses;
+- кнопки и статусы «Загрузить версию» / «Предложить песню».
+
+Также НЕ ТРОГАТЬ:
+- Playback, Start/Stop, «Моя волна», ExoPlayer, Media3, decoder, audio pipeline и аудиоядро.
+- MAIN/GOLD baseline `24025620`.
+- Production FileInfo и production identity/action path.
+- Update Center, OTA implementation, auth/account.
+- Backend, shared API, admin и server.
+- Windows app и его release pipeline.
+- Browser extension.
+- Website/CMS.
+- Owner signing keys, Floki/root infrastructure, release workflows и production selectors.
+- Отдельный проект A1-514 first-install. Не переносить его файлы, код или сборки в эту задачу.
+
+**ID-B остаётся только независимой read-only диагностикой.** Запрещено подключать ID-B к ID-A, primary Track ID, production actions/statuses/buttons, UI, API, admin или Windows. Никаких интеграций и изменений production поведения в рамках текущего этапа.
+
+## 6. Main, branches и безопасная интеграция
+
+- Продуктовый Android-код, тесты и release selectors изменяются только в `main`.
+- `feature/android-main-update-center-20261220` — только защищённая ветка для owner approval и exact root-promotion requests. На ней не вести разработку и не создавать продуктовые коммиты. Не вливать её обратно в `main`.
+- В текущем диагностическом этапе нет ни одной причины создавать ветку, делать merge, cherry-pick или commit.
+- Любая будущая правка возможна только после отдельного явного разрешения владельца по итогам диагностики. Начинать от фактического свежего HEAD `main`; менять только согласованные файлы/участки; до коммита показать точный scope и проверить полный diff, список файлов и защищённые тесты.
+- Не делать blind merge/cherry-pick, force-push, `reset --hard`, rebase с переписыванием истории, удаление recovery branches или version bump «заодно». При любом расхождении веток остановиться и сначала показать владельцу точное сравнение.
+- Если позже будет отдельно разрешён новый Stable release, использовать [CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md) целиком. Не сокращать цепочку и не повторять завершённые действия для 100.27.
+
+## 7. Точная команда следующему чату
+
+Прочитать:
+- `docs/android/NEXT-CHAT.md`;
+- этот A1-547 handoff;
+- [APK version ledger](CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md);
+- [standard Android Stable release procedure](CELIKOM-A1-497-STANDARD-ANDROID-RELEASE-PROCEDURE.md).
+
+После ознакомления коротко подтвердить:
+1. CELIKOM 100.27 / 24025655 опубликована;
+2. владелец подтвердил OTA-установку на HONOR 50;
+3. свежий TXT ещё ожидается;
+4. ID-B runtime acceptance не подтверждён;
+5. ID-A и перечисленные системы неприкосновенны;
+6. текущая задача — ждать TXT, затем только read-only анализ.
+
+**После подтверждения остановиться и ждать диагностику. Не писать код, не коммитить, не собирать, не запускать релиз и не задавать владельцу повторные вопросы о том, что уже зафиксировано здесь.**
