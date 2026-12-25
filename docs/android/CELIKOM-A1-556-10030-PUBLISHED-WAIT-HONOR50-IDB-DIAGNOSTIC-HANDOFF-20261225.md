@@ -1,4 +1,7 @@
-# CELIKOM Android — A1-556 / 100.30 PUBLIC STABLE; WAIT FOR HONOR 50 ID-B DIAGNOSTIC
+# Historical snapshot — A1-556 / CELIKOM 100.30 PUBLIC STABLE
+
+> **SUPERSEDED BY A1-557 / CELIKOM 100.31.** This file is now a historical snapshot of the 100.30 release only. The current Stable version, same-read ID-B change, HONOR 50 diagnostic instructions and release procedure are in [A1-557 handoff](CELIKOM-A1-557-10031-PUBLISHED-WAIT-HONOR50-IDB-SAME-READ-JOIN-DIAGNOSTIC-HANDOFF-20261225.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not use this document's old `V24025658` diagnostic marker or old A1-556 probe as the current test contract. Its 100.30 technical history remains preserved below.
+
 
 **Date:** 2026-12-25  
 **Status:** CELIKOM 100.30 is publicly published and HTTPS-verified. HONOR 50 installation/runtime acceptance is not yet confirmed. The next chat must read the project documents, confirm the boundaries, and then WAIT for the owner's diagnostic TXT. No source changes, builds or releases are authorized by this handoff.
