@@ -1,4 +1,4 @@
-# CELIKOM A1-549 — ID-B child-before-Flow binding (source-only)
+# CELIKOM A1-549 — ID-B child-before-Flow source fix and private 100.29 candidate
 
 **Date:** 2026-12-25  
 **Status:** A1-549 source fix is committed to `main`; runtime acceptance is not yet established. A private owner-signed **100.29 / versionCode 24025657** candidate has been built, independently verified and staged in isolated Floki CI. Public Stable remains **100.28 / 24025656**; no owner approval, root publication or OTA installation of 100.29 has occurred.

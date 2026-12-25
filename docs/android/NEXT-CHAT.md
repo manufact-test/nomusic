@@ -2,7 +2,7 @@
 
 **Read first:** `docs/android/CELIKOM-A1-549-IDB-CHILD-BEFORE-FLOW-SOURCE-FIX-20261225.md`
 
-- **Current main before this documentation update:** `981baec602e0ab518c9a5bedbf558122d989041a`. Product source commit used by the APK: `b08750b9fc09c3b93da5795b337fcb9ff40041cb`.
+- **Product source commit used by the APK:** `b08750b9fc09c3b93da5795b337fcb9ff40041cb`. Later main commits only updated release selectors, workflow diagnostics and handoff documentation; no product source changed after this candidate build.
 - **Source fix:** A1-549 child-before-Flow ID-B provisional binding is committed. It is ID-B-only; selected-Period live creator/Flow, exact issuer and object-identity checks remain fail-closed.
 - **Private candidate ready:** CELIKOM **100.29 / versionCode 24025657**, `UPDATE_EXISTING`. APK 72,593,446 bytes; SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`; persistent owner signer unchanged.
 - **Release-chain checks:** source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810), owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
