@@ -1,4 +1,23 @@
-## 25.12.2026 — A1-558: CELIKOM 100.32 PRIVATE CANDIDATE; OWNER APPROVAL PENDING (100.31 remains PUBLIC STABLE)
+## 25.12.2026 — A1-559: 100.32 PRIVATE APK установлен на HONOR 50; same-read ID-B подтверждён на 10 из 11 Period (100.31 остаётся PUBLIC STABLE)
+
+- **PUBLIC STABLE остаётся:** CELIKOM 100.31 / versionCode 24025659; SHA-256 `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`.
+- **PRIVATE TEST APK:** CELIKOM 100.32 / versionCode 24025660, UPDATE_EXISTING only; установлен и запущен на HONOR 50 — свежий TXT содержит `WINDOW_BUILD_VERSION=V24025660`.
+- APK size 72,593,446 bytes; SHA-256 `06b584fee355f14ab727e412696ddc993d6dfc3f3b445c0055c48f7daf9b5842`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Source build commit `4cac2b704693d4b02055400b698cb1af9e8a2601`; A1-558 same-read product change `e7601e79bccbcf04315a1d146dbad30324284edd`.
+- Owner build [51838709377](https://github.com/manufact-test/nomusic/actions/runs/51838709377) SUCCESS; exact APK verify [51839755995](https://github.com/manufact-test/nomusic/actions/runs/51839755995) SUCCESS; source/JVM [51838709274](https://github.com/manufact-test/nomusic/actions/runs/51838709274) and [51838709465](https://github.com/manufact-test/nomusic/actions/runs/51838709465) SUCCESS.
+- Latest diagnostic: `CELIKOM-A1-Diagnostics-1798229799926.txt`, 1,104,038 bytes, SHA-256 `68dbd71e4a81d916af4d704fcacf34e60fa4fb88854940144d6f87d6f46d8175`.
+- A1-513: 79 attempts, 10 exact complete chains, 11 selected Periods, 1 `NO_EXACT_ISSUER_EVIDENCE`, 68 repeated `SELECTED_MEDIAITEM_UNAVAILABLE`; 10 exact issuer Track-bound records, 0 issuer conflicts. A1-530 retains all 11 frames and 11 selected DataSource events with no evictions.
+- A1-512 same-read join: 10 unique `idb_confirmed=YES` Periods, one Period fail-closed. Ten exact IDs/titles/artists and the single «Багаж» missing-issuer case are documented in [A1-559](CELIKOM-A1-559-10032-HONOR50-IDB-SAME-READ-RESULT-AND-NEXT-TASK-20261225.md).
+- Previous 100.31 TXT `CELIKOM-A1-Diagnostics-1798225207500.txt`: A1-513 had 15/15 exact core chains, but A1-512 had zero same-read confirmations because its separate MediaItem re-read failed. 100.32 demonstrates the A1-558 same-read correction.
+- **Do not infer next-track mismatch from global `snapshot_title`.** It is the separate ID-A snapshot and may lag. Only exact source Track metadata + same-read object chain proves ID-B. Prior statement that all IDs were one track ahead was unsupported and is withdrawn.
+- One incomplete Period: «Багаж», candidate 146575031, setter NONE, no exact Track-bound FileInfo API argument in the TXT. Keep ID-B UNKNOWN; do not use TCA-only candidate or any fallback. Investigate read-only whether the FileInfo call was absent or not observed.
+- **Release mode for ongoing ID-B work: private APK only.** No public Stable release, no Stable manifest/OTA update, no promotion request, no environment approval, no Floki root publication. Owner manually installs the exact APK delivered by the assistant. The failed protected run [51840140981](https://github.com/manufact-test/nomusic/actions/runs/51840140981) created no pending deployment and is abandoned; do not repair GitHub Environment or rerun it.
+- If another source fix is proven necessary, next expected private candidate is 100.33 / 24025661 only after checking actual main, ledger and builder guards. Build owner-signed APK, independently verify exact package/version/signer/size/SHA, then deliver APK directly. Owner installs UPDATE_EXISTING and sends one fresh TXT.
+- **Next action:** READ-ONLY audit of A1-558 same-read proof, the «Багаж» missing issuer, and the separate FileInfo-triggered reconcile path. If current implementation satisfies original A1-508/A1-513 acceptance criteria and missing issuer is safe fail-closed, do not write code or build another APK; report and wait for a separate owner instruction for admin integration.
+
+---
+
+## HISTORICAL — A1-558: CELIKOM 100.32 PRIVATE CANDIDATE; old protected approval attempt (superseded by A1-559)
 
 - **Current PUBLIC STABLE:** CELIKOM **100.31 / versionCode 24025659**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`. Its exact public APK SHA-256 remains `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`.
 - **Private candidate:** CELIKOM **100.32 / versionCode 24025660**, `UPDATE_EXISTING` only; first install is not authorized.
@@ -12,7 +31,7 @@
 - **Runtime not tested:** `PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`; `native_runtime_tested=false`, `audio_tested=false`, `account_prompt_owner_tested=false`; `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`. HONOR 50 acceptance is pending. Do not claim runtime confirmation.
 - **A1-558 behavior:** validates A1-513's exact same-read resolution for the renderer-selected derived child without equating it to the original parent; FileInfo issuer ID remains distinct from public Track ID; exact Period/Source/Track/Wrapper/Album/MediaItem/setterEpoch/parent/child/descriptor/prepared DataSource/issuer gates remain strict.
 - **Failed first build attempt:** [51837754762](https://github.com/manufact-test/nomusic/actions/runs/51837754762) stopped fail-closed because 24025660 was missing from the secondary builder version whitelist. No artifact or release was produced by that attempt. The whitelist, prebuild assertion and regression tests were corrected; the second build passed.
-- **Next action:** wait at the protected owner approval. After approval, root publication starts automatically through `workflow_run`; do not manually dispatch root, rebuild, re-sign or repeat successful stages.
+- **Historical next action — abandoned:** the old owner-approval/root-publication path was not completed and is not the current process. Do not repair environment branch policy, rerun approval or start root publication. Follow A1-559: private APK only.
 
 ---
 

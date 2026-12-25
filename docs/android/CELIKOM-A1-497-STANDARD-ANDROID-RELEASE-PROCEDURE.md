@@ -1,5 +1,7 @@
 # CELIKOM A1-497 — текущая процедура выпуска Android Stable
 
+> **ВРЕМЕННОЕ ПРАВИЛО ДЛЯ ТЕКУЩЕГО ID-B ЦИКЛА (A1-559, 25.12.2026):** эта процедура описывает публикацию PUBLIC STABLE и сейчас **не применяется** к итерациям ID-B. Для текущей диагностики собирать только owner-signed private APK, независимо проверять точные package/version/signer/size/SHA и передавать APK владельцу напрямую. Владелец устанавливает APK вручную поверх существующего приложения. Не менять Stable manifest/OTA, не создавать promotion request, не запускать protected approval, не ждать GitHub Environment и не запускать Floki root. К публичной процедуре ниже возвращаться только после отдельного явного указания владельца на финальную Stable-публикацию.
+
 **Последний подтверждённый PUBLIC STABLE: CELIKOM 100.31 / versionCode 24025659.**  
 APK size: **72,593,446 bytes**. SHA-256: `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`. Owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 

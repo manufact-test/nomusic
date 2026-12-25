@@ -1,3 +1,7 @@
+> **SUPERSEDED — CURRENT STATE IS A1-559 (25.12.2026).** 100.32 was delivered as a private APK, manually installed on HONOR 50, and tested. Latest TXT marker: `WINDOW_BUILD_VERSION=V24025660`; A1-558 same-read ID-B produced 10 unique exact joins across 11 selected Periods, with one fail-closed «Багаж» Period lacking exact FileInfo issuer evidence. The old Environment branch-policy blocker is historical and abandoned. **Do not ask the owner to edit Environment, do not rerun protected promotion, do not publish 100.32.** Ongoing ID-B iterations use direct private APK delivery only. Follow `docs/android/CELIKOM-A1-559-10032-HONOR50-IDB-SAME-READ-RESULT-AND-NEXT-TASK-20261225.md`.
+
+---
+
 # CELIKOM A1-558 — 100.32 private candidate; wait for owner approval
 
 **Date:** 2026-12-25  
@@ -65,27 +69,13 @@ The A1-558 correction validates A1-513's exact same-read resolution for the rend
 
 ID-A, playback/audio, statuses, production actions, Update Center behavior outside the already-approved candidate scope, Windows, extension, website/CMS, signing keys and Floki infrastructure were not intentionally changed by A1-558.
 
-## 5. Owner approval — blocked by environment branch policy
+## 5. Historical promotion attempt — abandoned; do not resume
 
-The schema-3 promotion request is pinned to:
-
-- channel: `stable`
-- versionCode: `24025660`
-- APK SHA-256: `06b584fee355f14ab727e412696ddc993d6dfc3f3b445c0055c48f7daf9b5842`
-- build run: `51838709377`
-- exact verify run: `51839755995`
-- source commit: `4cac2b704693d4b02055400b698cb1af9e8a2601`
-- `publish=true`
-
-The protected promotion request is pinned to the exact build and verification above. Run [51840140981](https://github.com/manufact-test/nomusic/actions/runs/51840140981) passed `verify-owner-request`, but the `approved-publication` job ended immediately with no steps. `GET /actions/runs/51840140981/pending_deployments` returned an empty list and `/approvals` returned an empty list. This was not an owner approval or rejection.
-
-The reason is the GitHub environment's custom deployment branch policy: `android-stable-production` currently allows only `feature/android-main-update-center-20261220`, while this current promotion workflow is correctly running from `main`. The previous successful approval run 51819689663 was on the feature branch, which explains why that older path worked. **Do not switch back to the legacy feature branch.** The owner must add `main` to GitHub Settings → Environments → `android-stable-production` → Deployment branches. After the setting is saved, rerun only failed job `160268868383` from run `51840140981` using GitHub Actions; the exact build and verification remain valid, so do not rebuild or re-sign.
-
-**Stop here. Do not approve on behalf of the owner.** After the branch policy is fixed and GitHub creates the pending deployment, the owner must choose **Review deployments → Approve and deploy** for this exact 100.32 candidate, or reject it. Until that explicit environment approval and successful root publication, do not publish, install or distribute 100.32.
-
-After owner approval, `.github/workflows/android-a1-497-root-promotion.yml` starts automatically through `workflow_run`. Do not manually dispatch it. Wait for the exact APK import, immutable release, OTA feed update and public HTTPS byte verification. No rebuild or re-sign after approval.
-
-After successful public publication, the owner can perform the normal OTA update on HONOR 50 and provide a fresh diagnostic. Until then, do not claim runtime acceptance.
+- Protected promotion run [51840140981](https://github.com/manufact-test/nomusic/actions/runs/51840140981) passed preflight but created no pending deployment and no owner approval.
+- The previous diagnosis identified an environment deployment-branch policy mismatch. The owner has explicitly changed the current ID-B iteration process: **do not repair that Environment, do not rerun this promotion and do not wait for Approve and deploy.**
+- The exact 100.32 private APK was delivered directly and installed by the owner. Its HONOR 50 runtime result is recorded in A1-559.
+- Public Stable remains 100.31. 100.32 is a private diagnostic APK, not a public release.
+- Any future public Stable release requires a separate explicit owner instruction after ID-B is complete.
 
 ## 6. Absolute boundaries
 

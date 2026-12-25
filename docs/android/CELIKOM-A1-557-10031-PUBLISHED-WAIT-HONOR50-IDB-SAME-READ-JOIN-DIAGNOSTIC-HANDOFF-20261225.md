@@ -1,3 +1,7 @@
+> **SUPERSEDED BY A1-559 (25.12.2026).** The 100.31 same-read diagnostic has been completed and compared with 100.32. 100.31 proved 15/15 A1-513 core chains but zero A1-512 same-read joins; 100.32 installed on HONOR 50 proves 10 unique same-read joins across 11 Periods, with one safe fail-closed missing issuer. Do not wait for another `V24025659` TXT and do not use this document's old release steps. Follow `docs/android/CELIKOM-A1-559-10032-HONOR50-IDB-SAME-READ-RESULT-AND-NEXT-TASK-20261225.md`.
+
+---
+
 # CELIKOM Android — A1-557 / 100.31 PUBLIC STABLE; WAIT FOR HONOR 50 ID-B DIAGNOSTIC
 
 **Дата:** 25.12.2026  
