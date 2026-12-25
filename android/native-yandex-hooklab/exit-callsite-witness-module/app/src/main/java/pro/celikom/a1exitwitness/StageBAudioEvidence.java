@@ -1056,6 +1056,7 @@ final class StageBAudioEvidence {
     static final class CurrentPeriodSourceTrackId {
         String status="UNRESOLVED";
         String candidateId,creatorKey,setterId,setterAlbumKind,idOrigin;
+        String setterFrameStatus="NOT_OBSERVED";
         Object track,wrapper,album,source;
         long setterEpoch=-1L;
         int creatorScope=-1;
@@ -1067,17 +1068,20 @@ final class StageBAudioEvidence {
         final Object period,source,track,wrapper,album,selectedMediaItem,parentItem,originalChild;
         final Object descriptor,childFactory,outerFactory,nestedFactory,dataSource;
         final long setterEpoch,creatorBornElapsedMs;
+        final String setterId,setterIdSource,sourceSetterFrameStatus;
         final boolean issuerEvidenceExact,producerFrameExact;
         A1513IdBMediaItemIdentity(String status,Object period,Object source,Object track,Object wrapper,Object album,
                 Object selectedMediaItem,Object parentItem,Object originalChild,Object descriptor,Object childFactory,
                 Object outerFactory,Object nestedFactory,Object dataSource,long setterEpoch,long creatorBornElapsedMs,
+                String setterId,String setterIdSource,String sourceSetterFrameStatus,
                 boolean issuerEvidenceExact,boolean producerFrameExact,String issuerEvidenceStatus,
                 String producerFrameStatus,String factoryChainStatus) {
             this.status=status;this.period=period;this.source=source;this.track=track;this.wrapper=wrapper;this.album=album;
             this.selectedMediaItem=selectedMediaItem;this.parentItem=parentItem;this.originalChild=originalChild;
             this.descriptor=descriptor;this.childFactory=childFactory;this.outerFactory=outerFactory;
             this.nestedFactory=nestedFactory;this.dataSource=dataSource;this.setterEpoch=setterEpoch;
-            this.creatorBornElapsedMs=creatorBornElapsedMs;this.issuerEvidenceExact=issuerEvidenceExact;
+            this.creatorBornElapsedMs=creatorBornElapsedMs;this.setterId=setterId;this.setterIdSource=setterIdSource;
+            this.sourceSetterFrameStatus=sourceSetterFrameStatus;this.issuerEvidenceExact=issuerEvidenceExact;
             this.producerFrameExact=producerFrameExact;this.issuerEvidenceStatus=issuerEvidenceStatus;
             this.producerFrameStatus=producerFrameStatus;this.factoryChainStatus=factoryChainStatus;
         }
@@ -1180,6 +1184,7 @@ final class StageBAudioEvidence {
                 wrapper,track,independentAlbum,source);
         result.setterEpoch=setter.epoch;
         result.setterId=setter.publisherTrackId;
+        result.setterFrameStatus=setter.status;
         result.setterAlbumKind=setter.albumKind;
         if(!"EXACT_SOURCE_SETTER".equals(setter.status)) {
             result.status=setter.status;
@@ -1197,7 +1202,36 @@ final class StageBAudioEvidence {
 
     synchronized String recordA1513IdBIssuerEvidence(Object rawId) {
         if (!(rawId instanceof String)) return "ISSUER_API_ARGUMENT_NOT_STRING";
-        return a1513IdbReadOnlyWitness.recordIssuerEvidence((String) rawId, issuerClock.getAsLong());
+        String id=(String)rawId;
+        long at=issuerClock.getAsLong();
+        if(!isExactNumericTrackId(id)) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
+        ArrayList<Object> exactTracks=new ArrayList<>();
+        for(WrapperBirth birth:wrapperBirths) {
+            if(birth==null || birth.conflicted || !birth.creatorOwnerAtBirth
+                    || (birth.scopeAtBirth!=12 && birth.scopeAtBirth!=14)
+                    || !id.equals(birth.originalConstructorKey)
+                    || birth.creatorTrack==null || birth.observedTrack==null || birth.albumAtBirth==null) continue;
+            Object track=birth.creatorTrack.get();
+            Object observed=birth.observedTrack.get();
+            Object album=birth.albumAtBirth.get();
+            if(track==null || observed!=track || album==null) continue;
+            boolean duplicate=false;
+            for(Object seen:exactTracks) if(seen==track) { duplicate=true; break; }
+            if(!duplicate) exactTracks.add(track);
+        }
+        if(exactTracks.isEmpty()) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
+        int stored=0;
+        String conflict=null;
+        for(Object exactTrack:exactTracks) {
+            String result=a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at,exactTrack);
+            if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(result)
+                    || "ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(result)) stored++;
+            else if(result.startsWith("ISSUER_EVIDENCE_CONFLICT")
+                    || result.startsWith("ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT")) conflict=result;
+        }
+        if(conflict!=null) return conflict;
+        return stored>0 ? "ISSUER_EVIDENCE_STORED_TRACK_BOUND_"+stored
+                : "ISSUER_EVIDENCE_TRACK_BIND_NOT_RECORDED";
     }
     synchronized String recordA1513IdBProducerFrame(Object mediaItem,long ownerEpoch,long callSequence) {
         return a1513IdbReadOnlyWitness.recordProducerItem(mediaItem,ownerEpoch,callSequence);
@@ -1291,46 +1325,77 @@ final class StageBAudioEvidence {
             return idbMediaItemFailure("SETTER_ID_STATUS_CONTRADICTS_FRAME");
         if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(identity.setterEpoch,identity.wrapper,
                 identity.track,setterAlbum,source))return idbMediaItemFailure("HISTORICAL_SETTER_TUPLE_NOT_EXACT");
+
+        // Prefer the actual original setter ID. If it was unavailable, ID-B may
+        // use a FileInfo API argument retained against this exact Track object.
+        // The exact successful source-setter tuple above remains mandatory and
+        // this parallel value is never written into ID-A or production state.
+        String idbSetterId=setter.publisherTrackId;
+        String idbSetterIdSource=idbSetterId!=null?"ORIGINAL_SOURCE_SETTER_ID":"NONE";
+        if(idbSetterId==null) {
+            String trackBoundIssuer=a1513IdbReadOnlyWitness.exactIssuerIdForTrack(identity.track);
+            if(trackBoundIssuer!=null&&identity.creatorKey.equals(trackBoundIssuer)) {
+                idbSetterId=trackBoundIssuer;
+                idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_EXACT_TRACK_REFERENCE";
+            } else if(trackBoundIssuer!=null) {
+                idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_ID_MISMATCH";
+            }
+        }
+
         A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
                 identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,identity.creatorKey,birth.bornElapsedMs);
-        if(r==null||!"EXACT".equals(r.status))return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status);
-        // A1-542 ID-B defense in depth: no source/Factory proof may compensate
-        // for missing exact FileInfo issuer evidence, even if a future resolver changes.
-        if(!r.issuerExact)return idbMediaItemFailure("NO_EXACT_IDB_ISSUER_AFTER_REFERENCE_JOIN");
+        if(r==null||!"EXACT".equals(r.status))
+            return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status,
+                    idbSetterId,idbSetterIdSource,setter.status,r==null?"NOT_CONFIRMED":r.issuerStatus);
+        if(!r.issuerExact)
+            return idbMediaItemFailure("NO_EXACT_IDB_ISSUER_AFTER_REFERENCE_JOIN",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         if(r.child==null||r.prepared==null||r.child.albumOrToken!=setterAlbum||r.prepared.period!=period
                 ||r.prepared.dataSource==null||r.child.derivedItem!=selectedMediaItem)
-            return idbMediaItemFailure("CHILD_OR_PREPARED_PERIOD_REFERENCE_MISMATCH");
+            return idbMediaItemFailure("CHILD_OR_PREPARED_PERIOD_REFERENCE_MISMATCH",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         OriginalMediaSourceItemLink parentLink=uniqueOriginalMediaSourceItemLink(identity.wrapper,source);
         if(parentLink==null||parentLink.conflicted||parentLink.item.get()!=r.child.parentItem
                 ||parentLink.source.get()!=source||parentLink.wrapper.get()!=identity.wrapper)
-            return idbMediaItemFailure("ORIGINAL_PARENT_MEDIAITEM_LINK_NOT_EXACT");
+            return idbMediaItemFailure("ORIGINAL_PARENT_MEDIAITEM_LINK_NOT_EXACT",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         NativeTrackSourceLink link=uniqueTrackSourceLinkForSource(source);
         if(link==null||link.playerSourceConflicted||link.playerSource.get()!=source||link.wrapper.get()!=identity.wrapper
                 ||link.track.get()!=identity.track||link.albumInstance.get()!=identity.album
                 ||link.descriptor.get()!=r.child.descriptor||link.sourceInstance.get()!=r.prepared.dataSource
-                ||!link.factorySourceIdentityBound)return idbMediaItemFailure("TRACK_SOURCE_DESCRIPTOR_OR_DATASOURCE_LINK_NOT_EXACT");
-        // A1-544: the ID-B identity is already tied to the exact selected
-        // Period, Source, child MediaItem, prepared DataSource, creator/setter
-        // generation and FileInfo API argument above. Do not make an opaque
-        // nested Factory implementation or Artist display metadata a gate.
+                ||!link.factorySourceIdentityBound)
+            return idbMediaItemFailure("TRACK_SOURCE_DESCRIPTOR_OR_DATASOURCE_LINK_NOT_EXACT",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
+        // A1-544: ID-B is already tied to the exact selected Period, Source,
+        // child MediaItem, prepared DataSource, creator/setter generation and
+        // FileInfo issuer argument. Nested Factory display metadata is not a gate.
         String chain="NOT_REQUIRED_FOR_IDB_CORE";
-        // A1-537: fail closed on ID shifted to a neighboring/prefetched track.
-        // identity.track is the exact original Track of the selected Period.
         A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
             A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
-        if(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(
-                r,identity.creatorKey,setter.publisherTrackId,original.id))
-            return idbMediaItemFailure("ORIGINAL_SELECTED_TRACK_ID_DOES_NOT_MATCH_CREATOR_SETTER");
+        if(idbSetterId==null)
+            return idbMediaItemFailure("IDB_SETTER_ID_UNAVAILABLE_NO_EXACT_TRACK_BOUND_ISSUER",
+                    null,idbSetterIdSource,setter.status,r.issuerStatus);
+        if(!identity.creatorKey.equals(idbSetterId))
+            return idbMediaItemFailure("IDB_SETTER_ID_DOES_NOT_MATCH_CREATOR_KEY",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
+        if(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(r,identity.creatorKey,idbSetterId,original.id))
+            return idbMediaItemFailure("ORIGINAL_SELECTED_TRACK_ID_DOES_NOT_MATCH_CREATOR_SETTER",
+                    idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
             selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,null,null,null,
-            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,r.issuerExact,r.producerExact,
-            r.issuerStatus,r.producerStatus,chain);
+            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,idbSetterId,idbSetterIdSource,
+            setter.status,r.issuerExact,r.producerExact,r.issuerStatus,r.producerStatus,chain);
     }
-    private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
+private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
+        return idbMediaItemFailure(status,null,"NONE","NOT_OBSERVED","NOT_CONFIRMED");
+    }
+    private A1513IdBMediaItemIdentity idbMediaItemFailure(String status,String setterId,
+            String setterIdSource,String sourceSetterFrameStatus,String issuerEvidenceStatus) {
         return new A1513IdBMediaItemIdentity(status,null,null,null,null,null,null,null,null,null,null,null,null,null,
-            -1L,-1L,false,false,"NOT_CONFIRMED","NOT_CONFIRMED","NOT_CONFIRMED");
+            -1L,-1L,setterId,setterIdSource,sourceSetterFrameStatus,false,false,
+            issuerEvidenceStatus,"NOT_CONFIRMED","NOT_CONFIRMED");
     }
-    private static boolean isExactNumericTrackId(String value) {
+private static boolean isExactNumericTrackId(String value) {
         if(value==null||value.length()==0||value.length()>20||"0".equals(value))return false;
         for(int i=0;i<value.length();i++)if(value.charAt(i)<'0'||value.charAt(i)>'9')return false;
         return true;

@@ -8696,6 +8696,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain -> {
                         StageBAudioEvidence.OriginalChildCallProof signedChildCallProof=null;
                         StageBAudioEvidence.OriginalChildCallProof idbSignedChildCallProof=null;
+                        String idbPreProofStatus="NOT_ATTEMPTED";
+                        String idbPreProofReason="NOT_ATTEMPTED";
+                        String idbPostProofStatus="NOT_ATTEMPTED";
+                        String idbPostProofReason="NOT_ATTEMPTED";
                         try {
                             STAGE_B_AUDIO.onOriginalChildEntered();
                             Object item=chain.getArg(2),descriptor=chain.getArg(1);
@@ -8780,6 +8784,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 .pinA1513IdBOriginalChildCallProof(
                                                     item,descriptor,idbSetter,idbProofReason);
                                         }
+                                        idbPreProofStatus=idbSignedChildCallProof==null?"UNAVAILABLE":"EXACT";
+                                        idbPreProofReason=idbProofReason[0];
                                         emitA1513IdBDiagnostic("A1_513_IDB_CHILD_CALL_PROOF",
                                             "status="+(idbSignedChildCallProof!=null?"EXACT":"UNAVAILABLE")
                                             +";reason="+safeDiagnosticToken(idbProofReason[0])
@@ -8851,6 +8857,51 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     && setter[2]==rechecked[2]
                                     && setter[3]==rechecked[3]
                                     && setter[4].equals(rechecked[4]);
+                                // ID-B-only post-return retry. This uses the exact historical setter
+                                // tuple before the legacy current-generation gate below; it does not
+                                // modify that gate or any ID-A/production state.
+                                boolean idbSetterFrameStable=sameEpoch;
+                                boolean idbHadPreProof=idbSignedChildCallProof!=null;
+                                if(idbSignedChildCallProof!=null) {
+                                    idbPostProofStatus="SKIPPED_PRE_CALL_EXACT";
+                                    idbPostProofReason="PRE_CALL_PROOF_ALREADY_EXACT";
+                                } else if(!idbSetterFrameStable) {
+                                    idbPostProofStatus="NOT_ATTEMPTED";
+                                    idbPostProofReason="POST_RETURN_SETTER_FRAME_NOT_STABLE";
+                                } else {
+                                    String[] postReason=new String[]{"POST_RETURN_SETTER_FRAME_NOT_EXACT"};
+                                    StageBAudioEvidence.OriginalChildCallProof postProof=
+                                            STAGE_B_AUDIO.pinA1513IdBOriginalChildCallProof(
+                                                chain.getArg(2),chain.getArg(1),setter,postReason);
+                                    if(postProof!=null && setter!=null && setter.length>4
+                                            && setter[4] instanceof Long
+                                            && postProof.generation==((Long)setter[4]).longValue()) {
+                                        idbSignedChildCallProof=postProof;
+                                        idbPostProofStatus="EXACT";
+                                        idbPostProofReason=postReason[0];
+                                    } else {
+                                        idbPostProofStatus="UNAVAILABLE";
+                                        idbPostProofReason=postReason[0];
+                                    }
+                                }
+                                if(idbHadPreProof && "NOT_ATTEMPTED".equals(idbPreProofStatus)) {
+                                    idbPreProofStatus="EXACT";
+                                    idbPreProofReason="EXACT_LEGACY_CHILD_PROOF_REUSED";
+                                }
+                                emitA1513IdBDiagnostic("A1_513_IDB_CHILD_PROOF_PHASE",
+                                        "pre_status="+safeDiagnosticToken(idbPreProofStatus)
+                                                +";pre_reason="+safeDiagnosticToken(idbPreProofReason)
+                                                +";post_status="+safeDiagnosticToken(idbPostProofStatus)
+                                                +";post_reason="+safeDiagnosticToken(idbPostProofReason)
+                                                +";final_proof="+(idbSignedChildCallProof==null?"UNAVAILABLE":"EXACT")
+                                                +";setter_frame_stable="+idbSetterFrameStable
+                                                +";setter_epoch="+(setter!=null&&setter.length>4?setter[4]:"NONE")
+                                                +";source_token="+currentPeriodObjectToken(source)
+                                                +";track_token="+currentPeriodObjectToken(setter!=null&&setter.length>1?setter[1]:null)
+                                                +";wrapper_token="+currentPeriodObjectToken(setter!=null&&setter.length>0?setter[0]:null)
+                                                +";parent_item_token="+currentPeriodObjectToken(chain.getArg(2))
+                                                +";descriptor_token="+currentPeriodObjectToken(chain.getArg(1))
+                                                +";child_token="+currentPeriodObjectToken(derivedChildOf6));
                                 if(!sameEpoch)
                                     join="ORIGINAL_SETTER_GENERATION_CHANGED_DURING_CHILD";
                                 else if(!(setter[4] instanceof Long)
@@ -11757,7 +11808,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     identity==null?null:identity.album);
             if(!signed.full()&&original.matches(
                     identity==null?null:identity.creatorKey,
-                    identity==null?null:identity.setterId)) {
+                    resolved==null?null:resolved.setterId)) {
                 title=publicTrackIdDiagnosticText(original.title);
                 artist=publicTrackIdDiagnosticText(original.artist);
                 album=publicTrackIdDiagnosticText(original.album);
@@ -11795,6 +11846,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 ?"NONE":publicTrackIdDiagnosticText(identity.candidateId))
             +";setter_id="+(identity==null||identity.setterId==null
                 ?"NONE":publicTrackIdDiagnosticText(identity.setterId))
+            +";source_setter_frame_status="+safeDiagnosticToken(resolved==null
+                ?(identity==null?"NOT_OBSERVED":identity.setterFrameStatus):resolved.sourceSetterFrameStatus)
+            +";idb_setter_id="+(resolved==null||resolved.setterId==null
+                ?"NONE":publicTrackIdDiagnosticText(resolved.setterId))
+            +";idb_setter_id_source="+safeDiagnosticToken(resolved==null?"NOT_RESOLVED":resolved.setterIdSource)
             +";setter_album_kind="+safeDiagnosticToken(
                 identity==null?"UNKNOWN":identity.setterAlbumKind)
             +";id_origin="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.idOrigin)
@@ -11824,7 +11880,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";track_artist="+artist
             +";track_album="+album
             +";proof="+(exact
-                ?"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_AND_CREATOR_SETTER_TRACK_ID_MATCH"
+                ?("TRACK_BOUND_FILEINFO_ISSUER_EXACT_TRACK_REFERENCE".equals(resolved.setterIdSource)
+                    ?"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_TRACK_BOUND_SETTER_ID_MATCH"
+                    :"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_ORIGINAL_SETTER_ID_MATCH")
                 :"NONE")
             +";observed_at_ms="+android.os.SystemClock.elapsedRealtime()
             +";thread="+a1513DiagnosticThreadToken();

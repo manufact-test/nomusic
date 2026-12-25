@@ -25,10 +25,15 @@ final class A1513IdBReadOnlyWitness {
   final WeakReference<Object> period,source,track,album,dataSource;final long setterEpoch;boolean conflicted;
   PreparedPeriod(Object p,Object s,Object t,Object a,Object d,long e){period=new WeakReference<>(p);source=new WeakReference<>(s);track=new WeakReference<>(t);album=new WeakReference<>(a);dataSource=new WeakReference<>(d);setterEpoch=e;}
  }
- private static final class IssuerEvidence {final String id;final long at;IssuerEvidence(String i,long a){id=i;at=a;}}
- private static final class ProducerItem {final WeakReference<Object> item;final long ownerEpoch,callSequence;ProducerItem(Object i,long e,long c){item=new WeakReference<>(i);ownerEpoch=e;callSequence=c;}}
+ private static final class IssuerEvidence {
+   final String id;final long at;final WeakReference<Object> track;boolean conflicted;
+   IssuerEvidence(String i,long a,Object t){id=i;at=a;track=t==null?null:new WeakReference<>(t);}
+   Object track(){return track==null?null:track.get();}
+  }
+  private static final class ProducerItem {final WeakReference<Object> item;final long ownerEpoch,callSequence;ProducerItem(Object i,long e,long c){item=new WeakReference<>(i);ownerEpoch=e;callSequence=c;}}
  private final ArrayList<ChildBirth> children=new ArrayList<>();private final ArrayList<PreparedPeriod> periods=new ArrayList<>();private final ArrayList<IssuerEvidence> issuers=new ArrayList<>();private final ArrayList<ProducerItem> producers=new ArrayList<>();
- private boolean childFull,periodFull,issuerFull,producerFull;private long childSeen,periodSeen,issuerSeen,producerSeen,conflicts;
+ private boolean childFull,periodFull,issuerFull,producerFull;
+  private long childSeen,periodSeen,issuerSeen,producerSeen,conflicts,issuerTrackBoundSeen,issuerUnscopedSeen,issuerTrackConflicts;
  synchronized String recordChildBirth(Object child,Object parent,Object derived,Object descriptor,Object factory,Object source,Object track,Object wrapper,Object albumOrToken,long epoch,long at){
   if(child==null||parent==null||derived==null||descriptor==null||factory==null||source==null||track==null||wrapper==null||albumOrToken==null||epoch<0)return "CHILD_BIRTH_INPUT_INCOMPLETE";
   pruneChildren();for(ChildBirth b:children)if(b.source.get()==source&&b.track.get()==track&&b.wrapper.get()==wrapper&&b.setterEpoch==epoch){
@@ -46,11 +51,38 @@ final class A1513IdBReadOnlyWitness {
   periods.add(new PreparedPeriod(period,source,track,album,dataSource,epoch));periodSeen++;return "PREPARED_PERIOD_STORED";
  }
  synchronized String recordIssuerEvidence(String id,long at){
-  if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";for(IssuerEvidence i:issuers)if(i.id.equals(id)&&i.at==at)return "ISSUER_EVIDENCE_DUPLICATE";
-  if(issuerFull||issuers.size()>=MAX_ISSUER_EVIDENCE){issuerFull=true;return "ISSUER_EVIDENCE_REGISTRY_SATURATED";}
-  issuers.add(new IssuerEvidence(id,at));issuerSeen++;return "ISSUER_EVIDENCE_STORED";
- }
- synchronized String recordProducerItem(Object item,long ownerEpoch,long callSequence){
+   return recordIssuerEvidenceInternal(id,at,null);
+  }
+  synchronized String recordIssuerEvidence(String id,long at,Object exactTrack){
+   if(exactTrack==null)return recordIssuerEvidenceInternal(id,at,null);
+   return recordIssuerEvidenceInternal(id,at,exactTrack);
+  }
+  private String recordIssuerEvidenceInternal(String id,long at,Object exactTrack){
+   if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";
+   for(IssuerEvidence i:issuers){
+    Object priorTrack=i.track();
+    if(exactTrack!=null&&priorTrack==exactTrack){
+     if(i.conflicted)return "ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT";
+     if(i.id.equals(id))return "ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT";
+     i.conflicted=true;issuerTrackConflicts++;conflicts++;return "ISSUER_EVIDENCE_CONFLICT_SAME_TRACK";
+    }
+    if(exactTrack==null&&i.track==null&&i.id.equals(id)&&i.at==at)return "ISSUER_EVIDENCE_DUPLICATE";
+   }
+   if(issuerFull||issuers.size()>=MAX_ISSUER_EVIDENCE){issuerFull=true;return "ISSUER_EVIDENCE_REGISTRY_SATURATED";}
+   issuers.add(new IssuerEvidence(id,at,exactTrack));issuerSeen++;
+   if(exactTrack==null)issuerUnscopedSeen++;else issuerTrackBoundSeen++;
+   return exactTrack==null?"ISSUER_EVIDENCE_STORED":"ISSUER_EVIDENCE_STORED_TRACK_BOUND";
+  }
+  synchronized String exactIssuerIdForTrack(Object exactTrack){
+   if(exactTrack==null)return null;String found=null;
+   for(IssuerEvidence i:issuers)if(i.track()==exactTrack){
+    if(i.conflicted)return null;
+    if(found!=null&&!found.equals(i.id))return null;
+    found=i.id;
+   }
+   return found;
+  }
+  synchronized String recordProducerItem(Object item,long ownerEpoch,long callSequence){
   if(item==null)return "PRODUCER_ITEM_UNAVAILABLE";pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return "PRODUCER_ITEM_DUPLICATE_EXACT";
   if(producerFull||producers.size()>=MAX_PRODUCER_ITEMS){producerFull=true;return "PRODUCER_ITEM_REGISTRY_SATURATED";}
   producers.add(new ProducerItem(item,ownerEpoch,callSequence));producerSeen++;return "PRODUCER_ITEM_STORED";
@@ -66,14 +98,28 @@ final class A1513IdBReadOnlyWitness {
   for(PreparedPeriod p:periods)if(p.source.get()==source&&p.track.get()==track&&p.setterEpoch==epoch&&p.period.get()==period&&p.album.get()==album){
    periodMatches++;if(p.conflicted||prepared!=null)return result("AMBIGUOUS_PREPARED_PERIOD",new ChildBirthSnapshot(child),null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");prepared=p;}
   if(prepared==null)return result(periodMatches>0?"PREPARED_PERIOD_REFERENCE_AMBIGUOUS":"NO_EXACT_PREPARED_PERIOD",new ChildBirthSnapshot(child),null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");
-  boolean issuer=hasIssuer(id,born),producer=hasProducer(selected);String is=issuer?"EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW":(issuerFull?"ISSUER_EVIDENCE_NOT_FOUND_REGISTRY_SATURATED":"NO_EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW");
+  String is=issuerStatus(id,born,track);boolean issuer=is.startsWith("EXACT_FILEINFO_API_ARGUMENT"),producer=hasProducer(selected);
   String ps=producer?"EXACT_MEDIAITEM_PRODUCER_FRAME":"MEDIAITEM_PRODUCER_FRAME_NOT_OBSERVED";
   if(!issuer)return result("NO_EXACT_ISSUER_EVIDENCE",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
   return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
  }
- synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
- private boolean hasIssuer(String id,long born){for(IssuerEvidence i:issuers)if(i.id.equals(id)){long d=i.at-born;if(d>=-ISSUER_CREATOR_WINDOW_MS&&d<=ISSUER_CREATOR_WINDOW_MS)return true;}return false;}
- private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
+ synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
+  private String issuerStatus(String id,long born,Object exactTrack){
+   if(exactTrack!=null){
+    boolean found=false;String trackId=null;
+    for(IssuerEvidence i:issuers)if(i.track()==exactTrack){
+     found=true;if(i.conflicted)return "ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT";
+     if(trackId==null)trackId=i.id;else if(!trackId.equals(i.id))return "ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT";
+    }
+    if(found)return id.equals(trackId)?"EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE":"ISSUER_EVIDENCE_TRACK_ID_MISMATCH";
+   }
+   for(IssuerEvidence i:issuers)if(i.track==null&&i.id.equals(id)){
+    long d=i.at-born;if(d>=-ISSUER_CREATOR_WINDOW_MS&&d<=ISSUER_CREATOR_WINDOW_MS)
+     return "EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW";
+   }
+   return issuerFull?"ISSUER_EVIDENCE_NOT_FOUND_REGISTRY_SATURATED":"NO_EXACT_FILEINFO_API_ARGUMENT_FOR_TRACK_OR_CREATOR_WINDOW";
+  }
+  private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
  /**
   * Public ID-B admission is limited to the exact same-period child/prepare
   * resolution, its FileInfo API issuer evidence, and equality of the signed
