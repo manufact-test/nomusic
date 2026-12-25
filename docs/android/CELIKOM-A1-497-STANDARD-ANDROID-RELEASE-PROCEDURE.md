@@ -1,17 +1,28 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый публичный выпуск: CELIKOM 100.26 / versionCode 24025654 — 25.12.2026.** APK SHA-256 `1fd79bc3bee9645d9c5ca89da104b848d4a7986f4f0a2291d8e680ea73385ce7`, размер **72 581 158 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Source `792b3264ed3d1fe8e7a14b59a46a444b5ed49bf7`; source/JVM [51679810909](https://github.com/manufact-test/nomusic/actions/runs/51679810909), signed build [51679810878](https://github.com/manufact-test/nomusic/actions/runs/51679810878), independent verify [51680958405](https://github.com/manufact-test/nomusic/actions/runs/51680958405), owner approval [51681668065](https://github.com/manufact-test/nomusic/actions/runs/51681668065), root publication + public HTTPS [51682392681](https://github.com/manufact-test/nomusic/actions/runs/51682392681) — все SUCCESS.
+**Последний подтверждённый публичный выпуск: CELIKOM 100.27 / versionCode 24025655 — 25.12.2026.** APK SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`, размер **72 585 254 байта**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build source commit `1cee1ea8817d4715f58c7b3b6e196602671ed43a`; source/JVM [51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878); owner-signed build [51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940); independent exact APK verification [51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887); isolated Floki CI stage [51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391); protected owner approval [51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626); final Floki root promotion and public HTTPS APK/feed verification [51757838058](https://github.com/manufact-test/nomusic/actions/runs/51757838058) — ВСЁ SUCCESS.
 
-## Текущий статус после публикации 100.26
+## Текущий статус после публикации 100.27
 
-- PUBLIC STABLE — **100.26 / 24025654**. Public feed и generic APK доступны по HTTPS; root log подтвердил точные APK bytes/SHA, owner marker, root import, stable acceptance receipt и публичный feed.
-- **HONOR 50 OTA acceptance PENDING.** Установка 100.26 и запуск на устройстве ещё не подтверждены владельцем. Следующий шаг — только in-app CELIKOM Update Center и свежий diagnostic TXT с `WINDOW_BUILD_VERSION=V24025654`.
-- Никакой новой сборки, повторной публикации, owner approval или OTA-тестирования за владельца не выполнять. Для 100.26 owner approval уже успешно завершён; повторно запрашивать его нельзя.
-- Root publisher EXIT trap вызывает `systemctl start celikom-android-a1-497.timer`, однако отдельная read-only проверка `systemctl is-active` после run 51682392681 не записана. Не заявлять independently confirmed active status; при необходимости допускается только read-only audit. Не повторять root promotion.
-- A1-545 100.25 — промежуточный приватный кандидат, superseded 100.26. Не считать его текущим Stable и не продвигать повторно.
-- Полный текущий handoff: [A1-546 — 100.26 published / wait HONOR 50 ID-B diagnostic](CELIKOM-A1-546-10026-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md).
+- PUBLIC STABLE — **100.27 / 24025655**. Публичный feed и generic APK проверены по HTTPS с точным SHA/size; root promotion завершилась SUCCESS.
+- **HONOR 50:** владелец подтвердил, что 100.27 установилась на устройство через штатное обновление. Это подтверждает только установку. Свежего TXT с `WINDOW_BUILD_VERSION=V24025655` ещё нет; runtime-поведение и ID-B correctness пока не подтверждены.
+- Следующий этап — ждать TXT и провести только read-only анализ A1-547. Не просить повторную установку, не устанавливать APK вручную, не удалять приложение и не очищать данные.
+- До анализа диагностики и отдельного разрешения владельца не менять код, не коммитить product code, не собирать APK, не повышать versionCode и не запускать новый релиз.
+- Owner approval и root publication для 100.27 уже успешно завершены. Не повторять approval, build или root promotion для этой же версии.
+- A1-547 остаётся независимым read-only ID-B диагностическим путём. Равенство `Track.default == creatorKey == setterId` обязательно; неполная/конфликтующая цепочка остаётся rejected/incomplete.
+- Не заявлять `idb_complete=YES`, точность ID-B или runtime QA до анализа свежего файла и реальной корреляции треков.
 
-## Главный принцип
+## Главный принцип и правила main/merge
+
+- Продуктовый Android-код, тесты, version/release selectors и source commits ведутся только в `main`.
+- `feature/android-main-update-center-20261220` — только защищённая ветка для owner approval и exact root-promotion request. **На ней не разрабатывать, не собирать продукт и не создавать обычные feature commits. Не вливать эту ветку обратно в `main`.**
+- В текущем процессе продуктовые изменения идут прямо в `main`; отдельный merge из approval branch не нужен. Не создавать альтернативную «основную» ветку.
+- Любая будущая правка начинается только после явного разрешения владельца и только от фактического свежего HEAD `main`. Сначала записать точный разрешённый scope и список файлов; затем менять только их, запускать нужные тесты, проверять полный `git diff` и список изменённых файлов. Никаких «попутных улучшений».
+- Не делать blind merge, cherry-pick, force-push, `reset --hard`, переписывание истории или удаление recovery branches. Не переносить старую ветку целиком. Если возникло расхождение — остановиться, сравнить base/HEAD/changed paths и показать владельцу план до интеграции.
+- Перед выпуском versionCode должен быть строго больше последнего опубликованного. Используется тот же постоянный owner signer и режим `UPDATE_EXISTING`.
+- CI artifact/spool не является root receipt и не является публичным релизом.
+
+
 
 - Продуктовый код и release selectors изменяются только в `main`.
 - `feature/android-main-update-center-20261220` — только защищённая ветка для owner approval. Разработку и сборку на ней не вести.
