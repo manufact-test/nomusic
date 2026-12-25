@@ -354,12 +354,14 @@ label="TCA constructor candidate call")
                                                     ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE"));
 """,label="A1-513 issuer evidence observer")
 
-    # A1-556 adds a read-only signed Track-field comparison beside the
-    # existing FileInfo observer. Remove only that diagnostic block for the
-    # historical A1-495 product/audio byte-for-byte comparison.
-    start=text.index("                                            Object[] currentSourceWitness=\n")
-    end=text.index("                                            fileInfoCall = true;\n",start)
-    text=text[:start]+text[end:]
+    # A1-556's premature read-only Track-field probe was removed when the
+    # current-period join began reusing the already selected MediaItem.
+    # Strip the old block only when comparing a historical source snapshot.
+    marker="                                            Object[] currentSourceWitness=\n"
+    if marker in text:
+        start=text.index(marker)
+        end=text.index("                                            fileInfoCall = true;\n",start)
+        text=text[:start]+text[end:]
     text=replace_once(text,
 """        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
             frame.mediaItem,frame.ownerEpoch,frame.callSequence);
