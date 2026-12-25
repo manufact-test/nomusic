@@ -83,6 +83,36 @@ jobs:
           github-token: ${{ github.token }}
           name: celikom-a1-497-${{ steps.identity.outputs.version_code }}-exact-unpublished-ota-metadata
           path: ${{ runner.temp }}/a1-497-verified-manifest
+      - name: Read-only inventory of this runner's private A1-497 spool
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import os,stat
+          from pathlib import Path
+          path=Path("/home/runner/celikom-a1-497-spool")
+          if not path.exists() or path.is_symlink():
+              print("A1_497_SPOOL_NOT_PRESENT_OR_UNSAFE")
+              raise SystemExit(1)
+          root=path.lstat()
+          if not stat.S_ISDIR(root.st_mode) or root.st_uid!=os.getuid() or stat.S_IMODE(root.st_mode)!=0o700:
+              print("A1_497_SPOOL_UNSAFE_ROOT")
+              raise SystemExit(1)
+          entries=sorted(path.iterdir(),key=lambda p:p.name)
+          print("A1_497_SPOOL_RUNNER",os.getenv("RUNNER_NAME","unknown"))
+          print("A1_497_SPOOL_ENTRY_COUNT",len(entries))
+          for entry in entries:
+              e=entry.lstat()
+              kind="symlink" if stat.S_ISLNK(e.st_mode) else ("directory" if stat.S_ISDIR(e.st_mode) else "file")
+              print("A1_497_SPOOL_ENTRY",entry.name,kind,"uid",e.st_uid,
+                    "mode",oct(stat.S_IMODE(e.st_mode)),"bytes",e.st_size)
+              if stat.S_ISDIR(e.st_mode) and not stat.S_ISLNK(e.st_mode):
+                  for child in sorted(entry.iterdir(),key=lambda p:p.name):
+                      c=child.lstat()
+                      ck="symlink" if stat.S_ISLNK(c.st_mode) else ("directory" if stat.S_ISDIR(c.st_mode) else "file")
+                      print("A1_497_SPOOL_CHILD",entry.name,child.name,ck,
+                            "uid",c.st_uid,"mode",oct(stat.S_IMODE(c.st_mode)),"bytes",c.st_size)
+          PY
       - name: Validate exact signed owner artifact and stage untrusted data only
         env:
           PINNED_APK_SHA: ${{ steps.identity.outputs.apk_sha256 }}
