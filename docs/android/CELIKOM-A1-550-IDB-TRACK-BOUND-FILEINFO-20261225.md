@@ -32,13 +32,28 @@ The fail-closed join must remain fail-closed. Do not promote IDs by title/artist
 - Added signed-source ancestry, FileInfo identity DTO, MediaSession producer, and narrow MediaItem handoff audits.
 - All work remains on this feature branch. No APK is built by these diagnostics.
 
-## Next investigation
+## A1-553/A1-554 results
 
-1. Read the A1-553/A1-554 signed-source audit results.
-2. Trace the FileInfo argument to the exact TCA creator wrapper and compare that wrapper/Track reference to the wrapper/Track/source tuple used by the selected Period.
-3. Trace the MediaItemSession producer object through the exact parent-to-derived Child relation; determine why the retained producer items do not match the selected source item.
-4. Add bounded diagnostics that report object-reference relations and finite failure reasons, not raw private member names or IDs.
-5. Only change the runtime join after the signed source and runtime object evidence agree. Preserve the existing strict session, revision, owner-epoch, Period and DataSource checks.
+- The signed-source producer audit found a MediaItem identity edge into the MediaItemSession producer path, but no Track identity edge and no MediaMetadata identity edge. Verdict: `PRODUCER_CANDIDATE_REQUIRES_SAME_OBJECT_RUNTIME_JOIN`.
+- The narrow MediaItem handoff audit did not prove that the target method reads the expected first field from its exact MediaItem formal, nor that the nested object is the producer's shared metadata owner. The metadata-owner shortcut is therefore rejected.
+- The existing producer frames remain diagnostic only. They are not promoted to current-source identity based on title, timing, or a guessed shared owner.
+
+## A1-556 implementation
+
+- The signed FileInfo provenance scan now selects a Track-owned String field only when exactly one candidate is traced through the signed source-creator path.
+- CI generates a temporary `PrivateFileInfoTrackIdSourceTarget` accessor from the pinned publisher-signed XAPK. The private field name is never emitted into logs or retained as a repository source file.
+- At runtime, the accessor reads that exact field from the exact selected source Track object. An unscoped FileInfo API ID is bound to that Track only when the values are identical.
+- The FileInfo issuer ID is kept separate from the public Track ID. The public ID still has its own signed-original Track / creator-key checks.
+- If the generated field target is unavailable, the value is non-numeric, the issuer differs, or the same issuer ID is already bound to another Track reference, ID-B remains fail-closed.
+- The same exact Track-field check runs both when the FileInfo request arrives and when a later selected Period is observed, so a prefetch can be reconciled to its Track without a time-window or adjacent-song guess.
+
+## Next verification
+
+1. Confirm the generated accessor is available and the field candidate count is exactly one.
+2. Confirm Java compilation and the new binding / cross-Track / split-ID regression tests pass.
+3. In the next device diagnostic, inspect `A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH` and `fileinfo_issuer_id` on `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`.
+4. A successful result must show an exact field/issuer match on the selected Track, exact Child birth, exact prepared Period/DataSource, and `idb_complete=YES`.
+
 
 ## Release gate
 
