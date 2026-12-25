@@ -1,12 +1,14 @@
-# W227 —0.24.98/45 and Yandex5.133.2 authorized
+# W227 —0.24.98/45 final revision2 ready for protected publication
 
-Owner requested repair and ordinary release. Exact cause: identical RAW/ENCRAW enum
-moved59178->60691; build-time contract compared addresses and falsely rejected it.
-Owner narrowed UI to ONLY nonbreaking в разделе; keep existing client/admin text.
-No native/audio/auth runtime change. See [W227](W227-098-YANDEX-51332-COMPATIBILITY-AND-UPDATE-STATUS-20261225.md).
-Finish final-source CI, exact.133 signed-vendor sandbox, automatic data-only catalog,
-signed owner validation and existing protected public OTA. Do not
-claim publication/owner installation before verification; retain normal in-app path.
+All final-source CI and owner51773657244 SUCCESS; signatures/package/native identity
+independently verified. Source6a394ae02ac9223ea23060714211914ad7394a8f. Only UI
+change is nonbreaking в разделе in the old notice; ALL other client/admin wording
+retained. Do not deploy admin changes or reuse revision1 owner51772887626.
+Yandex5.133.2 data-only support already published by successful watcher51772887523.
+Exact cause: identical RAW/ENCRAW enum moved59178->60691; checker falsely rejected
+its address. No native/audio/auth runtime change. [W227](W227-098-YANDEX-51332-COMPATIBILITY-AND-UPDATE-STATUS-20261225.md).
+Dispatcher98 reuses exact revision2 bytes via existing protected review. Observe
+same publication/public HTTPS and ordinary in-app.97->.98; no manual install.
 
 ---
 

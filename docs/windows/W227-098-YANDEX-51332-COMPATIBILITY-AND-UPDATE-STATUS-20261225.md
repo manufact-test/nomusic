@@ -41,9 +41,51 @@ Required before public promotion: final-source general CI, W98 integration, x64,
 exact vendor.129/.130/.132/.133, signing, independent artifact verification and
 existing production review. The ordinary data-only Yandex publish is independent
 of the new UI package because the installed native runtime is unchanged. Record
-run IDs, artifact identity, deployed admin hashes and actual public verification below.
+run IDs, artifact identity and actual public verification below.
 
 Local validation:18 targeted checker/publication contracts, real.132->.133 hook
 comparison and source-ownership smokes pass. Broad native tests and remote Windows
 checks follow. One existing Android handoff receives only its required final LF
 for repository lint; no Android source or behavior changes.
+
+## Published Yandex and superseded package
+
+Automatic watcher51772887523 SUCCESS from source412a7c38. Appended ONLY verified
+5.133.2 catalog entry in ddd513642a6913d11282c9f3e54e7428fb2e16cc; exact vendor
+pin proof points to that successful watcher. Informational feed is ready5.133.2,
+reason empty. Exact signed-vendor candidate51772887534 also SUCCESS. This enables
+existing.91+ native runtime without requiring a new audio module.
+
+Revision1 owner51772887626 was signed/verified but NEVER promoted. Owner clarified
+that all existing UI/admin wording must remain; revision1 is superseded and MUST
+NOT be reused. No admin deployment was executed. Revision2 final source
+6a394ae02ac9223ea23060714211914ad7394a8f preserves the old server/UI bytes except
+the requested nonbreaking в разделе in the unchanged vendor notice. Only use its
+new owner build51773657244 and final-source CI. Production remains.97 until its
+existing protected review and public verification complete.
+
+## Final revision2 verification
+
+Source6a394ae02ac9223ea23060714211914ad7394a8f. ALL required checks SUCCESS:
+general51773657213, integration51773657216, x6451773657232, exact vendor.129
+51773657167/.13051773657238/.13251773657241/.13351773657194. Signed owner
+51773657244 SUCCESS. No code change after these checks; only handoff/dispatcher.
+
+Independently downloaded final transfer artifact17843408682. Outer ZIP SHA256
+0c6194f6ea481c08c83571beea055a8248ca6e17f5d3e37fe99f688edae46476;
+inner six-file transfer4be0db76a0930465ba4a3ffe143a40ffe7323b82aa9f6409a79854512c8d4676.
+Fixed P256 public pin, both latest/immutable signatures, exact size/SHA, matching
+manifest pair/lifetime/policy and PE0.24.98.0 PASS. Package85,169,171bytes,
+SHA256984a0612cb75b87d9fc0869e4d073299f9e5b6b730c4ed6a06fe2166ada7c90e.
+Native host9be7bff0e648e690af12c2de1d48935a0c08d1af41ca4c122844ba88cd022cd0
+and renderer8a245e7d2e23e2aa227a883624e60c283af1c640ee92c7caa43f84e7c64debff
+match accepted.97 EXACTLY. No native/audio implementation changes.
+
+One-shot dispatcher98 pins this final source/owner/transfer digest, all seven
+exact-source checks, identical Windows tree and release machinery. It reuses
+ONLY these signed bytes through existing windows-stable-production review.
+Do not rebuild or reuse superseded revision1. After approval observe SAME
+publication run through public HTTPS/full EXE/P256 success; use ordinary in-app
+.97->.98. Site labels follow accepted public feed automatically. No admin text
+change or admin deployment. Public.97/44 confirmed before dispatch; owner actual
+installation and playback of.98 remain unconfirmed until his test.
