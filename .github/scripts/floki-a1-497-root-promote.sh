@@ -15,11 +15,13 @@ umask 077
 [[ "$A1_497_ROOT_SCRIPT_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_UPLOAD_TOKEN" =~ ^[a-f0-9]{48}$ ]]
-[[ "$A1_497_VERSION_CODE" == "24025657" ]]
-[[ "$A1_497_SOURCE_RUN" == "51783857826" ]]
-[[ "$A1_497_SOURCE_COMMIT" == "b08750b9fc09c3b93da5795b337fcb9ff40041cb" ]]
-[[ "$A1_497_APPROVAL_RUN" == "51786300520" ]]
+[[ "$A1_497_VERSION_CODE" =~ ^24025[0-9]{3}$ ]]
+(( A1_497_VERSION_CODE >= 24025637 && A1_497_VERSION_CODE <= 24025799 ))
+[[ "$A1_497_SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
+[[ "$A1_497_SOURCE_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+[[ "$A1_497_APPROVAL_RUN" =~ ^[1-9][0-9]*$ ]]
 [[ "$A1_497_BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+export A1_497_VERSION_CODE A1_497_APK_SHA256 A1_497_SOURCE_RUN A1_497_SOURCE_COMMIT A1_497_APPROVAL_RUN
 
 tmp=$(mktemp -d /root/celikom-a1-497-publish.XXXXXXXX)
 timer_stopped=0
@@ -75,12 +77,16 @@ m=json.load(open(manifest,encoding="utf-8"))
 p=json.load(open(proof,encoding="utf-8"))
 spec=importlib.util.spec_from_file_location("celikom_root",consumer)
 root=importlib.util.module_from_spec(spec);spec.loader.exec_module(root)
-code=24025657
-sha="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
+code=int(os.environ["A1_497_VERSION_CODE"])
+sha=os.environ["A1_497_APK_SHA256"]
+source_run=int(os.environ["A1_497_SOURCE_RUN"])
+source_commit=os.environ["A1_497_SOURCE_COMMIT"]
+apk_name=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+version_name=f"100.{max(0,code-24025628)}"
 cert="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-assert root.validate(m,p)==(code,sha,"CELIKOM-A1-497-24025657-UPDATE-CENTER-OWNER-CANDIDATE.apk")
-assert m["versionName"]=="100.29" and m["apkSha256"]==sha and m["signerSha256"]==cert
-assert p["workflow_run_id"]==51783857826 and p["source_commit"]=="b08750b9fc09c3b93da5795b337fcb9ff40041cb"
+assert root.validate(m,p)==(code,sha,apk_name)
+assert m["versionName"]==version_name and m["apkSha256"]==sha and m["signerSha256"]==cert
+assert p["workflow_run_id"]==source_run and p["source_commit"]==source_commit
 assert p["source_branch"]=="main" and p["owner_signer_verified"] is True
 assert p["install_mode"]=="UPDATE_EXISTING" and p["distribution_only"] is True
 print("A1_497_EXACT_SIGNED_METADATA_PASS",m["sizeBytes"])
@@ -115,15 +121,15 @@ mirror_main=$(git -c safe.directory="$MIRROR" --git-dir="$MIRROR" rev-parse --ve
 }
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show refs/heads/main:.github/release/android-a1-customer-stable.json > "$tmp/approval.json"
 python3 - "$tmp/approval.json" <<'PY'
-import json,sys
+import json,os,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
 assert d.get("schema")==1 and d.get("channel")=="stable"
 assert d.get("approved")=={
- "approval_run":51786300520,
+ "approval_run":int(os.environ["A1_497_APPROVAL_RUN"]),
  "owner_accepted":True,
- "sha256":"37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4",
- "source_run":51783857826,
- "version_code":24025657}
+ "sha256":os.environ["A1_497_APK_SHA256"],
+ "source_run":int(os.environ["A1_497_SOURCE_RUN"]),
+ "version_code":int(os.environ["A1_497_VERSION_CODE"])}
 print("A1_497_MIRROR_OWNER_APPROVAL_MARKER_PASS")
 PY
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show refs/heads/main:.github/scripts/floki-a1-497-release-root.py > "$tmp/mirror-consumer.py"
@@ -168,15 +174,16 @@ A1_497_ROOT_PROMOTION_AUTHORIZED=1 /usr/bin/python3 "$SERVICE"
 [[ ! -e "$folder" ]]
 
 python3 - "$PUBLIC/a1-stable.json" "$PUBLIC/accepted.json" <<'PY'
-import json,sys
+import json,os,sys
 feed=json.load(open(sys.argv[1],encoding="utf-8"))
 accepted=json.load(open(sys.argv[2],encoding="utf-8"))
-expected=24025657
-sha="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
-assert feed["versionCode"]==expected and feed["versionName"]=="100.29"
+expected=int(os.environ["A1_497_VERSION_CODE"])
+sha=os.environ["A1_497_APK_SHA256"]
+version_name=f"100.{max(0,expected-24025628)}"
+assert feed["versionCode"]==expected and feed["versionName"]==version_name
 assert feed["apkSha256"]==sha and feed["channel"]=="stable" and feed["enabled"] is True
 assert accepted["versionCode"]==expected and accepted["sha256"]==sha
-assert accepted["https_verified"] is True and accepted["sourceRun"]==51783857826
+assert accepted["https_verified"] is True and accepted["sourceRun"]==int(os.environ["A1_497_SOURCE_RUN"])
 print("A1_497_PUBLIC_FEED_AND_ROOT_ACCEPTANCE_RECEIPT_PASS")
 PY
 [[ "$(sha256sum "$PUBLIC/CELIKOM-Android-stable.apk" | cut -d' ' -f1)" == "$A1_497_APK_SHA256" ]]
@@ -188,11 +195,11 @@ curl --fail --silent --show-error --max-time 30 \
   https://celikom.com/updates/android/a1-stable.json \
   --output "$tmp/public-feed.json"
 python3 - "$tmp/public-feed.json" <<'PY'
-import json,sys
+import json,os,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
-assert d["versionCode"]==24025657
-assert d["apkSha256"]=="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
+assert d["versionCode"]==int(os.environ["A1_497_VERSION_CODE"])
+assert d["apkSha256"]==os.environ["A1_497_APK_SHA256"]
 print("A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS")
 PY
 promotion_succeeded=1
-echo A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED 24025657 37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4
+echo A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED "$A1_497_VERSION_CODE" "$A1_497_APK_SHA256"
