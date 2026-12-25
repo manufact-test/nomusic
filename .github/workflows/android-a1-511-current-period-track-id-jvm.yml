@@ -15,6 +15,9 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py'
       - 'android/native-yandex-hooklab/ci/test_a1_441_future_source_choice_callgraph.py'
       - 'android/native-yandex-hooklab/ci/test_a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_signed_mediasession_source_producer_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_narrow_mediaitem_handoff_audit.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1530IdBSessionAudit.java'
@@ -163,6 +166,9 @@ jobs:
           python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
           python3 -B -m py_compile "$ci/a1_private_track_id_api_provenance.py"
           python3 -B -m py_compile "$ci/a1_441_future_source_choice_callgraph.py" "$ci/a1_440_fileinfo_upper_source_edge_audit.py" "$ci/a1_private_fileinfo_identity_annotation.py"
+          python3 -B -m py_compile "$ci/a1_405_signed_mediasession_source_producer_audit.py" "$ci/a1_405_narrow_mediaitem_handoff_audit.py"
+          python3 -B "$ci/a1_405_signed_mediasession_source_producer_audit.py" --selftest
+          python3 -B -m unittest discover -s "$ci" -p test_a1_405_narrow_mediaitem_handoff_audit.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_441_future_source_choice_callgraph.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_440_fileinfo_upper_source_edge_audit.py -v
           echo "A1_550_SIGNED_FILEINFO_TRACK_ID_PROVENANCE"
@@ -171,6 +177,10 @@ jobs:
           python3 -B "$ci/a1_441_future_source_choice_callgraph.py" --xapk "$xapk"
           echo "A1_552_SIGNED_FILEINFO_IDENTITY_DTO_AUDIT"
           python3 -B "$ci/a1_private_fileinfo_identity_annotation.py" --xapk "$xapk"
+          echo "A1_553_SIGNED_MEDIASESSION_SOURCE_PRODUCER_AUDIT"
+          python3 -B "$ci/a1_405_signed_mediasession_source_producer_audit.py" --xapk "$xapk"
+          echo "A1_554_SIGNED_MEDIAITEM_HANDOFF_AUDIT"
+          python3 -B "$ci/a1_405_narrow_mediaitem_handoff_audit.py" --xapk "$xapk"
           for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
             test -s "$target"
           done
