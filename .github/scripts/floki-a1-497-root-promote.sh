@@ -15,10 +15,10 @@ umask 077
 [[ "$A1_497_ROOT_SCRIPT_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
 [[ "$A1_497_UPLOAD_TOKEN" =~ ^[a-f0-9]{48}$ ]]
-[[ "$A1_497_VERSION_CODE" == "24025656" ]]
-[[ "$A1_497_SOURCE_RUN" == "51770647141" ]]
-[[ "$A1_497_SOURCE_COMMIT" == "af692b4608e2bc54f64c51e8eb8769c6d1061107" ]]
-[[ "$A1_497_APPROVAL_RUN" == "51772397475" ]]
+[[ "$A1_497_VERSION_CODE" == "24025657" ]]
+[[ "$A1_497_SOURCE_RUN" == "51783857826" ]]
+[[ "$A1_497_SOURCE_COMMIT" == "b08750b9fc09c3b93da5795b337fcb9ff40041cb" ]]
+[[ "$A1_497_APPROVAL_RUN" == "51786300520" ]]
 [[ "$A1_497_BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
 
 tmp=$(mktemp -d /root/celikom-a1-497-publish.XXXXXXXX)
@@ -75,12 +75,12 @@ m=json.load(open(manifest,encoding="utf-8"))
 p=json.load(open(proof,encoding="utf-8"))
 spec=importlib.util.spec_from_file_location("celikom_root",consumer)
 root=importlib.util.module_from_spec(spec);spec.loader.exec_module(root)
-code=24025656
-sha="3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5"
+code=24025657
+sha="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
 cert="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-assert root.validate(m,p)==(code,sha,"CELIKOM-A1-497-24025656-UPDATE-CENTER-OWNER-CANDIDATE.apk")
-assert m["versionName"]=="100.28" and m["apkSha256"]==sha and m["signerSha256"]==cert
-assert p["workflow_run_id"]==51770647141 and p["source_commit"]=="af692b4608e2bc54f64c51e8eb8769c6d1061107"
+assert root.validate(m,p)==(code,sha,"CELIKOM-A1-497-24025657-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+assert m["versionName"]=="100.29" and m["apkSha256"]==sha and m["signerSha256"]==cert
+assert p["workflow_run_id"]==51783857826 and p["source_commit"]=="b08750b9fc09c3b93da5795b337fcb9ff40041cb"
 assert p["source_branch"]=="main" and p["owner_signer_verified"] is True
 assert p["install_mode"]=="UPDATE_EXISTING" and p["distribution_only"] is True
 print("A1_497_EXACT_SIGNED_METADATA_PASS",m["sizeBytes"])
@@ -119,11 +119,11 @@ import json,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
 assert d.get("schema")==1 and d.get("channel")=="stable"
 assert d.get("approved")=={
- "approval_run":51772397475,
+ "approval_run":51786300520,
  "owner_accepted":True,
- "sha256":"3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5",
- "source_run":51770647141,
- "version_code":24025656}
+ "sha256":"37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4",
+ "source_run":51783857826,
+ "version_code":24025657}
 print("A1_497_MIRROR_OWNER_APPROVAL_MARKER_PASS")
 PY
 git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show refs/heads/main:.github/scripts/floki-a1-497-release-root.py > "$tmp/mirror-consumer.py"
@@ -171,12 +171,12 @@ python3 - "$PUBLIC/a1-stable.json" "$PUBLIC/accepted.json" <<'PY'
 import json,sys
 feed=json.load(open(sys.argv[1],encoding="utf-8"))
 accepted=json.load(open(sys.argv[2],encoding="utf-8"))
-expected=24025656
-sha="3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5"
-assert feed["versionCode"]==expected and feed["versionName"]=="100.28"
+expected=24025657
+sha="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
+assert feed["versionCode"]==expected and feed["versionName"]=="100.29"
 assert feed["apkSha256"]==sha and feed["channel"]=="stable" and feed["enabled"] is True
 assert accepted["versionCode"]==expected and accepted["sha256"]==sha
-assert accepted["https_verified"] is True and accepted["sourceRun"]==51770647141
+assert accepted["https_verified"] is True and accepted["sourceRun"]==51783857826
 print("A1_497_PUBLIC_FEED_AND_ROOT_ACCEPTANCE_RECEIPT_PASS")
 PY
 [[ "$(sha256sum "$PUBLIC/CELIKOM-Android-stable.apk" | cut -d' ' -f1)" == "$A1_497_APK_SHA256" ]]
@@ -190,9 +190,9 @@ curl --fail --silent --show-error --max-time 30 \
 python3 - "$tmp/public-feed.json" <<'PY'
 import json,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
-assert d["versionCode"]==24025656
-assert d["apkSha256"]=="3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5"
+assert d["versionCode"]==24025657
+assert d["apkSha256"]=="37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
 print("A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS")
 PY
 promotion_succeeded=1
-echo A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED 24025656 3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5
+echo A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED 24025657 37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4

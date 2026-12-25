@@ -39,12 +39,12 @@ jobs:
           import base64,json,os,re,subprocess,urllib.request
           p=json.load(open('source/.github/release/android-a1-497-root-promotion-request.json',encoding='utf-8'))
           expected={
-            'schema':1,'channel':'stable','version_code':24025656,
-            'sha256':'3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5',
-            'build_run':51770647141,'verify_run':51771623975,
-            'source_commit':'af692b4608e2bc54f64c51e8eb8769c6d1061107',
-            'approval_run':51772397475,
-            'main_commit':'f4714f2c8ddce8b82c1de132dfc20734da74f72e'
+            'schema':1,'channel':'stable','version_code':24025657,
+            'sha256':'37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4',
+            'build_run':51783857826,'verify_run':51784879538,
+            'source_commit':'b08750b9fc09c3b93da5795b337fcb9ff40041cb',
+            'approval_run':51786300520,
+            'main_commit':'00841b26937ceb83b1484109325253759b613b03'
           }
           assert p==expected,'ROOT_PROMOTION_REQUEST_MISMATCH'
           main=subprocess.check_output(['git','-C','main-source','rev-parse','HEAD'],text=True).strip()
@@ -109,13 +109,13 @@ jobs:
           bash -n .github/scripts/floki-a1-497-root-promote.sh
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025656-update-center-owner-test-private
+          name: celikom-a1-497-24025657-update-center-owner-test-private
           path: ${{ runner.temp }}/a1-497-build
           run-id: ${{ steps.request.outputs.build_run }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
-          name: celikom-a1-497-24025656-exact-unpublished-ota-metadata
+          name: celikom-a1-497-24025657-exact-unpublished-ota-metadata
           path: ${{ runner.temp }}/a1-497-verify
           run-id: ${{ steps.request.outputs.verify_run }}
           github-token: ${{ github.token }}
