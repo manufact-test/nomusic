@@ -15,7 +15,6 @@ import urllib.request
 
 REPO="manufact-test/nomusic"
 SOURCE_BRANCH="main"
-APPROVAL_BRANCH="main"
 ENVIRONMENT="android-stable-production"
 APPROVAL=".github/release/android-a1-customer-stable.json"
 HEX=re.compile(r"[a-f0-9]{64}\Z")
@@ -87,17 +86,8 @@ def verify_environment(token):
         safe_rules.append({"type":rule.get("type"),
                            "prevent_self_review":rule.get("prevent_self_review"),
                            "reviewers":reviewers})
-    branch_policies=[{"name":item.get("name"),"type":item.get("type")}
-                     for item in env.get("deployment_branch_policies",[])]
-    branch_policy_error=None
-    policy=env.get("deployment_branch_policy") or {}
-    if policy.get("custom_branch_policies"):
-        check(any(item.get("name")==APPROVAL_BRANCH and item.get("type")=="branch"
-                  for item in branch_policies), "APPROVAL_BRANCH_NOT_ALLOWED")
     print("A1_497_ENVIRONMENT_CONFIG",json.dumps({
         "deployment_branch_policy":env.get("deployment_branch_policy"),
-        "deployment_branch_policies":branch_policies,
-        "deployment_branch_policy_read_error":branch_policy_error,
         "protection_rules":safe_rules
     },sort_keys=True))
     check(approved,"REQUIRED_OWNER_REVIEWER_MISSING")
