@@ -74,9 +74,6 @@ final class A1513IdBReadOnlyWitness {
    */
   synchronized String bindUnscopedIssuerEvidenceForVerifiedTrackField(String id,long at,Object exactTrack){
    if(!numeric(id)||at<0||exactTrack==null)return "ISSUER_TRACK_FIELD_BIND_INPUT_INCOMPLETE";
-   String existing=exactIssuerIdForTrack(exactTrack);
-   if(existing!=null)return id.equals(existing)
-       ?"ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT":"ISSUER_EVIDENCE_CONFLICT_SAME_TRACK";
    boolean unscoped=false;
    for(IssuerEvidence evidence:issuers){
     if(!id.equals(evidence.id))continue;
@@ -88,6 +85,9 @@ final class A1513IdBReadOnlyWitness {
      unscoped=true;
     }
    }
+   String existing=exactIssuerIdForTrack(exactTrack);
+   if(existing!=null)return id.equals(existing)
+       ?"ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT":"ISSUER_EVIDENCE_CONFLICT_SAME_TRACK";
    if(!unscoped)return "NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID";
    String status=recordIssuerEvidenceInternal(id,at,exactTrack);
    if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(status))
