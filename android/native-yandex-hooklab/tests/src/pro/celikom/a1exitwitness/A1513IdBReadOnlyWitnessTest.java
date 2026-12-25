@@ -133,6 +133,27 @@ public final class A1513IdBReadOnlyWitnessTest {
   v("NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID".equals(
       noUnscopedField.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500050L,new Object())),
       "Track field alone cannot invent a FileInfo API request");
+  A1513IdBReadOnlyWitness splitPublicAndFileInfoIds=new A1513IdBReadOnlyWitness();
+  Object splitChild=new Object(),splitParent=new Object(),splitSelected=new Object(),
+      splitDescriptor=new Object(),splitFactory=new Object(),splitSource=new Object(),
+      splitTrack=new Object(),splitWrapper=new Object(),splitAlbum=new Object(),
+      splitPeriod=new Object(),splitDataSource=new Object();
+  splitPublicAndFileInfoIds.recordChildBirth(splitChild,splitParent,splitSelected,
+      splitDescriptor,splitFactory,splitSource,splitTrack,splitWrapper,splitAlbum,41L,600100L);
+  splitPublicAndFileInfoIds.recordPreparedPeriod(splitPeriod,splitSource,splitTrack,
+      splitAlbum,splitDataSource,41L);
+  splitPublicAndFileInfoIds.recordIssuerEvidence("46191863",600025L);
+  v("ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(
+      splitPublicAndFileInfoIds.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+          "46191863",600110L,splitTrack)),"FileInfo ID bound by signed Track field");
+  A1513IdBReadOnlyWitness.Resolution splitResolution=splitPublicAndFileInfoIds.resolve(
+      splitPeriod,splitSource,splitTrack,splitWrapper,splitAlbum,splitSelected,
+      41L,"46191863",600000L);
+  v("EXACT".equals(splitResolution.status)&&splitResolution.issuerExact,
+      "distinct FileInfo issuer ID resolves against exact source Track object");
+  v(A1513IdBReadOnlyWitness.confirmsPublicTrackId(
+      splitResolution,"90063363","90063363","90063363"),
+      "public Track ID remains independently confirmed from signed original Track metadata");
   Object ledgerFrameA=new Object(),ledgerFrameB=new Object();
   A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
       ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
