@@ -123,7 +123,7 @@ nginx -t
 systemctl reload nginx
 # Release routes must be fail-closed before any file is staged.
 # Before a signed owner candidate is imported, the public feed must not exist.
-[[ ! -e "$PUBLIC/a1-stable.json" && ! -e "$PUBLIC/accepted.json" ]]
+[[ ! -e "$PUBLIC/a1-stable.json" && ! -e "$PUBLIC/accepted.json" ]] || { echo A1_497_UNAPPROVED_STABLE_FEED_VISIBLE >&2; exit 1; }
 cat > "$SERVICE" <<'UNIT'
 [Unit]
 Description=CELIKOM Android A1 immutable private import and explicitly approved stable promotion
