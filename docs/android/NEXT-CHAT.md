@@ -1,3 +1,14 @@
+## 25.12.2026 — A1-547: ПРИВАТНЫЙ APK 24025655 / 100.27 ПРОВЕРЕН; ЖДЁМ OWNER APPROVE
+
+- **PUBLIC STABLE остаётся 100.26 / 24025654.** Новая диагностика A1-547 — только подписанный приватный кандидат `24025655` (в UI код версии соответствует 100.27); публикация/OTA/HONOR 50 ещё НЕ выполнены.
+- **Точный source APK**: commit `1cee1ea8817d4715f58c7b3b6e196602671ed43a`; `UPDATE_EXISTING`; package `pro.celikom.yandex.nativeclonelab`; signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`.
+- **SUCCESS**: [source/JVM 51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878); [owner signed build 51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940), attempt 1; [independent exact APK verification 51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887); [isolated Floki CI stage 51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391).
+- **Protected owner approval**: [run 51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626) — preflight **SUCCESS**, job `android-stable-production` **WAITING FOR REVIEW**. Владелец должен нажать только **Review deployments → Approve and deploy**. Не запускать второе одобрение и не создавать новую сборку. После успешного approval продолжить root promotion, проверить точный public SHA/feed/HTTPS, cleanup и timer; затем HONOR 50 OTA и свежий TXT `WINDOW_BUILD_VERSION=V24025655`.
+- **A1-547 scope**: ID-B read-only exact Track-bound FileInfo issuer, post-return Child proof, диагностика статуса setter; равенство `Track.default == creatorKey == setterId` сохраняется. ID-A, музыка/ExoPlayer/подмена/статусы/кнопки, GOLD `24025620`, account/auth, UI, API/admin/server, Windows, extension, сайт, OTA implementation, first-install A1-514 — НЕ ТРОГАТЬ. Корректность ID-B на HONOR 50 не подтверждена.
+- Подробный документ: [A1-547](CELIKOM-A1-547-10026-IDB-TRACK-BOUND-ISSUER-POST-RETURN-CHILD-PROOF-20261225.md). Все нижние исторические указания ожидать 100.26 TXT без нового релиза заменены **явным разрешением владельца на A1-547, выполненным до текущего owner approval gate**.
+
+---
+
 ## 25.12.2026 — A1-546: CELIKOM 100.26 PUBLIC STABLE; ЖДЁМ HONOR 50 OTA И СВЕЖУЮ ID-B ДИАГНОСТИКУ
 
 - **Текущий PUBLIC STABLE:** CELIKOM **100.26 / versionCode 24025654**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`. APK 72 581 158 байт; SHA-256 `1fd79bc3bee9645d9c5ca89da104b848d4a7986f4f0a2291d8e680ea73385ce7`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
