@@ -1,3 +1,17 @@
+# CURRENT HANDOFF — A1-549 ID-B source fix (2026-12-25)
+
+**Read first:** `docs/android/CELIKOM-A1-549-IDB-CHILD-BEFORE-FLOW-SOURCE-FIX-20261225.md`
+
+- **Current main:** `015cd68976155868d8d33c5d07a8467984409604`.
+- **Source status:** A1-549 child-before-Flow ID-B provisional binding is committed. Full source/JVM and owner update-check CI passed.
+- **Public Stable:** still **100.28 / versionCode 24025656**. No APK was built, signed, or published by A1-549.
+- **Owner permission:** explicit permission for this ID-B source follow-up has been given. This supersedes the earlier A1-548 wait-for-source-permission state.
+- **Important remaining runtime check:** the 100.28 diagnostic has a potential candidate mismatch: `79071659` is logged for snapshot 19 / «Наступит ночь», while `89382845` is logged for snapshot 20 / «Лампочки»; the selected-Period ID-B read still carries `79071659` with snapshot 20. Do not relax exact issuer/creator/setter ID equality. A fresh diagnostic must show the exact track-bound issuer for the selected Track.
+- **Next step:** prepare a new test candidate only with a versionCode greater than 24025656, following the standard Android release procedure. The existing A1-548 builder is pinned to 100.28 and must not be reused unchanged. Stop before public Stable / Floki promotion until owner approval.
+- **Never touch:** `StageBAudioEvidence.java`, ID-A, audio/decoder/playback core, Windows, Extension, Android UI/API, or unrelated update-center behavior.
+
+---
+
 # CELIKOM Android — NEXT CHAT / CURRENT HANDOFF
 
 **Актуально на 25.12.2026. Единственный текущий статус — первый блок ниже. Все более старые записи в этом файле являются историей и не должны переопределять текущие указания.**
