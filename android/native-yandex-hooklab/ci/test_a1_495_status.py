@@ -421,13 +421,13 @@ class A1495(unittest.TestCase):
         # A1-556 moves the provisional Child-binding ledger into the dedicated
         # A1513 witness. Strip only the A1-518/A1-513 ID-B diagnostic methods
         # before comparing the unchanged A1-495 source and audio baseline.
-        a1518_trace_start=trace.index("    /**\\n     * A1-518 ID-B ONLY.")
+        a1518_trace_start=trace.index("    /**\n     * A1-518 ID-B ONLY.")
         a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(",a1518_trace_start)
         trace=trace[:a1518_trace_start]+trace[a1513_bridge_start:]
         a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(")
         a1513_classifier_start=trace.index("    /**\\n     * A1-513 ID-B read-only variant.",a1513_bridge_start)
         trace=trace[:a1513_bridge_start]+trace[a1513_classifier_start:]
-        a1513_trace_start=trace.index("    /**\\n     * A1-513 ID-B read-only variant.")
+        a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
         a1513_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1513_trace_start)
         trace=trace[:a1513_trace_start]+trace[a1513_trace_end:]
         trace=trace.replace(
