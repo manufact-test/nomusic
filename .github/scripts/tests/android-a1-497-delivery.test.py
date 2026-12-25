@@ -47,10 +47,26 @@ class A1ReleaseTests(unittest.TestCase):
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
-    def test_legacy_feature_receipt_remains_accepted_for_existing_1005(self):
+    def test_feature_branch_build_provenance_is_no_longer_accepted(self):
         m,proof=fixture(24025633)
         proof["source_branch"]="feature/android-main-update-center-20261220"
-        self.assertEqual(root.validate(m,proof),(24025633,"a"*64,proof["apk"]))
+        with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):
+            root.validate(m,proof)
+
+    def test_future_version_code_is_not_limited_to_the_old_release_band(self):
+        m,proof=fixture(24025800)
+        self.assertEqual(root.validate(m,proof),(24025800,"a"*64,proof["apk"]))
+
+    def test_floki_transport_uses_the_general_android_version_range(self):
+        helper=(ROOT/"floki-a1-497-root-promote.sh").read_text()
+        self.assertIn('[[ "$A1_497_VERSION_CODE" =~ ^[0-9]{8,10}$ ]]',helper)
+        self.assertIn('(( A1_497_VERSION_CODE >= 24025626 && A1_497_VERSION_CODE <= 2147483647 ))',helper)
+        self.assertNotIn("24025637",helper)
+        self.assertNotIn("24025799",helper)
+        import subprocess
+        result=subprocess.run(["bash","-n",str(ROOT/"floki-a1-497-root-promote.sh")],
+                              capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
     def test_friendly_100_2_manifest_is_accepted_by_root(self):
         m,proof=fixture(24025630)
         self.assertEqual(m["versionName"],"100.2")
