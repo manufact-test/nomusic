@@ -25,8 +25,13 @@ final class A1513IdBReadOnlyWitness {
   PreparedPeriodSnapshot(PreparedPeriod p){period=p.period.get();source=p.source.get();track=p.track.get();album=p.album.get();dataSource=p.dataSource.get();setterEpoch=p.setterEpoch;}
  }
  static final class Resolution {
-  final String status,issuerStatus,producerStatus;final ChildBirthSnapshot child;final PreparedPeriodSnapshot prepared;final boolean issuerExact,producerExact;
-  Resolution(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps){status=s;child=c;prepared=p;issuerExact=i;producerExact=pr;issuerStatus=is;producerStatus=ps;}
+  final String status,issuerStatus,producerStatus,sourceTrackIdProof;final ChildBirthSnapshot child;final PreparedPeriodSnapshot prepared;final boolean issuerExact,producerExact;
+  Resolution(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps){
+   this(s,c,p,i,pr,is,ps,null);
+  }
+  Resolution(String s,ChildBirthSnapshot c,PreparedPeriodSnapshot p,boolean i,boolean pr,String is,String ps,String sourceId){
+   status=s;child=c;prepared=p;issuerExact=i;producerExact=pr;issuerStatus=is;producerStatus=ps;sourceTrackIdProof=sourceId;
+  }
  }
  private static final class ChildBirth {
   final WeakReference<Object> child,parentItem,derivedItem,descriptor,factory,source,track,wrapper,albumOrToken;final long setterEpoch,observedAtMs;boolean conflicted;
@@ -127,14 +132,16 @@ final class A1513IdBReadOnlyWitness {
   producers.add(new ProducerItem(item,ownerEpoch,callSequence));producerSeen++;return "PRODUCER_ITEM_STORED";
  }
  synchronized Resolution resolve(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
-  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,false);
+  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,false,null);
  }
  // A1-560: exact selected graph may be provable when FileInfo is never called.
  // Caller must independently match the signed original public Track ID.
- synchronized Resolution resolveWithOriginalSourceTrackFallback(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
-  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,true);
+ synchronized Resolution resolveWithOriginalSourceTrackFallback(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String fileInfoId,long born,String signedOriginalPublicTrackId){
+  if(!numeric(signedOriginalPublicTrackId))
+   return result("IDB_JOIN_INPUT_INCOMPLETE",null,null,false,false,"ORIGINAL_SOURCE_TRACK_ID_INVALID","PRODUCER_NOT_CHECKED");
+  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,fileInfoId,born,true,signedOriginalPublicTrackId);
  }
- private synchronized Resolution resolveSourceTrackGraph(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born,boolean allowMissingFileInfo){
+ private synchronized Resolution resolveSourceTrackGraph(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born,boolean allowMissingFileInfo,String signedOriginalPublicTrackId){
   if(period==null||source==null||track==null||wrapper==null||album==null||selected==null||epoch<0||!numeric(id)||born<0)return result("IDB_JOIN_INPUT_INCOMPLETE",null,null,false,false,"ISSUER_INPUT_INCOMPLETE","PRODUCER_NOT_CHECKED");
   pruneChildren();ChildBirth child=null;int sourceEpochMatches=0;
   for(ChildBirth b:children)if(b.source.get()==source&&b.track.get()==track&&b.wrapper.get()==wrapper&&b.setterEpoch==epoch){
@@ -150,8 +157,8 @@ final class A1513IdBReadOnlyWitness {
   if(!issuer) {
    // Mismatched, unscoped, ambiguous or saturated evidence must still reject.
    if(allowMissingFileInfo&&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(is))
-    return result("EXACT_SOURCE_TRACK_ONLY",new ChildBirthSnapshot(child),
-        new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
+    return new Resolution("EXACT_SOURCE_TRACK_ONLY",new ChildBirthSnapshot(child),
+        new PreparedPeriodSnapshot(prepared),false,producer,is,ps,signedOriginalPublicTrackId);
    return result("NO_EXACT_ISSUER_EVIDENCE",new ChildBirthSnapshot(child),
        new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
   }
@@ -193,7 +200,8 @@ final class A1513IdBReadOnlyWitness {
  static boolean confirmsOriginalTrackIdWithoutFileInfo(Resolution r,String creatorKey,String originalTrackId){
   return r!=null&&"EXACT_SOURCE_TRACK_ONLY".equals(r.status)&&!r.issuerExact
       &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(r.issuerStatus)
-      &&completeReferenceGraph(r)&&numeric(creatorKey)&&creatorKey.equals(originalTrackId);
+      &&completeReferenceGraph(r)&&numeric(creatorKey)&&creatorKey.equals(originalTrackId)
+      &&creatorKey.equals(r.sourceTrackIdProof);
  }
  private static boolean completeReferenceGraph(Resolution r){
   return r!=null&&r.child!=null&&r.child.child!=null&&r.child.parentItem!=null
