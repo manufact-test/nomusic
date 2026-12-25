@@ -330,6 +330,8 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('100.32',OWNER_WORKFLOW)
         self.assertIn('24025659',BUILDER)  # public 100.31 remains the previous Stable
         self.assertIn('24025660',BUILDER)
+        version_guard=next(line for line in BUILDER.splitlines() if 'int(VERSION) in (' in line)
+        self.assertIn('24025660',version_guard)
         self.assertIn('24025659',GATE)
         self.assertIn('24025660',GATE)
         self.assertIn('candidate_versionCode":24025660',GATE)
