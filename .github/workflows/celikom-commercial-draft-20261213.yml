@@ -25,6 +25,9 @@ jobs:
       - run: php website/tests/CommercialDraftMergeTest.php
       - run: php -l website/public/admin/index.php
       - run: php website/tests/CommercialLegalPreviewTest.php
+      - run: php website/tests/WindowsReleaseInfoTest.php
+      - run: php website/tests/AndroidReleaseInfoTest.php
+      - run: php website/tests/AndroidOwnerReleaseInfoTest.php
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

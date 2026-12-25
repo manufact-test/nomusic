@@ -10,7 +10,7 @@ namespace Celikom\Website;
  */
 final class CmsV10OwnerMotion
 {
-    public static function apply(string $html): string
+    public static function apply(string $html, ?WindowsReleaseInfo $releaseInfo = null, ?AndroidReleaseInfo $androidReleaseInfo = null): string
     {
         if (substr_count($html,'</head>') !== 1 ||
             substr_count($html,'</body>') !== 1 ||
@@ -148,17 +148,32 @@ final class CmsV10OwnerMotion
         $html=str_replace($oldDemoScript,
             '<script defer src="/assets/js/v10/owner-sound-player.js?v=511"></script>',$html);
 
-        // W217: owner accepted Windows baseline; one current download choice.
+        // One published Windows source for OTA, download and all three version labels.
+        $version = ($releaseInfo ?? new WindowsReleaseInfo())->version();
+        $versionSuffix = $version === null ? '' : ' ' . $version;
+        $versionStatus = $version === null ? '' : $version . ' · ';
         $windowsInstall='<div class="install-text"><div class="section-topline">CELIKOM для Windows</div>'
             .'<h2 class="section-heading" id="install-title">Слушай в привычной Яндекс Музыке.</h2>'
-            .'<p class="section-body">Основная версия CELIKOM Windows — 0.24.90. '
+            .'<p class="section-body">Основная версия CELIKOM Windows'.$versionSuffix.'. '
             .'Установи приложение, войди в аккаунт и нажми «Старт».</p>'
-            .'<div class="install-status"><span class="status-dot"></span>0.24.90 · Основная версия</div></div>'
+            .'<div class="install-status"><span class="status-dot"></span>'.$versionStatus.'Основная версия</div></div>'
             .'<div class="install-card"><div class="install-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24">'
             .'<path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v3h16v-3"></path></svg></div>'
-            .'<h3>CELIKOM Windows 0.24.90</h3>'
+            .'<h3>CELIKOM Windows'.$versionSuffix.'</h3>'
             .'<p>Для настольного приложения Яндекс Музыки. Следующие обновления доступны внутри CELIKOM.</p>'
             .'<a class="install-future" href="/downloads/windows/CELIKOM-Windows-stable.exe">Скачать для Windows</a></div>';
+        // Android A1 has its own owner-accepted stable channel; never expose a test APK.
+        $androidVersion = ($androidReleaseInfo ?? new AndroidReleaseInfo())->version();
+        $androidSuffix = $androidVersion === null ? '' : ' ' . $androidVersion;
+        $androidLink = $androidVersion === null
+            ? '<span class="install-future" aria-disabled="true">Скачать для Android — после публикации</span>'
+            : '<a class="install-future" href="/downloads/android/CELIKOM-Android-stable.apk">Скачать для Android</a>';
+        $windowsInstall .= '<div class="install-card"><div class="install-card-icon">'
+            .'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v3h16v-3"></path></svg></div>'
+            .'<h3>CELIKOM для Android'.$androidSuffix.'</h3>'
+            .'<p>Скачай APK на телефон и открой файл. При необходимости разреши установку приложений из браузера.</p>'
+            .'<p>При обновлении устанавливай поверх CELIKOM — не удаляй приложение и не очищай данные. Следующие обновления доступны в разделе «Обновления».</p>'
+            .$androidLink.'</div>';
         $count=0;
         $next=preg_replace_callback('~(<section\b[^>]*\bid="install"[^>]*>).*?(</section>)~su',
             static fn(array $m): string => $m[1].$windowsInstall.$m[2],$html,1,$count);
