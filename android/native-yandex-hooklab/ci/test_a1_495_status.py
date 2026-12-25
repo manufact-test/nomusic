@@ -425,7 +425,7 @@ class A1495(unittest.TestCase):
         a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(",a1518_trace_start)
         trace=trace[:a1518_trace_start]+trace[a1513_bridge_start:]
         a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(")
-        a1513_classifier_start=trace.index("    /**\\n     * A1-513 ID-B read-only variant.",a1513_bridge_start)
+        a1513_classifier_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.",a1513_bridge_start)
         trace=trace[:a1513_bridge_start]+trace[a1513_classifier_start:]
         a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
         a1513_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1513_trace_start)
