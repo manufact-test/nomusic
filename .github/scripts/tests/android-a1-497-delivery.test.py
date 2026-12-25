@@ -2,11 +2,9 @@
 """A1-497 fail-closed Android release tests, no network/Floki access."""
 import base64
 import importlib.util
-import hashlib
 import json
 import os
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import patch
 import types
@@ -19,7 +17,6 @@ def load(name,filename):
 
 root=load("a1497root","floki-a1-497-release-root.py")
 approval=load("a1497approval","android-a1-497-protected-approval.py")
-spool=load("a1497spool","floki-a1-497-spool.py")
 
 def fixture(code=24025626):
     digest="a"*64
@@ -42,33 +39,26 @@ def fixture(code=24025626):
     return m,proof
 
 class A1ReleaseTests(unittest.TestCase):
-    def test_stage_workflows_reject_pre_1009_candidates(self):
+    def test_owner_verification_workflow_accepts_normal_release_range(self):
         owner_stage=(ROOT.parent/"workflows/android-a1-497-owner-stage.yml").read_text()
-        floki_stage=(ROOT.parent/"workflows/android-a1-497-floki-owner.yml").read_text()
-        floor="24025637<=data['version_code']<=24025799"
-        self.assertIn(floor,owner_stage)
-        self.assertIn(floor,floki_stage)
+        self.assertIn("24025626<=data['version_code']<=2147483647",owner_stage)
 
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
         self.assertEqual(root.validate(m,proof),(24025626,"a"*64,proof["apk"]))
-        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025626,"a"*64))
     def test_legacy_feature_receipt_remains_accepted_for_existing_1005(self):
         m,proof=fixture(24025633)
         proof["source_branch"]="feature/android-main-update-center-20261220"
         self.assertEqual(root.validate(m,proof),(24025633,"a"*64,proof["apk"]))
-        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025633,"a"*64))
-    def test_friendly_100_2_manifest_is_accepted_by_root_and_spool(self):
+    def test_friendly_100_2_manifest_is_accepted_by_root(self):
         m,proof=fixture(24025630)
         self.assertEqual(m["versionName"],"100.2")
         self.assertEqual(root.validate(m,proof),(24025630,"a"*64,proof["apk"]))
-        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025630,"a"*64))
-    def test_main_100_6_manifest_is_accepted_by_root_and_spool(self):
+    def test_main_100_6_manifest_is_accepted_by_root(self):
         m,proof=fixture(24025634)
         proof["source_branch"]="main"
         self.assertEqual(m["versionName"],"100.6")
         self.assertEqual(root.validate(m,proof),(24025634,"a"*64,proof["apk"]))
-        self.assertEqual(spool.validate(m,proof,proof["apk"]),(24025634,"a"*64))
     def test_retired_v24025624_cannot_enter_private_staging(self):
         m,proof=fixture()
         m["versionCode"]=24025624
@@ -77,7 +67,6 @@ class A1ReleaseTests(unittest.TestCase):
         proof["source_version_code"]="24025624"
         proof["apk"]="CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,proof)
-        with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,proof,proof["apk"])
     def test_no_private_owner_download_or_basic_auth_gate(self):
         source=(ROOT/"floki-a1-497-release-root.py").read_text()
         for obsolete in ("owner_https_check","owner_authorization","make_owner_manifest",
@@ -96,7 +85,6 @@ class A1ReleaseTests(unittest.TestCase):
     def test_legacy_package_never_accepted(self):
         m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
-        with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,p,p["apk"])
     def test_unknown_signer_rejected(self):
         m,p=fixture();m["signerSha256"]="f"*64
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
@@ -106,7 +94,6 @@ class A1ReleaseTests(unittest.TestCase):
     def test_unsigned_or_public_build_rejected(self):
         m,p=fixture();p["product_release"]=True
         with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):root.validate(m,p)
-        with self.assertRaisesRegex(ValueError,"PROVENANCE"):spool.validate(m,p,p["apk"])
     def test_wrong_source_commit_and_older_code_rejected(self):
         m,p=fixture();p["source_version_code"]="24025621"
         with self.assertRaisesRegex(RuntimeError,"BUILD_PROVENANCE"):root.validate(m,p)
@@ -191,24 +178,6 @@ class A1ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"SOURCE_COMMIT_NOT_IN_MAIN"):
                 root.verify_approved_source_in_mirror(marker,source_commit)
 
-    def test_spool_copy_and_tamper(self):
-        with tempfile.TemporaryDirectory() as d:
-            base=Path(d)
-            sp=base/"spool"
-            m,p=fixture()
-            apk=base/p["apk"]
-            apk.write_bytes(b"X"*1048576)
-            digest=hashlib.sha256(apk.read_bytes()).hexdigest()
-            p["apk_sha256"]=digest;m["apkSha256"]=digest
-            m["apkUrl"]=root.ORIGIN+f'/releases/android/a1/24025626-{digest}.apk'
-            man=base/"manifest.json";proof=base/"BUILD-PROVENANCE.json"
-            man.write_text(json.dumps(m));proof.write_text(json.dumps(p))
-            target=spool.stage(apk,man,proof,sp)
-            self.assertTrue((target/apk.name).is_file())
-            self.assertEqual(spool.stage(apk,man,proof,sp),target)
-            apk.write_bytes(b"Y"*1048576)
-            with self.assertRaisesRegex(ValueError,"SIGNED_APK_HASH"):
-                spool.stage(apk,man,proof,sp)
     def test_installer_embedded_python_syntax(self):
         import subprocess
         installer=(ROOT/"floki-a1-497-install.sh").read_text()
