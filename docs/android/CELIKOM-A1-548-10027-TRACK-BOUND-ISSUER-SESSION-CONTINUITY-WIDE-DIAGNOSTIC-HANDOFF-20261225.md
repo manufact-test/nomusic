@@ -1,7 +1,7 @@
 # CELIKOM A1-548 — strict Track-bound issuer + wide ID-B / MediaSession continuity diagnostic
 
 **Дата:** 25 декабря 2026 года.  
-**Статус:** A1-548 source is in main. CELIKOM 100.28 / 24025656 is now PUBLIC STABLE. Owner-signed build, independent exact APK verification, isolated Floki CI staging, protected owner approval, Floki root publication and public HTTPS byte verification all passed. **HONOR 50 installation and ID-B runtime acceptance are still pending.**
+**Статус:** A1-548 source is in main. CELIKOM 100.28 / 24025656 is PUBLIC STABLE and confirmed running on HONOR 50. Diagnostic `CELIKOM-A1-Diagnostics-1798197400680.txt` was received and analyzed: the strict A1-513 ID-B current-Period chain is exact on all 9 selected MediaItems; no unscoped issuer or conflicts were observed. End-to-end decoder-source join remains unproven, and no source-code changes are authorized by this diagnostic.
 
 ## 1. Public baseline and exact source state
 
@@ -21,7 +21,7 @@
 - A1-547 source/JVM workflow [51767140854](https://github.com/manufact-test/nomusic/actions/runs/51767140854) — SUCCESS.
 - Private target-generator validation [51767140916](https://github.com/manufact-test/nomusic/actions/runs/51767140916) — SUCCESS; build-and-deliver was SKIPPED.
 - The A1-495 golden guard passed. Its test normalizer removes only the exact additive A1-548 read-only diagnostic blocks before comparing the protected behavior. The protected behavior itself was not weakened.
-- StageBAudioEvidence.java remains byte-identical to the protected pre-A1-548 baseline. The exact 100.28 APK was signed, verified, staged, imported by the root consumer and published without rebuilding or re-signing. Public APK and OTA feed were fetched over HTTPS and matched the exact size/SHA. No HONOR 50 installation or runtime result is claimed yet.
+- StageBAudioEvidence.java remains byte-identical to the protected pre-A1-548 baseline. The exact 100.28 APK was signed, verified, staged, imported by the root consumer and published without rebuilding or re-signing. Public APK and OTA feed were fetched over HTTPS and matched the exact size/SHA. The subsequent HONOR 50 runtime diagnostic is recorded in §6.
 
 ## 3. What was found in the existing ID-B proof path
 
@@ -101,14 +101,35 @@ The owner authorized the normal A1-497 Stable release chain through protected Gi
 
 The final root workflow downloaded the already-approved exact artifacts, verified their digests, transferred the APK through restricted intake, imported it with the installed root consumer, and verified the public APK/feed bytes over HTTPS. Do not repeat owner approval, build, verification or root promotion for 100.28.
 
-**Post-release device acceptance — pending:**
+**HONOR 50 100.28 diagnostic — received and analyzed**
 
-- 100.28 is published, but the owner has not yet confirmed its installation on HONOR 50.
-- Use only the normal in-app CELIKOM → «Обновления» OTA route. Do not manually install the Actions artifact, uninstall the app or clear data.
-- After installation, capture a fresh TXT containing `WINDOW_BUILD_VERSION=V24025656`.
-- Preserve the existing playback/session state. Do not deliberately introduce a transfer from a computer, browser extension or another device.
-- Compare `A1_548_IDB_PLAYBACK_CONTEXT` against `A1_530_IDB_PERIOD_EVIDENCE`, `A1_548_IDB_PERIOD_NEIGHBOR`, `A1_548_IDB_CHILD_CONTEXT` and `A1_548_IDB_CANDIDATE_CONTEXT`. Report exact same-Track issuer result, full Period/Child/DataSource chain, whether MediaSession already held the song at mid-position, metadata/position alignment and every rejected/incomplete cause.
-- Remote read-only audit workflow [51775188962](https://github.com/manufact-test/nomusic/actions/runs/51775188962) reports SUCCESS. Its job detail/output was not exposed through the connected GitHub view, so do **not** claim a separately observed `celikom-android-a1-497.timer=active` state from that run. The root publisher EXIT cleanup starts the timer; direct timer-state evidence remains a separate audit item.
+- File: `CELIKOM-A1-Diagnostics-1798197400680.txt`. Runtime marker: `WINDOW_BUILD_VERSION=V24025656`. This was the first launch after the version update (`launch_ordinal_since_update=1`), with no mode switch.
+- **A1-513 strict ID-B coverage:** 59 join attempts; 9 selected MediaItem reads; **9 complete exact chains**; 50 attempts where no selected MediaItem was available. All 10 observed FileInfo issuer records were Track-bound; unscoped issuer count 0; issuer conflicts 0.
+- The 50 unavailable attempts are not 50 different failed tracks. The 9 observed Period frames each had an initial exact selected MediaItem/Child/prepared DataSource chain. Eight frames later had repeated callbacks without a selected MediaItem; the final frame had one exact read and no later repeat. A1-530 retained all 9 frames and 20 Child context events without eviction.
+- Exact selected source tracks, in observed order:
+  1. `27323573` — «Было давно» / GUF.
+  2. `50163052` — «Крылья» / SLIMUS, Ай-Q. Its original source-setter ID was unavailable; the ID-B result used the exact Track-bound FileInfo issuer fallback.
+  3. `126567045` — «Стирай» / Филипп Киркоров, Олег Майами.
+  4. `148003537` — «Любовь это когда» / Татем.
+  5. `134013630` — «В холодном воздухе» / BAbyBoi, Полина Урсу.
+  6. `109070388` — «МУСОРА» / Джарахов, SQWOZ BAB, Красное Дерево.
+  7. `113994094` — «Скорость» / DИАСПОРА, Птаха.
+  8. `112217623` — «только ты никогда не узнаешь» / тринадцать карат.
+  9. `123721342` — «Наступит ночь» / Бьянка, FADE031.
+- For all 9 complete results, the same-Track FileInfo issuer, original Track/source identity, Period, selected MediaItem, original Child, descriptor and prepared DataSource chain matched. Producer-frame and nested-factory evidence were not observed; these are not required by the existing ID-B core gate (`producer_exact=NO`, `factory_chain_status=NOT_REQUIRED_FOR_IDB_CORE`).
+- The earlier 100.27 diagnostic had 10 exact chains from 11 selected reads, including one `EXACT_FILEINFO_API_ARGUMENT_WITHIN_CREATOR_WINDOW` result and one unscoped issuer record. In 100.28 all 9 selected reads are strict `EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE`; unscoped issuers and conflicts are zero. The current sample has fewer selected tracks (9 vs 11), so compare the gate quality, not raw success totals.
+- MediaSession context began with no selected/active session and ended PLAYING on «Наступит ночь» at **2,885 / 101,550 ms**. This does not support a pre-existing mid-track resume in this run. `source_device=UNKNOWN`; MediaSession remains context only, not ID-B proof.
+- **Unjoined candidate:** the exact current Period/Track/Child/DataSource chain for «Наступит ночь» identifies `123721342`. A later TCA constructor/FileInfo API candidate `1944596` appeared under the same MediaSession snapshot and display metadata, but it has no matching current Period/Child/DataSource chain in this TXT. Keep `1944596` unjoined; do not replace `123721342` by title/artist matching or temporal proximity.
+- **Parallel observer gap:** `A1_548_IDB_CANDIDATE_CONTEXT` was not emitted. The older A1-512 `A1_CURRENT_PERIOD_TRACK_ID_JOIN` path reports `MEDIAITEM_WITNESS_UNAVAILABLE` and `idb_confirmed=NO` because its separate current-witness read did not return the selected MediaItem. This does not negate the independent A1-513 exact results, which classify the selected MediaItem supplied by the renderer callback.
+- **Decoder source remains unproven:** `A1_481_FORENSIC_SUMMARY` is `UNPROVEN_NO_EXACT_CURRENT_DECODER_SOURCE_JOIN`. The NATIVE_170GPR observer attached but found no target/metadata/playback state; its source-dispatch and reader counters are zero. This is not an ID-B chain failure, but it prevents claiming that the decoded audio bytes were independently joined to the same Track.
+- **Conclusion:** the A1-548 strict ID-B core passed for all 9 selected Periods observed on 100.28. This is not full end-to-end decoder acceptance, and the second candidate `1944596` remains unresolved. No ID-B → ID-A/UI/API/admin integration is permitted.
+
+**Next safe step — no new APK is needed now:**
+
+- If another runtime sample is required, keep one song playing for 30–60 seconds without switching tracks, then export a fresh TXT. This specifically tests whether the selected MediaItem remains available on repeated reads and whether `1944596` ever receives its own exact current-Period chain.
+- Do not reinstall 100.28, repeat owner approval, rebuild or rerun root publication.
+- Any source-code follow-up (for example, a read-only A1-549 change to emit candidate context from the exact selected MediaItem already supplied by the same renderer callback) requires the owner's separate explicit permission. Until then, source code and tests remain unchanged.
+
 
 ## 7. Absolute protected boundaries
 
