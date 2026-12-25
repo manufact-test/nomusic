@@ -84,6 +84,15 @@ class A1ReleaseTests(unittest.TestCase):
                          "CELIKOM-A1-owner-latest.apk","a1-owner.json"):
             self.assertNotIn(obsolete,source)
         self.assertIn('"channel":"root-verified"',source)
+
+    def test_root_cleans_only_verified_older_spool_entries(self):
+        source=(ROOT/"floki-a1-497-release-root.py").read_text()
+        self.assertIn("remove_stale_spool(folder,spool.st_uid,code,digest)",source)
+        self.assertIn('if code<a["version_code"]:',source)
+        self.assertIn('elif code==a["version_code"]:',source)
+        self.assertIn('A1_497_FUTURE_UNAPPROVED_SPOOL_IGNORED',source)
+        self.assertNotIn("SPOOL_TOO_MANY",source)
+
     def test_legacy_package_never_accepted(self):
         m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
@@ -160,9 +169,8 @@ class A1ReleaseTests(unittest.TestCase):
             return types.SimpleNamespace(returncode=0,stdout=b"")
         with patch.object(root.subprocess,"run",side_effect=successful_git):
             root.verify_approved_source_in_mirror(marker,source_commit)
-        self.assertEqual(len(calls),3)
-        self.assertEqual(calls[1][-3:],["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit])
-        self.assertEqual(calls[2][-3:],["--is-ancestor",source_commit,main_commit])
+        self.assertEqual(len(calls),2)
+        self.assertEqual(calls[1][-3:],["--is-ancestor",source_commit,main_commit])
 
     def test_root_rejects_unapproved_or_unreachable_source(self):
         marker={"version_code":24025637,"sha256":"a"*64,"source_run":50666379093,
@@ -173,15 +181,6 @@ class A1ReleaseTests(unittest.TestCase):
             root.verify_approved_source_in_mirror(dict(marker,owner_accepted=False),source_commit)
         with self.assertRaisesRegex(RuntimeError,"SOURCE_COMMIT_INVALID"):
             root.verify_approved_source_in_mirror(marker,"not-a-commit")
-        def baseline_missing(args,**kwargs):
-            if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
-                return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
-            if args[-3:]==["--is-ancestor",root.BASELINE_SOURCE_COMMIT,source_commit]:
-                return types.SimpleNamespace(returncode=1,stdout=b"")
-            return types.SimpleNamespace(returncode=0,stdout=b"")
-        with patch.object(root.subprocess,"run",side_effect=baseline_missing):
-            with self.assertRaisesRegex(RuntimeError,"BASELINE_SOURCE_NOT_ANCESTOR"):
-                root.verify_approved_source_in_mirror(marker,source_commit)
         def source_not_in_main(args,**kwargs):
             if args[-3:]==["rev-parse","--verify","refs/heads/main"]:
                 return types.SimpleNamespace(returncode=0,stdout=(main_commit+chr(10)).encode())
