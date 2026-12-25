@@ -159,9 +159,10 @@ final class A1513IdBReadOnlyWitness {
   private boolean hasProducer(Object item){pruneProducers();for(ProducerItem p:producers)if(p.item.get()==item)return true;return false;}
  /**
   * Public ID-B admission is limited to the exact same-period child/prepare
-  * resolution, its FileInfo API issuer evidence, and equality of the signed
-  * original Track ID, creator key and successful setter ID. Producer frames,
-  * Artist metadata and obfuscated Factory topology are diagnostic only.
+  * resolution, a FileInfo API ID bound by the exact signed-source Track field
+  * on the selected Track object, and equality of the public original Track ID,
+  * creator key and validated setter candidate. Producer frames and display
+  * metadata remain diagnostic only.
   */
  static boolean confirmsPublicTrackId(Resolution r,String creatorKey,String setterId,String originalTrackId){
   return r!=null&&"EXACT".equals(r.status)&&r.issuerExact
