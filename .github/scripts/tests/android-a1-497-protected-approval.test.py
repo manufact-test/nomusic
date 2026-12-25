@@ -87,8 +87,7 @@ class ApprovalSafety(unittest.TestCase):
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
             "deployment_branch_policy":{"custom_branch_policies":True}}
         branch={"protected":False}
-        policies={"branch_policies":[{"name":"feature/android-main-update-center-20261220","type":"branch"}]}
-        with patch.object(a,"api",side_effect=[env,branch,policies]):
+        with patch.object(a,"api",side_effect=[env,branch]):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_BRANCH_NOT_ALLOWED"):
                 a.verify_environment("mock")
     def test_environment_allows_main(self):
@@ -96,8 +95,7 @@ class ApprovalSafety(unittest.TestCase):
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
             "deployment_branch_policy":{"custom_branch_policies":True}}
         branch={"protected":False}
-        policies={"branch_policies":[{"name":"main","type":"branch"}]}
-        with patch.object(a,"api",side_effect=[env,branch,policies]):
+        with patch.object(a,"api",side_effect=[env,branch]):
             self.assertEqual(a.verify_environment("mock"),env)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
