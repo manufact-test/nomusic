@@ -11915,6 +11915,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";idb_setter_id="+(resolved==null||resolved.setterId==null
                 ?"NONE":publicTrackIdDiagnosticText(resolved.setterId))
             +";idb_setter_id_source="+safeDiagnosticToken(resolved==null?"NOT_RESOLVED":resolved.setterIdSource)
+            +";fileinfo_issuer_id="+(resolved==null||resolved.issuerId==null
+                ?"NONE":publicTrackIdDiagnosticText(resolved.issuerId))
             +";setter_album_kind="+safeDiagnosticToken(
                 identity==null?"UNKNOWN":identity.setterAlbumKind)
             +";id_origin="+safeDiagnosticToken(identity==null?"UNKNOWN":identity.idOrigin)
