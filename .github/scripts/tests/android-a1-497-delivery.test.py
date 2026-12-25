@@ -78,13 +78,12 @@ class A1ReleaseTests(unittest.TestCase):
         proof["apk"]="CELIKOM-A1-497-24025624-UPDATE-CENTER-OWNER-CANDIDATE.apk"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,proof)
         with self.assertRaisesRegex(ValueError,"MANIFEST_IDENTITY"):spool.validate(m,proof,proof["apk"])
-    def test_owner_manifest_not_a_stable_feed(self):
-        m,_=fixture()
-        owner=root.make_owner_manifest(m)
-        self.assertEqual(owner["channel"],"owner")
-        self.assertEqual(owner["apkUrl"],f'https://celikom.com/downloads/android/a1-owner/24025626-{"a"*64}.apk')
-        with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):
-            root.validate(owner,fixture()[1])
+    def test_no_private_owner_download_or_basic_auth_gate(self):
+        source=(ROOT/"floki-a1-497-release-root.py").read_text()
+        for obsolete in ("owner_https_check","owner_authorization","make_owner_manifest",
+                         "CELIKOM-A1-owner-latest.apk","a1-owner.json"):
+            self.assertNotIn(obsolete,source)
+        self.assertIn('"channel":"root-verified"',source)
     def test_legacy_package_never_accepted(self):
         m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
         with self.assertRaisesRegex(RuntimeError,"MANIFEST_IDENTITY"):root.validate(m,p)
