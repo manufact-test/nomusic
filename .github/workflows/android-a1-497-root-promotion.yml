@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   promote:
-    if: github.repository == 'manufact-test/nomusic' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    if: github.repository == 'manufact-test/nomusic' && github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
     environment: floki-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 35
