@@ -1,4 +1,4 @@
-name: CELIKOM A1-556 signed Track-field ID-B source-only checks (no APK)
+name: CELIKOM A1-557 ID-B same-read join source-only checks (no APK)
 on:
   push:
     branches:
@@ -131,12 +131,12 @@ jobs:
           python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$target"
           test -s "$target"
           grep -Fq "AVAILABLE = true" "$target"
-          echo A1_556_SIGNED_TRACK_FIELD_TARGET_GENERATED_FOR_JVM_COMPILE
+          echo A1_557_SIGNED_TRACK_FIELD_TARGET_GENERATED_FOR_JVM_COMPILE
 
-      - name: Rehearse exact main 100.30 prebuild gate (no APK)
+      - name: Rehearse exact main 100.31 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025659'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)

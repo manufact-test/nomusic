@@ -1,3 +1,14 @@
+## 25.12.2026 — A1-557: CELIKOM 100.31 ID-B same-read join fix candidate
+
+- **Candidate:** CELIKOM **100.31 / versionCode 24025659**, `UPDATE_EXISTING` over public Stable **100.30 / versionCode 24025658**.
+- **Purpose:** fix the ID-B handoff by reusing the exact selected MediaItem and A1-513 proof from the same renderer read when A1-512 creates the confirmed join. No second current-item lookup and no separate A1-556 diagnostic probe.
+- **Strictness retained:** same Period, Source, Track, Wrapper, Album, Child, DataSource, setter epoch and same-Track FileInfo issuer checks. Previous-track IDs are never carried to the next song.
+- **Protected scope:** ID-A, playback, audio core, Stop/Start, status UI and admin behavior unchanged.
+- **Validation:** source contracts and JVM regressions passed; Android source/JVM compile is being verified. The owner-signed 100.31 artifact is not yet built or published.
+- **Rollback baseline:** public Stable 100.30 / versionCode 24025658.
+
+---
+
 ## 25.12.2026 — A1-556: CELIKOM 100.30 PUBLIC STABLE; HONOR 50 ID-B RUNTIME ACCEPTANCE PENDING
 
 - **PUBLIC STABLE:** CELIKOM **100.30 / versionCode 24025658**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
