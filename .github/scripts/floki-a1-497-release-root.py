@@ -19,6 +19,7 @@ import urllib.request
 SPOOL=Path("/srv/celikom/ci-runner/runner/celikom-a1-497-spool")
 PRIVATE=Path("/srv/celikom-releases/private/android-a1")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
+OWNER=Path("/srv/celikom-releases/owner-downloads")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
 APPROVAL=".github/release/android-a1-customer-stable.json"
 PKG="pro.celikom.yandex.nativeclonelab"
@@ -335,6 +336,78 @@ def promote(a):
         backup.unlink(missing_ok=True)
     print("A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED",code,h)
 
+def cleanup_legacy_owner_channel():
+    # Retire only the obsolete A1 manual-download endpoint and its A1-only files.
+    site=Path("/etc/nginx/sites-available/celikom-site-https")
+    removed_routes=0
+    if site.exists() or site.is_symlink():
+        st=file_info(site,0,max_size=2*1024*1024)
+        before=site.read_text()
+        lines=before.splitlines(keepends=True)
+        output=[]
+        index=0
+        while index<len(lines):
+            line=lines[index]
+            if line.lstrip().startswith("location") and "/downloads/android/a1-owner/" in line:
+                block=[]
+                while index<len(lines):
+                    current=lines[index]
+                    block.append(current)
+                    index+=1
+                    if current.strip()=="}":
+                        break
+                require(bool(block) and block[-1].strip()=="}","OWNER_ROUTE_UNTERMINATED")
+                joined="".join(block)
+                require('auth_basic "CELIKOM Android manual owner APK";' in joined and
+                        "celikom-a1-owner.htpasswd" in joined and
+                        "/srv/celikom-releases/owner-downloads/" in joined,
+                        "OWNER_ROUTE_NOT_OWNED")
+                removed_routes+=1
+                continue
+            output.append(line)
+            index+=1
+        require(removed_routes in (0,2),"OWNER_ROUTE_COUNT")
+        after="".join(output)
+        require("/downloads/android/a1-owner/" not in after and
+                "celikom-a1-owner.htpasswd" not in after,"OWNER_ROUTE_STILL_REFERENCED")
+        if after!=before:
+            fd,tmp=tempfile.mkstemp(prefix=".a1-owner-route-",dir=site.parent)
+            try:
+                with os.fdopen(fd,"wb") as target:
+                    target.write(after.encode())
+                    target.flush();os.fsync(target.fileno())
+                os.chown(tmp,st.st_uid,st.st_gid)
+                os.chmod(tmp,stat.S_IMODE(st.st_mode))
+                os.replace(tmp,site)
+                try:
+                    subprocess.run(["/usr/sbin/nginx","-t"],capture_output=True,check=True,timeout=30)
+                    subprocess.run(["/usr/bin/systemctl","reload","nginx"],capture_output=True,check=True,timeout=30)
+                except BaseException:
+                    atomic_bytes(site,before.encode())
+                    subprocess.run(["/usr/sbin/nginx","-t"],capture_output=True,check=True,timeout=30)
+                    raise
+            finally:
+                if os.path.lexists(tmp):os.unlink(tmp)
+    removed_files=0
+    if OWNER.exists() or OWNER.is_symlink():
+        directory(OWNER,0)
+        for entry in list(OWNER.iterdir()):
+            if (entry.name in ("CELIKOM-A1-owner-latest.apk","a1-owner.json") or
+                re.fullmatch(r"CELIKOM-A1-owner-[0-9]{8}-[a-f0-9]{64}\\.apk",entry.name)):
+                file_info(entry,0)
+                entry.unlink()
+                removed_files+=1
+    removed_credentials=0
+    for credential in (Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt"),
+                       Path("/etc/nginx/celikom-a1-owner.htpasswd")):
+        if credential.exists() or credential.is_symlink():
+            file_info(credential,0,max_size=4096)
+            credential.unlink()
+            removed_credentials+=1
+    print("A1_497_LEGACY_PRIVATE_OWNER_CHANNEL_REMOVED",
+          removed_routes,removed_files,removed_credentials)
+
+
 def remove_stale_spool(folder,runner_uid,code,digest):
     # These are obsolete, unapproved runner artifacts. Their historical
     # manifests may use older schemas, so do not run today's release validator
@@ -365,6 +438,7 @@ def main():
     lockfd=os.open(PRIVATE/".release.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        cleanup_legacy_owner_channel()
         a=approved()
         if a is None:
             print("A1_497_NO_APPROVED_STABLE_CANDIDATE")
