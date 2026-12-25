@@ -118,12 +118,9 @@ class A1ReleaseTests(unittest.TestCase):
                 returncode=0,stdout=json.dumps(marker).encode())):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_FIELDS"):root.approved()
     def test_protected_record_sets_exact_approval_marker_after_real_owner_review(self):
-        request={"schema":2,"channel":"stable","publish":True,
-                 "version_code":24025637,"sha256":"a"*64,
-                 "source_run":12345,"source_commit":"b"*40,
-                 "baseline_version_code":24025630,
-                 "baseline_source_commit":approval.BASELINE_SOURCE_COMMIT,
-                 "ota_test_after_promotion":True}
+        request={"schema":3,"channel":"stable","publish":True,
+                 "version_code":24025659,"sha256":"a"*64,
+                 "build_run":12345,"verify_run":23456,"source_commit":"b"*40}
         stored={}
         event={"state":"approved","user":{"login":"manufact-test"},
                "environments":[{"name":"android-stable-production"}]}
@@ -135,7 +132,7 @@ class A1ReleaseTests(unittest.TestCase):
             stored["marker"]=marker
             return {}
         with patch.dict(os.environ,{"GITHUB_REPOSITORY":"manufact-test/nomusic",
-                                    "GITHUB_REF_NAME":approval.APPROVAL_BRANCH,
+                                    "GITHUB_REF_NAME":approval.SOURCE_BRANCH,
                                     "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ID":"50683904616"}):
             with patch.object(approval,"verify_source",return_value=None), \
                  patch.object(approval,"verify_environment",return_value=None), \
