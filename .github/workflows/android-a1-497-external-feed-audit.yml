@@ -22,9 +22,9 @@ jobs:
           import urllib.request
 
           ORIGIN = "https://celikom.com"
-          VERSION = 24025629
-          SIZE = 72536102
-          SHA = "59bfccff9fe05d91cf721e71e58c112919c2d2c409ec56b08fec1ffefe7e1228"
+          VERSION = 24025657
+          SIZE = 72593446
+          SHA = "37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4"
           PACKAGE = "pro.celikom.yandex.nativeclonelab"
           SIGNER = "048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
           IMMUTABLE = f"{ORIGIN}/releases/android/a1/{VERSION}-{SHA}.apk"
@@ -80,7 +80,7 @@ jobs:
               "packageName": PACKAGE,
               "signerSha256": SIGNER,
               "versionCode": VERSION,
-              "versionName": str(VERSION),
+              "versionName": "100.29",
               "minSdk": 28,
               "sizeBytes": SIZE,
               "apkSha256": SHA,
@@ -93,5 +93,5 @@ jobs:
 
           verify_apk(IMMUTABLE, "IMMUTABLE")
           verify_apk(GENERIC, "GENERIC_STABLE")
-          print("A1497_EXTERNAL_OTA_PUBLICATION_ACCEPTANCE_PASS", flush=True)
+          print("A1497_EXTERNAL_OTA_PUBLICATION_ACCEPTANCE_PASS 100.29", flush=True)
           PY
