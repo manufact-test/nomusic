@@ -1,5 +1,7 @@
 # CELIKOM Android — A1-550 ID-B Track-bound FileInfo handoff
 
+> **SUPERSEDED CURRENT STATUS (2026-12-25):** This document records the A1-550 signed-source investigation/design. Its exact Track-field approach was carried into A1-556 on `main` and is included in public CELIKOM **100.30 / 24025658**. The prior statement that no main integration or APK publication was authorized is historical and has been superseded by the owner's later explicit authorization and completed release. Do not resume work on the old feature branch. Current device test, release facts and boundaries are in [A1-556 handoff](CELIKOM-A1-556-10030-PUBLISHED-WAIT-HONOR50-IDB-DIAGNOSTIC-HANDOFF-20261225.md). Wait for the HONOR 50 TXT with `WINDOW_BUILD_VERSION=V24025658`; no code changes/build/release before a separate explicit authorization.
+
 Date: 2026-12-25  
 Branch: `feature/android-a1-550-idb-track-bound-fileinfo-20261225`  
 Base: `main` (no merge, no release)
