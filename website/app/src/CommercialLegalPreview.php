@@ -85,6 +85,13 @@ final class CommercialLegalPreview
             return $open.$inside.$chrome.'<p class="celikom-install-note">Скачивай CELIKOM только из официальных источников. Для Android при обновлении не удаляй приложение и не очищай данные. Используй один аккаунт на поддерживаемых устройствах.</p>'.$m[3];
         },$html,1,$count);
         if(!is_string($html)||$count!==1)throw new \RuntimeException('Install anchor missing');
+        // Refresh only the exact old FAQ answer from the staged commercial draft.
+        // Do not change any independently edited owner FAQ answer or CMS data.
+        $old=Content::escape('Версия для Android проходит тестирование. После принятия релиза в разделе «Установка» появятся официальный APK и инструкция. Не устанавливай случайные APK из сторонних источников.');
+        $new=Content::escape('Открой раздел «Установка». Если в карточке Android доступна кнопка скачивания, скачай официальный APK на телефон и открой файл. При необходимости разреши установку из браузера. Для обновления устанавливай поверх CELIKOM — не удаляй приложение и не очищай данные. Войди в свой аккаунт. Если ссылка ещё недоступна, дождись принятого релиза.');
+        $html=preg_replace_callback('~(<details\b[^>]*\bid="faq-question-33"[^>]*>)(.*?)(</details>)~su',
+            static fn(array $m):string=>$m[1].str_replace('<div class="answer"><p>'.$old.'</p></div>','<div class="answer"><p>'.$new.'</p></div>',$m[2]).$m[3],$html,1);
+        if(!is_string($html))throw new \RuntimeException('FAQ presentation failed');
         return $html;
     }
     public static function footer(string $html):string

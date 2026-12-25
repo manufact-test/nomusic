@@ -21,6 +21,11 @@ foreach(['mailto:celikom.music@proton.me','https://www.instagram.com/celikom.mus
     if(substr_count($html,'href="'.$url.'"')!==1||substr_count(CommercialLegalPreview::page('contacts'),'href="'.$url.'"')!==1)
         throw new RuntimeException('Confirmed contact link missing');
 }
+if(!str_contains($html,'Если в карточке Android доступна кнопка скачивания')||str_contains($html,'Версия для Android проходит тестирование. После принятия релиза'))throw new RuntimeException('Outdated Android FAQ');
+$ownerText='Независимая редакция владельца инструкции Android.';
+$ownerBefore=str_replace('Версия для Android проходит тестирование. После принятия релиза в разделе «Установка» появятся официальный APK и инструкция. Не устанавливай случайные APK из сторонних источников.',$ownerText,$before);
+$ownerAfter=CommercialLegalPreview::footer($ownerBefore);
+if(!str_contains($ownerAfter,$ownerText)||str_contains($ownerAfter,'Если в карточке Android доступна кнопка скачивания'))throw new RuntimeException('Owner FAQ edit overwritten');
 $pay=CommercialLegalPreview::page('payment');
 foreach(['Автоматизированные возвраты','Оплата пока закрыта','предотвращать повторные выплаты','/paysupport'] as $phrase)
     if(!str_contains($pay,$phrase))throw new RuntimeException('Refund draft lost required guard');
