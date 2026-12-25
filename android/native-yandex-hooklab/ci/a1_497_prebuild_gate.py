@@ -47,14 +47,16 @@ ALLOWED={
     "android/native-yandex-hooklab/ci/test_owner_build_only_artifact.py",
     "android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py",
     "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
+    "android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py",
+    "android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py",
 }
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
 def main():
-    # A1-549: exact Child-before-Flow binding for ID-B; next UPDATE_EXISTING candidate 100.29 / versionCode 24025657.
+    # A1-556: exact signed Track-field FileInfo issuer binding; next UPDATE_EXISTING candidate 100.30 / versionCode 24025658.
     if os.getenv("CELIKOM_A1_EXPECTED_BRANCH",os.getenv("GITHUB_REF_NAME",""))!=BRANCH:
         raise SystemExit("A1_496_UNEXPECTED_BUILD_BRANCH")
-    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025657":
+    if os.getenv("CELIKOM_A1_SOURCE_VERSION_CODE","")!="24025658":
         raise SystemExit("A1_497_WRONG_CANDIDATE_VERSION")
     if os.getenv("CELIKOM_A1_UPDATE_CENTER_ENABLED","")!="1":
         raise SystemExit("A1_496_INSTALL_PERMISSION_DISABLED")
@@ -77,6 +79,12 @@ def main():
         "android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java"}
     if not required_a1_513<=touched:
         raise SystemExit("A1_513_IDB_READONLY_WITNESS_OR_JVM_TEST_MISSING")
+    required_a1_556={
+        "android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py",
+        "android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py",
+    }
+    if not required_a1_556<=touched:
+        raise SystemExit("A1_556_SIGNED_TRACK_FIELD_PROVENANCE_OR_TEST_MISSING")
     if not {J+"NativeOwnerUpdateCenter.java",J+"NativeCelikomWebPanel.java"}<=touched:
         raise SystemExit("A1_496_UPDATE_CLIENT_MISSING")
     for name in ("NativeModeAudioCacheKeyScope.java",
@@ -110,6 +118,7 @@ def main():
     assert '(A1_502_MAIN_BRANCH, 24025655),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025656),' in builder
     assert '(A1_502_MAIN_BRANCH, 24025657),' in builder
+    assert '(A1_502_MAIN_BRANCH, 24025658),' in builder
     assert 'add_update_install_permission(changed,base_split=True)' in builder
     app_gradle=(ROOT/"android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts").read_text()
     assert "implementation(files(apksignerJar))" in app_gradle
@@ -128,11 +137,11 @@ def main():
         proof={"schema":1,"status":"PASS","source":git("rev-parse","HEAD"),
                "owner_accepted_source":BASE,
                "accepted_source_versionCode":24025620,
-               "candidate_versionCode":24025657,
+               "candidate_versionCode":24025658,
                "changed_android_paths":sorted(touched),
                "audit_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
         (folder/"A1-497-EXACT-SCOPE-PROOF.json").write_text(
             json.dumps(proof,indent=2,ensure_ascii=False)+"\n")
     print("A1_497_ACCEPTED_24025620_AUDIO_STATUS_UNCHANGED")
-    print("A1_497_OWNER_UPDATE_CANDIDATE_SAFE_SCOPE_PASS")
+    print("A1_556_OWNER_UPDATE_CANDIDATE_SAFE_SCOPE_PASS")
 if __name__=="__main__":main()

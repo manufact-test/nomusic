@@ -353,6 +353,13 @@ label="TCA constructor candidate call")
                                                 +";id="+(issuerTrackId instanceof String
                                                     ?publicTrackIdDiagnosticText((String)issuerTrackId):"NONE"));
 """,label="A1-513 issuer evidence observer")
+
+    # A1-556 adds a read-only signed Track-field comparison beside the
+    # existing FileInfo observer. Remove only that diagnostic block for the
+    # historical A1-495 product/audio byte-for-byte comparison.
+    start=text.index("                                            Object[] currentSourceWitness=\n")
+    end=text.index("                                            fileInfoCall = true;\n",start)
+    text=text[:start]+text[end:]
     text=replace_once(text,
 """        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
             frame.mediaItem,frame.ownerEpoch,frame.callSequence);
@@ -418,6 +425,15 @@ class A1495(unittest.TestCase):
         self.assertEqual(stage,old(J+"StageBAudioEvidence.java"))
 
         trace=source(J+"NativeSourceBatchTrace.java")
+        # A1-556 moves the provisional Child-binding ledger into the dedicated
+        # A1513 witness. Strip only the A1-518/A1-513 ID-B diagnostic methods
+        # before comparing the unchanged A1-495 source and audio baseline.
+        a1518_trace_start=trace.index("    /**\n     * A1-518 ID-B ONLY.")
+        a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(",a1518_trace_start)
+        trace=trace[:a1518_trace_start]+trace[a1513_bridge_start:]
+        a1513_bridge_start=trace.index("    synchronized String sourceSetterAlbumBridgeForA1513IdB(")
+        a1513_classifier_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.",a1513_bridge_start)
+        trace=trace[:a1513_bridge_start]+trace[a1513_classifier_start:]
         a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
         a1513_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1513_trace_start)
         trace=trace[:a1513_trace_start]+trace[a1513_trace_end:]

@@ -1,13 +1,30 @@
-name: CELIKOM A1-548 strict Track-bound ID-B wide diagnostics and JVM checks (no APK)
+name: CELIKOM A1-556 signed Track-field ID-B and owner prebuild gates (no APK)
 
 on:
   push:
     branches:
       - main
+      - feature/android-a1-550-idb-track-bound-fileinfo-20261225
     paths:
+      - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
+      - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
+      - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
+      - '.github/workflows/android-a1-497-owner-private.yml'
+      - 'android/native-yandex-hooklab/ci/a1_441_future_source_choice_callgraph.py'
+      - 'android/native-yandex-hooklab/ci/a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_441_future_source_choice_callgraph.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_440_fileinfo_upper_source_edge_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_signed_mediasession_source_producer_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_405_narrow_mediaitem_handoff_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_405_narrow_mediaitem_handoff_audit.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1530IdBSessionAudit.java'
@@ -18,6 +35,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitnessTest.java'
+      - 'docs/android/CELIKOM-A1-550-IDB-TRACK-BOUND-FILEINFO-20261225.md'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/A1530IdBSessionAuditTest.java'
       - 'docs/android/CELIKOM-A1-511-CURRENT-PERIOD-TRACK-ID-READONLY-DIAGNOSTIC-HANDOFF-20261223.md'
       - 'docs/android/NEXT-CHAT.md'
@@ -132,7 +150,8 @@ jobs:
           child_target="$src/PrivateOriginalChildSourceTarget.java"
           mediaitem_session_target="$src/PrivateMediaItemSessionProducerTarget.java"
           cache_factory_target="$src/PrivateA1480CacheKeyFactoryTarget.java"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
+          trackid_source_target="$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
             test ! -e "$target"
           done
           python3 -B -m py_compile \
@@ -154,7 +173,17 @@ jobs:
           python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
           python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
           python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
+          python3 -B -m py_compile "$ci/a1_private_track_id_api_provenance.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_track_id_api_provenance.py -v
+          python3 -B -m py_compile "$ci/a1_441_future_source_choice_callgraph.py" "$ci/a1_440_fileinfo_upper_source_edge_audit.py" "$ci/a1_private_fileinfo_identity_annotation.py"
+          python3 -B -m py_compile "$ci/a1_405_signed_mediasession_source_producer_audit.py" "$ci/a1_405_narrow_mediaitem_handoff_audit.py"
+          python3 -B "$ci/a1_405_signed_mediasession_source_producer_audit.py" --selftest
+          python3 -B -m unittest discover -s "$ci" -p test_a1_405_narrow_mediaitem_handoff_audit.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_441_future_source_choice_callgraph.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_440_fileinfo_upper_source_edge_audit.py -v
+          echo "A1_550_SIGNED_FILEINFO_TRACK_ID_PROVENANCE"
+          python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$trackid_source_target"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
             test -s "$target"
           done
 
@@ -165,25 +194,6 @@ jobs:
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
             :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           test -f android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/pro/celikom/a1exitwitness/ExitCallsiteWitness.class
-
-      - name: Remove ephemeral private target source files
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
-          rm -f \
-            "$src/PrivateTcaTrackCreatorTarget.java" \
-            "$src/PrivateNativeQueueSlotTarget.java" \
-            "$src/PrivateNativeActivePeriodTarget.java" \
-            "$src/PrivateNativePlayerPeriodTarget.java" \
-            "$src/PrivateNativeCurrentMediaItemTarget.java" \
-            "$src/PrivateOriginalChildSourceTarget.java" \
-            "$src/PrivateMediaItemSessionProducerTarget.java" \
-            "$src/PrivateA1480CacheKeyFactoryTarget.java"
-          for target in "$src/PrivateTcaTrackCreatorTarget.java" "$src/PrivateNativeQueueSlotTarget.java" "$src/PrivateNativeActivePeriodTarget.java" "$src/PrivateNativePlayerPeriodTarget.java" "$src/PrivateNativeCurrentMediaItemTarget.java" "$src/PrivateOriginalChildSourceTarget.java" "$src/PrivateMediaItemSessionProducerTarget.java" "$src/PrivateA1480CacheKeyFactoryTarget.java"; do
-            test ! -e "$target"
-          done
 
       - name: Compile and run pure-Java regression suites
         shell: bash
@@ -209,6 +219,40 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest
+
+      - name: A1-556 owner candidate full-scope prebuild gate (no APK)
+        shell: bash
+        env:
+          CELIKOM_A1_EXPECTED_BRANCH: main
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'
+          CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
+        run: |
+          set -euo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          python3 -B -m py_compile "$ci/a1_497_prebuild_gate.py"
+          python3 -B "$ci/a1_497_prebuild_gate.py" "$RUNNER_TEMP/a1-556-prebuild-proof"
+          test -s "$RUNNER_TEMP/a1-556-prebuild-proof/A1-497-EXACT-SCOPE-PROOF.json"
+          echo A1_556_10030_OWNER_PREBUILD_SCOPE_PASS
+
+      - name: Remove ephemeral private target source files
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          rm -f \
+            "$src/PrivateTcaTrackCreatorTarget.java" \
+            "$src/PrivateNativeQueueSlotTarget.java" \
+            "$src/PrivateNativeActivePeriodTarget.java" \
+            "$src/PrivateNativePlayerPeriodTarget.java" \
+            "$src/PrivateNativeCurrentMediaItemTarget.java" \
+            "$src/PrivateOriginalChildSourceTarget.java" \
+            "$src/PrivateMediaItemSessionProducerTarget.java" \
+            "$src/PrivateA1480CacheKeyFactoryTarget.java" \
+            "$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$src/PrivateTcaTrackCreatorTarget.java" "$src/PrivateNativeQueueSlotTarget.java" "$src/PrivateNativeActivePeriodTarget.java" "$src/PrivateNativePlayerPeriodTarget.java" "$src/PrivateNativeCurrentMediaItemTarget.java" "$src/PrivateOriginalChildSourceTarget.java" "$src/PrivateMediaItemSessionProducerTarget.java" "$src/PrivateA1480CacheKeyFactoryTarget.java" "$src/PrivateFileInfoTrackIdSourceTarget.java"; do
+            test ! -e "$target"
+          done
 
       - name: Verify protected ID-A, status, admin and audio files are untouched
         shell: bash

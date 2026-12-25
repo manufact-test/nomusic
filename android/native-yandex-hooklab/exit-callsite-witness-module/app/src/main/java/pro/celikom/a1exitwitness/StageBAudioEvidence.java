@@ -1068,19 +1068,19 @@ final class StageBAudioEvidence {
         final Object period,source,track,wrapper,album,selectedMediaItem,parentItem,originalChild;
         final Object descriptor,childFactory,outerFactory,nestedFactory,dataSource;
         final long setterEpoch,creatorBornElapsedMs;
-        final String setterId,setterIdSource,sourceSetterFrameStatus;
+        final String issuerId,setterId,setterIdSource,sourceSetterFrameStatus;
         final boolean issuerEvidenceExact,producerFrameExact;
         A1513IdBMediaItemIdentity(String status,Object period,Object source,Object track,Object wrapper,Object album,
                 Object selectedMediaItem,Object parentItem,Object originalChild,Object descriptor,Object childFactory,
                 Object outerFactory,Object nestedFactory,Object dataSource,long setterEpoch,long creatorBornElapsedMs,
-                String setterId,String setterIdSource,String sourceSetterFrameStatus,
+                String issuerId,String setterId,String setterIdSource,String sourceSetterFrameStatus,
                 boolean issuerEvidenceExact,boolean producerFrameExact,String issuerEvidenceStatus,
                 String producerFrameStatus,String factoryChainStatus) {
             this.status=status;this.period=period;this.source=source;this.track=track;this.wrapper=wrapper;this.album=album;
             this.selectedMediaItem=selectedMediaItem;this.parentItem=parentItem;this.originalChild=originalChild;
             this.descriptor=descriptor;this.childFactory=childFactory;this.outerFactory=outerFactory;
             this.nestedFactory=nestedFactory;this.dataSource=dataSource;this.setterEpoch=setterEpoch;
-            this.creatorBornElapsedMs=creatorBornElapsedMs;this.setterId=setterId;this.setterIdSource=setterIdSource;
+            this.creatorBornElapsedMs=creatorBornElapsedMs;this.issuerId=issuerId;this.setterId=setterId;this.setterIdSource=setterIdSource;
             this.sourceSetterFrameStatus=sourceSetterFrameStatus;this.issuerEvidenceExact=issuerEvidenceExact;
             this.producerFrameExact=producerFrameExact;this.issuerEvidenceStatus=issuerEvidenceStatus;
             this.producerFrameStatus=producerFrameStatus;this.factoryChainStatus=factoryChainStatus;
@@ -1205,33 +1205,25 @@ final class StageBAudioEvidence {
         String id=(String)rawId;
         long at=issuerClock.getAsLong();
         if(!isExactNumericTrackId(id)) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
-        ArrayList<Object> exactTracks=new ArrayList<>();
+        int matchingCreatorBirths=0;
         for(WrapperBirth birth:wrapperBirths) {
-            if(birth==null || birth.conflicted || !birth.creatorOwnerAtBirth
-                    || (birth.scopeAtBirth!=12 && birth.scopeAtBirth!=14)
-                    || !id.equals(birth.originalConstructorKey)
-                    || birth.creatorTrack==null || birth.observedTrack==null || birth.albumAtBirth==null) continue;
-            Object track=birth.creatorTrack.get();
-            Object observed=birth.observedTrack.get();
-            Object album=birth.albumAtBirth.get();
-            if(track==null || observed!=track || album==null) continue;
-            boolean duplicate=false;
-            for(Object seen:exactTracks) if(seen==track) { duplicate=true; break; }
-            if(!duplicate) exactTracks.add(track);
+            if(birth!=null&&!birth.conflicted&&birth.creatorOwnerAtBirth
+                    &&(birth.scopeAtBirth==12||birth.scopeAtBirth==14)
+                    &&id.equals(birth.originalConstructorKey)) matchingCreatorBirths++;
         }
-        if(exactTracks.isEmpty()) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
-        int stored=0;
-        String conflict=null;
-        for(Object exactTrack:exactTracks) {
-            String result=a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at,exactTrack);
-            if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(result)
-                    || "ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(result)) stored++;
-            else if(result.startsWith("ISSUER_EVIDENCE_CONFLICT")
-                    || result.startsWith("ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT")) conflict=result;
-        }
-        if(conflict!=null) return conflict;
-        return stored>0 ? "ISSUER_EVIDENCE_STORED_TRACK_BOUND_"+stored
-                : "ISSUER_EVIDENCE_TRACK_BIND_NOT_RECORDED";
+        String stored=a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
+        return stored+";TCA_CREATOR_BIRTH_MATCHES="+matchingCreatorBirths
+                +";TRACK_BINDING=DEFERRED_TO_EXACT_SIGNED_TRACK_FIELD";
+    }
+
+    synchronized String bindA1513IdBIssuerEvidenceForExactTrackField(Object exactTrack) {
+        if(exactTrack==null)return "ISSUER_TRACK_FIELD_SOURCE_TRACK_UNAVAILABLE";
+        if(!PrivateFileInfoTrackIdSourceTarget.targetAvailable())
+            return "ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE";
+        String id=PrivateFileInfoTrackIdSourceTarget.readTrackId(exactTrack);
+        if(!isExactNumericTrackId(id))return "ISSUER_TRACK_FIELD_VALUE_UNAVAILABLE";
+        return a1513IdbReadOnlyWitness.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+                id,issuerClock.getAsLong(),exactTrack);
     }
     synchronized String recordA1513IdBProducerFrame(Object mediaItem,long ownerEpoch,long callSequence) {
         return a1513IdbReadOnlyWitness.recordProducerItem(mediaItem,ownerEpoch,callSequence);
@@ -1326,24 +1318,36 @@ final class StageBAudioEvidence {
         if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(identity.setterEpoch,identity.wrapper,
                 identity.track,setterAlbum,source))return idbMediaItemFailure("HISTORICAL_SETTER_TUPLE_NOT_EXACT");
 
-        // Prefer the actual original setter ID. If it was unavailable, ID-B may
-        // use a FileInfo API argument retained against this exact Track object.
-        // The exact successful source-setter tuple above remains mandatory and
-        // this parallel value is never written into ID-A or production state.
+        // The FileInfo API key is a distinct Track string field in the signed
+        // source. Read that field from this exact selected Track object, then
+        // bind only an unscoped API observation with the same value to this
+        // exact object. It is not required to equal the public Track ID.
+        String trackFieldIssuerId=PrivateFileInfoTrackIdSourceTarget.targetAvailable()
+                ?PrivateFileInfoTrackIdSourceTarget.readTrackId(identity.track):null;
+        boolean exactTrackFieldIssuerId=isExactNumericTrackId(trackFieldIssuerId);
+        String fileInfoIssuerId=exactTrackFieldIssuerId?trackFieldIssuerId:identity.creatorKey;
+        String issuerBindStatus=exactTrackFieldIssuerId
+                ?a1513IdbReadOnlyWitness.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+                    trackFieldIssuerId,issuerClock.getAsLong(),identity.track)
+                :"ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE_OR_INVALID";
+
+        // Public Track ID confirmation remains separate from the FileInfo API
+        // key. If the original setter ID is absent, the creator key can stand
+        // in only after the exact FileInfo field has been bound to this Track.
         String idbSetterId=setter.publisherTrackId;
         String idbSetterIdSource=idbSetterId!=null?"ORIGINAL_SOURCE_SETTER_ID":"NONE";
         if(idbSetterId==null) {
             String trackBoundIssuer=a1513IdbReadOnlyWitness.exactIssuerIdForTrack(identity.track);
-            if(trackBoundIssuer!=null&&identity.creatorKey.equals(trackBoundIssuer)) {
-                idbSetterId=trackBoundIssuer;
-                idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_EXACT_TRACK_REFERENCE";
+            if(trackBoundIssuer!=null&&trackBoundIssuer.equals(fileInfoIssuerId)) {
+                idbSetterId=identity.creatorKey;
+                idbSetterIdSource="CREATOR_KEY_CONFIRMED_BY_EXACT_TRACK_FIELD_FILEINFO_ISSUER";
             } else if(trackBoundIssuer!=null) {
                 idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_ID_MISMATCH";
             }
         }
 
         A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
-                identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,identity.creatorKey,birth.bornElapsedMs);
+                identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs);
         if(r==null||!"EXACT".equals(r.status))
             return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status,
                     idbSetterId,idbSetterIdSource,setter.status,r==null?"NOT_CONFIRMED":r.issuerStatus);
@@ -1383,8 +1387,9 @@ final class StageBAudioEvidence {
                     idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
             selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,null,null,null,
-            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,idbSetterId,idbSetterIdSource,
-            setter.status,r.issuerExact,r.producerExact,r.issuerStatus,r.producerStatus,chain);
+            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,fileInfoIssuerId,idbSetterId,idbSetterIdSource,
+            setter.status,r.issuerExact,r.producerExact,
+            r.issuerStatus+";TRACK_FIELD_BIND="+issuerBindStatus,r.producerStatus,chain);
     }
 private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
         return idbMediaItemFailure(status,null,"NONE","NOT_OBSERVED","NOT_CONFIRMED");
@@ -1392,7 +1397,7 @@ private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
     private A1513IdBMediaItemIdentity idbMediaItemFailure(String status,String setterId,
             String setterIdSource,String sourceSetterFrameStatus,String issuerEvidenceStatus) {
         return new A1513IdBMediaItemIdentity(status,null,null,null,null,null,null,null,null,null,null,null,null,null,
-            -1L,-1L,setterId,setterIdSource,sourceSetterFrameStatus,false,false,
+            -1L,-1L,null,setterId,setterIdSource,sourceSetterFrameStatus,false,false,
             issuerEvidenceStatus,"NOT_CONFIRMED","NOT_CONFIRMED");
     }
 private static boolean isExactNumericTrackId(String value) {
