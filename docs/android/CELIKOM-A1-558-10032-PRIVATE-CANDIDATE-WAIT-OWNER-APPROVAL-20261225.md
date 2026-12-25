@@ -65,7 +65,7 @@ The A1-558 correction validates A1-513's exact same-read resolution for the rend
 
 ID-A, playback/audio, statuses, production actions, Update Center behavior outside the already-approved candidate scope, Windows, extension, website/CMS, signing keys and Floki infrastructure were not intentionally changed by A1-558.
 
-## 5. Owner approval — current stopping point
+## 5. Owner approval — blocked by environment branch policy
 
 The schema-3 promotion request is pinned to:
 
@@ -77,9 +77,11 @@ The schema-3 promotion request is pinned to:
 - source commit: `4cac2b704693d4b02055400b698cb1af9e8a2601`
 - `publish=true`
 
-The protected workflow `.github/workflows/android-a1-497-protected-promotion.yml` must pass preflight and then wait at GitHub environment `android-stable-production`.
+The protected promotion request is pinned to the exact build and verification above. Run [51840140981](https://github.com/manufact-test/nomusic/actions/runs/51840140981) passed `verify-owner-request`, but the `approved-publication` job ended immediately with no steps. `GET /actions/runs/51840140981/pending_deployments` returned an empty list and `/approvals` returned an empty list. This was not an owner approval or rejection.
 
-**Stop here. Do not approve on behalf of the owner.** The owner must open the specific GitHub Actions run, choose **Review deployments → Approve and deploy** for this exact 100.32 candidate, or reject it. Until that explicit environment approval, do not publish, install or distribute 100.32.
+The reason is the GitHub environment's custom deployment branch policy: `android-stable-production` currently allows only `feature/android-main-update-center-20261220`, while this current promotion workflow is correctly running from `main`. The previous successful approval run 51819689663 was on the feature branch, which explains why that older path worked. **Do not switch back to the legacy feature branch.** The owner must add `main` to GitHub Settings → Environments → `android-stable-production` → Deployment branches. After the setting is saved, rerun only failed job `160268868383` from run `51840140981` using GitHub Actions; the exact build and verification remain valid, so do not rebuild or re-sign.
+
+**Stop here. Do not approve on behalf of the owner.** After the branch policy is fixed and GitHub creates the pending deployment, the owner must choose **Review deployments → Approve and deploy** for this exact 100.32 candidate, or reject it. Until that explicit environment approval and successful root publication, do not publish, install or distribute 100.32.
 
 After owner approval, `.github/workflows/android-a1-497-root-promotion.yml` starts automatically through `workflow_run`. Do not manually dispatch it. Wait for the exact APK import, immutable release, OTA feed update and public HTTPS byte verification. No rebuild or re-sign after approval.
 
