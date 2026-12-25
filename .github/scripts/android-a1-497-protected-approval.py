@@ -151,7 +151,7 @@ def record(r,token):
     if old==wanted:
         print("A1_497_APPROVED_MARKER_ALREADY_PINNED",r["version_code"],r["sha256"])
         return
-    change={"message":f"Android A1: owner-approved stable {r['version_code']} exact SHA (Actions {r['source_run']})",
+    change={"message":f"Android A1: owner-approved stable {r['version_code']} exact SHA (Actions {r['build_run']})",
             "branch":"main",
             "content":base64.b64encode((json.dumps(wanted,sort_keys=True,indent=2)+"\n").encode()).decode()}
     if sha:change["sha"]=sha
