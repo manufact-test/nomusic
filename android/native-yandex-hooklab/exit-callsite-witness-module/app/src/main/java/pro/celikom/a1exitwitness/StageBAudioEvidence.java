@@ -1415,7 +1415,7 @@ final class StageBAudioEvidence {
                 &&(setter.publisherTrackId==null||identity.creatorKey.equals(setter.publisherTrackId))) {
             r=a1513IdbReadOnlyWitness.resolveWithOriginalSourceTrackFallback(
                 period,source,identity.track,identity.wrapper,identity.album,
-                selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs);
+                selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs,identity.creatorKey);
         }
         boolean originalTrackFallback=r!=null&&"EXACT_SOURCE_TRACK_ONLY".equals(r.status)
                 &&!r.issuerExact;
