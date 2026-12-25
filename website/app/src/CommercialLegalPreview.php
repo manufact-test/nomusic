@@ -21,6 +21,27 @@ final class CommercialLegalPreview
         return $html;
     }
     private const CSS='
+
+.celikom-subscription{margin-top:clamp(44px,7vw,100px);margin-bottom:clamp(44px,7vw,100px);padding-top:0;scroll-margin-top:100px}
+.celikom-subscription-head{max-width:740px;margin-bottom:24px}
+.celikom-subscription .section-heading{margin:8px 0 12px}
+.celikom-subscription-grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:14px}
+.celikom-sub-card{min-width:0;padding:24px;border:1px solid #dfe5df;border-radius:20px;background:#fff;color:#18312a}
+.celikom-sub-card--primary{background:#183c30;color:#fff;border-color:#183c30}
+.celikom-sub-card h3{margin:0 0 14px;font-size:16px;line-height:1.3}
+.celikom-sub-value{display:block;font-size:clamp(30px,4vw,48px);font-weight:750;line-height:1.06;letter-spacing:-.05em;margin-bottom:12px}
+.celikom-sub-card p{font-size:14px;line-height:1.55;margin:0;color:inherit}
+.celikom-sub-details{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:18px;font-size:14px;line-height:1.5;color:#3e584e}
+.celikom-sub-details p{flex:1 1 270px;margin:0}
+.celikom-sub-details a{color:#235e48;text-underline-offset:3px}
+#install.celikom-install-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+#install.celikom-install-three .install-text{grid-column:1/-1;width:100%;max-width:none}
+#install.celikom-install-three .install-card{width:auto;min-width:0;max-width:none;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
+#install.celikom-install-three .install-card .install-future{margin-top:auto;max-width:100%;white-space:normal}
+#install.celikom-install-three .install-card p{margin-bottom:12px}
+#install .celikom-install-note{grid-column:1/-1;color:#52675f;font-size:14px;line-height:1.55;margin:0}
+@media(max-width:900px){.celikom-subscription-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.celikom-sub-card--primary{grid-column:1/-1}#install.celikom-install-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.celikom-subscription-grid,#install.celikom-install-three{grid-template-columns:1fr}.celikom-sub-card--primary{grid-column:auto}.celikom-sub-card{padding:20px}.celikom-sub-details{display:block}.celikom-sub-details p{margin-bottom:10px}}
 .celikom-legal-footer{margin:22px 0 0;padding:24px 0 0;border-top:1px solid #dfe5df;font-size:14px;line-height:1.55}
 .celikom-legal-footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .celikom-legal-footer h3{margin:0 0 9px;font-size:15px;color:#18312a}
@@ -32,10 +53,52 @@ final class CommercialLegalPreview
 ';
     private static function esc(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
     public static function allowed(mixed $id):bool{return is_string($id)&&isset(self::NAV[$id]);}
+    /** Presentation only. Preserve the CMS snapshot, live stable release links and all other sections. */
+    private static function commercial(string $html):string
+    {
+        $section='<section class="wrap next-section celikom-subscription" id="subscription" aria-labelledby="subscription-title">'
+            .'<div class="celikom-subscription-head"><div class="section-topline">Подписка CELIKOM</div>'
+            .'<h2 class="section-heading" id="subscription-title">Один аккаунт. Знакомое звучание.</h2>'
+            .'<p class="section-body">Начни с 3 дней пробного доступа. После запуска оплаты — подписка для поддерживаемых платформ с возможностью снизить её стоимость.</p></div>'
+            .'<div class="celikom-subscription-grid">'
+            .'<div class="celikom-sub-card celikom-sub-card--primary"><h3>Подписка на месяц</h3><span class="celikom-sub-value">$2,99</span><p>Плановая базовая цена. Пробный доступ — 72 часа с первой активации.</p></div>'
+            .'<div class="celikom-sub-card"><h3>Помогай с каталогом</h3><span class="celikom-sub-value">до 20%</span><p>2% за новую уникальную одобренную запись, на которую у тебя есть права. Остаток переносится на следующие месяцы.</p></div>'
+            .'<div class="celikom-sub-card"><h3>Приглашай друзей</h3><span class="celikom-sub-value">50%</span><p>Плановая скидка на 12 месяцев за трёх новых оплативших друзей. Правила применения будут подтверждены перед запуском.</p></div></div>'
+            .'<div class="celikom-sub-details"><p>Оплата пока закрыта. Планируем Telegram Stars, а также TON / USDT через сайт. Совместимость скидок и итоговая сумма уточняются.</p>'
+            .'<a href="/admin/?view=legal&amp;doc=payment">Условия оплаты и возврата</a><a href="#install">Как установить CELIKOM</a></div></section>';
+        $count=0;
+        $html=preg_replace_callback('~<section\b[^>]*\bid="faq"[^>]*>~u',static fn(array $m):string=>$section.$m[0],$html,1,$count);
+        if(!is_string($html)||$count!==1)throw new \RuntimeException('FAQ anchor missing');
+        // Keep current accepted Windows/Android cards byte-for-byte; add Chrome only as a pending choice.
+        // Local canonical CMS previews do not yet run the release presentation layer.
+        $count=0;
+        $html=preg_replace_callback('~(<section\b[^>]*\bid="install"[^>]*>)(.*?)(</section>)~su',static function(array $m):string{
+            $open=$m[1];$inside=$m[2];
+            if(!str_contains($inside,'/downloads/windows/CELIKOM-Windows-stable.exe'))return $m[0];
+            $open=str_replace('class="wrap next-section install"','class="wrap next-section install celikom-install-three"',$open);
+            $inside=str_replace('<div class="section-topline">CELIKOM для Windows</div>','<div class="section-topline">Выбери свою платформу</div>',$inside);
+            $inside=preg_replace('~(<h2[^>]*id="install-title"[^>]*>).*?(</h2>)~su','$1CELIKOM для Windows, Android и Chrome.$2',$inside,1);
+            // Existing status/version labels and accepted release paths are retained.
+            $chrome='<div class="install-card"><div class="install-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 9h8M9 12l-4-7m8 10-4 6"></path></svg></div>'
+                .'<h3>CELIKOM для Chrome</h3><p>После публикации установи расширение из Chrome Web Store, войди в аккаунт и открой Яндекс Музыку.</p>'
+                .'<span class="install-future" aria-disabled="true">Ссылка после публикации</span></div>';
+            return $open.$inside.$chrome.'<p class="celikom-install-note">Скачивай CELIKOM только из официальных источников. Для Android при обновлении не удаляй приложение и не очищай данные. Используй один аккаунт на поддерживаемых устройствах.</p>'.$m[3];
+        },$html,1,$count);
+        if(!is_string($html)||$count!==1)throw new \RuntimeException('Install anchor missing');
+        // Refresh only the exact old FAQ answer from the staged commercial draft.
+        // Do not change any independently edited owner FAQ answer or CMS data.
+        $old=Content::escape('Версия для Android проходит тестирование. После принятия релиза в разделе «Установка» появятся официальный APK и инструкция. Не устанавливай случайные APK из сторонних источников.');
+        $new=Content::escape('Открой раздел «Установка». Если в карточке Android доступна кнопка скачивания, скачай официальный APK на телефон и открой файл. При необходимости разреши установку из браузера. Для обновления устанавливай поверх CELIKOM — не удаляй приложение и не очищай данные. Войди в свой аккаунт. Если ссылка ещё недоступна, дождись принятого релиза.');
+        $html=preg_replace_callback('~(<details\b[^>]*\bid="faq-question-33"[^>]*>)(.*?)(</details>)~su',
+            static fn(array $m):string=>$m[1].str_replace('<div class="answer"><p>'.$old.'</p></div>','<div class="answer"><p>'.$new.'</p></div>',$m[2]).$m[3],$html,1);
+        if(!is_string($html))throw new \RuntimeException('FAQ presentation failed');
+        return $html;
+    }
     public static function footer(string $html):string
     {
         if(substr_count($html,'</footer>')!==1||substr_count($html,'</head>')!==1||str_contains($html,'celikom-legal-footer'))
             throw new \RuntimeException('Unexpected approved footer structure');
+        $html=self::commercial($html);
         $nav='';
         foreach(['privacy','terms','payment'] as $key){
             $nav.='<a href="/admin/?view=legal&amp;doc='.$key.'">'.self::esc(self::NAV[$key]).'</a>';
