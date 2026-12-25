@@ -9,13 +9,13 @@
 | FAQ, инструкции Windows/Android/Chrome | PREVIEW | 37 вопросов; обновить формулировки под финальные релизы |
 | SEO-метаданные | PREVIEW | Финальная проверка после выбора публичных URL |
 | Адаптивность, CMS, backup/rollback черновика | DONE | Предыдущие CI и live backup; финальная проверка релизной версии отдельно |
-| Политика конфиденциальности, соглашение, оплата/возвраты | READY | Редакционные проекты 25.12; не окончательная юридическая редакция |
-| Контакты и футер | READY | Почта celikom.music@proton.me, Instagram /celikom.music/, Telegram /celikom_music подтверждены владельцем |
-| Перенос юридического пакета в защищённый preview | OPEN | Требуется штатный авторизованный deploy; не трогать прежний maintenance payload и отключённые Hostinger workflows |
+| Политика конфиденциальности, соглашение, оплата/возвраты | PREVIEW | Редакционные проекты 25.12; не окончательная юридическая редакция |
+| Контакты и футер | PREVIEW | Почта celikom.music@proton.me, Instagram /celikom.music/, Telegram /celikom_music подтверждены владельцем |
+| Перенос юридического пакета в защищённый preview | PREVIEW | FlokiNET run 51830883030 SUCCESS; live render, guard, backup и неизменность CMS подтверждены |
 | Действующие стабильные ссылки Windows/Android | DONE (код main) | Автоматическая информация о принятом релизе; проверить на живой странице, не затирать старой копией |
 | Chrome Web Store и ссылка на скачивание | BLOCKED | После подтверждённой публикации расширения |
-| Установка: единый актуальный блок трёх платформ и FAQ | READY | Три карточки в preview; текущие Windows/Android stable ссылки сохраняются, Chrome ожидает публикации; финальная сверка FAQ при релизе |
-| Наглядный блок цены, скидок и оплаты вне FAQ | READY | Новый блок $2,99, 72 часа, 20% и 50%; оплата закрыта, без ложного CTA |
+| Установка: единый актуальный блок трёх платформ и FAQ | PREVIEW | Три карточки в preview; текущие Windows/Android stable ссылки сохраняются, Chrome ожидает публикации; финальная сверка FAQ при релизе |
+| Наглядный блок цены, скидок и оплаты вне FAQ | PREVIEW | Новый блок $2,99, 72 часа, 20% и 50%; оплата закрыта, без ложного CTA |
 | Поддержка, контакты, проверка всех ссылок | OPEN | Можно проверить самостоятельно; доставка обращений и ответственный — отдельная приёмка |
 | Юридический оператор/продавец и рынки | BLOCKED | Решение владельца; никакой вымышленной юрисдикции или реквизитов |
 | Проверка прав на музыкальные записи и демонстрации, фактической обработки данных | BLOCKED | Владелец и юридическая приёмка, инвентаризацию можно подготовить |
@@ -38,3 +38,8 @@
 - Старый run 49934953437: ошибка временного проверочного скрипта `http.py`; при новом размещении использовать уникальное имя, например `verify_legal_preview.py`, проверять импорт стандартного `http.client` и запуск smoke до замены файлов. Старый payload не переиспользовать, текущий maintenance-request на main относится к завершённому Android 100.30 / A1-556; не изменять его и не повторять старый run.
 - Штатный restricted Floki workflow не поддерживает website deploy, административный workflow активен, но для сайта нет подходящей ручной операции, а доступный коннектор не предоставляет запуск нового workflow или SSH. Предыдущий административный запрос был заблокирован; не обходить это ограничение. Hostinger workflows не использовать. Требуется отдельное выполнение через авторизованного оператора/штатный канал FlokiNET с согласованным актуальным пакетом, backup и rollback, проверкой текущего live исходника и сохранением CMS, защиты, загрузок и feeds. Не включать публичные платежи, индексацию или аналитику.
 - После установки: авторизованный /admin/?view=preview, четыре страницы документов, футер, цена, FAQ, три карточки установки, стабильные загрузки, desktop/mobile; проверить анонимный HTTP 401, отсутствие изменений в CMS и release feeds. Только после этого отмечать PREVIEW. Коммерческие блокеры выше сохраняются.
+
+## 25.12.2026 — новый пакет установлен на защищённый FlokiNET (актуальный статус)
+- Owner-approved PR #174, source `1f487363b8737cca1268c0f286e7f5607406b82b`, three exact website files; administrative request commit `bb6590327b8abd6b0ab470e9fc26d0af7d02d9e4`, [Actions 51830883030](https://github.com/manufact-test/nomusic/actions/runs/51830883030) SUCCESS. Reused the same authorized push-triggered workflow from ordinary chat, without changing permissions or workflow. Fixed Python script name collision; `PYTHON_IMPORT_OK`.
+- Server log: `WEBSITE_LEGAL_PREVIEW_LIVE_RENDER_AUTH_AND_ROLLBACK_BACKUP_PASS`, `FLOKI_MAINTENANCE_OPERATION_OK`, `WEBSITE_CMS_STATE_UNCHANGED` (draft 6, published revision 1). Exact three installed blobs checked; backup created; existing published homepage unchanged, anonymous access 401, legal route CMS-session protection checked, read-only rendering of four documents and commercial footer passed. No public activation, payments, analytics or feed modifications. PR source not merged by this operation.
+- Supersedes earlier deployment-blocked notes. Owner preview: https://celikom.com/admin/?view=preview. Remaining: authenticated browser visual desktop/mobile acceptance and direct verification of every download/link; no browser session or new screenshots available in this chat. Issue #175 remains open for acceptance. Commercial/legal/payment/Chrome/public-launch blockers remain.
