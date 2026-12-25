@@ -15,6 +15,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py'
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_441_future_source_choice_callgraph.py'
       - 'android/native-yandex-hooklab/ci/a1_440_fileinfo_upper_source_edge_audit.py'
