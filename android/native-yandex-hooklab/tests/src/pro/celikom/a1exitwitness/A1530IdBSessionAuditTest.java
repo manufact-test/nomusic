@@ -89,12 +89,12 @@ public final class A1530IdBSessionAuditTest {
         Child child=new Child(); Delegate delegate=new Delegate(child);
         Nested nested=new Nested(delegate); Outer outer=new Outer(nested);
         Object parentItem=new Object(),descriptor=new Object(),factory=new Object(),creatorWrapper=new Object();
-        A1530IdBSessionAudit.observeChild(source,5,creatorWrapper,child,parentItem,selected,descriptor,factory,
+        A1530IdBSessionAudit.observeChildLifecycleContext(source,5,creatorWrapper,child,parentItem,selected,descriptor,factory,
             "POST_RETURN","UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
             "UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
             "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE",false);
         Child siblingChild=new Child();
-        A1530IdBSessionAudit.observeChild(source,5,creatorWrapper,siblingChild,parentItem,selectedLater,
+        A1530IdBSessionAudit.observeChildLifecycleContext(source,5,creatorWrapper,siblingChild,parentItem,selectedLater,
             new Object(),new Object(),"POST_RETURN","UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
             "UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
             "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE",false);

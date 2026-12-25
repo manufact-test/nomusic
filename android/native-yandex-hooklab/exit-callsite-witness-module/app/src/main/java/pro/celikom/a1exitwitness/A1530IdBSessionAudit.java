@@ -397,10 +397,18 @@ final class A1530IdBSessionAudit {
     }
 
     /** Exact Child lifecycle observations are retained per distinct reference tuple. */
-    static synchronized void observeChild(Object source, long epoch, Object creatorWrapper, Object child,
-        Object parent, Object derived, Object descriptor, Object factory,
-        String phase, String preProofStatus, String preProofReason,
-        String postProofStatus, String postProofReason,
+    static synchronized void observeChild(Object source,long epoch,Object child,
+        Object parent,Object derived,Object descriptor,Object factory,
+        String birthStatus,boolean callProofExact) {
+        observeChildLifecycleContext(source,epoch,null,child,parent,derived,descriptor,factory,
+            "POST_RETURN","NOT_CAPTURED","NOT_CAPTURED","NOT_CAPTURED","NOT_CAPTURED",
+            birthStatus,callProofExact);
+    }
+
+    static synchronized void observeChildLifecycleContext(Object source, long epoch,
+        Object creatorWrapper, Object child, Object parent, Object derived,
+        Object descriptor, Object factory, String phase, String preProofStatus,
+        String preProofReason, String postProofStatus, String postProofReason,
         String birthStatus, boolean callProofExact) {
         childEvents++;
         String creatorWrapperToken=token(creatorWrapper), childToken=token(child),

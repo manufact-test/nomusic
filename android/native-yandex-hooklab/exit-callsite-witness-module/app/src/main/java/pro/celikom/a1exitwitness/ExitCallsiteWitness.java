@@ -9047,6 +9047,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         source,setter!=null&&setter.length>4
                                             &&setter[4] instanceof Long
                                                 ?((Long)setter[4]).longValue():-1L,
+                                        originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),idbOriginalFactory,
+                                        idbChildBirthStatus,idbSignedChildCallProof!=null);
+                                    A1530IdBSessionAudit.observeChildLifecycleContext(
+                                        source,setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long
+                                                ?((Long)setter[4]).longValue():-1L,
                                         idbChildCreatorWrapper,originalChild,chain.getArg(2),derivedChildOf6,
                                         chain.getArg(1),idbOriginalFactory,
                                         "POST_RETURN",idbPreProofStatus,idbPreProofReason,

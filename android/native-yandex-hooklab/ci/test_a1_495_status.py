@@ -24,6 +24,43 @@ def without_a1_509_and_a1_511_diagnostic_additions(text):
     # A1-530 is diagnostics only. Remove its exact additive hook calls
     # before the historical A1-495 byte-for-byte Golden behavior audit.
     # This preserves the Golden assertion rather than weakening it.
+    # A1-548 adds read-only session/Child context only. Strip only these exact
+    # additive calls and helper bodies before the unchanged A1-495 golden compare.
+    text=replace_once(text,
+"""                                    A1530IdBSessionAudit.observeChildLifecycleContext(
+                                        source,setter!=null&&setter.length>4
+                                            &&setter[4] instanceof Long
+                                                ?((Long)setter[4]).longValue():-1L,
+                                        idbChildCreatorWrapper,originalChild,chain.getArg(2),derivedChildOf6,
+                                        chain.getArg(1),idbOriginalFactory,
+                                        "POST_RETURN",idbPreProofStatus,idbPreProofReason,
+                                        idbPostProofStatus,idbPostProofReason,
+                                        idbChildBirthStatus,idbSignedChildCallProof!=null);
+""",label="A1-548 Child lifecycle context")
+    text=replace_once(text,
+"""                        Object idbChildCreatorWrapper=null;
+""",label="A1-548 creator wrapper local")
+    text=replace_once(text,
+"""                            if(creator!=null && creator.length>0)idbChildCreatorWrapper=creator[0];
+""",label="A1-548 creator wrapper capture")
+    text=replace_once(text,
+"""                                                +";child_token="+currentPeriodObjectToken(derivedChildOf6)
+                                                +";creator_wrapper_token="+currentPeriodObjectToken(idbChildCreatorWrapper));
+""",
+"""                                                +";child_token="+currentPeriodObjectToken(derivedChildOf6));
+""",label="A1-548 creator wrapper event field")
+    text=replace_once(text,
+"""                        recordA1548SessionPlaybackContext(session,active,selected,candidate,
+                            "SET_PLAYBACK_STATE_CALLBACK");
+""",label="A1-548 playback callback snapshot")
+    text=replace_once(text,
+"""        recordA1548SessionPlaybackContext(session,session!=null,session!=null,null,
+            "CURRENT_SESSION_SELECTED");
+""",label="A1-548 selected session snapshot")
+    start=text.index("    /** Read-only snapshot: captures an existing MediaSession position")
+    end=text.index("    private void publishCurrentCustomerMediaSession(Object session,",start)
+    text=text[:start]+text[end:]
+
     text=replace_once(text,
 """                    A1530IdBSessionAudit.observeSelectedDataSource(
                         period,source,identity==null?-1L:identity.setterEpoch,
