@@ -42,6 +42,7 @@ class A1ReleaseTests(unittest.TestCase):
     def test_owner_verification_workflow_accepts_normal_release_range(self):
         owner_stage=(ROOT.parent/"workflows/android-a1-497-owner-stage.yml").read_text()
         self.assertIn("24025626<=data['version_code']<=2147483647",owner_stage)
+        self.assertNotIn("24025799",owner_stage)
 
     def test_owner_signed_manifest_accepts_exact_package(self):
         m,proof=fixture()
