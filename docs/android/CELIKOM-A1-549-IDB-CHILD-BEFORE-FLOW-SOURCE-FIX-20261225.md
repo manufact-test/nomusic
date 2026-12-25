@@ -1,7 +1,7 @@
-# CELIKOM A1-549 — ID-B child-before-Flow source fix and private 100.29 candidate
+# CELIKOM A1-549 — ID-B child-before-Flow source fix and public 100.29 release
 
 **Date:** 2026-12-25  
-**Status:** A1-549 source fix is committed to `main`; runtime acceptance is not yet established. A private owner-signed **100.29 / versionCode 24025657** candidate has been built, independently verified and staged in isolated Floki CI. Public Stable remains **100.28 / 24025656**; no owner approval, root publication or OTA installation of 100.29 has occurred.
+**Status:** A1-549 source fix is committed to `main`. CELIKOM **100.29 / versionCode 24025657 is PUBLIC STABLE** after owner approval and exact no-rebuild Floki root publication. Runtime acceptance on HONOR 50 is still pending; the owner has not yet confirmed the in-app OTA installation.
 
 The owner explicitly authorized the ID-B source follow-up in the current conversation.
 
@@ -31,7 +31,7 @@ Input diagnostic: `CELIKOM-A1-Diagnostics-1798198517352.txt` (HONOR 50, CELIKOM 
 
 ## Outstanding runtime check
 
-The source fix is not yet device-accepted. The 100.29 candidate is now built and privately verified; a fresh HONOR 50 diagnostic is still required after an owner-approved in-app OTA.
+The source fix is not yet device-accepted. Public 100.29 is available in the in-app Update Center. After the owner installs it through the app, a fresh HONOR 50 diagnostic is required.
 
 The 100.28 diagnostic also contains two public-ID candidates that must be correlated carefully:
 - `79071659`: FileInfo API argument, snapshot 19, «Наступит ночь».
@@ -40,23 +40,26 @@ The 100.28 diagnostic also contains two public-ID candidates that must be correl
 
 Treat this as a **potential stale-ID correlation**, not as a proven correction. On the next diagnostic, inspect the exact track-bound issuer result for the selected Track. Do not relax issuer/creator/setter ID equality to force a pass. If the issuer ID differs, investigate the candidate source selection as a separate blocker.
 
-## Private 100.29 candidate — build and non-public verification
+## CELIKOM 100.29 — owner-approved public Stable release
 
-- Product source fix commit: `015cd68976155868d8d33c5d07a8467984409604`. Candidate build source commit: `b08750b9fc09c3b93da5795b337fcb9ff40041cb`.
-- Candidate: CELIKOM release label **100.29**, Android `versionCode=24025657`, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`.
-- APK: **72,593,446 bytes**, SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`. Owner signer remains `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Source-only checks [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810) — SUCCESS. Owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826) — SUCCESS. Independent exact APK verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538) — SUCCESS. Isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — SUCCESS; log marker `A1_497_PRIVATE_SPOOL_READY`.
-- First Floki attempt [51784980829](https://github.com/manufact-test/nomusic/actions/runs/51784980829) stopped with `A1_497_RUNNER_SPOOL_FULL` on `celikom-floki-ci02`. A read-only inventory showed the retry runner `celikom-floki-ci01` had four existing spool entries (three older version folders and the receipts directory); no old data was deleted. Retry on ci01 staged the exact 100.29 candidate successfully.
-- Exact unpublished OTA metadata was independently validated: `versionCode=24025657`, `versionName=100.29`, `minSdk=28`, exact SHA/size, package and signer. The immutable URL in that manifest is not live/public yet.
-- **Protected promotion request is pending owner review:** [run 51786300520](https://github.com/manufact-test/nomusic/actions/runs/51786300520) passed preflight and is waiting at `android-stable-production`. No owner approval, root publication or public feed change has occurred. Public Stable remains 100.28 / 24025656. The candidate README explicitly forbids manual APK installation; 100.29 will appear in the in-app Update Center only after owner approval and root publication.
-- Do not rebuild or re-sign this exact candidate. If the owner approves public promotion, continue only through the protected approval and root-publication steps in the standard procedure. Otherwise leave the candidate private.
+- Product source fix commit: `015cd68976155868d8d33c5d07a8467984409604`. Exact candidate build source commit: `b08750b9fc09c3b93da5795b337fcb9ff40041cb`.
+- Public candidate: CELIKOM **100.29**, Android `versionCode=24025657`, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`.
+- APK: **72,593,446 bytes**, SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`. Owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Validation: source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810), owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact APK verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
+- Owner approval [51786300520](https://github.com/manufact-test/nomusic/actions/runs/51786300520) — SUCCESS. Exact no-rebuild root publication [51787259654](https://github.com/manufact-test/nomusic/actions/runs/51787259654) — SUCCESS. The root publisher imported the exact approved APK; no rebuild or re-sign occurred after approval.
+- Root log confirms exact signed metadata, authenticated owner receipt, trusted approval/source ancestry, public stable feed and root acceptance receipt. Root markers include `A1_497_PUBLIC_FEED_AND_ROOT_ACCEPTANCE_RECEIPT_PASS`, `A1_497_PUBLIC_HTTPS_FEED_BYTES_PASS` and `FLOKI_MAINTENANCE_OPERATION_OK`.
+- Independent public HTTPS audit [51787560218](https://github.com/manufact-test/nomusic/actions/runs/51787560218) — SUCCESS: manifest matched exact 100.29 metadata, and both immutable and generic APK routes returned HTTP 200 with exact size **72,593,446** and SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`.
+- Read-only Floki audit [51787568622](https://github.com/manufact-test/nomusic/actions/runs/51787568622) — SUCCESS: root-origin receipt for 100.29 exists with `https_verified=true`; 100.29 spool folder is absent; `celikom-android-a1-497.timer` is active. Three older retired spool folders (24025622–24025624) remain intentionally retained and were not deleted.
+- **Public URLs:** [OTA manifest](https://celikom.com/updates/android/a1-stable.json), [generic Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), [immutable 100.29 APK](https://celikom.com/releases/android/a1/24025657-37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4.apk).
+- **HONOR 50:** 100.29 installation is not yet confirmed. Install only through the in-app Update Center, then export a fresh diagnostic with `WINDOW_BUILD_VERSION=V24025657`. No manual APK installation, uninstall or data clearing.
 
-## Next release constraints
+## Current release and next step
 
-- Do not rebuild or republish 100.28 / 24025656.
-- The prepared private candidate is 100.29 / 24025657. Do not rebuild/re-sign it or promote it publicly without the owner's final approval.
-- The A1-549 owner builder is pinned to 100.29 / 24025657. Do not trigger it unchanged again or rebuild/re-sign this exact candidate.
-- Do not promote to public Stable or run Floki root publication without the owner's final approval. The isolated CI Floki stage has already passed.
+- CELIKOM 100.29 / 24025657 is already public Stable. Do not rebuild, re-sign, re-approve or repeat Floki root publication.
+- The previous public version 100.28 / 24025656 is superseded.
+- The only remaining A1-549 gate is HONOR 50 runtime acceptance: in-app OTA to 100.29, then a fresh diagnostic TXT with `WINDOW_BUILD_VERSION=V24025657`.
+- Do not manually install the APK, uninstall the app or clear data.
+- Any further source changes require a separate explicit owner authorization after reviewing the runtime diagnostic.
 
 ## Hard boundaries
 
