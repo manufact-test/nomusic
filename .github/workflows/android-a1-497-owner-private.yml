@@ -1,12 +1,12 @@
-# A1-497 owner-only signed version bump from accepted A1-495 audio baseline. No release without protected approval.
+# A1-556 owner-only signed diagnostic candidate from the accepted A1-549 stable baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
-# A1-549 ID-B Child-before-Flow binding; A1-548 same-Track issuer/MediaSession evidence retained; ID-A and audio frozen.
-# CELIKOM 100.29 / 24025657 is the next UPDATE_EXISTING Stable candidate after public 100.28 / 24025656.
+# A1-556 exact signed Track-field FileInfo issuer binding; public Track ID remains independently verified; ID-A, statuses and audio frozen.
+# CELIKOM 100.30 / 24025658 is the next UPDATE_EXISTING candidate after public 100.29 / 24025657.
 # This is the normal owner-signed build stage: its Actions artifact is consumed by exact APK verification and Floki staging; it is not manually distributed.
-name: CELIKOM A1-549 100.29 Stable owner-signed candidate builder (UPDATE_EXISTING only)
+name: CELIKOM A1-556 100.30 owner-signed diagnostic candidate (UPDATE_EXISTING only)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025657'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -74,6 +74,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
       - 'android/native-yandex-hooklab/ci/a1_private_mediasession_mediaitem_edge_target.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_mediasession_mediaitem_edge_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateMediaItemSessionProducerTarget.java'
       - 'server/src/Application.php'
       - 'server/src/Application/TrackUploadStatusService.php'
@@ -226,8 +228,10 @@ jobs:
             "$ci/a1_private_current_mediaitem_source_target.py" \
             "$ci/a1_private_original_child_item_field_witness.py" \
             "$ci/a1_private_mediasession_mediaitem_edge_target.py"
+            "$ci/a1_private_track_id_api_provenance.py"
           python3 -B -m unittest discover -s "$ci" -p test_lca9_tca_birth_origin.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_mediasession_mediaitem_edge_target.py -v
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_track_id_api_provenance.py -v
           python3 -B -m unittest discover -s "$ci" -p test_a1_private_active_period_source_target.py -v
           PYTHONPATH="$ci" python3 -B -m unittest -v test_a1_496_update_install_manifest
           python3 -B "$ci/a1_497_prebuild_gate.py" "$RUNNER_TEMP/a1-496-validated-scope"
@@ -277,10 +281,10 @@ jobs:
       # Update over existing installation only; no release or unattended rollout.
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
-      # A1-549 keeps A1-548 same-Track issuer and MediaSession evidence, adding a provisional exact Source-setter Child binding when Child precedes Flow; selected-Period creator/Flow checks remain strict.
-      # Candidate 24025657 / 100.29 is UPDATE_EXISTING over public 100.28 / 24025656. ID-A, playback and audio behavior remain frozen.
+      # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
+      # Candidate 24025658 / 100.30 is UPDATE_EXISTING over public 100.29 / 24025657. ID-A, statuses, playback and audio behavior remain frozen.
       # Source/JVM and protected-scope checks must pass before this owner-signed build; no manual APK delivery or public release from this job.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025657'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -410,7 +414,8 @@ jobs:
           child_target="$src/PrivateOriginalChildSourceTarget.java"
           mediaitem_session_target="$src/PrivateMediaItemSessionProducerTarget.java"
           cache_factory_target="$src/PrivateA1480CacheKeyFactoryTarget.java"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
+          trackid_source_target="$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
             test ! -e "$target"
           done
           python3 -B -m py_compile \
@@ -432,10 +437,12 @@ jobs:
           python3 -B "$ci/a1_private_original_child_item_field_witness.py" --xapk "$xapk" --private-java "$child_target"
           python3 -B "$ci/a1_private_mediasession_mediaitem_edge_target.py" --xapk "$xapk" --private-java "$mediaitem_session_target"
           python3 -B "$ci/a1_480_private_exact_cache_factory_target.py" --xapk "$xapk" --private-java "$cache_factory_target"
-          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target"; do
+          python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$trackid_source_target"
+          for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
             test -s "$target"
           done
           grep -q "ITEM_LOGICAL_ID" "$item_target"
+          grep -Fq "AVAILABLE = true" "$trackid_source_target"
 
       - name: A1-480 verify GOLDEN audio-core integrity and explicit scoped mode transitions
         shell: bash
@@ -472,6 +479,7 @@ jobs:
               b"PrivateOriginalChildSourceTarget",
               b"PrivateMediaItemSessionProducerTarget",
               b"PrivateA1480CacheKeyFactoryTarget",
+              b"PrivateFileInfoTrackIdSourceTarget",
               b"NativeModeAudioCacheKeyScope",
           )
           if any(cls not in dex for cls in required):
@@ -497,7 +505,8 @@ jobs:
             "$src/PrivateNativeCurrentMediaItemTarget.java" \
             "$src/PrivateOriginalChildSourceTarget.java" \
             "$src/PrivateMediaItemSessionProducerTarget.java" \
-            "$src/PrivateA1480CacheKeyFactoryTarget.java"
+            "$src/PrivateA1480CacheKeyFactoryTarget.java" \
+            "$src/PrivateFileInfoTrackIdSourceTarget.java"
 
       - name: Download SHA-256-pinned Temurin 21.0.13 ARM64 JDK from official GitHub release
         shell: bash
@@ -737,11 +746,11 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-549 / 100.29 / 24025657 — приватный кандидат Stable UPDATE_EXISTING поверх публичной 100.28."
+              echo "CELIKOM A1-556 / 100.30 / 24025658 — приватный диагностический кандидат UPDATE_EXISTING поверх публичной 100.29."
               echo "Этот APK не устанавливается и не передаётся вручную: это внутренний артефакт штатной цепочки exact verification → Floki stage."
               echo "После GitHub Review deployments → Approve and deploy и точной root publication версия появится в CELIKOM → Обновления."
               echo "На HONOR 50 обновляйся только штатной кнопкой. Не удаляй CELIKOM и не очищай данные."
-              echo "После штатного OTA и установки собери свежую диагностику A1-549 ID-B, сохранив текущее состояние MediaSession; не нужно специально переносить воспроизведение с другого устройства."
+              echo "После штатного OTA и установки собери свежую диагностику A1-556 ID-B: проверь A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH и точное совпадение FileInfo ID с подписанным Track-полем."
               echo "ID-A, пользовательские действия, статусы и аудиоповедение в этой задаче не меняются."
             } > "$bundle/README-A1-405-RU.tmp"
           fi
@@ -788,7 +797,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025657 and int(version_code) > 24025656
+          assert int(version_code) == 24025658 and int(version_code) > 24025657
 
           receipt = {
               "schema": 1,
@@ -817,7 +826,7 @@ jobs:
                    "Mobile MP3/M4A duration preflight, rights after picking, two progress stages, server-confirmed status and Russian typography",
                    "A1-479 owner early mode bootstrap and approved restart lease preserved without semantic changes",
                     "A1-496 universal account copy; application-scoped status prefetch and stable paused/locked status; read-only Android background lifecycle audit; frozen audio and Stop/Start",
-                    "A1-548 strict same-in-memory-Track FileInfo issuer and read-only MediaSession/Period/Child/DataSource evidence retained; A1-549 adds provisional exact Source-setter Child binding when Child precedes Flow, while selected-Period creator/Flow and issuer checks remain fail-closed; ID-A, statuses, admin and audio path unchanged"
+                    "A1-556 reads the FileInfo issuer from the exact signed Track String field on the selected source Track object; internal FileInfo ID and public Track ID stay separate; same-Track Child/Period/DataSource gates remain strict; ID-A, statuses, admin and audio path unchanged"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -862,7 +871,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025657-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025658-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -874,7 +883,7 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025657-update-center-owner-test' }}-private
+          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025658-update-center-owner-test' }}-private
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
