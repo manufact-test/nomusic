@@ -13,6 +13,8 @@ concurrency:
 jobs:
   verify-owner-request:
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    outputs:
+      already_approved: ${{ steps.preflight.outputs.already_approved }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -25,6 +27,7 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/tests/android-a1-497-protected-approval.test.py
       - name: Confirm phone-QA declaration, exact source run and monotonic SHA
+        id: preflight
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,7 +40,7 @@ jobs:
   approved-publication:
     name: Record owner-approved Android A1 SHA for root-only publication (no rebuild)
     needs: verify-owner-request
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main' && needs.verify-owner-request.outputs.already_approved != 'true'
     environment: android-stable-production
     runs-on: ubuntu-latest
     timeout-minutes: 12
