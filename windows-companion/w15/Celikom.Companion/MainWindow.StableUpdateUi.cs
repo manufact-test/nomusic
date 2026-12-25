@@ -144,8 +144,8 @@ public sealed partial class MainWindow
         _compactUpdateTrigger.ForeColor = available ? Accent : Secondary;
         _compactUpdateFrame.OutlineColor = available ? Accent : Border;
 
-        _compactUpdateStatus.Text = UpdateMessageTypography.Format(StableUpdateUiPresentation.Status(
-            _stableUpdateUiState, _stableUpdateTargetVersion));
+        _compactUpdateStatus.Text = StableUpdateUiPresentation.Status(
+            _stableUpdateUiState, _stableUpdateTargetVersion);
         _compactUpdateStatus.ForeColor = _stableUpdateUiState switch
         {
             StableUpdateUiState.Ready => Accent,
@@ -181,7 +181,7 @@ public sealed partial class MainWindow
         _compactCelikomUpdateTrigger.Text = (_compactCelikomUpdateOpen ? "▾" : "▸") + " CELIKOM";
         var yandex = CurrentYandexUpdateView();
         _compactYandexUpdateTrigger.Text = (_compactYandexUpdateOpen ? "▾" : "▸") + " Яндекс Музыка";
-        _compactYandexUpdateStatus.Text = UpdateMessageTypography.Format(yandex.Summary + "\n" + yandex.Details);
+        _compactYandexUpdateStatus.Text = yandex.Summary + "\n" + yandex.Details;
         _compactYandexUpdateStatus.ForeColor = yandex.Failed ? Danger : Secondary;
         _compactYandexUpdateProgress.Value = Math.Clamp(yandex.Stage, 0, 4);
         _compactYandexUpdateProgress.Visible = yandex.Stage > 0;

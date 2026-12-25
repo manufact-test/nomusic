@@ -31,12 +31,11 @@ smokes for BOTH reference and candidate, not merely successful basic attachment.
 The catalog is only updated by the verified automation after Windows checks; never
 hand-approve an unchecked pin. Keep v3 and minimumCompanionVersion0.24.91 unchanged.
 
-UI0.24.98 binds short Russian words to the following word in update messages.
-A compatibility-specific preparation failure no longer promises repair by automatic
-retry; transient failures retain retry. A failure from another vendor version must
-not explain the latest version. Admin labels separate new-update preparation from
-per-computer history, show compatibility preparation failures distinctly and keep
-stale data visibly unavailable. No technical error codes are added to user UI.
+Owner clarified UI scope: ONLY bind the preposition в to разделе in the existing
+vendor-update notice. Keep ALL existing client and admin wording, including
+«Повторим автоматически», unchanged. Initial broader presentation source was
+never deployed or publicly released and is reverted. Signed revision1 must NOT
+be promoted; use revised exact-source revision2. No admin deployment is needed.
 
 Required before public promotion: final-source general CI, W98 integration, x64,
 exact vendor.129/.130/.132/.133, signing, independent artifact verification and

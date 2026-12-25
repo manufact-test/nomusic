@@ -22,15 +22,14 @@ final class YandexUpdateAdminStatus
         $stale=!$known||$poll===false||$poll<$now-600||$poll>$now+120||($data['fetchError']??true);
         $phase=$data['pipelineState']??'';
         $failed=$phase==='failed';
-        $compatibility=$failed&&in_array($data['reasonCode']??'', ['PLAYER_LAYOUT_CHANGED','RUNTIME_CONTRACT_CHANGED','VENDOR_SMOKE_FAILED'],true);
-        $status=$stale?'Нет свежих данных о проверке':($failed?($compatibility?'Подготовка остановлена: проверяем совместимость':'Сбой подготовки обновления'):
+        $status=$failed?'Сбой подготовки обновления':($stale?'Нет свежих данных о проверке':
             (($data['schedulerLate']??false)?'Проверка обновления задерживается':match($phase){
                 'ready'=>'Обновление готово',
                 'waiting_celikom'=>'Подготавливается обновление CELIKOM',
                 'downloading','checking','publishing'=>'Подготавливаем обновление',
                 default=>'Новое обновление ещё не подготовлено'}));
         $error=$failed||$stale||($data['schedulerLate']??false);
-        return '<section class="panel"><h3>Подготовка нового обновления Яндекс Музыки</h3>'
+        return '<section class="panel"><h3>Обновление Яндекс Музыки — общий статус</h3>'
             .'<p>Последняя выпущенная версия Яндекса: <strong>'.$short($data['officialVersion']??null).'</strong><br>'
             .'Последняя подготовленная версия: '.$short($data['lastReadyVersion']??null).'</p>'
             .'<p'.($error?' style="color:#c62828"':'').'><strong>'.$status.'</strong></p></section>';

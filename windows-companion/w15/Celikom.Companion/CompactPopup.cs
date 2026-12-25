@@ -861,7 +861,7 @@ public sealed partial class MainWindow
              _nativeInstallState == NativeInstallState.Active && !_installedModule.MatchesApplication) &&
             TryGetYandexProcessRunning() == true;
         var problemText = awaitingYandexUpdate
-            ? UpdateMessageTypography.Format("Яндекс Музыка обновилась. Состояние в разделе «Обновление».")
+            ? YandexUpdatePresentation.VendorChangedNotice
             : waitingYandexClose ? "Для установки обновления закройте Яндекс Музыку на компьютере."
             : hostProblem ? hostHealth.Message :
             trackProblem ? trackHealth.Message :
