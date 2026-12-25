@@ -1322,12 +1322,14 @@ final class StageBAudioEvidence {
         // source. Read that field from this exact selected Track object, then
         // bind only an unscoped API observation with the same value to this
         // exact object. It is not required to equal the public Track ID.
-        String fileInfoIssuerId=PrivateFileInfoTrackIdSourceTarget.readTrackId(identity.track);
-        if(!isExactNumericTrackId(fileInfoIssuerId))fileInfoIssuerId=identity.creatorKey;
-        String issuerBindStatus=isExactNumericTrackId(fileInfoIssuerId)
+        String trackFieldIssuerId=PrivateFileInfoTrackIdSourceTarget.targetAvailable()
+                ?PrivateFileInfoTrackIdSourceTarget.readTrackId(identity.track):null;
+        boolean exactTrackFieldIssuerId=isExactNumericTrackId(trackFieldIssuerId);
+        String fileInfoIssuerId=exactTrackFieldIssuerId?trackFieldIssuerId:identity.creatorKey;
+        String issuerBindStatus=exactTrackFieldIssuerId
                 ?a1513IdbReadOnlyWitness.bindUnscopedIssuerEvidenceForVerifiedTrackField(
-                    fileInfoIssuerId,issuerClock.getAsLong(),identity.track)
-                :"ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE";
+                    trackFieldIssuerId,issuerClock.getAsLong(),identity.track)
+                :"ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE_OR_INVALID";
 
         // Public Track ID confirmation remains separate from the FileInfo API
         // key. If the original setter ID is absent, the creator key can stand
