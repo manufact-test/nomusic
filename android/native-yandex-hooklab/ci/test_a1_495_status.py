@@ -535,6 +535,24 @@ class A1495(unittest.TestCase):
             "                                activePeriodRead.readonlyCurrentSource);",
             "                            currentPeriodSourceProbe.observe(\n"
             "                                activePeriodRead.readonlyCurrentSource);")
+
+        # A1-561 adds only a read-only diagnostic method. Strip that exact
+        # addition before the frozen A1-495 renderer comparison; all existing
+        # renderer behavior remains byte-for-byte protected by the old test.
+        probe_start=renderer.index(
+            "    /**\n     * A1-561 diagnostic only: evaluate the SAME signed original Player/Source")
+        probe_end=renderer.index(
+            "    synchronized String ownerSelectedPeriodStatus(",probe_start)
+        a1561_probe=renderer[probe_start:probe_end]
+        for marker in ("inspectA1561OwnerCurrentSourceAtRead(",
+                       "ownerSelectedPeriodStatus(engine,holder,source)",
+                       "originalPlayerEngineField.get(player)!=engine"):
+            self.assertIn(marker,a1561_probe)
+        for forbidden in (".invoke(", "ownerOriginalSourceSetter.invoke(",
+                          "ownerExactPlayerStop.invoke(", "armApproved(",
+                          "selectedItemSourceHook="):
+            self.assertNotIn(forbidden,a1561_probe)
+        renderer=renderer[:probe_start]+renderer[probe_end:]
         self.assertEqual(renderer,old(J+"NativeRendererStreamEvidence.java"))
         song=source(J+"NativeCurrentSong.java")
         for marker in ("static long expectedPositionMs(","static boolean positionMatches(",
@@ -582,6 +600,31 @@ class A1495(unittest.TestCase):
         }
         return parsed;""")
         actual=source(J+"ExitCallsiteWitness.java")
+        # Strip only the exact additive first-read logging route before
+        # comparing the original audio/owner callsite contract.
+        audit_start=actual.index(
+            "    /**\n     * A1-561 diagnostic at the existing FIRST POSITIVE Exo DataSource read.")
+        audit_end=actual.index(
+            "    private static void emitA1513IdBDiagnostic(",audit_start)
+        audit=actual[audit_start:audit_end]
+        self.assertIn("A1_561_FIRST_POSITIVE_READ_OWNER_JOIN",audit)
+        self.assertIn("linkedSourceInstanceForCreatorOrBeta(wrapper,source)",audit)
+        self.assertNotIn("recordA1512IdBJoin(",audit)
+        self.assertNotIn("invoke(",audit)
+        actual=actual[:audit_start]+actual[audit_end:]
+        old_read=('                                    if(a1476Read!=null)\n'
+                  '                                        emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);')
+        new_read=('                                    if(a1476Read!=null) {\n'
+                  '                                        emit("A1_476_FIRST_POSITIVE_READ","EXO_DATASOURCE",a1476Read);\n'
+                  '                                        // A1-561: one read-only owner/Source correlation for\n'
+                  '                                        // the same bounded first positive read. No audio edits.\n'
+                  '                                        try {\n'
+                  '                                            emitA1561FirstPositiveSourceJoin(\n'
+                  '                                                chain.getThisObject(),a1476Read);\n'
+                  '                                        } catch(Throwable ignored) { }\n'
+                  '                                    }')
+        self.assertIn(new_read,actual)
+        actual=actual.replace(new_read,old_read,1)
         self.assertIn('PUBLIC_TRACK_ID_DIAGNOSTIC_BUILD',actual)
         self.assertIn('event=A1_PUBLIC_TRACK_ID_CANDIDATE',actual)
         self.assertEqual(without_a1_509_and_a1_511_diagnostic_additions(actual),expected)
