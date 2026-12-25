@@ -1251,13 +1251,13 @@ final class NativeSourceBatchTrace {
                 return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_DIFFERENT";
         } else if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                 &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
-                    A1513IdbChildBindingLedger.get(f))) {
+                    A1513IdBReadOnlyWitness.get(f))) {
             // A1-549: when Child precedes Flow, the exact successful Source
             // setter + unique Child/Descriptor is only a provisional ID-B anchor.
             // The selected-Period caller still rechecks live creator/Flow.
             return "A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT";
         } else {
-            A1513IdbChildBindingLedger.record(f,
+            A1513IdBReadOnlyWitness.record(f,
                 "EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                     ?"EXACT_FLOW_CREATOR_BIRTH":"EXACT_SOURCE_SETTER_CHILD_BINDING");
         }
@@ -1316,7 +1316,7 @@ final class NativeSourceBatchTrace {
                 ?"EXACT_SOURCE_SETTER_CHILD_BINDING":null;
         if(childTrackAlbumBinding==null)
             return "A1513_IDB_CHILD_TRACK_ALBUM_BINDING_NOT_EXACT";
-        A1513IdbChildBindingLedger.record(candidate,childTrackAlbumBinding);
+        A1513IdBReadOnlyWitness.record(candidate,childTrackAlbumBinding);
         String ctorRelation=a1518IdbConstructorDescriptorRelation(
             candidate,descriptor,childWrapper,track,childLinkAlbum);
         if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
@@ -1358,7 +1358,7 @@ final class NativeSourceBatchTrace {
             return "A1513_IDB_FACTORY_ORDER_NOT_EXACT";
         if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
                 &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
-                    A1513IdbChildBindingLedger.get(f)))
+                    A1513IdBReadOnlyWitness.get(f)))
             return "A1513_IDB_CHILD_CREATOR_BIRTH_NOT_EXACT";
         Object childDescriptor=f.sourceChildDescriptor==null?null:f.sourceChildDescriptor.get();
         Object entryDescriptor=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
