@@ -13,10 +13,16 @@ foreach($keys as $key){
     if(substr_count($html,'href="/admin/?view=legal&amp;doc='.$key.'"')!==1)throw new RuntimeException('Footer link missing');
     $page=CommercialLegalPreview::page($key);
     if(!str_contains($page,'noindex,nofollow,noarchive')||!str_contains($page,'Закрытый черновик')||
-       !str_contains($page,'Перед публикацией необходимо подтвердить')||substr_count($page,'aria-current="page"')!==1||
-       str_contains($page,'mailto:')||str_contains($page,'https://instagram.com/')||str_contains($page,'https://t.me/'))
+       !str_contains($page,'Перед публикацией необходимо подтвердить')||substr_count($page,'aria-current="page"')!==1)
         throw new RuntimeException('Unsafe or incomplete draft');
 }
+foreach(['mailto:celikom.music@proton.me','https://www.instagram.com/celikom.music/','https://t.me/celikom_music'] as $url){
+    if(substr_count($html,'href="'.$url.'"')!==1||substr_count(CommercialLegalPreview::page('contacts'),'href="'.$url.'"')!==1)
+        throw new RuntimeException('Confirmed contact link missing');
+}
+$pay=CommercialLegalPreview::page('payment');
+foreach(['Автоматизированные возвраты','Оплата пока закрыта','предотвращать повторные выплаты','/paysupport'] as $phrase)
+    if(!str_contains($pay,$phrase))throw new RuntimeException('Refund draft lost required guard');
 foreach([null,[], '../privacy','unknown'] as $id)if(CommercialLegalPreview::allowed($id))throw new RuntimeException('Unknown page accepted');
 if(substr_count($html,'class="faq-item"')!==37||!str_contains($html,'/downloads/windows/CELIKOM-Windows-stable.exe')||
    !str_contains($html,'owner-sound-player.js?v=511')||str_contains($before,'celikom-legal-footer'))

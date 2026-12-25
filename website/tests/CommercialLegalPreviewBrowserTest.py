@@ -26,7 +26,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(base/"pub
         for width in [320,390,768,1440]:
             page=browser.new_page(viewport={"width":width,"height":900})
             page.goto(f"http://127.0.0.1:{server.server_port}/admin/?view=preview")
-            assert page.locator(".celikom-legal-footer a").count()==4
+            assert page.locator(".celikom-legal-footer a").count()==7
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),f"footer overflow {width}"
             page.locator('.celikom-legal-footer a[href$="doc=privacy"]').click()
             for key in keys:
@@ -34,6 +34,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(base/"pub
                 assert page.locator("h1").is_visible()
                 assert page.locator(".notice").is_visible()
                 assert page.locator("article section").count()>=4
+                if key=="contacts":
+                    for url in ["mailto:celikom.music@proton.me","https://www.instagram.com/celikom.music/","https://t.me/celikom_music"]:
+                        assert page.locator(f'article a[href="{url}"]').is_visible()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),f"{key} overflow {width}"
             page.locator("a.back").click()
             assert page.locator(".celikom-legal-footer").is_visible()
