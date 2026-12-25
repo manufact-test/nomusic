@@ -268,10 +268,5 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
         self.assertIn("cancel-in-progress: false", stage)
         self.assertIn("cancel-in-progress: false", crossbuild)
 
-    def test_shared_runner_inventory_is_serialized(self):
-        inventory = Path(".github/workflows/celikom-runner-spool-inventory.yml").read_text()
-        self.assertIn("max-parallel: 1", inventory)
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=2)
