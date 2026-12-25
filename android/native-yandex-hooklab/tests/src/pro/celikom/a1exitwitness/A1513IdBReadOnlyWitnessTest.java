@@ -210,7 +210,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   v("NO_EXACT_ISSUER_EVIDENCE".equals(strictMissing.status),
       "legacy strict FileInfo path remains fail-closed");
   A1513IdBReadOnlyWitness.Resolution sourceOnly=noFileInfo.resolveWithOriginalSourceTrackFallback(
-      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L);
+      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L,"146575031");
   v("EXACT_SOURCE_TRACK_ONLY".equals(sourceOnly.status)&&!sourceOnly.issuerExact,
       "missing FileInfo does not invent an issuer");
   v(A1513IdBReadOnlyWitness.confirmsOriginalTrackIdWithoutFileInfo(
@@ -224,10 +224,10 @@ public final class A1513IdBReadOnlyWitnessTest {
       "FileInfo-bound confirmation still requires a genuine issuer");
   v("SELECTED_ITEM_NOT_EXACT_CHILD_OF_SOURCE".equals(
       noFileInfo.resolveWithOriginalSourceTrackFallback(
-          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,new Object(),51L,"146575031",700000L).status),
+          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,new Object(),51L,"146575031",700000L,"146575031").status),
       "next MediaItem never inherits fallback");
   v("NO_EXACT_PREPARED_PERIOD".equals(noFileInfo.resolveWithOriginalSourceTrackFallback(
-      new Object(),nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+      new Object(),nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L,"146575031").status),
       "next Period never inherits fallback");
   A1513IdBReadOnlyWitness conflictingFileInfo=new A1513IdBReadOnlyWitness();
   conflictingFileInfo.recordChildBirth(nfChild,nfParent,nfSelected,nfDescriptor,nfFactory,
@@ -236,7 +236,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   conflictingFileInfo.recordIssuerEvidence("67304889",700020L,nfTrack);
   v("NO_EXACT_ISSUER_EVIDENCE".equals(
       conflictingFileInfo.resolveWithOriginalSourceTrackFallback(
-          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L,"146575031").status),
       "mismatched Track-bound FileInfo cannot use fallback");
   A1513IdBReadOnlyWitness conflictingChild=new A1513IdBReadOnlyWitness();
   conflictingChild.recordChildBirth(nfChild,nfParent,nfSelected,nfDescriptor,nfFactory,
@@ -245,7 +245,7 @@ public final class A1513IdBReadOnlyWitnessTest {
       nfSource,nfTrack,nfWrapper,nfAlbum,51L,700011L);
   conflictingChild.recordPreparedPeriod(nfPeriod,nfSource,nfTrack,nfAlbum,nfDs,51L);
   v("AMBIGUOUS_CHILD_BIRTH".equals(conflictingChild.resolveWithOriginalSourceTrackFallback(
-      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L,"146575031").status),
       "ambiguous source/child is rejected without FileInfo");
   A1513IdBReadOnlyWitness crossTrack=new A1513IdBReadOnlyWitness();
   Object xSource=new Object(),xTrackA=new Object(),xTrackB=new Object(),xWrapperB=new Object(),
