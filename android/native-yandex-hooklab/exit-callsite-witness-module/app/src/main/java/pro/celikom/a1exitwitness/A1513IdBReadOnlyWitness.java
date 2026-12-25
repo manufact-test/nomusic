@@ -68,6 +68,30 @@ final class A1513IdBReadOnlyWitness {
    if(exactTrack==null)return recordIssuerEvidenceInternal(id,at,null);
    return recordIssuerEvidenceInternal(id,at,exactTrack);
   }
+  /**
+   * Bind an unscoped FileInfo API ID only after the caller has verified that
+   * the signed-source Track string field on exactTrack equals id.
+   */
+  synchronized String bindUnscopedIssuerEvidenceForVerifiedTrackField(String id,long at,Object exactTrack){
+   if(!numeric(id)||at<0||exactTrack==null)return "ISSUER_TRACK_FIELD_BIND_INPUT_INCOMPLETE";
+   boolean unscoped=false;
+   for(IssuerEvidence evidence:issuers){
+    if(!id.equals(evidence.id))continue;
+    Object boundTrack=evidence.track();
+    if(boundTrack!=null&&boundTrack!=exactTrack)return "ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK";
+    if(boundTrack==null)unscoped=true;
+   }
+   if(!unscoped){
+    String existing=exactIssuerIdForTrack(exactTrack);
+    return id.equals(existing)?"ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT":"NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID";
+   }
+   String existing=exactIssuerIdForTrack(exactTrack);
+   if(existing!=null&&!id.equals(existing))return "ISSUER_EVIDENCE_CONFLICT_SAME_TRACK";
+   String status=recordIssuerEvidenceInternal(id,at,exactTrack);
+   return "ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(status)
+       ||"ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(status)
+       ?status:"ISSUER_TRACK_FIELD_BIND_"+status;
+  }
   private String recordIssuerEvidenceInternal(String id,long at,Object exactTrack){
    if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";
    for(IssuerEvidence i:issuers){
