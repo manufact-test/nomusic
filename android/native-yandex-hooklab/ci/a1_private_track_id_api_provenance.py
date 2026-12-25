@@ -299,7 +299,7 @@ def resolve_trackid_direct_inputs(api_calls, targets):
 
 def inspect_one_upstream_hop(splits, next_hops, include_track_field_targets=False):
     if not next_hops:
-        return []
+        return ([],set()) if include_track_field_targets else []
     targets = {method for method,_ in next_hops}
     results = []
     track_field_targets = set()
