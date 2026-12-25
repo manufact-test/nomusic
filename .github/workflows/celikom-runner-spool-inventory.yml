@@ -1,4 +1,5 @@
 name: CELIKOM dual runner data-only spool inventory
+# A1-549: read-only inspect existing A1-497 runner spool entries before retry; no cleanup or mutation.
 on:
   workflow_dispatch:
   push:
