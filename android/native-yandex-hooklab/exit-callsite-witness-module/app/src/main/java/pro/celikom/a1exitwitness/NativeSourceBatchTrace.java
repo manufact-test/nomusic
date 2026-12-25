@@ -260,6 +260,7 @@ final class NativeSourceBatchTrace {
         int sourceQualifiedChildCount;
         String sourceChildLinkAlbum="MISSING",sourceChildInputAlbum="MISSING";
         String sourceChildSetterAlbumBridge="MISSING";
+        String sourceChildIdbTrackAlbumBinding="MISSING";
         String sourceChildBuilderLedger="MISSING",currentSourceAlbum="MISSING";
         String childDescriptorCtor="MISSING",childDescriptorBuilder="MISSING";
         String childDescriptorWrapper="MISSING",childLateCreatorAlbum="MISSING";
@@ -1255,10 +1256,18 @@ final class NativeSourceBatchTrace {
             if(t==null||a==null)return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_EXPIRED";
             if(t!=selectedTrack||a!=selectedAlbum)
                 return "A1518_IDB_CONSTRUCTOR_CREATOR_PAIR_DIFFERENT";
-        } else if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)) {
-            // The real QAa constructor has no selected Track/Wrapper scope.
-            // Instead require independently exact CHILD creator/Flow birth.
+        } else if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
+                &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+                    f.sourceChildIdbTrackAlbumBinding)) {
+            // A1-549: when Child precedes Flow, the exact successful Source
+            // setter + unique Child/Descriptor is only a provisional ID-B anchor.
+            // The selected-Period caller still rechecks live creator/Flow.
             return "A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT";
+        } else {
+            f.sourceChildIdbTrackAlbumBinding=merge(
+                f.sourceChildIdbTrackAlbumBinding,
+                "EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
+                    ?"EXACT_FLOW_CREATOR_BIRTH":"EXACT_SOURCE_SETTER_CHILD_BINDING");
         }
         if(ctorWrapper==selectedWrapper)
             return "SAME_REF".equals(f.childDescriptorWrapper)
@@ -1310,6 +1319,18 @@ final class NativeSourceBatchTrace {
         if(!"SAME_REF".equals(candidate.sourceChildInputAlbum)
                 &&!"WRAPPER_TOKEN_ONLY".equals(candidate.sourceChildInputAlbum))
             return "A1513_IDB_CHILD_INPUT_ALBUM_REFERENCE_NOT_EXACT";
+        // Child may be created before the exact same Track's later Flow emission.
+        // This is a provisional ID-B-only anchor; the selected-Period resolver
+        // still rechecks the live exact creator/Flow birth before accepting ID-B.
+        String childTrackAlbumBinding="EXACT_FLOW_CREATOR_BIRTH".equals(
+                candidate.sourceChildTrackAlbumBirth)
+            ?"EXACT_FLOW_CREATOR_BIRTH"
+            :"UNATTESTED".equals(candidate.sourceChildTrackAlbumBirth)
+                ?"EXACT_SOURCE_SETTER_CHILD_BINDING":null;
+        if(childTrackAlbumBinding==null)
+            return "A1513_IDB_CHILD_TRACK_ALBUM_BINDING_NOT_EXACT";
+        candidate.sourceChildIdbTrackAlbumBinding=merge(
+            candidate.sourceChildIdbTrackAlbumBinding,childTrackAlbumBinding);
         // A distinct ctor wrapper is provisional, not a confirmed ID-B.
         return "A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation)
             ?"A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR"
@@ -1344,7 +1365,9 @@ final class NativeSourceBatchTrace {
             return "A1513_IDB_FACTORY_CALLBACK_NOT_UNIQUE";
         if(!"CHILD_ENTRY_RETURN".equals(sourceFactoryInvocationOrder(f)))
             return "A1513_IDB_FACTORY_ORDER_NOT_EXACT";
-        if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+        if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth)
+                &&!"EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+                    f.sourceChildIdbTrackAlbumBinding))
             return "A1513_IDB_CHILD_CREATOR_BIRTH_NOT_EXACT";
         Object childDescriptor=f.sourceChildDescriptor==null?null:f.sourceChildDescriptor.get();
         Object entryDescriptor=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
@@ -2279,6 +2302,8 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_SETTER_ALBUM_BRIDGE",
                 f.sourceChildSetterAlbumBridge);
             epochLine(out,session,"SOURCE_CHILD_TRACK_ALBUM_BIRTH",f.sourceChildTrackAlbumBirth);
+            epochLine(out,session,"SOURCE_CHILD_IDB_TRACK_ALBUM_BINDING",
+                f.sourceChildIdbTrackAlbumBinding);
             epochLine(out,session,"ORIGINAL_TOKEN_INDEPENDENT_FLOW_ALBUM_AT_CHILD",
                 f.originalTokenIndependentAlbumAtChild);
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);

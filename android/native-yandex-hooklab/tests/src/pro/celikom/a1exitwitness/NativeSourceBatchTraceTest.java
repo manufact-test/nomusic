@@ -2096,10 +2096,52 @@ public final class NativeSourceBatchTraceTest {
         missingFlow.completed(522L,true);
         missingFlow.descriptorConstructed(d4,cw4,11,"NO_TRACK_SCOPE","NO_WRAPPER_SCOPE");
         missingFlow.sourceScopedChild(track,source,album,wrapper,wrapper,false,d4,false);
-        verify(!"A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR".equals(
-            missingFlow.sourceSetterAlbumBridgeForA1513IdB(
-                522L,track,source,wrapper,d4,album,wrapper,wrapper,album)),
-            "a1518_missing_child_creator_flow_rejected");
+        String missingFlowPre=missingFlow.sourceSetterAlbumBridgeForA1513IdB(
+            522L,track,source,wrapper,d4,album,wrapper,wrapper,album);
+        verify("A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR".equals(
+            missingFlowPre),
+            "a1518_exact_source_setter_child_binding_pins_provisional_idb_"+missingFlowPre);
+        missingFlow.sourceScopedFactoryEntry(track,source,d4,album);
+        missingFlow.sourceScopedFactory(track,source,d4,album,outer);
+        missingFlow.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
+        missingFlow.observePeriod(522L,track,album,source);
+        String missingFlowChain=missingFlow.classifyA1513IdBSourceFactoryChain(
+            522L,wrapper,track,album,source,d4,outer,nested,dataSource);
+        verify("A1513_IDB_SOURCE_FACTORY_CHAIN_EXACT".equals(missingFlowChain),
+            "a1518_child_before_flow_can_join_only_after_full_idb_chain_"+missingFlowChain);
+        String audioGate=missingFlow.classifyMode0PreOpenChildFactorySourceChain(
+            522L,wrapper,track,album,source,d4,outer,nested,dataSource);
+        verify(!"MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT".equals(
+            audioGate),
+            "a1518_idb_source_setter_fallback_never_authorizes_audio_preopen_"+audioGate);
+
+        NativeSourceBatchTrace wrongChildWrapper=new NativeSourceBatchTrace();
+        Object d5=new Object(),cw5=new Object(),otherWrapper=new Object();
+        wrongChildWrapper.begin(523L);
+        wrongChildWrapper.pending(523L,wrapper,track,album,source);
+        wrongChildWrapper.completed(523L,true);
+        wrongChildWrapper.descriptorConstructed(d5,cw5,11,"NO_TRACK_SCOPE","NO_WRAPPER_SCOPE");
+        wrongChildWrapper.sourceScopedChild(track,source,album,otherWrapper,otherWrapper,false,d5,false);
+        String wrongChild=wrongChildWrapper.sourceSetterAlbumBridgeForA1513IdB(
+            523L,track,source,otherWrapper,d5,album,otherWrapper,wrapper,album);
+        verify("A1513_IDB_SETTER_REFERENCE_MISMATCH".equals(wrongChild),
+            "a1518_wrong_child_wrapper_cannot_use_source_setter_fallback_"+wrongChild);
+
+        NativeSourceBatchTrace unrecordedFlowFallback=new NativeSourceBatchTrace();
+        Object d6=new Object(),cw6=new Object();
+        unrecordedFlowFallback.begin(524L);
+        unrecordedFlowFallback.pending(524L,wrapper,track,album,source);
+        unrecordedFlowFallback.completed(524L,true);
+        unrecordedFlowFallback.descriptorConstructed(d6,cw6,11,"NO_TRACK_SCOPE","NO_WRAPPER_SCOPE");
+        unrecordedFlowFallback.sourceScopedChild(track,source,album,wrapper,wrapper,false,d6,false);
+        unrecordedFlowFallback.sourceScopedFactoryEntry(track,source,d6,album);
+        unrecordedFlowFallback.sourceScopedFactory(track,source,d6,album,outer);
+        unrecordedFlowFallback.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
+        unrecordedFlowFallback.observePeriod(524L,track,album,source);
+        String unrecorded=unrecordedFlowFallback.classifyA1513IdBSourceFactoryChain(
+            524L,wrapper,track,album,source,d6,outer,nested,dataSource);
+        verify("A1513_IDB_CHILD_CREATOR_BIRTH_NOT_EXACT".equals(unrecorded),
+            "a1518_full_chain_cannot_create_child_setter_anchor_itself_"+unrecorded);
     }
 
     /**
