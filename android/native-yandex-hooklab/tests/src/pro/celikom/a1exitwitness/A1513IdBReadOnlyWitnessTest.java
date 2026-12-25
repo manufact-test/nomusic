@@ -195,6 +195,58 @@ public final class A1513IdBReadOnlyWitnessTest {
   v(unscoped.summary().contains("issuer_unscoped_rejected=1"),
       "rejected unscoped candidate is visible in coverage");
 
+  // A1-560: the first selected Track may never call FileInfo. Its exact
+  // parent/child and prepared Period still support signed original Track ID.
+  A1513IdBReadOnlyWitness noFileInfo=new A1513IdBReadOnlyWitness();
+  Object nfSource=new Object(),nfTrack=new Object(),nfWrapper=new Object(),
+      nfAlbum=new Object(),nfPeriod=new Object(),nfDs=new Object(),nfChild=new Object(),
+      nfParent=new Object(),nfSelected=new Object(),nfDescriptor=new Object(),
+      nfFactory=new Object();
+  noFileInfo.recordChildBirth(nfChild,nfParent,nfSelected,nfDescriptor,nfFactory,
+      nfSource,nfTrack,nfWrapper,nfAlbum,51L,700010L);
+  noFileInfo.recordPreparedPeriod(nfPeriod,nfSource,nfTrack,nfAlbum,nfDs,51L);
+  A1513IdBReadOnlyWitness.Resolution strictMissing=noFileInfo.resolve(
+      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L);
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(strictMissing.status),
+      "legacy strict FileInfo path remains fail-closed");
+  A1513IdBReadOnlyWitness.Resolution sourceOnly=noFileInfo.resolveWithOriginalSourceTrackFallback(
+      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L);
+  v("EXACT_SOURCE_TRACK_ONLY".equals(sourceOnly.status)&&!sourceOnly.issuerExact,
+      "missing FileInfo does not invent an issuer");
+  v(A1513IdBReadOnlyWitness.confirmsOriginalTrackIdWithoutFileInfo(
+      sourceOnly,"146575031","146575031"),"exact original source Track ID can confirm");
+  v(!A1513IdBReadOnlyWitness.confirmsOriginalTrackIdWithoutFileInfo(
+      sourceOnly,"146575031","67304889"),"next song original public ID rejected");
+  v(!A1513IdBReadOnlyWitness.confirmsOriginalTrackIdWithoutFileInfo(
+      sourceOnly,"67304889","67304889"),"creator mismatch cannot be bypassed");
+  v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(
+      sourceOnly,"146575031","146575031","146575031"),
+      "FileInfo-bound confirmation still requires a genuine issuer");
+  v("SELECTED_ITEM_NOT_EXACT_CHILD_OF_SOURCE".equals(
+      noFileInfo.resolveWithOriginalSourceTrackFallback(
+          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,new Object(),51L,"146575031",700000L).status),
+      "next MediaItem never inherits fallback");
+  v("NO_EXACT_PREPARED_PERIOD".equals(noFileInfo.resolveWithOriginalSourceTrackFallback(
+      new Object(),nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+      "next Period never inherits fallback");
+  A1513IdBReadOnlyWitness conflictingFileInfo=new A1513IdBReadOnlyWitness();
+  conflictingFileInfo.recordChildBirth(nfChild,nfParent,nfSelected,nfDescriptor,nfFactory,
+      nfSource,nfTrack,nfWrapper,nfAlbum,51L,700010L);
+  conflictingFileInfo.recordPreparedPeriod(nfPeriod,nfSource,nfTrack,nfAlbum,nfDs,51L);
+  conflictingFileInfo.recordIssuerEvidence("67304889",700020L,nfTrack);
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(
+      conflictingFileInfo.resolveWithOriginalSourceTrackFallback(
+          nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+      "mismatched Track-bound FileInfo cannot use fallback");
+  A1513IdBReadOnlyWitness conflictingChild=new A1513IdBReadOnlyWitness();
+  conflictingChild.recordChildBirth(nfChild,nfParent,nfSelected,nfDescriptor,nfFactory,
+      nfSource,nfTrack,nfWrapper,nfAlbum,51L,700010L);
+  conflictingChild.recordChildBirth(new Object(),nfParent,new Object(),nfDescriptor,nfFactory,
+      nfSource,nfTrack,nfWrapper,nfAlbum,51L,700011L);
+  conflictingChild.recordPreparedPeriod(nfPeriod,nfSource,nfTrack,nfAlbum,nfDs,51L);
+  v("AMBIGUOUS_CHILD_BIRTH".equals(conflictingChild.resolveWithOriginalSourceTrackFallback(
+      nfPeriod,nfSource,nfTrack,nfWrapper,nfAlbum,nfSelected,51L,"146575031",700000L).status),
+      "ambiguous source/child is rejected without FileInfo");
   A1513IdBReadOnlyWitness crossTrack=new A1513IdBReadOnlyWitness();
   Object xSource=new Object(),xTrackA=new Object(),xTrackB=new Object(),xWrapperB=new Object(),
       xAlbumB=new Object(),xPeriodB=new Object(),xDsB=new Object(),xChildB=new Object(),
