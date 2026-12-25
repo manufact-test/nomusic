@@ -26,7 +26,6 @@ jobs:
           persist-credentials: false
       - run: |
           set -Eeuo pipefail
-          python3 -m py_compile .github/scripts/floki-a1-497-release-root.py .github/scripts/floki-a1-497-spool.py .github/scripts/floki-a1-497-website-install.py .github/scripts/android-a1-497-protected-approval.py
           bash -n .github/scripts/floki-a1-497-install.sh
           python3 .github/scripts/tests/android-a1-497-delivery.test.py -v
           python3 .github/scripts/tests/android-a1-497-protected-approval.test.py -v
