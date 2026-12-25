@@ -1321,11 +1321,6 @@ final class NativeSourceBatchTrace {
             ?null:candidate.sourceChildDescriptor.get();
         if(childDescriptor!=descriptor||!"CONSTRUCTED".equals(candidate.childDescriptorCtor))
             return "A1513_IDB_CHILD_DESCRIPTOR_NOT_EXACT";
-        String ctorRelation=a1518IdbConstructorDescriptorRelation(
-            candidate,descriptor,childWrapper,track,childLinkAlbum);
-        if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
-                &&!"A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation))
-            return ctorRelation;
         if(!"SAME_REF".equals(candidate.sourceChildLinkAlbum))
             return "A1513_IDB_CHILD_LINK_ALBUM_REFERENCE_NOT_EXACT";
         if(!"SAME_REF".equals(candidate.sourceChildInputAlbum)
@@ -1342,6 +1337,11 @@ final class NativeSourceBatchTrace {
         if(childTrackAlbumBinding==null)
             return "A1513_IDB_CHILD_TRACK_ALBUM_BINDING_NOT_EXACT";
         A1513IdbChildBindingLedger.record(candidate,childTrackAlbumBinding);
+        String ctorRelation=a1518IdbConstructorDescriptorRelation(
+            candidate,descriptor,childWrapper,track,childLinkAlbum);
+        if(!"A1518_IDB_SAME_CTOR_AND_CHILD_WRAPPER".equals(ctorRelation)
+                &&!"A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation))
+            return ctorRelation;
         // A distinct ctor wrapper is provisional, not a confirmed ID-B.
         return "A1518_IDB_DISTINCT_CTOR_WRAPPER_SAME_DESCRIPTOR".equals(ctorRelation)
             ?"A1518_IDB_PROVISIONAL_DISTINCT_CTOR_WRAPPER_EXACT_DESCRIPTOR"
