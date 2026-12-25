@@ -112,6 +112,23 @@ public final class A1513IdBReadOnlyWitnessTest {
       &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(crossTrackResult.issuerStatus),
       "issuer evidence from a different Track object cannot carry over");
 
+  Object ledgerFrameA=new Object(),ledgerFrameB=new Object();
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
+  v("EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+      A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "ID-B child binding is stored outside NativeSourceBatchTrace by exact frame reference");
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
+  v("EXACT_SOURCE_SETTER_CHILD_BINDING".equals(
+      A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "duplicate exact frame binding remains stable");
+  A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
+      ledgerFrameA,"EXACT_FLOW_CREATOR_BIRTH");
+  v("MIXED".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameA)),
+      "conflicting frame bindings fail closed");
+  v("MISSING".equals(A1513IdBReadOnlyWitness.sourceSetterChildBinding(ledgerFrameB)),
+      "binding cannot leak to a different setter frame");
   System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }
