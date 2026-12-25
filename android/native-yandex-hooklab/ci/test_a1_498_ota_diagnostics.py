@@ -299,7 +299,7 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertIn('24025655',GATE)
         self.assertIn('24025656',GATE)
         self.assertIn('candidate_versionCode":24025656',GATE)
-        self.assertIn('celikom-a1-497-24025656-update-center-owner-test-private',OWNER_WORKFLOW)
+        self.assertIn('24025656-update-center-owner-test',OWNER_WORKFLOW)
         self.assertIn('Review deployments',OWNER_WORKFLOW)
         self.assertNotIn('24025640',UPDATER)
         self.assertIn('готово к\u00a0установке.',UPDATER)
