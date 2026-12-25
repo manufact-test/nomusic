@@ -1,75 +1,62 @@
-name: CELIKOM A1-497 read-only Floki/site release audit
+name: CELIKOM A1 one-time cleanup of obsolete runner spool
 on:
   push:
     branches: [feature/android-main-update-center-20261220]
     paths:
       - '.github/workflows/android-a1-497-floki-audit.yml'
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  audit:
-    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/feature/android-main-update-center-20261220'
+  cleanup:
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [1, 2]
     runs-on: celikom-ci-smoke-only
-    timeout-minutes: 8
     steps:
-      - name: Inventory release trees and configured routes without writing
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Remove obsolete duplicate runner-only APK candidates
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "A1_497_AUDIT_USER=$(id -un)"
-          for dir in /srv/celikom-releases /srv/celikom-releases/public /srv/celikom-releases/owner-downloads /srv/celikom-releases/public/windows-customer-stable /srv/celikom-releases/public/android-ota-stable /srv/celikom-releases/public/android-a1-stable /srv/celikom-releases/private/android-a1 /srv/celikom-site /srv/celikom-site/public_html /srv/celikom/ci-runner/runner/celikom-a1-497-spool /home/runner/celikom-a1-signed-spool /home/runner/celikom-windows-signed-spool /srv/celikom/ci-runner/runner; do
-            if test -e "$dir"; then
-              stat -c "A1_497_DIRECTORY %n type=%F uid=%u mode=%a" "$dir"
-            else
-              echo "A1_497_MISSING $dir"
-            fi
-          done
-          if test -r /etc/nginx/sites-enabled/celikom-site-https; then
-            grep -E 'CELIKOM.*(ANDROID|WINDOWS|OWNER|STABLE)|location .*\/(downloads|updates|releases)\/(android|windows|a1)' /etc/nginx/sites-enabled/celikom-site-https | sed -E 's#(/root|/home/[^/]+)[^ ;]*#<private-path>#g' | head -60 || true
-          fi
-          for unit in celikom-android-a1-497.timer celikom-android-customer-stable.timer celikom-android-stable-owner.timer celikom-windows-signed-root-consumer.timer; do
-            echo "A1_497_TIMER $unit $(systemctl is-active "$unit" 2>/dev/null || true)"
-          done
-      - name: Identify actual CI runner mapping and root-origin signed receipt without changes
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          echo "A1_497_RUNNER_EFFECTIVE_UID=$(id -u)"
-          for candidate in /home/runner /srv/celikom/ci-runner/runner /home/runner/celikom-a1-497-spool/receipts /srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts; do
-            if test -e "$candidate"; then
-              stat -c "A1_497_CI_MOUNT_PATH %n uid=%u mode=%a type=%F" "$candidate"
-            else
-              echo "A1_497_CI_MOUNT_MISSING $candidate"
-            fi
-          done
           python3 - <<'PY'
-          import json,os,pathlib,stat
-          stem='a1-24025626-7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78.json'
-          for directory in ['/home/runner/celikom-a1-497-spool/receipts','/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts']:
-              f=pathlib.Path(directory)/stem
-              if not f.exists():
-                  print('A1_497_CI_ROOT_RECEIPT_NOT_MOUNTED',directory)
+          import json, os, pathlib, re, shutil, stat
+          spool=pathlib.Path("/home/runner/celikom-a1-497-spool")
+          if not spool.exists():
+              print("A1_497_UNUSED_RUNNER_SPOOL_ABSENT")
+              raise SystemExit(0)
+          root=spool.lstat()
+          if not stat.S_ISDIR(root.st_mode) or root.st_uid!=os.getuid() or stat.S_IMODE(root.st_mode)!=0o700:
+              raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_UNSAFE_ROOT")
+          removed=0
+          for entry in sorted(spool.iterdir(),key=lambda p:p.name):
+              if entry.name=="receipts":
                   continue
-              parent=f.parent.lstat()
-              s=f.lstat()
-              print('A1_497_CI_ROOT_RECEIPT_FILE',directory,'uid',s.st_uid,'parentuid',parent.st_uid,'mode',oct(stat.S_IMODE(s.st_mode)))
-              try:
-                  d=json.loads(f.read_bytes())
-                  assert d['sha256']=='7c144b97cb960041ecd5d85c3526b23d5c366a0305d036f2d1469eb8ccaa9f78'
-                  assert d['https_verified'] is True and d['version_code']==24025626
-                  print('A1_497_CI_RECEIPT_BYTES_MATCH_ROOT',directory)
-              except Exception as e: print('A1_497_CI_RECEIPT_READ_FAILED',directory,type(e).__name__)
+              match=re.fullmatch(r"a1-([0-9]{8})-([a-f0-9]{64})",entry.name)
+              if not match:
+                  raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_UNEXPECTED_ENTRY "+entry.name)
+              code=int(match.group(1));digest=match.group(2)
+              st=entry.lstat()
+              if not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.getuid() or stat.S_IMODE(st.st_mode)!=0o700:
+                  raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_UNSAFE_ENTRY "+entry.name)
+              apk=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+              expected={apk,"manifest.json","BUILD-PROVENANCE.json"}
+              if {p.name for p in entry.iterdir()}!=expected:
+                  raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_UNEXPECTED_CONTENTS "+entry.name)
+              for child in entry.iterdir():
+                  c=child.lstat()
+                  if not stat.S_ISREG(c.st_mode) or c.st_uid!=os.getuid() or stat.S_IMODE(c.st_mode)!=0o600:
+                      raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_UNSAFE_FILE "+child.name)
+              manifest=json.loads((entry/"manifest.json").read_text())
+              proof=json.loads((entry/"BUILD-PROVENANCE.json").read_text())
+              if manifest.get("versionCode")!=code or manifest.get("apkSha256")!=digest:
+                  raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_MANIFEST_MISMATCH "+entry.name)
+              if proof.get("source_version_code")!=str(code) or proof.get("apk_sha256")!=digest or proof.get("apk")!=apk:
+                  raise SystemExit("A1_497_UNUSED_RUNNER_SPOOL_PROVENANCE_MISMATCH "+entry.name)
+              shutil.rmtree(entry)
+              removed+=1
+              print("A1_497_UNUSED_RUNNER_CANDIDATE_REMOVED",entry.name)
+          print("A1_497_UNUSED_RUNNER_SPOOL_CLEANUP_COMPLETE",removed)
           PY
-      - name: Public read-only status codes
-        shell: bash
-        run: |
-          for target in /updates/android/a1-stable.json /updates/android/a1-owner.json /downloads/android/a1-owner/latest.apk /releases/android/a1/ /downloads/android/CELIKOM-Android-stable.apk /downloads/windows/CELIKOM-Windows-stable.exe; do
-            code=$(curl -sSL --max-redirs 0 --max-time 12 -o /dev/null -w '%{http_code}' "https://celikom.com$target" || true)
-            echo "A1_497_HTTPS $target $code"
-          done
-
-# A1-542 read-only post-approval Floki verification; no release writes.
-# A1-548 post-root-publication read-only audit for CELIKOM 100.28; no release writes.
-
-# One-time read-only inventory after the 100.31 owner candidate was staged; no mutation.
