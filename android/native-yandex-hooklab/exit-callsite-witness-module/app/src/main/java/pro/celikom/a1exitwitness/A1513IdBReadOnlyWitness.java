@@ -1,9 +1,21 @@
 package pro.celikom.a1exitwitness;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.WeakHashMap;
 /** A1-513 ID-B-only, read-only object-reference ledger. */
 final class A1513IdBReadOnlyWitness {
  static final int MAX_CHILD_BIRTHS=128,MAX_PREPARED_PERIODS=128,MAX_ISSUER_EVIDENCE=512,MAX_PRODUCER_ITEMS=256;
+ private static final WeakHashMap<Object,String> SOURCE_SETTER_CHILD_BINDINGS=new WeakHashMap<>();
+ static synchronized void recordSourceSetterChildBinding(Object frame,String binding){
+  if(frame==null||binding==null)return;
+  String prior=SOURCE_SETTER_CHILD_BINDINGS.get(frame);
+  SOURCE_SETTER_CHILD_BINDINGS.put(frame,prior==null||"MISSING".equals(prior)||prior.equals(binding)
+      ?binding:"MIXED");
+ }
+ static synchronized String sourceSetterChildBinding(Object frame){
+  String binding=frame==null?null:SOURCE_SETTER_CHILD_BINDINGS.get(frame);
+  return binding==null?"MISSING":binding;
+ }
  static final class ChildBirthSnapshot {
   final Object child,parentItem,derivedItem,descriptor,factory,source,track,wrapper,albumOrToken; final long setterEpoch,observedAtMs;
   ChildBirthSnapshot(ChildBirth b){child=b.child.get();parentItem=b.parentItem.get();derivedItem=b.derivedItem.get();descriptor=b.descriptor.get();factory=b.factory.get();source=b.source.get();track=b.track.get();wrapper=b.wrapper.get();albumOrToken=b.albumOrToken.get();setterEpoch=b.setterEpoch;observedAtMs=b.observedAtMs;}
