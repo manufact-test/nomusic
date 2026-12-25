@@ -71,3 +71,5 @@ jobs:
 
 # A1-542 read-only post-approval Floki verification; no release writes.
 # A1-548 post-root-publication read-only audit for CELIKOM 100.28; no release writes.
+
+# One-time read-only inventory after the 100.31 owner candidate was staged; no mutation.
