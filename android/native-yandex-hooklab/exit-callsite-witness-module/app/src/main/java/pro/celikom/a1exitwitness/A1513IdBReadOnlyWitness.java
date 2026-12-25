@@ -80,9 +80,13 @@ final class A1513IdBReadOnlyWitness {
    boolean unscoped=false;
    for(IssuerEvidence evidence:issuers){
     if(!id.equals(evidence.id))continue;
-    Object boundTrack=evidence.track();
-    if(boundTrack!=null&&boundTrack!=exactTrack)return "ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK";
-    if(boundTrack==null)unscoped=true;
+    if(evidence.track!=null){
+     Object boundTrack=evidence.track();
+     if(boundTrack==null)return "ISSUER_TRACK_REFERENCE_EXPIRED";
+     if(boundTrack!=exactTrack)return "ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK";
+    } else {
+     unscoped=true;
+    }
    }
    if(!unscoped)return "NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID";
    String status=recordIssuerEvidenceInternal(id,at,exactTrack);
