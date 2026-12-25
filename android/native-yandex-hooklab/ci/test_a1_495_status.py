@@ -357,8 +357,8 @@ label="TCA constructor candidate call")
     # A1-556 adds a read-only signed Track-field comparison beside the
     # existing FileInfo observer. Remove only that diagnostic block for the
     # historical A1-495 product/audio byte-for-byte comparison.
-    start=text.index("                                            Object[] currentSourceWitness=\\n")
-    end=text.index("                                            fileInfoCall = true;\\n",start)
+    start=text.index("                                            Object[] currentSourceWitness=\n")
+    end=text.index("                                            fileInfoCall = true;\n",start)
     text=text[:start]+text[end:]
     text=replace_once(text,
 """        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
