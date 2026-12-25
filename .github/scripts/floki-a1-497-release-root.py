@@ -4,8 +4,6 @@
 Only a separately installed root-owned service may run this. Runner artifacts
 are DATA, never trusted code. No effects on legacy Android or Windows.
 """
-import base64
-import urllib.error
 import fcntl
 import hashlib
 import json
@@ -20,12 +18,10 @@ import urllib.request
 
 SPOOL=Path("/srv/celikom/ci-runner/runner/celikom-a1-497-spool")
 PRIVATE=Path("/srv/celikom-releases/private/android-a1")
-OWNER=Path("/srv/celikom-releases/owner-downloads")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
 APPROVAL=".github/release/android-a1-customer-stable.json"
 APPROVAL_BRANCH="feature/android-main-update-center-20261220"
-BASIC=Path("/root/celikom-secrets/celikom-a1-owner-basic-verification.txt")
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
 BASELINE_VERSION_CODE=24025630
@@ -162,12 +158,6 @@ def atomic_link(src,dst):
     finally:
         if os.path.lexists(temp):os.unlink(temp)
 
-def make_owner_manifest(m):
-    owner=dict(m)
-    owner["channel"]="owner"
-    owner["apkUrl"]=f'{ORIGIN}/downloads/android/a1-owner/{m["versionCode"]}-{m["apkSha256"]}.apk'
-    return owner
-
 def json_bytes(m):
     return (json.dumps(m,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n").encode()
 
@@ -210,77 +200,25 @@ def stage_one(folder,runner_uid):
     else:
         require(sha_file(private,0)==(m["sizeBytes"],h),"PRIVATE_CONFLICT")
         verify_apk(private,code,h,m["sizeBytes"])
-    # Basic protected file downloads for manual owner installation only; no private OTA feed.
-    user_apk=OWNER/f"CELIKOM-A1-owner-{code}-{h}.apk"
-    fsynced_copy(private,user_apk,0)
-    current=OWNER/"a1-owner.json"
-    if current.exists():
-        old,_=exact_json(current,0)
-        require(old["versionCode"]<=code,"OWNER_DOWNGRADE")
-        if old["versionCode"]==code:
-            require(old["apkSha256"]==h,"OWNER_SAME_CODE_CONFLICT")
-    latest=OWNER/"CELIKOM-A1-owner-latest.apk"
-    prior_link=OWNER/(".a1-owner-prior-"+os.urandom(8).hex())
-    prior_feed=current.read_bytes() if current.exists() else None
-    if latest.exists():os.link(latest,prior_link)
-    try:
-        atomic_link(user_apk,latest)
-        private_manifest=make_owner_manifest(m)
-        atomic_bytes(current,json_bytes(private_manifest))
-        # Never claim private delivery without the real HTTPS 401 + credentialed SHA test.
-        owner_https_check(m)
-        atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
-        atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
-            "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
-            "sha256":h,"version_code":code}))
-        atomic_bytes(SPOOL/"receipts"/f"a1-{code}-{h}.json",json_bytes({
-            "schema":1,"channel":"owner-only","https_verified":True,
-            "version_code":code,"sha256":h,"size":m["sizeBytes"],
-            "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"]}))
-    except BaseException:
-        if prior_link.exists():atomic_link(prior_link,latest)
-        else:latest.unlink(missing_ok=True)
-        if prior_feed is None:current.unlink(missing_ok=True)
-        else:atomic_bytes(current,prior_feed)
-        raise
-    finally:
-        prior_link.unlink(missing_ok=True)
-    print("A1_497_ROOT_PRIVATE_OWNER_STAGED_HTTPS_VERIFIED",code,h)
+    # Keep one root-owned internal candidate until the exact GitHub-approved
+    # stable SHA is published. No separate owner APK or Basic-auth download route.
+    atomic_bytes(PRIVATE/f"manifest-{code}-{h}.json",json_bytes(m))
+    atomic_bytes(PRIVATE/f"source-{code}-{h}.json",json_bytes({
+        "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"],
+        "sha256":h,"version_code":code}))
+    atomic_bytes(SPOOL/"receipts"/f"a1-{code}-{h}.json",json_bytes({
+        "schema":1,"channel":"root-verified","signature_verified":True,
+        "version_code":code,"sha256":h,"size":m["sizeBytes"],
+        "source_run":proof["workflow_run_id"],"source_commit":proof["source_commit"]}))
+    print("A1_497_ROOT_CANDIDATE_SIGNATURE_VERIFIED",code,h)
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*unused):return None
 
-def owner_authorization():
-    s=file_info(BASIC,0,min_size=20,max_size=4096)
-    require(stat.S_IMODE(s.st_mode)==0o600,"OWNER_CREDENTIALS_MODE")
-    lines=BASIC.read_text().splitlines()
-    values={}
-    for line in lines:
-        match=re.fullmatch(r"\s*(HTTP Basic username|HTTP Basic password)\s*[:=]\s*(.*?)\s*",line,re.I)
-        if match:values[match[1].lower()]=match[2]
-    require(set(values)=={"http basic username","http basic password"}
-            and all(values.values()),"OWNER_CREDENTIALS")
-    return "Basic "+base64.b64encode(
-        (values["http basic username"]+":"+values["http basic password"]).encode()).decode()
-
-def owner_https_check(m):
-    code,h=m["versionCode"],m["apkSha256"]
-    urls=[
-        f"{ORIGIN}/downloads/android/a1-owner/{code}-{h}.apk",
-        f"{ORIGIN}/downloads/android/a1-owner/latest.apk"]
-    for url in urls:
-        try:
-            https_read(url,4096)
-            require(False,"OWNER_ROUTE_PUBLICLY_VISIBLE")
-        except urllib.error.HTTPError as error:
-            require(error.code==401,"OWNER_ROUTE_NOT_401")
-    for url in urls: https_read(url,m["sizeBytes"],m["apkSha256"],private=True)
-
-def https_read(url,limit,expected=None,private=False):
+def https_read(url,limit,expected=None):
     require(url.startswith(ORIGIN+"/") and "\r" not in url and "\n" not in url,"HTTPS_URL")
     opener=urllib.request.build_opener(NoRedirect())
     headers={"Accept-Encoding":"identity","User-Agent":"CELIKOM-A1-Root-Publisher"}
-    if private:headers["Authorization"]=owner_authorization()
     request=urllib.request.Request(url,headers=headers)
     with opener.open(request,timeout=180) as response:
         require(response.status==200 and response.geturl()==url,"HTTPS_NOT_200")
@@ -336,25 +274,6 @@ def verify_approved_source_in_mirror(a, expected_source_commit):
     print("A1_497_APPROVED_SOURCE_AND_BASELINE_VERIFIED_FROM_TRUSTED_MAIN_MIRROR",
           a["approval_run"],expected_source_commit,main_sha)
 
-def verify_root_owner_receipt(m,origin):
-    code,h=m["versionCode"],m["apkSha256"]
-    path=SPOOL/"receipts"/f"a1-{code}-{h}.json"
-    receipt,_=exact_json(path,0,4096)
-    require(type(receipt) is dict and set(receipt)=={
-        "schema","channel","https_verified","version_code","sha256",
-        "size","source_run","source_commit"} and
-        receipt["schema"]==1 and receipt["channel"]=="owner-only"
-        and receipt["https_verified"] is True
-        and receipt["version_code"]==code and receipt["sha256"]==h
-        and receipt["size"]==m["sizeBytes"]
-        and receipt["source_run"]==origin["source_run"]
-        and receipt["source_commit"]==origin["source_commit"],
-        "ROOT_OWNER_HTTPS_RECEIPT_REQUIRED")
-    # Repeat the actual Basic-protected 401/200 + byte-for-byte HTTPS check
-    # at the moment of promotion; a runner cannot supply this proof.
-    owner_https_check(m)
-    print("A1_497_ROOT_ORIGIN_PRIVATE_HTTPS_RECEIPT_REVERIFIED",code,h)
-
 def promote(a):
     code,h=a["version_code"],a["sha256"]
     manifest_path=PRIVATE/f"manifest-{code}-{h}.json"
@@ -374,9 +293,18 @@ def promote(a):
             if old["https_verified"] is True:
                 print("A1_497_STABLE_ALREADY_ACCEPTED",code,h)
                 return
-    # Never trust a runner-origin receipt or an approval marker alone.
-    verify_root_owner_receipt(m,origin)
-    # The runner has already verified the real owner approval event.
+    # Root-owned signature receipt plus the exact protected-main approval marker
+    # are the only promotion prerequisites; no owner-only HTTPS channel exists.
+    receipt,_=exact_json(SPOOL/"receipts"/f"a1-{code}-{h}.json",0,4096)
+    require(type(receipt) is dict and set(receipt)=={
+        "schema","channel","signature_verified","version_code","sha256",
+        "size","source_run","source_commit"} and
+        receipt["schema"]==1 and receipt["channel"]=="root-verified" and
+        receipt["signature_verified"] is True and receipt["version_code"]==code and
+        receipt["sha256"]==h and receipt["size"]==m["sizeBytes"] and
+        receipt["source_run"]==origin["source_run"] and
+        receipt["source_commit"]==origin["source_commit"],
+        "ROOT_SIGNATURE_RECEIPT_REQUIRED")
     # Re-check the approved source and baseline against Floki's trusted main mirror.
     verify_approved_source_in_mirror(a, origin["source_commit"])
     public_apk=PUBLIC/"versions"/f"{code}-{h}.apk"
@@ -417,7 +345,6 @@ def main():
     require(os.geteuid()==0,"ROOT_REQUIRED")
     directory(PRIVATE,0)
     directory(PRIVATE/"versions",0)
-    directory(OWNER,0)
     directory(PUBLIC,0)
     directory(PUBLIC/"versions",0)
     spool=SPOOL.lstat()
