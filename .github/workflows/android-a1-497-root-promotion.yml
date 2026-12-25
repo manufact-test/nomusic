@@ -209,7 +209,7 @@ jobs:
           remote="$RUNNER_TEMP/floki-a1-497-root-promotion.sh"
           {
             head -n 2 source/.github/scripts/floki-a1-497-root-promote.sh
-            printf 'A1_497_EXPECTED_MAIN_SHA=%q\\n' "$EXPECTED_MAIN_SHA"
+            printf 'A1_497_EXPECTED_MAIN_SHA=%q\n' "$EXPECTED_MAIN_SHA"
             printf 'A1_497_ROOT_SCRIPT_SHA256=%q\n' "$ROOT_SCRIPT_SHA256"
             printf 'A1_497_VERSION_CODE=%q\n' "$VERSION_CODE"
             printf 'A1_497_APK_SHA256=%q\n' "$APK_SHA256"
