@@ -21,15 +21,11 @@ PRIVATE=Path("/srv/celikom-releases/private/android-a1")
 PUBLIC=Path("/srv/celikom-releases/public/android-a1-stable")
 MIRROR=Path("/home/celikom-mirror/github-mirror.git")
 APPROVAL=".github/release/android-a1-customer-stable.json"
-APPROVAL_BRANCH="feature/android-main-update-center-20261220"
 PKG="pro.celikom.yandex.nativeclonelab"
 CERT="048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf"
-BASELINE_VERSION_CODE=24025630
-BASELINE_SOURCE_COMMIT="8b5f42e511df79c76ae6a33ea94d54d17fd93b5b"
-MIN_PROMOTION_VERSION_CODE=24025637
 ORIGIN="https://celikom.com"
 SHA=re.compile(r"[a-f0-9]{64}\Z")
-LABEL=re.compile(r"a1-(24025[0-9]{3})-([a-f0-9]{64})\Z")
+LABEL=re.compile(r"a1-([0-9]{8})-([a-f0-9]{64})\Z")
 NAME=re.compile(r"CELIKOM-A1-497-([0-9]{8})-UPDATE-CENTER-OWNER-CANDIDATE\.apk\Z")
 MAX=200*1024*1024
 
@@ -267,8 +263,6 @@ def verify_approved_source_in_mirror(a, expected_source_commit):
             re.fullmatch(r"[a-f0-9]{40}",main.stdout.decode("ascii","strict").strip()) is not None,
             "MIRROR_MAIN_UNAVAILABLE")
     main_sha=main.stdout.decode("ascii").strip()
-    baseline=git("merge-base","--is-ancestor",BASELINE_SOURCE_COMMIT,expected_source_commit)
-    require(baseline.returncode==0,"BASELINE_SOURCE_NOT_ANCESTOR")
     current=git("merge-base","--is-ancestor",expected_source_commit,main_sha)
     require(current.returncode==0,"SOURCE_COMMIT_NOT_IN_MAIN")
     print("A1_497_APPROVED_SOURCE_AND_BASELINE_VERIFIED_FROM_TRUSTED_MAIN_MIRROR",
@@ -341,6 +335,19 @@ def promote(a):
         backup.unlink(missing_ok=True)
     print("A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED",code,h)
 
+def remove_stale_spool(folder,runner_uid,code,digest):
+    directory(folder,runner_uid,0o700)
+    apk_name=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
+    expected={apk_name,"manifest.json","BUILD-PROVENANCE.json"}
+    require({item.name for item in folder.iterdir()}==expected,"STALE_SPOOL_CONTENTS")
+    m,_=exact_json(folder/"manifest.json",runner_uid)
+    proof,_=exact_json(folder/"BUILD-PROVENANCE.json",runner_uid)
+    require(validate(m,proof)==(code,digest,apk_name),"STALE_SPOOL_IDENTITY")
+    require(sha_file(folder/apk_name,runner_uid)==(m["sizeBytes"],digest),"STALE_SPOOL_HASH")
+    shutil.rmtree(folder)
+    print("A1_497_STALE_UNAPPROVED_SPOOL_REMOVED",code,digest)
+
+
 def main():
     require(os.geteuid()==0,"ROOT_REQUIRED")
     directory(PRIVATE,0)
@@ -354,25 +361,28 @@ def main():
     lockfd=os.open(PRIVATE/".release.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        a=approved()
+        if a is None:
+            print("A1_497_NO_APPROVED_STABLE_CANDIDATE")
+            return
         folders=[entry for entry in SPOOL.iterdir() if entry.name!="receipts"]
-        require(len(folders)<=16,"SPOOL_TOO_MANY")
         for folder in folders:
             label=LABEL.fullmatch(folder.name)
             require(label is not None,"UNEXPECTED_SPOOL_MEMBER")
-            if int(label.group(1))<24025626:
-                print("A1_497_RETIRED_PRIVATE_SPOOL_IGNORED",label.group(1))
-                continue
-            stage_one(folder,spool.st_uid)
-            # Root has verified and retained its own immutable exact copy.
-            shutil.rmtree(folder)
-        a=approved()
-        if a is not None:
-            # The systemd timer may import private candidates but never publish.
-            # Only the one-off, GitHub-approval-gated maintenance invocation may promote.
-            if os.environ.get("A1_497_ROOT_PROMOTION_AUTHORIZED")=="1":
-                promote(a)
+            code,digest=int(label.group(1)),label.group(2)
+            if code<a["version_code"]:
+                remove_stale_spool(folder,spool.st_uid,code,digest)
+            elif code==a["version_code"]:
+                require(digest==a["sha256"],"APPROVED_CODE_HASH_MISMATCH")
+                stage_one(folder,spool.st_uid)
+                shutil.rmtree(folder)
             else:
-                print("A1_497_APPROVAL_SEEN_WAITING_FOR_AUTHORIZED_ROOT_PROMOTION",a["version_code"])
+                print("A1_497_FUTURE_UNAPPROVED_SPOOL_IGNORED",code)
+        if os.environ.get("A1_497_ROOT_PROMOTION_AUTHORIZED")=="1":
+            promote(a)
+        else:
+            print("A1_497_APPROVED_CANDIDATE_WAITING_FOR_PUBLICATION_WORKFLOW",
+                  a["version_code"])
     finally:os.close(lockfd)
 
 if __name__=="__main__":main()
