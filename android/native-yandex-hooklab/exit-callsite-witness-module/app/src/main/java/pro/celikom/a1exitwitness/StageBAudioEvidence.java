@@ -1068,19 +1068,19 @@ final class StageBAudioEvidence {
         final Object period,source,track,wrapper,album,selectedMediaItem,parentItem,originalChild;
         final Object descriptor,childFactory,outerFactory,nestedFactory,dataSource;
         final long setterEpoch,creatorBornElapsedMs;
-        final String setterId,setterIdSource,sourceSetterFrameStatus;
+        final String issuerId,setterId,setterIdSource,sourceSetterFrameStatus;
         final boolean issuerEvidenceExact,producerFrameExact;
         A1513IdBMediaItemIdentity(String status,Object period,Object source,Object track,Object wrapper,Object album,
                 Object selectedMediaItem,Object parentItem,Object originalChild,Object descriptor,Object childFactory,
                 Object outerFactory,Object nestedFactory,Object dataSource,long setterEpoch,long creatorBornElapsedMs,
-                String setterId,String setterIdSource,String sourceSetterFrameStatus,
+                String issuerId,String setterId,String setterIdSource,String sourceSetterFrameStatus,
                 boolean issuerEvidenceExact,boolean producerFrameExact,String issuerEvidenceStatus,
                 String producerFrameStatus,String factoryChainStatus) {
             this.status=status;this.period=period;this.source=source;this.track=track;this.wrapper=wrapper;this.album=album;
             this.selectedMediaItem=selectedMediaItem;this.parentItem=parentItem;this.originalChild=originalChild;
             this.descriptor=descriptor;this.childFactory=childFactory;this.outerFactory=outerFactory;
             this.nestedFactory=nestedFactory;this.dataSource=dataSource;this.setterEpoch=setterEpoch;
-            this.creatorBornElapsedMs=creatorBornElapsedMs;this.setterId=setterId;this.setterIdSource=setterIdSource;
+            this.creatorBornElapsedMs=creatorBornElapsedMs;this.issuerId=issuerId;this.setterId=setterId;this.setterIdSource=setterIdSource;
             this.sourceSetterFrameStatus=sourceSetterFrameStatus;this.issuerEvidenceExact=issuerEvidenceExact;
             this.producerFrameExact=producerFrameExact;this.issuerEvidenceStatus=issuerEvidenceStatus;
             this.producerFrameStatus=producerFrameStatus;this.factoryChainStatus=factoryChainStatus;
