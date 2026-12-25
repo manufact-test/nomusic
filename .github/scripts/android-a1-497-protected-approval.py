@@ -145,7 +145,9 @@ def check_monotonic(marker,new):
           old["version_code"]<=new["approved"]["version_code"],
           "PUBLIC_VERSION_DOWNGRADE")
     if old["version_code"]==new["approved"]["version_code"]:
-        check(old==new["approved"],"SAME_CODE_CHANGED")
+        check(old.get("sha256")==new["approved"]["sha256"] and
+              old.get("source_run")==new["approved"]["source_run"] and
+              old.get("owner_accepted") is True,"SAME_CODE_CHANGED")
 
 def record(r,token):
     check(os.environ.get("GITHUB_REPOSITORY")==REPO and
@@ -190,8 +192,19 @@ def main():
     if args.phase=="preflight":
         verify_environment(token)
         old,_=get_approval(token)
-        check_monotonic(old,approval_record(r))
-        print("A1_497_OWNER_REQUEST_PREFLIGHT_PASS",r["version_code"],r["sha256"])
+        wanted=approval_record(r)
+        check_monotonic(old,wanted)
+        already=(type(old) is dict and type(old.get("approved")) is dict and
+                 old["approved"].get("version_code")==r["version_code"] and
+                 old["approved"].get("sha256")==r["sha256"] and
+                 old["approved"].get("source_run")==r["build_run"] and
+                 old["approved"].get("owner_accepted") is True)
+        output=os.environ.get("GITHUB_OUTPUT")
+        if output:
+            with open(output,"a",encoding="utf-8") as stream:
+                stream.write("already_approved="+("true" if already else "false")+"\\n")
+        print("A1_497_OWNER_REQUEST_PREFLIGHT_PASS",r["version_code"],r["sha256"],
+              "ALREADY_APPROVED" if already else "APPROVAL_REQUIRED")
     else:record(r,token)
 
 if __name__=="__main__":main()
