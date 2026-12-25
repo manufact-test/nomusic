@@ -265,7 +265,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static A1512IdBJoin findA1512IdBJoin(Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,Object mediaItem,
             String fileInfoId) {
-        if(identity==null || mediaItem==null || fileInfoId==null)return null;
+        if(identity==null || mediaItem==null)return null;
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(A1_512_IDB_JOIN_LOCK) {
             for(int i=A1_512_IDB_JOINS.size()-1;i>=0;i--) {
@@ -283,8 +283,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                         && identity.creatorKey!=null
                         && join.creatorKey.equals(identity.creatorKey)
                         && join.idbId.equals(identity.creatorKey)
-                        && "EXACT_TRACK_BOUND_MATCH".equals(join.fileInfoStatus)
-                        && fileInfoId.equals(join.fileInfoId))return join;
+                        && (("EXACT_TRACK_BOUND_MATCH".equals(join.fileInfoStatus)
+                              &&fileInfoId!=null&&fileInfoId.equals(join.fileInfoId))
+                            ||("EXACT_SOURCE_TRACK_NO_FILEINFO".equals(join.fileInfoStatus)
+                              &&fileInfoId==null&&join.fileInfoId==null)))return join;
             }
         }
         return null;
@@ -293,9 +295,11 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static String recordA1512IdBJoin(Object period,Object source,
             StageBAudioEvidence.CurrentPeriodSourceTrackId identity,Object mediaItem,
             String idbId,String fileInfoStatus,String fileInfoId) {
+        boolean exactFileInfo="EXACT_TRACK_BOUND_MATCH".equals(fileInfoStatus)&&fileInfoId!=null;
+        boolean exactOriginalSource="EXACT_SOURCE_TRACK_NO_FILEINFO".equals(fileInfoStatus)
+                &&fileInfoId==null;
         if(identity==null || identity.creatorKey==null || !identity.creatorKey.equals(idbId)
-                || !"EXACT_TRACK_BOUND_MATCH".equals(fileInfoStatus)
-                || fileInfoId==null) {
+                || !(exactFileInfo||exactOriginalSource)) {
             synchronized(A1_512_IDB_JOIN_LOCK) { a1_512IdbBindRejected++; }
             return "IDB_REJECTED_UNBOUND_OR_MISMATCHED_FILEINFO_ISSUER";
         }
@@ -320,7 +324,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";idb_id="+idbId
             +";creator_key="+identity.creatorKey
             +";fileinfo_issuer_status="+fileInfoStatus
-            +";fileinfo_issuer_id="+publicTrackIdDiagnosticText(fileInfoId)
+            +";fileinfo_issuer_id="+(fileInfoId==null?"NONE":publicTrackIdDiagnosticText(fileInfoId))
             +";period_token="+currentPeriodObjectToken(period)
             +";source_token="+currentPeriodObjectToken(source)
             +";track_token="+currentPeriodObjectToken(identity.track)
@@ -335,7 +339,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         archiveA1512CriticalEvent(line);
         Log.i(TAG,line);
         appendLocalDiagnosticEvent(line);
-        return "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;
+        return exactOriginalSource?"IDB_CONFIRMED_SIGNED_ORIGINAL_SOURCE_NO_FILEINFO":
+            "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;
     }
 
     private static String tryBindA1512LateIdBForCurrentSource(Object period,Object source,
@@ -368,7 +373,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         String issuerEvidenceStatus=resolution.issuerEvidenceStatus;
         boolean exactTrackBoundIssuer=resolution.issuerEvidenceExact
             &&A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(issuerEvidenceStatus);
+        boolean exactOriginalSourceWithoutFileInfo=
+            "EXACT_SOURCE_TRACK_ONLY".equals(resolution.status)
+            &&!resolution.issuerEvidenceExact&&resolution.issuerId==null
+            &&issuerEvidenceStatus!=null
+            &&issuerEvidenceStatus.startsWith("NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT;");
         String fileInfoStatus=exactTrackBoundIssuer?"EXACT_TRACK_BOUND_MATCH":
+            exactOriginalSourceWithoutFileInfo?"EXACT_SOURCE_TRACK_NO_FILEINFO":
             "TRACK_BOUND_ISSUER_ID_MISMATCH".equals(issuerEvidenceStatus)
                 ?"TRACK_BOUND_ISSUER_ID_MISMATCH":"NO_EXACT_TRACK_BOUND_ISSUER";
         String fileInfoId=exactTrackBoundIssuer?resolution.issuerId:null;
@@ -385,7 +396,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         archiveA1512CriticalEvent(candidateLine);
         Log.i(TAG,candidateLine);
         appendLocalDiagnosticEvent(candidateLine);
-        if(!exactTrackBoundIssuer) {
+        if(!exactTrackBoundIssuer&&!exactOriginalSourceWithoutFileInfo) {
             synchronized(A1_512_IDB_JOIN_LOCK) { a1_512IdbBindRejected++; }
             if("TRACK_BOUND_ISSUER_ID_MISMATCH".equals(fileInfoStatus)) {
                 synchronized(A1_512_ISSUER_CANDIDATE_LOCK) { a1_512IssuerKeyMismatches++; }
@@ -11822,7 +11833,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         A1530IdBSessionAudit.observeTrackShape(period,source,
             identity==null?-1L:identity.setterEpoch,
             identity==null?null:identity.track,identity==null?null:identity.album);
-        boolean exact="EXACT".equals(status);
+        boolean signedSourceNoFileInfo="EXACT_SOURCE_TRACK_ONLY".equals(status);
+        boolean exact="EXACT".equals(status)||signedSourceNoFileInfo;
         // A1-525 purely diagnostic, never used for ID-A, UI or audio.
         if(status!=null && status.startsWith(
                 "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_")) {
@@ -11878,7 +11890,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         // A1-544: Artist/title/album display metadata is supplementary.
         // Only a complete signed metadata contradiction blocks the core ID-B proof.
         boolean complete=exact
-            &&resolved!=null&&resolved.issuerEvidenceExact
+            &&resolved!=null&&(resolved.issuerEvidenceExact||signedSourceNoFileInfo)
             &&!"NONE".equals(publicId)
             &&!"SOURCE_TRACK_AND_SELECTED_OF6_METADATA_DISAGREE".equals(metadataStatus);
         if(complete) {
@@ -11934,8 +11946,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             +";track_artist="+artist
             +";track_album="+album
             +";proof="+(exact
-                ?("TRACK_BOUND_FILEINFO_ISSUER_EXACT_TRACK_REFERENCE".equals(resolved.setterIdSource)
-                    ?"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_TRACK_BOUND_SETTER_ID_MATCH"
+                ?(signedSourceNoFileInfo
+                    ?"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_SIGNED_ORIGINAL_ID_NO_FILEINFO"
                     :"EXACT_PERIOD_SOURCE_TRACK_CHILD_PREPARED_DATASOURCE_FILEINFO_ORIGINAL_SETTER_ID_MATCH")
                 :"NONE")
             +";observed_at_ms="+android.os.SystemClock.elapsedRealtime()
