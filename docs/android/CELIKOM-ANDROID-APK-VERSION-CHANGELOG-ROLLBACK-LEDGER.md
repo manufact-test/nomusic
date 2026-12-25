@@ -1,3 +1,14 @@
+## 26.12.2026 — A1-562: CELIKOM 100.35 / 24025663 PRIVATE APK ВЫДАН; ОЖИДАЕМ HONOR 50 TXT
+
+- PUBLIC STABLE **100.31 / 24025659** без изменений. PRIVATE **100.35 / 24025663** — UPDATE_EXISTING поверх 100.34; новый публичный релиз и OTA **НЕ создавались**.
+- Exact signed APK `CELIKOM-A1-497-24025663-UPDATE-CENTER-OWNER-CANDIDATE.apk`, 72,601,638 bytes, SHA-256 `ac6301293dd6f82ae68242592463314ad72e25cc3d51670ad10c0eb0333d2c53`; package `pro.celikom.yandex.nativeclonelab`; signed owner cert SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` (локально перепроверен). Direct sandbox APK выдан в текущем чате.
+- Product source `624654e73256f350c0e172380f2622d635c43d2a`; build source `b977e029791f0e2fb89da8d5d9e878c4c3673e72`; version-only CI gate correction `4e1aad4e35d67c06351c86c16436e0527e66fca7`.
+- [owner signed build 51862301546](https://github.com/manufact-test/nomusic/actions/runs/51862301546) SUCCESS, both jobs; artifact ID `17878990357`. Final source/JVM CI [51862529862](https://github.com/manufact-test/nomusic/actions/runs/51862529862) SUCCESS and [51862529948](https://github.com/manufact-test/nomusic/actions/runs/51862529948) SUCCESS. Old b977 source-only env failures superseded by latest green runs; no product-code change after APK.
+- A1-562 ID-B-only adds strict original signed Track + current live owner SLOT_B/Period/Source + actual DataSource double-snapshot proof without requiring setter/MediaItem, with dedicated A1-513 and A1-512 status, fail-closed on mismatches. ID-A and GOLDEN remain protected.
+- **Runtime NOT TESTED**. User to install without clearing data and supply a new HONOR 50 diagnostics TXT. Do NOT report first-song ID-B fixed until positive exact generation-1 source-read proof in TXT. Full handoff: `docs/android/CELIKOM-A1-562-10035-PRIVATE-SIGNED-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`.
+
+---
+
 ## 26.12.2026 — A1-562: АКТУАЛЬНОЕ ТЗ функционального ID-B first-read после успешной диагностики 100.34
 
 **Полная актуальная передача:** `docs/android/CELIKOM-A1-562-10034-FIRST-READ-IDB-FUNCTIONAL-FIX-TZ-HANDOFF-20261226.md`. Этот блок имеет приоритет над прежним A1-559/100.32. **Никакого публичного Android релиза этим documentation commit не создаётся.**
