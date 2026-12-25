@@ -393,7 +393,7 @@ def cleanup_legacy_owner_channel():
         directory(OWNER,0)
         for entry in list(OWNER.iterdir()):
             if (entry.name in ("CELIKOM-A1-owner-latest.apk","a1-owner.json") or
-                re.fullmatch(r"CELIKOM-A1-owner-[0-9]{8}-[a-f0-9]{64}\\.apk",entry.name)):
+                re.fullmatch(r"CELIKOM-A1-owner-[0-9]{8}-[a-f0-9]{64}\.apk",entry.name)):
                 file_info(entry,0)
                 entry.unlink()
                 removed_files+=1
