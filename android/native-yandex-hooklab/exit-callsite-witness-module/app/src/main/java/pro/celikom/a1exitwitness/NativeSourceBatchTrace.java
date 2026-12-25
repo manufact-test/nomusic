@@ -1224,26 +1224,6 @@ final class NativeSourceBatchTrace {
 
 
     /**
-     * A1-513 ID-B read-only variant. It validates the historical setter tuple
-     * and the already-recorded child/descriptor/album references without
-     * requiring the legacy publisher-ID target flag.
-     */
-    private static final class A1513IdbChildBindingLedger {
-        private static final java.util.WeakHashMap<Frame,String> BY_FRAME=
-            new java.util.WeakHashMap<>();
-        static synchronized void record(Frame frame,String binding) {
-            if(frame==null||binding==null)return;
-            String prior=BY_FRAME.get(frame);
-            BY_FRAME.put(frame,prior==null||"MISSING".equals(prior)||prior.equals(binding)
-                ?binding:"MIXED");
-        }
-        static synchronized String get(Frame frame) {
-            String binding=BY_FRAME.get(frame);
-            return binding==null?"MISSING":binding;
-        }
-    }
-
-    /**
      * A1-518 ID-B ONLY. The QAa constructor and selected child may carry
      * distinct tCa wrappers. The descriptor reference, NOT the constructor
      * wrapper, links the child to its Source. The distinct result is only a
