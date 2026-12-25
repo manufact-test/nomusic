@@ -819,7 +819,7 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "HONOR 50 A1-496 pending; batch endpoint needs Floki production deployment, otherwise conservative A1-492 fallback; audio cold delay not yet root-caused.",
+               "song_status_open_item": "HONOR 50 A1-556 ID-B exact signed Track-field/FileInfo issuer match pending; no device confirmation and no acoustic claim.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
