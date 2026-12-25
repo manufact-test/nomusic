@@ -101,6 +101,34 @@ jobs:
         with:
           node-version: '24'
       - uses: android-actions/setup-android@v4
+
+      - name: Download and verify the exact publisher-signed source XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-lspatch2-private"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-lspatch2-private" --clobber >/dev/null
+          xapk="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$xapk")" = 45961661
+          test "$(sha256sum "$xapk" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Generate the exact signed Track String-field accessor for ID-B compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          ci="android/native-yandex-hooklab/ci"
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          target="$src/PrivateFileInfoTrackIdSourceTarget.java"
+          xapk="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          rm -f "$target"
+          python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$target"
+          test -s "$target"
+          grep -Fq "AVAILABLE = true" "$target"
+          echo A1_556_SIGNED_TRACK_FIELD_TARGET_GENERATED_FOR_JVM_COMPILE
+
       - name: Rehearse exact main 100.30 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
@@ -164,6 +192,12 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeExoFactoryProductWitnessTest
+
+      - name: Remove ephemeral signed Track-field source after ID-B compile
+        if: always()
+        shell: bash
+        run: |
+          rm -f android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateFileInfoTrackIdSourceTarget.java
 
       - name: A1-530 comprehensive ID-B forensic ledger JVM (source-only, no APK)
         shell: bash
