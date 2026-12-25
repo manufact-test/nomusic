@@ -1106,7 +1106,20 @@ final class StageBAudioEvidence {
                 ||(identity.candidateId!=null&&!identity.creatorKey.equals(identity.candidateId))
                 ||(identity.setterId!=null&&!identity.creatorKey.equals(identity.setterId)))
             return false;
-        return "EXACT".equals(resolution.status)
+        boolean exactFileInfo="EXACT".equals(resolution.status)
+            &&resolution.issuerEvidenceExact
+            &&A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
+                resolution.issuerEvidenceStatus);
+        boolean exactSignedSourceWithoutFileInfo="EXACT_SOURCE_TRACK_ONLY".equals(resolution.status)
+            &&!resolution.issuerEvidenceExact
+            &&resolution.issuerId==null
+            &&resolution.issuerEvidenceStatus!=null
+            &&resolution.issuerEvidenceStatus.startsWith("NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT;")
+            &&("ORIGINAL_SOURCE_SETTER_ID".equals(resolution.setterIdSource)
+                ||"SIGNED_ORIGINAL_TRACK_ID_EXACT_SOURCE_GENERATION".equals(resolution.setterIdSource))
+            &&A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(
+                identity.track,identity.album).matches(identity.creatorKey,resolution.setterId);
+        return (exactFileInfo||exactSignedSourceWithoutFileInfo)
             &&resolution.period==period
             &&resolution.source==source
             &&resolution.track==identity.track
@@ -1119,14 +1132,12 @@ final class StageBAudioEvidence {
             &&resolution.descriptor!=null
             &&resolution.dataSource!=null
             &&resolution.creatorBornElapsedMs>=0L
-            &&isExactNumericTrackId(resolution.issuerId)
+            &&(exactFileInfo?isExactNumericTrackId(resolution.issuerId):resolution.issuerId==null)
             &&isExactNumericTrackId(resolution.setterId)
             &&identity.creatorKey.equals(resolution.setterId)
             &&("EXACT_SOURCE_SETTER".equals(resolution.sourceSetterFrameStatus)
                 ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(resolution.sourceSetterFrameStatus))
-            &&resolution.issuerEvidenceExact
-            &&A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
-                resolution.issuerEvidenceStatus);
+            &&(exactFileInfo||exactSignedSourceWithoutFileInfo);
     }
 
     synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
@@ -1376,6 +1387,8 @@ final class StageBAudioEvidence {
         // Public Track ID confirmation remains separate from the FileInfo API
         // key. If the original setter ID is absent, the creator key can stand
         // in only after the exact FileInfo field has been bound to this Track.
+        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
+            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
         String idbSetterId=setter.publisherTrackId;
         String idbSetterIdSource=idbSetterId!=null?"ORIGINAL_SOURCE_SETTER_ID":"NONE";
         if(idbSetterId==null) {
@@ -1390,10 +1403,30 @@ final class StageBAudioEvidence {
 
         A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
                 identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs);
-        if(r==null||!"EXACT".equals(r.status))
+        // FileInfo can be absent (notably first/current cached tracks). Allow
+        // original signed Track ID only when the exact renderer-selected graph
+        // already exists and there is no conflicting FileInfo observation.
+        boolean cleanMissingIssuer=r!=null
+            &&"NO_EXACT_ISSUER_EVIDENCE".equals(r.status)
+            &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(r.issuerStatus)
+            &&("NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID".equals(issuerBindStatus)
+                ||"ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE_OR_INVALID".equals(issuerBindStatus));
+        if(cleanMissingIssuer&&original.matches(identity.creatorKey,identity.creatorKey)
+                &&(setter.publisherTrackId==null||identity.creatorKey.equals(setter.publisherTrackId))) {
+            r=a1513IdbReadOnlyWitness.resolveWithOriginalSourceTrackFallback(
+                period,source,identity.track,identity.wrapper,identity.album,
+                selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs);
+        }
+        boolean originalTrackFallback=r!=null&&"EXACT_SOURCE_TRACK_ONLY".equals(r.status)
+                &&!r.issuerExact;
+        if(originalTrackFallback&&idbSetterId==null) {
+            idbSetterId=identity.creatorKey;
+            idbSetterIdSource="SIGNED_ORIGINAL_TRACK_ID_EXACT_SOURCE_GENERATION";
+        }
+        if(r==null||!("EXACT".equals(r.status)||originalTrackFallback))
             return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status,
                     idbSetterId,idbSetterIdSource,setter.status,r==null?"NOT_CONFIRMED":r.issuerStatus);
-        if(!r.issuerExact)
+        if(!r.issuerExact&&!originalTrackFallback)
             return idbMediaItemFailure("NO_EXACT_IDB_ISSUER_AFTER_REFERENCE_JOIN",
                     idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         if(r.child==null||r.prepared==null||r.child.albumOrToken!=setterAlbum||r.prepared.period!=period
@@ -1416,20 +1449,25 @@ final class StageBAudioEvidence {
         // child MediaItem, prepared DataSource, creator/setter generation and
         // FileInfo issuer argument. Nested Factory display metadata is not a gate.
         String chain="NOT_REQUIRED_FOR_IDB_CORE";
-        A1530IdBSessionAudit.SignedOriginalTrackMetadata original=
-            A1530IdBSessionAudit.exactSignedOriginalTrackMetadata(identity.track,identity.album);
         if(idbSetterId==null)
             return idbMediaItemFailure("IDB_SETTER_ID_UNAVAILABLE_NO_EXACT_TRACK_BOUND_ISSUER",
                     null,idbSetterIdSource,setter.status,r.issuerStatus);
         if(!identity.creatorKey.equals(idbSetterId))
             return idbMediaItemFailure("IDB_SETTER_ID_DOES_NOT_MATCH_CREATOR_KEY",
                     idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
-        if(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(r,identity.creatorKey,idbSetterId,original.id))
+        boolean publicIdExact=originalTrackFallback
+                ?A1513IdBReadOnlyWitness.confirmsOriginalTrackIdWithoutFileInfo(
+                    r,identity.creatorKey,original.id)
+                :A1513IdBReadOnlyWitness.confirmsPublicTrackId(
+                    r,identity.creatorKey,idbSetterId,original.id);
+        if(!publicIdExact)
             return idbMediaItemFailure("ORIGINAL_SELECTED_TRACK_ID_DOES_NOT_MATCH_CREATOR_SETTER",
                     idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
-        return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
+        return new A1513IdBMediaItemIdentity(originalTrackFallback?"EXACT_SOURCE_TRACK_ONLY":"EXACT",
+            period,source,identity.track,identity.wrapper,identity.album,
             selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,null,null,null,
-            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,fileInfoIssuerId,idbSetterId,idbSetterIdSource,
+            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,
+            originalTrackFallback?null:fileInfoIssuerId,idbSetterId,idbSetterIdSource,
             setter.status,r.issuerExact,r.producerExact,
             r.issuerStatus+";TRACK_FIELD_BIND="+issuerBindStatus,r.producerStatus,chain);
     }
