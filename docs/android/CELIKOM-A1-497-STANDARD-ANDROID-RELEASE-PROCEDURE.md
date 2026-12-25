@@ -1,16 +1,15 @@
 # CELIKOM A1-497 — единая процедура выпуска Android Stable
 
-**Последний подтверждённый публичный выпуск: CELIKOM 100.27 / versionCode 24025655 — 25.12.2026.** APK SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`, размер **72 585 254 байта**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build source commit `1cee1ea8817d4715f58c7b3b6e196602671ed43a`; source/JVM [51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878); owner-signed build [51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940); independent exact APK verification [51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887); isolated Floki CI stage [51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391); protected owner approval [51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626); final Floki root promotion and public HTTPS APK/feed verification [51757838058](https://github.com/manufact-test/nomusic/actions/runs/51757838058) — ВСЁ SUCCESS.
+**Последний подтверждённый публичный выпуск: CELIKOM 100.28 / versionCode 24025656 — 25.12.2026.** APK SHA-256 `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`, размер **72 589 350 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build source commit `af692b4608e2bc54f64c51e8eb8769c6d1061107`; source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033), Android diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489), owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), independent exact APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547), protected owner approval [51772397475](https://github.com/manufact-test/nomusic/actions/runs/51772397475), final Floki root promotion and public HTTPS APK/feed verification [51774621049](https://github.com/manufact-test/nomusic/actions/runs/51774621049) — ВСЁ SUCCESS.
 
-## Текущий статус после публикации 100.27
+## Текущий статус после публикации 100.28
 
-- PUBLIC STABLE — **100.27 / 24025655**. Публичный feed и generic APK проверены по HTTPS с точным SHA/size; root promotion завершилась SUCCESS.
-- **HONOR 50:** владелец подтвердил, что 100.27 установилась на устройство через штатное обновление. Это подтверждает только установку. Свежего TXT с `WINDOW_BUILD_VERSION=V24025655` ещё нет; runtime-поведение и ID-B correctness пока не подтверждены.
-- Следующий этап — ждать TXT и провести только read-only анализ A1-547. Не просить повторную установку, не устанавливать APK вручную, не удалять приложение и не очищать данные.
-- До анализа диагностики и отдельного разрешения владельца не менять код, не коммитить product code, не собирать APK, не повышать versionCode и не запускать новый релиз.
-- Owner approval и root publication для 100.27 уже успешно завершены. Не повторять approval, build или root promotion для этой же версии.
-- A1-547 остаётся независимым read-only ID-B диагностическим путём. Равенство `Track.default == creatorKey == setterId` обязательно; неполная/конфликтующая цепочка остаётся rejected/incomplete.
-- Не заявлять `idb_complete=YES`, точность ID-B или runtime QA до анализа свежего файла и реальной корреляции треков.
+- PUBLIC STABLE — **100.28 / 24025656**. Public feed, immutable APK and generic Stable APK were verified over HTTPS against exact size/SHA. Root promotion completed SUCCESS; no rebuild/re-sign after approval.
+- **HONOR 50:** installation of 100.28 is not yet confirmed. The next step is normal in-app OTA through CELIKOM → «Обновления». Do not manually install the Actions artifact, uninstall or clear data.
+- After installation, wait for a fresh TXT with `WINDOW_BUILD_VERSION=V24025656`; then perform read-only A1-548 ID-B / MediaSession continuity analysis. Do not claim ID-B acceptance before exact same-Track evidence and manual song correlation.
+- Owner approval and root publication for 100.28 are already complete. Do not repeat approval, build, exact verification or root promotion.
+- A1-548 remains a diagnostic-only ID-B proof path. Strict same-Track issuer evidence is required; incomplete/conflicting evidence stays rejected/incomplete.
+- Root publisher EXIT cleanup starts `celikom-android-a1-497.timer`. Remote read-only audit workflow [51775188962](https://github.com/manufact-test/nomusic/actions/runs/51775188962) reports SUCCESS, but the connected view did not expose its job output; do not claim a separately observed `timer=active` state without direct evidence.
 
 ## Главный принцип и правила main/merge
 
