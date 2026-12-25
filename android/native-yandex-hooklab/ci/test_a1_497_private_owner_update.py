@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A1-497: single user-facing stable update channel; private APKs manually installed."""
+"""A1-497: one user-facing Stable OTA channel; signed build artifacts stay inside the release pipeline."""
 import json
 from pathlib import Path
 import re
