@@ -1,5 +1,5 @@
 # A1-561: diagnostic-only first positive Exo read probes Start/Stop current Source/Period + exact DataSource lineage. No ID-B admission or audio change.
-# A1-561 owner-only signed diagnostic candidate on top of A1-560. No public release.
+# A1-561 owner-only signed diagnostic candidate on top of A1-560. A1-495 frozen audio test passes after diagnostic-only isolation. No public release.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-561 validates A1-513's exact same-read resolution for the renderer-selected derived child; original parent remains distinct; same-Track issuer checks remain; ID-A, statuses and audio frozen.
