@@ -81,6 +81,8 @@ class A1ReleaseTests(unittest.TestCase):
         self.assertIn('elif code==a["version_code"]:',source)
         self.assertIn('A1_497_FUTURE_UNAPPROVED_SPOOL_IGNORED',source)
         self.assertNotIn("SPOOL_TOO_MANY",source)
+        cleanup=source.split("def remove_stale_spool",1)[1].split("def main",1)[0]
+        self.assertNotIn("validate(m,proof)",cleanup)
 
     def test_legacy_package_never_accepted(self):
         m,p=fixture();m["packageName"]="pro.celikom.nativeprobe"
