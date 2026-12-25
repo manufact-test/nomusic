@@ -87,7 +87,6 @@ def verify_environment(token):
         safe_rules.append({"type":rule.get("type"),
                            "prevent_self_review":rule.get("prevent_self_review"),
                            "reviewers":reviewers})
-    branch=api(f"/repos/{REPO}/branches/{SOURCE_BRANCH}",token)
     branch_policies=[{"name":item.get("name"),"type":item.get("type")}
                      for item in env.get("deployment_branch_policies",[])]
     branch_policy_error=None
@@ -99,8 +98,7 @@ def verify_environment(token):
         "deployment_branch_policy":env.get("deployment_branch_policy"),
         "deployment_branch_policies":branch_policies,
         "deployment_branch_policy_read_error":branch_policy_error,
-        "protection_rules":safe_rules,
-        "main_branch_protected":branch.get("protected")
+        "protection_rules":safe_rules
     },sort_keys=True))
     check(approved,"REQUIRED_OWNER_REVIEWER_MISSING")
     return env
