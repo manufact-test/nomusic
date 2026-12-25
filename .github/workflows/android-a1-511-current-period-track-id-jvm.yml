@@ -197,26 +197,6 @@ jobs:
             :app:compileDebugJavaWithJavac --no-daemon --no-build-cache
           test -f android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/pro/celikom/a1exitwitness/ExitCallsiteWitness.class
 
-      - name: Remove ephemeral private target source files
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
-          rm -f \
-            "$src/PrivateTcaTrackCreatorTarget.java" \
-            "$src/PrivateNativeQueueSlotTarget.java" \
-            "$src/PrivateNativeActivePeriodTarget.java" \
-            "$src/PrivateNativePlayerPeriodTarget.java" \
-            "$src/PrivateNativeCurrentMediaItemTarget.java" \
-            "$src/PrivateOriginalChildSourceTarget.java" \
-            "$src/PrivateMediaItemSessionProducerTarget.java" \
-            "$src/PrivateA1480CacheKeyFactoryTarget.java" \
-            "$src/PrivateFileInfoTrackIdSourceTarget.java"
-          for target in "$src/PrivateTcaTrackCreatorTarget.java" "$src/PrivateNativeQueueSlotTarget.java" "$src/PrivateNativeActivePeriodTarget.java" "$src/PrivateNativePlayerPeriodTarget.java" "$src/PrivateNativeCurrentMediaItemTarget.java" "$src/PrivateOriginalChildSourceTarget.java" "$src/PrivateMediaItemSessionProducerTarget.java" "$src/PrivateA1480CacheKeyFactoryTarget.java" "$src/PrivateFileInfoTrackIdSourceTarget.java"; do
-            test ! -e "$target"
-          done
-
       - name: Compile and run pure-Java regression suites
         shell: bash
         run: |
@@ -241,6 +221,26 @@ jobs:
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1513IdBReadOnlyWitnessTest
           java -cp "$out:$android_jar" pro.celikom.a1exitwitness.A1530IdBSessionAuditTest
+
+      - name: Remove ephemeral private target source files
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
+          rm -f \
+            "$src/PrivateTcaTrackCreatorTarget.java" \
+            "$src/PrivateNativeQueueSlotTarget.java" \
+            "$src/PrivateNativeActivePeriodTarget.java" \
+            "$src/PrivateNativePlayerPeriodTarget.java" \
+            "$src/PrivateNativeCurrentMediaItemTarget.java" \
+            "$src/PrivateOriginalChildSourceTarget.java" \
+            "$src/PrivateMediaItemSessionProducerTarget.java" \
+            "$src/PrivateA1480CacheKeyFactoryTarget.java" \
+            "$src/PrivateFileInfoTrackIdSourceTarget.java"
+          for target in "$src/PrivateTcaTrackCreatorTarget.java" "$src/PrivateNativeQueueSlotTarget.java" "$src/PrivateNativeActivePeriodTarget.java" "$src/PrivateNativePlayerPeriodTarget.java" "$src/PrivateNativeCurrentMediaItemTarget.java" "$src/PrivateOriginalChildSourceTarget.java" "$src/PrivateMediaItemSessionProducerTarget.java" "$src/PrivateA1480CacheKeyFactoryTarget.java" "$src/PrivateFileInfoTrackIdSourceTarget.java"; do
+            test ! -e "$target"
+          done
 
       - name: Verify protected ID-A, status, admin and audio files are untouched
         shell: bash
