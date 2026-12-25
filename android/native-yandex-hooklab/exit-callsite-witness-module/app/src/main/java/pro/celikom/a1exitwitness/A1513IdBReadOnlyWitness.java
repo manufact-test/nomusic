@@ -90,9 +90,11 @@ final class A1513IdBReadOnlyWitness {
    }
    if(!unscoped)return "NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID";
    String status=recordIssuerEvidenceInternal(id,at,exactTrack);
-   return "ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(status)
-       ||"ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(status)
-       ?status:"ISSUER_TRACK_FIELD_BIND_"+status;
+   if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(status))
+    return "ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT";
+   if("ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(status))
+    return "ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT";
+   return "ISSUER_TRACK_FIELD_BIND_"+status;
   }
   private String recordIssuerEvidenceInternal(String id,long at,Object exactTrack){
    if(!numeric(id)||at<0)return "ISSUER_EVIDENCE_INVALID";
