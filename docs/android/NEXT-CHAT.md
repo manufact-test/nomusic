@@ -1,16 +1,19 @@
-# CURRENT HANDOFF — A1-549 100.29 private candidate ready; waiting owner decision (2026-12-25)
+# CURRENT HANDOFF — A1-549 100.29 PUBLIC STABLE; HONOR 50 OTA ACCEPTANCE PENDING (2026-12-25)
 
 **Read first:** `docs/android/CELIKOM-A1-549-IDB-CHILD-BEFORE-FLOW-SOURCE-FIX-20261225.md`
 
-- **Product source commit used by the APK:** `b08750b9fc09c3b93da5795b337fcb9ff40041cb`. Later main commits only updated release selectors, workflow diagnostics and handoff documentation; no product source changed after this candidate build.
-- **Source fix:** A1-549 child-before-Flow ID-B provisional binding is committed. It is ID-B-only; selected-Period live creator/Flow, exact issuer and object-identity checks remain fail-closed.
-- **Private candidate ready:** CELIKOM **100.29 / versionCode 24025657**, `UPDATE_EXISTING`. APK 72,593,446 bytes; SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`; persistent owner signer unchanged.
-- **Release-chain checks:** source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810), owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI stage [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
-- **Public Stable remains 100.28 / 24025656.** Protected owner approval request [51786300520](https://github.com/manufact-test/nomusic/actions/runs/51786300520) passed preflight and is waiting for `Review deployments → Approve and deploy`. No approval, root publication or public feed change has occurred. 100.29 is not installed on HONOR 50 and is not available in Update Center.
-- Candidate README prohibits manual APK installation. For a real in-app OTA test, the owner must approve the protected public promotion; until then leave the candidate private.
-- **Latest 100.28 diagnostic:** 18 ID-B callback attempts were not 18 failed tracks. One attempt had a selected MediaItem and stopped at missing exact Child birth; the other 17 had no selected MediaItem. The possible stale-ID correlation remains unresolved: `79071659` was logged with snapshot 19 / «Наступит ночь», while `89382845` was logged with snapshot 20 / «Лампочки». Do not relax exact issuer/creator/setter ID equality.
-- **Next step:** owner reviews [protected approval run 51786300520](https://github.com/manufact-test/nomusic/actions/runs/51786300520) and chooses `Review deployments → Approve and deploy` only if public 100.29 is approved. After that, continue root promotion without rebuilding this candidate. If not approved, leave 100.28 public.
-- **Never touch:** `StageBAudioEvidence.java`, ID-A, audio/decoder/playback core, Windows, Extension, Android UI/API, or unrelated Update Center behavior.
+- **PUBLIC STABLE:** CELIKOM **100.29 / versionCode 24025657**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- **Exact APK:** 72,593,446 bytes; SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Product source:** A1-549 source fix `015cd68976155868d8d33c5d07a8467984409604`; exact candidate build source `b08750b9fc09c3b93da5795b337fcb9ff40041cb`. The fix is ID-B-only; exact selected-Period creator/Flow, issuer and object-identity checks remain fail-closed.
+- **Release chain — SUCCESS:** source-only [51783857810](https://github.com/manufact-test/nomusic/actions/runs/51783857810), owner-signed build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent APK verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482), owner approval [51786300520](https://github.com/manufact-test/nomusic/actions/runs/51786300520), exact no-rebuild root publication [51787259654](https://github.com/manufact-test/nomusic/actions/runs/51787259654), remote Floki cleanup/timer audit [51787568622](https://github.com/manufact-test/nomusic/actions/runs/51787568622), independent public manifest + both APK routes SHA/size audit [51787560218](https://github.com/manufact-test/nomusic/actions/runs/51787560218).
+- **Public URLs:** [OTA manifest](https://celikom.com/updates/android/a1-stable.json), [Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), [immutable 100.29 APK](https://celikom.com/releases/android/a1/24025657-37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4.apk).
+- **Floki post-release state:** exact root-origin private receipt is present and HTTPS-verified; the 100.29 intake folder is absent; `celikom-android-a1-497.timer` is active. Three retired historical spool folders (24025622–24025624) remain intentionally untouched; they are not the 100.29 pending candidate.
+- **HONOR 50:** installation of 100.29 is **not yet confirmed**. Update only through CELIKOM → Обновления → Проверить обновления → Скачать и установить. Do not manually install the APK, uninstall or clear data. After installation, send a fresh diagnostic TXT containing `WINDOW_BUILD_VERSION=V24025657`.
+- **Next step:** real-device runtime verification of A1-549 ID-B. Do not rebuild, re-sign, request another approval or repeat root publication for 100.29.
+- **Never touch:** ID-A, song identity/substitution/actions/statuses/buttons, Playback/Start/Stop/My Wave, ExoPlayer/Media3/decoder/audio core, `StageBAudioEvidence.java`, Windows, Extension, backend/API/admin, unrelated Update Center/OTA, signing keys/Floki infrastructure, or A1-514. No ID-B integration into ID-A/UI/actions/statuses.
+
+The historical entries below are retained for context; this block is the sole current handoff.
+
 
 ---
 
