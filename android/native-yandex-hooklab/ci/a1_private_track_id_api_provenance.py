@@ -341,8 +341,8 @@ def inspect_one_upstream_hop(splits, next_hops, include_track_field_targets=Fals
                                     and TRACK in audit.parse_types(method[2])
                                     and category in ("DIRECT_TRACK_STRING_FIELD","EXACT_FORMAL_TRACK_STRING_FIELD")
                                     and isinstance(detail,tuple)):
-                                if category=="EXACT_FORMAL_TRACK_STRING_FIELD" and len(detail)==4
-                                        and detail[0]=="SIGNED_TRACK_FIELD_REF":
+                                if (category=="EXACT_FORMAL_TRACK_STRING_FIELD" and len(detail)==4
+                                        and detail[0]=="SIGNED_TRACK_FIELD_REF"):
                                     field_ref=(detail[1],detail[2],detail[3])
                                     if field_ref[0]==TRACK and field_ref[2]=="Ljava/lang/String;":
                                         track_field_targets.add(field_ref)
