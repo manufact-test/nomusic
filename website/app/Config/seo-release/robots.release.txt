@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /downloads/
+Disallow: /*?demo_audio=
+Disallow: /*?v10_popup=
+Sitemap: https://celikom.com/sitemap.xml

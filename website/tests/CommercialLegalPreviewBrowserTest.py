@@ -27,6 +27,14 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(base/"pub
             page=browser.new_page(viewport={"width":width,"height":900})
             page.goto(f"http://127.0.0.1:{server.server_port}/admin/?view=preview")
             assert page.locator(".celikom-legal-footer a").count()==7
+            assert page.locator("#subscription .celikom-sub-card").count()==3
+            assert page.locator("#subscription").get_by_text("$2,99",exact=True).is_visible()
+            assert page.locator("#install .install-card").count()==3
+            assert page.locator("#install a[href='/downloads/windows/CELIKOM-Windows-stable.exe']").count()==1
+            assert page.locator("#install").get_by_text("Ссылка после публикации",exact=True).is_visible()
+            assert page.locator("#subscription a[href='#install']").count()==1
+            # All internal fragment destinations are real, without following download/payment links.
+            assert page.evaluate("""() => [...document.querySelectorAll('a[href^="#"]')].every(a => a.getAttribute('href') === '#' || !!document.getElementById(a.getAttribute('href').slice(1)))""")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),f"footer overflow {width}"
             page.locator('.celikom-legal-footer a[href$="doc=privacy"]').click()
             for key in keys:

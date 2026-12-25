@@ -24,6 +24,12 @@ $pay=CommercialLegalPreview::page('payment');
 foreach(['Автоматизированные возвраты','Оплата пока закрыта','предотвращать повторные выплаты','/paysupport'] as $phrase)
     if(!str_contains($pay,$phrase))throw new RuntimeException('Refund draft lost required guard');
 foreach([null,[], '../privacy','unknown'] as $id)if(CommercialLegalPreview::allowed($id))throw new RuntimeException('Unknown page accepted');
+foreach(['id="subscription"','id="subscription-title"','$2,99','72 часа','до 20%','50%','Ссылка после публикации','Оплата пока закрыта','celikom-install-three'] as $required)
+    if(!str_contains($html,$required))throw new RuntimeException('Commercial presentation missing: '.$required);
+if(substr_count($html,'/downloads/windows/CELIKOM-Windows-stable.exe')!==substr_count($before,'/downloads/windows/CELIKOM-Windows-stable.exe')||
+   substr_count($html,'/downloads/android/CELIKOM-Android-stable.apk')!==substr_count($before,'/downloads/android/CELIKOM-Android-stable.apk')||
+   str_contains($html,'/downloads/android/a1-owner/latest.apk')||str_contains($html,'href="https://chromewebstore.google.com/')||
+   str_contains($html,'href="https://t.me/CELIKOM'))throw new RuntimeException('Unapproved download or payment link');
 if(substr_count($html,'class="faq-item"')!==37||!str_contains($html,'/downloads/windows/CELIKOM-Windows-stable.exe')||
    !str_contains($html,'owner-sound-player.js?v=511')||str_contains($before,'celikom-legal-footer'))
     throw new RuntimeException('Existing page changed');
