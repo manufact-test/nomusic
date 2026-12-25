@@ -127,6 +127,14 @@ final class A1513IdBReadOnlyWitness {
   producers.add(new ProducerItem(item,ownerEpoch,callSequence));producerSeen++;return "PRODUCER_ITEM_STORED";
  }
  synchronized Resolution resolve(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
+  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,false);
+ }
+ // A1-560: exact selected graph may be provable when FileInfo is never called.
+ // Caller must independently match the signed original public Track ID.
+ synchronized Resolution resolveWithOriginalSourceTrackFallback(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born){
+  return resolveSourceTrackGraph(period,source,track,wrapper,album,selected,epoch,id,born,true);
+ }
+ private synchronized Resolution resolveSourceTrackGraph(Object period,Object source,Object track,Object wrapper,Object album,Object selected,long epoch,String id,long born,boolean allowMissingFileInfo){
   if(period==null||source==null||track==null||wrapper==null||album==null||selected==null||epoch<0||!numeric(id)||born<0)return result("IDB_JOIN_INPUT_INCOMPLETE",null,null,false,false,"ISSUER_INPUT_INCOMPLETE","PRODUCER_NOT_CHECKED");
   pruneChildren();ChildBirth child=null;int sourceEpochMatches=0;
   for(ChildBirth b:children)if(b.source.get()==source&&b.track.get()==track&&b.wrapper.get()==wrapper&&b.setterEpoch==epoch){
@@ -139,7 +147,14 @@ final class A1513IdBReadOnlyWitness {
   if(prepared==null)return result(periodMatches>0?"PREPARED_PERIOD_REFERENCE_AMBIGUOUS":"NO_EXACT_PREPARED_PERIOD",new ChildBirthSnapshot(child),null,false,false,"ISSUER_NOT_CHECKED","PRODUCER_NOT_CHECKED");
   String is=issuerStatus(id,track);boolean issuer=is.startsWith("EXACT_FILEINFO_API_ARGUMENT"),producer=hasProducer(selected);
   String ps=producer?"EXACT_MEDIAITEM_PRODUCER_FRAME":"MEDIAITEM_PRODUCER_FRAME_NOT_OBSERVED";
-  if(!issuer)return result("NO_EXACT_ISSUER_EVIDENCE",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
+  if(!issuer) {
+   // Mismatched, unscoped, ambiguous or saturated evidence must still reject.
+   if(allowMissingFileInfo&&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(is))
+    return result("EXACT_SOURCE_TRACK_ONLY",new ChildBirthSnapshot(child),
+        new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
+   return result("NO_EXACT_ISSUER_EVIDENCE",new ChildBirthSnapshot(child),
+       new PreparedPeriodSnapshot(prepared),false,producer,is,ps);
+  }
   return result("EXACT",new ChildBirthSnapshot(child),new PreparedPeriodSnapshot(prepared),true,producer,is,ps);
  }
  synchronized String summary(){pruneChildren();prunePeriods();pruneProducers();return "child_births_observed="+childSeen+";child_births_retained="+children.size()+";prepared_periods_observed="+periodSeen+";prepared_periods_retained="+periods.size()+";issuer_evidence_observed="+issuerSeen+";issuer_evidence_retained="+issuers.size()+";issuer_track_bound_observed="+issuerTrackBoundSeen+";issuer_unscoped_observed="+issuerUnscopedSeen+";issuer_unscoped_rejected="+issuerUnscopedRejected+";issuer_track_conflicts="+issuerTrackConflicts+";producer_items_observed="+producerSeen+";producer_items_retained="+producers.size()+";conflicts="+conflicts+";child_birth_saturated="+childFull+";prepared_period_saturated="+periodFull+";issuer_evidence_saturated="+issuerFull+";producer_items_saturated="+producerFull;}
@@ -171,13 +186,22 @@ final class A1513IdBReadOnlyWitness {
   */
  static boolean confirmsPublicTrackId(Resolution r,String creatorKey,String setterId,String originalTrackId){
   return r!=null&&"EXACT".equals(r.status)&&r.issuerExact
-      &&r.child!=null&&r.child.child!=null&&r.child.parentItem!=null
+      &&completeReferenceGraph(r)
+      &&numeric(creatorKey)&&creatorKey.equals(setterId)&&creatorKey.equals(originalTrackId);
+ }
+ // This proves original song identity, not a fictional FileInfo request.
+ static boolean confirmsOriginalTrackIdWithoutFileInfo(Resolution r,String creatorKey,String originalTrackId){
+  return r!=null&&"EXACT_SOURCE_TRACK_ONLY".equals(r.status)&&!r.issuerExact
+      &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(r.issuerStatus)
+      &&completeReferenceGraph(r)&&numeric(creatorKey)&&creatorKey.equals(originalTrackId);
+ }
+ private static boolean completeReferenceGraph(Resolution r){
+  return r!=null&&r.child!=null&&r.child.child!=null&&r.child.parentItem!=null
       &&r.child.derivedItem!=null&&r.child.descriptor!=null&&r.child.factory!=null
       &&r.child.source!=null&&r.child.track!=null&&r.child.wrapper!=null
       &&r.child.albumOrToken!=null
       &&r.prepared!=null&&r.prepared.period!=null&&r.prepared.source!=null
-      &&r.prepared.track!=null&&r.prepared.album!=null&&r.prepared.dataSource!=null
-      &&numeric(creatorKey)&&creatorKey.equals(setterId)&&creatorKey.equals(originalTrackId);
+      &&r.prepared.track!=null&&r.prepared.album!=null&&r.prepared.dataSource!=null;
  }
  private void pruneChildren(){for(int i=children.size()-1;i>=0;i--){ChildBirth b=children.get(i);if(b.child.get()==null||b.parentItem.get()==null||b.derivedItem.get()==null||b.descriptor.get()==null||b.factory.get()==null||b.source.get()==null||b.track.get()==null||b.wrapper.get()==null||b.albumOrToken.get()==null)children.remove(i);}}
  private void prunePeriods(){for(int i=periods.size()-1;i>=0;i--){PreparedPeriod p=periods.get(i);if(p.period.get()==null||p.source.get()==null||p.track.get()==null||p.album.get()==null||p.dataSource.get()==null)periods.remove(i);}}
