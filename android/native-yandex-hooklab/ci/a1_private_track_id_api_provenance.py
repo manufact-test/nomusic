@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Bounded signed-2025 track-ID API provenance probe. Read only.
 
-Locate publisher-annotated trackId request parameters (not a guessed Track field)
-and count same-method original Track-typed origins. Does NOT equate a caller's
-Track to the current SLOT_B or prove edition/queue generation. No values,
-private field names, user data, URLs or signed binaries exported.
+Locate publisher-annotated trackId request parameters and, only when one exact
+Track String field is traced through the signed source creator path, generate a
+temporary read-only accessor. Runtime admission still requires that this field
+be read from the exact selected source Track object and equal the observed API
+argument. No values, private field names, user data, URLs or signed binaries
+are exported.
 """
 from __future__ import annotations
 import argparse
@@ -337,16 +339,20 @@ def inspect_one_upstream_hop(splits, next_hops, include_track_field_targets=Fals
                             if (include_track_field_targets
                                     and owner_role=="SOURCE_TRACK_CREATOR"
                                     and TRACK in audit.parse_types(method[2])
-                                    and category=="DIRECT_TRACK_STRING_FIELD"
-                                    and isinstance(detail,tuple) and len(detail)==4
-                                    and isinstance(detail[2],int)
-                                    and 0<=detail[2]<len(ins)):
-                                field_instruction=ins[detail[2]]
-                                field_words=field_instruction[2]
-                                if field_instruction[1] in (0x52,0x53,0x54):
-                                    field_ref=audit.field_id(dex,field_words[1])
+                                    and category in ("DIRECT_TRACK_STRING_FIELD","EXACT_FORMAL_TRACK_STRING_FIELD")
+                                    and isinstance(detail,tuple)):
+                                if category=="EXACT_FORMAL_TRACK_STRING_FIELD" and len(detail)==4
+                                        and detail[0]=="SIGNED_TRACK_FIELD_REF":
+                                    field_ref=(detail[1],detail[2],detail[3])
                                     if field_ref[0]==TRACK and field_ref[2]=="Ljava/lang/String;":
                                         track_field_targets.add(field_ref)
+                                elif len(detail)==4 and isinstance(detail[2],int) and 0<=detail[2]<len(ins):
+                                    field_instruction=ins[detail[2]]
+                                    field_words=field_instruction[2]
+                                    if field_instruction[1] in (0x52,0x53,0x54):
+                                        field_ref=audit.field_id(dex,field_words[1])
+                                        if field_ref[0]==TRACK and field_ref[2]=="Ljava/lang/String;":
+                                            track_field_targets.add(field_ref)
                             if len(results) > 48:
                                 raise ValueError("UPSTREAM_TRACK_ID_CALLSITE_LIMIT")
     return (results,track_field_targets) if include_track_field_targets else results
