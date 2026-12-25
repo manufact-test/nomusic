@@ -1,4 +1,4 @@
-name: CELIKOM A1-549 ID-B child-before-Flow source-only checks (no APK)
+name: CELIKOM A1-556 signed Track-field ID-B source-only checks (no APK)
 on:
   push:
     branches:
@@ -41,6 +41,8 @@ on:
       - '.github/workflows/android-a1-497-owner-private.yml'
       - 'android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_track_id_api_provenance.py'
   pull_request:
     branches: [main]
     paths:
@@ -102,7 +104,7 @@ jobs:
       - name: Rehearse exact main 100.29 prebuild gate (no APK)
         env:
           CELIKOM_A1_EXPECTED_BRANCH: main
-          CELIKOM_A1_SOURCE_VERSION_CODE: '24025657'
+          CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'
           CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
         run: python3 android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py
       - name: Run source contracts and JVM regressions (no APK)
@@ -118,6 +120,8 @@ jobs:
           python3 -m unittest discover -s "$ci" -p test_a1_495_status.py -v
           python3 -m unittest discover -s "$ci" -p test_a1_495_status_trace_contract.py -v
           python3 -m unittest discover -s "$ci" -p test_a1_497_private_owner_update.py -v
+          python3 -B -m py_compile "$ci/a1_private_track_id_api_provenance.py"
+          python3 -B -m unittest discover -s "$ci" -p test_a1_private_track_id_api_provenance.py -v
           python3 -m unittest discover -s "$ci" -p test_a1_498_ota_diagnostics.py -v
           python3 -B "$ci/test_a1_405_http_js_integration.py"
           mkdir -p "$RUNNER_TEMP/a1-497-owner-check" "$RUNNER_TEMP/a1-502-public-id-jvm"
