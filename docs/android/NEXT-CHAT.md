@@ -30,7 +30,7 @@
 
 ## ИСТОРИЧЕСКАЯ ЗАПИСЬ — A1-546: CELIKOM 100.26 PUBLIC STABLE; SUPERSEDED BY 100.27
 
-- **Текущий PUBLIC STABLE:** CELIKOM **100.26 / versionCode 24025654**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`. APK 72 581 158 байт; SHA-256 `1fd79bc3bee9645d9c5ca89da104b848d4a7986f4f0a2291d8e680ea73385ce7`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **PUBLIC STABLE на момент этой исторической записи:** CELIKOM **100.26 / versionCode 24025654**, package `pro.celikom.yandex.nativeclonelab`, `UPDATE_EXISTING`. APK 72 581 158 байт; SHA-256 `1fd79bc3bee9645d9c5ca89da104b848d4a7986f4f0a2291d8e680ea73385ce7`; owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 - **Подтверждённая цепочка:** source/JVM [51679810909](https://github.com/manufact-test/nomusic/actions/runs/51679810909), owner build [51679810878](https://github.com/manufact-test/nomusic/actions/runs/51679810878), exact independent verify [51680958405](https://github.com/manufact-test/nomusic/actions/runs/51680958405), owner approval [51681668065](https://github.com/manufact-test/nomusic/actions/runs/51681668065), final Floki root publication + public HTTPS verification [51682392681](https://github.com/manufact-test/nomusic/actions/runs/51682392681) — **ВСЕ SUCCESS**. Rebuild/re-sign after approval не было.
 - Stable feed: https://celikom.com/updates/android/a1-stable.json; generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk.
 - **Телефон ещё не подтверждён:** владелец не сообщал об установке 100.26 на HONOR 50. Следующая задача — штатный OTA через CELIKOM → Обновления → Проверить обновления → Скачать и установить, затем свежий TXT с `WINDOW_BUILD_VERSION=V24025654`.
