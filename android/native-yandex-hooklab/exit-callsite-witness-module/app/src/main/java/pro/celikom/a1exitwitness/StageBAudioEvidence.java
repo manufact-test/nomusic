@@ -1205,33 +1205,25 @@ final class StageBAudioEvidence {
         String id=(String)rawId;
         long at=issuerClock.getAsLong();
         if(!isExactNumericTrackId(id)) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
-        ArrayList<Object> exactTracks=new ArrayList<>();
+        int matchingCreatorBirths=0;
         for(WrapperBirth birth:wrapperBirths) {
-            if(birth==null || birth.conflicted || !birth.creatorOwnerAtBirth
-                    || (birth.scopeAtBirth!=12 && birth.scopeAtBirth!=14)
-                    || !id.equals(birth.originalConstructorKey)
-                    || birth.creatorTrack==null || birth.observedTrack==null || birth.albumAtBirth==null) continue;
-            Object track=birth.creatorTrack.get();
-            Object observed=birth.observedTrack.get();
-            Object album=birth.albumAtBirth.get();
-            if(track==null || observed!=track || album==null) continue;
-            boolean duplicate=false;
-            for(Object seen:exactTracks) if(seen==track) { duplicate=true; break; }
-            if(!duplicate) exactTracks.add(track);
+            if(birth!=null&&!birth.conflicted&&birth.creatorOwnerAtBirth
+                    &&(birth.scopeAtBirth==12||birth.scopeAtBirth==14)
+                    &&id.equals(birth.originalConstructorKey)) matchingCreatorBirths++;
         }
-        if(exactTracks.isEmpty()) return a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
-        int stored=0;
-        String conflict=null;
-        for(Object exactTrack:exactTracks) {
-            String result=a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at,exactTrack);
-            if("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(result)
-                    || "ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(result)) stored++;
-            else if(result.startsWith("ISSUER_EVIDENCE_CONFLICT")
-                    || result.startsWith("ISSUER_EVIDENCE_TRACK_REFERENCE_CONFLICT")) conflict=result;
-        }
-        if(conflict!=null) return conflict;
-        return stored>0 ? "ISSUER_EVIDENCE_STORED_TRACK_BOUND_"+stored
-                : "ISSUER_EVIDENCE_TRACK_BIND_NOT_RECORDED";
+        String stored=a1513IdbReadOnlyWitness.recordIssuerEvidence(id,at);
+        return stored+";TCA_CREATOR_BIRTH_MATCHES="+matchingCreatorBirths
+                +";TRACK_BINDING=DEFERRED_TO_EXACT_SIGNED_TRACK_FIELD";
+    }
+
+    synchronized String bindA1513IdBIssuerEvidenceForExactTrackField(Object exactTrack) {
+        if(exactTrack==null)return "ISSUER_TRACK_FIELD_SOURCE_TRACK_UNAVAILABLE";
+        if(!PrivateFileInfoTrackIdSourceTarget.targetAvailable())
+            return "ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE";
+        String id=PrivateFileInfoTrackIdSourceTarget.readTrackId(exactTrack);
+        if(!isExactNumericTrackId(id))return "ISSUER_TRACK_FIELD_VALUE_UNAVAILABLE";
+        return a1513IdbReadOnlyWitness.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+                id,issuerClock.getAsLong(),exactTrack);
     }
     synchronized String recordA1513IdBProducerFrame(Object mediaItem,long ownerEpoch,long callSequence) {
         return a1513IdbReadOnlyWitness.recordProducerItem(mediaItem,ownerEpoch,callSequence);
