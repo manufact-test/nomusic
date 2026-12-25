@@ -109,7 +109,7 @@ git -c safe.directory="$MIRROR" --git-dir="$MIRROR" show 'refs/heads/main:.githu
 echo A1_497_ROOT_SPOOL_ALL_MEMBERS
 find /srv/celikom/ci-runner/runner/celikom-a1-497-spool -mindepth 1 -maxdepth 1 ! -name receipts -printf 'A1_497_ROOT_SPOOL_MEMBER %f %u:%g %m\\n'
 find /srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts -mindepth 1 -maxdepth 1 -type f -printf 'A1_497_ROOT_RECEIPT_MEMBER %f %u:%g %m %s bytes\\n'
-candidate='a1-24025637-2a6d3420c6550983b5692f8e44c09dbb229159c9990a905af3e58a9bdb629a4d'
+candidate='a1-24025657-37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4'
 receipt="/srv/celikom/ci-runner/runner/celikom-a1-497-spool/receipts/$candidate.json"
 if test -f "$receipt" && test ! -L "$receipt"; then
   stat -c 'A1_497_ROOT_RECEIPT owner=%u:%g mode=%a size=%s' "$receipt"
