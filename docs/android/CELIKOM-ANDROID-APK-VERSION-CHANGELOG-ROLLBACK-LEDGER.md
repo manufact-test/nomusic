@@ -1,4 +1,4 @@
-## 25.12.2026 — A1-548: CELIKOM 100.28 PUBLIC STABLE; WAIT HONOR 50 OTA / ID-B TXT
+## 25.12.2026 — A1-548: CELIKOM 100.28 PUBLIC STABLE; HONOR 50 DIAGNOSTIC ANALYZED
 
 - **PUBLIC STABLE:** CELIKOM **100.28 / versionCode 24025656**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
 - APK size: **72,589,350 bytes**. SHA-256: `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`. Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
@@ -6,8 +6,12 @@
 - **Release chain — ВСЁ SUCCESS:** source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033), diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489), owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), exact APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547), protected owner approval [51772397475](https://github.com/manufact-test/nomusic/actions/runs/51772397475), Floki root promotion + public HTTPS APK/feed verification [51774621049](https://github.com/manufact-test/nomusic/actions/runs/51774621049).
 - Root logs confirm exact candidate SHA/size, private owner HTTPS receipt, approved source ancestry, root acceptance receipt, public generic APK and stable feed bytes. No rebuild or re-sign occurred after approval.
 - **Публичные адреса:** [Android Stable feed](https://celikom.com/updates/android/a1-stable.json), [Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), [immutable APK](https://celikom.com/releases/android/a1/24025656-3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5.apk).
-- **HONOR 50:** installation of 100.28 is not yet confirmed. Next step is the normal in-app OTA through CELIKOM → «Обновления». No manual APK install, uninstall or data clearing.
-- After installation, collect a fresh diagnostic TXT with `WINDOW_BUILD_VERSION=V24025656`. Then perform read-only A1-548 ID-B / MediaSession continuity analysis. Do not claim ID-B correctness before exact same-Track evidence and manual track correlation.
+- **HONOR 50:** runtime diagnostic `CELIKOM-A1-Diagnostics-1798197400680.txt` confirms `WINDOW_BUILD_VERSION=V24025656`, first launch after update, no mode switch.
+- **A1-513 ID-B:** 9 selected MediaItem reads / 9 complete exact chains; 10 issuer records all Track-bound; 0 unscoped issuer; 0 conflicts. The 50 `SELECTED_MEDIAITEM_UNAVAILABLE` outcomes are repeated callbacks without a selected MediaItem, not 50 different failed tracks.
+- Exact source Period ID for «Наступит ночь» is `123721342`. A later candidate `1944596` shares the MediaSession snapshot/display metadata but has no matching Period/Child/DataSource chain; keep it unjoined.
+- MediaSession starts unselected/inactive and ends PLAYING at 2,885 / 101,550 ms; no mid-track resume is demonstrated. `A1_481` remains `UNPROVEN_NO_EXACT_CURRENT_DECODER_SOURCE_JOIN`; decoder/audio identity is not claimed.
+- **Conclusion:** strict ID-B core passed for all 9 selected Periods observed in 100.28. Full decoder-source acceptance is not established. No new APK/release is required. Any source-code follow-up requires separate explicit owner permission; do not change StageBAudioEvidence.java or ID-A/audio.
+- **Следующий необязательный runtime test:** hold one song for 30–60 seconds without switching, then export a fresh TXT to test repeated selected-MediaItem availability and whether candidate `1944596` ever obtains an exact Period chain.
 - **Root cleanup:** root publisher EXIT cleanup starts `celikom-android-a1-497.timer`. Remote read-only audit workflow [51775188962](https://github.com/manufact-test/nomusic/actions/runs/51775188962) reports SUCCESS, but its job output was not exposed in the connected view; a separately observed `timer=active` value is not recorded here.
 - 100.27 / 24025655 is superseded; its historical release record remains below. Do not repeat any 100.28 release stage.
 ---
