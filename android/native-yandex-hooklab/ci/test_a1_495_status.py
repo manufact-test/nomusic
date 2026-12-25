@@ -421,7 +421,7 @@ class A1495(unittest.TestCase):
         # A1-556 moves the provisional Child-binding ledger into the dedicated
         # A1513 witness. Strip the old A1-518 ID-B-only consumer block as well
         # as the A1-513 method before comparing the unchanged A1-495 baseline.
-        a1518_trace_start=trace.index("    /**\\n     * A1-518 ID-B ONLY.")
+        a1518_trace_start=trace.index("    /**\n     * A1-518 ID-B ONLY.")
         a1518_trace_end=trace.index("    private String descriptorConstructorTrackRelation(",a1518_trace_start)
         trace=trace[:a1518_trace_start]+trace[a1518_trace_end:]
         a1513_trace_start=trace.index("    /**\n     * A1-513 ID-B read-only variant.")
