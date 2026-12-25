@@ -1097,6 +1097,60 @@ final class NativeRendererStreamEvidence {
         return "LATE_EXACT_TRACK_ID_CAPTURED";
     }
 
+    /**
+     * A1-561 diagnostic only: evaluate the SAME signed original Player/Source
+     * and SLOT_B/PeriodID predicate used by manual Start/Stop at the first
+     * successful Exo DataSource read. Never invokes stop/reprepare, assigns an
+     * ID, changes a queue, or converts a prefetched Source into current.
+     *
+     * Return: status, source, wrapper, track, album, setter epoch, original
+     * setter ID, holder. Object references remain local; only reason codes and
+     * opaque diagnostic tokens are exported by the caller.
+     */
+    synchronized Object[] inspectA1561OwnerCurrentSourceAtRead() {
+        if(poisoned || earlySourceInFlight!=null)
+            return new Object[]{"SOURCE_EPOCH_UNSTABLE",null,null,null,null,null,null,null};
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(setter==null)
+            return new Object[]{"NO_SUCCESSFUL_SETTER",null,null,null,null,null,null,null};
+        if(owner==null)
+            return new Object[]{"NO_EXACT_PLAYER_LINK",null,null,null,null,null,null,null};
+        if(setter.generation<0L || setter.generation!=earlySourceGeneration
+                || owner.setterGeneration!=setter.generation)
+            return new Object[]{"STALE_SETTER_GENERATION",null,null,null,null,null,null,null};
+        Object source=setter.source.get(),wrapper=setter.wrapper.get();
+        Object track=setter.track.get(),album=setter.album.get();
+        Object player=owner.player.get(),engine=owner.engine.get();
+        if(source==null || wrapper==null || track==null || album==null
+                || player==null || engine==null || owner.source.get()!=source)
+            return new Object[]{"SOURCE_OR_PLAYER_WEAK_LOST",null,null,null,null,null,null,null};
+        if(originalPlayerEngineField==null || engineQueueField==null
+                || queueSlotBField==null || liveQueueSlotHook<=0)
+            return new Object[]{"OWNER_QUEUE_FIELDS_UNAVAILABLE",null,null,null,null,null,null,null};
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return new Object[]{"PLAYER_ENGINE_CHANGED",null,null,null,null,null,null,null};
+            Object queue=engineQueueField.get(engine);
+            if(queue==null)
+                return new Object[]{"CURRENT_QUEUE_UNAVAILABLE",null,null,null,null,null,null,null};
+            Object holder=queueSlotBField.get(queue);
+            String selection=ownerSelectedPeriodStatus(engine,holder,source);
+            if(exactOriginalSetterLineage!=setter || originalPlayerEngineLink!=owner
+                    || setter.generation!=earlySourceGeneration
+                    || originalPlayerEngineField.get(player)!=engine
+                    || !selection.equals(ownerSelectedPeriodStatus(engine,holder,source)))
+                return new Object[]{"CURRENT_SELECTION_CHANGED",null,null,null,null,null,null,null};
+            String publisherId=setter.publisherTrackId!=null
+                ?setter.publisherTrackId:setter.latePublisherTrackId;
+            return new Object[]{selection,source,wrapper,track,album,
+                Long.valueOf(setter.generation),
+                NativeGrantContract.isExactTrackId(publisherId)?publisherId:null,holder};
+        } catch(Throwable unavailable) {
+            return new Object[]{"OWNER_QUEUE_READ_FAILED",null,null,null,null,null,null,null};
+        }
+    }
+
     synchronized String ownerSelectedPeriodStatus(Object engine,Object holder,Object source) {
         if(engine==null)return "ENGINE_UNAVAILABLE";
         if(holder==null)return "HOLDER_UNAVAILABLE";
