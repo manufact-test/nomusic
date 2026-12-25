@@ -220,8 +220,18 @@ label="TCA constructor candidate call")
 """                        StageBAudioEvidence.OriginalChildCallProof idbSignedChildCallProof=null;
 """,label="A1-513 child proof declaration")
     text=replace_once(text,
+"""                        String idbPreProofStatus="NOT_ATTEMPTED";
+                        String idbPreProofReason="NOT_ATTEMPTED";
+                        String idbPostProofStatus="NOT_ATTEMPTED";
+                        String idbPostProofReason="NOT_ATTEMPTED";
+""",label="A1-547 child proof phase diagnostics")
+    text=replace_once(text,
 """                                        String[] idbProofReason=new String[]{"EXACT_LEGACY_CHILD_PROOF"};
 """,label="A1-516 ID-B-only child proof diagnostic scratch")
+    text=replace_once(text,
+"""                                        idbPreProofStatus=idbSignedChildCallProof==null?"UNAVAILABLE":"EXACT";
+                                        idbPreProofReason=idbProofReason[0];
+""",label="A1-547 pre-call proof phase status")
     text=replace_once(text,
 """                                        if("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridge)) {
                                             signedChildCallProof=STAGE_B_AUDIO
@@ -259,6 +269,9 @@ label="TCA constructor candidate call")
                                                         .exactOriginalSetterGenerationAtMode0(
                                                             captured));
 """,label="A1-513 child proof capture")
+    post_start=text.index("""                                // ID-B-only post-return retry.""")
+    post_end=text.index("""                                if(!sameEpoch)""",post_start)
+    text=text[:post_start]+text[post_end:]
     text=replace_once(text,
 """                                // ID-B records the historical child proof even if a
                                 // newer prefetch has already advanced the live epoch.
