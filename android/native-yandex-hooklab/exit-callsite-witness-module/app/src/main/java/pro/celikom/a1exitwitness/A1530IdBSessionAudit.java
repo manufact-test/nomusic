@@ -18,20 +18,33 @@ import java.util.Map;
  * statuses, button visibility and server behavior are unaffected.
  */
 final class A1530IdBSessionAudit {
-    private static final int MAX_FRAMES = 96;
+    private static final int MAX_FRAMES = 192;
+    private static final int MAX_CHILD_EVIDENCE = 256;
     private static final int MAX_FIELDS_PER_OBJECT = 24;
     private static final int MAX_GRAPH_EDGES = 48;
     private static final LinkedHashMap<String, Frame> FRAMES = new LinkedHashMap<>();
-    private static long reads, selectedReads, factoryProbes, framesEvicted, graphScanErrors;
-    private static long childEvents, childEvictions, preparedEvents;
+    private static long reads, selectedReads, factoryProbes, framesEvicted, graphScanErrors, frameSequence;
+    private static long childEvents, childEvictions, childDuplicateSuppressed, preparedEvents;
     private static final LinkedHashMap<String, String> CHILD_EVIDENCE = new LinkedHashMap<>();
     private static final LinkedHashMap<String, Long> FAILURES = new LinkedHashMap<>();
 
     private static final class Frame {
         final String key, period, source;
-        final long epoch;
-        long reads;
+        final long epoch, sequence;
+        long reads, selectedItemChanges, selectedDataSourceEvents;
         String firstStatus = "NONE", lastStatus = "NONE", candidate = "NONE", setter = "NONE";
+        String firstCreator="NONE", lastCreator="NONE", firstSetter="NONE", lastSetter="NONE";
+        String firstSelectedItemToken="NONE", lastSelectedItemToken="NONE";
+        String firstSelectedMediaId="NONE", lastSelectedMediaId="NONE";
+        String firstSelectedTitle="NONE", lastSelectedTitle="NONE";
+        String firstSelectedArtist="NONE", lastSelectedArtist="NONE";
+        String firstSelectedAlbum="NONE", lastSelectedAlbum="NONE";
+        String firstSnapshotTitle="NONE", lastSnapshotTitle="NONE";
+        String firstSnapshotArtist="NONE", lastSnapshotArtist="NONE";
+        String firstSnapshotAlbum="NONE", lastSnapshotAlbum="NONE";
+        String sourceTrackToken="NONE", sourceAlbumToken="NONE";
+        String firstSelectedDataSource="NONE", firstSelectedDataSourceStatus="NOT_REACHED";
+        boolean selectedDataSourceConflict;
         String selected = "NONE", selectedMediaId = "NONE";
         String selectedTitle = "NONE", selectedArtist = "NONE", selectedAlbum = "NONE";
         String signedMediaId = "NONE", signedTitle = "NONE", signedArtist = "NONE", signedAlbum = "NONE";
@@ -48,22 +61,44 @@ final class A1530IdBSessionAudit {
         String sourceArtistShape = "NOT_REACHED", sourceIdMatches = "UNKNOWN";
         String sourceArtistFirstType = "NOT_REACHED", sourceArtistFirstFields = "NOT_REACHED";
         String selectedDataSource = "NONE", selectedDataSourceStatus = "NOT_REACHED";
-        Frame(Object p, Object s, long e) {
-            period = token(p); source = token(s); epoch = e;
+        Frame(Object p, Object s, long e, long seq) {
+            period = token(p); source = token(s); epoch = e; sequence=seq;
             key = e + ":" + period + ":" + source;
         }
         String result() {
             return "event=A1_530_IDB_PERIOD_EVIDENCE;origin=SELECTED_RENDERER_READ"
-                + ";epoch=" + epoch + ";period=" + period + ";source=" + source
+                + ";frame_seq=" + sequence + ";epoch=" + epoch + ";period=" + period + ";source=" + source
                 + ";read_count=" + reads + ";first_gate=" + firstStatus
                 + ";last_gate=" + lastStatus + ";candidate=" + candidate
-                + ";setter=" + setter + ";selected_item=" + selected
+                + ";setter=" + setter
+                + ";first_creator=" + firstCreator + ";last_creator=" + lastCreator
+                + ";first_setter=" + firstSetter + ";last_setter=" + lastSetter
+                + ";first_selected_item=" + firstSelectedItemToken
+                + ";last_selected_item=" + lastSelectedItemToken
+                + ";selected_item_changes=" + selectedItemChanges
+                + ";selected_item=" + selected
+                + ";first_selected_media_id=" + firstSelectedMediaId
+                + ";last_selected_media_id=" + lastSelectedMediaId
+                + ";first_selected_title=" + firstSelectedTitle
+                + ";last_selected_title=" + lastSelectedTitle
+                + ";first_selected_artist=" + firstSelectedArtist
+                + ";last_selected_artist=" + lastSelectedArtist
+                + ";first_selected_album=" + firstSelectedAlbum
+                + ";last_selected_album=" + lastSelectedAlbum
+                + ";selected_ds_events=" + selectedDataSourceEvents
+                + ";first_selected_ds=" + firstSelectedDataSource
+                + ";last_selected_ds=" + selectedDataSource
+                + ";first_selected_ds_status=" + firstSelectedDataSourceStatus
+                + ";last_selected_ds_status=" + selectedDataSourceStatus
+                + ";selected_ds_conflict=" + yes(selectedDataSourceConflict)
                 + ";selected_ds=" + selectedDataSource
                 + ";selected_ds_status=" + selectedDataSourceStatus
                 + ";selected_media_id=" + selectedMediaId
                 + ";selected_title=" + selectedTitle
                 + ";selected_artist=" + selectedArtist
                 + ";selected_album=" + selectedAlbum
+                + ";source_track_token=" + sourceTrackToken
+                + ";source_album_token=" + sourceAlbumToken
                 + ";a1532_signed_media_id=" + signedMediaId
                 + ";a1532_signed_title=" + signedTitle
                 + ";a1532_signed_artist=" + signedArtist
@@ -173,15 +208,16 @@ final class A1530IdBSessionAudit {
         return x == null ? "NONE" : word(x.getClass().getName());
     }
     private static Frame frame(Object period, Object source, long epoch) {
-        Frame probe = new Frame(period, source, epoch);
+        Frame probe = new Frame(period, source, epoch, 0L);
         Frame result = FRAMES.get(probe.key);
         if (result != null) return result;
         if (FRAMES.size() >= MAX_FRAMES) {
             FRAMES.remove(FRAMES.keySet().iterator().next());
             framesEvicted++;
         }
-        FRAMES.put(probe.key, probe);
-        return probe;
+        result = new Frame(period, source, epoch, ++frameSequence);
+        FRAMES.put(result.key, result);
+        return result;
     }
 
     /** Data from the actually selected read; metadata remains unverified. */
@@ -193,16 +229,44 @@ final class A1530IdBSessionAudit {
         if (selected != null) selectedReads++;
         Frame f = frame(period, source, epoch);
         f.reads++;
-        if (f.reads == 1) f.firstStatus = word(gate);
+        String creatorValue=word(creator), setterValue=word(setterId), selectedToken=token(selected);
+        String mediaIdValue=label(mediaId), titleValue=label(title), artistValue=label(artist),
+            albumValue=label(album), snapshotTitleValue=label(snapshotTitle),
+            snapshotArtistValue=label(snapshotArtist), snapshotAlbumValue=label(snapshotAlbum);
+        if (f.reads == 1) {
+            f.firstStatus = word(gate);
+            f.firstCreator=creatorValue;
+            f.firstSetter=setterValue;
+            f.firstSelectedItemToken=selectedToken;
+            f.firstSelectedMediaId=mediaIdValue;
+            f.firstSelectedTitle=titleValue;
+            f.firstSelectedArtist=artistValue;
+            f.firstSelectedAlbum=albumValue;
+            f.firstSnapshotTitle=snapshotTitleValue;
+            f.firstSnapshotArtist=snapshotArtistValue;
+            f.firstSnapshotAlbum=snapshotAlbumValue;
+        } else if(!f.lastSelectedItemToken.equals(selectedToken)) {
+            f.selectedItemChanges++;
+        }
         f.lastStatus = word(gate);
-        f.candidate = word(creator);
-        f.setter = word(setterId);
+        f.candidate = creatorValue;
+        f.setter = setterValue;
+        f.lastCreator=creatorValue;
+        f.lastSetter=setterValue;
+        f.lastSelectedItemToken=selectedToken;
+        f.lastSelectedMediaId=mediaIdValue;
+        f.lastSelectedTitle=titleValue;
+        f.lastSelectedArtist=artistValue;
+        f.lastSelectedAlbum=albumValue;
+        f.lastSnapshotTitle=snapshotTitleValue;
+        f.lastSnapshotArtist=snapshotArtistValue;
+        f.lastSnapshotAlbum=snapshotAlbumValue;
         if (selected != null) {
-            f.selected = token(selected);
-            f.selectedMediaId = label(mediaId);
-            f.selectedTitle = label(title);
-            f.selectedArtist = label(artist);
-            f.selectedAlbum = label(album);
+            f.selected = selectedToken;
+            f.selectedMediaId = mediaIdValue;
+            f.selectedTitle = titleValue;
+            f.selectedArtist = artistValue;
+            f.selectedAlbum = albumValue;
             if ("NOT_OBSERVED".equals(f.signedMetadataStatus)) {
                 SignedOf6Metadata signed = exactSignedOf6Metadata(selected);
                 f.signedMetadataStatus = word(signed.status);
@@ -214,9 +278,9 @@ final class A1530IdBSessionAudit {
                 f.selectedMetadataShape = signedMetadataShape(selected);
             }
         }
-        f.snapshotTitle = label(snapshotTitle);
-        f.snapshotArtist = label(snapshotArtist);
-        f.snapshotAlbum = label(snapshotAlbum);
+        f.snapshotTitle = snapshotTitleValue;
+        f.snapshotArtist = snapshotArtistValue;
+        f.snapshotAlbum = snapshotAlbumValue;
         String category = word(gate);
         FAILURES.put(category, FAILURES.getOrDefault(category, 0L) + 1);
         if (FAILURES.size() > 24)
@@ -238,8 +302,14 @@ final class A1530IdBSessionAudit {
     static synchronized void observeTrackShape(Object period,Object source,long epoch,
             Object track,Object album) {
         Frame f=frame(period,source,epoch);
-        if ("NOT_REACHED".equals(f.trackShape)) f.trackShape=fieldShape(track);
-        if ("NOT_REACHED".equals(f.albumShape)) f.albumShape=fieldShape(album);
+        if ("NOT_REACHED".equals(f.trackShape)) {
+            f.trackShape=fieldShape(track);
+            f.sourceTrackToken=token(track);
+        }
+        if ("NOT_REACHED".equals(f.albumShape)) {
+            f.albumShape=fieldShape(album);
+            f.sourceAlbumToken=token(album);
+        }
         if ("NOT_REACHED".equals(f.sourceTrackStatus)) {
             SignedOriginalTrackMetadata original=exactSignedOriginalTrackMetadata(track,album);
             f.sourceTrackStatus=word(original.status);
@@ -258,23 +328,38 @@ final class A1530IdBSessionAudit {
         }
     }
 
-    /** Exact child-birth observation is captured before a selected Period exists. */
-    static synchronized void observeChild(Object source, long epoch, Object child,
+    /** Exact Child lifecycle observations are retained per distinct reference tuple. */
+    static synchronized void observeChild(Object source, long epoch, Object creatorWrapper, Object child,
         Object parent, Object derived, Object descriptor, Object factory,
+        String phase, String preProofStatus, String preProofReason,
+        String postProofStatus, String postProofReason,
         String birthStatus, boolean callProofExact) {
         childEvents++;
-        String key = epoch + ":" + token(source);
-        if (CHILD_EVIDENCE.containsKey(key)) return;
-        if (CHILD_EVIDENCE.size() >= MAX_FRAMES) {
+        String creatorWrapperToken=token(creatorWrapper), childToken=token(child),
+            parentToken=token(parent), derivedToken=token(derived),
+            descriptorToken=token(descriptor), factoryToken=token(factory);
+        String phaseValue=word(phase), preStatus=word(preProofStatus), preReason=word(preProofReason),
+            postStatus=word(postProofStatus), postReason=word(postProofReason), birth=word(birthStatus);
+        String key=epoch+":"+token(source)+":"+creatorWrapperToken+":"+childToken+":"+parentToken
+            +":"+derivedToken+":"+descriptorToken+":"+factoryToken+":"+phaseValue+":"+preStatus
+            +":"+preReason+":"+postStatus+":"+postReason+":"+birth+":"+callProofExact;
+        if(CHILD_EVIDENCE.containsKey(key)) {
+            childDuplicateSuppressed++;
+            return;
+        }
+        if(CHILD_EVIDENCE.size()>=MAX_CHILD_EVIDENCE) {
             CHILD_EVIDENCE.remove(CHILD_EVIDENCE.keySet().iterator().next());
             childEvictions++;
         }
-        CHILD_EVIDENCE.put(key, "event=A1_530_IDB_CHILD_EVIDENCE;epoch=" + epoch
-            + ";source=" + token(source) + ";child=" + token(child)
-            + ";parent=" + token(parent) + ";derived=" + token(derived)
-            + ";descriptor=" + token(descriptor) + ";factory=" + token(factory)
-            + ";birth_status=" + word(birthStatus)
-            + ";call_proof_exact=" + callProofExact + ";proof=OBSERVED_ONLY;thread=OTHER");
+        CHILD_EVIDENCE.put(key,"event=A1_548_IDB_CHILD_CONTEXT;epoch="+epoch
+            +";source="+token(source)+";creator_wrapper="+creatorWrapperToken
+            +";child_phase="+phaseValue+";child="+childToken
+            +";parent="+parentToken+";derived="+derivedToken
+            +";descriptor="+descriptorToken+";factory="+factoryToken
+            +";pre_proof_status="+preStatus+";pre_proof_reason="+preReason
+            +";post_proof_status="+postStatus+";post_proof_reason="+postReason
+            +";birth_status="+birth+";call_proof_exact="+callProofExact
+            +";proof=OBSERVED_ONLY;thread=OTHER");
     }
 
     /** Dedicated source/Period/DataSource state, separate from the noisy main trace. */
@@ -282,8 +367,16 @@ final class A1530IdBSessionAudit {
         Object dataSource, String status) {
         preparedEvents++;
         Frame f = frame(period, source, epoch);
-        f.selectedDataSource = token(dataSource);
-        f.selectedDataSourceStatus = word(status);
+        String dataSourceToken=token(dataSource), statusValue=word(status);
+        if(f.selectedDataSourceEvents==0) {
+            f.firstSelectedDataSource=dataSourceToken;
+            f.firstSelectedDataSourceStatus=statusValue;
+        } else if(!f.selectedDataSource.equals(dataSourceToken)) {
+            f.selectedDataSourceConflict=true;
+        }
+        f.selectedDataSourceEvents++;
+        f.selectedDataSource=dataSourceToken;
+        f.selectedDataSourceStatus=statusValue;
     }
 
     private static final class Refs {
@@ -767,17 +860,24 @@ final class A1530IdBSessionAudit {
             copy.add("event=A1_530_IDB_AUDIT_SUMMARY;reads=" + reads
                 + ";selected_reads=" + selectedReads + ";factory_probes=" + factoryProbes
                 + ";child_events=" + childEvents + ";child_retained=" + CHILD_EVIDENCE.size()
-                + ";child_evicted=" + childEvictions + ";selected_ds_events=" + preparedEvents
-                + ";retained_frames=" + FRAMES.size() + ";evicted_frames=" + framesEvicted
+                + ";child_duplicate_suppressed=" + childDuplicateSuppressed
+                + ";child_evicted=" + childEvictions + ";child_capacity=" + MAX_CHILD_EVIDENCE
+                + ";selected_ds_events=" + preparedEvents
+                + ";retained_frames=" + FRAMES.size() + ";frame_capacity=" + MAX_FRAMES
+                + ";evicted_frames=" + framesEvicted
                 + ";graph_scan_inaccessible=" + graphScanErrors
                 + ";proof=NONE_UNTIL_EXISTING_EXACT_GATE;thread=OTHER");
             for (Map.Entry<String, Long> failure : FAILURES.entrySet())
                 copy.add("event=A1_530_IDB_GATE_HISTOGRAM;gate=" + failure.getKey()
                     + ";calls=" + failure.getValue() + ";thread=OTHER");
             for (String child : CHILD_EVIDENCE.values()) copy.add(child);
-            Frame preceding=null;
-            for (Frame f : FRAMES.values()) {
-                // A1-542: transition lag witness only. NEVER used for ID-B acceptance.
+            ArrayList<Frame> ordered=new ArrayList<>(FRAMES.values());
+            for(int i=0;i<ordered.size();i++) {
+                Frame f=ordered.get(i);
+                Frame preceding=i>0?ordered.get(i-1):null;
+                Frame following=i+1<ordered.size()?ordered.get(i+1):null;
+                // A1-542 transition lag and A1-548 adjacent observed Period context are
+                // diagnostic only. They never supply an ID, select a track or prove a join.
                 String previous="UNKNOWN_NOT_PROOF";
                 if(preceding!=null && preceding.epoch!=f.epoch
                         &&!"NONE".equals(preceding.sourceTrackTitle)
@@ -785,8 +885,24 @@ final class A1530IdBSessionAudit {
                     previous=preceding.sourceTrackTitle.equals(f.snapshotTitle)
                         ?"YES_NOT_PROOF":"NO_NOT_PROOF";
                 copy.add(f.result()+";a1542_display_matches_previous_source_title="+previous);
+                copy.add("event=A1_548_IDB_PERIOD_NEIGHBOR;origin=OBSERVED_PERIOD_FRAME_ORDER"
+                    +";frame_seq="+f.sequence
+                    +";current_epoch="+f.epoch+";current_period="+f.period+";current_source="+f.source
+                    +";current_source_track_id="+f.sourceTrackId
+                    +";previous_frame_seq="+(preceding==null?"NONE":String.valueOf(preceding.sequence))
+                    +";previous_epoch="+(preceding==null?"NONE":String.valueOf(preceding.epoch))
+                    +";previous_period="+(preceding==null?"NONE":preceding.period)
+                    +";previous_source="+(preceding==null?"NONE":preceding.source)
+                    +";previous_source_track_id="+(preceding==null?"NONE":preceding.sourceTrackId)
+                    +";previous_source_track_title="+(preceding==null?"NONE":preceding.sourceTrackTitle)
+                    +";next_frame_seq="+(following==null?"NONE":String.valueOf(following.sequence))
+                    +";next_epoch="+(following==null?"NONE":String.valueOf(following.epoch))
+                    +";next_period="+(following==null?"NONE":following.period)
+                    +";next_source="+(following==null?"NONE":following.source)
+                    +";next_source_track_id="+(following==null?"NONE":following.sourceTrackId)
+                    +";next_source_track_title="+(following==null?"NONE":following.sourceTrackTitle)
+                    +";proof=CONTEXT_ONLY;thread=OTHER");
                 copy.add(f.graph());
-                preceding=f;
             }
             copy.add("event=A1_530_IDB_AUDIT_SECTION;origin=OWNER_EXPORT;status=END;thread=OTHER");
         }

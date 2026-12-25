@@ -4,7 +4,7 @@ public final class A1513IdBReadOnlyWitnessTest {
  private static final class F {
   final Object child=new Object(),parent=new Object(),selected=new Object(),descriptor=new Object(),factory=new Object(),source=new Object(),track=new Object(),wrapper=new Object(),album=new Object(),period=new Object(),ds=new Object();
   final long epoch=12,born=100000;final A1513IdBReadOnlyWitness w=new A1513IdBReadOnlyWitness();
-  F(){v("CHILD_BIRTH_STORED".equals(w.recordChildBirth(child,parent,selected,descriptor,factory,source,track,wrapper,album,epoch,100100)),"child");v("PREPARED_PERIOD_STORED".equals(w.recordPreparedPeriod(period,source,track,album,ds,epoch)),"period");v("ISSUER_EVIDENCE_STORED".equals(w.recordIssuerEvidence("123456789",100025)),"issuer");}
+  F(){v("CHILD_BIRTH_STORED".equals(w.recordChildBirth(child,parent,selected,descriptor,factory,source,track,wrapper,album,epoch,100100)),"child");v("PREPARED_PERIOD_STORED".equals(w.recordPreparedPeriod(period,source,track,album,ds,epoch)),"period");v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(w.recordIssuerEvidence("123456789",100025,track)),"issuer");}
   A1513IdBReadOnlyWitness.Resolution r(Object p,Object s,Object t,Object wr,Object a,Object item,long e,String id,long b){return w.resolve(p,s,t,wr,a,item,e,id,b);}
  }
  public static void main(String[] args){
@@ -14,7 +14,8 @@ public final class A1513IdBReadOnlyWitnessTest {
   F source=new F();v("NO_EXACT_CHILD_BIRTH".equals(source.r(source.period,new Object(),source.track,source.wrapper,source.album,source.selected,source.epoch,"123456789",source.born).status),"source");
   F period=new F();v("NO_EXACT_PREPARED_PERIOD".equals(period.r(new Object(),period.source,period.track,period.wrapper,period.album,period.selected,period.epoch,"123456789",period.born).status),"period ref");
   F epoch=new F();v("NO_EXACT_CHILD_BIRTH".equals(epoch.r(epoch.period,epoch.source,epoch.track,epoch.wrapper,epoch.album,epoch.selected,epoch.epoch+1,"123456789",epoch.born).status),"epoch");
-  F stale=new F();v("NO_EXACT_ISSUER_EVIDENCE".equals(stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001).status),"issuer window");
+  F stale=new F();A1513IdBReadOnlyWitness.Resolution longLived=stale.r(stale.period,stale.source,stale.track,stale.wrapper,stale.album,stale.selected,stale.epoch,"123456789",stale.born-30001);
+  v("EXACT".equals(longLived.status)&&"EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE".equals(longLived.issuerStatus),"same Track reference is authoritative independent of timing");
   F noIssuer=new F();A1513IdBReadOnlyWitness.Resolution noIssuerResult=noIssuer.r(noIssuer.period,noIssuer.source,noIssuer.track,noIssuer.wrapper,noIssuer.album,noIssuer.selected,noIssuer.epoch,"987654321",noIssuer.born);
   v("NO_EXACT_ISSUER_EVIDENCE".equals(noIssuerResult.status),"no issuer");
   v(!A1513IdBReadOnlyWitness.confirmsPublicTrackId(noIssuerResult,"123456789","123456789","123456789"),
@@ -41,7 +42,7 @@ public final class A1513IdBReadOnlyWitnessTest {
       dDescriptor,dFactory,dSource,dTrack,dWrapper,dAlbum,21L,300025L)),"deferred child");
   v("PREPARED_PERIOD_INPUT_INCOMPLETE".equals(deferred.recordPreparedPeriod(
       dPeriod,dSource,dTrack,dAlbum,null,21L)),"early null datasource fail closed");
-  deferred.recordIssuerEvidence("123456789",300025L);
+  deferred.recordIssuerEvidence("123456789",300025L,dTrack);
   v("NO_EXACT_PREPARED_PERIOD".equals(deferred.resolve(dPeriod,dSource,dTrack,dWrapper,
       dAlbum,dSelected,21L,"123456789",300000L).status),"no early assumed period");
   v("PREPARED_PERIOD_STORED".equals(deferred.recordPreparedPeriod(
@@ -57,8 +58,8 @@ public final class A1513IdBReadOnlyWitnessTest {
       dWrapper,dAlbum,dSelected,21L,"123456789",300000L).status),
       "deferred datasource conflict remains fail closed");
     F trackBound = new F();
-  v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
-      trackBound.w.recordIssuerEvidence("123456789",100025L,trackBound.track)),"exact Track reference stores issuer evidence");
+  v("ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(
+      trackBound.w.recordIssuerEvidence("123456789",100025L,trackBound.track)),"same Track reference deduplicates exact issuer evidence");
   A1513IdBReadOnlyWitness.Resolution longLived=trackBound.w.resolve(trackBound.period,trackBound.source,
       trackBound.track,trackBound.wrapper,trackBound.album,trackBound.selected,trackBound.epoch,"123456789",1L);
   v("EXACT".equals(longLived.status)
@@ -81,6 +82,36 @@ public final class A1513IdBReadOnlyWitnessTest {
       "conflicted Track has no exact ID-B setter candidate");
   v(trackConflict.w.summary().contains("issuer_track_conflicts=1"),
       "summary exposes Track-reference conflicts");
-System.out.println("A1-513/A1-516 ID-B read-only witness tests PASS");
+  A1513IdBReadOnlyWitness unscoped=new A1513IdBReadOnlyWitness();
+  Object uChild=new Object(),uParent=new Object(),uSelected=new Object(),uDescriptor=new Object(),
+      uFactory=new Object(),uSource=new Object(),uTrack=new Object(),uWrapper=new Object(),
+      uAlbum=new Object(),uPeriod=new Object(),uDs=new Object();
+  unscoped.recordChildBirth(uChild,uParent,uSelected,uDescriptor,uFactory,uSource,uTrack,uWrapper,uAlbum,31L,100100L);
+  unscoped.recordPreparedPeriod(uPeriod,uSource,uTrack,uAlbum,uDs,31L);
+  v("ISSUER_EVIDENCE_STORED".equals(unscoped.recordIssuerEvidence("123456789",100025L)),
+      "unscoped issuer is retained only as context");
+  A1513IdBReadOnlyWitness.Resolution unscopedResult=unscoped.resolve(
+      uPeriod,uSource,uTrack,uWrapper,uAlbum,uSelected,31L,"123456789",100000L);
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(unscopedResult.status)
+      &&"UNSCOPED_FILEINFO_CANDIDATE_NOT_ACCEPTED".equals(unscopedResult.issuerStatus),
+      "time-near unscoped candidate never authorizes ID-B");
+  v(unscoped.summary().contains("issuer_unscoped_rejected=1"),
+      "rejected unscoped candidate is visible in coverage");
+
+  A1513IdBReadOnlyWitness crossTrack=new A1513IdBReadOnlyWitness();
+  Object xSource=new Object(),xTrackA=new Object(),xTrackB=new Object(),xWrapperB=new Object(),
+      xAlbumB=new Object(),xPeriodB=new Object(),xDsB=new Object(),xChildB=new Object(),
+      xParentB=new Object(),xSelectedB=new Object(),xDescriptorB=new Object(),xFactoryB=new Object();
+  crossTrack.recordIssuerEvidence("123456789",400010L,xTrackA);
+  crossTrack.recordChildBirth(xChildB,xParentB,xSelectedB,xDescriptorB,xFactoryB,
+      xSource,xTrackB,xWrapperB,xAlbumB,32L,400020L);
+  crossTrack.recordPreparedPeriod(xPeriodB,xSource,xTrackB,xAlbumB,xDsB,32L);
+  A1513IdBReadOnlyWitness.Resolution crossTrackResult=crossTrack.resolve(
+      xPeriodB,xSource,xTrackB,xWrapperB,xAlbumB,xSelectedB,32L,"123456789",400000L);
+  v("NO_EXACT_ISSUER_EVIDENCE".equals(crossTrackResult.status)
+      &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(crossTrackResult.issuerStatus),
+      "issuer evidence from a different Track object cannot carry over");
+
+  System.out.println("A1-513/A1-516 STRICT TRACK-BOUND ID-B READ-ONLY WITNESS TESTS PASS");
  }
 }

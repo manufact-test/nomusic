@@ -1,4 +1,4 @@
-name: CELIKOM A1-544 core ID-B read-only witness compile and JVM checks (no APK)
+name: CELIKOM A1-548 strict Track-bound ID-B wide diagnostics and JVM checks (no APK)
 
 on:
   push:
@@ -10,6 +10,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1530IdBSessionAudit.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-yandex-hooklab/ci/test_a1_495_status.py'

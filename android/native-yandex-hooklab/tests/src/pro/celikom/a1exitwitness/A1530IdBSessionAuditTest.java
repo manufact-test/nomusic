@@ -85,27 +85,60 @@ public final class A1530IdBSessionAuditTest {
     }
     static void check(boolean yes,String why) {if(!yes)throw new AssertionError(why);}
     public static void main(String[] args) throws Exception {
-        Object period=new Object(),source=new Object(),selected=new Object();
+        Object period=new Object(),source=new Object(),selected=new Object(),selectedLater=new Object();
         Child child=new Child(); Delegate delegate=new Delegate(child);
         Nested nested=new Nested(delegate); Outer outer=new Outer(nested);
-        A1530IdBSessionAudit.observeChild(source,5,new Object(),new Object(),selected,new Object(),child,"CHILD_BIRTH_STORED",true);
+        Object parentItem=new Object(),descriptor=new Object(),factory=new Object(),creatorWrapper=new Object();
+        A1530IdBSessionAudit.observeChild(source,5,creatorWrapper,child,parentItem,selected,descriptor,factory,
+            "POST_RETURN","UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
+            "UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
+            "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE",false);
+        Child siblingChild=new Child();
+        A1530IdBSessionAudit.observeChild(source,5,creatorWrapper,siblingChild,parentItem,selectedLater,
+            new Object(),new Object(),"POST_RETURN","UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
+            "UNAVAILABLE","A1518_IDB_SELECTED_CHILD_CREATOR_BIRTH_NOT_EXACT",
+            "CHILD_BIRTH_PROOF_OR_RETURN_INCOMPLETE",false);
+        SourceAlbum sourceAlbum=new SourceAlbum("Exact album");
+        SourceTrack sourceTrack=new SourceTrack("123456789","Exact song",
+            java.util.Arrays.asList(new SourceArtist("First"),new SourceArtist("Second")),sourceAlbum);
         A1530IdBSessionAudit.observeSelectedDataSource(period,source,5,new Object(),"PREPARED_PERIOD_STORED");
         A1530IdBSessionAudit.observeSelected(period,source,selected,5,"123456789","123456789",
             "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE",
             "17","Song","Artist","Album","Song","Artist","Album");
+        A1530IdBSessionAudit.observeSelectedDataSource(period,source,5,new Object(),"PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH");
+        A1530IdBSessionAudit.observeSelected(period,source,selectedLater,5,"987654321","987654321",
+            "SECOND_READ_CONTEXT_ONLY","18","Song later","Artist later","Album later",
+            "Lag title","Lag artist","Lag album");
+        A1530IdBSessionAudit.observeTrackShape(period,source,5,sourceTrack,sourceAlbum);
+        Object period2=new Object(),source2=new Object(),selected2=new Object();
+        SourceAlbum neighborAlbum=new SourceAlbum("Neighbor album");
+        SourceTrack neighborTrack=new SourceTrack("987654321","Neighbor song",
+            java.util.Arrays.asList(new SourceArtist("Neighbor artist")),neighborAlbum);
+        A1530IdBSessionAudit.observeSelectedDataSource(period2,source2,6,new Object(),"PREPARED_PERIOD_STORED");
+        A1530IdBSessionAudit.observeSelected(period2,source2,selected2,6,"987654321","987654321",
+            "EXACT","19","Neighbor song","Neighbor artist","Neighbor album",
+            "Neighbor song","Neighbor artist","Neighbor album");
+        A1530IdBSessionAudit.observeTrackShape(period2,source2,6,neighborTrack,neighborAlbum);
         A1530IdBSessionAudit.observeFactory(period,source,5,nested,child,outer,
-            new Object(),new Object(),new Object(),selected,true,false);
+            new Object(),new Object(),new Object(),selectedLater,true,false);
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         A1530IdBSessionAudit.writeTo(out);
         String txt=new String(out.toByteArray(),StandardCharsets.UTF_8);
         check(txt.contains("A1_530_IDB_AUDIT_SUMMARY"),"summary");
-        check(txt.contains("child_events=1"),"child");
-        check(txt.contains("selected_ds_status=PREPARED_PERIOD_STORED"),"source");
-        check(txt.contains("selected_title=Song"),"metadata");
+        check(txt.contains("child_events=2")&&txt.contains("child_retained=2"),"distinct Child events retained");
+        check(txt.contains("child_phase=POST_RETURN"),"Child phase and pre/post proof context");
+        check(txt.contains("first_creator=123456789")&&txt.contains("last_creator=987654321"),"first/last creator values");
+        check(txt.contains("first_selected_media_id=17")&&txt.contains("last_selected_media_id=18"),"first/last selected MediaItem values");
+        check(txt.contains("selected_item_changes=1"),"selected item drift within one Period");
+        check(txt.contains("selected_ds_conflict=YES"),"DataSource reference change retained");
+        check(txt.contains("selected_ds_status=PREPARED_PERIOD_CONFLICT_SAME_PERIOD_SOURCE_EPOCH"),"last DataSource status");
+        check(txt.contains("selected_title=Song+later"),"last selected metadata");
         check(txt.contains("typed_equals_child=false"),"no false direct link");
         check(txt.contains("nested_two_hop_child_paths=1"),"inner delegate");
         check(txt.contains("outer_direct_nested_edges=1"),"outer");
         check(txt.contains("metadata_proof=UNATTRIBUTED_UNTIL_FULL_IDB_GATE"),"no metadata proof");
+        check(txt.contains("event=A1_548_IDB_PERIOD_NEIGHBOR")&&txt.contains("next_source_track_id=987654321"),
+            "adjacent observed Period context is exported as non-authoritative evidence");
         check(txt.contains("proof=NONE"),"no ID-B admission");
         SignedRetry childPath=new SignedRetry(new SignedTarget());
         SignedRetry openedPath=new SignedRetry(new SignedTarget());
@@ -142,10 +175,7 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("a1535_parent_status="),"A1-535 parent metadata");
         check(txt.contains("a1535_factory_gate="),"A1-535 exact factory gate");
         // A1-537: source-derived original metadata, no MediaSession/timing fallback.
-        SourceAlbum sourceAlbum=new SourceAlbum("Exact album");
-        SourceTrack sourceTrack=new SourceTrack("123456789","Exact song",
-            java.util.Arrays.asList(new SourceArtist("First"),new SourceArtist("Second")),
-            sourceAlbum);
+        // sourceAlbum/sourceTrack were created above for the expanded frame context.
         A1530IdBSessionAudit.SignedOriginalTrackMetadata original=original(sourceTrack,sourceAlbum);
         check(original.full()&&original.matches("123456789","123456789"),
             "signed original source track, setter and creator must match");

@@ -112,6 +112,59 @@ final class StageBAudioEvidence {
         if(linkedAlbum!=null && linkedAlbum!=album)return null;
         return birth;
     }
+
+    /**
+     * A1-548 diagnostic-only explanation for the exact Flow creator-birth gate.
+     * It never changes the acceptance predicate and reads only existing object-reference ledgers.
+     */
+    synchronized String diagnoseA1513IdBFlowCreatorBirth(Object wrapper) {
+        if(wrapper==null)return "CHILD_CREATOR_WRAPPER_UNAVAILABLE";
+        WrapperBirth birth=null;
+        int birthMatches=0;
+        for(WrapperBirth candidate:wrapperBirths) {
+            if(candidate.wrapper!=null && candidate.wrapper.get()==wrapper) {
+                birthMatches++;
+                birth=candidate;
+            }
+        }
+        if(birthMatches==0)return "WRAPPER_BIRTH_NOT_RETAINED";
+        if(birthMatches>1)return "WRAPPER_BIRTH_AMBIGUOUS";
+        if(birth.conflicted)return "WRAPPER_BIRTH_CONFLICT";
+        if(!birth.creatorOwnerAtBirth)return "CREATOR_OWNER_NOT_AT_BIRTH";
+        if(birth.scopeAtBirth!=12 && birth.scopeAtBirth!=14)
+            return "UNSUPPORTED_BIRTH_SCOPE_"+birth.scopeAtBirth;
+        if(birth.scopeAtBirth==12 && !birth.laterFlowEmitted)
+            return "PRE_FLOW_BIRTH_WITHOUT_LATER_FLOW";
+        if(birth.creatorTrack==null)return "CREATOR_TRACK_REFERENCE_NOT_CAPTURED";
+        if(birth.albumAtBirth==null)return "CREATOR_ALBUM_REFERENCE_NOT_CAPTURED";
+        if(birth.observedTrack==null)return "OBSERVED_TRACK_REFERENCE_NOT_CAPTURED";
+        Object track=birth.creatorTrack.get(),album=birth.albumAtBirth.get();
+        Object observedTrack=birth.observedTrack.get();
+        if(track==null || album==null || observedTrack==null)
+            return "CREATOR_TRACK_OR_ALBUM_REFERENCE_WEAK_LOST";
+        if(observedTrack!=track)return "BIRTH_TRACK_REFERENCE_MISMATCH";
+        if(!wasNativeTrackFlowItem(track))return "TRACK_NOT_IN_NATIVE_FLOW";
+        NativeTrackSourceLink link=null;
+        for(NativeTrackSourceLink candidate:nativeTrackSourceLinks) {
+            if(candidate.wrapper==null || candidate.wrapper.get()!=wrapper)continue;
+            if(link!=null)return "NATIVE_TRACK_SOURCE_LINK_AMBIGUOUS";
+            link=candidate;
+        }
+        if(link==null)return "NATIVE_TRACK_SOURCE_LINK_NOT_RETAINED";
+        if(link.playerSourceConflicted)return "PLAYER_SOURCE_LINK_CONFLICT";
+        if(link.track==null || link.track.get()!=track)return "SOURCE_LINK_TRACK_REFERENCE_MISMATCH";
+        if(link.playerSource==null)return "PLAYER_SOURCE_REFERENCE_NOT_CAPTURED";
+        Object source=link.playerSource.get();
+        if(source==null)return "PLAYER_SOURCE_REFERENCE_WEAK_LOST";
+        if(sourceBatchTrace==null)return "SOURCE_BATCH_TRACE_UNAVAILABLE";
+        if(!sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                wrapper,track,album,source))
+            return "CURRENT_SETTER_TRACK_ALBUM_SOURCE_NOT_EXACT";
+        Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
+        if(linkedAlbum!=null && linkedAlbum!=album)return "LINKED_ALBUM_REFERENCE_MISMATCH";
+        return "EXACT_FLOW_CREATOR_BIRTH";
+    }
+
     private void traceStage(NativeSourceBatchTrace.Stage stage,NativeTrackSourceLink link) {
         if(sourceBatchTrace==null || link==null || link.track==null)return;
         if(link.playerSourceConflicted)return;
@@ -1232,6 +1285,9 @@ final class StageBAudioEvidence {
         if(conflict!=null) return conflict;
         return stored>0 ? "ISSUER_EVIDENCE_STORED_TRACK_BOUND_"+stored
                 : "ISSUER_EVIDENCE_TRACK_BIND_NOT_RECORDED";
+    }
+    synchronized String exactA1513IdBIssuerIdForTrack(Object track) {
+        return a1513IdbReadOnlyWitness.exactIssuerIdForTrack(track);
     }
     synchronized String recordA1513IdBProducerFrame(Object mediaItem,long ownerEpoch,long callSequence) {
         return a1513IdbReadOnlyWitness.recordProducerItem(mediaItem,ownerEpoch,callSequence);
