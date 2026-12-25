@@ -13,7 +13,7 @@
 - **Private A1-549 candidate ready, not public:** CELIKOM 100.29 / `versionCode=24025657`, APK SHA-256 `37b2d0656b64703063c0f86fd5c91638f1f271384cb936ad4d6c71fa042cf1f4`, size **72,593,446 bytes**, same owner signer, `UPDATE_EXISTING`. Build [51783857826](https://github.com/manufact-test/nomusic/actions/runs/51783857826), independent exact verification [51784879538](https://github.com/manufact-test/nomusic/actions/runs/51784879538), isolated Floki CI [51785677482](https://github.com/manufact-test/nomusic/actions/runs/51785677482) — all SUCCESS.
 - First isolated Floki attempt [51784980829](https://github.com/manufact-test/nomusic/actions/runs/51784980829) hit `A1_497_RUNNER_SPOOL_FULL` on ci02; retry on ci01 passed with `A1_497_PRIVATE_SPOOL_READY`. No spool entries were deleted.
 - **No owner approval/promotion request/root publication for 100.29.** Public feed remains 100.28. Candidate is not available in Update Center and its README prohibits manual installation. A real OTA test on HONOR 50 requires the owner's protected approval and public root publication.
-- **HONOR 50:** the latest 100.28 diagnostic was received; 100.29 has not been installed. The current A1-549 sample has one selected MediaItem read and no complete Child/Period chain; ID-B is not runtime-accepted.
+- **ID-B runtime acceptance:** not established. The latest 100.28 sample has one selected MediaItem read and no complete Child/Period chain; 100.29 has not been installed.
 
 
 ## Главный принцип и правила main/merge

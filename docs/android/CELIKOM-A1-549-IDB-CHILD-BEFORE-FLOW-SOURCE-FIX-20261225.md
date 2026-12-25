@@ -26,13 +26,12 @@ Input diagnostic: `CELIKOM-A1-Diagnostics-1798198517352.txt` (HONOR 50, CELIKOM 
 
 - Final source commit: `015cd68976155868d8d33c5d07a8467984409604`
 - Supporting source commit: `3d38279557c6314f3084bea37ec63363c5bbc2e2`
-- `android-a1-497-owner-update-check`: run **51781551909** — success.
-- `android-a1-511-current-period-track-id-jvm`: run **51781551927** — success.
-- `android-a1-497-owner-private`: run **51781551849** — validation success; build-and-deliver was skipped. No APK/release was produced.
+- Earlier source/JVM validation: owner update-check [51781551909](https://github.com/manufact-test/nomusic/actions/runs/51781551909) — success; A1-511 current-period Track-ID JVM [51781551927](https://github.com/manufact-test/nomusic/actions/runs/51781551927) — success.
+- Earlier owner-private run [51781551849](https://github.com/manufact-test/nomusic/actions/runs/51781551849) was validation-only and skipped the build; it is superseded by the A1-549 candidate build and verification recorded below.
 
 ## Outstanding runtime check
 
-The source fix is not yet device-accepted. A new candidate build and a fresh HONOR 50 diagnostic are required to establish runtime behavior.
+The source fix is not yet device-accepted. The 100.29 candidate is now built and privately verified; a fresh HONOR 50 diagnostic is still required after an owner-approved in-app OTA.
 
 The 100.28 diagnostic also contains two public-ID candidates that must be correlated carefully:
 - `79071659`: FileInfo API argument, snapshot 19, «Наступит ночь».
@@ -56,8 +55,8 @@ Treat this as a **potential stale-ID correlation**, not as a proven correction. 
 
 - Do not rebuild or republish 100.28 / 24025656.
 - The prepared private candidate is 100.29 / 24025657. Do not rebuild/re-sign it or promote it publicly without the owner's final approval.
-- The existing A1-548 owner builder is pinned to 100.28 / 24025656; do not trigger it unchanged for this source fix.
-- Do not promote to public Stable / Floki without the owner's final approval.
+- The A1-549 owner builder is pinned to 100.29 / 24025657. Do not trigger it unchanged again or rebuild/re-sign this exact candidate.
+- Do not promote to public Stable or run Floki root publication without the owner's final approval. The isolated CI Floki stage has already passed.
 
 ## Hard boundaries
 
