@@ -1,3 +1,15 @@
+## 25.12.2026 — A1-548: 100.28 STABLE CANDIDATE; STANDARD OWNER BUILD TRIGGERED
+
+- **PUBLIC STABLE remains 100.27 / versionCode 24025655**, SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`. No public feed/APK changes.
+- **Next candidate: CELIKOM 100.28 / versionCode 24025656**, `UPDATE_EXISTING`, same persistent owner signer.
+- A1-548 strict same-Track issuer and read-only MediaSession/Period/Child continuity diagnostics are in main. ID-A, playback/audio, UI/actions/statuses and StageBAudioEvidence are protected and unchanged.
+- Source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033) and exact owner prebuild/GOLDEN validation [51770360005](https://github.com/manufact-test/nomusic/actions/runs/51770360005) — **SUCCESS**.
+- This commit carries the standard `[build-only-a1-497]` marker and starts the normal owner-signed 100.28 build stage. The Actions artifact is internal pipeline input only; it is not delivered or installed manually. Next: exact independent APK verification, isolated Floki CI stage, then protected owner approval.
+- **Stop at Review deployments → Approve and deploy.** Do not run root publication before owner approval. After approval and exact root publication, Stable becomes available through the existing CELIKOM → Обновления button.
+- Ignore the obsolete mistaken build run [51768843080](https://github.com/manufact-test/nomusic/actions/runs/51768843080); its artifact is not selected by any release stage and was never published.
+
+---
+
 ## 25.12.2026 — A1-547: CELIKOM 100.27 PUBLIC STABLE; OTA УСТАНОВЛЕНА НА HONOR 50; ЖДЁМ TXT
 
 - **PUBLIC STABLE:** CELIKOM **100.27 / versionCode `24025655`**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`. APK **72 585 254 байта**, SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
