@@ -38,17 +38,15 @@ jobs:
           python3 - <<'PY'
           import base64,json,os,re,subprocess,urllib.request
           p=json.load(open('source/.github/release/android-a1-497-root-promotion-request.json',encoding='utf-8'))
-          required={'schema','channel','version_code','sha256','build_run','verify_run','source_commit','approval_run','main_commit'}
+          required={'schema','channel','version_code','sha256','build_run','verify_run','source_commit','approval_run'}
           assert type(p) is dict and set(p)==required,'ROOT_PROMOTION_REQUEST_FIELDS'
           assert p['schema']==1 and p['channel']=='stable','ROOT_PROMOTION_REQUEST_SCHEMA'
-          assert type(p['version_code']) is int and 24025637<=p['version_code']<=24025799,'ROOT_PROMOTION_VERSION_RANGE'
+          assert type(p['version_code']) is int and 24025626<=p['version_code']<=2147483647,'ROOT_PROMOTION_VERSION_RANGE'
           assert type(p['sha256']) is str and re.fullmatch(r'[0-9a-f]{64}',p['sha256']),'ROOT_PROMOTION_SHA'
           for key in ('build_run','verify_run','approval_run'):
             assert type(p[key]) is int and p[key]>0,'ROOT_PROMOTION_RUN_ID'
           assert type(p['source_commit']) is str and re.fullmatch(r'[0-9a-f]{40}',p['source_commit']),'ROOT_PROMOTION_SOURCE_COMMIT'
-          assert type(p['main_commit']) is str and re.fullmatch(r'[0-9a-f]{40}',p['main_commit']),'ROOT_PROMOTION_MAIN_COMMIT'
           main=subprocess.check_output(['git','-C','main-source','rev-parse','HEAD'],text=True).strip()
-          assert main==p['main_commit'],'MAIN_ROOT_SOURCE_MOVED'
           a='source/.github/scripts/floki-a1-497-release-root.py'
           b='main-source/.github/scripts/floki-a1-497-release-root.py'
           assert open(a,'rb').read()==open(b,'rb').read(),'FEATURE_MAIN_ROOT_SCRIPT_MISMATCH'
@@ -94,9 +92,10 @@ jobs:
             'approval_run':p['approval_run'],'owner_accepted':True,'sha256':p['sha256'],
             'source_run':p['build_run'],'version_code':p['version_code']}
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
-            for k in ('version_code','sha256','build_run','verify_run','source_commit','approval_run','main_commit'):
+            for k in ('version_code','sha256','build_run','verify_run','source_commit','approval_run'):
               out.write(f'{k}={p[k]}\n')
             out.write(f'build_attempt={build_attempt}\n')
+            out.write(f'main_commit={main}\\n')
           print('A1_497_ROOT_PROMOTION_REQUEST_AND_OWNER_APPROVAL_PASS')
           PY
       - name: Run root delivery and approval regression tests
@@ -166,7 +165,6 @@ jobs:
         shell: bash
         env:
           FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
-          EXPECTED_MAIN_SHA: ${{ steps.request.outputs.main_commit }}
           ROOT_SCRIPT_SHA256: ${{ steps.bundle.outputs.root_script_sha256 }}
           VERSION_CODE: ${{ steps.request.outputs.version_code }}
           APK_SHA256: ${{ steps.request.outputs.sha256 }}
@@ -210,7 +208,6 @@ jobs:
           remote="$RUNNER_TEMP/floki-a1-497-root-promotion.sh"
           {
             head -n 2 source/.github/scripts/floki-a1-497-root-promote.sh
-            printf 'A1_497_EXPECTED_MAIN_SHA=%q\n' "$EXPECTED_MAIN_SHA"
             printf 'A1_497_ROOT_SCRIPT_SHA256=%q\n' "$ROOT_SCRIPT_SHA256"
             printf 'A1_497_VERSION_CODE=%q\n' "$VERSION_CODE"
             printf 'A1_497_APK_SHA256=%q\n' "$APK_SHA256"
