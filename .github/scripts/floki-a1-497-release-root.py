@@ -93,7 +93,7 @@ def validate(m,proof):
     require(type(proof) is dict and proof.get("schema")==1 and
             proof.get("distribution_only") is True and
             proof.get("source_repository")=="manufact-test/nomusic" and
-            proof.get("source_branch") in ("main","feature/android-main-update-center-20261220") and
+            proof.get("source_branch")=="main" and
             proof.get("source_version_code")==str(code) and
             proof.get("apk_sha256")==h and proof.get("apk_size")==m["sizeBytes"] and
             proof.get("owner_signer_verified") is True and
