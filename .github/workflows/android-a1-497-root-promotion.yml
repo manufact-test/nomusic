@@ -117,7 +117,9 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/tests/android-a1-497-delivery.test.py
           python3 .github/scripts/tests/android-a1-497-protected-approval.test.py
-          bash -n transport-source/.github/scripts/floki-a1-497-root-promote.sh
+          git -C transport-source show HEAD:.github/scripts/floki-a1-497-root-promote.sh > "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
+test -s "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
+bash -n "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
       - uses: actions/download-artifact@v4
         with:
           name: celikom-a1-497-${{ steps.request.outputs.version_code }}-update-center-owner-test-private
@@ -220,7 +222,7 @@ jobs:
 
           remote="$RUNNER_TEMP/floki-a1-497-root-promotion.sh"
           {
-            head -n 2 transport-source/.github/scripts/floki-a1-497-root-promote.sh
+            head -n 2 "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
             printf 'A1_497_EXPECTED_MAIN_SHA=%q\n' "$EXPECTED_MAIN_SHA"
             printf 'A1_497_ROOT_SCRIPT_SHA256=%q\n' "$ROOT_SCRIPT_SHA256"
             printf 'A1_497_VERSION_CODE=%q\n' "$VERSION_CODE"
@@ -230,7 +232,7 @@ jobs:
             printf 'A1_497_APPROVAL_RUN=%q\n' "$APPROVAL_RUN"
             printf 'A1_497_BUILD_ATTEMPT=%q\n' "$BUILD_ATTEMPT"
             printf 'A1_497_UPLOAD_TOKEN=%q\n' "$upload_token"
-            tail -n +3 transport-source/.github/scripts/floki-a1-497-root-promote.sh
+            tail -n +3 "$RUNNER_TEMP/floki-a1-497-root-promote.sh"
           } > "$remote"
           python3 - "$remote" "$RUNNER_TEMP/a1-497-root-payload.tar.gz" <<'PY'
           import base64,pathlib,sys
