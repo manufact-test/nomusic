@@ -266,10 +266,13 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',PRESENCE)
         self.assertNotIn('A1_PUBLIC_TRACK_ID_CANDIDATE',WEB)
 
-    def test_a1_512_idb_comes_from_exact_track_creator_and_mediaitem_not_fileinfo_gate(self):
+    def test_a1_512_idb_uses_the_same_exact_selected_mediaitem_and_track_bound_issuer(self):
         for needle in (
             'NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)',
-            'STAGE_B_AUDIO.exactCurrentSourceIdentity(source,witness[2])',
+            'STAGE_B_AUDIO.exactCurrentSourceIdentity(source,selectedMediaItem)',
+            'resolution.selectedMediaItem!=selectedMediaItem',
+            'resolution.period!=period',
+            'A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(issuerEvidenceStatus)',
             'identity.setterEpoch',
             'event=A1_IDB_EXACT_CURRENT_TRACK_CREATOR_JOIN',
             'proof=EXACT_CURRENT_PERIOD_SOURCE_TRACK_CREATOR_KEY_AND_MEDIAITEM_LINK',
@@ -278,6 +281,13 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
             'return "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;',
         ):
             self.assertIn(needle,WITNESS,needle)
+        bind = WITNESS.split(
+            'private static String tryBindA1512LateIdBForCurrentSource(', 1
+        )[1].split('private static String reconcileA1512LateIdBForLiveCurrentSource()', 1)[0]
+        self.assertNotIn('currentExactSourceMediaItemWitness()', bind)
+        self.assertNotIn('STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(', bind)
+        self.assertIn('selectedMediaItem,idbResolution', WITNESS)
+        self.assertNotIn('A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH', WITNESS)
         self.assertNotIn('return "NO_RECENT_FILEINFO_ISSUER"',WITNESS)
         self.assertNotIn('return "ISSUER_KEY_MISMATCH"',WITNESS)
 
