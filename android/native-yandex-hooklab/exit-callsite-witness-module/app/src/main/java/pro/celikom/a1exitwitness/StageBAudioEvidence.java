@@ -1318,24 +1318,34 @@ final class StageBAudioEvidence {
         if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(identity.setterEpoch,identity.wrapper,
                 identity.track,setterAlbum,source))return idbMediaItemFailure("HISTORICAL_SETTER_TUPLE_NOT_EXACT");
 
-        // Prefer the actual original setter ID. If it was unavailable, ID-B may
-        // use a FileInfo API argument retained against this exact Track object.
-        // The exact successful source-setter tuple above remains mandatory and
-        // this parallel value is never written into ID-A or production state.
+        // The FileInfo API key is a distinct Track string field in the signed
+        // source. Read that field from this exact selected Track object, then
+        // bind only an unscoped API observation with the same value to this
+        // exact object. It is not required to equal the public Track ID.
+        String fileInfoIssuerId=PrivateFileInfoTrackIdSourceTarget.readTrackId(identity.track);
+        if(!isExactNumericTrackId(fileInfoIssuerId))fileInfoIssuerId=identity.creatorKey;
+        String issuerBindStatus=isExactNumericTrackId(fileInfoIssuerId)
+                ?a1513IdbReadOnlyWitness.bindUnscopedIssuerEvidenceForVerifiedTrackField(
+                    fileInfoIssuerId,issuerClock.getAsLong(),identity.track)
+                :"ISSUER_TRACK_FIELD_TARGET_UNAVAILABLE";
+
+        // Public Track ID confirmation remains separate from the FileInfo API
+        // key. If the original setter ID is absent, the creator key can stand
+        // in only after the exact FileInfo field has been bound to this Track.
         String idbSetterId=setter.publisherTrackId;
         String idbSetterIdSource=idbSetterId!=null?"ORIGINAL_SOURCE_SETTER_ID":"NONE";
         if(idbSetterId==null) {
             String trackBoundIssuer=a1513IdbReadOnlyWitness.exactIssuerIdForTrack(identity.track);
-            if(trackBoundIssuer!=null&&identity.creatorKey.equals(trackBoundIssuer)) {
-                idbSetterId=trackBoundIssuer;
-                idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_EXACT_TRACK_REFERENCE";
+            if(trackBoundIssuer!=null&&trackBoundIssuer.equals(fileInfoIssuerId)) {
+                idbSetterId=identity.creatorKey;
+                idbSetterIdSource="CREATOR_KEY_CONFIRMED_BY_EXACT_TRACK_FIELD_FILEINFO_ISSUER";
             } else if(trackBoundIssuer!=null) {
                 idbSetterIdSource="TRACK_BOUND_FILEINFO_ISSUER_ID_MISMATCH";
             }
         }
 
         A1513IdBReadOnlyWitness.Resolution r=a1513IdbReadOnlyWitness.resolve(period,source,identity.track,
-                identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,identity.creatorKey,birth.bornElapsedMs);
+                identity.wrapper,identity.album,selectedMediaItem,identity.setterEpoch,fileInfoIssuerId,birth.bornElapsedMs);
         if(r==null||!"EXACT".equals(r.status))
             return idbMediaItemFailure(r==null?"IDB_REFERENCE_RESOLUTION_UNAVAILABLE":r.status,
                     idbSetterId,idbSetterIdSource,setter.status,r==null?"NOT_CONFIRMED":r.issuerStatus);
@@ -1375,8 +1385,9 @@ final class StageBAudioEvidence {
                     idbSetterId,idbSetterIdSource,setter.status,r.issuerStatus);
         return new A1513IdBMediaItemIdentity("EXACT",period,source,identity.track,identity.wrapper,identity.album,
             selectedMediaItem,r.child.parentItem,r.child.child,r.child.descriptor,null,null,null,
-            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,idbSetterId,idbSetterIdSource,
-            setter.status,r.issuerExact,r.producerExact,r.issuerStatus,r.producerStatus,chain);
+            r.prepared.dataSource,identity.setterEpoch,birth.bornElapsedMs,fileInfoIssuerId,idbSetterId,idbSetterIdSource,
+            setter.status,r.issuerExact,r.producerExact,
+            r.issuerStatus+";TRACK_FIELD_BIND="+issuerBindStatus,r.producerStatus,chain);
     }
 private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
         return idbMediaItemFailure(status,null,"NONE","NOT_OBSERVED","NOT_CONFIRMED");
@@ -1384,7 +1395,7 @@ private A1513IdBMediaItemIdentity idbMediaItemFailure(String status) {
     private A1513IdBMediaItemIdentity idbMediaItemFailure(String status,String setterId,
             String setterIdSource,String sourceSetterFrameStatus,String issuerEvidenceStatus) {
         return new A1513IdBMediaItemIdentity(status,null,null,null,null,null,null,null,null,null,null,null,null,null,
-            -1L,-1L,setterId,setterIdSource,sourceSetterFrameStatus,false,false,
+            -1L,-1L,null,setterId,setterIdSource,sourceSetterFrameStatus,false,false,
             issuerEvidenceStatus,"NOT_CONFIRMED","NOT_CONFIRMED");
     }
 private static boolean isExactNumericTrackId(String value) {
