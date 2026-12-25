@@ -1,3 +1,7 @@
+> **SUPERSEDED 26.12.2026 BY A1-562 / 100.34 FIRST-READ ID-B TZ.** Этот документ — только историческая диагностика 100.32. Больше не выполнять инструкции ждать 100.32/100.33, проверять «Багаж», согласовывать build или запускать Stable promotion. Актуальное полное ТЗ: `docs/android/CELIKOM-A1-562-10034-FIRST-READ-IDB-FUNCTIONAL-FIX-TZ-HANDOFF-20261226.md`. PUBLIC 100.31 оставлена, PRIVATE 100.34 установлена и диагностирована; next task — безопасный ID-B functional first-read и прямая выдача PRIVATE APK 100.35 при доступной версии.
+
+---
+
 # CELIKOM A1-559 — 100.32 HONOR 50: результат ID-B same-read и точное следующее задание
 
 **Дата:** 25.12.2026  
