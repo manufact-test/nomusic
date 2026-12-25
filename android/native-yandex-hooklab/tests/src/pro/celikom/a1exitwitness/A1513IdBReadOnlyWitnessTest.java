@@ -1,6 +1,96 @@
 package pro.celikom.a1exitwitness;
 public final class A1513IdBReadOnlyWitnessTest {
  private static void v(boolean ok,String name){if(!ok)throw new AssertionError(name);}
+ private static StageBAudioEvidence.CurrentPeriodSourceTrackId currentIdentity(
+     Object source,Object track,Object wrapper,Object album,long epoch) {
+  StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+      new StageBAudioEvidence.CurrentPeriodSourceTrackId();
+  identity.status="SOURCE_SETTER_ID_UNAVAILABLE";
+  identity.creatorKey="123456789";
+  identity.source=source;identity.track=track;identity.wrapper=wrapper;identity.album=album;
+  identity.setterEpoch=epoch;
+  return identity;
+ }
+ private static StageBAudioEvidence.A1513IdBMediaItemIdentity sameReadResolution(
+     String status,Object period,Object source,Object track,Object wrapper,Object album,
+     Object selected,Object parent,Object originalChild,Object descriptor,Object dataSource,
+     long epoch,String issuerId,String setterId,boolean issuerExact,String issuerStatus) {
+  return new StageBAudioEvidence.A1513IdBMediaItemIdentity(status,period,source,track,wrapper,album,
+      selected,parent,originalChild,descriptor,null,null,null,dataSource,epoch,100000L,
+      issuerId,setterId,"CREATOR_KEY_CONFIRMED_BY_EXACT_TRACK_FIELD_FILEINFO_ISSUER",
+      "SOURCE_SETTER_ID_UNAVAILABLE",issuerExact,false,issuerStatus,
+      "MEDIAITEM_PRODUCER_FRAME_NOT_OBSERVED","NOT_REQUIRED_FOR_IDB_CORE");
+ }
+ private static void sameReadResolutionGate() {
+  Object period=new Object(),source=new Object(),track=new Object(),wrapper=new Object(),album=new Object();
+  Object selectedChild=new Object(),originalParent=new Object(),originalChild=new Object();
+  Object descriptor=new Object(),dataSource=new Object();
+  long epoch=52L;
+  StageBAudioEvidence.CurrentPeriodSourceTrackId identity=
+      currentIdentity(source,track,wrapper,album,epoch);
+  String exactIssuer="EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE"
+      +";TRACK_FIELD_BIND=ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT";
+  StageBAudioEvidence.A1513IdBMediaItemIdentity resolution=sameReadResolution(
+      "EXACT",period,source,track,wrapper,album,selectedChild,originalParent,
+      originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer);
+  v(originalParent!=selectedChild,"fixture keeps original parent and selected child distinct");
+  v(!resolution.issuerId.equals(identity.creatorKey),
+      "FileInfo issuer ID is distinct from the public Track ID in this fixture");
+  v(StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      resolution,period,source,identity,selectedChild),
+      "exact same-read derived child is accepted without equating it to original parent");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      resolution,new Object(),source,identity,selectedChild),"different Period rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      resolution,period,new Object(),identity,selectedChild),"different Source rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      resolution,period,source,identity,new Object()),"different selected MediaItem rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,new Object(),wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"different Track rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,new Object(),album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"different Wrapper rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,new Object(),selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"different Album rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          null,originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"missing original parent rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,null,descriptor,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"missing original Child rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,null,dataSource,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"missing descriptor rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,null,epoch,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"missing prepared DataSource rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch+1,"46191863","123456789",true,exactIssuer),
+      period,source,identity,selectedChild),"setter epoch mismatch rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","987654321",true,exactIssuer),
+      period,source,identity,selectedChild),"public setter ID mismatch rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","123456789",false,exactIssuer),
+      period,source,identity,selectedChild),"issuer boolean mismatch rejected");
+  v(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+      sameReadResolution("EXACT",period,source,track,wrapper,album,selectedChild,
+          originalParent,originalChild,descriptor,dataSource,epoch,"46191863","123456789",true,
+          "ISSUER_EVIDENCE_TRACK_ID_MISMATCH"),
+      period,source,identity,selectedChild),"issuer status mismatch rejected");
+ }
  private static final class F {
   final Object child=new Object(),parent=new Object(),selected=new Object(),descriptor=new Object(),factory=new Object(),source=new Object(),track=new Object(),wrapper=new Object(),album=new Object(),period=new Object(),ds=new Object();
   final long epoch=12,born=100000;final A1513IdBReadOnlyWitness w=new A1513IdBReadOnlyWitness();
@@ -8,6 +98,7 @@ public final class A1513IdBReadOnlyWitnessTest {
   A1513IdBReadOnlyWitness.Resolution r(Object p,Object s,Object t,Object wr,Object a,Object item,long e,String id,long b){return w.resolve(p,s,t,wr,a,item,e,id,b);}
  }
  public static void main(String[] args){
+  sameReadResolutionGate();
   v(A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
       "EXACT_FILEINFO_API_ARGUMENT_FOR_SAME_TRACK_REFERENCE;TRACK_FIELD_BIND=ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT"),
       "decorated exact same-Track issuer status accepted");

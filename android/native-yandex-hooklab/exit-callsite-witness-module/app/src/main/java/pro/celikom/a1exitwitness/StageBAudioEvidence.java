@@ -1087,6 +1087,48 @@ final class StageBAudioEvidence {
         }
     }
 
+    /**
+     * A1-558: validate the exact A1-513 resolution from the same renderer read.
+     * The selected MediaItem is the derived child; it is not required to be
+     * the separate original parent MediaItem linked directly to the Source.
+     * The resolution itself must retain every exact reference and issuer gate.
+     */
+    static boolean isExactA1513IdBResolutionForCurrentPeriod(
+            A1513IdBMediaItemIdentity resolution,Object period,Object source,
+            CurrentPeriodSourceTrackId identity,Object selectedMediaItem) {
+        if(resolution==null||identity==null||period==null||source==null
+                ||selectedMediaItem==null||identity.source!=source
+                ||identity.track==null||identity.wrapper==null||identity.album==null
+                ||identity.setterEpoch<0L
+                ||!("EXACT_CURRENT_PERIOD_CREATOR_ID".equals(identity.status)
+                    ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(identity.status))
+                ||!isExactNumericTrackId(identity.creatorKey)
+                ||(identity.candidateId!=null&&!identity.creatorKey.equals(identity.candidateId))
+                ||(identity.setterId!=null&&!identity.creatorKey.equals(identity.setterId)))
+            return false;
+        return "EXACT".equals(resolution.status)
+            &&resolution.period==period
+            &&resolution.source==source
+            &&resolution.track==identity.track
+            &&resolution.wrapper==identity.wrapper
+            &&resolution.album==identity.album
+            &&resolution.selectedMediaItem==selectedMediaItem
+            &&resolution.setterEpoch==identity.setterEpoch
+            &&resolution.parentItem!=null
+            &&resolution.originalChild!=null
+            &&resolution.descriptor!=null
+            &&resolution.dataSource!=null
+            &&resolution.creatorBornElapsedMs>=0L
+            &&isExactNumericTrackId(resolution.issuerId)
+            &&isExactNumericTrackId(resolution.setterId)
+            &&identity.creatorKey.equals(resolution.setterId)
+            &&("EXACT_SOURCE_SETTER".equals(resolution.sourceSetterFrameStatus)
+                ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(resolution.sourceSetterFrameStatus))
+            &&resolution.issuerEvidenceExact
+            &&A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(
+                resolution.issuerEvidenceStatus);
+    }
+
     synchronized CurrentPeriodSourceTrackId inspectCurrentPeriodSourceTrackId(
             Object source) {
         CurrentPeriodSourceTrackId result=new CurrentPeriodSourceTrackId();

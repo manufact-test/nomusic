@@ -10,6 +10,7 @@ NOTIFICATION=(SRC/"NativeCelikomNotification.java").read_text(encoding="utf-8")
 SONG=(SRC/"NativeCurrentSong.java").read_text(encoding="utf-8")
 PRESENCE=(SRC/"NativeWindowSongPresence.java").read_text(encoding="utf-8")
 WITNESS=(SRC/"ExitCallsiteWitness.java").read_text(encoding="utf-8")
+STAGE=(SRC/"StageBAudioEvidence.java").read_text(encoding="utf-8")
 BUILDER=(ROOT/"ci/owner_2025_lspatch2_namespaced_clone_arm13.py").read_text(encoding="utf-8")
 GATE=(ROOT/"ci/a1_497_prebuild_gate.py").read_text(encoding="utf-8")
 OWNER_WORKFLOW=(ROOT.parents[1]/".github/workflows/android-a1-497-owner-private.yml").read_text(encoding="utf-8")
@@ -269,23 +270,46 @@ console.log('A1498_OTA_BUTTON_IMMEDIATE_RETRY_ERROR_WATCHDOG_PASS');
     def test_a1_512_idb_uses_the_same_exact_selected_mediaitem_and_track_bound_issuer(self):
         for needle in (
             'NativeYandexTrackLink.isPublicTrackId(identity.creatorKey)',
-            'STAGE_B_AUDIO.exactCurrentSourceIdentity(source,selectedMediaItem)',
-            'resolution.selectedMediaItem!=selectedMediaItem',
-            'resolution.period!=period',
+            'StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(',
             'A1513IdBReadOnlyWitness.isExactSameTrackIssuerEvidence(issuerEvidenceStatus)',
             'identity.setterEpoch',
             'event=A1_IDB_EXACT_CURRENT_TRACK_CREATOR_JOIN',
             'proof=EXACT_CURRENT_PERIOD_SOURCE_TRACK_CREATOR_KEY_AND_MEDIAITEM_LINK',
             'fileinfo_issuer_status=',
             'fileinfo_issuer_id=',
+            'String fileInfoId=exactTrackBoundIssuer?resolution.issuerId:null;',
             'return "IDB_CONFIRMED_FILEINFO_"+fileInfoStatus;',
         ):
             self.assertIn(needle,WITNESS,needle)
+        for needle in (
+            'resolution.selectedMediaItem==selectedMediaItem',
+            'resolution.period==period',
+            'resolution.parentItem!=null',
+            'resolution.originalChild!=null',
+            'resolution.descriptor!=null',
+            'resolution.dataSource!=null',
+            'resolution.setterEpoch==identity.setterEpoch',
+            'resolution.issuerEvidenceExact',
+            'identity.creatorKey.equals(resolution.setterId)',
+        ):
+            self.assertIn(needle,STAGE,needle)
         bind = WITNESS.split(
             'private static String tryBindA1512LateIdBForCurrentSource(', 1
         )[1].split('private static String reconcileA1512LateIdBForLiveCurrentSource()', 1)[0]
+        join = WITNESS.split(
+            'private static void emitCurrentPeriodSourceTrackIdJoin(', 1
+        )[1].split('private static final Object A1_513_IDB_COVERAGE_LOCK', 1)[0]
         self.assertNotIn('currentExactSourceMediaItemWitness()', bind)
         self.assertNotIn('STAGE_B_AUDIO.classifyA1513IdBCurrentPeriodItem(', bind)
+        self.assertNotIn('STAGE_B_AUDIO.exactCurrentSourceIdentity(', bind)
+        self.assertNotIn('STAGE_B_AUDIO.exactCurrentSourceIdentity(', join)
+        self.assertIn('StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(', bind)
+        self.assertIn('StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(', join)
+        self.assertIn('EXACT_SELECTED_MEDIAITEM_IDB_RESOLUTION', join)
+        self.assertIn('String fileInfoId=exactTrackBoundIssuer?resolution.issuerId:null;', bind)
+        self.assertIn('idbResolution==null?null:idbResolution.issuerId', join)
+        self.assertIn('fileInfoId.equals(join.fileInfoId)', WITNESS)
+        self.assertNotIn('identity.creatorKey.equals(fileInfoId)',WITNESS)
         self.assertIn('selectedMediaItem,idbResolution', WITNESS)
         self.assertNotIn('A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH', WITNESS)
         self.assertNotIn('return "NO_RECENT_FILEINFO_ISSUER"',WITNESS)

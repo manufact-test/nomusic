@@ -263,8 +263,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private static A1512IdBJoin findA1512IdBJoin(Object period,Object source,
-            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,Object mediaItem) {
-        if(identity==null || mediaItem==null)return null;
+            StageBAudioEvidence.CurrentPeriodSourceTrackId identity,Object mediaItem,
+            String fileInfoId) {
+        if(identity==null || mediaItem==null || fileInfoId==null)return null;
         long now=android.os.SystemClock.elapsedRealtime();
         synchronized(A1_512_IDB_JOIN_LOCK) {
             for(int i=A1_512_IDB_JOINS.size()-1;i>=0;i--) {
@@ -283,7 +284,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         && join.creatorKey.equals(identity.creatorKey)
                         && join.idbId.equals(identity.creatorKey)
                         && "EXACT_TRACK_BOUND_MATCH".equals(join.fileInfoStatus)
-                        && identity.creatorKey.equals(join.fileInfoId))return join;
+                        && fileInfoId.equals(join.fileInfoId))return join;
             }
         }
         return null;
@@ -294,11 +295,11 @@ public final class ExitCallsiteWitness extends XposedModule {
             String idbId,String fileInfoStatus,String fileInfoId) {
         if(identity==null || identity.creatorKey==null || !identity.creatorKey.equals(idbId)
                 || !"EXACT_TRACK_BOUND_MATCH".equals(fileInfoStatus)
-                || !identity.creatorKey.equals(fileInfoId)) {
+                || fileInfoId==null) {
             synchronized(A1_512_IDB_JOIN_LOCK) { a1_512IdbBindRejected++; }
             return "IDB_REJECTED_UNBOUND_OR_MISMATCHED_FILEINFO_ISSUER";
         }
-        A1512IdBJoin existing=findA1512IdBJoin(period,source,identity,mediaItem);
+        A1512IdBJoin existing=findA1512IdBJoin(period,source,identity,mediaItem,fileInfoId);
         if(existing!=null)return "IDB_ALREADY_CONFIRMED";
         long now=android.os.SystemClock.elapsedRealtime();
         A1512IdBJoin join=new A1512IdBJoin(period,source,identity.track,identity.wrapper,
@@ -349,19 +350,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 || identity.album==null || identity.source!=source)
             return "EXACT_CREATOR_SOURCE_UNAVAILABLE";
         if(selectedMediaItem==null)return "MEDIAITEM_WITNESS_UNAVAILABLE";
-        Object[] exact=STAGE_B_AUDIO.exactCurrentSourceIdentity(source,selectedMediaItem);
-        if(exact==null || exact.length<5 || exact[0]!=identity.track
-                || exact[1]!=identity.wrapper || exact[2]!=identity.album
-                || exact[3]!=source || exact[4]!=selectedMediaItem)
-            return "MEDIAITEM_TRACK_SOURCE_LINK_MISMATCH";
-        if(resolution==null || !"EXACT".equals(resolution.status)
-                || resolution.period!=period || resolution.source!=source
-                || resolution.track!=identity.track || resolution.wrapper!=identity.wrapper
-                || resolution.album!=identity.album
-                || resolution.selectedMediaItem!=selectedMediaItem
-                || resolution.setterEpoch!=identity.setterEpoch)
+        // A1-558: the renderer-selected MediaItem is the derived child. The
+        // exact A1-513 resolution already links it to its original parent,
+        // descriptor, prepared DataSource and same Track/Wrapper/Album/Source.
+        // Do not compare the selected child to the separate original-parent link.
+        if(!StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+                resolution,period,source,identity,selectedMediaItem))
             return "IDB_RESOLUTION_NOT_EXACT_FOR_CURRENT_MEDIAITEM";
-        A1512IdBJoin existing=findA1512IdBJoin(period,source,identity,selectedMediaItem);
+        A1512IdBJoin existing=findA1512IdBJoin(
+            period,source,identity,selectedMediaItem,resolution.issuerId);
         if(existing!=null)return "IDB_ALREADY_CONFIRMED";
         synchronized(A1_512_IDB_JOIN_LOCK) {
             a1_512IdbJoinAttempts++;
@@ -374,7 +371,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         String fileInfoStatus=exactTrackBoundIssuer?"EXACT_TRACK_BOUND_MATCH":
             "TRACK_BOUND_ISSUER_ID_MISMATCH".equals(issuerEvidenceStatus)
                 ?"TRACK_BOUND_ISSUER_ID_MISMATCH":"NO_EXACT_TRACK_BOUND_ISSUER";
-        String fileInfoId=exactTrackBoundIssuer?identity.creatorKey:null;
+        String fileInfoId=exactTrackBoundIssuer?resolution.issuerId:null;
         String candidateContext=a1512IssuerCandidateContext(identity.creatorKey,now);
         String candidateLine="event=A1_548_IDB_CANDIDATE_CONTEXT"
             +";build="+A1_548_IDB_BUILD
@@ -420,7 +417,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     }
 
     private static final String A1_512_IDB_BUILD =
-        "A1_512_IDB_EXACT_TRACK_MEDIAITEM_20261223";
+        "A1_558_IDB_SAME_READ_DERIVED_CHILD_JOIN_20261225";
     private static final String A1_548_IDB_BUILD =
         "A1_548_STRICT_TRACK_BOUND_IDB_WIDE_CONTEXT_20261225";
     private static long currentPeriodSourceIdProbeCalls;
@@ -11607,9 +11604,10 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     /**
      * A1-512 owner-only correlation record. It is emitted only from the
-     * existing strict current PeriodID + SLOT_B renderer read. The exact
-     * original MediaItem must resolve back to this same Track/Wrapper/Album/
-     * Source tuple before any title or artist is attributed to the Track.
+     * existing strict current PeriodID + SLOT_B renderer read. The selected
+     * renderer MediaItem must be the exact same object carried by A1-513's
+     * resolution, which links it to the original parent/child, descriptor,
+     * prepared DataSource and exact Track/Wrapper/Album/Source tuple.
      * Global MediaSession snapshot metadata is exported separately.
      */
     private static void emitCurrentPeriodSourceTrackIdJoin(Object period,Object source,
@@ -11641,49 +11639,39 @@ public final class ExitCallsiteWitness extends XposedModule {
         String snapshotArtistToken=publicTrackIdDiagnosticText(snapshot==null?null:snapshot.artist);
         String snapshotAlbumToken=publicTrackIdDiagnosticText(snapshot==null?null:snapshot.album);
         String mediaItemStatus=selectedMediaItem==null
-            ?"MEDIAITEM_WITNESS_UNAVAILABLE":"MEDIAITEM_TRACK_REFERENCE_MISMATCH";
+            ?"MEDIAITEM_WITNESS_UNAVAILABLE":"MEDIAITEM_IDB_RESOLUTION_NOT_EXACT";
         String metadataStatus="NOT_AVAILABLE";
         String mediaItemToken="NONE";
         String trackTitleToken="UNKNOWN",trackArtistToken="UNKNOWN",trackAlbumToken="UNKNOWN";
         boolean mediaItemExact=false,mediaItemMismatch=false,metadataUnavailable=false;
         Object exactMediaItem=null;
         try {
-            if(selectedMediaItem!=null && identity.source==source
-                    && identity.setterEpoch>=0L) {
-                Object mediaItem=selectedMediaItem;
-                Object[] exact=STAGE_B_AUDIO.exactCurrentSourceIdentity(source,mediaItem);
-                if(exact!=null && exact.length>=5 && exact[0]==identity.track
-                        && exact[1]==identity.wrapper && exact[2]==identity.album
-                        && exact[3]==source && exact[4]==mediaItem) {
-                    mediaItemExact=true;
-                    exactMediaItem=mediaItem;
-                    mediaItemStatus="EXACT_SOURCE_TRACK_MEDIAITEM";
-                    mediaItemToken=currentPeriodObjectToken(mediaItem);
-                    Object metadata=publicTrackIdDiagnosticField(mediaItem,"mediaMetadata");
-                    if(metadata!=null) {
-                        String trackTitle=publicTrackIdDiagnosticLabel(metadata,"title");
-                        if(trackTitle==null || trackTitle.isEmpty())
-                            trackTitle=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
-                        String trackArtist=publicTrackIdDiagnosticLabel(metadata,"artist");
-                        if(trackArtist==null || trackArtist.isEmpty())
-                            trackArtist=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
-                        String trackAlbum=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
-                        if(trackAlbum==null || trackAlbum.isEmpty())
-                            trackAlbum=publicTrackIdDiagnosticLabel(metadata,"album");
-                        trackTitleToken=publicTrackIdDiagnosticText(trackTitle);
-                        trackArtistToken=publicTrackIdDiagnosticText(trackArtist);
-                        trackAlbumToken=publicTrackIdDiagnosticText(trackAlbum);
-                        metadataStatus="EXACT_TRACK_MEDIAITEM_METADATA";
-                    } else {
-                        metadataStatus="EXACT_MEDIAITEM_METADATA_UNAVAILABLE";
-                        metadataUnavailable=true;
-                    }
+            if(StageBAudioEvidence.isExactA1513IdBResolutionForCurrentPeriod(
+                    idbResolution,period,source,identity,selectedMediaItem)) {
+                mediaItemExact=true;
+                exactMediaItem=selectedMediaItem;
+                mediaItemStatus="EXACT_SELECTED_MEDIAITEM_IDB_RESOLUTION";
+                mediaItemToken=currentPeriodObjectToken(selectedMediaItem);
+                Object metadata=publicTrackIdDiagnosticField(selectedMediaItem,"mediaMetadata");
+                if(metadata!=null) {
+                    String trackTitle=publicTrackIdDiagnosticLabel(metadata,"title");
+                    if(trackTitle==null || trackTitle.isEmpty())
+                        trackTitle=publicTrackIdDiagnosticLabel(metadata,"displayTitle");
+                    String trackArtist=publicTrackIdDiagnosticLabel(metadata,"artist");
+                    if(trackArtist==null || trackArtist.isEmpty())
+                        trackArtist=publicTrackIdDiagnosticLabel(metadata,"displaySubtitle");
+                    String trackAlbum=publicTrackIdDiagnosticLabel(metadata,"albumTitle");
+                    if(trackAlbum==null || trackAlbum.isEmpty())
+                        trackAlbum=publicTrackIdDiagnosticLabel(metadata,"album");
+                    trackTitleToken=publicTrackIdDiagnosticText(trackTitle);
+                    trackArtistToken=publicTrackIdDiagnosticText(trackArtist);
+                    trackAlbumToken=publicTrackIdDiagnosticText(trackAlbum);
+                    metadataStatus="EXACT_TRACK_MEDIAITEM_METADATA";
                 } else {
-                    mediaItemStatus="MEDIAITEM_TRACK_REFERENCE_MISMATCH";
-                    mediaItemMismatch=true;
+                    metadataStatus="EXACT_MEDIAITEM_METADATA_UNAVAILABLE";
+                    metadataUnavailable=true;
                 }
             } else if(selectedMediaItem!=null) {
-                mediaItemStatus="MEDIAITEM_PERIOD_SOURCE_SETTER_MISMATCH";
                 mediaItemMismatch=true;
             }
         } catch(Throwable ignored) {
@@ -11691,7 +11679,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             mediaItemMismatch=true;
         }
         long observedAtMs=android.os.SystemClock.elapsedRealtime();
-        A1512IdBJoin idbJoin=findA1512IdBJoin(period,source,identity,exactMediaItem);
+        A1512IdBJoin idbJoin=findA1512IdBJoin(period,source,identity,exactMediaItem,
+            idbResolution==null?null:idbResolution.issuerId);
         boolean idbConfirmed=idbJoin!=null;
         String idbId=idbConfirmed?idbJoin.idbId:null;
         String candidate=idbConfirmed?idbId:
