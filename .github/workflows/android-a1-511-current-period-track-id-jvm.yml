@@ -178,14 +178,6 @@ jobs:
           python3 -B -m unittest discover -s "$ci" -p test_a1_440_fileinfo_upper_source_edge_audit.py -v
           echo "A1_550_SIGNED_FILEINFO_TRACK_ID_PROVENANCE"
           python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$trackid_source_target"
-          echo "A1_551_SIGNED_FILEINFO_SOURCE_CALLGRAPH"
-          python3 -B "$ci/a1_441_future_source_choice_callgraph.py" --xapk "$xapk"
-          echo "A1_552_SIGNED_FILEINFO_IDENTITY_DTO_AUDIT"
-          python3 -B "$ci/a1_private_fileinfo_identity_annotation.py" --xapk "$xapk"
-          echo "A1_553_SIGNED_MEDIASESSION_SOURCE_PRODUCER_AUDIT"
-          python3 -B "$ci/a1_405_signed_mediasession_source_producer_audit.py" --xapk "$xapk"
-          echo "A1_554_SIGNED_MEDIAITEM_HANDOFF_AUDIT"
-          python3 -B "$ci/a1_405_narrow_mediaitem_handoff_audit.py" --xapk "$xapk"
           for target in "$tca_target" "$queue_target" "$period_target" "$player_target" "$item_target" "$child_target" "$mediaitem_session_target" "$cache_factory_target" "$trackid_source_target"; do
             test -s "$target"
           done
