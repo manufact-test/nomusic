@@ -1,12 +1,12 @@
-# A1-556 owner-only signed diagnostic candidate from the accepted A1-549 stable baseline. No release without protected approval.
+# A1-558 owner-only signed diagnostic candidate from the accepted A1-549 stable baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
-# A1-557 reuses the exact selected MediaItem from the same renderer read for ID-B binding; same-Track issuer checks remain; ID-A, statuses and audio frozen.
-# CELIKOM 100.31 / 24025659 is the next UPDATE_EXISTING candidate after public 100.30 / 24025658.
+# A1-558 validates A1-513's exact same-read resolution for the renderer-selected derived child; original parent remains distinct; same-Track issuer checks remain; ID-A, statuses and audio frozen.
+# CELIKOM 100.32 / 24025660 is the next UPDATE_EXISTING candidate after public 100.31 / 24025659.
 # This is the normal owner-signed build stage: its Actions artifact is consumed by exact APK verification and Floki staging; it is not manually distributed.
-name: CELIKOM A1-557 100.31 owner-signed ID-B functional-fix candidate (UPDATE_EXISTING only)
+name: CELIKOM A1-558 100.32 owner-signed ID-B functional-fix candidate (UPDATE_EXISTING only)
 env:
-  CELIKOM_A1_SOURCE_VERSION_CODE: '24025659'
+  CELIKOM_A1_SOURCE_VERSION_CODE: '24025660'
   CELIKOM_A1_UPDATE_CENTER_ENABLED: '1'
 on:
   push:
@@ -282,9 +282,9 @@ jobs:
       # AUDIO ONLY: resolve publisher TrackID from the exact current source setter; never MediaSession.id for audio grants/reselect/playback.
       # STATUS ONLY: reuse existing MediaSession current-song ID after metadata NOT_INDEXED; no new detector and no audio-path use.
       # A1-556 binds FileInfo issuer evidence only after exact equality with the signed Track String field on the selected source Track object.
-      # Candidate 24025659 / 100.31 is UPDATE_EXISTING over public 100.30 / 24025658. ID-A, statuses, playback and audio behavior remain frozen.
+      # Candidate 24025660 / 100.32 is UPDATE_EXISTING over public 100.31 / 24025659. ID-A, statuses, playback and audio behavior remain frozen.
       # Source/JVM and protected-scope checks must pass before this owner-signed build; no manual APK delivery or public release from this job.
-      CELIKOM_A1_SOURCE_VERSION_CODE: '24025659'
+      CELIKOM_A1_SOURCE_VERSION_CODE: '24025660'
       CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'
       CELIKOM_A1_FIRST_INSTALL_PRIVATE: '0'
       CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'
@@ -746,7 +746,7 @@ jobs:
             } > "$bundle/README-A1-405-RU.tmp"
           else
             {
-              echo "CELIKOM A1-557 / 100.31 / 24025659 — приватный функциональный кандидат ID-B UPDATE_EXISTING поверх публичной 100.30."
+              echo "CELIKOM A1-558 / 100.32 / 24025660 — приватный функциональный кандидат ID-B UPDATE_EXISTING поверх публичной 100.31."
               echo "Этот APK не устанавливается и не передаётся вручную: это внутренний артефакт штатной цепочки exact verification → Floki stage."
               echo "После GitHub Review deployments → Approve and deploy и точной root publication версия появится в CELIKOM → Обновления."
               echo "На HONOR 50 обновляйся только штатной кнопкой. Не удаляй CELIKOM и не очищай данные."
@@ -797,7 +797,7 @@ jobs:
           assert match and match.group(1) == "pro.celikom.yandex.nativeclonelab"
           version_code, version_name = match.group(2), match.group(3)
           assert version_code.isdigit() and int(version_code) > 24025542
-          assert int(version_code) == 24025659 and int(version_code) > 24025658
+          assert int(version_code) == 24025660 and int(version_code) > 24025659
 
           receipt = {
               "schema": 1,
@@ -819,14 +819,14 @@ jobs:
               "passport_sync_authority_trial": True,
               "clone_owned_account_type_trial": True,
                "song_status_state": "A1_487_OWNER_GOLDEN_UNCHANGED_A1_491_FLOKI_CATALOGUE_IDENTITY_OWNER_UNVERIFIED",
-               "song_status_open_item": "HONOR 50 A1-557 same-read ID-B join fix pending runtime acceptance; no audio-path changes.",
+               "song_status_open_item": "HONOR 50 A1-558 same-read derived-child resolution fix pending HONOR 50 runtime acceptance; no audio-path changes.",
               "combined_changes": [
                    "GOLDEN FileInfo patcher, Cipher and signed vendor XAPK preserved byte-for-byte; original Yandex single player/queue preserved",
                    "A1-480 exact signed factory string-result mode namespace for known CELIKOM/original FileInfo URLs; no vendor cache deletion",
                    "Mobile MP3/M4A duration preflight, rights after picking, two progress stages, server-confirmed status and Russian typography",
                    "A1-479 owner early mode bootstrap and approved restart lease preserved without semantic changes",
                     "A1-496 universal account copy; application-scoped status prefetch and stable paused/locked status; read-only Android background lifecycle audit; frozen audio and Stop/Start",
-                    "A1-557 passes the already-proven selected MediaItem and A1-513 result directly into A1-512; no second current-item lookup; same-Track Child/Period/DataSource gates remain strict; ID-A, statuses and audio path unchanged"
+                    "A1-558 validates the exact A1-513 same-read resolution for the renderer-selected derived child without equating it to the original parent; same-Track issuer, Period/Source/Track/Wrapper/Album/MediaItem/setterEpoch and prepared DataSource gates remain strict; ID-A, statuses and audio path unchanged"
                ],
               "single_apk": True,
               "owner_signer_verified": True,
@@ -871,7 +871,7 @@ jobs:
           mode = sys.argv[2]
           expected = ("CELIKOM-A1-497-24025641-FIRST-INSTALL.apk"
                       if mode == "FRESH_INSTALL_AUTHORIZED"
-                      else "CELIKOM-A1-497-24025659-UPDATE-CENTER-OWNER-CANDIDATE.apk")
+                      else "CELIKOM-A1-497-24025660-UPDATE-CENTER-OWNER-CANDIDATE.apk")
           apks = sorted(p.name for p in root.glob("*.apk") if p.is_file() and not p.is_symlink())
           assert apks == [expected], apks
           for name in ("README-A1-405-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"):
@@ -883,7 +883,7 @@ jobs:
       - name: Upload the single combined CELIKOM APK
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025659-update-center-owner-test' }}-private
+          name: celikom-a1-497-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[first-install-a1-497]') && '24025641-first-install' || '24025660-update-center-owner-test' }}-private
           path: ${{ runner.temp }}/celikom-a1-owner-phone-test/*
           if-no-files-found: error
           retention-days: 90
