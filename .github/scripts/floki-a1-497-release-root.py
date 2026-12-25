@@ -336,14 +336,18 @@ def promote(a):
     print("A1_497_STABLE_OWNER_APPROVED_HTTPS_VERIFIED",code,h)
 
 def remove_stale_spool(folder,runner_uid,code,digest):
+    # These are obsolete, unapproved runner artifacts. Their historical
+    # manifests may use older schemas, so do not run today's release validator
+    # against them. Identify only the exact old spool layout and remove it.
     directory(folder,runner_uid,0o700)
     apk_name=f"CELIKOM-A1-497-{code}-UPDATE-CENTER-OWNER-CANDIDATE.apk"
     expected={apk_name,"manifest.json","BUILD-PROVENANCE.json"}
-    require({item.name for item in folder.iterdir()}==expected,"STALE_SPOOL_CONTENTS")
-    m,_=exact_json(folder/"manifest.json",runner_uid)
-    proof,_=exact_json(folder/"BUILD-PROVENANCE.json",runner_uid)
-    require(validate(m,proof)==(code,digest,apk_name),"STALE_SPOOL_IDENTITY")
-    require(sha_file(folder/apk_name,runner_uid)==(m["sizeBytes"],digest),"STALE_SPOOL_HASH")
+    entries=list(folder.iterdir())
+    require({item.name for item in entries}==expected,"STALE_SPOOL_CONTENTS")
+    for item in entries:
+        s=item.lstat()
+        require(stat.S_ISREG(s.st_mode) and s.st_uid==runner_uid
+                and stat.S_IMODE(s.st_mode)==0o600,"STALE_SPOOL_UNSAFE_FILE")
     shutil.rmtree(folder)
     print("A1_497_STALE_UNAPPROVED_SPOOL_REMOVED",code,digest)
 
