@@ -43,3 +43,4 @@ jobs:
             -o "UserKnownHostsFile=$temp/hosts" -o GlobalKnownHostsFile=/dev/null \
             -o ConnectTimeout=20 -o ClearAllForwardings=yes \
             celikom-deploy@95.133.160.111 maintenance < .github/scripts/floki-a1-497-readonly-inventory.sh
+# A1-548 post-100.28 publication audit: read-only Floki timer/spool/receipt verification.
