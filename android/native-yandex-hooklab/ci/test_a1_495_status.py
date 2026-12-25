@@ -361,10 +361,6 @@ label="TCA constructor candidate call")
     end=text.index("                                            fileInfoCall = true;\n",start)
     text=text[:start]+text[end:]
     text=replace_once(text,
-"""            +";fileinfo_issuer_id="+(resolved==null||resolved.issuerId==null
-                ?"NONE":publicTrackIdDiagnosticText(resolved.issuerId))
-""",label="A1-556 separate FileInfo issuer ID event field")
-    text=replace_once(text,
 """        String idbProducerStatus=STAGE_B_AUDIO.recordA1513IdBProducerFrame(
             frame.mediaItem,frame.ownerEpoch,frame.callSequence);
         emitA1513IdBDiagnostic("A1_513_IDB_PRODUCER_FRAME",
