@@ -1,3 +1,15 @@
+# АКТУАЛЬНАЯ ПЕРЕДАЧА — A1-562 / 26.12.2026 / 100.34 HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
+
+> **ЕДИНСТВЕННЫЙ ТЕКУЩИЙ ПЛАН:** [A1-562: точное ТЗ ID-B first-read + границы и инструкция выдачи APK](docs/android/CELIKOM-A1-562-10034-FIRST-READ-IDB-FUNCTIONAL-FIX-TZ-HANDOFF-20261226.md). Прочитать полностью; затем выполнить до приватного APK. Любые ниже расположенные A1-559 и более старые «ожидать диагностику», «не менять код», «согласовать исправление/сборку», «просить найти Багаж», «Environment approval для 100.32», «публиковать Stable» — **ИСТОРИЧЕСКИЕ и не являются инструкциями**.
+
+- **PUBLIC STABLE неизменна:** 100.31 / 24025659. **PRIVATE HONOR 50 100.34 / 24025662 уже установлена**; подтверждено `WINDOW_BUILD_VERSION=V24025662` в TXT `CELIKOM-A1-Diagnostics-1798238683046.txt`.
+- **A1-561 результат:** 24 первых positive-read наблюдения: 7 exact original setter + same DataSource; **6 live owner Source+DataSource SAME но setter ID UNKNOWN** (поколения 1 и 2, включая «Каин» creator 35680966); 10 OTHER DataSource отклонять; 1 нет owner setter. Первая песня **не доказана ID-B**, однако источник выбран верно. Обязателен дополнительный независимый proof оригинального ID. А1-513 по всему sample: 14 уникальных exact Period, 85 повторных unavailable callbacks; файл ограничен и содержит gap 1147 событий.
+- **Нельзя трогать:** ID-A, производственный FileInfo, UI/статусы/кнопки, Яндекс Музыку, original playback/Start/Stop/My Wave, GOLDEN/Exo/PCM/Cipher, OTA/Floki, backend/Windows/extension/first-install. Только изолированное read-only ID-B с fail-closed и автономными тестами.
+- **Следующая задача:** A1-562 функционально использовать original Track ID + live first read + exact owner Source/current slot B/Period + same DataSource, сохранив защиту от соседнего трека и проведя proof через обе стадии ID-B. Не принимать `MATCH/SAME` как полный оригинальный ID; не подделывать FileInfo evidence.
+- **Уже дано разрешение** выполнить исправление в узком scope и собрать приватную следующую **100.35 / 24025663** при свободном versionCode, без нового разрешения и без публичного релиза. `main`, CI, persistent owner signer, `[build-only-a1-497]` только в финальном триггере. Выгрузить реальный APK из GitHub Actions в `/mnt/data` и дать пользователю **прямую ссылку sandbox**. Не Actions URL/ZIP/Stable. Дальше HONOR 50 «Моя волна», первая случайная песня 60 с + 10–15 переключений + новый TXT. **Не просить найти конкретный трек.**
+
+---
+
 # CURRENT HANDOFF — A1-559 / 100.32 HONOR 50 SAME-READ ID-B RESULT; PRIVATE APK ONLY (2026-12-25)
 
 **Read first:** `docs/android/CELIKOM-A1-559-10032-HONOR50-IDB-SAME-READ-RESULT-AND-NEXT-TASK-20261225.md`
