@@ -95,7 +95,7 @@ jobs:
             for k in ('version_code','sha256','build_run','verify_run','source_commit','approval_run'):
               out.write(f'{k}={p[k]}\n')
             out.write(f'build_attempt={build_attempt}\n')
-            out.write(f'main_commit={main}\\n')
+            out.write(f'main_commit={main}\n')
           print('A1_497_ROOT_PROMOTION_REQUEST_AND_OWNER_APPROVAL_PASS')
           PY
       - name: Run root delivery and approval regression tests
@@ -165,6 +165,7 @@ jobs:
         shell: bash
         env:
           FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+          EXPECTED_MAIN_SHA: ${{ steps.request.outputs.main_commit }}
           ROOT_SCRIPT_SHA256: ${{ steps.bundle.outputs.root_script_sha256 }}
           VERSION_CODE: ${{ steps.request.outputs.version_code }}
           APK_SHA256: ${{ steps.request.outputs.sha256 }}
@@ -208,6 +209,7 @@ jobs:
           remote="$RUNNER_TEMP/floki-a1-497-root-promotion.sh"
           {
             head -n 2 source/.github/scripts/floki-a1-497-root-promote.sh
+            printf 'A1_497_EXPECTED_MAIN_SHA=%q\\n' "$EXPECTED_MAIN_SHA"
             printf 'A1_497_ROOT_SCRIPT_SHA256=%q\n' "$ROOT_SCRIPT_SHA256"
             printf 'A1_497_VERSION_CODE=%q\n' "$VERSION_CODE"
             printf 'A1_497_APK_SHA256=%q\n' "$APK_SHA256"
