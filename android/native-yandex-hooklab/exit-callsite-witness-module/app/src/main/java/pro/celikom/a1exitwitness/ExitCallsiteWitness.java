@@ -12296,6 +12296,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                             if(active)customerActiveMediaSessions.put(
                                 session,++customerMediaSessionSequence);
                         }
+                        recordA1548SessionPlaybackContext(session,active,selected,candidate,
+                            "SET_PLAYBACK_STATE_CALLBACK");
                         // A temporarily inactive selected session remains suspended
                         // through PAUSED/PLAYING callbacks. STOPPED or release retires it.
                         boolean terminal="stopped".equals(
@@ -12338,6 +12340,50 @@ public final class ExitCallsiteWitness extends XposedModule {
         return customerPlaybackStatus(state);
     }
 
+    /** Read-only snapshot: captures an existing MediaSession position without attributing its device of origin. */
+    private void recordA1548SessionPlaybackContext(Object session,boolean active,boolean selected,
+            Object candidatePlaybackState,String observation) {
+        NativeCurrentSong.Metadata metadata;
+        Integer cachedState;
+        synchronized(customerMediaSessionLock) {
+            metadata=session==null?null:customerSessionMetadata.get(session);
+            cachedState=session==null?null:customerSessionPlaybackStates.get(session);
+        }
+        android.media.session.PlaybackState playbackState=
+            candidatePlaybackState instanceof android.media.session.PlaybackState
+                ?(android.media.session.PlaybackState)candidatePlaybackState:null;
+        String readStatus=observation;
+        if(playbackState==null&&session instanceof android.media.session.MediaSession) {
+            try {
+                playbackState=((android.media.session.MediaSession)session)
+                    .getController().getPlaybackState();
+                if(playbackState!=null)readStatus="CONTROLLER_PLAYBACK_STATE_SNAPSHOT";
+            } catch(Throwable ignored) {
+                readStatus="CONTROLLER_PLAYBACK_STATE_READ_FAILED";
+            }
+        }
+        int state=playbackState!=null?playbackState.getState()
+            :cachedState==null?-1:cachedState.intValue();
+        long position=playbackState==null?-1L:playbackState.getPosition();
+        long positionUpdate=playbackState==null?-1L:playbackState.getLastPositionUpdateTime();
+        float speed=playbackState==null?0.0f:playbackState.getPlaybackSpeed();
+        if(session==null)readStatus="NO_SELECTED_MEDIASESSION";
+        else if(playbackState==null&&cachedState!=null&&"CONTROLLER_PLAYBACK_STATE_READ_FAILED".equals(readStatus))
+            readStatus="CONTROLLER_READ_FAILED_CACHE_STATE_ONLY";
+        else if(playbackState==null&&cachedState!=null)
+            readStatus="CACHED_STATE_ONLY_POSITION_UNAVAILABLE";
+        else if(playbackState==null&&"CONTROLLER_PLAYBACK_STATE_SNAPSHOT".equals(readStatus))
+            readStatus="PLAYBACK_STATE_UNAVAILABLE";
+        long duration=metadata==null?-1L:metadata.durationMs;
+        A1530IdBSessionAudit.observePlaybackContext(null,null,-1L,session,active,selected,state,
+            position,positionUpdate,speed,
+            metadata==null?null:metadata.id,
+            metadata==null?null:metadata.title,
+            metadata==null?null:metadata.artist,
+            metadata==null?null:metadata.album,
+            duration,android.os.SystemClock.elapsedRealtime(),readStatus);
+    }
+
     private void publishCurrentCustomerMediaSession(Object session,
             NativeCurrentSong.Metadata metadata,Object previousSession) {
         long snapshotStartedAtMs=android.os.SystemClock.elapsedRealtime();
@@ -12353,6 +12399,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             ?CURRENT_CUSTOMER_SONG.publisherTrackIdForRevision(before.revision,previousOwnerEpoch)
             :null;
         syncCustomerSongState();
+        recordA1548SessionPlaybackContext(session,session!=null,session!=null,null,
+            "CURRENT_SESSION_SELECTED");
         boolean preserveStoppedTrack=false;
         synchronized(ownerRestoreLock) {
             preserveStoppedTrack=metadata==null&&before!=null

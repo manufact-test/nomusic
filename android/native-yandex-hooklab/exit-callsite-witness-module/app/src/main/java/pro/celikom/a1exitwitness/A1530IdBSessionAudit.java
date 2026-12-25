@@ -20,13 +20,81 @@ import java.util.Map;
 final class A1530IdBSessionAudit {
     private static final int MAX_FRAMES = 192;
     private static final int MAX_CHILD_EVIDENCE = 256;
+    private static final int MAX_PLAYBACK_CONTEXTS = 192;
     private static final int MAX_FIELDS_PER_OBJECT = 24;
     private static final int MAX_GRAPH_EDGES = 48;
     private static final LinkedHashMap<String, Frame> FRAMES = new LinkedHashMap<>();
     private static long reads, selectedReads, factoryProbes, framesEvicted, graphScanErrors, frameSequence;
     private static long childEvents, childEvictions, childDuplicateSuppressed, preparedEvents;
     private static final LinkedHashMap<String, String> CHILD_EVIDENCE = new LinkedHashMap<>();
+    private static final LinkedHashMap<String, PlaybackContext> PLAYBACK_CONTEXTS = new LinkedHashMap<>();
+    private static long playbackContextEvents, playbackContextEvicted;
     private static final LinkedHashMap<String, Long> FAILURES = new LinkedHashMap<>();
+
+    private static final class PlaybackContext {
+        final String key,period,source,session;
+        final long epoch;
+        long reads;
+        boolean firstActive,lastActive,firstSelected,lastSelected;
+        int firstState=-1,lastState=-1;
+        long firstPosition=-1L,lastPosition=-1L;
+        long firstPositionUpdate=-1L,lastPositionUpdate=-1L;
+        long firstObserved=-1L,lastObserved=-1L;
+        long firstDuration=-1L,lastDuration=-1L;
+        float firstSpeed,lastSpeed;
+        String firstReadStatus="NONE",lastReadStatus="NONE";
+        String firstMediaId="NONE",lastMediaId="NONE";
+        String firstTitle="NONE",lastTitle="NONE";
+        String firstArtist="NONE",lastArtist="NONE";
+        String firstAlbum="NONE",lastAlbum="NONE";
+        PlaybackContext(Object p,Object s,long e,Object mediaSession) {
+            period=token(p);source=token(s);epoch=e;session=token(mediaSession);
+            key=e+":"+period+":"+source+":"+session;
+        }
+        String result() {
+            return "event=A1_548_IDB_PLAYBACK_CONTEXT;origin=MEDIASESSION_PLAYBACK_SNAPSHOT"
+                +";epoch="+epoch+";period="+period+";source="+source+";session_token="+session
+                +";read_count="+reads
+                +";first_session_active="+yes(firstActive)+";last_session_active="+yes(lastActive)
+                +";first_session_selected="+yes(firstSelected)+";last_session_selected="+yes(lastSelected)
+                +";first_state="+stateName(firstState)+";last_state="+stateName(lastState)
+                +";first_state_code="+firstState+";last_state_code="+lastState
+                +";first_position_ms="+firstPosition+";last_position_ms="+lastPosition
+                +";first_position_update_ms="+firstPositionUpdate+";last_position_update_ms="+lastPositionUpdate
+                +";first_position_age_ms="+positionAge(firstObserved,firstPositionUpdate)
+                +";last_position_age_ms="+positionAge(lastObserved,lastPositionUpdate)
+                +";first_observed_ms="+firstObserved+";last_observed_ms="+lastObserved
+                +";first_speed="+firstSpeed+";last_speed="+lastSpeed
+                +";first_duration_ms="+firstDuration+";last_duration_ms="+lastDuration
+                +";first_media_id="+firstMediaId+";last_media_id="+lastMediaId
+                +";first_title="+firstTitle+";last_title="+lastTitle
+                +";first_artist="+firstArtist+";last_artist="+lastArtist
+                +";first_album="+firstAlbum+";last_album="+lastAlbum
+                +";first_read_status="+firstReadStatus+";last_read_status="+lastReadStatus
+                +";source_device=UNKNOWN;proof=SESSION_CONTEXT_ONLY_NOT_IDB;thread=OTHER";
+        }
+    }
+
+    private static String stateName(int state) {
+        switch(state) {
+            case 0:return "NONE";
+            case 1:return "STOPPED";
+            case 2:return "PAUSED";
+            case 3:return "PLAYING";
+            case 4:return "FAST_FORWARDING";
+            case 5:return "REWINDING";
+            case 6:return "BUFFERING";
+            case 7:return "ERROR";
+            case 8:return "CONNECTING";
+            case 9:return "SKIPPING_TO_PREVIOUS";
+            case 10:return "SKIPPING_TO_NEXT";
+            case 11:return "SKIPPING_TO_QUEUE_ITEM";
+            default:return "UNKNOWN";
+        }
+    }
+    private static long positionAge(long observed,long updated) {
+        return observed>=0L&&updated>=0L&&observed>=updated?observed-updated:-1L;
+    }
 
     private static final class Frame {
         final String key, period, source;
@@ -360,6 +428,53 @@ final class A1530IdBSessionAudit {
             +";post_proof_status="+postStatus+";post_proof_reason="+postReason
             +";birth_status="+birth+";call_proof_exact="+callProofExact
             +";proof=OBSERVED_ONLY;thread=OTHER");
+    }
+
+    /** Read-only snapshot of the current/selected MediaSession playback state. */
+    static synchronized void observePlaybackContext(Object period,Object source,long epoch,
+        Object session,boolean active,boolean selected,int state,long positionMs,long positionUpdateMs,
+        float speed,String mediaId,String title,String artist,String album,long durationMs,
+        long observedAtMs,String readStatus) {
+        playbackContextEvents++;
+        PlaybackContext probe=new PlaybackContext(period,source,epoch,session);
+        PlaybackContext context=PLAYBACK_CONTEXTS.get(probe.key);
+        if(context==null) {
+            if(PLAYBACK_CONTEXTS.size()>=MAX_PLAYBACK_CONTEXTS) {
+                PLAYBACK_CONTEXTS.remove(PLAYBACK_CONTEXTS.keySet().iterator().next());
+                playbackContextEvicted++;
+            }
+            context=probe;
+            PLAYBACK_CONTEXTS.put(context.key,context);
+        }
+        if(context.reads==0L) {
+            context.firstActive=active;
+            context.firstSelected=selected;
+            context.firstState=state;
+            context.firstPosition=positionMs;
+            context.firstPositionUpdate=positionUpdateMs;
+            context.firstObserved=observedAtMs;
+            context.firstSpeed=speed;
+            context.firstDuration=durationMs;
+            context.firstMediaId=label(mediaId);
+            context.firstTitle=label(title);
+            context.firstArtist=label(artist);
+            context.firstAlbum=label(album);
+            context.firstReadStatus=word(readStatus);
+        }
+        context.reads++;
+        context.lastActive=active;
+        context.lastSelected=selected;
+        context.lastState=state;
+        context.lastPosition=positionMs;
+        context.lastPositionUpdate=positionUpdateMs;
+        context.lastObserved=observedAtMs;
+        context.lastSpeed=speed;
+        context.lastDuration=durationMs;
+        context.lastMediaId=label(mediaId);
+        context.lastTitle=label(title);
+        context.lastArtist=label(artist);
+        context.lastAlbum=label(album);
+        context.lastReadStatus=word(readStatus);
     }
 
     /** Dedicated source/Period/DataSource state, separate from the noisy main trace. */
@@ -866,11 +981,17 @@ final class A1530IdBSessionAudit {
                 + ";retained_frames=" + FRAMES.size() + ";frame_capacity=" + MAX_FRAMES
                 + ";evicted_frames=" + framesEvicted
                 + ";graph_scan_inaccessible=" + graphScanErrors
+                + ";playback_context_events=" + playbackContextEvents
+                + ";playback_contexts_retained=" + PLAYBACK_CONTEXTS.size()
+                + ";playback_contexts_evicted=" + playbackContextEvicted
+                + ";playback_context_capacity=" + MAX_PLAYBACK_CONTEXTS
                 + ";proof=NONE_UNTIL_EXISTING_EXACT_GATE;thread=OTHER");
             for (Map.Entry<String, Long> failure : FAILURES.entrySet())
                 copy.add("event=A1_530_IDB_GATE_HISTOGRAM;gate=" + failure.getKey()
                     + ";calls=" + failure.getValue() + ";thread=OTHER");
             for (String child : CHILD_EVIDENCE.values()) copy.add(child);
+            for (PlaybackContext playback : PLAYBACK_CONTEXTS.values())
+                copy.add(playback.result());
             ArrayList<Frame> ordered=new ArrayList<>(FRAMES.values());
             for(int i=0;i<ordered.size();i++) {
                 Frame f=ordered.get(i);

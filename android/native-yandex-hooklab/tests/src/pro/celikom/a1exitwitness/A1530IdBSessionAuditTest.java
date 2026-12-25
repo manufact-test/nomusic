@@ -102,6 +102,13 @@ public final class A1530IdBSessionAuditTest {
         SourceTrack sourceTrack=new SourceTrack("123456789","Exact song",
             java.util.Arrays.asList(new SourceArtist("First"),new SourceArtist("Second")),sourceAlbum);
         A1530IdBSessionAudit.observeSelectedDataSource(period,source,5,new Object(),"PREPARED_PERIOD_STORED");
+        Object existingSession=new Object();
+        A1530IdBSessionAudit.observePlaybackContext(null,null,-1L,existingSession,true,true,2,
+            145000L,124000L,0.0f,"123456789","Existing song","Existing artist","Existing album",
+            220000L,125000L,"EXACT_SET_PLAYBACK_STATE_CALLBACK");
+        A1530IdBSessionAudit.observePlaybackContext(null,null,-1L,existingSession,false,true,2,
+            145000L,124000L,0.0f,"123456789","Existing song","Existing artist","Existing album",
+            220000L,128000L,"EXACT_SET_PLAYBACK_STATE_CALLBACK");
         A1530IdBSessionAudit.observeSelected(period,source,selected,5,"123456789","123456789",
             "ORIGINAL_CHILD_FACTORY_NOT_UNIQUE_IN_NESTED_FACTORY_INTERFACE_TYPED_FIELD_POINTS_TO_OTHER_INSTANCE",
             "17","Song","Artist","Album","Song","Artist","Album");
@@ -139,6 +146,19 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("metadata_proof=UNATTRIBUTED_UNTIL_FULL_IDB_GATE"),"no metadata proof");
         check(txt.contains("event=A1_548_IDB_PERIOD_NEIGHBOR")&&txt.contains("next_source_track_id=987654321"),
             "adjacent observed Period context is exported as non-authoritative evidence");
+        check(txt.contains("event=A1_548_IDB_PLAYBACK_CONTEXT"),"MediaSession playback context exported");
+        check(txt.contains("first_state=PAUSED")&&txt.contains("last_state=PAUSED"),"paused session state retained");
+        check(txt.contains("first_position_ms=145000")&&txt.contains("last_position_ms=145000"),
+            "mid-track position retained without inferring the source device");
+        check(txt.contains("first_position_age_ms=1000")&&txt.contains("last_position_age_ms=4000"),
+            "position update age retained");
+        check(txt.contains("first_title=Existing+song")&&txt.contains("last_title=Existing+song"),
+            "session metadata linked to position");
+        check(txt.contains("first_session_active=YES")&&txt.contains("last_session_active=NO"),
+            "session active state transition retained");
+        check(txt.contains("source_device=UNKNOWN")&&txt.contains("proof=SESSION_CONTEXT_ONLY_NOT_IDB"),
+            "playback snapshot never attributes a device or confirms ID-B");
+        check(txt.contains("playback_context_events=2"),"bounded playback context event count");
         check(txt.contains("proof=NONE"),"no ID-B admission");
         SignedRetry childPath=new SignedRetry(new SignedTarget());
         SignedRetry openedPath=new SignedRetry(new SignedTarget());
