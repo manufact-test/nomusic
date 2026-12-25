@@ -1,133 +1,116 @@
-# CELIKOM A1-497 — единая процедура выпуска Android Stable
+# CELIKOM A1-497 — текущая процедура выпуска Android Stable
 
-**Последний подтверждённый публичный выпуск: CELIKOM 100.30 / versionCode 24025658 — 25.12.2026.** APK SHA-256 `8057637fb2dfd353dd7f165fbe3b5d5f995857bebed42796af3a70df37bfdcc4`, размер **72 593 446 байт**, owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build source commit `28301a0294aa3661562d6f3fddf52a1e604a5be3`; source-only [51801254263](https://github.com/manufact-test/nomusic/actions/runs/51801254263), signed Track-field ID-B/JVM prebuild [51801254520](https://github.com/manufact-test/nomusic/actions/runs/51801254520), owner-signed build [51801254311](https://github.com/manufact-test/nomusic/actions/runs/51801254311), independent exact APK verification [51806296281](https://github.com/manufact-test/nomusic/actions/runs/51806296281), owner approval [51806904475](https://github.com/manufact-test/nomusic/actions/runs/51806904475), final Floki root publication and HTTPS verification [51810569984](https://github.com/manufact-test/nomusic/actions/runs/51810569984), final safe no-op cleanup [51810740369](https://github.com/manufact-test/nomusic/actions/runs/51810740369) — **ВСЁ ФИНАЛЬНО SUCCESS**.
+**Последний подтверждённый PUBLIC STABLE: CELIKOM 100.31 / versionCode 24025659.**  
+APK size: **72,593,446 bytes**. SHA-256: `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`. Owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
 
-## Текущий статус после публикации 100.30
+- Build source: `7ffaa64f048ed3b9f5fa6c4623a229e9d064a568`.
+- Owner build [51817757913](https://github.com/manufact-test/nomusic/actions/runs/51817757913) SUCCESS.
+- Exact APK verify [51819513014](https://github.com/manufact-test/nomusic/actions/runs/51819513014) SUCCESS.
+- Owner approval [51819689663](https://github.com/manufact-test/nomusic/actions/runs/51819689663) SUCCESS.
+- Root publication and public HTTPS verification [51824344961](https://github.com/manufact-test/nomusic/actions/runs/51824344961) SUCCESS.
+- Corrected main-only root workflow [51829695914](https://github.com/manufact-test/nomusic/actions/runs/51829695914) SUCCESS; exact 100.31 SHA was already accepted and public bytes were reverified.
+- Stable feed: https://celikom.com/updates/android/a1-stable.json
+- Generic APK: https://celikom.com/downloads/android/CELIKOM-Android-stable.apk
+- Immutable APK: https://celikom.com/releases/android/a1/24025659-309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529.apk
 
-- **PUBLIC STABLE — 100.30 / 24025658.** [OTA manifest](https://celikom.com/updates/android/a1-stable.json), [generic Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), [immutable APK](https://celikom.com/releases/android/a1/24025658-8057637fb2dfd353dd7f165fbe3b5d5f995857bebed42796af3a70df37bfdcc4.apk). Final root run downloaded the manifest and both APK routes over HTTPS and verified exact bytes/SHA/size.
-- **Release chain:** source-only 51801254263; signed Track-field/JVM prebuild 51801254520; owner build 51801254311; independent exact verification 51806296281; protected owner approval 51806904475; final root publication 51810569984; final maintenance no-op 51810740369 — all SUCCESS.
-- **Owner approval:** already accepted by `manufact-test` for `android-stable-production`. Do not ask for another approval.
-- **Root publication:** exact approved APK was imported without rebuild or re-sign. Root receipt/source ancestry and public HTTPS feed/APK bytes were verified. Final marker: `A1_556_10030_STABLE_PUBLICATION_COMPLETE_TIMER_ACTIVE`.
-- **One-time A1-556 release exception:** final root publication used a controlled one-shot payload through the existing Floki maintenance gateway after earlier root attempts failed. This was not a new permanent release path. The temporary payload was removed; `.github/deploy/floki-maintenance-request.sh` is back to safe no-op and maintenance run 51810740369 succeeded. **Do not copy or reuse that one-shot payload.** Future releases use the documented protected A1-497 root-promotion process below.
-- **HONOR 50:** installation/runtime acceptance for 100.30 is not confirmed. Wait for a fresh TXT with `WINDOW_BUILD_VERSION=V24025658`. The website Mobile download being available is not proof that the phone runs this build.
-- **Next device pass:** one continuous session with 10–15 different tracks, about 30–60 seconds per track or until natural transition, no pause/seek/manual skip/device switch; export one TXT after the last track begins. No need to play full songs or run repeated one-track samples.
-- **A1-556 acceptance:** check `A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH` and `A1_513_IDB_CURRENT_PERIOD_MEDIAITEM`, exact same-Track issuer/Track-field identity, selected-Period creator/Flow, Child and prepared DataSource, and stale-ID carryover across transitions. FileInfo issuer ID is a separate signed Track field; do not mistake it for public `idb_id`.
-- **StageBAudioEvidence note:** the 100.30 build changed only its A1-513 ID-B witness/classifier methods; playback/decoder/audio output was not changed. Do not make further edits to this file during runtime acceptance.
-- **No repeated release work:** do not rebuild, re-sign, re-approve or repeat root publication for this exact 100.30 SHA. Previous public Stable 100.29 / 24025657 is the rollback baseline; protected MAIN/GOLD baseline remains 24025620.
+**Do not repeat any build, verification, approval or root publication for 100.31.** Owner reports 100.31 installed on HONOR 50; current Android work is waiting for its ID-B runtime diagnostic, not another release.
 
+## 1. Single source of truth: main
 
-## Главный принцип и правила main/merge
+- All Android product code, tests, version selectors and release requests for new releases are committed directly to `main`.
+- `feature/android-main-update-center-20261220` is legacy history only. Do not develop on it, do not create new product commits there, do not create new promotion requests there, and do not merge it into main.
+- At the start of every session fetch the real current `main` HEAD, latest commits, working tree status and active Actions. Never assume a SHA from an old handoff is current.
+- Before editing, state the exact allowed file list and scope. Inspect concurrent Android, Windows, website and extension changes. If main moved, fetch and inspect the new head; never overwrite it blindly.
+- Never blind merge/cherry-pick, force-push, hard-reset, rewrite history or delete recovery branches.
+- Current main at the start of this documentation handoff was `bb6590327b8abd6b0ab470e9fc26d0af7d02d9e4`, which includes separate website preview work. Preserve `.github/deploy/floki-maintenance-request.sh` and all website changes; they are not Android release files.
+- Do not restore or rewrite website maintenance scripts as part of Android publication. The Android root publisher uses its own protected workflow and restricted Floki intake/maintenance command.
 
-- Продуктовый Android-код, тесты, version/release selectors и source commits ведутся только в `main`.
-- `feature/android-main-update-center-20261220` — только защищённая ветка для owner approval и exact root-promotion request. **На ней не разрабатывать, не собирать продукт и не создавать обычные feature commits. Не вливать эту ветку обратно в `main`.**
-- В текущем процессе продуктовые изменения идут прямо в `main`; отдельный merge из approval branch не нужен. Не создавать альтернативную «основную» ветку.
-- Любая будущая правка начинается только после явного разрешения владельца и только от фактического свежего HEAD `main`. Сначала записать точный разрешённый scope и список файлов; затем менять только их, запускать нужные тесты, проверять полный `git diff` и список изменённых файлов. Никаких «попутных улучшений».
-- Не делать blind merge, cherry-pick, force-push, `reset --hard`, переписывание истории или удаление recovery branches. Не переносить старую ветку целиком. Если возникло расхождение — остановиться, сравнить base/HEAD/changed paths и показать владельцу план до интеграции.
-- Перед выпуском versionCode должен быть строго больше последнего опубликованного. Используется тот же постоянный owner signer и режим `UPDATE_EXISTING`.
-- CI artifact/spool не является root receipt и не является публичным релизом.
+## 2. Boundaries before any Android work
 
-## Кто что делает
+- ID-A is frozen: current-song detection, primary/public Track ID, matching, substitution, production actions/statuses/buttons and their existing helper functions.
+- Playback, Start/Stop, My Wave, ExoPlayer, Media3, decoder/audio routing/output and GOLDEN baseline `24025620` are frozen.
+- Production FileInfo, Update Center/OTA internals, authentication/accounts, backend/API/admin/server, Windows, browser extension, website/CMS, signing keys, Floki root consumer and A1-514 first-install are outside scope unless the owner explicitly opens a separate task.
+- ID-B is an isolated read-only proof/diagnostic path. Never wire it into ID-A, production actions/statuses/buttons, UI, API or admin.
+- Do not create a build or release merely because source tests pass. A new build/release requires a separate explicit owner instruction after the diagnostic/report.
 
-**Ассистент выполняет всю техническую цепочку:** проверки, source commit, owner build, точную проверку APK, selectors, изолированный Floki stage, promotion request, root publication, HTTPS-проверки, cleanup и документацию.
+## 3. Current release chain for a genuinely new Android Stable version
 
-**Единственное действие владельца для публикации:** открыть выданный GitHub run, выбрать **Review deployments → Approve and deploy** для environment `android-stable-production`.
+This is the current workflow. Older feature-branch promotion instructions in the historical records below are superseded.
 
-Не просить владельца нажимать **Run workflow**, вручную редактировать JSON, загружать APK на сервер, выполнять SSH-команды или повторно одобрять уже успешно принятое deployment.
+### Step A — preflight and source changes
 
-## Порядок выпуска
+1. Confirm explicit owner authorization for the exact change.
+2. Fetch actual `main` HEAD and active workflows; inspect the exact current Stable manifest and owner marker.
+3. List the exact files allowed to change. Change only those files.
+4. Run focused JVM/source tests, Android compile/prebuild gate, A1-495 golden/protected-scope checks and required full CI.
+5. Review the complete diff and changed-file list. Confirm ID-A/audio/status/admin boundaries remain unchanged.
+6. Commit product code directly to main. For the owner-signed build trigger, use the existing `[build-only-a1-497]` marker only when a new build is explicitly authorized. Documentation-only commits must not carry this marker.
 
-### 1. Preflight и source-only проверки
+### Step B — one owner-signed private build
 
-1. Прочитать актуальные `docs/android/NEXT-CHAT.md`, APK ledger, последний release handoff и этот документ.
-2. Проверить текущий Public Stable, его versionCode/SHA, текущее состояние `main`, точный accepted baseline и отсутствие незавершённой публикации.
-3. Проверить source diff и тесты. Отдельно убедиться, что не меняются аудио, ID-A, общие статусы и доступность кнопок, если задача этого не требует.
-4. Source-only workflow `android-a1-497-owner-update-check.yml` должен завершиться SUCCESS. Он проверяет код и регрессии, но APK не собирает.
+1. The workflow is `.github/workflows/android-a1-497-owner-private.yml`.
+2. It builds from main and creates one private Actions artifact. It is not a public release and must not be sent for manual installation.
+3. Both required jobs must be SUCCESS. Record exact build run ID/attempt, source commit, versionCode, package, signer, size and APK SHA.
+4. Do not run duplicate builds or pick an artifact by filename alone.
 
-### 2. Подписанная owner-сборка
+### Step C — independent exact APK verification
 
-1. Изменения продукта коммитятся в `main`.
-2. Штатный owner workflow — `android-a1-497-owner-private.yml`. Обычный автоматический запуск — push в `main` с marker `[build-only-a1-497]` в сообщении коммита; доступен и workflow_dispatch, если это действительно требуется.
-3. Должны успешно пройти оба job: `validate-private-target-generators` и `build-and-deliver`.
-4. Сборка создаёт только приватный Actions artifact. Она сама по себе не публикует Stable.
-5. Зафиксировать точные source commit, run ID/attempt, versionCode, APK SHA-256, размер, signer и package. Не выбирать повторную или дублирующую сборку без причины.
+1. Pin the exact successful build in `.github/release/android-a1-497-owner-stage.json`: run ID, attempt, source commit, APK SHA and versionCode.
+2. The push selector starts `.github/workflows/android-a1-497-owner-stage.yml`.
+3. It downloads that exact build artifact and independently verifies package, version, signer, manifest, APK bytes, size and SHA.
+4. Once verified, the artifact bytes are immutable. Never rebuild or replace them after this step.
 
-### 3. Независимая проверка точного APK
+### Step D — protected owner approval on main
 
-1. В `.github/release/android-a1-497-owner-stage.json` записать точные run ID/attempt, source commit, SHA-256 и versionCode выбранной owner-сборки.
-2. Push selector запускает `android-a1-497-owner-stage.yml`.
-3. Дождаться SUCCESS: workflow скачивает именно выбранный artifact и независимо проверяет подпись, package, versionCode, manifest, размер и SHA.
-4. Не менять APK и не пересобирать его после этой проверки.
+1. Prepare `.github/release/android-a1-497-promotion-request.json` on **main**, using its current schema 3 and exact fields: `schema`, `channel`, `version_code`, `sha256`, `build_run`, `verify_run`, `source_commit`, `publish`.
+2. Every field must point to the exact already-successful build and independent verify. No approximate version, stale run ID, hand-copied guessed SHA or alternate APK.
+3. A push to main starts `.github/workflows/android-a1-497-protected-promotion.yml`. It validates ancestry and exact marker, then waits for environment `android-stable-production`.
+4. The owner's only action is **Review deployments → Approve and deploy** for this genuinely new candidate.
+5. After approval, the workflow records the exact owner-approved marker in `.github/release/android-a1-customer-stable.json`. Do not edit that marker manually and do not ask for approval twice.
 
-### 4. Изолированный Floki CI stage
+### Step E — automatic Floki root publication (no manual dispatch)
 
-1. В `.github/release/android-a1-497-floki-stage.json` закрепить точные build run, verify run, source commit, SHA-256 и versionCode.
-2. Push selector запускает `android-a1-497-floki-owner.yml`.
-3. Дождаться SUCCESS и проверить маркер `A1_497_PRIVATE_SPOOL_READY`.
-4. Это только изолированный CI runner spool. Он **не** означает root import, root-owned HTTPS receipt или публикацию.
+1. After the protected approval workflow completes SUCCESS on main, `.github/workflows/android-a1-497-root-promotion.yml` starts automatically through `workflow_run`.
+2. Do not manually dispatch the root workflow. Do not create a separate feature-branch root request.
+3. The root workflow checks out the current main source once and validates the exact approval workflow, build run, verify run, owner marker, main root consumer and transport helper. New product provenance must be from main.
+4. It downloads the pinned build APK and independent unpublished metadata/provenance artifact. It recalculates exact SHA/size and checks package, signer, version and provenance.
+5. The runner sends the APK through restricted `receive-a1-apk`; it does not expose a general SSH shell. It then invokes the bounded `maintenance` command with a one-shot payload over stdin.
+6. Floki root independently validates the owner marker, main source ancestry, exact signed APK and installed root consumer. It imports the exact APK without rebuilding or re-signing.
+7. Root checks the private receipt, then downloads the public OTA manifest, immutable APK and generic Stable APK over HTTPS and compares exact bytes/SHA/size.
+8. The transport helper uses the general Android version range `24025626–2147483647`. Do not reintroduce the old artificial `24025637–24025799` restriction.
+9. The root workflow must finish SUCCESS and expose the final public verification/maintenance markers. `A1_497_STABLE_ALREADY_ACCEPTED` means the exact same version/SHA is already public; it is a successful idempotent confirmation, not a reason to republish.
 
-### 5. Защищённый запрос owner approval
+### Step F — close the release once
 
-1. Создать точный `.github/release/android-a1-497-promotion-request.json` в ветке `feature/android-main-update-center-20261220`.
-2. Использовать schema 2 и закрепить точные versionCode, SHA-256, source run и source commit. Обязательные baseline поля:
-   - `baseline_version_code = 24025630`
-   - `baseline_source_commit = 8b5f42e511df79c76ae6a33ea94d54d17fd93b5b`
-   - `ota_test_after_promotion = true`
-   - `publish = true`
-3. Push запускает `android-a1-497-protected-promotion.yml`. Сначала проходит preflight, затем job ждёт environment `android-stable-production`.
-4. Передать владельцу прямую ссылку на конкретный run и попросить только **Review deployments → Approve and deploy**.
-5. После одобрения дождаться SUCCESS. Workflow самостоятельно записывает точный owner-approved marker в `main:.github/release/android-a1-customer-stable.json`. Marker не редактировать вручную.
+1. Confirm root run SUCCESS, private receipt, exact public HTTPS manifest/APK bytes and `FLOKI_MAINTENANCE_OPERATION_OK`.
+2. Do not repeat any successful stage. If a stage fails, inspect logs for that exact failed job and fix only its failing assertion.
+3. Do not recompile, re-sign, re-approve or rerun root publication just because a previous stage was slow.
+4. Update `NEXT-CHAT.md`, the APK ledger, the current A1 handoff and this procedure. Mark previous handoffs as superseded; preserve historical records.
+5. The owner performs no technical release work, no SSH and no manual APK upload. The only owner action is the protected environment approval.
 
-### 6. Root publication через FlokiNET — актуальный защищённый путь
+## 4. Rules that prevent the previous release mistakes
 
-1. После owner approval подготовить отдельный `.github/release/android-a1-497-root-promotion-request.json` в `feature/android-main-update-center-20261220`. Он должен pin-ить точные versionCode, APK SHA-256, build run, independent verify run, source commit, approval run и ожидаемый `main` commit.
-2. Push запускает `.github/workflows/android-a1-497-root-promotion.yml` на protected branch. GitHub runner проверяет успешные source/build/verify runs, реальное approval event, reviewer `manufact-test`, environment `android-stable-production`, owner-approved marker и точный main root consumer.
-3. GitHub API token используется только внутри GitHub runner для проверки approval. **Никакой GitHub token не передавать Floki, не записывать на сервер и не передавать systemd.**
-4. Runner скачивает именно pinned APK и unpublished metadata/provenance artifacts, повторно сверяет точные APK bytes, version, package, signer, размер и SHA.
-5. APK передаётся через ограниченную SSH-команду `receive-a1-apk`. Она принимает metadata header + APK, проверяет размер/SHA и выдаёт ограниченный intake receipt/token. Это не произвольный shell и не ручная загрузка владельцем.
-6. Runner формирует ограниченный one-shot root-publisher и передаёт его через штатную команду `maintenance` по stdin. Не использовать произвольный SSH/root shell и не отправлять секреты в Git или логи.
-7. Floki root независимо сверяет trusted GitHub `main` mirror с pinned `main` SHA, owner-approved marker, baseline/source ancestry, hash установленного root consumer, APK provenance, package, owner signer, versionCode, размер и SHA. Root импортирует exact candidate и только после всех gates публикует immutable APK, generic stable APK и `a1-stable.json`.
-8. Root проверяет owner-only private HTTPS receipt (401 без авторизации / 200 с авторизацией), затем скачивает публичный APK и OTA feed по HTTPS и сравнивает точные SHA/size. Runner-only spool никогда не считать root receipt или публичной публикацией.
-9. Успешный root workflow должен содержать root publication/HTTPS markers и `FLOKI_MAINTENANCE_OPERATION_OK`. Root publisher EXIT trap удаляет временный каталог/intake/receipt и запускает `celikom-android-a1-497.timer` обратно. После запуска отдельно подтвердить timer active и отсутствие pending root payload read-only Floki audit; не заявлять timer active без такого подтверждения.
-10. `.github/deploy/floki-maintenance-request.sh` должен оставаться safe no-op, когда нет отдельного разрешённого maintenance operation. Не оставлять активный root payload в `main`.
+- Never create new product or approval commits on the legacy feature branch.
+- Never merge the approval branch back into main.
+- Never use a stale main SHA or stale request JSON. Read current main and current request before each operation.
+- Never modify more files than the approved scope.
+- Never assume the latest build artifact is the correct one. Pin run ID, attempt, source SHA, artifact name, APK SHA and size.
+- Never use a digest from an old chat or copy it by hand without checking the actual artifact metadata and APK bytes.
+- Never rebuild after independent verification or approval.
+- Never repeat owner approval after GitHub has recorded it.
+- Never manually start root promotion when the successful approval workflow automatically triggers it.
+- Never treat runner spool or Actions artifact as a root receipt or public release.
+- Never ask the owner to run ADB/SSH, upload APK manually, edit JSON or repair CI.
+- Do not touch `.github/deploy/floki-maintenance-request.sh` for Android work; current website preview deployment is separate.
+- Keep the main branch's concurrent Windows/website/extension work intact.
 
-### 7. Обязательная очистка и проверка после root publication
+---
 
-1. Не путать два разных механизма: актуальный A1 root promotion использует ограниченный one-shot `maintenance` payload по stdin; `.github/deploy/floki-maintenance-request.sh` остаётся safe no-op. Не включать в него секреты или активные root-команды.
-2. Убедиться, что финальный root workflow завершился SUCCESS, опубликованный feed и generic APK проверены по HTTPS exact SHA/size, private receipt подтверждён.
-3. Выполнить read-only Floki audit: проверить отсутствие временного intake/payload и pending root spool, а также `systemctl is-active celikom-android-a1-497.timer`. Если timer не active или audit не подтверждает cleanup — остановиться и исправить штатным защищённым способом; не объявлять выпуск полностью закрытым.
-4. Проверить, что `.github/deploy/floki-maintenance-request.sh` — безопасный no-op, а owner-approved marker сохранён и соответствует опубликованной версии.
-5. Не повторять owner approval и не пересобирать APK, если точные owner approval/build/verify/root runs уже SUCCESS.
+## Исторические release records
 
-### 8. Документы и post-release device acceptance
+The entries below are retained as history only. Their older branch, staging and publication instructions do not override the current main-only procedure above.
 
-1. После подтверждённого этапа обновлять `NEXT-CHAT.md`, APK ledger, текущий A1 handoff и эту процедуру. Исторические записи не удалять; новый статус добавлять сверху и явно помечать прежний этап superseded.
-2. **Текущий публичный выпуск — 100.30 / 24025658.** Owner approval, root publication и public HTTPS verification уже завершены. Не повторять build, approval, root promotion или публикацию.
-3. **HONOR 50 installation/runtime acceptance PENDING.** Требуется свежий TXT с `WINDOW_BUILD_VERSION=V24025658`. Не считать доступность кнопки скачивания доказательством установки.
-4. После установки — один объединённый runtime pass: 10–15 разных треков подряд, примерно 30–60 секунд на каждый или до естественного перехода, без пауз, перемоток, ручных пропусков и переключения устройств. Сохранить один TXT после старта последнего трека. Полные песни не требуются.
-5. Сначала проверить версию/сессию, затем read-only разобрать A1-556 FileInfo Track-field join и A1-549 Child-before-Flow: exact issuer/Track-field match, selected Period, Track/Source/wrapper, creator/Flow, Child, prepared DataSource, object tokens и переходы между треками. FileInfo issuer ID — отдельное поле, не публичный ID-B.
-6. Не объявлять ID-B принятым только по числу найденных ID или заполненным полям. Нужна полная точная цепочка на конкретном выбранном Period/Track; stale, conflicting, expired, missing или cross-Track evidence остаётся rejected/incomplete.
-7. В диагностическом этапе только READ-ONLY. Не менять исходники, не коммитить, не собирать APK и не выпускать новую версию. После отчёта показать владельцу только доказанные результаты, незакрытый блокер и один конкретный следующий шаг. Кодовые изменения требуют отдельного явного разрешения.
-8. Не предлагать ручную установку приватных Actions APK, uninstall или очистку данных. Не просить владельца запускать ADB/SSH, редактировать selectors/JSON, вручную загружать APK или выполнять технические CI-операции.
-9. Для будущего отдельного выпуска применять этапы 1–7 выше без сокращений: source/JVM → owner-signed build → independent exact APK verify → isolated Floki stage → owner approval → exact no-rebuild root promotion → HTTPS verification/cleanup. Не повторять уже успешные стадии.
-
-## Операционные правила, чтобы не повторять одни и те же ошибки
-
-- В начале каждой сессии заново получить фактический `main` HEAD, рабочий статус и текущий Stable manifest/owner marker. Не использовать SHA из старой передачи как актуальный HEAD.
-- Перед первым изменением записать точный scope и список разрешённых файлов. Проверить параллельные Windows/Android workflows. Если `main` изменился — перечитать новый HEAD и сравнить paths; не перезаписывать его вслепую.
-- Продуктовый код и тесты коммитить только прямо в `main`. Approval branch использовать только для защищённых promotion requests; никогда не вести на ней разработку и не вливать её обратно.
-- После каждого изменения проверять полный diff, полный список файлов, `git diff --check`, тесты и защищённые границы. Не включать попутный рефакторинг и не менять замороженные файлы ради удобства теста.
-- Для owner build запускать один точный build с `[build-only-a1-497]`; зафиксировать commit, run ID/attempt, artifact ID, versionCode, package, signer, размер и APK SHA.
-- Artifact ID и digest брать из списка артефактов именно этого workflow run. Сверять API metadata digest с фактически скачанным ZIP digest, а затем независимо сверять внутренний APK SHA/size/signer/version. Не переносить SHA вручную из старых сообщений и не исправлять несовпадение догадкой.
-- После exact APK verify все следующие selectors должны ссылаться на те же build run, artifact и SHA. Не менять APK и не пересобирать после verify/approval.
-- Перед owner approval убедиться, что promotion request, source run, verify run, versionCode и SHA закреплены точно. После успешного approval проверить реальный approval event и owner marker; не просить второй approve.
-- После approval продолжать root promotion самостоятельно по защищённой процедуре. Не останавливаться на сообщении «approval принят», если следующий этап уже разрешён и не требует владельца.
-- Если workflow падает, читать логи именно упавшего job, находить конкретное условие отказа и исправлять только его. Не перезапускать весь release chain, не пересобирать APK и не повторять уже успешные стадии.
-- Root success признавать только после проверки root receipt, публичного manifest, immutable/generic APK exact SHA/size, cleanup, отсутствия временного payload и активного timer. Runner spool сам по себе не является root receipt или публикацией.
-- `.github/deploy/floki-maintenance-request.sh` в обычном состоянии должен быть safe no-op. Не оставлять в `main` временные root-команды, секреты, токены или payload. Одноразовый A1-556 путь не использовать как стандарт.
-- Владельцу требуется только одно действие на новый выпуск: **Review deployments → Approve and deploy**. Не просить его выполнять технические операции или искать ошибки, которые можно проверить через подключённые GitHub/Floki инструменты.
-
-
-## Последний подтверждённый выпуск — CELIKOM 100.23 / 24025651 (24.12.2026)
+## Историческая запись — CELIKOM 100.23 / 24025651 (superseded by 100.31) (24.12.2026)
 
 - A1-542 read-only ID-B package; signed source commit `c73cbcb754b179c48fafa30491b55c718289a72a`.
 - Source-only checks [51649270301](https://github.com/manufact-test/nomusic/actions/runs/51649270301) SUCCESS; owner-signed build [51649270336](https://github.com/manufact-test/nomusic/actions/runs/51649270336) SUCCESS attempt 1; independent exact APK verify [51650452672](https://github.com/manufact-test/nomusic/actions/runs/51650452672) SUCCESS; isolated Floki CI [51650600319](https://github.com/manufact-test/nomusic/actions/runs/51650600319) SUCCESS.
