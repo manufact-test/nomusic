@@ -131,7 +131,7 @@ def check_monotonic(marker,new):
 
 def record(r,token):
     check(os.environ.get("GITHUB_REPOSITORY")==REPO and
-          os.environ.get("GITHUB_REF_NAME")==APPROVAL_BRANCH and
+          os.environ.get("GITHUB_REF_NAME")==SOURCE_BRANCH and
           os.environ.get("GITHUB_EVENT_NAME")=="push","UNTRUSTED_EVENT")
     verify_source(r,token)
     verify_environment(token)
