@@ -135,11 +135,13 @@ def verify_run(i,branch,sha,path):
   and x.get('head_branch')==branch and x.get('head_sha')==sha
   and x.get('path','').split('@')[0]==path,'SOURCE_RUN_IDENTITY')
 def verify_artifact(i,name,size,digest,run,sha):
- x=api('/actions/artifacts/'+str(i)); w=x.get('workflow_run') or {}
- require(x.get('id')==i and x.get('name')==name and x.get('size_in_bytes')==size
-  and x.get('digest')=='sha256:'+digest and x.get('expired') is False
-  and w.get('id')==run and w.get('head_branch')=='main' and w.get('head_sha')==sha,
-  'ARTIFACT_IDENTITY')
+ data=api('/actions/runs/'+str(run)+'/artifacts?per_page=100')
+ matches=[x for x in data.get('artifacts',[]) if x.get('id')==i]
+ require(len(matches)==1,'ARTIFACT_COUNT_'+str(i))
+ x=matches[0]
+ require(x.get('name')==name and x.get('size_in_bytes')==size
+  and x.get('digest')=='sha256:'+digest and x.get('expired') is False,
+  'ARTIFACT_IDENTITY_'+str(i))
 def download(i,path,size,digest):
  req=urllib.request.Request(API+'/actions/artifacts/'+str(i)+'/zip',headers={
   'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json',
