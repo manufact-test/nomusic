@@ -71,8 +71,9 @@ class A1ReleaseTests(unittest.TestCase):
     def test_no_private_owner_download_or_basic_auth_gate(self):
         source=(ROOT/"floki-a1-497-release-root.py").read_text()
         for obsolete in ("owner_https_check","owner_authorization","make_owner_manifest",
-                         "CELIKOM-A1-owner-latest.apk","a1-owner.json"):
+                         "atomic_link(user_apk,latest)"):
             self.assertNotIn(obsolete,source)
+        self.assertIn("cleanup_legacy_owner_channel()",source)
         self.assertIn('"channel":"root-verified"',source)
 
     def test_root_cleans_only_verified_older_spool_entries(self):
