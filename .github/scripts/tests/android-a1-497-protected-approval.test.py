@@ -68,34 +68,32 @@ class ApprovalSafety(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"SOURCE_RUN_MISMATCH"):
                 a.verify_source(r,"mock")
     def test_unprotected_environment_denied(self):
-        with patch.object(a,"api",side_effect=[{"protection_rules":[]},{"protected":False}]):
+        with patch.object(a,"api",side_effect=[{"protection_rules":[]} ]):
             with self.assertRaisesRegex(RuntimeError,"REQUIRED_OWNER_REVIEWER_MISSING"):
                 a.verify_environment("mock")
     def test_wrong_reviewer_denied(self):
         wrong={"protection_rules":[{"type":"required_reviewers",
             "reviewers":[{"type":"User","reviewer":{"login":"someone-else"}}]}]}
-        with patch.object(a,"api",side_effect=[wrong,{"protected":False}]):
+        with patch.object(a,"api",side_effect=[wrong]):
             with self.assertRaisesRegex(RuntimeError,"REQUIRED_OWNER_REVIEWER_MISSING"):
                 a.verify_environment("mock")
     def test_explicit_owner_rule_needed(self):
         good={"protection_rules":[{"type":"required_reviewers",
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
-        with patch.object(a,"api",side_effect=[good,{"protected":False}]):
+        with patch.object(a,"api",side_effect=[good]):
             self.assertEqual(a.verify_environment("mock"),good)
     def test_environment_branch_allowlist_must_include_main(self):
         env={"protection_rules":[{"type":"required_reviewers",
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
             "deployment_branch_policy":{"custom_branch_policies":True},"deployment_branch_policies":[{"name":"feature/android-main-update-center-20261220","type":"branch"}]}
-        branch={"protected":False}
-        with patch.object(a,"api",side_effect=[env,branch]):
+        with patch.object(a,"api",side_effect=[env]):
             with self.assertRaisesRegex(RuntimeError,"APPROVAL_BRANCH_NOT_ALLOWED"):
                 a.verify_environment("mock")
     def test_environment_allows_main(self):
         env={"protection_rules":[{"type":"required_reviewers",
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
             "deployment_branch_policy":{"custom_branch_policies":True},"deployment_branch_policies":[{"name":"main","type":"branch"}]}
-        branch={"protected":False}
-        with patch.object(a,"api",side_effect=[env,branch]):
+        with patch.object(a,"api",side_effect=[env]):
             self.assertEqual(a.verify_environment("mock"),env)
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
