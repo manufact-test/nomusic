@@ -44,7 +44,7 @@ jobs:
             'build_run':51770647141,'verify_run':51771623975,
             'source_commit':'af692b4608e2bc54f64c51e8eb8769c6d1061107',
             'approval_run':51772397475,
-            'main_commit':'6a394ae02ac9223ea23060714211914ad7394a8f'
+            'main_commit':'32b4ea8c7af5c4fba0c1772fa49b3f8b3f9520da'
           }
           assert p==expected,'ROOT_PROMOTION_REQUEST_MISMATCH'
           main=subprocess.check_output(['git','-C','main-source','rev-parse','HEAD'],text=True).strip()
