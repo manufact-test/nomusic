@@ -112,6 +112,27 @@ public final class A1513IdBReadOnlyWitnessTest {
       &&"NO_EXACT_TRACK_BOUND_FILEINFO_API_ARGUMENT".equals(crossTrackResult.issuerStatus),
       "issuer evidence from a different Track object cannot carry over");
 
+  A1513IdBReadOnlyWitness fieldBound=new A1513IdBReadOnlyWitness();
+  Object fieldTrack=new Object();
+  fieldBound.recordIssuerEvidence("46191863",500010L);
+  v("ISSUER_EVIDENCE_STORED_TRACK_FIELD_EXACT".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500020L,fieldTrack)),
+      "unscoped FileInfo issuer binds only after exact Track-field verification");
+  v("46191863".equals(fieldBound.exactIssuerIdForTrack(fieldTrack)),
+      "verified Track-field issuer is retained against exact Track reference");
+  v("ISSUER_EVIDENCE_DUPLICATE_TRACK_FIELD_EXACT".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500030L,fieldTrack)),
+      "same verified Track-field issuer is idempotent");
+  Object otherFieldTrack=new Object();
+  v("ISSUER_ID_ALREADY_BOUND_TO_OTHER_TRACK".equals(
+      fieldBound.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500040L,otherFieldTrack)),
+      "same FileInfo ID cannot be rebound to a different Track reference");
+  v(fieldBound.exactIssuerIdForTrack(otherFieldTrack)==null,
+      "cross-Track field binding remains rejected");
+  A1513IdBReadOnlyWitness noUnscopedField=new A1513IdBReadOnlyWitness();
+  v("NO_UNSCOPED_ISSUER_FOR_TRACK_FIELD_ID".equals(
+      noUnscopedField.bindUnscopedIssuerEvidenceForVerifiedTrackField("46191863",500050L,new Object())),
+      "Track field alone cannot invent a FileInfo API request");
   Object ledgerFrameA=new Object(),ledgerFrameB=new Object();
   A1513IdBReadOnlyWitness.recordSourceSetterChildBinding(
       ledgerFrameA,"EXACT_SOURCE_SETTER_CHILD_BINDING");
