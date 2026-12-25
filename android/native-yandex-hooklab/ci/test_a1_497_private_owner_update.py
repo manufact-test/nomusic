@@ -70,6 +70,16 @@ class SingleStableUpdateSafety(unittest.TestCase):
         self.assertNotIn("gh release create", OWNER_WORKFLOW)
         self.assertNotIn("android-a1-497-promotion-request.json", OWNER_WORKFLOW)
 
+    def test_a1_556_signed_track_field_is_generated_and_packaged(self):
+        for needle in ("a1_private_track_id_api_provenance.py",
+                       "test_a1_private_track_id_api_provenance.py",
+                       "PrivateFileInfoTrackIdSourceTarget.java",
+                       "AVAILABLE = true",
+                       'b"PrivateFileInfoTrackIdSourceTarget"',
+                       "CELIKOM_A1_SOURCE_VERSION_CODE: '24025658'"):
+            self.assertIn(needle,OWNER_WORKFLOW,needle)
+        self.assertIn('(A1_502_MAIN_BRANCH, 24025658),',BUILDER)
+
     def test_audio_boundary_is_untouched(self):
         for marker in ('NativeModeAudioCacheKeyScope','CelikoFileInfoResponsePatcher',
                        'NativeOwnerControlPlane','onTrackChanged','song_status'):
