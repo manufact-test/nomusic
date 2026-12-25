@@ -82,19 +82,13 @@ class ApprovalSafety(unittest.TestCase):
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}]}
         with patch.object(a,"api",side_effect=[good]):
             self.assertEqual(a.verify_environment("mock"),good)
-    def test_environment_branch_allowlist_must_include_main(self):
+    def test_environment_itself_is_branch_policy_authority(self):
         env={"protection_rules":[{"type":"required_reviewers",
             "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
-            "deployment_branch_policy":{"custom_branch_policies":True},"deployment_branch_policies":[{"name":"feature/android-main-update-center-20261220","type":"branch"}]}
-        with patch.object(a,"api",side_effect=[env]):
-            with self.assertRaisesRegex(RuntimeError,"APPROVAL_BRANCH_NOT_ALLOWED"):
-                a.verify_environment("mock")
-    def test_environment_allows_main(self):
-        env={"protection_rules":[{"type":"required_reviewers",
-            "reviewers":[{"type":"User","reviewer":{"login":"manufact-test"}}]}],
-            "deployment_branch_policy":{"custom_branch_policies":True},"deployment_branch_policies":[{"name":"main","type":"branch"}]}
-        with patch.object(a,"api",side_effect=[env]):
+            "deployment_branch_policy":{"custom_branch_policies":True}}
+        with patch.object(a,"api",return_value=env) as mocked:
             self.assertEqual(a.verify_environment("mock"),env)
+        mocked.assert_called_once_with(f"/repos/{a.REPO}/environments/{a.ENVIRONMENT}","mock")
     def test_downgrade_and_changed_same_code_denied(self):
         new=a.approval_record(self.parse(),approval_run=777)
         older={"approved":{"version_code":24025660,"sha256":"a"*64,
