@@ -5494,7 +5494,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             StageBAudioEvidence.CurrentPeriodSourceTrackId currentSourceIdentity=
                                                 currentSourceWitness==null||currentSourceWitness.length<2?null:
                                                 STAGE_B_AUDIO.inspectCurrentPeriodSourceTrackId(currentSourceWitness[1]);
-                                            String currentTrackFieldId=currentSourceIdentity==null||currentSourceIdentity.track==null
+                                            boolean currentSourceIdentityExact=currentSourceIdentity!=null
+                                                &&("EXACT_SOURCE_TRACK_CREATOR".equals(currentSourceIdentity.status)
+                                                    ||"SOURCE_SETTER_ID_UNAVAILABLE".equals(currentSourceIdentity.status));
+                                            String currentTrackFieldId=!currentSourceIdentityExact||currentSourceIdentity.track==null
                                                 ||!PrivateFileInfoTrackIdSourceTarget.targetAvailable()?null:
                                                 PrivateFileInfoTrackIdSourceTarget.readTrackId(currentSourceIdentity.track);
                                             boolean issuerMatchesCurrentTrackField=issuerTrackId instanceof String
@@ -5502,6 +5505,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             String issuerSourceBindStatus=issuerMatchesCurrentTrackField
                                                 ?STAGE_B_AUDIO.bindA1513IdBIssuerEvidenceForExactTrackField(currentSourceIdentity.track)
                                                 :currentSourceIdentity==null?"CURRENT_SOURCE_IDENTITY_UNAVAILABLE":
+                                                 !currentSourceIdentityExact?"CURRENT_SOURCE_IDENTITY_NOT_EXACT":
                                                  !PrivateFileInfoTrackIdSourceTarget.targetAvailable()?"TRACK_FIELD_TARGET_UNAVAILABLE":
                                                  "CURRENT_SOURCE_TRACK_FIELD_MISMATCH";
                                             emitA1513IdBDiagnostic("A1_556_IDB_FILEINFO_ISSUER_SOURCE_MATCH",
