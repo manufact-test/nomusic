@@ -22,15 +22,6 @@
 - Перед выпуском versionCode должен быть строго больше последнего опубликованного. Используется тот же постоянный owner signer и режим `UPDATE_EXISTING`.
 - CI artifact/spool не является root receipt и не является публичным релизом.
 
-
-
-- Продуктовый код и release selectors изменяются только в `main`.
-- `feature/android-main-update-center-20261220` — только защищённая ветка для owner approval. Разработку и сборку на ней не вести.
-- Новая версия должна иметь versionCode строго больше последнего опубликованного.
-- Подписывается существующим постоянным owner signer; режим установки — `UPDATE_EXISTING`.
-- Ни один CI runner artifact или его spool не считается root receipt и не является публичной публикацией.
-- Не менять MAIN/GOLD 24025620, аудиоядро, Windows, сервер/админку и Update Center без отдельной задачи.
-
 ## Кто что делает
 
 **Ассистент выполняет всю техническую цепочку:** проверки, source commit, owner build, точную проверку APK, selectors, изолированный Floki stage, promotion request, root publication, HTTPS-проверки, cleanup и документацию.
