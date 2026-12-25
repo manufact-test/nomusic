@@ -124,6 +124,9 @@ jobs:
           src="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
           target="$src/PrivateFileInfoTrackIdSourceTarget.java"
           xapk="$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          aapt version
           rm -f "$target"
           python3 -B "$ci/a1_private_track_id_api_provenance.py" --xapk "$xapk" --private-java "$target"
           test -s "$target"
