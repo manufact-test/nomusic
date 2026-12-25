@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/release/android-a1-497-floki-stage.json'
+      - '.github/workflows/android-a1-497-floki-owner.yml'
   workflow_dispatch:
 permissions:
   contents: read
