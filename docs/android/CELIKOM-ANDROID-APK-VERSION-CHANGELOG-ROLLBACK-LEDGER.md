@@ -1,12 +1,16 @@
-## 25.12.2026 — A1-548: 100.28 STABLE CANDIDATE; STANDARD OWNER BUILD TRIGGERED
+## 25.12.2026 — A1-548: 100.28 BUILD + EXACT VERIFY + FLOKI CI SUCCESS; WAITING OWNER APPROVAL
 
-- **PUBLIC STABLE remains 100.27 / versionCode 24025655**, SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`. No public feed/APK changes.
-- **Next candidate: CELIKOM 100.28 / versionCode 24025656**, `UPDATE_EXISTING`, same persistent owner signer.
-- A1-548 strict same-Track issuer and read-only MediaSession/Period/Child continuity diagnostics are in main. ID-A, playback/audio, UI/actions/statuses and StageBAudioEvidence are protected and unchanged.
-- Source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033) and exact owner prebuild/GOLDEN validation [51770360005](https://github.com/manufact-test/nomusic/actions/runs/51770360005) — **SUCCESS**.
-- This commit carries the standard `[build-only-a1-497]` marker and starts the normal owner-signed 100.28 build stage. The Actions artifact is internal pipeline input only; it is not delivered or installed manually. Next: exact independent APK verification, isolated Floki CI stage, then protected owner approval.
-- **Stop at Review deployments → Approve and deploy.** Do not run root publication before owner approval. After approval and exact root publication, Stable becomes available through the existing CELIKOM → Обновления button.
-- Ignore the obsolete mistaken build run [51768843080](https://github.com/manufact-test/nomusic/actions/runs/51768843080); its artifact is not selected by any release stage and was never published.
+- **PUBLIC STABLE remains 100.27 / versionCode 24025655**, SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`. No 100.28 public feed/APK changes.
+- **Candidate: CELIKOM 100.28 / versionCode 24025656**, `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`, owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Exact APK: **72,589,350 bytes**, SHA-256 `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`.
+- Source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033), exact Android diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489), owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), exact independent APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), and isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547) — **SUCCESS**.
+- Build source commit: `af692b4608e2bc54f64c51e8eb8769c6d1061107`. Owner-stage selector pins build run `51770647141`, verify run `51771623975`, exact SHA and versionCode. Floki-stage selector pins the same exact build/verify/source/SHA identities.
+- Floki attempt 1 on `celikom-floki-ci02` safely stopped with `SPOOL_FULL`; retry attempt 2 on `celikom-floki-ci01` succeeded for the same exact candidate. No spool cleanup, root import or public action was performed.
+- **Next:** create only the exact promotion request in `feature/android-main-update-center-20261220`, then run protected owner approval. Stop at `android-stable-production` → **Review deployments → Approve and deploy**. Do not run root publication before owner approval.
+- The signed Actions artifact is internal pipeline input only, not a manually delivered APK. After owner approval and exact root publication, 100.28 becomes available through the existing CELIKOM → Обновления button. Until then, public Stable remains 100.27.
+- Ignore mistaken build run [51768843080](https://github.com/manufact-test/nomusic/actions/runs/51768843080); it is obsolete and not selected by any release stage.
+
+---
 
 ---
 

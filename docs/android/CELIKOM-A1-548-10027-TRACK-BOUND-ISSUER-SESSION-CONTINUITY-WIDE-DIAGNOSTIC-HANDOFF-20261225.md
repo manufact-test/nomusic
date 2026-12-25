@@ -1,18 +1,18 @@
 # CELIKOM A1-548 — strict Track-bound issuer + wide ID-B / MediaSession continuity diagnostic
 
 **Дата:** 25 декабря 2026 года.  
-**Статус:** A1-548 diagnostic source is in main. The owner authorized the normal A1-497 Stable release chain up to protected GitHub approval. The next candidate is **100.28 / 24025656**; source/JVM and protected prebuild checks passed. No public release has occurred.
+**Статус:** A1-548 source is in main. CELIKOM 100.28 / 24025656 owner-signed build, exact APK verification and isolated Floki CI staging all passed. The standard A1-497 promotion request is the only remaining step before protected owner approval. Public Stable remains 100.27; no 100.28 root publication or OTA has occurred.
 
 ## 1. Public baseline and exact source state
 
 - **PUBLIC STABLE remains CELIKOM 100.27 / versionCode 24025655**, package pro.celikom.yandex.nativeclonelab, install mode UPDATE_EXISTING.
 - Public APK SHA-256: 09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620.
-- A1-548 source/gate commit: dd354c27a126df7d74907afab815ea60117034f1. The next main commit is the standard owner-build trigger; its exact SHA and build run are recorded in the ledger after creation.
-- A1-548 is source-only. The changes are not present in the public 100.27 APK.
+- A1-548 source/gate commit: dd354c27a126df7d74907afab815ea60117034f1. Signed candidate build source commit: af692b4608e2bc54f64c51e8eb8769c6d1061107. Current release selectors and exact stage records are in main.
+- The A1-548 source changes are included in the unpublished 100.28 candidate; they are not present in public 100.27.
 
 ## 2. Verification
 
-- A1-548 Android source/JVM workflow [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033) — SUCCESS. Exact owner prebuild target-generator / protected GOLDEN validation [51770360005](https://github.com/manufact-test/nomusic/actions/runs/51770360005) — SUCCESS. Earlier A1-548 source/JVM workflow [51767141002](https://github.com/manufact-test/nomusic/actions/runs/51767141002) also passed:
+- A1-548 source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033) and exact Android diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489) — SUCCESS. Owner build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), exact APK verify [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), and isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547) — SUCCESS. Earlier A1-548 source/JVM workflow [51767141002](https://github.com/manufact-test/nomusic/actions/runs/51767141002) also passed:
   - downloaded and verified the pinned publisher-signed source XAPK;
   - generated the existing read-only source/Period/TCA targets;
   - compiled Android diagnostic Java source only, without building an APK;
@@ -21,7 +21,7 @@
 - A1-547 source/JVM workflow [51767140854](https://github.com/manufact-test/nomusic/actions/runs/51767140854) — SUCCESS.
 - Private target-generator validation [51767140916](https://github.com/manufact-test/nomusic/actions/runs/51767140916) — SUCCESS; build-and-deliver was SKIPPED.
 - The A1-495 golden guard passed. Its test normalizer removes only the exact additive A1-548 read-only diagnostic blocks before comparing the protected behavior. The protected behavior itself was not weakened.
-- StageBAudioEvidence.java was restored to and remains identical to the pre-A1-548 baseline. No APK, signing, Floki, OTA or release job was run.
+- StageBAudioEvidence.java remains byte-identical to the protected pre-A1-548 baseline. The 100.28 candidate was signed, exactly verified and staged as non-executable data on the isolated Floki CI runner. No root import, public Stable feed mutation or OTA was run.
 
 ## 3. What was found in the existing ID-B proof path
 
@@ -71,18 +71,28 @@ This can show whether the currently observed MediaSession already held the same 
 
 ## 6. Standard Stable release and runtime diagnostic
 
-The owner explicitly authorized the normal A1-497 Stable release chain through the protected GitHub approval stage. The next candidate is **CELIKOM 100.28 / versionCode 24025656**, UPDATE_EXISTING over public 100.27 / 24025655.
+The owner authorized the normal A1-497 Stable release chain through the protected GitHub approval stage. The candidate is **CELIKOM 100.28 / versionCode 24025656**, UPDATE_EXISTING over public 100.27 / 24025655.
 
-1. Run the normal owner-signed build from main after source/JVM and prebuild gates pass.
-2. Pin that exact successful build in `.github/release/android-a1-497-owner-stage.json`; independently verify the exact APK bytes, package, versionCode and persistent owner signer.
-3. Pin the exact build and verify runs in `.github/release/android-a1-497-floki-stage.json`; run the isolated Floki CI stage. This is runner staging only, not root publication.
-4. Prepare the exact promotion request on `feature/android-main-update-center-20261220` and start the protected promotion workflow.
-5. Stop at GitHub environment `android-stable-production` and wait for **Review deployments → Approve and deploy**. Do not start root publication before owner approval. Do not manually download/install or send the Actions APK artifact; it is pipeline-internal only.
-6. After approval and exact root publication, the public 100.28 update becomes available through the existing CELIKOM → Обновления button. Install only through that normal OTA path.
-7. After OTA installation on HONOR 50, capture a fresh TXT containing `WINDOW_BUILD_VERSION=V24025656`. Preserve the existing playback/session state when beginning diagnostics; do not deliberately introduce a transfer from a computer, browser extension or another device.
-8. Compare A1_548_IDB_PLAYBACK_CONTEXT against A1_530_IDB_PERIOD_EVIDENCE, A1_548_IDB_PERIOD_NEIGHBOR, A1_548_IDB_CHILD_CONTEXT and A1_548_IDB_CANDIDATE_CONTEXT. Report exact same-Track issuer result, full Period/Child/DataSource chain, whether MediaSession already held the song at mid-position, metadata/position alignment and every rejected/incomplete cause.
+**Completed successfully:**
 
-No ID-A, audio, UI, action, status, server, OTA internals or other protected component may be modified. The release workflow and source scope are governed by the standard A1-497 procedure.
+1. Owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), source commit `af692b4608e2bc54f64c51e8eb8769c6d1061107`, attempt 1.
+2. Independent exact APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975).
+3. Isolated Floki CI staging [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547), retry attempt 2 on `celikom-floki-ci01`. The first attempt on `celikom-floki-ci02` safely stopped at `SPOOL_FULL`; the exact same candidate then staged successfully on the other standard runner. No spool cleanup or root import was performed.
+
+**Exact candidate identity:**
+
+- Package: `pro.celikom.yandex.nativeclonelab`
+- Version: `100.28` / versionCode `24025656`
+- Install mode: `UPDATE_EXISTING`
+- APK size: `72,589,350` bytes
+- APK SHA-256: `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`
+- Owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`
+
+**Next step:** prepare the exact promotion request on `feature/android-main-update-center-20261220` using source run `51770647141`, source commit `af692b4608e2bc54f64c51e8eb8769c6d1061107`, versionCode `24025656`, the APK SHA above, and the documented baseline. Start the protected promotion workflow and stop at GitHub environment `android-stable-production), **Review deployments → Approve and deploy**. Wait for the owner. Do not start root publication before approval.
+
+The signed Actions artifact is pipeline-internal only. It is consumed by exact verification and Floki staging; do not download, manually install or send it as a standalone APK. No 100.28 root import, public Stable feed mutation or OTA has happened. Public 100.27 remains active.
+
+After owner approval and exact root publication, 100.28 appears through the existing CELIKOM → Обновления button. Only after normal OTA installation on HONOR 50, capture a fresh TXT containing `WINDOW_BUILD_VERSION=V24025656`. Preserve the existing playback/session state when beginning diagnostics; do not deliberately introduce a transfer from a computer, browser extension or another device. Compare A1_548_IDB_PLAYBACK_CONTEXT against A1_530_IDB_PERIOD_EVIDENCE, A1_548_IDB_PERIOD_NEIGHBOR, A1_548_IDB_CHILD_CONTEXT and A1_548_IDB_CANDIDATE_CONTEXT, reporting exact same-Track issuer result, full Period/Child/DataSource chain, whether MediaSession already held the song at mid-position, metadata/position alignment and every rejected/incomplete cause.
 
 ## 7. Absolute protected boundaries
 
