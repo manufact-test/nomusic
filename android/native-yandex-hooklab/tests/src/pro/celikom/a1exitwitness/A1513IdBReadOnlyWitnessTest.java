@@ -73,8 +73,8 @@ public final class A1513IdBReadOnlyWitnessTest {
       trackBound.track,trackBound.wrapper,trackBound.album,trackBound.selected,trackBound.epoch,"987654321",1L).status),
       "different issuer ID on same Track is rejected");
   F trackConflict = new F();
-  v("ISSUER_EVIDENCE_STORED_TRACK_BOUND".equals(
-      trackConflict.w.recordIssuerEvidence("123456789",100025L,trackConflict.track)),"first Track-bound issuer stored");
+  v("ISSUER_EVIDENCE_DUPLICATE_TRACK_EXACT".equals(
+      trackConflict.w.recordIssuerEvidence("123456789",100025L,trackConflict.track)),"same Track-bound issuer is deduplicated");
   v("ISSUER_EVIDENCE_CONFLICT_SAME_TRACK".equals(
       trackConflict.w.recordIssuerEvidence("987654321",100026L,trackConflict.track)),
       "conflicting issuer IDs on same Track are rejected");
