@@ -1018,17 +1018,20 @@ final class A1530IdBSessionAudit {
                     +";frame_seq="+f.sequence
                     +";current_epoch="+f.epoch+";current_period="+f.period+";current_source="+f.source
                     +";current_source_track_id="+f.sourceTrackId
+                    +";current_source_track_token="+f.sourceTrackToken
                     +";previous_frame_seq="+(preceding==null?"NONE":String.valueOf(preceding.sequence))
                     +";previous_epoch="+(preceding==null?"NONE":String.valueOf(preceding.epoch))
                     +";previous_period="+(preceding==null?"NONE":preceding.period)
                     +";previous_source="+(preceding==null?"NONE":preceding.source)
                     +";previous_source_track_id="+(preceding==null?"NONE":preceding.sourceTrackId)
+                    +";previous_source_track_token="+(preceding==null?"NONE":preceding.sourceTrackToken)
                     +";previous_source_track_title="+(preceding==null?"NONE":preceding.sourceTrackTitle)
                     +";next_frame_seq="+(following==null?"NONE":String.valueOf(following.sequence))
                     +";next_epoch="+(following==null?"NONE":String.valueOf(following.epoch))
                     +";next_period="+(following==null?"NONE":following.period)
                     +";next_source="+(following==null?"NONE":following.source)
                     +";next_source_track_id="+(following==null?"NONE":following.sourceTrackId)
+                    +";next_source_track_token="+(following==null?"NONE":following.sourceTrackToken)
                     +";next_source_track_title="+(following==null?"NONE":following.sourceTrackTitle)
                     +";proof=CONTEXT_ONLY;thread=OTHER");
                 copy.add(f.graph());

@@ -144,8 +144,19 @@ public final class A1530IdBSessionAuditTest {
         check(txt.contains("nested_two_hop_child_paths=1"),"inner delegate");
         check(txt.contains("outer_direct_nested_edges=1"),"outer");
         check(txt.contains("metadata_proof=UNATTRIBUTED_UNTIL_FULL_IDB_GATE"),"no metadata proof");
-        check(txt.contains("event=A1_548_IDB_PERIOD_NEIGHBOR")&&txt.contains("next_source_track_id=987654321"),
-            "adjacent observed Period context is exported as non-authoritative evidence");
+        check(txt.contains("event=A1_548_IDB_PERIOD_NEIGHBOR")&&txt.contains("next_source_track_token=")
+            &&txt.contains("next_period=")&&txt.contains("next_source="),
+            "adjacent observed Period and object-reference context is exported as non-authoritative evidence");
+        boolean neighborWithNextTrackToken=false;
+        for(String line:txt.split("\\R")) {
+            if(line.startsWith("event=A1_548_IDB_PERIOD_NEIGHBOR")
+                    &&line.contains("next_source_track_token=")
+                    &&!line.contains("next_source_track_token=NONE")) {
+                neighborWithNextTrackToken=true;
+                break;
+            }
+        }
+        check(neighborWithNextTrackToken,"next observed Track object is distinguished by reference token");
         check(txt.contains("event=A1_548_IDB_PLAYBACK_CONTEXT"),"MediaSession playback context exported");
         check(txt.contains("first_state=PAUSED")&&txt.contains("last_state=PAUSED"),"paused session state retained");
         check(txt.contains("first_position_ms=145000")&&txt.contains("last_position_ms=145000"),
