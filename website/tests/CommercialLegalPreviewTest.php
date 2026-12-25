@@ -8,9 +8,10 @@ $before=\Celikom\Website\CmsV10OwnerMotion::apply(\Celikom\Website\CmsEditor::va
     file_get_contents($root.'/app/Templates/site-v10.html'),file_get_contents($root.'/app/Config/content-fields-v10.json'),
     file_get_contents($root.'/database/seeds/faq-v10.json'),$draft));
 $html=CommercialLegalPreview::footer($before);
+$footer=substr($html,strpos($html,'<footer'),strpos($html,'</footer>')-strpos($html,'<footer'));
 $keys=['privacy','terms','payment','contacts'];
 foreach($keys as $key){
-    if(substr_count($html,'href="/admin/?view=legal&amp;doc='.$key.'"')!==1)throw new RuntimeException('Footer link missing');
+    if(substr_count($footer,'href="/admin/?view=legal&amp;doc='.$key.'"')!==1)throw new RuntimeException('Footer link missing');
     $page=CommercialLegalPreview::page($key);
     if(!str_contains($page,'noindex,nofollow,noarchive')||!str_contains($page,'Закрытый черновик')||
        !str_contains($page,'Перед публикацией необходимо подтвердить')||substr_count($page,'aria-current="page"')!==1)
