@@ -1,3 +1,21 @@
+## 25.12.2026 — A1-558: CELIKOM 100.32 PRIVATE CANDIDATE; OWNER APPROVAL PENDING (100.31 remains PUBLIC STABLE)
+
+- **Current PUBLIC STABLE:** CELIKOM **100.31 / versionCode 24025659**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`. Its exact public APK SHA-256 remains `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`.
+- **Private candidate:** CELIKOM **100.32 / versionCode 24025660**, `UPDATE_EXISTING` only; first install is not authorized.
+- **Exact candidate APK:** 72,593,446 bytes; SHA-256 `06b584fee355f14ab727e412696ddc993d6dfc3f3b445c0055c48f7daf9b5842`; persistent owner signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; signer verified.
+- **Source commit:** `4cac2b704693d4b02055400b698cb1af9e8a2601`.
+- **Source/JVM CI:** [51838709274](https://github.com/manufact-test/nomusic/actions/runs/51838709274) and [51838709465](https://github.com/manufact-test/nomusic/actions/runs/51838709465) — SUCCESS.
+- **Owner-signed private build:** [51838709377](https://github.com/manufact-test/nomusic/actions/runs/51838709377) — SUCCESS, attempt 1; private artifact ID `17869463133`.
+- **Exact APK verification:** [51839755995](https://github.com/manufact-test/nomusic/actions/runs/51839755995) — SUCCESS; exact artifact ID `17869339098`. Genuine APK certificate, signed bytes, package and manifest verified.
+- **Exact unpublished OTA metadata:** `versionName=100.32`, `versionCode=24025660`, exact APK SHA/signer above. The prepared immutable URL is `https://celikom.com/releases/android/a1/24025660-06b584fee355f14ab727e412696ddc993d6dfc3f3b445c0055c48f7daf9b5842.apk`; this is not evidence of public availability.
+- **Owner approval:** schema-3 promotion request is pinned to versionCode 24025660, the exact APK SHA, build run 51838709377, verify run 51839755995 and source commit above. The protected environment is `android-stable-production`. Approval must come from the owner through **Review deployments → Approve and deploy**. Until then, 100.31 remains public and 100.32 remains private.
+- **Runtime not tested:** `PACKAGE_ONLY_NO_EMULATOR_RUNTIME_TEST`; `native_runtime_tested=false`, `audio_tested=false`, `account_prompt_owner_tested=false`; `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`. HONOR 50 acceptance is pending. Do not claim runtime confirmation.
+- **A1-558 behavior:** validates A1-513's exact same-read resolution for the renderer-selected derived child without equating it to the original parent; FileInfo issuer ID remains distinct from public Track ID; exact Period/Source/Track/Wrapper/Album/MediaItem/setterEpoch/parent/child/descriptor/prepared DataSource/issuer gates remain strict.
+- **Failed first build attempt:** [51837754762](https://github.com/manufact-test/nomusic/actions/runs/51837754762) stopped fail-closed because 24025660 was missing from the secondary builder version whitelist. No artifact or release was produced by that attempt. The whitelist, prebuild assertion and regression tests were corrected; the second build passed.
+- **Next action:** wait at the protected owner approval. After approval, root publication starts automatically through `workflow_run`; do not manually dispatch root, rebuild, re-sign or repeat successful stages.
+
+---
+
 ## 25.12.2026 — A1-557: CELIKOM 100.31 PUBLIC STABLE; HONOR 50 ID-B SAME-READ RUNTIME ACCEPTANCE PENDING
 
 - **PUBLIC STABLE:** CELIKOM **100.31 / versionCode 24025659**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
