@@ -1,3 +1,4 @@
+# A1-560: original-Track no-FileInfo ID-B proof is bound through both A1-513 and A1-512 joins.
 # A1-560 owner-only signed diagnostic candidate from the accepted A1-549 stable baseline. No release without protected approval.
 # New candidate source and compile tests MUST pass before owner installation. Never publish production APK here.
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
