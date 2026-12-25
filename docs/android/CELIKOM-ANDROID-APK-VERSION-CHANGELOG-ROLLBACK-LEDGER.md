@@ -1,15 +1,15 @@
-## 25.12.2026 — A1-548: 100.28 BUILD + EXACT VERIFY + FLOKI CI SUCCESS; WAITING OWNER APPROVAL
+## 25.12.2026 — A1-548: CELIKOM 100.28 PUBLIC STABLE; WAIT HONOR 50 OTA / ID-B TXT
 
-- **PUBLIC STABLE remains 100.27 / versionCode 24025655**, SHA-256 `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`. No 100.28 public feed/APK changes.
-- **Candidate: CELIKOM 100.28 / versionCode 24025656**, `UPDATE_EXISTING`, package `pro.celikom.yandex.nativeclonelab`, owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- Exact APK: **72,589,350 bytes**, SHA-256 `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`.
-- Source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033), exact Android diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489), owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), exact independent APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), and isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547) — **SUCCESS**.
-- Build source commit: `af692b4608e2bc54f64c51e8eb8769c6d1061107`. Owner-stage selector pins build run `51770647141`, verify run `51771623975`, exact SHA and versionCode. Floki-stage selector pins the same exact build/verify/source/SHA identities.
-- Floki attempt 1 on `celikom-floki-ci02` safely stopped with `SPOOL_FULL`; retry attempt 2 on `celikom-floki-ci01` succeeded for the same exact candidate. No spool cleanup, root import or public action was performed.
-- **Next:** create only the exact promotion request in `feature/android-main-update-center-20261220`, then run protected owner approval. Stop at `android-stable-production` → **Review deployments → Approve and deploy**. Do not run root publication before owner approval.
-- The signed Actions artifact is internal pipeline input only, not a manually delivered APK. After owner approval and exact root publication, 100.28 becomes available through the existing CELIKOM → Обновления button. Until then, public Stable remains 100.27.
-- Ignore mistaken build run [51768843080](https://github.com/manufact-test/nomusic/actions/runs/51768843080); it is obsolete and not selected by any release stage.
-
+- **PUBLIC STABLE:** CELIKOM **100.28 / versionCode 24025656**, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- APK size: **72,589,350 bytes**. SHA-256: `3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5`. Persistent owner signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- Source commit: `af692b4608e2bc54f64c51e8eb8769c6d1061107`. A1-548 source/gate commit: `dd354c27a126df7d74907afab815ea60117034f1`.
+- **Release chain — ВСЁ SUCCESS:** source/JVM [51770360033](https://github.com/manufact-test/nomusic/actions/runs/51770360033), diagnostic compile/JVM [51770594489](https://github.com/manufact-test/nomusic/actions/runs/51770594489), owner-signed build [51770647141](https://github.com/manufact-test/nomusic/actions/runs/51770647141), exact APK verification [51771623975](https://github.com/manufact-test/nomusic/actions/runs/51771623975), isolated Floki CI stage [51771753547](https://github.com/manufact-test/nomusic/actions/runs/51771753547), protected owner approval [51772397475](https://github.com/manufact-test/nomusic/actions/runs/51772397475), Floki root promotion + public HTTPS APK/feed verification [51774621049](https://github.com/manufact-test/nomusic/actions/runs/51774621049).
+- Root logs confirm exact candidate SHA/size, private owner HTTPS receipt, approved source ancestry, root acceptance receipt, public generic APK and stable feed bytes. No rebuild or re-sign occurred after approval.
+- **Публичные адреса:** [Android Stable feed](https://celikom.com/updates/android/a1-stable.json), [Stable APK](https://celikom.com/downloads/android/CELIKOM-Android-stable.apk), [immutable APK](https://celikom.com/releases/android/a1/24025656-3d13d89fb98f3d7d6b6454ee71b0234eaa75cd5c07a898be022c60d8dc8c03c5.apk).
+- **HONOR 50:** installation of 100.28 is not yet confirmed. Next step is the normal in-app OTA through CELIKOM → «Обновления». No manual APK install, uninstall or data clearing.
+- After installation, collect a fresh diagnostic TXT with `WINDOW_BUILD_VERSION=V24025656`. Then perform read-only A1-548 ID-B / MediaSession continuity analysis. Do not claim ID-B correctness before exact same-Track evidence and manual track correlation.
+- **Root cleanup:** root publisher EXIT cleanup starts `celikom-android-a1-497.timer`. Remote read-only audit workflow [51775188962](https://github.com/manufact-test/nomusic/actions/runs/51775188962) reports SUCCESS, but its job output was not exposed in the connected view; a separately observed `timer=active` value is not recorded here.
+- 100.27 / 24025655 is superseded; its historical release record remains below. Do not repeat any 100.28 release stage.
 ---
 
 ---
