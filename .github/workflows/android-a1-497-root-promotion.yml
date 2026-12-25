@@ -117,7 +117,7 @@ jobs:
           set -Eeuo pipefail
           python3 .github/scripts/tests/android-a1-497-delivery.test.py
           python3 .github/scripts/tests/android-a1-497-protected-approval.test.py
-          bash -n .github/scripts/floki-a1-497-root-promote.sh
+          bash -n transport-source/.github/scripts/floki-a1-497-root-promote.sh
       - uses: actions/download-artifact@v4
         with:
           name: celikom-a1-497-${{ steps.request.outputs.version_code }}-update-center-owner-test-private
