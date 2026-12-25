@@ -6,6 +6,7 @@ on:
       - main
       - feature/android-a1-550-idb-track-bound-fileinfo-20261225
     paths:
+      - '.github/workflows/android-a1-511-current-period-track-id-jvm.yml'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/A1513IdBReadOnlyWitness.java'
