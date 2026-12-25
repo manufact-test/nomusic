@@ -1,3 +1,16 @@
+## 26.12.2026 — A1-562: АКТУАЛЬНОЕ ТЗ функционального ID-B first-read после успешной диагностики 100.34
+
+**Полная актуальная передача:** `docs/android/CELIKOM-A1-562-10034-FIRST-READ-IDB-FUNCTIONAL-FIX-TZ-HANDOFF-20261226.md`. Этот блок имеет приоритет над прежним A1-559/100.32. **Никакого публичного Android релиза этим documentation commit не создаётся.**
+
+- **PUBLIC STABLE:** 100.31 / 24025659; SHA-256 `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`. **PRIVATE установленная:** 100.34 / 24025662; original source `94a0450a2668b39a00b956640d84ba534551c9db`; build [51858222239](https://github.com/manufact-test/nomusic/actions/runs/51858222239) SUCCESS; artifact ID `17876544961`; APK 72,597,542 bytes; SHA-256 `9d1d56f9655187f7aa54a802d51d810dadaa6a86f988c38ed3de95f8ebbe1311`, signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `UPDATE_EXISTING` only. Нет Stable-публикации 100.34.
+- HONOR 50 TXT `CELIKOM-A1-Diagnostics-1798238683046.txt`; SHA-256 `acfd2b8e8cf78ad4a1c20441ad7d13c851e899b61680accf84734a9ef0f7e656`, `WINDOW_BUILD_VERSION=V24025662`. Экспорт содержит `MAINLINE_DIAGNOSTIC_SESSION_GAP;TAIL_DROPPED_BYTES_317952_EVENTS_1147`; нельзя считать невидимые данные отсутствующими.
+- Read-only event `A1_561_FIRST_POSITIVE_READ_OWNER_JOIN`: 24 observations = 7 `SAME_LIVE_SOURCE_READ_AND_ORIGINAL_ID`, 6 `SAME_LIVE_SOURCE_READ_ID_PENDING`, 10 `DIFFERENT_DATASOURCE`, 1 `OWNER_NO_SUCCESSFUL_SETTER`. Это события, НЕ число песен. A1-530: 14 unique selected Period exact, 85 repeated unavailable callbacks.
+- Первая «Моя волна» песня «Каин» — original creator ID `35680966` наблюдался, original FileInfo API argument `35680966` тоже наблюдался, но **не доказан точный same-Track issuer join**. На первом positive Exo read: owner selected Source = MATCH, DataSource SAME, setter ID = UNKNOWN, статус `SAME_LIVE_SOURCE_READ_ID_PENDING`. Значит текущую аудиосвязь нашли, но **ID-B первой песни не закрыт**, не выдавать «готово».
+- Следующее разрешённое действие: безопасный независимый original Track-ID proof, связанный с live current owner/queue/Period/Source и читаемым DataSource на первой песне; подтверждение через оба ID-B этапа, zero wrong-track false-positives. ID-A, playback, FileInfo production, Windows, сайт, API, OTA, signing keys не менять.
+- Следующий candidate **private 100.35 / 24025663** только после реальных CI/provenance checks, user получает напрямую signed APK по sandbox-ссылке, вручную устанавливает поверх 100.34, присылает TXT. Stable feed/approval/Floki — исключены. Build CI SUCCESS не означает runtime acceptance.
+
+---
+
 ## 25.12.2026 — A1-559: 100.32 PRIVATE APK установлен на HONOR 50; same-read ID-B подтверждён на 10 из 11 Period (100.31 остаётся PUBLIC STABLE)
 
 - **PUBLIC STABLE остаётся:** CELIKOM 100.31 / versionCode 24025659; SHA-256 `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`.
