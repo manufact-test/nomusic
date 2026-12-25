@@ -9,9 +9,17 @@ Public stable remains: CELIKOM 100.26 / VersionCode `24025654`.
 
 ## Current status
 
-A1-547 source changes are on `main`. Source/JVM validation passed. The private owner workflow has been triggered for the 100.26 diagnostic refresh and is preparing the owner-signed `UPDATE_EXISTING` candidate.
+## Current release checkpoint — exact artifacts (2026-12-25)
 
-No owner approval has been given. No public Floki-root promotion has been performed. Do not treat the candidate as installed on HONOR 50 until the owner completes the protected approval/promotion flow and device OTA acceptance.
+- **Public Stable remains** CELIKOM 100.26 / `24025654`. A1-547 is a private **`24025655` / UI `100.27` candidate**, not published or device-tested.
+- **Build source commit:** `1cee1ea8817d4715f58c7b3b6e196602671ed43a`, branch `main`, package `pro.celikom.yandex.nativeclonelab`, install mode `UPDATE_EXISTING`.
+- **APK SHA-256:** `09ff4eca3389496d4e90e3102fa5e0e5cf14210ddecadfe5b933c00b01c88620`; persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Exact successful pipeline:** source/JVM [51751457878](https://github.com/manufact-test/nomusic/actions/runs/51751457878); owner signed build [51751457940](https://github.com/manufact-test/nomusic/actions/runs/51751457940); independent APK verification [51752304887](https://github.com/manufact-test/nomusic/actions/runs/51752304887); isolated Floki CI stage [51752401391](https://github.com/manufact-test/nomusic/actions/runs/51752401391).
+- **Protected owner approval request:** [51752501626](https://github.com/manufact-test/nomusic/actions/runs/51752501626), preflight SUCCESS, production environment job WAITING for owner **Review deployments → Approve and deploy**. Do not manually approve, alter marker, or start a duplicate request.
+- **After approval:** root promotion on protected branch is still required, followed by public exact SHA/HTTPS/feed checks, root cleanup/timer audit and owner-only HONOR 50 OTA acceptance. No ID-B correctness claim before fresh TXT `WINDOW_BUILD_VERSION=V24025655`.
+- **Do not touch:** ID-A, detection/substitution/status/buttons, audio, production FileInfo, MAIN/GOLD `24025620`, Windows, support API/admin/server, website, auth, Update Center internals, A1-514 first-install. Read-only ID-B only.
+
+---
 
 ## A1-547 changes
 
