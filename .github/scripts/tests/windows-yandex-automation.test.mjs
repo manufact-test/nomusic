@@ -6,12 +6,12 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const source='a'.repeat(40),exe='b'.repeat(64),asar='c'.repeat(64);
-function publish({mismatch=false,conflict=false,advanced=false}={}) {
+function publish({mismatch=false,conflict=false,advanced=false,ownership=true}={}) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'w213-publish-test-'));
  try {
   const report={exeVersion:'5.130.1.r22300000',vendorVersion:'5.130.1',exeSha256:exe,asarSha256:asar,
    checks:['vendor-installer-signature','inner-executable-signature-and-version','native-image-builder-staged','native-install-and-byte-exact-restore-sandbox']};
-  const contract={schema:1,compatible:!mismatch,candidateArchiveSha256:asar,
+  const contract={schema:1,compatible:!mismatch,candidateArchiveSha256:asar,sourceOwnershipSmokePassed:ownership,
    hookContractEqual:!mismatch,hookSmokePassed:true,hookBaselineSha256:exe,hookCandidateSha256:exe,
    baseline:{digest:'same',modules:2,roots:1},candidate:{digest:'same',modules:2,roots:1}};
   fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report));
@@ -52,7 +52,9 @@ test('passing automatic checks append only catalog with exact tested parent and 
  const update=result.calls.find(x=>x.path==='git/refs/heads/main');assert.equal(update.body.force,false);
 });
 test('failed compatibility makes no publication requests',()=>{
- const result=publish({mismatch:true});assert.notEqual(result.status,0);assert.equal(result.calls.length,0);
+ for(const options of [{mismatch:true},{ownership:false}]) {
+  const result=publish(options);assert.notEqual(result.status,0);assert.equal(result.calls.length,0);
+ }
 });
 test('concurrent source changes and immutable pin conflicts never write',()=>{
  for(const options of [{advanced:true},{conflict:true}]) {

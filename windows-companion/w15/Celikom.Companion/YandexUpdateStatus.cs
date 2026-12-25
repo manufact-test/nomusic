@@ -83,6 +83,7 @@ public static class YandexUpdatePresentation
     public const string Preparing = "Яндекс обновился. Подготавливаем обновление CELIKOM. Ничего делать не нужно.";
     public const string Downloading = "Загружаем обновление.";
     public const string Retry = "Не удалось завершить обновление. Повторим автоматически.";
+    public const string CompatibilityReview = "Подготовка обновления остановлена. Проверяем совместимость с Яндексом.";
 
     public static string ShortVersion(string? value) =>
         Regex.Match(value ?? "", @"^[0-9]+\.[0-9]+\.[0-9]+(?=\.|$)").Value;
@@ -101,6 +102,10 @@ public static class YandexUpdatePresentation
                 status is { State: "ready" } && !fetchFailed &&
                 status.UpdatedAt >= now.AddMinutes(-15) && shortVersion == status.VendorVersion);
         if (isLatest && !installing) return new(Latest, version, 0, false);
+        if (!installing && !fetchFailed && status is { State: "failed" } &&
+            (latestVendor is null || latestVendor == status.VendorVersion) &&
+            status.ReasonCode is "PLAYER_LAYOUT_CHANGED" or "RUNTIME_CONTRACT_CHANGED" or "VENDOR_SMOKE_FAILED")
+            return new(CompatibilityReview, "Версия " + status.VendorVersion, 0, true);
         var failed = fetchFailed || status is null || status.State == "failed" ||
             status.UpdatedAt < now.AddMinutes(-15);
         if (failed && !installing) return new(Retry, version, 0, true);

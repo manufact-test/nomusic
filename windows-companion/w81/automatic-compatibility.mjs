@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {inspectVendorHookContract,smokeVendorHook} from './vendor-hook-contract.mjs';
+import {inspectVendorHookContract,smokeVendorHook,smokeVendorSourceOwnership} from './vendor-hook-contract.mjs';
 const require = createRequire(new URL('../w23/package.json', import.meta.url));
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const hooks = /getFileInfo|getFileInfoBatch|getMediaSource|reloadEntity|queueState|playerState|mediaProvider|QUALITY_CHANGE/;
@@ -128,9 +128,16 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     throw error;
   }
   const hookContractEqual=referenceHook.digest===candidateHook.digest;
-  const hookSmokePassed=await smokeVendorHook(referenceHook)&&await smokeVendorHook(candidateHook);
-  const result={schema:1, compatible:hookContractEqual&&hookSmokePassed,
-    reasonCode:hookContractEqual&&hookSmokePassed?'':!hookContractEqual?'RUNTIME_CONTRACT_CHANGED':'VENDOR_SMOKE_FAILED',
+  let hookSmokePassed=false,sourceOwnershipSmokePassed=false;
+  try {
+    hookSmokePassed=await smokeVendorHook(referenceHook)&&await smokeVendorHook(candidateHook);
+    await smokeVendorSourceOwnership(referenceHook);
+    await smokeVendorSourceOwnership(candidateHook);
+    sourceOwnershipSmokePassed=true;
+  } catch { /* Persist a real compatibility failure, not a transient download failure. */ }
+  const compatible=hookContractEqual&&hookSmokePassed&&sourceOwnershipSmokePassed;
+  const result={schema:1,compatible,sourceOwnershipSmokePassed,
+    reasonCode:compatible?'':!hookContractEqual?'RUNTIME_CONTRACT_CHANGED':'VENDOR_SMOKE_FAILED',
     identicalJavaScript:before.digest===after.digest,hookContractEqual,hookSmokePassed,
     hookBaselineSha256:referenceHook.digest,hookCandidateSha256:candidateHook.digest,
     baselineArchiveSha256:hash(baselineBytes),candidateArchiveSha256:hash(candidateBytes),

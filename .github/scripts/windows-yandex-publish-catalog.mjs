@@ -3,7 +3,7 @@ const [reportPath,contractPath]=process.argv.slice(2);
 const report=JSON.parse(fs.readFileSync(reportPath,'utf8').replace(/^\uFEFF/,''));
 const contract=JSON.parse(fs.readFileSync(contractPath));
 const required=['vendor-installer-signature','inner-executable-signature-and-version','native-image-builder-staged','native-install-and-byte-exact-restore-sandbox'];
-if (contract.schema!==1 || !contract.compatible || !contract.hookContractEqual || !contract.hookSmokePassed ||
+if (contract.schema!==1 || !contract.compatible || !contract.hookContractEqual || !contract.hookSmokePassed || !contract.sourceOwnershipSmokePassed ||
  contract.hookBaselineSha256!==contract.hookCandidateSha256 ||
  !/^[a-f0-9]{64}$/.test(contract.hookCandidateSha256 || '') ||
  contract.candidateArchiveSha256!==report.asarSha256 ||

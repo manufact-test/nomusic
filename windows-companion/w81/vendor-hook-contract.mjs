@@ -40,14 +40,61 @@ function normalized(node,imports) {
  return copy(node);
 }
 function methodName(m){return m.key?.name??m.key?.value;}
-export function inspectVendorHookContract(sources) {
+function exactFactoryAst(value) {
+ if(Array.isArray(value))return value.map(exactFactoryAst);
+ if(!value||typeof value!=='object')return value;
+ return Object.fromEntries(Object.entries(value).filter(([k])=>!['start','end','raw','loc','range'].includes(k))
+  .map(([k,v])=>[k,exactFactoryAst(v)]));
+}
+// Webpack may renumber an unchanged dependency (5.133.2 moved the RAW/ENCRAW
+// enum). Compare its complete factory, not its address, ONLY when the factory
+// has no imports and the require parameter is used solely to declare exports.
+// Other dependencies retain their exact numeric address; missing, ambiguous or
+// importing factories never receive a content-based identity.
+function leafDependencies(sources) {
+ const factories=new Map();
+ for(const source of Object.values(sources)) {
+  if(!source.includes('webpack')||!source.includes('.push('))continue;
+  let ast;
+  try {ast=parseScript(source);} catch {continue;}
+  walk(ast,node=>{
+   if(node.type!=='CallExpression'||node.callee?.property?.name!=='push')return;
+   const table=node.arguments?.[0]?.elements?.[1];
+   if(table?.type!=='ObjectExpression')return;
+   for(const entry of table.properties) {
+    const fn=entry.value,id=String(entry.key?.value??entry.key?.name);
+    if(!/^\d{1,8}$/.test(id)||!['FunctionExpression','ArrowFunctionExpression'].includes(fn?.type))continue;
+    if(factories.has(id)){factories.set(id,null);continue;}
+    const req=fn.params?.[2];let leaf=req?.type==='Identifier';
+    function scan(value,parent,key) {
+     if(!value||typeof value!=='object')return;
+     if(value.type==='Identifier'&&value.name===req?.name&&value!==req&&
+       !(parent?.type==='MemberExpression'&&key==='object'&&!parent.computed&&parent.property?.name==='d'))leaf=false;
+     for(const [k,v]of Object.entries(value)) {
+      if(['start','end','raw','loc','range'].includes(k))continue;
+      if(Array.isArray(v))v.forEach(x=>scan(x,value,k));else if(v&&typeof v==='object')scan(v,value,k);
+     }
+    }
+    scan(fn,null,'');
+    // Keep every identifier too: an unknown global is not a minifier binding.
+    factories.set(id,leaf?'leaf:'+hash(exactFactoryAst(fn)):null);
+   }
+  });
+ }
+ return factories;
+}
+function parseScript(source) {
  const {parse}=require('acorn');
+ try {return parse(source,{ecmaVersion:'latest',sourceType:'script'});}
+ catch {return parse(source,{ecmaVersion:'latest',sourceType:'module'});}
+}
+export function inspectVendorHookContract(sources) {
+ const leaves=leafDependencies(sources);
  const providers=[],players=[];
  for(const source of Object.values(sources)) {
   if(!/getFileInfo|getMediaSource|reloadEntity/.test(source))continue;
   let ast;
-  try {ast=parse(source,{ecmaVersion:'latest',sourceType:'script'});}
-  catch {ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});}
+  ast=parseScript(source);
   walk(ast,node=>{
    if(node.type!=='CallExpression'||node.callee?.property?.name!=='push')return;
    const table=node.arguments?.[0]?.elements?.[1];
@@ -62,7 +109,7 @@ export function inspectVendorHookContract(sources) {
       const init=declaration.init;
       if(declaration.id?.type==='Identifier'&&init?.type==='CallExpression'&&
        init.callee?.type==='Identifier'&&init.callee.name===req&&init.arguments?.[0]?.type==='Literal')
-       imports.set(declaration.id.name,String(init.arguments[0].value));
+       imports.set(declaration.id.name,leaves.get(String(init.arguments[0].value))||String(init.arguments[0].value));
      }
     }
     let exportedPlayer='';

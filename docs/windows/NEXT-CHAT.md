@@ -1,3 +1,14 @@
+# W227 —0.24.98/45 and Yandex5.133.2 authorized
+
+Owner requested repair and ordinary release. Exact cause: identical RAW/ENCRAW enum
+moved59178->60691; build-time contract compared addresses and falsely rejected it.
+No native/audio/auth runtime change. See [W227](W227-098-YANDEX-51332-COMPATIBILITY-AND-UPDATE-STATUS-20261225.md).
+Finish final-source CI, exact.133 signed-vendor sandbox, automatic data-only catalog,
+admin deployment, signed owner validation and existing protected public OTA. Do not
+claim publication/owner installation before verification; retain normal in-app path.
+
+---
+
 # Выпущена0.24.94/41 — штатное обновление владельца подтверждено
 
 Protected promotion50291015899 SUCCESS, public HTTPS обеих P256/полныхEXE.

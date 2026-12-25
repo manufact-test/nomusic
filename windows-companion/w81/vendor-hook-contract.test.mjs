@@ -36,3 +36,30 @@ test('vendor getter that fails or loops cannot pass the smoke test',async()=>{
  await assert.rejects(smokeVendorHook(inspectVendorHookContract(sources({getter:'throw Error("bad")'}))));
  await assert.rejects(smokeVendorHook(inspectVendorHookContract(sources({getter:'while(true){}'}))));
 });
+function enumSources({id=59178,raw='raw',exportName='o',extra='',duplicate=false}={}) {
+ const value=sources({importId:id});
+ const factory=`(e,t,r)=>{var n;r.d(t,{${exportName}:()=>n});(function(e){e.RAW=${JSON.stringify(raw)};e.ENCRAW="encraw"})(n||(n={}));${extra}}`;
+ value['enum.js']=`(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[2],{${id}:${factory}}]);`;
+ if(duplicate)value['duplicate.js']=value['enum.js'];
+ return value;
+}
+test('renumbered dependency with the same complete import-free factory remains compatible',()=>{
+ assert.equal(inspectVendorHookContract(enumSources()).digest,
+  inspectVendorHookContract(enumSources({id:60691})).digest);
+});
+test('changed dependency values, exports or code fail even at the same address',()=>{
+ const baseline=inspectVendorHookContract(enumSources()).digest;
+ for(const change of [{raw:'changed'},{exportName:'other'},{extra:'throw Error("changed")'}])
+  assert.notEqual(baseline,inspectVendorHookContract(enumSources(change)).digest);
+ assert.notEqual(inspectVendorHookContract(enumSources({extra:'externalOne();'})).digest,
+  inspectVendorHookContract(enumSources({extra:'externalTwo();'})).digest);
+});
+test('importing, escaped-require, missing and ambiguous dependencies cannot use a renumbered identity',()=>{
+ const baseline=inspectVendorHookContract(enumSources()).digest;
+ for(const extra of ['r(123);','const alias=r;','r.e(123);','r["d"](t,{});']) {
+  const before=inspectVendorHookContract(enumSources({extra})).digest;
+  assert.notEqual(before,inspectVendorHookContract(enumSources({id:60691,extra})).digest);
+ }
+ assert.notEqual(baseline,inspectVendorHookContract(sources({importId:60691})).digest);
+ assert.notEqual(baseline,inspectVendorHookContract(enumSources({id:60691,duplicate:true})).digest);
+});

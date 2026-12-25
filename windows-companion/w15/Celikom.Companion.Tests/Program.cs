@@ -3966,6 +3966,23 @@ try
     Test(YandexUpdatePresentation.ShortVersion("5.130.1.r22391770") == "5.130.1" &&
         YandexUpdatePresentation.ShortVersion("https://invalid") == "",
         "W214 user version omits internal revision");
+    foreach (var reason in new[] { "PLAYER_LAYOUT_CHANGED", "RUNTIME_CONTRACT_CHANGED", "VENDOR_SMOKE_FAILED" })
+    {
+        var blockedUpdate = yandexUpdate with { State = "failed", ReasonCode = reason };
+        var blockedView = YandexUpdatePresentation.Present("5.129.0.r22300000", false, false, false,
+            blockedUpdate, false, updateNow, "5.130.0");
+        Test(blockedView is { Failed: true, Stage: 0, Summary: YandexUpdatePresentation.CompatibilityReview } &&
+            blockedView.Details == "Версия 5.130.0", "W227 compatibility failure names prepared vendor without promising an automatic repair");
+        Test(YandexUpdatePresentation.Present("5.129.0.r22300000", false, false, false,
+            blockedUpdate, false, updateNow, "5.131.0").Summary != YandexUpdatePresentation.CompatibilityReview,
+            "W227 old vendor failure does not explain another vendor version");
+    }
+    Test(YandexUpdatePresentation.Present("5.129.0.r22300000", false, false, false,
+        yandexUpdate with { State = "failed", ReasonCode = "AUTOMATIC_CHECK_FAILED" }, false, updateNow)
+        .Summary == YandexUpdatePresentation.Retry, "W227 transient preparation failures retain automatic retry");
+    Test(UpdateMessageTypography.Format("Состояние в разделе «Обновление». Не нужно выходить из аккаунта.") ==
+        "Состояние в\u00a0разделе «Обновление». Не\u00a0нужно выходить из\u00a0аккаунта.",
+        "W227 update messages keep short Russian words with the following word");
     foreach (var invalidUpdate in new[] {
         yandexUpdate with { State = "execute" },
         yandexUpdate with { VendorVersion = "https://invalid" },
