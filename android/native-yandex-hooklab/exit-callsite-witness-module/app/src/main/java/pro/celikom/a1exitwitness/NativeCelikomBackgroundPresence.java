@@ -49,7 +49,7 @@ final class NativeCelikomBackgroundPresence {
     private final NativeTrackContributionPresence contributionPresence;
     private volatile boolean closed;
     private volatile boolean forceContributionRefresh;
-    private final Runnable contributionRetry=()->scheduleContributionWarm(songState.state());
+    private final Runnable contributionRetry;
     private final Runnable contributionPoll=new Runnable() {
         @Override public void run() {
             if(closed)return;
@@ -84,6 +84,7 @@ final class NativeCelikomBackgroundPresence {
         this.appContext=context;
         this.control=control;
         this.songState=song;
+        this.contributionRetry=()->scheduleContributionWarm(this.songState.state());
         this.identityThread=new HandlerThread("celikom-idb-contribution");
         this.identityThread.start();
         this.identityHandler=new Handler(identityThread.getLooper());
