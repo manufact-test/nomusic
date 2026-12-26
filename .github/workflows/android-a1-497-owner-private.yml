@@ -4,7 +4,7 @@
 # Workflow invokes source-scope gate, shared native regressions, one persistent-signer package build and private artifact only.
 # A1-562 validates A1-513's exact same-read resolution for the renderer-selected derived child; original parent remains distinct; same-Track issuer checks remain; ID-A, statuses and audio frozen.
 # CELIKOM 100.36 / 24025664 is the next UPDATE_EXISTING candidate after public 100.31 / 24025659.
-# This is the normal owner-signed build stage: its Actions artifact is consumed by exact APK verification and Floki staging; it is not manually distributed.
+# Private owner-signed test build: verify the APK, download it from Actions, and deliver it directly for HONOR 50 UPDATE_EXISTING testing. No public release or Floki stage.
 name: CELIKOM A1-562 100.36 owner-only first-read signed original ID-B proof (UPDATE_EXISTING)
 env:
   CELIKOM_A1_SOURCE_VERSION_CODE: '24025664'
@@ -748,10 +748,10 @@ jobs:
           else
             {
               echo "CELIKOM A1-562 / 100.36 / 24025664 — приватное исправление ID-B: позднее подтверждение того же первого чтения по подписанному Track, UPDATE_EXISTING поверх публичной 100.31."
-              echo "Этот APK не устанавливается и не передаётся вручную: это внутренний артефакт штатной цепочки exact verification → Floki stage."
-              echo "После GitHub Review deployments → Approve and deploy и точной root publication версия появится в CELIKOM → Обновления."
-              echo "На HONOR 50 обновляйся только штатной кнопкой. Не удаляй CELIKOM и не очищай данные."
-              echo "После штатного OTA проверь обычное воспроизведение и быстрые переключения. Отдельную диагностическую подсистему для этого не собираем."
+              echo "Это приватный тестовый APK CELIKOM 100.36. Скачай его из чата и установи вручную поверх текущей приватной версии."
+              echo "Не удаляй CELIKOM и не очищай данные. Режим установки — UPDATE_EXISTING с прежней подписью."
+              echo "Пакет предназначен только для HONOR 50 runtime-проверки; не публикуется в Stable, OTA, Floki или публичный каталог. Публичная 100.31 остаётся без изменений."
+              echo "После установки запусти «Мою волну»: первую случайную песню прослушай около 60 секунд, затем переключи 10–15 треков и пришли диагностический TXT."
               echo "ID-A, пользовательские действия, статусы и аудиоповедение в этой задаче не меняются."
             } > "$bundle/README-A1-405-RU.tmp"
           fi
@@ -898,9 +898,9 @@ jobs:
           test -s "$apk"
           apksigner verify "$apk"
           sha256sum "$apk"
-          echo "A1_497_SIGNED_OWNER_ARTIFACT_FOR_EXACT_VERIFY_AND_FLOKI_STAGE_ONLY"
-          echo "GH_ACTIONS_NO_RELEASE_PERMISSION: do not attempt public/draft release."
-          echo "Pipeline-only artifact: consumed by the exact owner-stage verifier and isolated Floki stage; never manually installed or delivered as a separate APK."
+          echo "A1_497_SIGNED_OWNER_ARTIFACT_FOR_DIRECT_PRIVATE_HONOR50_TEST"
+          echo "GH_ACTIONS_NO_RELEASE_PERMISSION: do not attempt public/draft release or Floki stage."
+          echo "Artifact is for direct user download and manual UPDATE_EXISTING installation only; never publish to Stable/OTA."
 
 # A1-477: intentionally changed only FileInfo original fallback, validated by
 # the exact source-hash plus pure JVM tests; private owner package delivery only.
