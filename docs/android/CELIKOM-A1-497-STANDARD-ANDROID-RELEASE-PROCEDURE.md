@@ -1,8 +1,44 @@
-> **CURRENT PRIVATE A1-562 CYCLE — 26.12.2026:** CELIKOM 100.37 / 24025665 owner-signed private APK is built, verified and issued. Build run `51941991015` SUCCESS; artifact ID `17909622501`; source commit `482279db66740b63b6f79c2436c230be101b8754`. APK `CELIKOM-A1-497-24025665-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, size 72,609,830 bytes, SHA-256 `c83250e2774e8fd4498eff40a5e1fffe7371f4b04ba5291a7e1437bab405036e`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode is `UPDATE_EXISTING`; first-install authorization is false and product_release is false. Public Stable remains 100.31 / 24025659. The user installs 100.37 manually over 100.36 without uninstalling or clearing data, then sends a first-song-60-second plus 10–15-track diagnostic. Runtime acceptance remains pending because Redroid guest runtime was not tested (APEX infrastructure failure). **No Stable/OTA/approval/promotion/Floki.** ID-A, GOLDEN 24025620, audio core, production FileInfo and unrelated project areas remain frozen.
+> **CURRENT PRIVATE A1-562 CYCLE — 26.12.2026:** CELIKOM 100.38 / 24025666 owner-signed private APK is built, verified and delivered. Build run [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS; artifact ID `17912294881`; product/source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`; A1-562 Creator→Flow fix `1fd19932a75be92a308365763a334d01d8888b8d`. APK `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`, package `pro.celikom.yandex.nativeclonelab`, size 72,609,830 bytes, SHA-256 `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode `UPDATE_EXISTING`; first-install authorization false; product_release false. Public Stable remains 100.31 / 24025659. The APK has been handed to the owner; device installation/runtime is **not yet confirmed**. Next action is to wait for the fresh HONOR 50 diagnostic, verify `WINDOW_BUILD_VERSION=V24025666`, and assess the first-song ID-B proof. No new code/build until the diagnostic is reviewed and the owner gives a separate decision. **No Stable/OTA/approval/promotion/Floki.** ID-A, GOLDEN 24025620, audio core, production FileInfo and unrelated project areas remain frozen.
 
 # CELIKOM A1-497 — текущая процедура выпуска Android Stable
 
-> **ВАЖНО ДЛЯ ТЕКУЩЕГО PRIVATE ID-B ЦИКЛА:** публичная Stable-процедура ниже не применяется. Следующий APK — только приватный owner-signed test candidate. Не менять Stable manifest/OTA, не создавать promotion request, не запускать protected approval, не ждать GitHub Environment и не запускать Floki root. Владелец не выполняет технических действий в GitHub; он только скачивает готовый APK по прямой ссылке из чата и устанавливает его вручную. К публичной процедуре возвращаться только после отдельного явного указания владельца на финальную Stable-публикацию.
+> **ВАЖНО ДЛЯ ТЕКУЩЕГО PRIVATE ID-B ЦИКЛА:** приватный APK 100.38 уже выдан; сейчас ожидается HONOR 50 diagnostic. Никакой новый APK не собирать до анализа TXT и отдельного решения владельца. Публичная Stable-процедура ниже к текущей задаче не применяется. Не менять Stable manifest/OTA, не создавать promotion request, не запускать protected approval, GitHub Environment approval или Floki root. Владелец не выполняет технических действий в GitHub/ADB/SSH: он только скачивает готовый APK по прямой ссылке из чата, устанавливает вручную и присылает диагностический TXT. К публичной процедуре возвращаться только после отдельного явного указания владельца на финальную Stable-публикацию.
+
+## 0. Текущий приватный ID-B цикл и обязательный порядок owner APK
+
+**Сейчас:** CELIKOM 100.38 / 24025666 уже собран и передан владельцу. Следующий шаг — получить и проанализировать диагностику HONOR 50. Никакого нового APK сейчас не нужно.
+
+### Единственный допустимый private build workflow
+
+- Workflow: `.github/workflows/android-a1-497-owner-private.yml`, только branch `main`.
+- Required jobs: `validate-private-target-generators` и `build-and-deliver`; оба должны быть SUCCESS. Сборочный job зависит от prebuild job и запускается только для разрешённого события/маркера.
+- Для обычного приватного обновления используется только commit message marker `[build-only-a1-497]` на изменённом файле, который отслеживается workflow. Не использовать `workflow_dispatch` как обход штатного процесса.
+- **Запрещённый маркер:** `[first-install-a1-497]`. Не включать fresh-install режим.
+- Фиксированные условия update-only: `CELIKOM_A1_ALLOW_FRESH_INSTALL=0`, `CELIKOM_A1_FIRST_INSTALL_PRIVATE=0`, `CELIKOM_A1_DELIVERY_MODE=UPDATE_EXISTING`.
+- Постоянный owner signer не менять и не пересоздавать: SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+
+### Порядок перед каждым будущим APK
+
+1. Получить актуальный `main` HEAD и проверить новые commits/активные Actions. Не использовать SHA из старой передачи без перепроверки.
+2. Сформулировать узкий дефект по диагностике и получить отдельное разрешение владельца на исправление/новый APK. До этого не менять код.
+3. Проверить versionCode в ledger и все связанные version guards. В предыдущем цикле проверялись owner-private workflow, `a1_497_prebuild_gate.py`, `test_a1_497_private_owner_update.py`, `test_a1_498_ota_diagnostics.py`, `owner_2025_lspatch2_namespaced_clone_arm13.py`, `android-a1-497-owner-update-check.yml` и `android-a1-511-current-period-track-id-jvm.yml`. Это перечень для повторной инспекции, не слепой список для массовой замены. Новый versionCode и versionName назначать только после проверки ledger и builder.
+4. Разрешить только минимальный набор файлов. Не отключать и не ослаблять защитные тесты, prebuild gate, A1-495/GOLDEN/audio-core проверки или rollback evidence.
+5. Пройти source/JVM tests, Android diagnostic-source compile, full diff/prebuild gate, protected-scope checks и все необходимые workflow checks. Если что-то упало — остановиться, открыть логи конкретного failed step и исправить только доказанную причину.
+6. Только после полного PASS выполнить финальный main commit с `[build-only-a1-497]`. Не запускать повторные или параллельные сборки вслепую.
+7. После build SUCCESS скачать artifact именно этого run. Проверить один ожидаемый APK, `SHA256SUMS.txt`, `BUILD-PROVENANCE.json`, README; package, versionCode/versionName, signer, install mode, first-install=false, product_release=false, size и SHA-256. Повторно проверить подпись и hash фактического извлечённого APK.
+8. Выдать владельцу сам APK прямой ссылкой в чате. Не отдавать ZIP, не отправлять в Actions, не просить ADB/SSH/терминал/GitHub actions. Владелец только скачивает, вручную устанавливает и присылает диагностический TXT.
+9. CI и подпись подтверждают корректность пакета, но не реальное воспроизведение. Runtime PASS ставится только после анализа диагностики HONOR 50.
+
+### Запреты для каждого private ID-B цикла
+
+- Не трогать ID-A, song detection/primary Track ID/matching/substitution, production actions/statuses/buttons.
+- Не трогать ExoPlayer/Media3/decoder/PCM/Cipher/audio routing, playback/queue/Start/Stop/My Wave и GOLDEN `24025620`.
+- Не трогать production FileInfo strict flow, Update Center/OTA internals, auth/accounts, backend/API/admin/server, UI/status/admin.
+- Не трогать Windows, extension, website/CMS, signing keys/secrets, Floki/root, A1-514 first-install и несвязанные области.
+- ID-B — отдельный read-only proof/diagnostic path; не подключать его к ID-A, аудио, production actions/statuses/API/UI.
+- Никаких Stable manifest/OTA/promotion/approval/Floki/publication. Private Actions artifact не является публичным релизом.
+
+---
 
 **Последний подтверждённый PUBLIC STABLE: CELIKOM 100.31 / versionCode 24025659.**  
 APK size: **72,593,446 bytes**. SHA-256: `309e8213f5f0322ff51562a7b1d12ad5cf8fc6e3cb95c90fe2d83d0dd29fb529`. Owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.

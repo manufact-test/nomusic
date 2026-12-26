@@ -1,17 +1,20 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / CELIKOM 100.38 private APK issued; HONOR 50 runtime pending
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / 100.38 выдан; ожидаем HONOR 50 diagnostic
 
-**Единственный актуальный handoff:** [CELIKOM-A1-562-10038-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md](CELIKOM-A1-562-10038-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md). Следующий чат сначала читает его полностью.
+**Единственный действующий handoff:** [CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md](CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md). Следующий чат обязан прочитать его полностью и затем ждать TXT.
 
-- **PUBLIC STABLE:** 100.31 / 24025659 — без изменений. Никакого Stable/OTA/Floki/approval/publication для этой задачи не было.
-- **PRIVATE APK выдан:** CELIKOM 100.38 / versionCode 24025666, `UPDATE_EXISTING`, файл `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
-- **APK SHA-256:** `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`; размер 72,609,830 bytes; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
-- **Owner build:** [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS; artifact ID `17912294881`. [Owner update-check](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
-- **Product source:** A1-562 Creator→Flow fix `1fd19932a75be92a308365763a334d01d8888b8d`; APK source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. Subsequent commits changed only CI version guards.
-- **Runtime:** пока НЕ подтверждён. Не считать ID-B закрытым до новой HONOR 50 диагностики.
-- **Следующее действие владельца:** установить 100.38 поверх 100.37 без удаления приложения и очистки данных; запустить «Мою волну», первую случайную песню оставить играть около 60 секунд, затем переключить 10–15 треков и прислать диагностический TXT. ADB не нужен.
-- **Нельзя трогать:** ID-A, GOLDEN 24025620, аудиоядро, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA, Floki. Публичный выпуск не начинать.
+- **PUBLIC STABLE:** 100.31 / 24025659 — без изменений.
+- **PRIVATE APK:** CELIKOM 100.38 / 24025666, `UPDATE_EXISTING`; владелец получил прямой APK `CELIKOM-A1-497-24025666-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
+- **APK SHA-256:** `1408d3e30b803eb1b7e2c3bfe966fa0b0adaa1b44fa3d28c3d90c2dc7e7f6706`; размер 72,609,830 bytes; owner signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- **Build:** [51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS, artifact ID `17912294881`; [owner update-check 51949962113](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
+- **Source:** A1-562 Creator→Flow fix `1fd19932a75be92a308365763a334d01d8888b8d`; APK source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. Последующие version-guard/doc commits не меняли product source.
+- **Runtime:** не подтверждён. Факт установки на HONOR 50 пока не подтверждён TXT. Не заявлять, что ID-B исправлен.
+- **Сейчас:** никакого кода и новых сборок. Ждать TXT, проверить `WINDOW_BUILD_VERSION=V24025666`, разобрать первую случайную песню и 10–15 последующих переключений по exact same-Track/Source/DataSource/owner evidence.
+- **После диагностики:** выдать PASS/FAIL/UNPROVEN. Не исправлять и не собирать следующий APK без отдельного решения владельца.
+- **Нельзя трогать:** ID-A, GOLDEN 24025620, audio/ExoPlayer/Media3/decoder/PCM/Cipher, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA, Floki, signing keys, A1-514 first-install. Публичный выпуск не начинать.
 
+---
 
+# ИСТОРИЧЕСКАЯ ПЕРЕДАЧА — A1-562 / 100.34 → 100.35 (SUPERSEDED) HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35
 ---
 
 # ИСТОРИЧЕСКАЯ ПЕРЕДАЧА — A1-562 / 100.34 → 100.35 (SUPERSEDED) HONOR 50 → A1-562 ID-B FUNCTIONAL PRIVATE 100.35

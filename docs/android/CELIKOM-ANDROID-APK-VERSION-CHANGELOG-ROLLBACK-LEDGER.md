@@ -9,11 +9,13 @@
 - **Source:** repository `manufact-test/nomusic`, branch `main`, build source commit `932e1396da0f8c0a3cf7d011d7e4bdcf29f2f601`. A1-562 Creator→Flow fix commit `1fd19932a75be92a308365763a334d01d8888b8d`. Later main commits `e2d44501dea23e07de154447d732689c810f08f0` and `288e7f741e0233ff216cd8c7a8756f3931a51c08` changed only workflow candidate-version guards, not APK product source.
 - **Owner-private build:** [run 51949667138](https://github.com/manufact-test/nomusic/actions/runs/51949667138) SUCCESS, both `validate-private-target-generators` and `build-and-deliver`. Build artifact ID `17912294881`. [Owner update-check / 100.38 prebuild gate](https://github.com/manufact-test/nomusic/actions/runs/51949962113) SUCCESS.
 - **Install mode:** `UPDATE_EXISTING`; `first_install_authorized=false`; `product_release=false`; `distribution_only=true`. No first-install path or public release path was run.
-- **Runtime status:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime remains untested because of the recorded APEX infrastructure failure. Build/signature success does not prove first-song ID-B runtime acceptance.
-- **Next:** install 100.38 over the existing 100.37 app, without uninstalling or clearing data; open «Моя волна», let the first random song play for about 60 seconds, switch 10–15 tracks, then send the new diagnostic TXT. Review exact same-Track late Flow and signed ID-B evidence before declaring the first-song issue fixed.
+- **Runtime status:** `native_runtime_tested=false`, `audio_tested=false`; Redroid guest runtime remains untested because of the recorded APEX infrastructure failure. The APK was handed to the owner, but installation on HONOR 50 is not yet confirmed by a diagnostic. Build/signature success does not prove first-song ID-B runtime acceptance.
+- **Next:** wait for the owner to send the HONOR 50 diagnostic TXT. First verify `WINDOW_BUILD_VERSION=V24025666`; if the version does not match, do not attribute the result to 100.38. Then review the first random song (about 60 seconds) and 10–15 track switches for exact same-Track late Flow, signed original Track ID and A1-512 same-read ID-B evidence. Do not change code or build another APK until the diagnostic is analyzed and the owner gives a separate decision.
 - **Protected:** ID-A, GOLDEN 24025620, audio/ExoPlayer/Media3/decoder/PCM/Cipher, playback/queue, production FileInfo/API, UI/status/admin, Windows, extension, OTA and Floki were not changed or published.
 
 ## A1-562 100.38 implementation and build summary
+
+- **Next-chat instructions:** see [CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md](CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md). This is the current instruction set for diagnostic review and private APK handling.
 
 - The pending proof now separates stable Creator-birth identity from delayed same-Track Flow confirmation.
 - It waits only when the Creator birth is otherwise exact, scope-at-birth is 12, and the same Track's later original Flow emission has not yet been observed.

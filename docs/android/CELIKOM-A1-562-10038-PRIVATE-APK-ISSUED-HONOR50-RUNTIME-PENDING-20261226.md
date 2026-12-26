@@ -1,6 +1,6 @@
 # CELIKOM Android — A1-562 / 100.38 private APK issued; HONOR 50 runtime pending
 
-**Status:** the narrow Creator→Flow ID-B correction is built into a private owner-signed APK and delivered as an Actions artifact. **This is not a public release.** Public Stable remains 100.31 / versionCode 24025659.
+**Status:** the narrow Creator→Flow ID-B correction is built into a private owner-signed APK and delivered to the owner. **This is not a public release.** Public Stable remains 100.31 / versionCode 24025659. Device installation/runtime has not yet been confirmed by the new HONOR 50 diagnostic. Next chat must wait for the TXT and analyze it before changing code or building anything else.
 
 ## Exact APK
 
@@ -34,6 +34,8 @@
 4. Switch 10–15 tracks.
 5. Send the resulting CELIKOM diagnostic TXT for review.
 
+**Current handoff state:** the APK has been delivered, but the owner has not yet supplied the diagnostic confirming which version is running. The next chat must wait for the TXT and verify `WINDOW_BUILD_VERSION=V24025666` before analysis. No source changes, new APK build, Stable/OTA/Floki/publication until the diagnostic is reviewed and the owner gives a separate decision.
+
 No ADB, GitHub actions or technical setup is required from the owner.
 
 ## What this build contains
@@ -43,6 +45,13 @@ No ADB, GitHub actions or technical setup is required from the owner.
 - Only `PENDING_SOURCE_CREATOR_FLOW_NOT_YET_EMITTED` is transient. Identity/owner/DataSource conflicts remain fail-closed.
 - The pending cap (16 weak-reference records), one-second wake-up and 90-second TTL are unchanged.
 - Build-time Android compile, JVM regressions, prebuild gates, current-song/status checks, A1-405 static gates, audio-core integrity, helper/DEX provenance, APK signature/package/version and artifact-delivery checks passed.
+
+## Next-chat operating instructions
+
+- Read [the current A1-562 diagnostic-wait and APK rules](CELIKOM-A1-562-10038-NEXT-CHAT-DIAGNOSTIC-WAIT-AND-APK-RULES-20261226.md) before acting.
+- Wait for the owner’s diagnostic TXT. Do not start a new source fix, version bump or APK build before the diagnostic has been reviewed and the owner has separately decided what to do next.
+- Check the exact running build first: `WINDOW_BUILD_VERSION=V24025666`. If absent or different, stop and report that the diagnostic does not establish a 100.38 runtime result.
+- For any future APK, use only the documented main-only private owner workflow, keep `UPDATE_EXISTING`, persistent owner signer and all prebuild gates. The user receives the actual APK directly in chat, never an Actions ZIP or a request to operate GitHub/ADB.
 
 ## Release boundary and protected scope
 
