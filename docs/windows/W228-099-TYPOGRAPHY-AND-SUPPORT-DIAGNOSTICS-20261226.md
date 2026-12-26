@@ -41,3 +41,38 @@ SMTP/user messages or auth changes. Deploy BEFORE publishing.99. Then exact owne
 P256/PE/package/native identity checks and existing protected public OTA; site version
 labels already follow accepted feed. Record evidence below; do not claim installed
 owner acceptance or public success without observation.
+
+## Final verification and server deployment
+
+Final revision2 source dee071b339f2ca6479c4d84032784a7ae32fe853.
+All required final-source checks SUCCESS: CI51937747424, integration51937747437
+(690W15/39Supervisor), x6451937747406, vendor.12951937747356/.13051937747382/
+.13251937747381/.13351937747459. Owner51937747388 SUCCESS. Revision1 owner
+51937207768 is superseded and MUST NOT be promoted (layout regression found in CI).
+No native/audio/auth/updater implementation change.
+
+Independent downloaded final transfer artifact17908192915, outerSHA256
+ff5d684a4c45a9160f356290f42520dc0d4a2c7827ef6643519d1c82fa0fcbee,
+inner six-file ZIP2fe5481fe73acc822b83cf1cfbe60c1b1365dfe8eea8898722af86b90388f38a.
+Fixed public-key pin, both P256 signatures, manifest pair/lifetime/policy, full EXE
+hash/size and PE0.24.99.0 PASS. Package85,175,605bytes SHA256
+5aa55e08535d27fac56adb6b3aac0e0165118226aa338eaa27b412b1cb28633e.
+Host9be7bff0e648e690af12c2de1d48935a0c08d1af41ca4c122844ba88cd022cd0
+and renderer8a245e7d2e23e2aa227a883624e60c283af1c640ee92c7caa43f84e7c64debff
+match accepted.98 exactly.
+
+Server deployment51938117322 SUCCESS from ae7c3bba9776f1e3f5f406d30da8cf893c0e0d4d:
+only WindowsSupportDiagnostics.php changed, old/new hash lease, syntax, pure schema/
+bounds/privacy/legacy fixture and live read-only support rendering/new-field checks
+PASS. Existing extension118 service/admin work from the other chat was preserved.
+No DB, mail/user messages or authorization mutation. Live anonymous GET /api/v1/support
+and /api/v1/support/1 each401; /admin/support/diagnostics?ticket=1 returns303 to login.
+
+Both original pending items are implemented. The client must now go through its
+existing windows-stable-production review, reusing ONLY final owner51937747388 bytes.
+Dispatcher99 pins all exact-source checks and successful backend deployment, unchanged
+Windows tree/release machinery/normalizer and transfer digest. Do not rebuild,
+duplicate dispatch or hand out a different/manual installer. After owner approval,
+observe SAME publication until public HTTPS/full EXE/signature success, then ordinary
+in-app.98->.99. Website labels follow the accepted feed. Actual owner installation,
+visual check and a real user support ticket remain to be confirmed after release.
