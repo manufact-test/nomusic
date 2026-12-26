@@ -62,7 +62,7 @@ APK size: **72,593,446 bytes**. SHA-256: `309e8213f5f0322ff51562a7b1d12ad5cf8fc6
 - At the start of every session fetch the real current `main` HEAD, latest commits, working tree status and active Actions. Never assume a SHA from an old handoff is current.
 - Before editing, state the exact allowed file list and scope. Inspect concurrent Android, Windows, website and extension changes. If main moved, fetch and inspect the new head; never overwrite it blindly.
 - Never blind merge/cherry-pick, force-push, hard-reset, rewrite history or delete recovery branches.
-- Current main at the start of this documentation handoff was `bb6590327b8abd6b0ab470e9fc26d0af7d02d9e4`, which includes separate website preview work. Preserve `.github/deploy/floki-maintenance-request.sh` and all website changes; they are not Android release files.
+- At the time of an earlier documentation handoff, main HEAD was `bb6590327b8abd6b0ab470e9fc26d0af7d02d9e4` and included separate website preview work. This SHA is historical, not a current checkout target. Always fetch the actual `main` HEAD. Preserve `.github/deploy/floki-maintenance-request.sh` and all website changes; they are not Android release files.
 - Do not restore or rewrite website maintenance scripts as part of Android publication. The Android root publisher uses its own protected workflow and restricted Floki intake/maintenance command.
 
 ## 2. Boundaries before any Android work
