@@ -1,3 +1,5 @@
+> **SUPERSEDED:** этот документ описывает приватную 100.35 / 24025663. Актуальная сборка — 100.36 / 24025664 с late-first-read retry: `docs/android/CELIKOM-A1-562-10036-LATE-FIRST-READ-RETRY-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`. Не использовать старые инструкции как актуальный план.
+
 # CELIKOM Android — A1-562 / 100.35 PRIVATE SIGNED APK READY; HONOR 50 RUNTIME PENDING
 
 **26.12.2026. Считать этот документ актуальным первым.** A1-562 перешёл из разработки в ожидание устройства, но НЕ закрыт как функциональная runtime-исправность.

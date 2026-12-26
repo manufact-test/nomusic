@@ -1,3 +1,18 @@
+## 26.12.2026 — A1-562: CELIKOM 100.36 / 24025664 PRIVATE APK ВЫДАН; ОЖИДАЕМ HONOR 50 RUNTIME
+
+- PUBLIC STABLE **100.31 / 24025659** без изменений. PRIVATE **100.36 / 24025664** — UPDATE_EXISTING поверх 100.35; public release/OTA/Floki не запускались.
+- Прямой APK в чате: `CELIKOM-100.36-24025664-private.apk`; artifact APK `CELIKOM-A1-497-24025664-UPDATE-CENTER-OWNER-CANDIDATE.apk`; 72,601,638 bytes; SHA-256 `584c52f90fd3ec95a76f814fa1e120c87364c2b50e7074e13d5c70b7d1b1245b`.
+- Package `pro.celikom.yandex.nativeclonelab`; versionCode `24025664`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; build pipeline apksigner verification SUCCESS.
+- [Owner-signed private build 51931509701](https://github.com/manufact-test/nomusic/actions/runs/51931509701) SUCCESS; artifact ID `17905309022`; source commit `9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01`. [Source-only A1-562 checks 51931509754](https://github.com/manufact-test/nomusic/actions/runs/51931509754) SUCCESS.
+- 100.35 HONOR 50 TXT: first song «с кем бы я ни уснул» / playingtheangel; first positive read `Source=FC8E157`, `Track=D7AA444`, `Album=BDCD92D`, `DataSource=736DBE2`, holder `83B3775`, epoch 1, ID UNKNOWN; ~10.6 sec later exact signed original ID `123200312` appears for same Source/Track/Album/DataSource, and A1-512 confirms. Another DataSource `B670E79` is not the first read and must not be used.
+- A1-562 100.36 stores a bounded 30-second/16-entry pending tuple for first positive read, then retries only on a later exact renderer callback after signed original Track ID becomes available. It rechecks owner snapshots and exact Source/Wrapper/Track/Album/DataSource/holder/epoch; no MediaItem/FileInfo/neighbor ID authority. Emits `A1_562_IDB_CURRENT_READ_PENDING`, `A1_562_IDB_CURRENT_READ_A1513_LATE_PROOF`, `A1_562_IDB_CURRENT_READ_A1512_JOIN`.
+- Test-only NAV48 fixture now retains all 16 weakly indexed objects to make the intended link eviction deterministic; assertion unchanged and no product audio logic altered.
+- **Runtime NOT TESTED**: provenance `audio_tested=false`, `native_runtime_tested=false`, `native_runtime_gate=NOT_TESTED_REDROID_GUEST_APEX_INFRA_FAILURE`. User must install over 100.35 without clearing data, test first random song ~60 sec + 10–15 switches, and provide new HONOR 50 TXT. Do not mark ID-B fixed until exact late proof and A1-512 join appear.
+- A1-511 source-only workflow env stale 24025663 was corrected to 24025664 in `e49d8ff0bf499aa6f821ae84af5a8ce51c029fe7`; rerun `51932496570` pending at documentation time.
+- Full handoff: `docs/android/CELIKOM-A1-562-10036-LATE-FIRST-READ-RETRY-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`.
+
+---
+
 ## 26.12.2026 — A1-562: CELIKOM 100.35 / 24025663 PRIVATE APK ВЫДАН; ОЖИДАЕМ HONOR 50 TXT
 
 - PUBLIC STABLE **100.31 / 24025659** без изменений. PRIVATE **100.35 / 24025663** — UPDATE_EXISTING поверх 100.34; новый публичный релиз и OTA **НЕ создавались**.

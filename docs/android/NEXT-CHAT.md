@@ -1,8 +1,12 @@
-# АКТУАЛЬНО — A1-562 / 26.12.2026 / PRIVATE 100.35 APK СОБРАН; ЖДЁМ HONOR 50 TXT
+# АКТУАЛЬНО — A1-562 / 26.12.2026 / PRIVATE 100.36 APK СОБРАН; ЖДЁМ HONOR 50 TXT
 
-**Единственный актуальный статус:** `docs/android/CELIKOM-A1-562-10035-PRIVATE-SIGNED-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`. Версия 100.35 / `24025663` уже собрана, проверена, подписана и передана пользователю прямым APK-файлом в чате. **PUBLIC STABLE 100.31 / `24025659` не изменялась.** Путь только UPDATE_EXISTING поверх установленной приватной 100.34.
+**Единственный актуальный статус:** `docs/android/CELIKOM-A1-562-10036-LATE-FIRST-READ-RETRY-PRIVATE-APK-ISSUED-HONOR50-RUNTIME-PENDING-20261226.md`. Приватная CELIKOM **100.36 / 24025664** собрана, подписана, проверена и передана пользователю прямым APK-файлом в чате. Установка — вручную поверх приватной 100.35, без удаления приложения/очистки данных. **PUBLIC STABLE 100.31 / 24025659 не изменялась; публичный релиз, OTA и Floki не запускались.**
 
-**Ниже — историческое ТЗ до сборки. Не выполнять его повторно и не выпускать ещё APK без анализа свежего HONOR 50 TXT.** Сейчас задача: получить диагностику «Моя волна», первая случайная песня ~60 секунд + 10–15 переключений; проверить A1-562 A1-513 proof и A1-512 join первого current Source/DataSource; убедиться, что чужой ID не присвоен. ID-A/GOLDEN/звук/Start/Stop/UI/OTA/Floki не трогать. Проверки CI прошли, runtime ещё не подтверждён.
+**Причина по диагностике 100.35:** первая песня «с кем бы я ни уснул» / playingtheangel сначала читалась с UNKNOWN ID, затем примерно через 10,6 секунды A1-513 получил signed original ID `123200312` для того же Source/Track/Album/DataSource. A1-562 100.36 добавляет bounded pending first-read + late signed-track retry с повторной проверкой owner/Source/DataSource/epoch. Не принимать соседний DataSource или MediaItem как замену.
+
+**Следующий шаг:** пользователь устанавливает 100.36 поверх 100.35, не очищая данные; запускает «Мою волну», первую случайную песню ~60 секунд + 10–15 переключений, присылает новый TXT. Проверить `A1_562_IDB_CURRENT_READ_PENDING`, `A1_562_IDB_CURRENT_READ_A1513_LATE_PROOF` и A1-512 join по одинаковым токенам исходного read. Runtime ещё не подтверждён: build provenance явно говорит `native_runtime_tested=false`. Не объявлять ID-B закрытым до HONOR 50 proof.
+
+**Не трогать:** ID-A, audio core/GOLDEN/Exo/PCM/Cipher, Start/Stop/My Wave, UI/статусы, OTA/Floki, Windows/extension/backend/first-install. Полная передача — в документе выше.
 
 ---
 
