@@ -81,6 +81,7 @@ jobs:
         run: |
           python3 .github/scripts/tests/windows-yandex-monitor.test.py
           php server/tests/yandex-update-monitor.php
+          php server/tests/windows-support-diagnostics.php
 
       - name: Validate W155 final owner EXE and ZIP package contract
         run: node --test .github/scripts/tests/windows-stable-owner-package-contract.test.mjs .github/scripts/tests/windows-customer-release-window.test.mjs .github/scripts/tests/windows-yandex-automation.test.mjs

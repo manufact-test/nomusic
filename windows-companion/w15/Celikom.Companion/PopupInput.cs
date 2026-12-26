@@ -11,7 +11,7 @@ public sealed class PopupInput : UserControl
     private static readonly Color Outline = ColorTranslator.FromHtml("#2A3439");
     private static readonly Color FocusOutline = ColorTranslator.FromHtml("#66E0BF");
     private readonly TextBox _input;
-    private readonly Label _hint = new();
+    private readonly Label _hint = new TypographyLabel();
     private string _hintText = "";
     private PasswordVisibilityButton? _reveal;
     [System.ComponentModel.DesignerSerializationVisibility(

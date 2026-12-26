@@ -21,21 +21,21 @@ public sealed partial class MainWindow
     private readonly PopupButton _compactSuggestButton = new();
     private readonly PopupSectionPanel _compactUploadBody = new();
     private readonly PopupSectionPanel _compactSuggestBody = new();
-    private readonly Label _compactAccess = new();
-    private readonly Label _compactTrack = new();
-    private readonly Label _compactTrackArtist = new();
-    private readonly Label _compactVersionStatus = new();
-    private readonly Label _compactStartup = new();
+    private readonly Label _compactAccess = new TypographyLabel();
+    private readonly Label _compactTrack = new TypographyLabel();
+    private readonly Label _compactTrackArtist = new TypographyLabel();
+    private readonly Label _compactVersionStatus = new TypographyLabel();
+    private readonly Label _compactStartup = new TypographyLabel();
     private bool _compactSeenTrackSinceStart;
     private DateTimeOffset _compactNoTrackSince = DateTimeOffset.MinValue;
     private DateTimeOffset _compactTrackGapStartedAt = DateTimeOffset.MinValue;
     private bool _compactHoldingTrackTransition;
     private readonly Panel _compactUploadResult = new();
-    private readonly Label _compactUploadResultTitle = new();
-    private readonly Label _compactUploadResultNote = new();
+    private readonly Label _compactUploadResultTitle = new TypographyLabel();
+    private readonly Label _compactUploadResultNote = new TypographyLabel();
     private readonly Panel _compactSuggestResult = new();
-    private readonly Label _compactSuggestResultTitle = new();
-    private readonly Label _compactSuggestResultNote = new();
+    private readonly Label _compactSuggestResultTitle = new TypographyLabel();
+    private readonly Label _compactSuggestResultNote = new TypographyLabel();
     private readonly ProgressBar _compactUploadProgress = new();
     private readonly PopupButton _compactAccountTrigger = new();
     private readonly PopupSectionPanel _compactAccountFrame = new();
@@ -44,17 +44,17 @@ public sealed partial class MainWindow
     private readonly PopupSectionPanel _compactSupportFrame = new();
     private readonly Panel _compactSupportBody = new();
     private PopupMultilineInput _compactSupportInput = null!;
-    private readonly Label _compactVersion = new();
+    private readonly Label _compactVersion = new TypographyLabel();
     private readonly TextBox _compactCode = new();
     private readonly TextBox _compactNewPassword = new();
     private readonly PopupButton _compactModeButton = new();
     private readonly PopupButton _compactForgotButton = new();
-    private readonly Label _compactAccountMessage = new();
-    private readonly Label _compactSignedHint = new();
+    private readonly Label _compactAccountMessage = new TypographyLabel();
+    private readonly Label _compactSignedHint = new TypographyLabel();
     private readonly PopupButton _compactPromoToggle = new();
     private readonly TextBox _compactPromoCode = new();
     private readonly PopupButton _compactPromoSubmit = new();
-    private readonly Label _compactPromoMessage = new();
+    private readonly Label _compactPromoMessage = new TypographyLabel();
     private readonly PopupOptionSelect _compactSupportKind = new();
     private readonly PopupOptionSelect _compactSupportCategory = new();
     private readonly Label _compactSupportDescriptionLabel = Tiny("Опишите проблему", 9);
@@ -63,22 +63,22 @@ public sealed partial class MainWindow
     private readonly Label _compactSupportCategoryLabel = Tiny("Что произошло?", 9);
     private readonly TextBox _compactSupportText = new();
     private readonly PopupButton _compactSupportSubmit = new();
-    private readonly Label _compactSupportMessage = new();
-    private readonly Label _compactUploadHeading = new();
-    private readonly Label _compactUploadNote = new();
-    private readonly Label _compactAudioValidation = new();
-    private readonly Label _compactSuggestHeading = new();
+    private readonly Label _compactSupportMessage = new TypographyLabel();
+    private readonly Label _compactUploadHeading = new TypographyLabel();
+    private readonly Label _compactUploadNote = new TypographyLabel();
+    private readonly Label _compactAudioValidation = new TypographyLabel();
+    private readonly Label _compactSuggestHeading = new TypographyLabel();
     private readonly TextBox _compactUploadDuration = new();
     private readonly PopupFilePicker _compactFilePicker = new();
-    private readonly Label _compactFileName = new();
+    private readonly Label _compactFileName = new TypographyLabel();
     private readonly PopupRightsCheck _compactRights = new();
     private readonly PopupButton _compactUploadSubmit = new();
-    private readonly Label _compactSuggestNote = new();
+    private readonly Label _compactSuggestNote = new TypographyLabel();
     private readonly PopupButton _compactSuggestSubmit = new();
-    private readonly Label _compactUploadTrack = new();
-    private readonly Label _compactSuggestTrack = new();
-    private readonly Label _compactEmailLabel = new();
-    private readonly Label _compactPasswordLabel = new();
+    private readonly Label _compactUploadTrack = new TypographyLabel();
+    private readonly Label _compactSuggestTrack = new TypographyLabel();
+    private readonly Label _compactEmailLabel = new TypographyLabel();
+    private readonly Label _compactPasswordLabel = new TypographyLabel();
     private PopupInput _compactEmailInput = null!;
     private PopupInput _compactPasswordInput = null!;
     private PopupInput _compactCodeInput = null!;
@@ -105,7 +105,7 @@ public sealed partial class MainWindow
     private string _compactAccessConfirmedEmail = "";
     private void SetCompactAccessText(string next)
     {
-        if (CompactAccessRefresh.NeedsLabelChange(_compactAccess.Text, next))
+        if (CompactAccessRefresh.NeedsLabelChange(_compactAccess.Text, UiTypography.Format(next)))
             _compactAccess.Text = next;
     }
     private void ClearCompactAccessConfirmation()
@@ -116,7 +116,7 @@ public sealed partial class MainWindow
         InvalidateCompactContributionMemory();
     }
     private bool _compactSupportBusy;
-    private object? _compactSupportDiagnostics; // cached for idempotent retries
+    private readonly SupportRequestCache _compactSupportRequests = new();
     private bool _compactPromoBusy;
     private bool _compactContributionBusy;
     private AudioPreflight.Result? _compactAudioPreflight;
@@ -155,7 +155,7 @@ public sealed partial class MainWindow
     private static readonly Font CompactAutorunHintFont = new("Segoe UI", 9F, FontStyle.Regular);
 
     private static Label Tiny(string value = "", int font = 11, Color? color = null)
-        => new() { Text = value, BackColor = Paper, ForeColor = color ?? Secondary,
+        => new TypographyLabel() { Text = value, BackColor = Paper, ForeColor = color ?? Secondary,
             Font = new Font("Segoe UI", font), AutoEllipsis = false };
 
     private static PopupButton CompactButton(string value, bool primary = false)
@@ -682,7 +682,7 @@ public sealed partial class MainWindow
         var startupText = _compactStarting
             ? CompactPlaybackPresentation.ConnectingMessage
             : showAutorunHint ? CompactPlaybackPresentation.AutorunAwaitingPlayerMessage : "";
-        if (_compactStartup.Text != startupText) _compactStartup.Text = startupText;
+        if (_compactStartup.Text != UiTypography.Format(startupText)) _compactStartup.Text = startupText;
         var startupFont = showAutorunHint ? CompactAutorunHintFont : CompactStartupFont;
         if (!ReferenceEquals(_compactStartup.Font, startupFont)) _compactStartup.Font = startupFont;
         var startupColor = showAutorunHint ? Color.White : Accent;
@@ -742,9 +742,9 @@ public sealed partial class MainWindow
                 title, previousTrackTitle, retainPrevious);
             var artistText = title.Length > 0 ? artist :
                 retainPrevious ? previousTrackArtist : "";
-            if (!string.Equals(_compactTrack.Text, trackText, StringComparison.Ordinal))
+            if (!string.Equals(_compactTrack.Text, UiTypography.Format(trackText), StringComparison.Ordinal))
                 _compactTrack.Text = trackText;
-            if (!string.Equals(_compactTrackArtist.Text, artistText, StringComparison.Ordinal))
+            if (!string.Equals(_compactTrackArtist.Text, UiTypography.Format(artistText), StringComparison.Ordinal))
                 _compactTrackArtist.Text = artistText;
         }
         else
@@ -784,7 +784,7 @@ public sealed partial class MainWindow
                 trackText = CompactPlaybackPresentation.IdleTrackPrompt;
             if (!_compactHoldingTrackTransition)
             {
-                if (!string.Equals(_compactTrack.Text, trackText, StringComparison.Ordinal))
+                if (!string.Equals(_compactTrack.Text, UiTypography.Format(trackText), StringComparison.Ordinal))
                     _compactTrack.Text = trackText;
                 if (_compactTrackArtist.Text.Length > 0) _compactTrackArtist.Text = "";
             }
@@ -907,7 +907,7 @@ public sealed partial class MainWindow
             versionStatusText = versionStatusText.Length == 0 ? moderation :
                 originalPlaying ? versionStatusText + " · " + moderation : versionStatusText;
         }
-        if (!string.Equals(_compactVersionStatus.Text, versionStatusText, StringComparison.Ordinal))
+        if (!string.Equals(_compactVersionStatus.Text, UiTypography.Format(versionStatusText), StringComparison.Ordinal))
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy
         // before/after VPN recovery and Next. Only exact decoder proof is green.

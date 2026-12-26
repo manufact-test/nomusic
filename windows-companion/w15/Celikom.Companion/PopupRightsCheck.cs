@@ -20,7 +20,7 @@ public sealed class PopupRightsCheck : CheckBox
         ForeColor = Muted;
         Cursor = Cursors.Hand;
         Font = new Font("Segoe UI", 8.5F);
-        Text = "Подтверждаю, что имею необходимые права на этот аудиофайл.";
+        Text = UiTypography.Format("Подтверждаю, что имею необходимые права на этот аудиофайл.");
     }
     protected override void OnPaint(PaintEventArgs e)
     {

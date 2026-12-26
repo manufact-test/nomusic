@@ -8,12 +8,12 @@ namespace Celikom.Companion;
 public sealed partial class MainWindow
 {
     private readonly PopupButton _compactBenefitsToggle = new();
-    private readonly Label _compactBenefitsProgress = new();
-    private readonly Label _compactBenefitsRewards = new();
-    private readonly Label _compactBenefitsFriends = new();
-    private readonly Label _compactBenefitsTotal = new();
-    private readonly Label _compactBenefitsCode = new();
-    private readonly Label _compactBenefitsMessage = new();
+    private readonly Label _compactBenefitsProgress = new TypographyLabel();
+    private readonly Label _compactBenefitsRewards = new TypographyLabel();
+    private readonly Label _compactBenefitsFriends = new TypographyLabel();
+    private readonly Label _compactBenefitsTotal = new TypographyLabel();
+    private readonly Label _compactBenefitsCode = new TypographyLabel();
+    private readonly Label _compactBenefitsMessage = new TypographyLabel();
     private readonly PopupButton _compactBenefitsAction = new();
     private bool _compactBenefitsAvailable;
     private bool _compactBenefitsOpen;

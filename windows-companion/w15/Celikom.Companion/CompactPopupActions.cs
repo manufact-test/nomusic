@@ -7,7 +7,6 @@ namespace Celikom.Companion;
 
 public sealed partial class MainWindow
 {
-    private Guid _compactSupportKey = Guid.NewGuid();
     private CancellationTokenSource? _compactUploadCancellation;
 
     private static string JsonText(JsonElement element, string key)
@@ -761,11 +760,16 @@ public sealed partial class MainWindow
             LayoutCompact();
             return;
         }
-        if (song && !GrantValidator.IsTrackId(_bridge.GetPlaybackSnapshot().TrackId))
+        var categories = new[] { "not_replacing", "wrong_version", "audio_issue", "other" };
+        var category = song ? categories[Math.Clamp(_compactSupportCategory.SelectedIndex, 0, categories.Length - 1)] : "";
+        var kind = song ? "song" : "general";
+        var account = _api.Settings;
+        var binding = account.Origin + "|" + account.InstallationId + "|" + account.Email;
+        if (song && !_compactSupportRequests.Matches(binding, message, kind, category) &&
+            !GrantValidator.IsTrackId(_bridge.GetPlaybackSnapshot().TrackId))
         {
             _compactSupportMessage.Text = "Запусти песню в Яндексе и повтори.";
-            LayoutCompact();
-            return;
+            LayoutCompact(); return;
         }
         _compactSupportBusy = true;
         _compactSupportSubmit.Enabled = false;
@@ -773,25 +777,21 @@ public sealed partial class MainWindow
         LayoutCompact();
         try
         {
-            // One bounded snapshot per request key, reused if HTTP retries.
-            _compactSupportDiagnostics ??= DiagnosticLog.ExportSupportSnapshot(
-                _hostReport?.Version, _nativeInstallState.ToString().ToUpperInvariant(),
-                _bridgeStarted, _bridge.Enabled, _installedModule.Version,
-                _nativeInstallState == NativeInstallState.Active ?
-                    _installedModule.MatchesApplication : null, _bridge.LastSong);
-            if (song)
+            var request = _compactSupportRequests.Get(binding, message, kind, category, () =>
             {
-                var categories = new[] { "not_replacing", "wrong_version", "audio_issue", "other" };
-                var selected = Math.Clamp(_compactSupportCategory.SelectedIndex, 0, categories.Length - 1);
-                await _api.SendSongSupportAsync(message, _compactSupportKey,
-                    _bridge.GetPlaybackSnapshot().TrackId, categories[selected], _bridgeStarted, _bridge.Enabled,
-                    windowsDiagnostics: _compactSupportDiagnostics);
-            }
-            else await _api.SendSupportAsync(message, _compactSupportKey,
-                diagnostics: _compactSupportDiagnostics);
+                var playback = _bridge.GetPlaybackSnapshot();
+                var diagnostics = DiagnosticLog.ExportSupportSnapshot(
+                    _hostReport?.Version, _nativeInstallState.ToString().ToUpperInvariant(),
+                    _bridgeStarted, _bridge.Enabled, _installedModule.Version,
+                    _nativeInstallState == NativeInstallState.Active ? _installedModule.MatchesApplication : null,
+                    playback.TrackId, updates: CaptureSupportUpdates());
+                return song ? CelikomApi.PrepareSongSupport(message, Guid.NewGuid(), playback.TrackId,
+                    category, _bridgeStarted, _bridge.Enabled, diagnostics, playback.Title, playback.Artist)
+                    : CelikomApi.PrepareSupport(message, Guid.NewGuid(), diagnostics);
+            });
+            await _api.SendSupportSubmissionAsync(request);
             DiagnosticLog.Record("SUPPORT_SENT");
-            _compactSupportDiagnostics = null;
-            _compactSupportKey = Guid.NewGuid();
+            _compactSupportRequests.Complete(request);
             _compactSupportText.Clear();
             _compactSupportMessage.Text = "Сообщение отправлено.";
         }

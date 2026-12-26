@@ -194,9 +194,9 @@ public sealed partial class MainWindow
         var measured = TextRenderer.MeasureText(
             _compactUpdateStatus.Text,
             _compactUpdateStatus.Font,
-            new Size(Math.Max(110, width), 80),
+            new Size(Math.Max(110, width), 1000),
             TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-        return Math.Clamp(measured.Height + 4, 22, 58);
+        return Math.Max(measured.Height + 4, 22);
     }
 
     private int CompactCelikomUpdateBodyHeight()

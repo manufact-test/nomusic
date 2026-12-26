@@ -31,10 +31,10 @@ public sealed partial class MainWindow : Form
     private readonly TextBox _email = new();
     private readonly TextBox _password = new();
     private readonly TextBox _code = new();
-    private readonly Label _status = new();
-    private readonly Label _song = new();
-    private readonly Label _hostStatus = new();
-    private readonly Label _versionFooter = new();
+    private readonly Label _status = new TypographyLabel();
+    private readonly Label _song = new TypographyLabel();
+    private readonly Label _hostStatus = new TypographyLabel();
+    private readonly Label _versionFooter = new TypographyLabel();
     private readonly PopupButton _updateApplication = new();
     private NativeModuleIdentity _installedModule = NativeModuleIdentity.Unknown;
     private bool _updatingApplication;
@@ -51,14 +51,14 @@ public sealed partial class MainWindow : Form
     private Task? _hostProbeTask; // shared by startup and background inspection
     private readonly YandexFailureRecheckGate _failureRecheckGate = new();
     private DateTimeOffset _lastHostProbe;
-    private readonly Label _accountStatus = new();
+    private readonly Label _accountStatus = new TypographyLabel();
     private readonly PopupButton _login = new();
     private readonly PopupButton _logout = new();
     private readonly PopupButton _start = new();
     private readonly PopupButton _stop = new();
-    private readonly Label _connectionState = new();
+    private readonly Label _connectionState = new TypographyLabel();
     private readonly Panel _connectionMark = new(); // exact 7px indicator; Label enforces 10px minimum on Windows
-    private readonly Label _switchHint = new();
+    private readonly Label _switchHint = new TypographyLabel();
     private readonly PopupButton _rotate = new();
     private readonly PopupButton _copy = new();
     private readonly NotifyIcon _tray;
@@ -71,7 +71,7 @@ public sealed partial class MainWindow : Form
     private readonly PopupButton _accountTab = new();
     private readonly Panel _accountSignedOut = new();
     private readonly Panel _accountSignedIn = new();
-    private readonly Label _signedInIdentity = new();
+    private readonly Label _signedInIdentity = new TypographyLabel();
     private readonly Panel _staffPanel = new();
     private readonly PopupButton _diagnosticsButton = new();
     private bool _diagnosticsAllowed;
@@ -417,7 +417,7 @@ public sealed partial class MainWindow : Form
     }
 
     private static Label Label(string text, int font = 10, bool bold = false, Color? color = null) =>
-        new()
+        new TypographyLabel()
         {
             Text = text, TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font("Segoe UI", font, bold ? FontStyle.Bold : FontStyle.Regular),

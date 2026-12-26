@@ -17,6 +17,8 @@ void Test(bool condition, string message)
 
 AccountUiRegressionTests.Run(Test);
 ContributionLayoutRegressionTests.Run(Test);
+TypographyRegressionTests.Run(Test);
+SupportDiagnosticsRegressionTests.Run(Test);
 
 // Shared-account bonus contract: optional fields, independent carry, immutable server totals.
 {

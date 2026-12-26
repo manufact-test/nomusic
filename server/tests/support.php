@@ -83,6 +83,13 @@ try{
       ['code'=>'GARBAGE','ageSeconds'=>2,'error'=>'SECRET'],
       ['code'=>'PLAYER_NET_REQUEST','ageSeconds'=>1000,'token'=>'SECRET'],
     ]];
+  $diagnostics['schemaVersion']=2;
+  $diagnostics['yandexVersion']='5.133.2.858726efdc041e764f22fd8895e6e5b1e40b0e1b';
+  $diagnostics['nativeDecoderPropertiesObserved']=true;
+  $diagnostics['nativeDecoderUrlPropertyObserved']=false;
+  $diagnostics['history']=[['code'=>'LOGIN_TIMEOUT','ageSeconds'=>172800]];
+  $diagnostics['updates']=['celikom'=>['state'=>'Failed','targetVersion'=>'0.24.99','lastError'=>'DOWNLOAD_FAILED'],
+   'yandex'=>['state'=>'failed','reasonCode'=>'RUNTIME_CONTRACT_CHANGED']];
   $id=$service->create($u,'Периодически прерывается звук',$key,null,$diagnostics);
   expect($service->create($u,'Периодически прерывается звук',$key,null,$diagnostics)===$id,
     'same request key, same private diagnostic replays without duplicates');
@@ -91,6 +98,10 @@ try{
   $internal=$service->thread($id);
   expect($internal['kind']==='general'&&count($internal['report']['diagnostics']['events'])===2,
     'two recent allowlisted events, ordinary reply path maintained');
+  $saved=$internal['report']['diagnostics'];
+  expect($saved['yandexVersion']===$diagnostics['yandexVersion']&&$saved['nativeDecoderPropertiesObserved']===true&&
+    $saved['nativeDecoderUrlPropertyObserved']===false&&$saved['history'][0]['ageSeconds']===172800&&
+    $saved['updates']['celikom']['lastError']==='DOWNLOAD_FAILED','new Windows fields survive persistence');
   expect(!str_contains(json_encode($internal),'SECRET')&&
     !str_contains(json_encode($internal),'leak@example.invalid'),
     'server strips token, URL, arbitrary email and unsupported properties');
@@ -105,12 +116,13 @@ try{
   try{$service->create($u,'Периодически прерывается звук',$key,null,
       array_replace($diagnostics,['enabled'=>false]));throw new RuntimeException('changed_payload_retry');}
   catch(InvalidArgumentException){}
-  $song=['category'=>'audio_issue','track'=>['id'=>'12345','title'=>'','artist'=>'','album'=>''],
+  $song=['category'=>'audio_issue','track'=>['id'=>'12345','title'=>'Название песни','artist'=>'Исполнитель','album'=>''],
     'version'=>'0.24.18','diagnostics'=>['enabled'=>true,'bridgeReady'=>true,'windows'=>$diagnostics]];
   $songId=$service->create($u,'Проблема с песней',$uuid(),$song);
   $songReport=$service->thread($songId)['report'];
   expect(($songReport['diagnostics']['windows']['events'][0]['code']??null)==='PLAYER_NET_HTTP_FORBIDDEN',
     'song report preserves Windows event trace in existing typed song diagnostics');
+  expect($songReport['track']['title']==='Название песни'&&$songReport['diagnostics']['windows']['yandexVersion']===$diagnostics['yandexVersion'],'song metadata and new diagnostics survive storage');
   expect(!str_contains(json_encode($songReport),'SECRET'),
     'song diagnostics independently sanitized server-side');
   $panel=new AdminPanel($pdo,new LocalStorageAdapter('/tmp/celikom-support-tests'),false,false,[]);
@@ -243,6 +255,23 @@ try{
    $response=$app->handle('POST','/api/v1/support',[],$headers,json_encode($body));expect($response->status===200,'client source accepted by API');
    $id=json_decode($response->body,true)['ticket_id'];expect($service->thread($id)['report']['client']===$body['client'],'API passes source to persistence');
   }
+  $other=$user();$foreign=$service->create($other,'Чужое обращение',$uuid());
+  expect($app->handle('GET','/api/v1/support/'.$foreign,[],$headers)->status===404,'authenticated customer cannot read another customer report');
+  $panel=new AdminPanel($pdo,new LocalStorageAdapter('/tmp/celikom-support-tests'),false,false,[]);
+  expect($panel->handle('GET','/admin/support/diagnostics',['ticket'=>(string)$id],$headers,'')->status===303,
+   'customer bearer session cannot download administrator diagnostic');
+  $body=['kind'=>'song','message'=>'Проверка','request_key'=>$uuid(),'user_id'=>$other,
+   'client'=>['platform'=>'windows','version'=>'0.24.99','role'=>'owner'],
+   'report'=>['category'=>'audio_issue','version'=>'0.24.99','track'=>['id'=>'12345','title'=>'Песня','artist'=>'Артист'],
+    'diagnostics'=>['windows'=>['platform'=>'windows','schemaVersion'=>2,'yandexVersion'=>'5.133.2.858726efdc041e764f22fd8895e6e5b1e40b0e1b',
+     'nativeDecoderPropertiesObserved'=>true,'history'=>[['code'=>'LOGIN_TIMEOUT','ageSeconds'=>1000]],'password'=>'SECRET']]]];
+  $response=$app->handle('POST','/api/v1/support',[],$headers,json_encode($body));expect($response->status===200,'new Windows song snapshot accepted by HTTP API');
+  $ticket=json_decode($response->body,true)['ticket_id'];$saved=$service->thread($ticket)['report'];
+  expect($saved['track']['title']==='Песня'&&$saved['diagnostics']['windows']['nativeDecoderPropertiesObserved']===true&&!str_contains(json_encode($saved),'SECRET'),'new API context preserved and unknown keys removed');
+  $owner=$pdo->query('SELECT user_id FROM support_tickets WHERE id='.(int)$ticket)->fetchColumn();
+  expect((int)$owner===$u,'forged user_id and client role cannot change the authenticated ticket owner');
+  $again=$app->handle('POST','/api/v1/support',[],$headers,json_encode($body));
+  expect(json_decode($again->body,true)['ticket_id']===$ticket,'same immutable request is not duplicated by HTTP retry');
   $bad=$app->handle('POST','/api/v1/support',[],$headers,json_encode(['kind'=>'general','message'=>'API fixture','request_key'=>$uuid(),'client'=>['platform'=>[],'version'=>'1.2.3']]));
   expect($bad->status===400,'malformed client returns400, not500');
  });

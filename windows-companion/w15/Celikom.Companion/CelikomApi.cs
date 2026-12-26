@@ -503,38 +503,41 @@ public sealed class CelikomApi : IDisposable
     }
 
     public Task<JsonElement> SendSupportAsync(string message, Guid requestKey,
-        CancellationToken ct = default, object? diagnostics = null)
+        CancellationToken ct = default, object? diagnostics = null) =>
+        SendSupportSubmissionAsync(PrepareSupport(message, requestKey, diagnostics), ct);
+
+    public static SupportSubmission PrepareSupport(string message, Guid requestKey, object? diagnostics)
     {
-        if (message.Trim().Length is < 3 or > 2000)
-            throw new ApiFailure(400, "INVALID_REQUEST");
-        return SignedRequestAsync("support", HttpMethod.Post,
-            new { message = message.Trim(), request_key = requestKey.ToString("D"),
-                kind = "general", diagnostics,
-                client = new { platform = "windows", version = AppUpdateManager.RunningVersion.ToString(3) } }, ct);
+        if (message.Trim().Length is < 3 or > 2000) throw new ApiFailure(400, "INVALID_REQUEST");
+        return new(new { message = message.Trim(), request_key = requestKey.ToString("D"),
+            kind = "general", diagnostics,
+            client = new { platform = "windows", version = AppUpdateManager.RunningVersion.ToString(3) } });
     }
 
-    // Same typed server SongReport contract as extension/src/popup/song-report.ts.
-    // Only the current exact Yandex ID and observed bridge booleans are sent.
     public Task<JsonElement> SendSongSupportAsync(string message, Guid requestKey,
         string trackId, string category, bool bridgeStarted, bool enabled,
-        CancellationToken ct = default, object? windowsDiagnostics = null)
+        CancellationToken ct = default, object? windowsDiagnostics = null,
+        string title = "", string artist = "", string album = "") =>
+        SendSupportSubmissionAsync(PrepareSongSupport(message, requestKey, trackId, category,
+            bridgeStarted, enabled, windowsDiagnostics, title, artist, album), ct);
+
+    public static SupportSubmission PrepareSongSupport(string message, Guid requestKey,
+        string trackId, string category, bool bridgeStarted, bool enabled, object? windowsDiagnostics,
+        string title = "", string artist = "", string album = "")
     {
         if (!GrantValidator.IsTrackId(trackId) ||
             category is not ("not_replacing" or "wrong_version" or "audio_issue" or "other") ||
-            message.Trim().Length > 2000)
-            throw new ApiFailure(400, "INVALID_REQUEST");
+            message.Trim().Length > 2000) throw new ApiFailure(400, "INVALID_REQUEST");
         var client = new { platform = "windows", version = AppUpdateManager.RunningVersion.ToString(3) };
-        var report = new
-        {
-            category,
-            version = client.version,
-            track = new { id = trackId, title = "", artist = "", album = "" },
-            diagnostics = new { enabled, bridgeReady = bridgeStarted, windows = windowsDiagnostics }
-        };
-        return SignedRequestAsync("support", HttpMethod.Post,
-            new { message = message.Trim(), request_key = requestKey.ToString("D"),
-                  kind = "song", report, client }, ct);
+        return new(new { message = message.Trim(), request_key = requestKey.ToString("D"), kind = "song", client,
+            report = new { category, version = client.version,
+                track = new { id = trackId, title = SupportSubmission.TrackText(title),
+                    artist = SupportSubmission.TrackText(artist), album = SupportSubmission.TrackText(album) },
+                diagnostics = new { enabled, bridgeReady = bridgeStarted, windows = windowsDiagnostics } } });
     }
+
+    public Task<JsonElement> SendSupportSubmissionAsync(SupportSubmission request, CancellationToken ct = default) =>
+        SignedRequestAsync("support", HttpMethod.Post, request.Payload, ct);
 
     public async Task<JsonElement> RegisterAsync(string origin, string email, string password,
         CancellationToken ct = default)

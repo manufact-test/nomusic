@@ -225,7 +225,7 @@ public static class DiagnosticLog
     public static object ExportSupportSnapshot(string? yandexVersion, string integration,
         bool bridgeStarted, bool enabled, string? nativeModuleVersion,
         bool? nativeMatchesApplication, string? lastTrackId,
-        string? diagnosticDirectory = null)
+        string? diagnosticDirectory = null, object? updates = null)
     {
         var now = DateTimeOffset.UtcNow;
         var cutoff = now.AddMinutes(-15);
@@ -338,14 +338,22 @@ public static class DiagnosticLog
             .TakeLast(40);
         var events = incidentIndices.Concat(contextIndices).Distinct()
             .OrderBy(i => i).Select(i => parsedEvents[i]).ToArray();
-        static string Version(string? value) =>
-            value is not null && Regex.IsMatch(value, @"^[0-9]{1,4}(\.[0-9]{1,4}){1,3}(?:\.r[0-9]{1,12})?$")
-                ? value : "unknown";
+        var history = ReadIncidentHistory(directory, now).Distinct().Select(line =>
+        {
+            var parts = line.Split('|');
+            DateTimeOffset.TryParseExact(parts[0], "yyyy-MM-ddTHH:mm:ss.fffZ",
+                CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var stamp);
+            var identity = parts.Length == 3 ? parts[2].Split('=', 2) : [];
+            return new { ageSeconds = (int)Math.Max(0, (now - stamp).TotalSeconds), code = parts[1],
+                trackId = identity.Length == 2 && identity[0] == "track" ? identity[1] : null,
+                resourceId = identity.Length == 2 && identity[0] == "resource_id" ? identity[1] : null };
+        }).Where(e => e.ageSeconds > 900 && e.ageSeconds <= 604800).TakeLast(12).ToArray();
         return new {
-            platform = "windows",
+            platform = "windows", schemaVersion = 2,
+            capturedAtUtc = now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
             appVersion = AppUpdateManager.RunningVersion.ToString(3),
-            nativeModuleVersion = Version(nativeModuleVersion),
-            yandexVersion = Version(yandexVersion),
+            nativeModuleVersion = SupportDiagnosticVersions.Safe(nativeModuleVersion),
+            yandexVersion = SupportDiagnosticVersions.Safe(yandexVersion),
             integration = Code.IsMatch(integration) ? integration : "UNKNOWN",
             nativeMatchesApplication,
             bridgeStarted,
@@ -356,7 +364,7 @@ public static class DiagnosticLog
                 e.code == "PLAYER_CDP_PROPERTIES_SEEN"),
             nativeDecoderUrlPropertyObserved = parsedEvents.Any(e =>
                 e.code == "PLAYER_CDP_URL_PROPERTY_SEEN"),
-            events
+            events, history, updates
         };
     }
 
@@ -379,8 +387,7 @@ public static class DiagnosticLog
         text.AppendLine("NativeModuleMatchesApp=" +
             (nativeMatchesApplication is null ? "unknown" : nativeMatchesApplication.Value ? "true" : "false"));
         text.AppendLine("CodeBaseline=W55_STARTUP_PROVENANCE_AND_CATALOG_STATUS_SAFE");
-        text.AppendLine("YandexVersion=" + (yandexVersion is not null &&
-            Regex.IsMatch(yandexVersion, @"^[0-9]{1,3}\.[0-9]{1,4}\.[0-9]{1,3}(?:\.[0-9]{1,4}|\.r[0-9]{1,12})?$") ? yandexVersion : "unknown"));
+        text.AppendLine("YandexVersion=" + SupportDiagnosticVersions.Safe(yandexVersion));
         text.AppendLine("NativeIntegration=" + (Code.IsMatch(integration) ? integration : "UNKNOWN"));
         text.AppendLine("BridgeStarted=" + bridgeStarted.ToString().ToLowerInvariant());
         text.AppendLine("Enabled=" + enabled.ToString().ToLowerInvariant());
