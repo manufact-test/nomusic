@@ -246,6 +246,18 @@ def main():
     assert 'data.status==="idb_unavailable"' in current_js
     assert "Публичный ID песни" in current_js
 
+    # Release guard stays strict for the approved product sources and
+    # only permits the unique private 100.39 package without modifying audio.
+    prebuild = read("android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py")
+    assert 'idb_approved="44a77f29b49dcd7e38be99b012387c664cf96844"' in prebuild
+    assert "A1_567_PROTECTED_IDB_SOURCE_DRIFT" in prebuild
+    assert '!="24025667"' in prebuild
+    owner_workflow = read(".github/workflows/android-a1-497-owner-private.yml")
+    assert "CELIKOM_A1_SOURCE_VERSION_CODE: '24025667'" in owner_workflow
+    assert "CELIKOM_A1_ALLOW_FRESH_INSTALL: '0'" in owner_workflow
+    assert "CELIKOM_A1_DELIVERY_MODE: 'UPDATE_EXISTING'" in owner_workflow
+    assert "A1-567 100.39" in owner_workflow
+
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
     ).splitlines()
@@ -268,6 +280,15 @@ def main():
         "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
         "docs/api/TRACK-CONTRIBUTION-STATE.md",
         "docs/android/CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md",
+        # A1-567 owner-approved packaging preparation only. Protected ID-A,
+        # audio, exact ID-B source and signing remain checked separately.
+        ".github/workflows/android-a1-497-owner-private.yml",
+        ".github/workflows/android-a1-497-owner-update-check.yml",
+        "android/native-yandex-hooklab/ci/a1_497_prebuild_gate.py",
+        "android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py",
+        "android/native-yandex-hooklab/ci/test_a1_497_private_owner_update.py",
+        "android/native-yandex-hooklab/ci/test_a1_498_ota_diagnostics.py",
+        "android/native-yandex-hooklab/ci/test_a1_495_status.py",
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"
