@@ -1,3 +1,5 @@
+> **SUPERSEDED — HISTORICAL ONLY (26.12.2026).** This file records the earlier 100.34 → 100.35 task. That stage has been completed and replaced by the 100.36 HONOR 50 diagnostic review. Do not execute this document as the current task. Read CELIKOM-A1-562-10036-DIAGNOSTIC-ANALYSIS-AND-10037-PRIVATE-APK-TASK-20261226.md instead.
+
 # CELIKOM Android — A1-562: authoritative handoff / точное ТЗ ID-B first-read → PRIVATE APK
 
 **Дата:** 2026-12-26. **Статус:** готовое ТЗ для СЛЕДУЮЩЕГО чата. **Не выполнено:** функциональное исправление первого трека. **Выполнено:** read-only диагностика 100.34 на HONOR 50.  
