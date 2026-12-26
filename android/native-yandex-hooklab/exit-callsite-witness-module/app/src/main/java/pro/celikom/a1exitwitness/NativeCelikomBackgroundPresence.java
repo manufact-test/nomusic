@@ -324,6 +324,43 @@ final class NativeCelikomBackgroundPresence {
         scheduleContributionWarm(songState.state());
     }
 
+    /**
+     * Resolve exact A1-512/A1-513 ID-B for a single administrative POST.
+     * This never falls back to the existing ID-A action identifier.
+     */
+    void resolveContributionIdForSubmit(
+            NativeCurrentSong.Snapshot pinned,
+            java.util.function.Consumer<String> reply) {
+        if(reply==null)return;
+        NativeCurrentSong.State before=songState.state();
+        String scope=sessionScope(appContext,control);
+        if(closed||pinned==null||before==null||before.song!=pinned
+                ||before.revision!=pinned.revision
+                ||before.ownerEpoch!=control.ownerEpoch()
+                ||!before.signedIn||!control.hasSession()
+                ||scope==null||scope.isEmpty()) {
+            main.post(()->reply.accept(null));
+            return;
+        }
+        boolean queued=identityHandler.post(()->{
+            String idb=idbIdentity.currentId(
+                before,scope,SystemClock.elapsedRealtime());
+            main.post(()->{
+                NativeCurrentSong.State latest=songState.state();
+                String latestScope=sessionScope(appContext,control);
+                reply.accept(!closed
+                        &&sameIdentitySnapshot(before,latest)
+                        &&latest.song==pinned
+                        &&latest.revision==pinned.revision
+                        &&latest.ownerEpoch==control.ownerEpoch()
+                        &&control.hasSession()
+                        &&Objects.equals(scope,latestScope)
+                        ?idb:null);
+            });
+        });
+        if(!queued)main.post(()->reply.accept(null));
+    }
+
     NativeTrackContributionPresence.View contributionViewFor(
             NativeCurrentSong.State state) {
         if(state==null)

@@ -216,6 +216,36 @@ def main():
     )
     assert "contribution" not in action_block, "ID-B must not influence notification actions"
 
+    # A1-566: both admin POSTs use the current exact public ID-B only.
+    submit_identity = between(
+        background_source, "void resolveContributionIdForSubmit(",
+        "NativeTrackContributionPresence.View contributionViewFor("
+    )
+    assert "idbIdentity.currentId(" in submit_identity
+    assert "sameIdentitySnapshot(before,latest)" in submit_identity
+    assert "before.song!=pinned" in submit_identity
+    assert "before.ownerEpoch!=control.ownerEpoch()" in submit_identity
+    assert "Objects.equals(scope,latestScope)" in submit_identity
+    assert "?idb:null" in submit_identity
+    suggest = between(current_web, 'case "suggest":', 'case "support":')
+    upload = between(current_web, 'case "upload-submit":', 'case "diagnostics":')
+    assert "background.resolveContributionIdForSubmit(suggested,trackIdB->" in suggest
+    assert "control.requestTrack(trackIdB,suggested.artist,suggested.title," in suggest
+    assert "control.requestTrack(suggestionPublisherId," not in suggest
+    assert "matchesPublisherForAction(suggested,suggestionPublisherId)" in suggest
+    assert "canSuggestWindow(suggested)" in suggest
+    assert '"status","idb_unavailable"' in suggest
+    assert "background.resolveContributionIdForSubmit(pinnedUpload,trackIdB->" in upload
+    assert "final String uploadPublisherId=chosenMetadata.trackId;" in upload
+    assert "matchesPublisherForAction(pinnedUpload,uploadPublisherId)" in upload
+    assert "canUploadWindow(pinnedUpload)" in upload
+    assert "trackIdB,metadata.artist,metadata.title,metadata.album" in upload
+    assert "control.customerUpload(activity,chosen,contributionMetadata," in upload
+    assert "control.customerUpload(activity,chosen,metadata," not in upload
+    assert '"status","idb_unavailable"' in upload
+    assert 'data.status==="idb_unavailable"' in current_js
+    assert "Публичный ID песни" in current_js
+
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=ROOT, text=True
     ).splitlines()
@@ -237,6 +267,7 @@ def main():
         "docs/android/CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md",
         "docs/android/CELIKOM-ANDROID-APK-VERSION-CHANGELOG-ROLLBACK-LEDGER.md",
         "docs/api/TRACK-CONTRIBUTION-STATE.md",
+        "docs/android/CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md",
     }
     unexpected = sorted(set(changed) - allowed)
     assert not unexpected, f"unexpected files changed in A1-563: {unexpected}"

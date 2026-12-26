@@ -1,3 +1,11 @@
+# АКТУАЛЬНО — 26.12.2026 / A1-566: ANDROID ADMIN POST ИСПОЛЬЗУЕТ ТОЧНЫЙ ID-B (ТОЛЬКО ИСХОДНИКИ)
+
+**Сначала читать:** [CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md](CELIKOM-A1-566-ANDROID-ADMIN-EXACT-IDB-SUBMISSION-SOURCE-ONLY-20261226.md) вместе с A1-565 и A1-563. Расширение/Windows отправляют public Track ID; Android раньше отправлял короткий ID-A в proposal/upload, отчего карточка и URL были неверными. A1-566 передаёт строго доказанный текущий A1-512+A1-513 ID-B только в network POST; **ID-A detection, action gates, FileInfo и audio неизменны.** Если ID-B недоступен — POST не отправлять и не подставлять ID-A. Backend/DB/admin/Windows/extension не менять. Старая история заявок не мигрируется.
+
+**До отдельного распоряжения нет APK, versionCode, HONOR 50 установки, Stable, OTA, Floki.** Public 100.31/24025659; частная HONOR 50 100.38/24025666. Source-only CI подтвердить отдельно, device acceptance ещё нет.
+
+---
+
 # АКТУАЛЬНО — 26.12.2026 / A1-565: ДВЕ ПРАВКИ ГОТОВЫ, РЕЛИЗ ОТЛОЖЕН, ЖДЁМ ТЗ ПО АДМИНКЕ
 
 **ЕДИНСТВЕННЫЙ ТЕКУЩИЙ HANDOFF:** [CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md](CELIKOM-A1-565-IDB-UI-FORENSIC-READY-ADMIN-BRIEFING-WAIT-20261226.md). Полностью прочитать его, A1-563, A1-564, A1-562 и `docs/api/TRACK-CONTRIBUTION-STATE.md`, затем **ОСТАНОВИТЬСЯ И ЖДАТЬ** объяснений владельца. Старые разделы ниже — исторические, а не новые поручения.
