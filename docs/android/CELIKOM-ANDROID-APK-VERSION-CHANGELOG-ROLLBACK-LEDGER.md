@@ -1,7 +1,7 @@
 ## 26.12.2026 — A1-562: CELIKOM 100.36 / 24025664 PRIVATE APK ВЫДАН; ОЖИДАЕМ HONOR 50 RUNTIME
 
 - PUBLIC STABLE **100.31 / 24025659** без изменений. PRIVATE **100.36 / 24025664** — UPDATE_EXISTING поверх 100.35; public release/OTA/Floki не запускались.
-- Прямой APK в чате: `CELIKOM-100.36-24025664-private.apk`; artifact APK `CELIKOM-A1-497-24025664-UPDATE-CENTER-OWNER-CANDIDATE.apk`; 72,601,638 bytes; SHA-256 `584c52f90fd3ec95a76f814fa1e120c87364c2b50e7074e13d5c70b7d1b1245b`.
+- Прямой APK в чате: `CELIKOM-100.36-24025664-private.apk`; artifact APK `CELIKOM-A1-497-24025664-UPDATE-CENTER-OWNER-CANDIDATE.apk`; 72,601,638 bytes; SHA-256 `584c52c1334d0c3895215ee38c0445a240350ef677c7ff17e202d0ceb96ad20b`.
 - Package `pro.celikom.yandex.nativeclonelab`; versionCode `24025664`; signer SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; build pipeline apksigner verification SUCCESS.
 - [Owner-signed private build 51931509701](https://github.com/manufact-test/nomusic/actions/runs/51931509701) SUCCESS; artifact ID `17905309022`; source commit `9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01`. [Source-only A1-562 checks 51931509754](https://github.com/manufact-test/nomusic/actions/runs/51931509754) SUCCESS.
 - 100.35 HONOR 50 TXT: first song «с кем бы я ни уснул» / playingtheangel; first positive read `Source=FC8E157`, `Track=D7AA444`, `Album=BDCD92D`, `DataSource=736DBE2`, holder `83B3775`, epoch 1, ID UNKNOWN; ~10.6 sec later exact signed original ID `123200312` appears for same Source/Track/Album/DataSource, and A1-512 confirms. Another DataSource `B670E79` is not the first read and must not be used.

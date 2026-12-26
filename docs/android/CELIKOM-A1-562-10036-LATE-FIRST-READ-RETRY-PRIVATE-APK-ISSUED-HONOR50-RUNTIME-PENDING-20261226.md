@@ -37,7 +37,7 @@
 - **PUBLIC STABLE неизменна:** 100.31 / versionCode `24025659`. Публичный релиз, Stable/OTA/Floki deployment не выполнялись.
 - **PRIVATE:** CELIKOM **100.36 / versionCode `24025664`**, режим `UPDATE_EXISTING` поверх 100.35.
 - Файл, переданный в текущем чате: `CELIKOM-100.36-24025664-private.apk`. Внутреннее имя APK: `CELIKOM-A1-497-24025664-UPDATE-CENTER-OWNER-CANDIDATE.apk`.
-- Размер: **72,601,638 bytes**. SHA-256: `584c52f90fd3ec95a76f814fa1e120c87364c2b50e7074e13d5c70b7d1b1245b`.
+- Размер: **72,601,638 bytes**. SHA-256: `584c52c1334d0c3895215ee38c0445a240350ef677c7ff17e202d0ceb96ad20b`.
 - Android package: `pro.celikom.yandex.nativeclonelab`; versionCode `24025664`; vendor versionName `2025.10.4 #120.1gpr`.
 - CELIKOM owner signer certificate SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Build pipeline `apksigner` verification passed; locally extracted certificate fingerprint matches; APK SHA-256 совпал с `SHA256SUMS.txt`.
 - Build: [GitHub Actions run 51931509701](https://github.com/manufact-test/nomusic/actions/runs/51931509701) — SUCCESS; artifact ID `17905309022`. APK build source commit `9f20f9c14c29c4bf0eba6fc17e66247f7a9d8b01`.
