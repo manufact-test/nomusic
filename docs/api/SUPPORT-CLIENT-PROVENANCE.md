@@ -1,5 +1,7 @@
 # Support client provenance — shared API
 
+Live readiness26 December2026: extension118 evidence API/admin installed and verified; extension0.4.118 privately delivered. Existing Android/Windows source contract remains compatible.
+
 Extension118 adds optional diagnostics.extension schema1 for both support kinds.
 Contract/limits/privacy: docs/handoff/CELIKOM-EXTENSION-118-PRIVATE-SUPPORT-EVIDENCE-20261226.md.
 This is private support evidence, independently normalized server-side. It is not

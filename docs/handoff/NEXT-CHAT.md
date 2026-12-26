@@ -1,3 +1,47 @@
+Latest extension checkpoint: **0.4.118**, private support evidence deployed and owner ZIP verified. Read CELIKOM-EXTENSION-118-PRIVATE-SUPPORT-EVIDENCE-20261226.md first. Both support kinds preserve the same sanitized snapshot; strict PHP validation, customer-API privacy and private admin export. Android/Windows implementations unchanged.
+
+## Installed and privately delivered —26 December2026
+
+ZIP: https://celikom.com/downloads/extension/celikom-extension-0.4.118.zip
+Source dcd261cc79066b064b5275b8943f967ced598677; build51937568759 attempt1.
+2529989bytes; SHA256 9fd693da1da89207e2abccc09ede1e0ab65879e2472f7292ae6f6af4927ed0a4.
+Guarded root-private plan51937657945 / job160580800627 PASS.
+Backend51937876658 / job160581506009 PASS: exactly5 support PHP files, preimage
+guards, root-private code backups/rollback, PHP lint/runtime allowlist check,
+HTTPS config feature invariance, anonymous support401/protected admin route,
+graceful php8.3-fpm reload. Application.php, WindowsSupportDiagnostics.php,
+bootstrap/config/.env untouched by this task. No production DB queries, migration,
+production test accounts/messages/emails or historical rewrite.
+Plan/receipts: /root/celikom-support118-dcd261cc/{manifest.json,deployed.json,candidate.json}.
+
+Private approval/delivery931bee34621cfd0e88458f855b70dc081ff44409.
+Delivery51937984154 / job160581854587 PASS: trusted source/approval/spool/receipt,
+authorized versioned/latest HTTPS200 exact size/SHA256; independent Work anonymous
+download401. public_stable remainsnull; no Store/customer release.
+Owner acceptance of118 pending.
+
+Validation on exact source:
+- Full repository CI51937568880 / job160580523233 SUCCESS.
+- Extension scoped regression51937568822 / job160580522927 SUCCESS.
+- Support regression51937568781 / job160580522712 SUCCESS: disposable MySQL support
+  persistence/download/RBAC/customer privacy/email/idempotency and legacy Windows
+  compatibility; actual client→PHP normalized evidence roundtrip for both kinds;
+  603 extension tests, package/manifest/security74files; real Chrome popup/media
+  recovery and support form send/double-click/privacy. No gate was weakened.
+- Artifact-run's duplicate ambient Chromium step51937568759 was still running when
+  private delivery was verified. It is NOT claimed passed. Complete explicit-browser
+  scoped regressions above passed; do not repair virtual Chrome to repeat that proof.
+
+Shared main refreshed during implementation. Preserved Windows62d263a85 changes and
+merged support.php tests; Android/Windows implementations/binaries not modified.
+The previous website request51830883030 had completed before our guarded request.
+After our successful delivery, Windows chat superseded our completed maintenance
+with its own W228 normalizer request ae7c3bba9776f1e3f5f406d30da8cf893c0e0d4d;
+51938117322 SUCCESS. That independent request is preserved, not replaced with our
+inert script. No pending118 operation remains. Do not overwrite another chat's
+maintenance request. This release adds evidence, not a claim that unknown original
+pause/VPN causes are cured. Coverage/truncation/capture time are explicit.
+
 Latest extension checkpoint: **0.4.117**, privately delivered; shared support API/admin deployed. Read CELIKOM-EXTENSION-117-SUPPORT-CLIENT-PROVENANCE-20261224.md and docs/api/SUPPORT-CLIENT-PROVENANCE.md first. Android/Windows implementation unchanged; explicit adoption messages prepared.
 
 ## Delivered / installed —24 December2026
