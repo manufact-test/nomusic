@@ -224,7 +224,10 @@ label="TCA constructor candidate call")
                         .recordA1513IdBSelectedCurrentPeriodRead(period,source,identity);
 """,label="A1-562 callback local read scope")
     text=replace_once(text,
-"""                Object lateReadDataSource=idbRead!=null?idbRead[1]
+"""                // A1-562 retry is woken by this exact live renderer read. Its proof
+                // must match the earlier positive DataSource.read by object identity;
+                // selectedMediaItem is deliberately not passed into the proof.
+                Object lateReadDataSource=idbRead!=null?idbRead[1]
                     :(identity==null?null:
                         STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(
                             identity.wrapper,source));
